@@ -68,6 +68,8 @@ import { oneTab, inactiveCover } from './onetab';
 import './fonts/manrope.css';
 import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
+// the licence texts of the open-source parts the bundle ships (MapLibre GL JS, PMTiles, qrcode-generator) – like the app's Licences page
+import thirdPartyLicences from './licences/third-party.txt?url';
 
 const ROUTE = '#1E3FAE';
 /** A leg the router has no way for: the error red (style.css --error), dashed (captain 2026-12-11). */
@@ -3869,7 +3871,8 @@ function credits() {
       <li>${escapeHtml(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
     ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${escapeHtml(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
     <b>${escapeHtml(t('settings_links'))}</b><ul class="credits aboutlinks">${aboutLinks().map(([k, href]) =>
-      `<li><a href="${href}" target="_blank" rel="noopener">${escapeHtml(t(k))}</a></li>`).join('')}</ul>
+      `<li><a href="${href}" target="_blank" rel="noopener">${escapeHtml(t(k))}</a></li>`).join('')}
+      <li><a href="${thirdPartyLicences}" target="_blank" rel="noopener">${escapeHtml(t('settings_licences'))}</a></li></ul>
     <p class="muted small">${escapeHtml(t('settings_about_licence'))}</p>
     <div class="row"><button class="primary" id="closeCredits">${escapeHtml(t('common_close'))}</button></div>`;
   document.body.append(d);
