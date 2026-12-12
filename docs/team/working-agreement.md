@@ -95,7 +95,7 @@ Play texts) → `happychriss/onpath.private`, never copied into a public repo.
 
 ## 6. E2E: local probe, big runs on GitHub (owner 2026-11-06, "mehr rausholen")
 
-donald has one emulator and every agent queued on it. Since 2026-11-06: **agents run only the test(s) their change is
+donald runs two emulators side by side (owner 2026-12-12); agents queue per emulator (`device.sh emulator` / `emulator2`). Since 2026-11-06: **agents run only the test(s) their change is
 about** on the local emulator (`FLOWS=Class#method tools/dev/device.sh emulator -- tools/ci/release_rundgang.sh`, the
 red-before / green-after proof of a field bug). **The big runs** (whole E2E classes, the Release-Rundgang) run on
 GitHub's free runners: the merging session pushes the combined state to a short-lived branch `ci/<unit>-<topic>`,

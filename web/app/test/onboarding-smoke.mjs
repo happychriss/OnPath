@@ -34,7 +34,7 @@ const SALIDA = { lat: 38.5, lon: -106, city: 'Salida' };
 const LINK = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // share-smoke's code: Hike T3, Meran → Vellau
 
 /** A fresh browser on an empty store (nothing built but [pkg]); /near says [near]; the doorman builds on the 2nd poll. */
-async function visit({ near, hash = '', pkg = false }) {
+async function visit({ near, hash = '', pkg = false, answerMs = 0 }) {
   const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-onb-'));
   if (pkg) writeFakePackage(store, 68, 44);
   const requests = [], polls = { n: 0 };
@@ -42,6 +42,7 @@ async function visit({ near, hash = '', pkg = false }) {
     const u = new URL(req.url);
     if (u.pathname === '/v1/cells/request') {
       const b = await req.json(); requests.push(b);
+      if (answerMs) await new Promise((ok) => setTimeout(ok, answerMs)); // a slow map server: its first answer after [answerMs]
       return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 120 })), poll_s: 2 });
     }
     const ids = u.searchParams.get('ids').split(',');
@@ -55,6 +56,10 @@ async function visit({ near, hash = '', pkg = false }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
   await ctx.route('**/near', (r) => near ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(near) }) : r.fulfill({ status: 204 }));
   const page = await ctx.newPage();
+  // the wait window's titles as they come and go (B1b): one line per change, '' = no window
+  await page.addInitScript(() => { window.__titles = []; let last = null;
+    new MutationObserver(() => { const k = document.querySelector('#waitwin .wwtitle')?.textContent ?? '';
+      if (k !== last) { last = k; window.__titles.push(k); } }).observe(document, { childList: true, subtree: true, characterData: true }); });
   const errors = [], files = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('request', (r) => { if (/\/cells\/f2\/10\/.*\.pmtiles/.test(r.url())) files.push(r.url()); });
@@ -133,6 +138,53 @@ async function clickPoint(page, lon, lat, count) {
   check(back === 2, `B1 the page again: the plan is back (${back} points)`);
   check(!q2, `B1 the page again: no second question („${q2?.text?.slice(0, 80)}“)`);
   check(errors.length === 0, `B1 no page error (${errors.slice(0, 3)})`);
+  await v.close();
+}
+
+// ===== B1b: the map server answers slowly (Chriss/captain 2026-12-11, VISION: nothing flickers): one window with one
+// title from its first moment – the build window – and it stays until the map is built; never first the plain map
+// window that turns into the build window, never a window that closes and opens again. The window waits for the answer
+// at most 3 s (captain 2026-12-12, response-time limits: a sign within about a second, never 8 s of nothing): a server
+// later than that gets the window with its first title on time – one change of title then, never a gap =====
+for (const answerMs of [1500, 2500, 5000]) {
+  const late = answerMs > 3000;
+  const v = await visit({ near: MUNICH, pkg: true, answerMs });
+  const { page } = v;
+  await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  await page.evaluate(() => { window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; }); // from the tap on
+  const tapAt = await page.evaluate(() => performance.now());
+  await tap(page, 'Load maps');
+  const shownAt = await page.waitForFunction(() => document.querySelector('#waitwin') && performance.now(), null, { timeout: 30_000, polling: 50 })
+    .then((h) => h.jsonValue(), () => null);
+  await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('#waitwin'), null, { timeout: 60_000 }).catch(() => {});
+  const seen = await page.evaluate(() => window.__titles);
+  const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
+  const waited = shownAt == null ? null : Math.round(shownAt - tapAt);
+  const engine = await page.evaluate(() => `wait engine ready ${window.__wait.ready()}, loaded in ${Math.round(window.__wait.loadMs() ?? -1)} ms`);
+  if (!late) {
+    check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
+      `B1b the map server answers after ${answerMs / 1000} s: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
+  } else {
+    check(waited != null && waited <= 4500 && !during.includes('') && during.length <= 2 && /Detailed maps for this area/.test(during.at(-1) ?? ''),
+      `B1b the map server answers after ${answerMs / 1000} s: the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)}; ${engine})`);
+  }
+  await idle(page); // the built area's files are read now: the server stays until they are
+  await v.close();
+}
+
+// ===== B1c: a window up while an area is looked up (train 1241, sheet-smoke: its veil stayed for ever) – the look-up
+// ends while the window's own job still runs; the window closes when that job is done =====
+{
+  const v = await visit({ near: null }); // no question: nothing else holds the window
+  const { page } = v;
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 60_000 }).catch(() => {});
+  await page.evaluate(() => window.__wait.overlay().job('b1c', 10, 100, 'map', true));
+  const up = await page.waitForSelector('#waitwin', { timeout: 10_000 }).then(() => true, () => false);
+  await page.evaluate(() => { const o = window.__wait.overlay(); o.asking(true); o.asking(false); o.remove('b1c'); });
+  const gone = await page.waitForFunction(() => !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 10_000 }).then(() => true, () => false);
+  const left = gone ? '' : await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent ?? 'veil only');
+  check(up && gone, `B1c a window up while an area was looked up closes when its job is done (up ${up}, still there: ${left || '–'})`);
   await v.close();
 }
 

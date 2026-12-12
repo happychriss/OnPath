@@ -53,15 +53,25 @@ const line = (pts) => pts.map(([la, lo]) => `<trkpt lat="${la.toFixed(6)}" lon="
 const list = [
   { n: 1, name: 'Erstbesuch: Weltkarte, „Karten laden?“, das Bau-Fenster, die Detailkarte ohne Neuladen', run: async ({ say }) => {
     // the next area nobody built yet: the question comes only there (a built area asks nothing) – each area once per run
+    // the map server says which areas are still unbuilt (captain 2026-12-12: no place is used up by guessing): the first
+    // one with state „none“ is taken; the page must then ask there
+    const cell = ([la, lo]) => `10-${Math.floor((lo + 180) / 360 * 1024)}-${Math.floor((1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * 1024)}`;
+    const st = await fetch(new URL('maps/v1/cells/status?ids=' + C.areas.map((ar) => cell(ar.near)).join(','), url))
+      .then((r) => r.json()).catch((e) => ({ error: String(e) }));
+    const states = Object.fromEntries((st.cells ?? []).map((x) => [x.id, x.state]));
+    say(`  Kartenserver: ${C.areas.map((ar) => `${ar.name} ${states[cell(ar.near)] ?? '?'}`).join(', ')}`);
+    const free = C.areas.filter((ar) => states[cell(ar.near)] === 'none');
+    expect(free.length > 0, 'ein ungebautes Gebiet in suite-config (ablauf2.areas)', st.cells ? 'Liste leer – neue Orte eintragen' : `der Kartenserver antwortet nicht (${st.error ?? JSON.stringify(st)})`);
+    say(`  genommen: ${free[0].name} (${free[0].country})`);
     let asked = null;
-    for (const ar of C.areas) {
+    for (const ar of free.slice(0, 1)) {
       near = ar;
       if (ctx) { await ctx.close(); ctx = null; fs.rmSync(profile, { recursive: true, force: true }); }
       await open();
       await page.evaluate(() => { window.__suiteSameLoad = true; });
       const card = await page.waitForSelector('#msgcards .msgcard', { timeout: 20_000 }).then(() => page.evaluate(() => document.querySelector('#msgcards .msgcard').innerText), () => null);
       if (card?.includes(t('web_near_question', ar.name))) { asked = ar; break; }
-      say(`  ${ar.name}: keine Frage (schon gebaut?) – das nächste Gebiet`);
+      say(`  ${ar.name}: keine Frage, obwohl der Kartenserver es ungebaut nennt`);
     }
     expect(!!asked, `„${t('web_near_welcome')}“ mit „${t('web_near_question', '…')}“ für ein ungebautes Gebiet aus suite-config`, 'in keinem Gebiet gefragt');
     keep({ area: asked.name });

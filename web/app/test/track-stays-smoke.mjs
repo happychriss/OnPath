@@ -24,6 +24,8 @@ const track = (page) => page.evaluate(() => {
     bar: !!document.getElementById('trackUnder') };
 });
 /** The blue planned route drawn (the eye hides it). */
+// the track's switch is in the eye's menu (Chriss 2026-12-12, V1): a click on the eye, the track's line, Escape
+const toggleTrack = async (page) => { await page.click('#eye'); await page.click('#eyeTrack', { timeout: 5_000 }); await page.keyboard.press('Escape'); };
 const routeShown = (page) => page.evaluate(() => {
   const m = window.__map;
   return !!m.getLayer('planned-route') && (m.getLayoutProperty('planned-route', 'visibility') ?? 'visible') === 'visible';
@@ -69,13 +71,13 @@ for (const way of ['file', 'synced']) {
   await save(page, 'Track ' + way);
   s = await track(page);
   check(visible(s), `${way}: after Save the track is still there (${JSON.stringify(s)})`);
-  await page.click('#toggleTrack').catch(() => {});
+  await toggleTrack(page).catch(() => {});
   s = await track(page);
   check(s.bar && !s.shown, `${way}: „Hide track“ hides it (${JSON.stringify(s)})`);
   // Space held = the eye, also right after a click on the switch (Chriss 2026-12-10: Space pressed the switch again and
   // the track came back): the blue route goes, the track stays as the switch left it; let go, the route is back
   for (const label of ['after a click on the switch (track hidden)', 'switch on again']) {
-    if (label === 'switch on again') { await page.click('#toggleTrack'); await page.waitForTimeout(500); }
+    if (label === 'switch on again') { await toggleTrack(page); await page.waitForTimeout(500); }
     const before = await track(page);
     await page.keyboard.down('Space'); await page.waitForTimeout(300);
     const held = { ...(await track(page)), route: await routeShown(page) };

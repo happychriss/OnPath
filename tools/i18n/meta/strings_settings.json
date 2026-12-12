@@ -1047,6 +1047,21 @@
     "confidence": "bitte prüfen",
     "doubt": "Proposal, awaits the owner's yes"
   },
+  "settings_dev_move_points": {
+    "area": "Settings · Developer tools",
+    "context": "Switch title: a held plan point moves with the finger (F-PLAN-04); captain's word 2026-12-12",
+    "priority": 3,
+    "confidence": "bitte prüfen",
+    "doubt": "Proposal, awaits the owner's yes",
+    "max": 30
+  },
+  "settings_dev_move_points_sub": {
+    "area": "Settings · Developer tools",
+    "context": "Grey line under the switch settings_dev_move_points; proposal",
+    "priority": 3,
+    "confidence": "bitte prüfen",
+    "doubt": "Proposal, awaits the owner's yes"
+  },
   "settings_group_along_route": {
     "area": "Settings → Navigation",
     "context": "Group header: junction hints, off-route warning, automatic re-plan (Chriss 2026-12-10)",

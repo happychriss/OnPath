@@ -17,6 +17,7 @@ Is a captain thread running (`list_threads`)? If not, start one first with „Du
 - Be critical: compare with Google Maps, Komoot and Apple and give an own recommendation, never a plain yes.
 - Passing work on: always send the standing approval with it (`owner-preferences.md`). The planner may deploy once its
   tests are green; an app release only on the owner's word.
+- New task: independent of the running work → propose its own new thread so it runs in parallel (owner 2026-12-12).
 - Backlog: items with a condition („after X“) stay under „Waiting for a trigger“; at every done report check them and
   offer the owner what is due.
 - App and planner alike (`VISION.md`); exception: ridden tours stay on the phone.

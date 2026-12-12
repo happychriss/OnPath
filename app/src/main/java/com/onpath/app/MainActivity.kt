@@ -81,7 +81,6 @@ class MainActivity : ComponentActivity() {
         readUnusedReset()
     }
 
-
     /** Map data / style import from the phone itself (no adb). */
     private val openData = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importExport.importData(uri)
@@ -398,7 +397,7 @@ class MainActivity : ComponentActivity() {
                     // My routes / Settings: the one message box (MessageCard) under the title / tabs – "End the running
                     // tour first …" or the error box (no dark bar; results go where the user acted – vm.say). Stays
                     // until OK (owner rule: no message disappears by itself). Plan and Navigate host their own.
-                    ScreenMessageHost(vm)
+                    ScreenMessageHost(vm); com.onpath.app.ui.TestPillLayer(Modifier.align(androidx.compose.ui.Alignment.TopEnd)) // „OnPath Test“ only
                 }
 
                 RouteDialogs(vm)
@@ -778,8 +777,7 @@ class MainActivity : ComponentActivity() {
         onTtsSettings = ::openTtsSettings,
         onGoogleSpeech = ::openGoogleSpeech,
         onSoundSettings = { open(Intent(Settings.ACTION_SOUND_SETTINGS), "sound settings") },
-        onAppSettings = ::openAppSettings,
-        // owner 2026-11-08: the detailed brand help is on onpath.earth, in the app language (failures → Problems.warn)
+        onBrandPage = { com.onpath.app.ui.setup.BrandPage.open(this, vm.setup.phone.brand) },
         onMoreHelp = { _ -> com.onpath.app.ui.OnPathLinks.open(this, com.onpath.app.ui.OnPathLinks.phoneSetupHelp()) },
         onBrandDone = vm.setup::setupBrandDone,
         onClose = vm.setup::closeSetup,
@@ -838,6 +836,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     com.onpath.app.recording.Speaker.remember(vm.prefs, s)
                     vm.setup.setupVoiceStatus(com.onpath.app.recording.Speaker.status(st, s.online), s.result?.let(com.onpath.app.setup.VoiceSetup::fix))
+                    if (vm.setup.voiceSampleDue()) testVoice()
                 }
             }
         }

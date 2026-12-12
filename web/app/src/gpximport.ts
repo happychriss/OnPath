@@ -15,7 +15,7 @@ import './gpximport.css';
 import { elapsed } from './msgcard';
 import { t, tp, distance, number } from './i18n';
 import { keepUnder, readUnder } from './trackunder';
-import { showGpxField, removeGpxField, spaceHint, TRACK_UNDER, TRACK_DEV } from './gpxfield';
+import { TRACK_UNDER, TRACK_DEV } from './gpxfield';
 import * as maplibre from 'maplibre-gl';
 
 const text = t; // inside panel() the track is called t
@@ -53,6 +53,8 @@ export interface GpxHost {
   fitPadding(): maplibregl.PaddingOptions;
   /** The field's switch „Geplanter Weg“ (field B): false hides the plan's line and points until it is on again. */
   routeShown?(on: boolean): void;
+  /** The track came, went or was switched on / off (main.ts: the eye's menu). */
+  trackShown?(): void;
   /** The deviation list in the sheet (#gpxDevs) changed – the sheet's „how it is routed“ group shows / hides with it. */
   propsChanged?(): void;
 }
@@ -404,7 +406,7 @@ export function setupGpxImport(h: GpxHost) {
     document.getElementById('trackUnder')?.remove();
     document.getElementById('sheet')?.classList.remove('track');
     setVisible(true);
-    removeGpxField();
+    h.trackShown?.();
   }
 
   // ---- the track under its plan ----
@@ -418,20 +420,17 @@ export function setupGpxImport(h: GpxHost) {
   function setVisible(on: boolean) {
     hidden = !on;
     for (const id of ['gpx-track-casing', 'gpx-track', 'gpx-waypoints']) if (h.map.getLayer(id)) h.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    if (document.getElementById('gpxField')) field();
+    field();
   }
 
-  /** The map's field (gpxfield.ts, variant A): the switch shows / hides the track only – the plan stays as it is. */
-  function field() {
-    showGpxField({ title: text('web_gpx_field_title'), legendTrack: text('web_gpx_legend_track'), legendPlan: text('web_gpx_legend_plan'),
-      legendDev: text('web_gpx_legend_dev'), plan: text('web_gpx_field_plan'),
-      spaceHint: spaceHint(text('web_gpx_space_hint'), text('web_key_space')) }, !hidden, setVisible, routeOn, setRoute);
-  }
+  // Chriss 2026-12-12 (V1): no field on the map any more – the eye's menu (main.ts) switches the plan and the track;
+  // main.ts is told when the track comes, goes or is switched
+  function field() { h.trackShown?.(); }
 
   function setRoute(on: boolean) {
     routeOn = on;
     h.routeShown?.(on);
-    if (document.getElementById('gpxField')) field();
+    field();
   }
 
   /** The bar above the plan: the track's name and file notes, how much the plan follows it, hide / remove. */
@@ -654,7 +653,7 @@ export function setupGpxImport(h: GpxHost) {
   const pick = () => input.click();
   /** A synced track from My routes (GPX text from the engine), shown like an imported file – not kept again. */
   const showGpx = (text: string, name: string) => importFile(new File([text], name + '.gpx'), false);
-  return { importFile, pick, close, showGpx, planShown, saved, reopen, get shown() { return shown; }, get under() { return under; } };
+  return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; } };
 }
 
 /** The modal "Planning a route from the tour…" box with a spinner and Cancel (the app's PlanFromTrackDialog). */

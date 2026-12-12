@@ -1,0 +1,3 @@
+# [app, voice] Junction announcement on the bike
+
+- [ ] **[app, voice] Junction announcement on the bike** (owner 2026-12-07, not to build yet): at the important junctions BRouter already gives (a crossing road at least as important as the own), say "Kreuzung überqueren, dann noch X km weiter". On foot (owner 2026-12-07): "Geradeaus" at lonely junctions only, against the doubt "should I turn here?" – said when the last junction (or the last sentence) is a while back, e.g. ≥ 300 m (threshold open); dense town crossings drop out by themselves. Street and way names ("rechts in die Laurinstraße") as the next step; measurement and plan in the voice thread's findings (donald 2026-12-07).

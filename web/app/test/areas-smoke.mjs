@@ -5,7 +5,7 @@
 //    on the web yet. Nothing hangs. (C: a page opened on a spot without cells says "Overview only – set a point here …" and orders nothing.)
 // B. Key + a fake doorman behind the host's real proxy (web/host/src/maps.js): Locate → "Finding your location…" →
 //    the own area is requested once (reason point) → the wait window (form A, owner 2026-11-19) says it with the app's
-//    words: "Map for your area", one bar with its percent, the row "being prepared"; once the server builds it the build
+//    words: since 2026-12-11 the build window with its own title from its first moment (the server answered first);
 //    window "Detailed maps for this area" with "This takes about 5 minutes once; …" (no rows, no time line); the doorman's
 //    40 % moves the bar → ready: current.json appears in the store, the page reloads the cell sources (requests go to
 //    the new version folder) and the window closes by itself.
@@ -29,6 +29,10 @@ import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// the app's own words (strings/…/values/*.xml, English – the wait window's titles come from there): a wording change
+// stays in one place
+const appXml = path.resolve(here, '../../../strings/src/commonMain/composeResources/values');
+const word = (k) => { for (const f of fs.readdirSync(appXml)) { const m = new RegExp(`<string name="${k}">([^<]*)</string>`).exec(fs.readFileSync(path.join(appXml, f), 'utf8')); if (m) return m[1].replace(/\\'/g, "'"); } throw new Error(`no string ${k}`); };
 const dist = path.resolve(here, '../dist');
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const overview = fs.existsSync(path.join(dist, 'overview/base.pmtiles'));
@@ -158,9 +162,12 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     rows: [...w.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent), line: w.querySelector('.wwline').textContent } : null; });
   // this area's window, by its own first row: the page's first map may still have a window of its own that is closing
   // (CI 2026-11-21: a window was there, one call later none, then this one)
-  const came = await page.waitForFunction(() => { const r = document.querySelector('#waitwin .wwsteps li'); return r?.className === 'now' && r.textContent === 'being prepared'; }, null, { timeout: 30_000 }).then(() => true, () => false);
+  // since 2026-12-11 (Chriss / captain: one window, one title) the window waits for the map server's answer and comes with
+  // the build window's title from its first moment – never first „Map for your area“ with „being prepared“
+  const came = await page.waitForFunction(() => !!document.getElementById('waitwin'), null, { timeout: 30_000 }).then(() => true, () => false);
   const w1 = await win();
-  check(came && w1?.title === 'Map for your area' && w1.rows[0] === 'now:being prepared', `the own area is requested: the wait window ${JSON.stringify(w1)}`);
+  const buildTitle = word('maps_build_new_title'); // the page's own word (web/app/src/gen/texts.ts, English)
+  check(came && w1?.title === buildTitle && w1.rows.length === 0, `the own area is requested: the build window „${buildTitle}“ from its first moment ${JSON.stringify(w1)}`);
   const bLog = await page.evaluate(() => { clearInterval(window.__bTimer); return window.__bLog; });
   if (!came) console.log('(page: ' + bLog.map((x) => `${x.t} ${x.s}`).join('\n       ') + ')');
   check(!(await strip(page)).includes('Preparing map'), 'one wait: no strip line beside the window');
@@ -169,20 +176,20 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   // server's minutes in the one text, no rows, no line under the bar
   const built = await page.waitForFunction(() => { const w = document.getElementById('waitwin');
     return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^OnPath is free and open source, so we build maps when they are needed\. /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
+  // the server's estimate at the bar's right end: waited for (the window now opens with the server's answer – its time
+  // follows on the next tick), never read at one fixed moment (testing.md)
+  await page.waitForFunction(() => /^\d+ min$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 5_000 }).catch(() => {});
   const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '', left: w.querySelector('.wwleft')?.textContent ?? '' } : null; });
   // since 2026-12-06 (Fassung C) the build text carries no number – the server's estimate stands at the bar's right end
 check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(bw?.left ?? ''), `while built: the build text without a number, the server's estimate at the bar, no rows, no time line (${JSON.stringify(bw)})`);
   {
     const at = answeredAt;
-    const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
-    // once up, this area's window stays: no gap in it (what a first map's closing window must not be mistaken for)
-    const ownAt = lines.findIndex((x) => x.rows.startsWith('now:being prepared'));
-    const gaps = ownAt < 0 ? -1 : lines.slice(ownAt).filter((x) => !x.rows).length;
-    check(gaps === 0, `the area's window stays up once it is there (${gaps} samples without it, of ${lines.length - ownAt})`);
+    const lines = await page.evaluate(() => window.__lines); // the sampler runs on to the window's end (checked below)
     // no time text (a stalled bar may say „taking a bit longer…“ – that is no number; CI 2026-11-20 on two cores: the
     // page's first map still loading said „about 5 seconds left“ by its tiles' assumed size)
     const early = lines.filter((x) => at != null && x.t < at && /left/.test(x.line));
-    check(at != null && lines.some((x) => x.t < at) && early.length === 0,
+    // since 2026-12-11 the window waits for the server's answer: samples before it may be none – none may show a time
+    check(at != null && early.length === 0,
       `no time before the server's first estimate (${lines.filter((x) => at != null && x.t < at).length} samples before it; ${[...new Set(early.map((x) => x.line + ' [' + x.rows + ']'))].join(' · ')})`);
   }
   // the own area once (point); since 2026-12-06 the neighbours within 5 km may follow as one more request (near, never the own)
@@ -199,6 +206,15 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   check(moved || p0 >= 80, `polling: the doorman's 40 % moves the bar (from ${p0} %${moved ? '' : ', it stood – already that high'})`);
   const gone = await page.waitForFunction(() => !document.getElementById('waitwin') && document.getElementById('mapnotes').hidden, null, { timeout: 20_000 }).then(() => true, () => false);
   check(gone, 'ready: the window closes by itself (no "done" message)');
+  {
+    // once up, this area's window stays to its end: no gap in it – sampled every 50 ms over its whole life (test/areas-gap-
+    // samples, captain 2026-12-12: the check once saw a single sample); the first map's window was idle before the click
+    const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
+    const ownAt = lines.findIndex((x) => x.rows), lastAt = lines.findLastIndex((x) => x.rows);
+    const life = ownAt < 0 ? [] : lines.slice(ownAt, lastAt + 1);
+    const gaps = life.filter((x) => !x.rows).length;
+    check(life.length >= 20 && gaps === 0, `the area's window stays up once it is there (${gaps} samples without it, of ${life.length} over ${life.length ? Math.round(life.at(-1).t - life[0].t) : 0} ms)`);
+  }
   // the window of the own area (the last one – the page's first map may have had its own before)
   const all = await page.evaluate(() => window.__statusLog);
   const lastWin = all.slice(all.lastIndexOf('[gone]', all.length - 2) + 1);

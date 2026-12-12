@@ -32,6 +32,9 @@ export const TICK_MS = 500;
 const ENGINE_WAIT_MS = 15_000;
 /** A map tile still loading after this long no longer holds the window (watchTiles) – as long as the window waits for its engine. */
 const TILE_STUCK_MS = ENGINE_WAIT_MS;
+/** The map server's first answer for the areas asked: the window waits this long for it at most (boxable) – 3 s, the
+ *  same in the app (captain 2026-12-12: a sign within about a second is the standard, 8 s of nothing is too long). */
+const ANSWER_WAIT_MS = 3_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
 export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
@@ -211,6 +214,8 @@ export class LoadOverlay {
   private get open() { return this.openJobs().length > 0 || this.areasOpen() || !!this.planIn; }
 
   private update() {
+    // the map's own window is up and the user's area is being looked up / asked: it stays (no gap before the build window)
+    if (!this.open && this.active && this.visible && this.askingNow) return;
     if (!this.open) { if (this.active) this.end(!this.failing && !this.unfinished); this.dismissed = false; return; }
     if (!this.active) this.begin();
     // a new measurement: the bar follows it soon (not only on the half-second tick – bytes come in steps)
@@ -250,13 +255,86 @@ export class LoadOverlay {
   private mapOpens() { return this.openJobs().some((j) => j.opens) || this.areasOpen(); }
   /** There is something for the window to show: a map that opens it, a route run that reported – or one that the faces
    *  gave the box (from 5 s, the app's RouteWait): then its legs, not known yet, are its steps. */
-  private boxable() { return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn); }
+  private boxable() {
+    // the map server has not answered yet for any of the areas waited for: what it will do (build a new map, or send one
+    // it has) is not known – the window waits for the answer, so it comes once with its right title and stays (Chriss /
+    // captain 2026-12-11: never „Karte für deine Gegend“ turning into „Detailkarten für diese Gegend“, never a window that
+    // closes and opens again). A server that does not answer within [ANSWER_WAIT_MS]: the window comes as it is
+    if (this.unanswered()) return false;
+    if (this.questionUp) return false; // the first visit's „Karten laden?“ is the one message while it stands (captain 2026-12-12)
+    return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
+  }
+  /** The first visit's question „Karten laden?“ stands (true): it is the one message – the first map's window waits
+   *  (captain 2026-12-12: never a „Map for your area“ window beside the question that then turns into the build window). */
+  private questionUp = false;
+  question(up: boolean) {
+    this.questionUp = up;
+    if (up && this.visible && !this.askingNow) this.hide();
+    if (!up && this.active) this.update();
+  }
+  /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
+  private askingNow = false;
+  asking(on: boolean, timedOut = false) {
+    this.askingNow = on;
+    clearTimeout(this.askingTimer); this.askingTimer = 0;
+    if (on) {
+      if (!this.holdFrom) this.holdFrom = performance.now();
+      // a look-up that never answers holds nothing for longer than the server's answer would (ANSWER_WAIT_MS)
+      this.askingTimer = window.setTimeout(() => { this.askingTimer = 0; this.asking(false, true); }, ANSWER_WAIT_MS);
+      if (this.visible) {
+        // the map's window is up – or just at its last moment (100 %, about to go): it stays for the area being asked, no gap
+        if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = 0; }
+        this.carry = true;
+      }
+      return;
+    }
+    // the look-up ended: the carry was only its bridge – a window still running ends by its own jobs again (train 1241:
+    // a carry left set kept the window and its veil for ever), one kept only for the look-up goes now
+    const kept = this.carry;
+    this.carry = false;
+    // nothing asked after all (built, or answered): the next ask has its own clock – never when only the look-up's time ran
+    // out (the request may still be on its way: its hold counts from the same tap)
+    if (!timedOut && !this.areaList.some((a) => a.state === 'requested')) this.holdFrom = 0;
+    if (this.active) this.update();
+    else if (this.visible && kept) this.hide();
+  }
+  private askingTimer = 0;
+  /** When the user's look-up / ask began (asking on) – the hold counts from here, once, also across the request. */
+  private holdFrom = 0;
+  /** When the areas waited for were first all without the server's answer (0 = not so now). */
+  private askedAt = 0;
+  private answerTimer = 0;
+  private unanswered() {
+    const open = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed');
+    const waiting = open.length ? open.every((a) => a.state === 'requested') : this.askingNow; // asked, no answer yet – or being looked up
+    if (!waiting || this.openJobs().some((j) => j.kind === 'routing') || this.planIn) {
+      this.askedAt = 0;
+      if (open.length) this.holdFrom = 0; // the server answered: the next ask starts its own clock
+      return false;
+    }
+    // one clock from the tap (captain 2026-12-12, train 1334: the look-up's 3 s and then the request's 3 s made 5.9 s)
+    if (!this.askedAt) this.askedAt = this.holdFrom || performance.now();
+    const left = ANSWER_WAIT_MS - (performance.now() - this.askedAt);
+    if (left <= 0) return false;
+    // the hold over: the window comes now – for areas the user asked for it is wanted from their first moment (mapAsked),
+    // never a second wait for the faces' own timing (train 1334 under load: 4.5–5.9 s instead of 3)
+    if (!this.answerTimer) this.answerTimer = window.setTimeout(() => {
+      this.answerTimer = 0;
+      if (!this.open || !this.boxable()) return;
+      if (this.mapAsked()) this.boxWanted = true;
+      if (this.boxWanted) this.show();
+    }, left + 10);
+    return true;
+  }
   /** The faces' clock stops (the wait ended, Cancel). */
   private unface() { if (this.facing) { this.facing = false; this.faces.stop('load'); } this.boxWanted = false; }
 
+  /** The build window's title, once the server built an area in this window (kept to its end). */
+  private buildTitle: string | null = null;
   private begin() {
     // the last wait's full bar still shows: it goes now – the new wait gets its own window (never 100 → 0 in one)
     const carry = this.carry && this.visible;
+    if (!carry) this.buildTitle = null; // a window carried on keeps its build title (one window, one title)
     this.carry = false;
     if (this.visible && !carry) { clearTimeout(this.hideTimer); this.hideTimer = 0; this.hide(); }
     this.active = true;
@@ -279,6 +357,9 @@ export class LoadOverlay {
 
   /** The wait is over ([finished]: everything is there – a moment at 100 %, and what it teaches is kept). */
   private end(finished: boolean) {
+    if (!this.carry) this.buildTitle = null; // a carried window goes on with its title
+    // the user's ask keeps its clock while it runs (train 1334: the first map's tiles ended meanwhile and started it again)
+    if (!this.carry && !this.askingNow && !this.areaList.some((a) => a.state === 'requested')) this.holdFrom = 0;
     this.active = false;
     this.unfinished = false;
     clearInterval(this.tickTimer); this.tickTimer = 0;
@@ -331,6 +412,10 @@ export class LoadOverlay {
     // sign, as the app's window (MapLoadUi.window: WaitSign.OFFLINE only for Kind.OFFLINE)
     this.serverPause = this.ui.paused && (!!said || !!this.ui.serverHold);
     if ((!this.here || this.linkWait) && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
+    // one window, one title (Chriss / captain 2026-12-11): a window that said the server builds the map keeps that title
+    // to its end – also while the built area's own files download after „ready“ (it never turns into „Map for your area“)
+    if (this.areaList.some((a) => a.state === 'queued' || a.state === 'building')) this.buildTitle = this.ui.title;
+    else if (this.buildTitle && (this.ui.title === t('wait_title_map') || this.ui.title === t('wait_title_map_place'))) this.ui = { ...this.ui, title: this.buildTitle };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
     if (this.visible) this.draw();

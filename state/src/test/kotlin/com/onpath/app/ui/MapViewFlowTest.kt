@@ -106,7 +106,6 @@ class MapViewFlowTest {
             override val mode: AppMode get() = modeNow
             override val activity: Activity get() = activityNow
             override val headingUp: Boolean get() = headingUpNow
-            override fun setHeadingUp(on: Boolean) { onSliceThread("setHeadingUp"); log += "headingUp $on [follow=${map.followMe} recentre=${map.recentreTick} north=${map.northTick}]"; headingUpNow = on }
             override var navStartZoom: Double?
                 get() = navStartZoomNow
                 set(v) { onSliceThread("navStartZoom"); log += "navStartZoom $v"; navStartZoomNow = v }
@@ -372,36 +371,54 @@ class MapViewFlowTest {
         val app = App()
         app.fix = here
         app.map.onCompass(mapTurned = false)
-        assertTrue(app.headingUpNow); assertTrue(app.map.followMe); assertEquals(1, app.map.recentreTick); assertEquals(0, app.map.northTick)
+        assertTrue(app.map.headingUp); assertTrue(app.map.followMe); assertEquals(1, app.map.recentreTick); assertEquals(0, app.map.northTick)
+        assertFalse("the setting is not written", app.headingUpNow)
     }
 
     @Test fun compassOnWalkingDirectionTurnsNorthByFollowingOrByATick() {
         val app = App()
         app.fix = here; app.headingUpNow = true; app.map.followMe = true
         app.map.onCompass(mapTurned = false)
-        assertFalse(app.headingUpNow); assertEquals("following turns it north itself: no second camera move", 0, app.map.northTick)
+        assertFalse(app.map.headingUp); assertEquals("following turns it north itself: no second camera move", 0, app.map.northTick)
         assertEquals(1, app.map.recentreTick)
-        app.headingUpNow = true; app.map.followMe = false
-        app.map.onCompass(mapTurned = false)
-        assertEquals("not following: the map is turned north", 1, app.map.northTick); assertEquals(1, app.map.recentreTick)
-        assertFalse(app.map.followMe)
-        assertEquals("the order: the orientation is stored first, then the map turns / follows",
-            listOf("headingUp false [follow=true recentre=0 north=0]", "headingUp false [follow=false recentre=1 north=0]"),
-            app.log.filter { it.startsWith("headingUp") })
+        val again = App()
+        again.fix = here; again.headingUpNow = true; again.map.followMe = false
+        again.map.onCompass(mapTurned = false)
+        assertEquals("not following: the map is turned north", 1, again.map.northTick); assertEquals(0, again.map.recentreTick)
+        assertFalse(again.map.followMe); assertFalse(again.map.headingUp)
+        assertTrue("the setting stays as it was", app.headingUpNow && again.headingUpNow)
     }
 
-    @Test fun compassStoresTheOrientationBeforeItFollows() {
+    // Chriss 2026-12-12: Navigate always starts in the setting's orientation (default walking direction), whatever Plan's
+    // compass did; the compass in Plan never writes the setting „Kartenausrichtung“
+    @Test fun planningTurnedNorthDoesNotChangeTheSettingNavigateStartsWith() {
         val app = App()
-        app.fix = here
+        app.fix = here; app.headingUpNow = true // the setting: walking direction
+        app.map.followMe = true
+        app.map.onCompass(mapTurned = false) // Plan: the planning map north up
+        assertTrue("the setting „Kartenausrichtung“ stays walking direction", app.headingUpNow)
+        assertFalse("Plan is north up now", app.map.headingUp)
+        // the tour starts: Navigate in the setting's orientation (walking direction), following
+        app.modeNow = AppMode.NAVIGATE; app.map.followMe = false
+        app.map.navigateEntered()
+        assertTrue("Navigate starts in walking direction", app.map.headingUp); assertTrue(app.map.followMe)
+        // a compass tap in Navigate counts until Navigate is left – the setting stays
         app.map.onCompass(mapTurned = false)
-        assertEquals(listOf("headingUp true [follow=false recentre=0 north=0]"), app.log.filter { it.startsWith("headingUp") })
-        assertTrue(app.map.followMe)
+        assertFalse(app.map.headingUp); assertTrue(app.headingUpNow)
+        // Plan again: Plan's own choice (north); Navigate again: the setting once more
+        app.modeNow = AppMode.PLAN; app.map.navigateLeft()
+        assertFalse("Plan keeps north", app.map.headingUp)
+        app.modeNow = AppMode.NAVIGATE; app.map.navigateEntered()
+        assertTrue("each entry into Navigate: walking direction again", app.map.headingUp)
+        // the app restarted in a running tour: a new slice in Navigate shows the setting without any tap
+        val restarted = App(); restarted.headingUpNow = true; restarted.modeNow = AppMode.NAVIGATE
+        assertTrue(restarted.map.headingUp)
     }
 
     @Test fun compassOnANorthMapWhenTheMapWasTurnedTurnsItBack() {
         val app = App()
         app.map.onCompass(mapTurned = true)
-        assertEquals(1, app.map.northTick); assertFalse(app.headingUpNow); assertNull(app.map.planGpsNote)
+        assertEquals(1, app.map.northTick); assertFalse(app.map.headingUp); assertNull(app.map.planGpsNote)
     }
 
     @Test fun locateFollowsAndInNavigateBringsTheStandardZoomBack() {

@@ -12,6 +12,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
+import { waitForDrawing } from './drawing.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(process.env.DIST ?? path.resolve(here, '../dist'));
@@ -87,8 +88,13 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   const { page, requests, close, asked } = await firstVisit();
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
   await tap(page, 'Close');
+  // the line comes when the map rests on the spot (areas.ts rested): waited for that state first – a loaded runner
+  // drew no frame for seconds (lang group, run 48966406022) – then the same 5 s for the line; at the end the state seen
+  const calm = await waitForDrawing(page, 60_000)
+    && await page.waitForFunction(() => window.__map && !window.__map.isMoving() && window.__map.isStyleLoaded(), null, { timeout: 60_000 }).then(() => true, () => false);
   await page.waitForFunction(() => /Overview only/.test(document.getElementById('mapnotes')?.innerText ?? ''), null, { timeout: 5_000 }).catch(() => {});
-  check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“)`);
+  const seen = await page.evaluate(() => `map resting ${!window.__map?.isMoving()}, zoom ${window.__map?.getZoom().toFixed(1)}, notes hidden ${document.getElementById('mapnotes')?.hidden}, rest ${window.__areas?.restAbsent ?? '–'}, quiet ${window.__areas?.restQuiet ?? '–'}`).catch(() => 'page gone');
+  check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“; calm ${calm}; ${seen})`);
   await page.mouse.click(640, 420); await page.waitForTimeout(3000);
   check(requests.length === 0 && !(await question(page)), `„Close“: nothing asked, the question stays away (${requests.length})`);
   // the next visit in this browser (the map not moved by hand): no question, /near not even asked – once per browser, ever
@@ -118,12 +124,19 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
 {
   const { page, requests, close } = await firstVisit({ answer: 'day' });
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  // what happened to the page meanwhile, for a failure (train 1957: the words never came and the wait ended after a few
+  // seconds – a wait ends that early only when the page navigates, reloads or crashes)
+  const events = [];
+  const t0 = Date.now();
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) events.push(`navigated ${Date.now() - t0} ms ${f.url().replace(/^https?:\/\/[^/]+/, '')}`); });
+  page.on('crash', () => events.push(`crashed ${Date.now() - t0} ms`));
+  page.on('pageerror', (e) => events.push(`page error ${Date.now() - t0} ms ${String(e).slice(0, 120)}`));
   await tap(page, 'Load maps');
   // the host's answer and its words: waited for (up to 30 s), not read after a fixed 3 s
-  await page.waitForFunction(() => /40 new areas/.test(`${document.getElementById('waitwin')?.innerText ?? ''} ${document.getElementById('mapnotes')?.innerText ?? ''}`),
-    null, { timeout: 30_000 }).catch(() => {});
+  const waited = await page.waitForFunction(() => /40 new areas/.test(`${document.getElementById('waitwin')?.innerText ?? ''} ${document.getElementById('mapnotes')?.innerText ?? ''}`),
+    null, { timeout: 30_000 }).then(() => 'came', (e) => `ended after ${Date.now() - t0} ms: ${String(e.message ?? e).split('\n')[0].slice(0, 120)}`);
   const said = `${await page.evaluate(() => document.getElementById('waitwin')?.innerText ?? '')} ${await note(page)}`;
-  check(requests.length === 1 && /40 new areas/.test(said), `day limit reached: the existing words („${said.replace(/\s+/g, ' ').trim().slice(0, 160)}“)`);
+  check(requests.length === 1 && /40 new areas/.test(said), `day limit reached: the existing words („${said.replace(/\s+/g, ' ').trim().slice(0, 160)}“; wait ${waited}; ${requests.length} request(s); ${events.join(' · ') || 'no navigation, crash or page error'})`);
   await close();
 }
 // 7. no rough place (/near 204): as before – no question, nothing asked

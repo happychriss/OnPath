@@ -476,16 +476,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * The session's one orientation is north up ([com.onpath.app.domain.map.Orientation.NORTH]): every app camera move
-     * (fit, fly, centre) ends north up and flat. With the walking direction it keeps the current bearing (owner
-     * 2026-11-07: the map never turns by itself). MapScreen sets it with [setCamera]'s headingUp.
+     * The shown orientation is north up ([com.onpath.app.domain.map.Orientation.NORTH]): every app camera move (fit, fly,
+     * centre) ends north up and flat. With the walking direction it keeps the current bearing (the map never turns by
+     * itself). MapScreen sets it with [setCamera]'s headingUp (MapViewSlice.headingUp: Plan's own, or Navigate's).
      */
     var northLocked = false
 
     /**
-     * Camera and puck for both modes. Following: the camera tracks the position by the session's one orientation
-     * ([com.onpath.app.domain.map.MapOrientation.follow], owner 2026-11-07): walking direction up ([headingUp], map
-     * turns with [HeadingEngine]) or north up – the same in Plan and Navigate.
+     * Camera and puck for both modes. Following: the camera tracks the position by the shown orientation
+     * ([com.onpath.app.domain.map.MapOrientation.follow]): walking direction up ([headingUp], map turns with
+     * [HeadingEngine]) or north up; Navigate starts in the setting's each time (Chriss 2026-12-12).
      * MapLibre ends following when the user pans ([onDismissed]); "centre on me" calls this again.
      * The puck is always the small dot with a direction triangle ([PUCK_MODE]); the compass sensor runs while
      * the map is visible (MapLibre releases it when the map stops).
@@ -1115,7 +1115,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      * A numbered route point; [hollow] = white inside, ring and number in [color] (a point the route does not reach);
      * [flag] = the goal: a white flag instead of the number (owner 2026-11-06, polish 7 – no ring, as decided 2026-11-01).
      */
-    private fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false): Bitmap {
+    internal fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false, density: Float = this.density): Bitmap {
         val sizeDp = 30
         val px = (sizeDp * density).toInt()
         val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)

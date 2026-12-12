@@ -6,7 +6,7 @@
 # It judges green / red per step and changes nothing (no retry, no loosening). A red step ends its flow; the others run.
 #
 # Usage: tools/test/full-suite.sh [--device emulator|pixel] [--only flow1[:step],…] [--no-build] [--list]
-#   --device   emulator (default; the machine's one emulator, tools/dev/emu_app.sh) or pixel (serial in
+#   --device   emulator (default; tools/dev/emu_app.sh; the second one: under `device.sh emulator2 --`) or pixel (serial in
 #              ~/.config/onpath/device-pixel.txt; Chriss 2026-12-11: the suite may clear the app's data there)
 #   --only     flows or single steps, e.g. `flow1` or `flow2:pair` – a single step is for looking at a red one again
 #   --no-build the APKs already in app/build/outputs

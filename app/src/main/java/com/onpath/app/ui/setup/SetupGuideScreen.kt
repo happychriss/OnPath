@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,8 +71,9 @@ data class SetupCallbacks(
     val onTtsSettings: () -> Unit = {},
     val onGoogleSpeech: () -> Unit = {},
     val onSoundSettings: () -> Unit = {},
-    val onAppSettings: () -> Unit = {},
-    /** The brand page's „Mehr Infos ›“: the detailed help on onpath.earth (OnPathLinks.phoneSetupHelp). */
+    /** The brand page's button: the brand's own battery page, else App info ([BrandPage]). */
+    val onBrandPage: () -> Unit = {},
+    /** The brand page's small „Mehr Infos ›“: the detailed help on onpath.earth (OnPathLinks.phoneSetupHelp). */
     val onMoreHelp: (Brand) -> Unit = {},
     val onBrandDone: () -> Unit = {},
     /** The end page's button, Back. */
@@ -128,8 +130,8 @@ fun checkWhy(id: CheckId, phone: PhoneState): String = when (id) {
     CheckId.VOICE -> if (phone.voice == com.onpath.app.setup.VoiceStatus.NO_ENGINE) str0(Res.string.setup_voice_none)
         else str0(Res.string.setup_voice_why)
     CheckId.BATTERY -> str0(Res.string.setup_bat_why)
-    // owner 2026-11-08 (father's feedback): one short sentence; the details are on onpath.earth („Mehr Infos ›“)
-    CheckId.BRAND -> Txt.s(Res.string.setup_brand_short, phone.brand?.let(::brandName) ?: "")
+    // one short sentence (owner 2026-11-08, father's feedback); the page shows the steps under it (BrandSteps)
+    CheckId.BRAND -> str0(Res.string.setup_brand_why)
     CheckId.BATTERY_SAVER -> if (PhoneCheck.isOk(id, phone)) str0(Res.string.setup_saver_ok_why) else str0(Res.string.setup_saver_why)
     CheckId.UNUSED_RESET -> str0(Res.string.setup_unused_why)
 }
@@ -152,7 +154,7 @@ fun checkDo(id: CheckId, phone: PhoneState, denied: Boolean): String = when (id)
         else -> str0(Res.string.setup_voice_do)
     }
     CheckId.BATTERY -> str0(Res.string.setup_bat_do)
-    // the brand's steps moved to the website's help: „Mehr Infos ›“ on the page
+    // the numbered steps, drawn by BrandSteps
     CheckId.BRAND -> ""
     CheckId.BATTERY_SAVER -> str0(Res.string.setup_saver_do)
     CheckId.UNUSED_RESET -> str0(Res.string.setup_unused_do)
@@ -225,17 +227,11 @@ fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, 
                         if (guide.note == id) Page(checkIcon(id), counter, checkTitle(id, phone), str(Res.string.setup_notif_none), null)
                         else if (guide.firstPage) FirstPage(id, counter, phone, guide)
                         else Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
-                            checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
+                            (if (guide.sampleAsked) str(Res.string.setup_voice_loaded) else checkDo(id, phone, id in guide.denied)).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
                         if (id == CheckId.VIBRATION && guide.vibrationPlayed && guide.vibrationAnswer == Felt.NO) {
                             NoteBox(str(Res.string.setup_vib_not_felt))
                         }
-                        // the brand page: one sentence + „Mehr Infos ›“ → the detailed help on onpath.earth
-                        if (id == CheckId.BRAND) phone.brand?.let { b ->
-                            TextButton(onClick = { cb.onMoreHelp(b) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp)) {
-                                Text(str(Res.string.setup_more_info), style = OnPathSetupType.body, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
+                        if (id == CheckId.BRAND) phone.brand?.let { BrandSteps(it) { cb.onMoreHelp(it) } }
                         if (id == CheckId.VOICE) {
                             voiceAdvice(phone)?.let {
                                 Text(it, style = OnPathSetupType.body, modifier = Modifier.padding(top = 12.dp))
@@ -281,6 +277,25 @@ private fun FirstPage(id: CheckId, counter: String?, phone: PhoneState, guide: S
     Text(if (id == CheckId.LOCATION) str(Res.string.setup_first_loc_why) else checkWhy(id, phone), style = OnPathSetupType.body, modifier = Modifier.padding(top = 12.dp))
     checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() }?.let {
         Text(it, style = OnPathSetupType.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp)) }
+}
+
+/** The brand page's numbered steps, the line that names can differ, and the website's longer help as a small extra. */
+@Composable
+private fun BrandSteps(brand: Brand, onMoreHelp: () -> Unit) {
+    Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BrandPage.steps(brand).forEachIndexed { i, step ->
+            Row {
+                Text("${i + 1}.", style = OnPathSetupType.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 8.dp).widthIn(min = 20.dp))
+                Text(str(step), style = OnPathSetupType.body)
+            }
+        }
+    }
+    Text(str(Res.string.setup_brand_names_differ), style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
+    TextButton(onClick = onMoreHelp, modifier = Modifier.heightIn(min = 48.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp)) {
+        Text(str(Res.string.setup_more_info), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable
@@ -373,7 +388,7 @@ private fun Buttons(guide: SetupGuide?, phone: PhoneState, cb: SetupCallbacks, v
                     }
                 }
                 CheckId.BRAND -> {
-                    Button(onClick = cb.onAppSettings, modifier = big) { Text(str(Res.string.setup_open_app_settings)) }
+                    Button(onClick = cb.onBrandPage, modifier = big) { Text(str(Res.string.setup_brand_open)) }
                     OutlinedButton(onClick = cb.onBrandDone, modifier = big) { Text(str(Res.string.setup_brand_done)) }
                     TextButton(onClick = cb.onLater, modifier = big) { Text(str(Res.string.setup_later)) }
                 }

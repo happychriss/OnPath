@@ -63,6 +63,11 @@ fun ElevationProfile(
     onRelease: () -> Unit = {},
     /** Small stop signs on the line (Navigate, owner 2026-11-05): numbered dark circles, the goal dark red. */
     marks: List<ProfileMark> = emptyList(),
+    /**
+     * Navigate's whole way (Chriss 2026-12-12, [com.onpath.app.domain.tour.NavProfile]): metres done along [points] – the
+     * part behind is pale, a line and the position dot stand there; null = no position (Plan's profile).
+     */
+    doneM: Double? = null,
 ) {
     RecomposeProbe.hit("profile")
     val data = remember(points) { ProfileData.of(points) }
@@ -88,6 +93,7 @@ fun ElevationProfile(
     val labelStyle = remember { TextStyle(fontSize = 12.sp, color = Color(0xFF555A55)) }
     // the sign's number is sized with the sign (map furniture), not with the font setting
     val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val paper = MaterialTheme.colorScheme.surface
     val markStyle = remember(fs) { TextStyle(fontSize = (9f / fs).sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
 
     fun indexAt(x: Float, width: Float, left: Float): Int {
@@ -155,6 +161,18 @@ fun ElevationProfile(
         }
         if (g.byClass == null) drawPath(g.line, color, style = g.lineStroke)
         else g.byClass.forEachIndexed { k, p -> if (!p.isEmpty) drawPath(p, steepColor(STEEP_ORDER[k], color), style = g.lineStroke) }
+
+        // the way done (Navigate): pale over the part behind, a thin line and the position dot where the walker is – the
+        // cached paths stay, only this moves
+        doneM?.let { d ->
+            val share = com.onpath.app.domain.tour.NavProfile.doneShare(d, data.total)
+            val cx = left + share * (size.width - left)
+            if (share > 0f) drawRect(paper.copy(alpha = 0.62f), Offset(left, top), androidx.compose.ui.geometry.Size(cx - left, bottom - top))
+            drawLine(OnPathColors.Position.copy(alpha = 0.7f), Offset(cx, top), Offset(cx, bottom), 1.5.dp.toPx())
+            val cy = g.y(eleAt(data, share * data.total))
+            drawCircle(Color.White, 7.dp.toPx(), Offset(cx, cy))
+            drawCircle(OnPathColors.Position, 5.dp.toPx(), Offset(cx, cy))
+        }
 
         // stop signs on the line: where each stop lies (distance from the profile's start), small, white ring
         for (m in marks) {
