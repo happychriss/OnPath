@@ -158,10 +158,10 @@ in the browser.
    deploy (read-only; red when one fails). Without the secrets the step only notes that it was skipped. The token only
    opens this Access app; delete it in Zero Trust to revoke.
 
-**Planner production – prepared, not active (cloud, owner 2026-12-05).** Today the one live planner is the *test*
-worker `onpath-planner-test` on `plan.onpath.earth`, and every deploy (release.yml, cloudflare-setup.yml, a plain
-dispatch) still goes there. Owner decisions: at the Play launch production takes `plan.onpath.earth` and test moves to
-`plan-test.onpath.earth`; sync / live data are not migrated (production starts with an empty D1); limits and quotas as
+**Planner production (owner 2026-12-05; captain 2026-12-12: with the Play test's move to production).** Until it is
+deployed the one live planner is the *test* worker `onpath-planner-test`, on `plan.onpath.earth` and `plan-test.onpath.earth`.
+Owner decisions: production takes `plan.onpath.earth` and test keeps `plan-test.onpath.earth` (the workflows' fallback
+for `PLANNER_HOST_TEST`); sync / live data are not migrated (production starts with an empty D1); limits and quotas as
 test; `INDEXING` stays `"off"` until the launch day; production is deployed only by hand. Prepared:
 `web/host/wrangler.toml` `[env.production]` (worker `onpath-planner-production`, bucket `onpath-maps-production`, D1
 `onpath-sync-production`, doorman `onpath-doorman-production`, own rate-limit ids 7321–7326), a web.yml job
@@ -175,8 +175,8 @@ Steps at the launch (Chriss):
    `SYNC_D1_ID_PRODUCTION` = the new database id; secret `ONPATH_MAP_KEY_PRODUCTION` = the newest entry of the
    environment "production" secret `ONPATH_APP_KEYS` (the key the Play builds carry). In the GitHub environment
    "production": required reviewer + *Deployment branches: main only* (a dispatch can start from any branch).
-3. Move test first: variable `PLANNER_HOST_TEST` = `plan-test.onpath.earth`, then Run workflow → deploy (test) – the
-   custom domain moves with it (DNS for both hosts is the token's; check the old route is gone from the test worker).
+3. Move test first: `PLANNER_HOST_TEST` unset or `plan-test.onpath.earth`, then a test deploy (planner ship) – the
+   test worker keeps only plan-test, plan.onpath.earth is free for production (a few minutes without a planner there) (DNS for both hosts is the token's; check the old route is gone from the test worker).
 4. Run workflow → deploy + environment `production` → approve. Then check `https://plan.onpath.earth/` and the
    assetlinks file (App Links, A-016 – the Play signing key's fingerprint must be in the `ASSET_LINKS` constant in
    `web/host/src/index.js`: a code change before the launch, not a variable).

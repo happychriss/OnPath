@@ -20,9 +20,9 @@ invocation_logs = false # but no per-request invocation logs
 name = "onpath-planner-test"
 workers_dev = false
 preview_urls = false
-# plan-test.onpath.earth is the test planner's second custom domain (owner 2026-12-11) – listed here so a deploy keeps it;
-# when PLANNER_HOST_TEST is switched to plan-test for the Play start, the second entry goes
-routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }, { pattern = "plan-test.onpath.earth", custom_domain = true }]
+# the test planner's address (PLANNER_HOST_TEST, else plan-test.onpath.earth – the workflows' fallback): every TEST ship;
+# plan.onpath.earth is the production planner below (captain 2026-12-12, Play test on production)
+routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }]
 
 [[env.test.r2_buckets]]
 binding = "MAPS"
@@ -108,108 +108,10 @@ SYNC_NEW_PER_IP_DAY = "50"
 # New live tours (boxes) per IP per day (src/live.js, same daily salted hash). Code default 10; the test site allows more.
 LIVE_NEW_PER_IP_DAY = "30"
 
-# ------------------------------------------------------------------------------------------------ release
-# The release planner (Chriss 2026-12-12 10:43: „Planer getrennt, Karten gemeinsam“): plan.onpath.earth shows the state
-# of the last app release and changes only with a release (release.yml, on the owner's word); plan-test.onpath.earth
-# (env.test) takes every TEST ship. Same maps as test (onpath-maps-test, the test doorman, ONPATH_MAP_KEY_TEST). It keeps
-# the existing mailbox D1 onpath-sync-test (today's pairings live there); env.test gets its own D1 when plan.onpath.earth
-# moves here (step 2 – until then both workers share onpath-sync-test). Rate-limit ids 7331–7336 (test 7301–7306).
-# Deployed only by .github/actions/deploy-planner with environment "release" (web.yml deploy-release / -run).
-[env.release]
-name = "onpath-planner-release"
-workers_dev = false
-preview_urls = false
-# plan-release.onpath.earth: the release worker's own address (checks before plan.onpath.earth moves here – captain 2026-12-12)
-routes = [{ pattern = "__PLANNER_HOST_RELEASE__", custom_domain = true }]
-
-[[env.release.r2_buckets]]
-binding = "MAPS"
-bucket_name = "onpath-maps-test"
-jurisdiction = "eu"
-
-# Plan sync mailbox (docs/design/web-sync.md §8): D1, EU. The deploy step fills the id from the repository variable
-# SYNC_D1_ID_TEST; create the database once with `wrangler d1 create onpath-sync-test --jurisdiction eu`.
-[[env.release.d1_databases]]
-binding = "SYNC"
-database_name = "onpath-sync-test"
-database_id = "__SYNC_D1_ID_RELEASE__"
-migrations_dir = "migrations"
-
-# 120 sync requests per minute per IP (a sync round is 2–5 requests)
-[[env.release.ratelimits]]
-name = "SYNC_RATE"
-namespace_id = "7331"
-simple = { limit = 300, period = 60 } # owner 2026-11-12: pairing pushes every plan one by one (~110 each side) – 120 locked the home IP out
-
-# daily: delete mailboxes idle for 12 months and old map-area counters; hourly: live tours 12 h after their end
-# (docs/design/live-tracking.md §6 – every firing runs all three clean-ups, they are cheap deletes)
-[env.release.triggers]
-crons = ["17 3 * * *", "47 * * * *"]
-
-# Live tracking (src/live.js): 120 requests per minute per IP (a phone pushes every 2 min, a viewer asks as often)
-[[env.release.ratelimits]]
-name = "LIVE_RATE"
-namespace_id = "7336"
-simple = { limit = 120, period = 60 }
-
-# Map areas on demand (src/maps.js, docs/design/web-planner.md §17): build requests go to the doorman Worker of the same
-# account through this service binding; the app key comes from the secret MAP_KEY (the deploy step puts it from the
-# repository secret ONPATH_MAP_KEY_TEST; without it the page says the area's map is not available on the web yet).
-[[env.release.services]]
-binding = "DOORMAN"
-service = "onpath-doorman-test"
-
-# 20 map-area calls per minute per IP (a request + polling every 15 s), 120 per minute for all browsers together
-[[env.release.ratelimits]]
-name = "MAPS_RATE"
-namespace_id = "7332"
-simple = { limit = 20, period = 60 }
-
-[[env.release.ratelimits]]
-name = "MAPS_RATE_ALL"
-namespace_id = "7333"
-simple = { limit = 120, period = 60 }
-
-# Before the login goes (A-011, docs/design/web-planner.md §18): per-IP limits for the map files (/data/) and the routing
-# data (/segments/: a plan needs a few 2–10 MB parts) – generous for planning, against mass downloads. /data/: a map view
-# is ~100 tile ranges, but a fly to a search result or the position on a fast desktop passes many zooms and cells (4
-# files each), Chrome on Windows reads every range uncached (pmtiles), and a household shares one IP – 600 per minute
-# is the likely cause of the owner report 2026-10-30 (Hilden: streets missing); 2400 is still 40 ranges a second.
-[[env.release.ratelimits]]
-name = "DATA_RATE"
-namespace_id = "7334"
-simple = { limit = 2400, period = 60 }
-
-[[env.release.ratelimits]]
-name = "SEGMENTS_RATE"
-namespace_id = "7335"
-simple = { limit = 30, period = 60 }
-
-[env.release.vars]
-# Search engines: "off" = X-Robots-Tag noindex on every answer + the page's meta robots (until launch);
-# "on" at launch (the one switch: the header goes and the host removes the meta tag).
-INDEXING = "off"
-# New map areas (src/maps.js quotas, counted in the sync D1 database): per browser per day / month, per IP per day,
-# for everyone per day.
-# 40 a day, 120 a month per browser on the test server: one long tour crosses up to ~20 new areas (and its region
-# packages), which does not fit in 15 a day
-MAPS_QUOTA_BROWSER_DAY = "40"
-MAPS_QUOTA_BROWSER_MONTH = "120"
-# 120 per IP and day (Chriss 05.12. 15:51, card in the captain thread: „Auf 120 anheben und ausrollen“ – whole trips of
-# 10–13 new areas used up 40 a day on one connection)
-MAPS_QUOTA_IP_DAY = "120"
-MAPS_QUOTA_GLOBAL_DAY = "200"
-# New plan-sync mailboxes (pairings) per IP per day (src/sync.js; counted in map_quota as a daily salted hash, like
-# the map-area quota). A second device joining an existing pairing does not count. Test site: 50 (owner 2026-10-30 –
-# with A-017 every "Pair phone" claims a fresh mailbox, so testing pairing hit 5 quickly); production: decide at launch.
-SYNC_NEW_PER_IP_DAY = "50"
-# New live tours (boxes) per IP per day (src/live.js, same daily salted hash). Code default 10; the test site allows more.
-LIVE_NEW_PER_IP_DAY = "30"
-
 # ------------------------------------------------------------------------------------------------ production
-# Prepared, not active (cloud, owner 2026-12-05): production gets plan.onpath.earth only at the Play launch – then the
-# test planner moves to plan-test.onpath.earth (PLANNER_HOST_TEST). No sync / live data is migrated (a fresh D1
-# database); limits and quotas as test. Deployed only by hand: web.yml → Run workflow → deploy + environment
+# plan.onpath.earth (captain 2026-12-12: the Play test moves to production – the production map server and its bucket, the
+# planner on plan.onpath.earth, the test planner on plan-test.onpath.earth). No sync / live data is migrated (a fresh D1
+# database onpath-sync-production: phone and browser pair once again); limits and quotas below. Deployed only by hand: web.yml → Run workflow → deploy + environment
 # "production", and only when PLANNER_HOST_PRODUCTION, SYNC_D1_ID_PRODUCTION and the secret ONPATH_MAP_KEY_PRODUCTION
 # exist (.github/actions/deploy-planner checks them before wrangler runs). Steps: web-planner.md §9 "Planner production".
 [env.production]

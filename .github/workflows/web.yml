@@ -67,12 +67,8 @@ on:
       environment:
         description: "Where to deploy – production is prepared, not active (owner 2026-12-05: by hand at the Play launch)"
         type: choice
-        options: [test, release, production]
+        options: [test, production]
         default: test
-      run:
-        description: "release only: ship the web-build of this green Web planner run (its id) instead of building again"
-        required: false
-        default: ""
       groups:
         description: 'Only these smoke groups, as JSON (e.g. ["link","lang"]) – a partial run of a train (tools/ci/pick_checks.py): no jvm job, never a deploy; empty = everything'
         required: false
@@ -86,10 +82,7 @@ on:
       quick: # release.yml leaves it off: a release deploys only after every check is green
         type: boolean
         default: false
-      # test (cloudflare-setup.yml) or release (release.yml – Chriss 2026-12-12: plan.onpath.earth changes only with a release)
-      environment:
-        type: string
-        default: test
+      # deliberately no "environment" input here: a call (release.yml, cloudflare-setup.yml) always deploys test
 
 # a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
 run-name: ${{ inputs.groups != '' && 'Web planner [partial run]' || github.workflow }}
@@ -132,7 +125,7 @@ jobs:
 
   web-build:
     needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && (inputs.run || '') == '' }} # the check failing = run in full; a release ship of a green run builds nothing
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -246,7 +239,7 @@ jobs:
   # built) and wait for the build job before they read its artifact. deploy still `needs` all three.
   jvm:
     needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && inputs.groups == '' && (inputs.run || '') == '' }}
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -384,7 +377,7 @@ jobs:
   # runs here.
   smokes:
     needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && (inputs.run || '') == '' }} # the check failing = run in full; a release ship of a green run builds nothing
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -717,7 +710,7 @@ jobs:
     needs: [web-build, jvm, smokes]
     # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch).
     # Always test: a call has no environment input (empty), a dispatch only reaches production through deploy-production.
-    if: inputs.deploy && !inputs.quick && (inputs.environment || 'test') == 'test' && inputs.groups == ''
+    if: inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -727,7 +720,7 @@ jobs:
           environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -737,7 +730,7 @@ jobs:
   # right after the build; jvm and the smokes keep running in the same run – a red one is fixed and deployed again.
   deploy-quick:
     needs: [web-build]
-    if: inputs.deploy && inputs.quick && (inputs.environment || 'test') == 'test' && inputs.groups == ''
+    if: inputs.deploy && inputs.quick && inputs.environment != 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -747,70 +740,11 @@ jobs:
           environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-
-  # The release planner plan.onpath.earth (Chriss 2026-12-12: „Planer getrennt, Karten gemeinsam“) – with an app release
-  # (release.yml calls with environment release, after every check) or by hand: Run workflow → deploy + environment
-  # release (the captain's word and the owner's yes). The action refuses release without that request (never a ship).
-  deploy-release:
-    needs: [web-build, jvm, smokes]
-    if: inputs.deploy && inputs.environment == 'release' && (inputs.run || '') == '' && inputs.groups == ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/deploy-planner
-        with:
-          environment: release
-          requested-environment: ${{ inputs.environment }}
-          cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
-          cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: plan-release.onpath.earth
-          map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
-
-  # By hand, release only: the web-build of an already green run (input run) – e.g. today's state on the release worker
-  # without a new build. Checks out the run's own commit, so web/host is the one that was checked.
-  deploy-release-run:
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'release' && inputs.run != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: The run's commit (it must be a green Web planner run)
-        id: run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ inputs.run }}
-        run: |
-          read -r name concl sha <<< "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.name, .conclusion, .head_sha] | @tsv')"
-          [ "$name" = "Web planner" ] && [ "$concl" = "success" ] || { echo "::error::run $RUN is not a green Web planner run ($name, $concl)"; exit 1; }
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"; echo "### Release planner: web-build of run $RUN (\`${sha:0:9}\`)" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.run.outputs.sha }}
-      - name: The deploy action of this branch (the run's commit may predate the release environment)
-        uses: actions/checkout@v4
-        with:
-          path: .deploy-action
-          sparse-checkout: |
-            .github/actions/deploy-planner
-            web/host/wrangler.toml
-          sparse-checkout-cone-mode: false
-      - name: wrangler.toml of this branch (the release worker's block)
-        run: cp .deploy-action/web/host/wrangler.toml web/host/wrangler.toml
-      - uses: ./.deploy-action/.github/actions/deploy-planner
-        with:
-          environment: release
-          requested-environment: ${{ inputs.environment }}
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
-          cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
-          cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: plan-release.onpath.earth
-          map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
 
   # Production planner – prepared, not active (owner 2026-12-05; web-planner.md §9 "Planner production"). Only by hand:
   # Actions → Web planner → Run workflow → deploy + environment "production" (quick does not apply – every check first).
@@ -834,7 +768,7 @@ jobs:
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           host: ${{ vars.PLANNER_HOST_PRODUCTION }}
-          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           test-sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           test-map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           sync-d1: ${{ vars.SYNC_D1_ID_PRODUCTION }}
