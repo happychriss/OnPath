@@ -5,24 +5,21 @@ differ from this page, this page holds the newer decision and the other file is 
 
 ## The order
 
-1. **Sammelversion** (the owner's word, 2026-12-06 19:19 / 21:55 UTC – a version, not a release): one pre-release `test-<hash>` + one planner deploy, phone and
-   planner consistent, with everything of the question round (`items/2026-12-06-owner-test-findings.md`).
-2. **The owner tests it** in one go.
-3. **Go-live release** (owner 2026-12-06 21:55 UTC): the first release, through Google Play to the closed group (not
-   through GitHub any more), on his word. Before it: „OnPath Test“ (PR 39), the Play bundle, the videos for the
-   foreground services, his steps in the Play Console.
-4. Later, its own step: **public start** on Play, with the production servers.
+1. **Go-live release 0.18.20** (versionCode 1820, main 23a643432): on Google Play in the closed test, available to
+   testers since 2026-12-12 (6 countries); the GitHub release v0.18.20 is „OnPath Test“.
+2. **Now:** invite the testers (opt-in link, welcome note to the group) – the owner's step in the Play Console.
+3. Later, its own step: **public start** on Play, with the production servers.
 
 ## Two apps side by side (owner 2026-12-06 19:24 / 19:25 UTC)
 
-Introduced **with the Play release**, not before. Draft pull request by the go-live thread; merged only with the release.
+In place since release 0.18.20.
 
 | | OnPath (official) | OnPath Test (dev) |
 | --- | --- | --- |
 | id | `com.onpath.app` | `com.onpath.app.test` |
 | comes from | Google Play (closed test, later public) | GitHub: releases `vX.Y.Z`; with the developer switch „Interne Updates“ also `test-<hash>` |
 | updates | only through Play (Play forbids any own updater; build type `play`, `SELF_UPDATE = false`) | the app's own update button |
-| folder on the phone | Documents/OnPath | its own folder (name: open, the owner chooses) |
+| folder on the phone | Documents/OnPath | Documents/OnPath Test |
 | planner | `plan.onpath.earth` | `plan-test.onpath.earth` |
 | data | the two apps share nothing: tours, maps, pairing are separate | |
 
@@ -33,7 +30,7 @@ Both can be installed on one phone. The test app is for the owner and the develo
 | | Test | Production |
 | --- | --- | --- |
 | map server | rolled out by every push on `main` (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`) | deployed 2026-12-05, only by the owner's dispatch; no app points to it yet |
-| planner | today at `plan.onpath.earth`; deploy only with the owner's word; moves to `plan-test` at the public start | does not exist yet; gets `plan.onpath.earth` |
+| planner | two deploys, one map server (owner 2026-12-12): `plan.onpath.earth` = the release's planner (the Play app), new only with a release on the owner's word; `plan-test.onpath.earth` = every TEST ship (OnPath Test); each its own sync mailbox store | does not exist yet |
 | maps | Germany complete | empty; Germany is copied shortly before the public start |
 
 **The closed test on Play needs no production** (owner 2026-12-05 14:20 UTC): the Play build is made from `main` and runs
