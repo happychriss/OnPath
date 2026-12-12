@@ -42,7 +42,7 @@ Keep the column right: a new snapshot test for a screen of a step → add its na
 
 - **App:** emulator AVD `OnPath_Play36` (1080 × 2400, density 356, Android 16), `tools/dev/website_shot.sh`, status bar
   demo mode (09:30, Wi-Fi, full battery), DE then EN. Map areas of Meran, Algund and Vellau on the phone. Flight
-  mode on for everything "on the way" (✈ visible). No DEMO mark, no Sim chip, never the owner's real position.
+  mode on for everything "on the way" (✈ visible). No „Test“ pill (`setup` hides it), no DEMO mark, no Sim chip, never the owner's real position.
 - **Planner:** 1440 × 900 (film 2560 × 1440), `web/app/test/flows-shots.mjs` (pairing: `pair-shots.mjs`), DE then EN; pairing codes blurred.
 - **The hike (Wandern T2), fixed (owner 2026-11-07): Vellau (Korblift-Talstation) → Leiteralm**, above Algund / Meran –
   the A-019 plan link (`onpath.private/marketing/bilder/a019/Ergebnis.md`, "Plan-Link"); maps already on the emulator.

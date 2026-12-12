@@ -50,6 +50,10 @@ App Links verify only when each planner host serves `/.well-known/assetlinks.jso
 Play app-signing key (Play Console → Test and release → App integrity). Scripts take the package from `ONPATH_PKG`
 (default `com.onpath.app.test`).
 
+„OnPath Test“ shows it on every page: an orange „Test“ pill top right, under Android's signs (`ui/TestPill.kt`; the pictures
+for the website and Google Play are taken without it, `website_shot.sh setup`). A diagnostics export names the app in its
+first line (`debug/BuildName.kt`): name, id, version, map server.
+
 An old debug build with id `com.onpath.app` stays on the phone as a separate app; the Play app cannot install over it
 (same id, other key). Uninstalling it wipes its database; tours come back from `Documents/OnPath` (Settings → Backup →
 restore). The owner tests this switch himself; no device check by the roles.

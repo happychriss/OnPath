@@ -398,7 +398,7 @@ class MainActivity : ComponentActivity() {
                     // My routes / Settings: the one message box (MessageCard) under the title / tabs – "End the running
                     // tour first …" or the error box (no dark bar; results go where the user acted – vm.say). Stays
                     // until OK (owner rule: no message disappears by itself). Plan and Navigate host their own.
-                    ScreenMessageHost(vm)
+                    ScreenMessageHost(vm); com.onpath.app.ui.TestPillLayer(Modifier.align(androidx.compose.ui.Alignment.TopEnd)) // „OnPath Test“ only
                 }
 
                 RouteDialogs(vm)
