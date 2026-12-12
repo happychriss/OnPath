@@ -632,10 +632,10 @@ class RecordingService : Service() {
         val split = gapSplit.split(wasLost, bridged, prev != null)
         if (wasLost && prev != null) Problems.trace("gps", "No usable GPS fix for ${(nowEl - lostSinceElapsed) / 1000} s ($gapWhy); " +
             "${Geo.distance(prev.lat, prev.lon, p.lat, p.lon).toInt()} m since the last point – " + if (bridged) "line kept connected" else "new track piece (unless drift)")
-        val (verdict, moved) = PointFilter.judge(prev, p, loc.accuracy.toDouble(), continuous = !split, still = motion.still(nowEl) == true)
+        val (judged, moved) = PointFilter.judge(prev, p, loc.accuracy.toDouble(), continuous = !split, still = motion.still(nowEl) == true)
+        val verdict = tourRun.settle(p, judged) // jumps that agree are the real place: kept, a new piece (JumpRun)
         gapSplit.judged(split, verdict == PointFilter.Verdict.ACCEPT)
-        // a GPS jump is no position: not for the track, nor the navigation / arrival / trip pace (JumpFixFlowTest)
-        if (verdict == PointFilter.Verdict.JUMP) return
+        if (verdict == PointFilter.Verdict.JUMP) return // no position: not for the track, navigation, arrival, trip pace (JumpFixFlowTest)
         // navigation must never cost the track: a failure here is reported, the point below is still stored (R-07).
         // Standing still (owner 2026-11-01): no new off-route state, no reminder – the detector waits as without GPS
         val routeChecked = GuidanceGate.offRouteCheck(moveWatch.moving(nowEl), arrived)

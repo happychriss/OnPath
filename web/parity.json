@@ -2149,10 +2149,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PointFilter.kt": {
-      "blob": "27266dbe9980254c956aa38b70fb3627e26e24bf",
+      "blob": "0a66e355fd56bbe62afce7df652b1f2223481396",
       "perf": [
         "* - Fixes worse than [MAX_ACCURACY_M] are dropped. 50 m keeps the track whole in gorges and under forest, where",
-        "* - An impossible speed since the previous point ([MAX_SPEED_MS]) is a GPS jump: dropped.",
+        "* - An impossible speed since the previous point ([MAX_SPEED_MS]) is a GPS jump: dropped –",
         "const val MAX_ACCURACY_M = 50f",
         "const val MAX_SPEED_MS = 35.0       // ~126 km/h: anything faster is a GPS jump",
         "const val BRIDGE_MAX_MS = 5 * 60_000L",
@@ -2236,7 +2236,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/TourRun.kt": {
-      "blob": "a31f22369d2c678e6e43c169007d0558d275b6cb",
+      "blob": "47764be263f535b145b1dcddbc9ed4402406703c",
       "perf": [
         "* Kept out on purpose: the voice memory ([com.onpath.app.navigation.VoiceGuide]) and the pace ([com.onpath.app.time.TripPace])"
       ]
@@ -4261,6 +4261,13 @@
       "perf": [
         "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
         "const val SILENT_AFTER_MS = 3_000L"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/JumpRun.kt": {
+      "blob": "77b79e870462c00f850ea0a705d829f369843e8b",
+      "perf": [
+        "* by the time stayed above [PointFilter.MAX_SPEED_MS]: 50 km off = 24 minutes without track, navigation, arrival.",
+        "return dt > 0 && Geo.distance(a.lat, a.lon, b.lat, b.lon) / dt <= PointFilter.MAX_SPEED_MS"
       ]
     }
   },
