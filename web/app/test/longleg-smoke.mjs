@@ -35,7 +35,7 @@ try {
     .then((e) => e.evaluate((n) => (n.closest('dialog') ? 'dialog: ' + n.textContent.replace(/\s+/g, ' ').trim() : 'wait')), () => 'nothing');
   check(first === 'wait', `Hilden → München starts at once – no question, no refusal (${first})`);
   if (first === 'wait') {
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1500); // stays off: no question while it runs
     check(!(await page.$('dialog.longroute')), 'still no question while it runs');
     await page.click('#waitwin .wwcancel', { timeout: 5_000 });
     await page.waitForFunction(() => document.body.dataset.planning !== '1' && !document.querySelector('#waitwin'), null, { timeout: 15_000 }).catch(() => {});

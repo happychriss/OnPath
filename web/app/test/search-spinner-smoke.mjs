@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -40,7 +41,7 @@ const state = (p) => p.evaluate(() => ({
 {
   const { p, ctx } = await page('hang');
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');
-  await p.waitForTimeout(1500);
+  await waitUntil(async () => (await state(p)).spinning);
   const during = await state(p);
   check(during.spinning && !during.magnifier, `while it searches: the spinner where the magnifier is (${JSON.stringify({ spinning: during.spinning, magnifier: during.magnifier })})`);
   check(!/Searching online|Online search/.test(during.text) && !/Nothing found/.test(during.text), `while it searches: no line about it, no „nothing found“ yet („${during.text.slice(-80)}“)`);

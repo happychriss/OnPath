@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -258,7 +259,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     // a map click beside the menu closes it and adds nothing; the pin and its chip stay; Escape closes it too
     const pins = await page.locator('.pin').count();
     await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(vp.width - 120, Math.round(vp.height * 0.35)); // the map, not the profile along the bottom
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(400); // stays off: the menu stays closed, nothing added
     check(await page.locator(MENU).count() === 0 && await page.locator('.pin').count() === pins && await page.isVisible('.pinchip'),
       `${P} a map click beside the menu closes it (nothing added, pin and chip stay)`);
     await pick('Ifinger');
@@ -438,7 +439,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   for (const [q, want] of [['', false], ['?debug', true]]) {
     await gotoLink(page, url + 'index.html' + q + '#p=' + CODE);
     await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
-    await page.waitForTimeout(300);
+    await waitUntil(async () => !want || /Planned in/.test(await page.textContent('#status')), want ? 30_000 : 300); // hidden: stays off
     const st = await page.textContent('#status');
     check(/Planned in/.test(st) === want, `${q || 'no ?debug'}: developer timing ${want ? 'shown' : 'hidden'} (${JSON.stringify(st)})`);
   }

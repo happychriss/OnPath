@@ -147,7 +147,7 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   check(lines.join(',') === 'cells', `D 429: one line in the strip, not the areas' note beside it (${lines.join(',')})`);
   await page.evaluate(() => window.__notices.set('areas', null));
   await pan(page, 6);
-  await page.waitForTimeout(Math.max(0, 30_000 - (Date.now() - since)));
+  await page.waitForTimeout(Math.max(0, 30_000 - (Date.now() - since))); // stays off: no request storm in 30 s
   const n = count(/test-s1\/base\.pmtiles$/, since);
   check(n <= 2, `D 429: no request storm – base.pmtiles asked ${n}× in 30 s (the next try waits a minute)`);
   check((await covered(page)) !== true, 'D 429: the overview\'s cover is off the cell while it waits');

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -501,7 +502,7 @@ const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progre
   const p = await c.newPage();
   await gotoLink(p, url + 'index.html#p=' + LINK);
   const err = await p.waitForFunction(() => /route planner could not be loaded/.test(document.getElementById('status').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
-  await p.waitForTimeout(3000);
+  await waitUntil(async () => !(await p.evaluate(() => !!document.getElementById('waitwin'))));
   const r = await p.evaluate(() => ({ win: !!document.getElementById('waitwin'), line: document.getElementById('status').textContent }));
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);
   // never a raw key on the page (donald 2026-12-05: „HIKE“ / „BIKE_TOURING“ in Meine Touren after the engine fetch broke):
@@ -555,7 +556,7 @@ for (const hold of [false, true, 'own map wait', 'own map wait, slow link']) { /
   const ghost = await p.evaluate(() => ({ active: window.__wait.overlay().active, late: window.__late, planning: window.__state.planning }));
   await p.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 10_000 }).catch(() => {});
   if (own) await p.evaluate(async () => { const o = window.__wait.overlay(); o.job('own', 0, 100, 'map', false); await new Promise((r) => setTimeout(r, 150)); o.finish('own'); });
-  await p.waitForTimeout(500);
+  await p.waitForTimeout(500); // stays off: nothing learned from the stopped run
   const ls = await learned(p), ends = await p.evaluate(() => window.__ends);
   if (!held) check(ghost.late > 0 && !ghost.active, `Cancel: a late report of the stopped run does not start the wait again (${JSON.stringify(ghost)})`);
   const what = held ? ' with another job open' : slow ? ' with a map wait of its own after a slow link' : own ? ' with a map wait of its own' : '';
@@ -591,7 +592,7 @@ for (const hold of [false, true, 'own map wait', 'own map wait, slow link']) { /
   });
   await p.click('#waitwin .wwcancel');
   await p.waitForFunction((n) => window.__state.points.length === n + 1, n0, { timeout: 15_000 }).catch(() => {});
-  await p.waitForTimeout(2500);
+  await p.waitForTimeout(2500); // stays off: the queued point stays
   const n1 = await p.evaluate(() => window.__state.points.length);
   check(n1 === n0 + 1, `a click queued before Cancel: its point stays (${n0} → ${n1})`);
   await p.click('#undo');
@@ -659,7 +660,7 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   await p.click('#menuSavePlan').catch(() => {});
   const said = await p.waitForFunction(() => /at most 1000 route points\. Delete at least 1 point to save/.test(document.getElementById('status')?.textContent ?? ''), null, { timeout: 15_000 })
     .then(() => true, () => false);
-  await p.waitForTimeout(1000);
+  await p.waitForTimeout(1000); // stays off: nothing stored, no name dialog
   const after = await p.evaluate(async () => ({ n: (await window.__sync.list(window.__sync.open)).length, dialog: !!document.querySelector('dialog.savename[open]') }));
   check(said && after.n === before && !after.dialog, `a plan of 1001 points: Save stores nothing and says why (said ${said}, routes ${before} → ${after.n}, dialog ${after.dialog})`);
   await c.close();

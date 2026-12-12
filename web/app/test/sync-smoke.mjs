@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { handleSync, LIMITS } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
@@ -225,7 +226,7 @@ await A.waitForSelector('dialog.savename[open] #saveTitle');
 const rf = await A.evaluate(() => { const i = document.getElementById('saveTitle'); return { value: i.value, selected: i.selectionEnd - i.selectionStart === i.value.length }; });
 check(rf.value === 'Waalweg' && rf.selected, `Save: the name dialog proposes the link's title, selected (${JSON.stringify(rf)})`);
 await A.click('#saveCancel');
-await A.waitForTimeout(300);
+await A.waitForTimeout(300); // stays off: Cancel saves nothing
 check((await titles(A)).length === 0, 'Cancel saves nothing');
 await A.click('#menuSavePlan');
 await answerSave(A, null);
@@ -1182,7 +1183,7 @@ check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete 
   && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);
 // a good sync round right after the refusal keeps the line (train 2026-12-08: a round's say('') cleared it, the tooltip was empty)
 await O.evaluate(() => window.__sync.syncNow());
-await O.waitForTimeout(300);
+await waitUntil(async () => (await saveBtn(O)).state === 'full');
 sb = await saveBtn(O);
 check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.`, `a sync round after the refusal keeps Save amber with its line (${JSON.stringify(sb)})`);
 await ownerPhone.remove(await ownerPhone.idOf('Seed 1'));

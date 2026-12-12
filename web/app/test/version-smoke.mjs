@@ -42,7 +42,7 @@ for (const h of icons) { const r = await fetch(h); check(r.status === 200 && /^i
 check(icons.length === 3 && icons[0].endsWith('favicon.svg'), `three icon links, the SVG first (${icons.length})`);
 
 await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-await page.waitForTimeout(800);
+await page.waitForTimeout(800); // stays off: no box comes
 check(await box() === null, 'the same build deployed: no box');
 
 // a newer build is deployed while the tab is open

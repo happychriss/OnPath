@@ -133,7 +133,7 @@ async function clickPoint(page, lon, lat, count) {
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
   // wait for the state (testing.md: never read at a fixed moment): the plan restored, then a moment for a question to come
   await page.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 30_000 }).catch(() => {});
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(2000); // stays off: no second question
   const back = await page.evaluate(() => window.__state.points.length), q2 = await question(page);
   check(back === 2, `B1 the page again: the plan is back (${back} points)`);
   check(!q2, `B1 the page again: no second question („${q2?.text?.slice(0, 80)}“)`);
@@ -200,7 +200,7 @@ for (const answerMs of [1500, 2500, 5000]) {
   const q = await question(page);
   check(!!q && /Load maps\?/.test(q.text) && q.buttons.includes('Load maps'), `B3 the same question „Load maps?“ over the plan („${q?.text?.slice(0, 90)}“)`);
   // a link preview / crawler: the page loaded, the plan routed, nobody taps → nothing built
-  await page.waitForTimeout(PREVIEW_MS);
+  await page.waitForTimeout(PREVIEW_MS); // stays off: no area asked without a tap
   check(areaAsks(requests).length === 0, `B3 no tap for ${PREVIEW_MS / 1000} s: no area asked (${JSON.stringify(areaAsks(requests))})`);
   await tap(page, 'Load maps').catch(() => {});
   for (let i = 0; i < 50 && !areaAsks(requests).length; i++) await page.waitForTimeout(100);

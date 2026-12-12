@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { waitTrue } from './waittrue.mjs';
+import { waitTrue, waitUntil } from './waittrue.mjs';
 import { unsavedFlows } from './unsaved-flows.mjs';
 import { answerReplace, replacing } from './replaceask.mjs';
 
@@ -108,11 +108,11 @@ const bin = await page.evaluate(() => ({ title: document.getElementById('plansTi
 check(bin.title === 'Recycle bin' && bin.keep === 'Deleted tours and plans stay here for 30 days, then they are removed.' && bin.rows.length === 2
   && bin.rows.every((r) => /^Deleted \d+ \w+ \d{4} · (30|29) days left$/.test(r.when) && r.btn === 'Restore'), `the bin: the app's words – title, keep line, "Deleted … · 30 days left", Restore (${JSON.stringify(bin)})`);
 await page.click('#planList .binrow:has(.name:text-is("Old Lana")) .r-restore');
-await page.waitForTimeout(150);
+await waitUntil(async () => (await store()).drafts.join() === 'Old Lana');
 s = await store();
 check(s.drafts.join() === 'Old Lana' && s.bin.length === 2 && s.bin.includes('Old Waalweg'), `Restore: "Old Lana" is the Zuletzt plan, "Old Waalweg" went into the bin – nothing lost (${JSON.stringify(s)})`);
 await page.click('#binBack');
-await page.waitForTimeout(200);
+await waitUntil(async () => !(await page.isVisible('#binBack')));
 check(JSON.stringify(await recentNames()) === '["Old Lana"]' && !(await page.isVisible('#binBack')), 'Back: the list, the restored plan under Recent');
 await page.click('#closePlans');
 
@@ -134,14 +134,14 @@ const kept = s.drafts[0];
 // Löschen on the draft: into the bin, no question
 await openList();
 await page.click('#planList li.draft .r-delete');
-await page.waitForTimeout(200);
+await waitUntil(async () => (await store()).drafts.length === 0);
 s = await store();
 check(s.drafts.length === 0 && s.bin.includes(kept) && s.bin.length === 4 && !(await page.$('#planList li.draft')), `Delete on the Recent row: into the bin, no question (${JSON.stringify(s)})`);
 // back out of the bin
 await page.click('#plansBin'); await page.waitForSelector('#planList .binkeep');
 await page.click(`#planList .binrow:has(.name:text-is("${kept}")) .r-restore`);
 await page.click('#binBack');
-await page.waitForTimeout(200);
+await waitUntil(async () => !(await page.isVisible('#binBack')) && (await recentNames()).length > 0);
 check(JSON.stringify(await recentNames()) === JSON.stringify([kept]), 'restored from the bin: it is the Recent row again');
 // open it, save it: the saved route is the plan on the map – Recent: „In progress“ + „Saved“, Gespeichert: the plain row
 await page.click('#planList li.draft .open');
@@ -164,7 +164,7 @@ await page.click('#closePlans');
 // + New on the saved route as it is: no draft – the saved route holds the place („Saved“, also under Saved)
 await page.click('#newPlan');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 });
-await page.waitForTimeout(300);
+await page.waitForTimeout(300); // stays off: no draft comes
 s = await store();
 check(s.drafts.length === 0 && s.place?.kind === 'saved', `+ New on a saved route as it is: no draft, the saved route holds Recent (${JSON.stringify(s)})`);
 const placeRow = async () => {
@@ -255,7 +255,7 @@ b = await binState();
 check(b.saved.some((p) => p.id === wid && p.title === 'My Waalweg' && p.fav) && !b.bin.includes('My Waalweg') && !(await page.$(`#planList .binrow[data-id="${wid}"]`)),
   `Restore: the saved route is back – same id, name and star – and out of the bin (${JSON.stringify(b)})`);
 await page.click('#binBack');
-await page.waitForTimeout(300);
+await waitUntil(async () => (await sections()).saved.some((r) => r.name === 'My Waalweg'));
 sec = await sections();
 check(sec.saved.some((r) => r.name === 'My Waalweg'), `… under Saved again (${JSON.stringify(sec.saved)})`);
 await page.click('#closePlans');

@@ -81,7 +81,7 @@ for (const way of ['file', 'synced']) {
     const before = await track(page);
     await page.keyboard.down('Space'); await page.waitForTimeout(300);
     const held = { ...(await track(page)), route: await routeShown(page) };
-    await page.keyboard.up('Space'); await page.waitForTimeout(300);
+    await page.keyboard.up('Space'); await page.waitForTimeout(300); // stays off: the track stays
     const after = { ...(await track(page)), route: await routeShown(page) };
     check(!held.route && held.shown === before.shown && after.shown === before.shown,
       `${way}, ${label}: Space held hides the route, never the track (${JSON.stringify({ before: before.shown, held, after })})`);

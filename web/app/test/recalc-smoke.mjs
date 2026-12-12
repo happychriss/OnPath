@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,7 @@ const xy = await page.evaluate(([la, lo]) => { const r = window.__map.getCanvas(
 await page.mouse.click(xy[0], xy[1]);
 await page.waitForFunction(() => window.__state.points.length === 3, null, { timeout: 30_000 });
 await idle();
-await page.waitForTimeout(500);
+await waitUntil(async () => await page.evaluate(() => window.__engine.anchors) !== '');
 check(await page.evaluate(() => window.__engine.anchors) !== '', 'the plan carries detour points');
 check(await noRow(), 'a stitched plan: still no "Ganz neu berechnen" row');
 

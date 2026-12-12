@@ -27,7 +27,7 @@ try {
   check(limit > 0 && limit < 500, `Chromium tells its heap limit: ${limit} MB`);
   await gotoLink(page, url + 'index.html?lang=en&x=1#p=' + await code([[51.168, 6.935], [48.137, 11.575]]));
   await page.waitForSelector('dialog.longroute[open]', { timeout: 90_000 }).catch(() => {});
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1000); // stays off: the tab does not crash
   const q = crashed ? 'CRASHED' : ((await page.textContent('dialog.longroute').catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
   check(!crashed, 'Hilden → München with a 350 MB heap: the tab lives');
   check(/Route too long to calculate/.test(q) && !(await page.$('#lrPlan').catch(() => null)), `refused with the app's words, only OK ("${q}")`);

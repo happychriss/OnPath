@@ -45,7 +45,7 @@ const p1 = await planOf();
 const moved = p1.points.map((q, i) => metres(q, clicked[i]));
 check(h1 !== '#p=' + code && moved.some((m) => m > 3), `the meadow points moved onto the path (${moved.map((m) => m.toFixed(0)).join(' / ')} m) – the address holds them`);
 // snapping is no undo step, and opening a link is none either (owner 2026-11-13): nothing to undo, no undo pill
-await page.waitForTimeout(500); // the history state comes back from the engine worker
+await page.waitForTimeout(500); // stays off: no undo step comes – the history state comes back from the engine worker
 check(await page.isHidden('#undoPill') && await page.isDisabled('#undo'), 'snapping is no undo step (a plan from a link: nothing to undo)');
 await settled();
 

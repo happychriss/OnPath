@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { waitTrue } from './waittrue.mjs';
+import { waitTrue, waitUntil } from './waittrue.mjs';
 import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -399,9 +399,9 @@ async function run(lang, viewport, shotPrefix) {
   check(dprof.title === (lang === 'de' ? 'Höhenprofil · Tag 2' : 'Elevation profile · Day 2') && dprof.day && dprof.borders === 0 && Math.abs(dayKm - axisKm) <= 0.15,
     `„Höhenprofil · Tag 2“: only that day's profile, 0 … its km (${JSON.stringify(dprof)})`);
   await shot('3e-day-view');
-  await page.click('#toNext'); await page.waitForTimeout(200);
+  await page.click('#toNext'); await waitUntil(async () => await page.locator('#tourOverview .dayview[data-day="3"]').count() === 1);
   check(await page.locator('#tourOverview .dayview[data-day="3"]').count() === 1, '› goes to day 3');
-  await page.click('#toPrev'); await page.waitForTimeout(200);
+  await page.click('#toPrev'); await waitUntil(async () => await page.locator('#tourOverview .dayview[data-day="2"]').count() === 1);
   check(await page.locator('#tourOverview .dayview[data-day="2"]').count() === 1, '‹ back to day 2');
   const look = await page.evaluate(() => ({ range: window.__map.getPaintProperty('profile-range', 'line-color'),
     rest: window.__map.getPaintProperty('planned-route', 'line-opacity') }));
@@ -421,7 +421,7 @@ async function run(lang, viewport, shotPrefix) {
     route: window.__map.getLayoutProperty('planned-route', 'visibility'),
     shade: !!document.querySelector('#profile[data-day]') || [...document.querySelectorAll('.profrange')].some((d) => !d.hidden) }));
   await page.keyboard.up(' ');
-  await page.waitForTimeout(200);
+  await waitUntil(async () => await page.evaluate(() => window.__map.getLayoutProperty('profile-range', 'visibility')) === 'visible');
   const peekBack = await page.evaluate(() => window.__map.getLayoutProperty("profile-range", "visibility"));
   check(peek.range === 'none' && peek.route === 'none' && peek.shade && peekBack === "visible",
     `space held: route and the day's mark hidden on the map, the profile keeps the day (${JSON.stringify(peek)}, after: ${peekBack})`);

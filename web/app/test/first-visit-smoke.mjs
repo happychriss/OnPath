@@ -66,7 +66,7 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   const beside = await note(page);
   check(!/Overview only/.test(beside), `one message at a time: no „Overview only“ line beside the question („${beside.slice(0, 80)}“)`);
   await page.mouse.click(1100, 700); await page.mouse.wheel(0, -100); // touching the map is no answer
-  await page.waitForTimeout(WAIT_NO_INPUT_MS);
+  await page.waitForTimeout(WAIT_NO_INPUT_MS); // stays off: no build asked without a tap
   check(requests.length === 0, `no tap on „Load maps“ for ${WAIT_NO_INPUT_MS / 1000} s: no build asked (${requests.length})`);
   // 2. „Load maps“: exactly one request for the area at the rough place, reason near, the window
   await tap(page, 'Load maps');
@@ -96,13 +96,13 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   await page.waitForFunction(() => /Overview only/.test(document.getElementById('mapnotes')?.innerText ?? ''), null, { timeout: 5_000 }).catch(() => {});
   const seen = await page.evaluate(() => `map resting ${!window.__map?.isMoving()}, zoom ${window.__map?.getZoom().toFixed(1)}, notes hidden ${document.getElementById('mapnotes')?.hidden}, rest ${window.__areas?.restAbsent ?? '–'}, quiet ${window.__areas?.restQuiet ?? '–'}`).catch(() => 'page gone');
   check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“; calm ${calm}; ${seen})`);
-  await page.mouse.click(640, 420); await page.waitForTimeout(3000);
+  await page.mouse.click(640, 420); await page.waitForTimeout(3000); // stays off: nothing asked, the question stays away
   check(requests.length === 0 && !(await question(page)), `„Close“: nothing asked, the question stays away (${requests.length})`);
   // the next visit in this browser (the map not moved by hand): no question, /near not even asked – once per browser, ever
   const before = asked.length;
   const again = await page.context().newPage();
   await again.goto(page.url()); await again.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
-  await again.waitForTimeout(3000);
+  await again.waitForTimeout(3000); // stays off: no question, no /near on the second visit
   check(asked.length === before && !(await question(again)), `second visit after „Close“: no question, no /near asked (${asked.length - before})`);
   await close();
 }
@@ -117,7 +117,7 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
 // 5. the area at the rough place is built: no question, nothing asked
 {
   const { page, requests, close } = await firstVisit({ built: true });
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(4000); // stays off: no question on a built area
   check(!(await question(page)) && requests.length === 0, `the area is built: no question, nothing asked (${requests.length})`);
   await close();
 }
@@ -161,7 +161,7 @@ for (const [what, { tiles, late }] of Object.entries({ 'day limit reached': {}, 
 // 7. no rough place (/near 204): as before – no question, nothing asked
 {
   const { page, requests, close } = await firstVisit({ near: null });
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(4000); // stays off: no question without a rough place
   check(!(await question(page)) && requests.length === 0, `no rough place: no question, nothing asked (${requests.length})`);
   await close();
 }
@@ -177,7 +177,7 @@ for (const [what, { tiles, late }] of Object.entries({ 'day limit reached': {}, 
 }
 {
   const { page, close } = await firstVisit({ near: null, query: '?near=5.4492,51.5087,Eindhoven' });
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(4000); // stays off: near= without ?debug does nothing
   check(!(await question(page)), 'near= without ?debug does nothing');
   await close();
 }

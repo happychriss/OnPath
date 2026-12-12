@@ -43,7 +43,7 @@ try {
   await page.goto(url + `index.html?lang=en&waitMs=0&at=${SYDNEY.lon},${SYDNEY.lat},12`);
   await page.waitForFunction(() => window.__map?.isStyleLoaded() && document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await page.waitForFunction(() => !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1000); // stays off: nothing asked before a point
   check(asked.filter((b) => b.reason === 'point').length === 0, `opened on a place without a map: nothing asked yet (${JSON.stringify(asked)})`);
 
   // ONE point: a click on the map → the menu's first row (Start here)

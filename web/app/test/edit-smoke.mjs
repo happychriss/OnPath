@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { waitTrue } from './waittrue.mjs';
+import { waitTrue, waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -53,7 +53,7 @@ if (!ruster) console.log('skip: no map-cell POIs here – the POI-then-map click
 if (ruster) {
   const a = await px(...ruster), b = await px(...c2);
   await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(a[0], a[1]); await page.mouse.click(b[0], b[1]);
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(2500); // stays off: the POI menu stays closed, nothing added
   const pins = await page.evaluate(() => document.querySelectorAll('.pin').length), open = await popups();
   check(pins === 1 && open.length === 0, `a POI clicked, then the map at once: the POI's menu closed again, nothing added (${pins} points, menus ${JSON.stringify(open)})`);
 }
@@ -66,7 +66,7 @@ if (ruster) {
   await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(a[0], a[1]); await page.mouse.click(b[0], b[1]);
   await page.waitForSelector('.holdaddpopup button', { timeout: 15_000 });
   await page.waitForFunction(() => document.getElementById('summary')?.querySelector('.big') && !document.getElementById('status').textContent.includes('Planning'), null, { timeout: 120_000 });
-  await page.waitForTimeout(2000); // the first route's fit would come 500 ms after the route
+  await page.waitForTimeout(2000); // stays off: the fit 500 ms after the route closes no menu – the first route's fit would come 500 ms after the route
   const open = await popups();
   check(await page.evaluate(() => document.querySelectorAll('.pin').length) === 2 && open.length === 1 && /Set as destination/.test(open[0]),
     `2nd and 3rd click back to back: the hold menu asks with the 2nd point in the plan and stays open (${JSON.stringify(open)})`);
@@ -232,7 +232,7 @@ const pinsBefore = await page.evaluate(() => document.querySelectorAll('.pin').l
 const hashBefore = await page.evaluate(() => location.hash);
 await page.click('#points li:first-child .del');
 await page.waitForFunction((h) => location.hash !== h, hashBefore, { timeout: 10_000 }).catch(() => {});
-await page.waitForTimeout(500);
+await waitUntil(async () => await page.evaluate(() => document.querySelectorAll('.pin').length) === pinsBefore - 1);
 const pinsAfter = await page.evaluate(() => document.querySelectorAll('.pin').length);
 check(pinsAfter === pinsBefore - 1 && (await page.textContent('#points')).includes('↺') && await page.getAttribute('#roundTrip', 'aria-pressed') === 'true',
   `✕ on a round trip's start: the loop stays closed (${pinsBefore} → ${pinsAfter} markers, ↺ still there)`);
@@ -417,7 +417,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await pick4(2);
   check(await level4() === 2 && await saveIs('dark'), 'another level, the plan routed and snapped again: to save');
   await p4.reload();
-  await ready4(); await idle4(); await p4.waitForTimeout(1500);
+  await ready4(); await idle4(); await p4.waitForTimeout(1500); // stays off: the level stays and Save stays dark after a reload
   check(await level4() === 2 && await saveIs('dark'), 'a reload: still to save');
   await pick4(1);
   check(await saveIs('done'), 'the saved level again: saved');
