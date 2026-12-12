@@ -124,12 +124,19 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
 {
   const { page, requests, close } = await firstVisit({ answer: 'day' });
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  // what happened to the page meanwhile, for a failure (train 1957: the words never came and the wait ended after a few
+  // seconds – a wait ends that early only when the page navigates, reloads or crashes)
+  const events = [];
+  const t0 = Date.now();
+  page.on('framenavigated', (f) => { if (f === page.mainFrame()) events.push(`navigated ${Date.now() - t0} ms ${f.url().replace(/^https?:\/\/[^/]+/, '')}`); });
+  page.on('crash', () => events.push(`crashed ${Date.now() - t0} ms`));
+  page.on('pageerror', (e) => events.push(`page error ${Date.now() - t0} ms ${String(e).slice(0, 120)}`));
   await tap(page, 'Load maps');
   // the host's answer and its words: waited for (up to 30 s), not read after a fixed 3 s
-  await page.waitForFunction(() => /40 new areas/.test(`${document.getElementById('waitwin')?.innerText ?? ''} ${document.getElementById('mapnotes')?.innerText ?? ''}`),
-    null, { timeout: 30_000 }).catch(() => {});
+  const waited = await page.waitForFunction(() => /40 new areas/.test(`${document.getElementById('waitwin')?.innerText ?? ''} ${document.getElementById('mapnotes')?.innerText ?? ''}`),
+    null, { timeout: 30_000 }).then(() => 'came', (e) => `ended after ${Date.now() - t0} ms: ${String(e.message ?? e).split('\n')[0].slice(0, 120)}`);
   const said = `${await page.evaluate(() => document.getElementById('waitwin')?.innerText ?? '')} ${await note(page)}`;
-  check(requests.length === 1 && /40 new areas/.test(said), `day limit reached: the existing words („${said.replace(/\s+/g, ' ').trim().slice(0, 160)}“)`);
+  check(requests.length === 1 && /40 new areas/.test(said), `day limit reached: the existing words („${said.replace(/\s+/g, ' ').trim().slice(0, 160)}“; wait ${waited}; ${requests.length} request(s); ${events.join(' · ') || 'no navigation, crash or page error'})`);
   await close();
 }
 // 7. no rough place (/near 204): as before – no question, nothing asked
