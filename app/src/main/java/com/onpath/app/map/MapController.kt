@@ -1115,7 +1115,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      * A numbered route point; [hollow] = white inside, ring and number in [color] (a point the route does not reach);
      * [flag] = the goal: a white flag instead of the number (owner 2026-11-06, polish 7 – no ring, as decided 2026-11-01).
      */
-    private fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false): Bitmap {
+    internal fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false, density: Float = this.density): Bitmap {
         val sizeDp = 30
         val px = (sizeDp * density).toInt()
         val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
