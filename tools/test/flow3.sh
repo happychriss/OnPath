@@ -15,7 +15,7 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 read -ra A <<< "${SUITE_ADB:?SUITE_ADB missing (run through tools/test/full-suite.sh)}"
 source "$(dirname "$0")/lib-watch.sh"
-DIR=${SUITE_DIR:?}; PKG=${SUITE_PKG:-com.onpath.app}; DEVICE=${SUITE_DEVICE:-emulator}; WANT=${SUITE_STEPS:-}
+DIR=${SUITE_DIR:?}; PKG=${SUITE_PKG:-com.onpath.app.test}; DEVICE=${SUITE_DEVICE:-emulator}; WANT=${SUITE_STEPS:-}
 CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
 CLASS=com.onpath.app.e2e.suite.FlowBadDayE2ETest
 RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
@@ -33,6 +33,13 @@ done < "$CONFIG"
 conf() { sed -n "s/^$1=//p" "$CONFIG" | head -1; }
 OLD_APK=${SUITE_OLD_APK:-$(conf flow3.old_apk)}; OLD_APK=${OLD_APK/#\~/$HOME}
 [ -n "$OLD_APK" ] && [ ! -f "$OLD_APK" ] && { log "older build $OLD_APK not there"; OLD_APK=""; }
+# up to 0.18.19 the GitHub APK was com.onpath.app: another app beside „OnPath Test“, nothing the new build installs over
+OLD_WHY="no older build (suite-config flow3.old_apk / SUITE_OLD_APK: file not there)"
+if [ -n "$OLD_APK" ]; then
+  aapt=$(ls "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/aapt2 2>/dev/null | tail -1)
+  old_id=$([ -n "$aapt" ] && "$aapt" dump packagename "$OLD_APK" 2>/dev/null)
+  [ "$old_id" = "$PKG" ] || { OLD_WHY="the older build $(basename "$OLD_APK") is ${old_id:-unreadable}, not $PKG – no update over it"; log "$OLD_WHY"; OLD_APK=""; }
+fi
 
 end_of_flow() {
   "${A[@]}" shell dumpsys battery reset >/dev/null 2>&1
@@ -117,7 +124,7 @@ if wanted update-cleanup && [ -n "$OLD_APK" ]; then
   log "older build $OLD_APK first"
   "${A[@]}" shell pm clear "$PKG" >/dev/null 2>&1
   if "${A[@]}" install -r -d -t "$OLD_APK" >/dev/null; then
-    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null
+    "${A[@]}" shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
     # the older build up and on top (was a fixed 15 s): its links go to the running app
     for _ in $(seq 1 15); do d=$("${A[@]}" shell dumpsys activity activities 2>/dev/null); grep -qE "(mResumedActivity|topResumedActivity).*$PKG" <<< "$d" && break; sleep 1; done
     for n in 1 2; do # as a person opens a link (a multi-day tour from the browser): saved in My tours at once
@@ -146,7 +153,7 @@ if wanted killed-and-reboot && gate killed-and-reboot; then
   # gone (was a fixed 2 s), then opened again: the „Interrupted tour“ question looked for each second up to 15 s (was a
   # fixed 12 s), after Continue the recording up to 15 s (was a fixed 8 s)
   for _ in $(seq 1 15); do [ -z "$("${A[@]}" shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ] && break; sleep 1; done
-  "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null
+  "${A[@]}" shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
   asked=no
   mapfile -t cont < <(str routes_unfinished_continue)
   mapfile -t title < <(str routes_unfinished_title)
@@ -188,7 +195,7 @@ else
 fi
 
 if wanted update-cleanup && gate update-cleanup; then
-  if [ -z "$OLD_APK" ]; then mark "update-cleanup skip | no older build (suite-config flow3.old_apk / SUITE_OLD_APK: file not there)"
+  if [ -z "$OLD_APK" ]; then mark "update-cleanup skip | $OLD_WHY"
   else GROUP_ARGS="-e cfg_flow3.old_tours $OLD_TOURS" group update update-cleanup; fi
 fi
 

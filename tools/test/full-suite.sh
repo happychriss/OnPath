@@ -55,7 +55,8 @@ mkdir -p "$OUT"
 REPORT=$OUT/bericht.md
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT/suite.log"; }
 
-PKG=com.onpath.app
+# the debug build „OnPath Test“ (as tools/dev/emu_app.sh); the Play app has no test APK and is never touched
+PKG=${ONPATH_PKG:-com.onpath.app.test}
 source "$ROOT/tools/test/lib-watch.sh"
 case "$DEVICE" in
   emulator) source "$ROOT/tools/dev/emu_app.sh"; emu_lock; emu_up ;;
