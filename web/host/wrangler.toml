@@ -177,8 +177,9 @@ simple = { limit = 30, period = 60 }
 # "off" until the launch day (owner 2026-12-05) – "on" is the one switch for search engines (see env.test)
 INDEXING = "off"
 # quotas as test (owner 2026-12-05)
-MAPS_QUOTA_BROWSER_DAY = "15"
-MAPS_QUOTA_BROWSER_MONTH = "60"
+# as test (Chriss 2026-12-05 „limits and quotas as test“; captain 2026-12-12): 40 a day, 120 a month per browser
+MAPS_QUOTA_BROWSER_DAY = "40"
+MAPS_QUOTA_BROWSER_MONTH = "120"
 # 120 per IP and day (Chriss 05.12. 15:51, card in the captain thread: „Auf 120 anheben und ausrollen“ – whole trips of
 # 10–13 new areas used up 40 a day on one connection)
 MAPS_QUOTA_IP_DAY = "120"
