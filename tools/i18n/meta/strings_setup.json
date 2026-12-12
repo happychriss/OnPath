@@ -268,12 +268,6 @@
     "priority": 1,
     "confidence": "bitte prüfen"
   },
-  "setup_open_app_settings": {
-    "area": "Phone setup",
-    "context": "Step B1/B2: open Android's app info of OnPath",
-    "priority": 1,
-    "confidence": "sicher"
-  },
   "setup_brand_done": {
     "area": "Phone setup",
     "context": "Step B2: user went through the steps",
@@ -491,16 +485,97 @@
     "priority": 2,
     "confidence": "bitte prüfen"
   },
-  "setup_brand_short": {
+  "setup_brand_why": {
     "area": "Phone setup",
-    "context": "Step B2 (brand page, owner 2026-11-08: one short sentence + 'More info'), %1$s = brand name (Samsung, Xiaomi …); also the row's line in Settings → Phone setup",
+    "context": "Brand page: the one sentence under the title; also the row's line in Settings → Phone setup",
+    "priority": 1,
+    "confidence": "bitte prüfen"
+  },
+  "setup_brand_open": {
+    "area": "Phone setup",
+    "context": "Brand page's button: Samsung's list of apps that never sleep, else Android's App info",
+    "priority": 1,
+    "confidence": "bitte prüfen"
+  },
+  "setup_brand_names_differ": {
+    "area": "Phone setup",
+    "context": "Brand page: small line under the numbered steps",
+    "priority": 1,
+    "confidence": "bitte prüfen"
+  },
+  "setup_brand_samsung_1": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
     "priority": 1,
     "confidence": "bitte prüfen",
-    "doubt": "New short text for the father's feedback (test build)"
+    "doubt": "Words read from the S10's own menus (One UI 4.1)"
+  },
+  "setup_brand_samsung_2": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Words read from the S10's own menus (One UI 4.1)"
+  },
+  "setup_brand_samsung_3": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Words read from the S10's own menus (One UI 4.1)"
+  },
+  "setup_brand_xiaomi_1": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
+  },
+  "setup_brand_xiaomi_2": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
+  },
+  "setup_brand_huawei_1": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
+  },
+  "setup_brand_huawei_2": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
+  },
+  "setup_brand_huawei_3": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
+  },
+  "setup_brand_oneplus_1": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
+  },
+  "setup_brand_lock": {
+    "area": "Phone setup",
+    "context": "Brand page: one numbered step, a path through the phone's settings in the phone's own words",
+    "priority": 1,
+    "confidence": "bitte prüfen",
+    "doubt": "Menu words from support pages, not read on a real phone"
   },
   "setup_more_info": {
     "area": "Phone setup",
-    "context": "Step B2: link under the short sentence, opens the detailed help on onpath.earth in the app language",
+    "context": "Brand page: small link under the steps, opens the longer help on onpath.earth in the app language",
     "priority": 1,
     "confidence": "sicher",
     "max": 20

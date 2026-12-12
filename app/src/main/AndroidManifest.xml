@@ -36,6 +36,10 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
+        <!-- Samsung's list of apps that never sleep: the brand page's button asks whether the phone has it (BrandPage) -->
+        <intent>
+            <action android:name="com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY" />
+        </intent>
     </queries>
 
     <application
