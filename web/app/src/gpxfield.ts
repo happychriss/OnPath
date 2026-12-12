@@ -28,7 +28,7 @@ export function spaceHint(hint: string, key: string): string {
  * updates the switch; [removeGpxField] takes it away.
  */
 export function showGpxField(texts: GpxFieldTexts, on: boolean, toggled: (on: boolean) => void,
-  planOn = true, planToggled?: (on: boolean) => void) {
+  planOn = true, planToggled?: (on: boolean) => void, track = true) {
   const stage = document.getElementById('stage');
   if (!stage) return;
   let f = document.getElementById('gpxField');
@@ -38,7 +38,7 @@ export function showGpxField(texts: GpxFieldTexts, on: boolean, toggled: (on: bo
     f.className = 'gpxfield';
     f.innerHTML = `<div class="gfhead">${swatch(TRACK_UNDER, 5)}<span class="gftitle" id="gpxFieldTitle">${esc(texts.title)}</span>
         <button id="toggleTrack" class="gfswitch" role="switch" aria-labelledby="gpxFieldTitle"></button></div>
-      <div class="gfhead gfplan"><span class="gftitle" id="gpxFieldPlan">${esc(texts.plan)}</span>
+      <div class="gfhead gfplan">${swatch(PLAN_LINE, 5)}<span class="gftitle" id="gpxFieldPlan">${esc(texts.plan)}</span>
         <button id="toggleRoute" class="gfswitch" role="switch" aria-labelledby="gpxFieldPlan"></button></div>
       ${matchMedia('(pointer: fine)').matches ? `<div class="gfhint">${texts.spaceHint}</div>` : ''}
       <div class="gflegend">
@@ -52,6 +52,8 @@ export function showGpxField(texts: GpxFieldTexts, on: boolean, toggled: (on: bo
   sw.setAttribute('aria-checked', String(on));
   sw.onclick = () => toggled(sw.getAttribute('aria-checked') !== 'true');
   f.classList.toggle('off', !on);
+  f.classList.toggle('notrack', !track); // design/route-switch: only the route's switch while no GPX track lies under it
+  f.querySelector('#gpxFieldPlan')!.textContent = texts.plan;
   const rs = f.querySelector<HTMLButtonElement>('#toggleRoute')!;
   rs.setAttribute('aria-checked', String(planOn));
   rs.onclick = () => planToggled?.(rs.getAttribute('aria-checked') !== 'true');

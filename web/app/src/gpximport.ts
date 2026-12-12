@@ -405,6 +405,7 @@ export function setupGpxImport(h: GpxHost) {
     document.getElementById('sheet')?.classList.remove('track');
     setVisible(true);
     removeGpxField();
+    h.routeShown?.(true); // design/route-switch: the route's own switch takes the field again
   }
 
   // ---- the track under its plan ----
@@ -424,7 +425,7 @@ export function setupGpxImport(h: GpxHost) {
   /** The map's field (gpxfield.ts, variant A): the switch shows / hides the track only – the plan stays as it is. */
   function field() {
     showGpxField({ title: text('web_gpx_field_title'), legendTrack: text('web_gpx_legend_track'), legendPlan: text('web_gpx_legend_plan'),
-      legendDev: text('web_gpx_legend_dev'), plan: text('web_gpx_field_plan'),
+      legendDev: text('web_gpx_legend_dev'), plan: text(document.body.classList.contains('rsv-b') ? 'days_step_route' : 'web_gpx_field_plan'),
       spaceHint: spaceHint(text('web_gpx_space_hint'), text('web_key_space')) }, !hidden, setVisible, routeOn, setRoute);
   }
 

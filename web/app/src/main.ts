@@ -40,6 +40,7 @@ import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseT
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
+import { showGpxField, removeGpxField, spaceHint } from './gpxfield';
 import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { MapNotices } from './mapnotice';
@@ -2954,6 +2955,7 @@ function renderFabs() {
   c.title = what; c.setAttribute('aria-label', what);
   // the eye: the plan's line, or a round-trip suggestion's loop on the map (also with an empty plan, owner 2026-11-20)
   $<HTMLButtonElement>('eye').disabled = !(state.plan && state.points.length >= 2) && !suggestUi?.loopShown();
+  routeField();
   $<HTMLButtonElement>('undo').disabled = !state.canUndo;
   $<HTMLButtonElement>('redo').disabled = !state.canRedo;
   // the app's MapControlsEnabled.undoPill: the pill only while one of them can act (owner 2026-11-08)
@@ -3064,6 +3066,18 @@ function peek(on: boolean) {
   routeVisibility();
   $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
   $('eye').classList.toggle('on', on);
+}
+/** design/route-switch (Chriss 2026-12-12): with a plan and no GPX track, the field holds only „Route ein/aus“ (?rsv=b:
+ *  the slim pill). A GPX track's field (gpximport.ts) takes over while a track lies under the plan. */
+const rsvB = new URLSearchParams(location.search).get('rsv') === 'b';
+document.body.classList.toggle('rsv-b', rsvB);
+function routeField() {
+  const f = document.getElementById('gpxField');
+  if (f && !f.classList.contains('notrack')) return; // a GPX track's field
+  if (!(state.plan && state.points.length >= 2)) { if (f) removeGpxField(); return; }
+  showGpxField({ title: t('web_gpx_field_title'), legendTrack: '', legendPlan: '', legendDev: '',
+    plan: t(rsvB ? 'days_step_route' : 'web_gpx_field_plan'), spaceHint: spaceHint(t('web_gpx_space_hint'), t('web_key_space')) },
+  true, () => {}, !routeOff, (on) => { routeOff = !on; routeVisibility(); routeField(); }, false);
 }
 /** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
 function routeVisibility() {
@@ -3641,7 +3655,7 @@ $('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(
 let gpxDiscard = false;
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
-  routeShown: (on) => { routeOff = !on; routeVisibility(); },
+  routeShown: (on) => { routeOff = !on; routeVisibility(); routeField(); },
   propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },

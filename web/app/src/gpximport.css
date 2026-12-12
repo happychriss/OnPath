@@ -56,10 +56,24 @@ dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; marg
 .gpxfield .gfrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .gpxfield.off .gftrack { opacity: .4; }
 body.three-d .gpxfield { display: none; }
+/* design/route-switch: without a GPX track only the route's switch (variant A: the same card; B: a slim pill) */
+.gpxfield.notrack { width: auto; min-width: 220px; }
+.gpxfield.notrack .gfhead:not(.gfplan), .gpxfield.notrack .gflegend { display: none; }
+.gpxfield.notrack .gfplan { margin-top: 0; }
+body.rsv-b .gpxfield { width: auto; min-width: 0; padding: 8px 10px 8px 14px; border-radius: 24px; }
+body.rsv-b .gpxfield .gfhead svg { display: block; }
+body.rsv-b .gpxfield .gftitle { font-weight: 500; white-space: nowrap; }
+body.rsv-b .gpxfield .gflegend, body.rsv-b .gpxfield .gfhint { display: none; }
+body.rsv-b .gpxfield .gfplan { margin-top: 8px; }
+body.rsv-b .gpxfield.notrack .gfplan { margin-top: 0; }
 @media (max-width: 700px) {
   .gpxfield { left: 12px; right: auto; width: auto; height: 48px; padding: 0 8px 0 14px; border-radius: 24px; display: flex; align-items: center; }
   .gpxfield .gfhead svg { display: block; }
-  .gpxfield .gflegend, .gpxfield .gfplan, .gpxfield .gfhint { display: none; }
+  .gpxfield .gflegend, .gpxfield .gfhint { display: none; }
+  /* design/route-switch: the route's switch on the phone too – one row without a track, two rows with one */
+  .gpxfield .gfplan { margin-top: 0; }
+  .gpxfield:not(.notrack) { height: auto; padding: 8px 8px 8px 14px; flex-direction: column; align-items: stretch; gap: 8px; border-radius: 20px; }
+  .gpxfield .gftitle { white-space: nowrap; }
 }
 
 /* the plan's deviations from the track, in the sheet under the difficulty (field B, Chriss 2026-12-10): the line, then
