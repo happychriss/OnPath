@@ -49,7 +49,7 @@ start. (`release-cycle.md` still says "closed test on the production map server"
 ## Testers who change from the GitHub app to the Play app
 
 The internal testers pause; the closed group is not open yet. A phone with the GitHub build of `com.onpath.app` cannot
-update to the Play build (other signature): back up („Alle jetzt sichern“), uninstall, install from Play,
+update to the Play build (other signature): back up („Jetzt alles sichern“), uninstall, install from Play,
 „Wiederherstellen“, pair again. Walk this way once before any tester is told; never name "uninstall" before it is in
 the tester note. Details: `items/2026-12-05-production-map-server-first-rollout.md`, last section.
 
