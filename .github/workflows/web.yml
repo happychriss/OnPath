@@ -69,6 +69,10 @@ on:
         type: choice
         options: [test, production]
         default: test
+      slow:
+        description: "Slow mode: every smoke page's CPU this many times slower (e.g. 4; web/app/test/slow.mjs) – finds smokes that read at a fixed moment; empty = normal speed"
+        required: false
+        default: ""
       groups:
         description: 'Only these smoke groups, as JSON (e.g. ["link","lang"]) – a partial run of a train (tools/ci/pick_checks.py): no jvm job, never a deploy; empty = everything'
         required: false
@@ -385,6 +389,8 @@ jobs:
       matrix:
         group: ${{ fromJSON(inputs.groups != '' && inputs.groups || '["link","sheet","sync","robust","areas","ui-live","cells-edit","gpx","lang","maps","kept"]') }}
     name: smokes (${{ matrix.group }})
+    env:
+      SMOKE_CPU_SLOW: ${{ inputs.slow }} # slow mode on a dispatch only (web/app/test/slow.mjs); empty = normal speed
     steps:
       - uses: actions/checkout@v4
 
