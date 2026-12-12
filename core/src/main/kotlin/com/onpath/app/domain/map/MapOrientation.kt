@@ -3,9 +3,9 @@ package com.onpath.app.domain.map
 /**
  * The map's orientation (Chriss 2026-12-12): Navigate always starts in the setting `AppSettings.navHeadingUp`
  * („Kartenausrichtung“, default walking direction) – each time it is entered (the tour's start, back from Plan during a
- * tour, the app started again in a running tour) – and follows the position. A compass tap in Navigate counts until
- * Navigate is left; a compass tap in Plan changes only Plan's orientation (until the first tap Plan shows the setting's).
- * No compass tap writes the setting – only the settings page does. `MapViewSlice.headingUp` holds the shown one.
+ * tour, the app started again in a running tour) – and follows the position. Plan opens north up, as its map does; it
+ * changes with Plan's compass, and on leaving Navigate it takes the orientation Navigate showed last, so the map stays as
+ * it looked. No compass tap writes the setting – only the settings page does. `MapViewSlice.headingUp` holds the shown one.
  *
  * - [Orientation.NORTH]: every camera move ends north up – following tracks north up in both modes, fits / flies /
  *   "plan shown whole" set the bearing to 0; a two-finger rotation stays until the compass tap snaps it back.
@@ -41,7 +41,8 @@ object MapOrientation {
      * What a compass tap does. [following]: the camera follows the position now; [mapTurned]: the bearing is not north.
      * NORTH, map turned by hand → back to north (stays NORTH). NORTH, north up → TRAVEL and follow (needs a fix, else
      * a neutral note). TRAVEL → NORTH, once animated: while following the north-up tracking turns it (no extra camera move
-     * – MapLibre would drop the tracking), else the map is turned north.
+     * – MapLibre would drop the tracking), else the map is turned north. TRAVEL, not following and north up already: follow
+     * the walking direction again. Every tap shows something.
      */
     data class Tap(
         val orientation: Orientation,
@@ -60,7 +61,11 @@ object MapOrientation {
             hasFix -> Tap(Orientation.TRAVEL, follow = true)
             else -> Tap(Orientation.NORTH, noFix = true)
         }
-        Orientation.TRAVEL ->
-            if (following) Tap(Orientation.NORTH, follow = true) else Tap(Orientation.NORTH, turnNorth = true)
+        Orientation.TRAVEL -> when {
+            following -> Tap(Orientation.NORTH, follow = true)
+            mapTurned -> Tap(Orientation.NORTH, turnNorth = true)
+            hasFix -> Tap(Orientation.TRAVEL, follow = true)
+            else -> Tap(Orientation.TRAVEL, noFix = true)
+        }
     }
 }

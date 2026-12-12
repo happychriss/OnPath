@@ -67,8 +67,7 @@ import com.onpath.strings.*
 import kotlin.math.roundToInt
 
 /**
- * The words and values of a done tour's look back (owner 2026-11-15, round 3 of the tour analysis,
- * https://claude.ai/artifact/4QQF66CN7f8L2pJ15xY5fm). Pure: a value the review does not have gives null, and the screen
+ * The words and values of a done tour's look back (owner 2026-11-15, round 3 of the tour analysis). Pure: a value the review does not have gives null, and the screen
  * leaves its line out.
  */
 internal object ReviewText {

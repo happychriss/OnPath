@@ -47,7 +47,10 @@ class MapOrientationTest {
             Row(NORTH, turned = false, following = false, fix = false, Tap(NORTH, noFix = true)),
             Row(TRAVEL, turned = true, following = true, fix = true, Tap(NORTH, follow = true)),
             Row(TRAVEL, turned = true, following = false, fix = true, Tap(NORTH, turnNorth = true)),
-            Row(TRAVEL, turned = false, following = false, fix = false, Tap(NORTH, turnNorth = true)),
+            // not following and north up already: a turn north would show nothing – the map follows the walking direction again
+            Row(TRAVEL, turned = false, following = false, fix = true, Tap(TRAVEL, follow = true)),
+            Row(TRAVEL, turned = false, following = false, fix = false, Tap(TRAVEL, noFix = true)),
+            Row(TRAVEL, turned = false, following = true, fix = true, Tap(NORTH, follow = true)),
             Row(TRAVEL, turned = true, following = false, fix = false, Tap(NORTH, turnNorth = true)),
         )
         for (r in rows) assertEquals(r.toString(), r.want, MapOrientation.tap(r.o, r.turned, r.following, r.fix))

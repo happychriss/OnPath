@@ -114,8 +114,7 @@ the real map renders and a field test have the last word. Symbols and relief tex
 
 For hiking and cycling the key question is the surface. Is it a paved street, an unpaved track (forest or farm
 road, `highway=track`, theoretically drivable) or a path? The owner rejected white street fills with a dark casing
-as too busy. Four variants without any white were rendered
-(https://claude.ai/artifact/JfUteXEasokSfqgJeCn8hq):
+as too busy. Four variants without any white were rendered:
 
 | Variant | Street (minor, service) | Track |
 |---|---|---|

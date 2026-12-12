@@ -345,7 +345,7 @@ note. A change still has to hold in more than one region (Traumpfade + other loo
 
 The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer deployen").
 
-- **Surface (his own proposal, sketch 2: https://claude.ai/artifact/GE3STB3Dj1zFgYTiAK8gjV):** the first tap into an
+- **Surface (his own proposal, sketch 2):** the first tap into an
   empty plan offers a third row "Rundtour von hier" beside "Hier starten" · "Hierhin"; the wish in the plan sheet
   (phone: a window) with Abbrechen · OK; then the wait card, three loops and cards with "Übernehmen" → a normal plan.
   The wish sheet's "Dauer 1 h · 2 h · 3 h · halber Tag" will need the two ranges (time, ascent).
@@ -470,15 +470,15 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   the wish sheet (sketch first – the wish changed since sketch 4), the cards per sketch 4, the calm map, behind a switch
   that is off; hint / reason texts into the strings module (DE/EN); (d) the owner tests (NRW, Fränkische Schweiz),
   deploy on his word. The app (stage 4) after his acceptance of the planner.
-- **Wish sheet (owner 2026-11-17, sketch 5 https://claude.ai/artifact/6NCeiysxvZFTewVh5nhE6K): variant B** – time and
+- **Wish sheet (owner 2026-11-17, sketch 5): variant B** – time and
   ascent each as a range slider with two handles; activity, Ziel chips and Abbrechen · OK as sketched; **no icons or
   gimmicks** on the activity (no shoe for Wandern – plain labels as the planner has them).
 - **Map with the cards (owner 2026-11-17, replaces "the others as a breath"):** only the chosen card's loop is on the
   map; no faint other loops – one looks at the cards one after the other, that is faster.
-- **The five values on a card (owner 2026-11-17, sketch 6 https://claude.ai/artifact/K1TGQdADQCYNREbbafoYWR variant B,
+- **The five values on a card (owner 2026-11-17, sketch 6 variant B,
   refined):** no bars; only the biggest standouts within the shown list as pills – strengths light green, weaknesses
   light yellow, three intensities by how far it stands out; at most a few per card. Exact picture: **sketch 7
-  https://claude.ai/artifact/DAWvWBJqNkyhxUhnkmNRoV – accepted by the owner 2026-11-17**: at most 2 green + 2 yellow pills
+  – accepted by the owner 2026-11-17**: at most 2 green + 2 yellow pills
   per card; the card's hints are yellow pills too, ordered by weight (missed wish – ascent, time – first, then road,
   through a town, crossing, last soft weaknesses); no pill when the list is alike on that value; no separate hint lines.
   The POC page (`tools/suggest-poc/page.html`) shows the cards this way since 2026-11-17 – computed in its JS from the
@@ -581,7 +581,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   cards → second card's line drawn → Übernehmen; the run itself is a stand-in answer – the E2E map is Meran, which has
   no suggest file; with the workflow's E10_N45.rd5 Übernehmen must give a round-trip plan).
 - **Owner 2026-11-18 late:** round trips are ON for everyone (the debug setting stays as an off-switch); the cards are a
-  horizontal swipe row (sketch 8 https://claude.ai/artifact/DkavTPQGNXErH4ADZVdZS6); „Rundtour von hier“ appears only
+  horizontal swipe row (sketch 8); „Rundtour von hier“ appears only
   when setting the very first point (empty plan) – first-tap menu and a place / map-symbol menu – never once the plan has
   a point (narrows the 2026-11-15 rule „wherever Hier starten appears“).
 - **The card's whole text (owner 2026-11-19 V1 „die Karte wächst“; 2026-11-28 15:36 variant A, F-PLAN-29):** a folded
@@ -594,7 +594,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   (`web/app/src/suggest.ts`, `suggest.css`) has no open state yet – to mirror.
 - **The real build:** this method written once in the shared Kotlin core and compiled for the browser like the router.
   Open: reading the network from BRouter's node cache in the browser, time and memory for bike wishes (200 000 nodes).
-- **The result list (owner 2026-11-15, sketch 3 https://claude.ai/artifact/46KFniQG4WU4zQeGBW6tS9, variant A):** one
+- **The result list (owner 2026-11-15, sketch 3, variant A):** one
   list, official loops and ours mixed, sorted by "passt zum Wunsch"; a badge shows the origin ("Ausgeschildert · Traumpfad" /
   "Vorschlag"); the same five Werte on every card; on the map **one line style for all** (no dashed official loops – the card shows the origin) and the loops not chosen
   only as a breath, barely visible (owner 2026-11-15: "nur quasi als Hauch … die Karte muss ruhig sein"). Of an own loop and an official one that share more

@@ -689,8 +689,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
-      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute)",
-      "blob": "532157ac74ac8e80ca3c12919b903018f5ee5ab3"
+      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute) · 2026-12-12 (fix/plan-compass-after-nav): Plan opens north up, takes the orientation Navigate showed last, every compass tap shows something – app only: the planner has no Navigate and no walking direction",
+      "blob": "a659ef3fba6f7b00ac9298f98ef9bb9028759256"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
@@ -1339,7 +1339,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/map/MapOrientation.kt": {
-      "blob": "807bb500223a4fd2bccb063f6dacc1b9db70a220",
+      "blob": "5f099851981ab3e634eddfdca6aa8510823742c0",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/ClearRule.kt": {
