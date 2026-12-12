@@ -219,6 +219,11 @@
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
     <string name="web_eye_hint">Click: route off / on – hold: hide it briefly</string>
     <string name="web_route_hidden">Route hidden</string>
+    <!-- the live page's credit at the map (ODbL, OpenMapTiles CC-BY; the terrain's sources on the website – captain 2026-12-12) -->
+    <string name="web_live_credit_osm">© OpenStreetMap contributors</string>
+    <string name="web_live_credit_omt">© OpenMapTiles</string>
+    <string name="web_live_credit_elevation">Elevation data</string>
+    <string name="web_url_elevation_credits">https://onpath.earth/project/#section-4</string>
     <string name="web_eye_hotkey">Click: route off / on – hold or the Space bar: hide it briefly</string>
     <string name="web_name_share">OnPath plan</string>
     <string name="web_hide_loading">Hide (the map keeps loading)</string>

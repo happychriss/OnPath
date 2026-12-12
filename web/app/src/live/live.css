@@ -124,3 +124,7 @@ body[data-dead="1"] #title { font-size: 14px; color: var(--muted); margin-bottom
   body[data-dead="1"] #sheet { flex: 1 1 auto; justify-content: center; }
   body[data-dead="1"] .brand { position: absolute; top: 18px; right: 24px; margin: 0; }
 }
+
+/* the map's credit (captain 2026-12-12): small, bottom left on the map, over everything the map draws */
+.livecredit { position: absolute; left: 6px; bottom: 4px; z-index: 2; padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.8); color: #333; font-size: 11px; line-height: 16px; }
+.livecredit a { color: inherit; }

@@ -205,6 +205,11 @@
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
     <string name="web_eye_hint">Klicken: Route aus/an – halten: kurz ausblenden</string>
     <string name="web_route_hidden">Route ausgeblendet</string>
+    <!-- the live page's credit at the map (ODbL, OpenMapTiles CC-BY; the terrain's sources on the website – captain 2026-12-12) -->
+    <string name="web_live_credit_osm">© OpenStreetMap contributors</string>
+    <string name="web_live_credit_omt">© OpenMapTiles</string>
+    <string name="web_live_credit_elevation">Höhendaten</string>
+    <string name="web_url_elevation_credits">https://onpath.earth/de/projekt/#abschnitt-4</string>
     <string name="web_eye_hotkey">Klicken: Route aus/an – halten oder Leertaste: kurz ausblenden</string>
     <string name="web_name_share">OnPath-Plan</string>
     <string name="web_hide_loading">Ausblenden (die Karte lädt weiter)</string>
