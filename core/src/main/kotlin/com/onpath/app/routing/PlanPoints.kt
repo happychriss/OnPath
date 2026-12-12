@@ -191,6 +191,22 @@ object PlanPoints {
         return delete(plan, row)
     }
 
+    /**
+     * Plan point [index] moved to [to], the order kept (dragged on the map). A round trip's closing point is its start: both
+     * move together, the loop stays closed.
+     */
+    fun relocate(plan: List<GeoPoint>, index: Int, to: GeoPoint): List<GeoPoint> {
+        val own = movesWith(plan, index)
+        return plan.mapIndexed { i, p -> if (i in own) to else p }
+    }
+
+    /** [index] and, for a round trip's start or closing point, the other of the two: one spot on the map. */
+    fun movesWith(plan: List<GeoPoint>, index: Int): Set<Int> {
+        if (index !in plan.indices) return emptySet()
+        val ends = PlanEdits.loopStart(plan)?.let { setOf(it, plan.lastIndex) }
+        return if (ends != null && index in ends) ends else setOf(index)
+    }
+
     /** The row a row dragged from [from] by [offsetPx] lands on ([rowPx] = row height, 0 = not measured). */
     fun dropIndex(from: Int, offsetPx: Float, rowPx: Float, count: Int): Int {
         if (rowPx <= 0f || count <= 0) return from

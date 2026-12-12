@@ -7,7 +7,7 @@ import kotlin.math.min
 
 /**
  * Map gesture rules of Plan mode (owner spec).
- * **Hold only** – a quick tap never changes anything, nothing is ever dragged.
+ * **Hold only** – a quick tap never changes anything; a held route point can slide with the finger ([PointDrag]).
  *
  * | hold ≥ 0.3 s on…                         | vibration | result |
  * | --- | --- | --- |

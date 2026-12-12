@@ -1,0 +1,61 @@
+# Photon watch (owner 2026-12-12): once a day, does photon.komoot.io still answer OnPath?
+# The online search of the app and of the planner uses the public Photon instance; if Komoot blocks OnPath, the owner
+# wants to know and then sets up another Photon instance. Two requests for one fixed public place name (no user data):
+#   app     – with the app's User-Agent (PhotonProvider.userAgent in core/.../search/OnlineSearch.kt, version from
+#             app/build.gradle.kts)
+#   planner – with Referer / Origin https://plan.onpath.earth, as the browser sends them for the planner
+#             (Referrer-Policy strict-origin-when-cross-origin, web/app/public/_headers)
+# Red when a request is not HTTP 200, has no features or times out (20 s); one second try after 60 s, never more.
+# Limit: it runs from a GitHub runner, so it sees a block of the OnPath User-Agent / referer, not a block of single
+# user IPs.
+# Mail: GitHub mails a failed scheduled run to the user who last changed the cron line (happychriss), if their
+# Settings → Notifications → Actions allows it ("Notify me: Email", "Only notify for failed workflows").
+name: Photon watch
+
+on:
+  schedule:
+    - cron: "23 5 * * *" # 05:23 UTC = 06:23 for the owner (UTC+1)
+  workflow_dispatch:
+  pull_request: # a change of this file is tried on its pull request (dispatch works only once it is on main)
+    paths: [".github/workflows/photon-watch.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  photon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: app/build.gradle.kts
+          sparse-checkout-cone-mode: false
+      - name: Ask Photon as the app and as the planner
+        run: |
+          version=$(sed -n 's/.*?: "\([0-9][0-9.]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          [ -n "$version" ] || { echo "::error::app version not found in app/build.gradle.kts"; exit 1; }
+          ua="OnPath-Android/$version (github.com/happychriss/OnPath)"
+          url='https://photon.komoot.io/api?q=Meran&limit=1'
+          ask() { # $1 = case; the rest = curl header args; prints "status features"
+            local name=$1; shift
+            local code
+            code=$(curl -sS -o body.json -w '%{http_code}' --max-time 20 -H 'Accept: application/json' "$@" "$url" 2>curl.err) || code="timeout/error ($(tr -d '\n' < curl.err))"
+            local n=0
+            [ "$code" = 200 ] && n=$(jq '.features | length' body.json 2>/dev/null || echo 0)
+            echo "$name: HTTP $code, $n feature(s)"
+            [ "$code" = 200 ] && [ "$n" -gt 0 ]
+          }
+          check() {
+            local name=$1; shift
+            if ask "$name" "$@"; then return 0; fi
+            echo "$name: second try in 60 s"; sleep 60
+            if ask "$name" "$@"; then return 0; fi
+            echo "::error::Photon refuses the $name request (see the line above) – OnPath may be blocked"
+            return 1
+          }
+          fail=0
+          check app -H "User-Agent: $ua" || fail=1
+          check planner -H 'Referer: https://plan.onpath.earth/' -H 'Origin: https://plan.onpath.earth' \
+            -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) OnPath-photon-watch' || fail=1
+          exit $fail
