@@ -138,7 +138,7 @@ check(eyeOn.line === "visible" && eyeOn.note === null, `eye clicked again: the r
 
 // 4. orientation: a turned map shows it on the compass; a click turns it north up
 await page.evaluate(() => window.__map.setBearing(45));
-await waitUntil(async () => (await page.getAttribute('#compass', 'title')).includes('rotated'));
+await waitUntil(async () => (await page.getAttribute('#compass', 'title')).includes('rotated') && (await page.getAttribute('#compass .needle', 'style')).includes('rotate(-45deg)'));
 check((await page.getAttribute('#compass', 'title')).includes('rotated') &&
   (await page.getAttribute('#compass .needle', 'style')).includes('rotate(-45deg)'), 'compass shows the turned map');
 await page.click('#compass');

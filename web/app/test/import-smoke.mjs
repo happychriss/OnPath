@@ -113,7 +113,7 @@ await page.waitForFunction(() => !document.querySelector('dialog.longroute') && 
 check(await pins() === 1 && !(await page.$('dialog.longroute')), 'Start from here: a new plan with only the clicked point, no question');
 await page.click('#undo');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 2, null, { timeout: 30_000 }).catch(() => {});
-await waitUntil(async () => !!(await page.$('#summary .big'))); await planned().catch(() => {});
+await waitUntil(async () => await pins() === 2 && !!(await page.$('#summary .big')) && !(await page.$('dialog.longroute'))); await planned().catch(() => {});
 check(await pins() === 2 && !!(await page.$('#summary .big')) && !(await page.$('dialog.longroute')), '↶ after Start from here: the short route is back, no question');
 
 // 1d. "Far from your route" (owner 2026-10-30: "war in Meran, suche nach Hilden, gebe als Start" – a point left in
