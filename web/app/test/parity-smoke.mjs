@@ -88,9 +88,12 @@ check(await page.isEnabled('#undo') && await page.isDisabled('#redo'), 'undo pos
   const beside = vw >= 1012 && !mid;
   const placed = beside
     ? pill && Math.abs(pill.y + pill.height / 2 - (top.y + top.height / 2)) < 2 && pill.x >= top.x + top.width + 12 && pill.x + pill.width <= vw
-    : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
+    : mid && await page.evaluate(() => document.body.classList.contains('undo-left'))
+      // the pills in the middle with room beside the panel (Chriss 2026-12-11, variant A): left of the tool pill, on its height
+      ? pill && Math.abs(pill.y - top.y) < 1 && Math.abs(pill.x + pill.width + 16 - top.x) < 1
+      : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
   check(placed && r.x >= u.x + u.width - 1 && Math.abs(r.y - u.y) < 1,
-    `the undo pill: ${beside ? 'to the right of the bar, on its height' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
+    `the undo pill: ${beside ? 'to the right of the bar, on its height' : mid ? 'beside the tool pill (left, on its height, room allowing) or under its right end' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
 }
 await clickAt(11.1350, 46.6840);
 await planned();

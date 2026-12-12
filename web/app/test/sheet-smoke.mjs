@@ -446,7 +446,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
 }
 
 // ---- the pills in the middle (Chriss 2026-12-11): the tool pill and the search pill side by side in the middle of the free
-// map room beside the panel, 20 px apart, 24 px under the header – at 1920 and 1366, with the map's build window and the
+// map room beside the panel, 20 px apart, 24 px under the header – at 1920, 1440 and 1366, with the map's build window and the
 // GPX field open; nothing overlaps; the whole route fitted lies clear of both pills, the panel open and slid out ----
 {
   const TRACK = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Pill track</name><trkseg>
@@ -465,7 +465,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
       if (over(b[x], b[y])) out.push(`${x}×${y}`);
     }
     return out; };
-  for (const [w, h] of [[1920, 1080], [1366, 768]]) {
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768]]) {
     const P = `pills ${w}:`;
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ body: JSON.stringify(photon), contentType: 'application/json' }));
@@ -486,6 +486,20 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
       && getComputedStyle(document.getElementById('topbar')).boxShadow !== 'none' && document.getElementById('searchbox').parentElement.id === 'searchPill'),
       `${P} two pills, each its own background and shadow; the search lives in its pill`);
     check(w > 1500 ? b.searchPill.r - b.searchPill.x === 360 : b.searchPill.r - b.searchPill.x < 360, `${P} the search ${w > 1500 ? '360 px' : 'narrower'} (${b.searchPill.r - b.searchPill.x} px)`);
+    // the undo pill (Chriss 2026-12-11, variant A): left of the tool pill on its height, clear of the panel and its tab; the
+    // row does not move when it comes (it is placed from the tool pill's box)
+    {
+      const rowX = b.topbar.x;
+      await page.click('#reverse');
+      await page.waitForFunction(() => !document.getElementById('undoPill').hidden, null, { timeout: 30_000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      b = await boxes(page);
+      const u = b.undoPill;
+      check(!!u && u.r + 16 === b.topbar.x && u.y === b.topbar.y && u.b === b.topbar.b && b.topbar.x === rowX && overlaps(b).length === 0,
+        `${P} the undo pill left of the tool pill, 16 px apart, on its height; the row stays; nothing overlaps (${overlaps(b).join(', ') || JSON.stringify({ u, tool: b.topbar, rowX })})`);
+      await page.click('#undo');
+      await page.waitForFunction(() => document.getElementById('undoPill').hidden || document.getElementById('undo').disabled, null, { timeout: 30_000 }).catch(() => {});
+    }
     // the map's build window up, as a new place's map loads
     await page.evaluate(() => window.__wait.overlay().job('pills', 10, 100, 'map', true));
     await page.waitForSelector('#waitwin', { timeout: 10_000 }).catch(() => {});

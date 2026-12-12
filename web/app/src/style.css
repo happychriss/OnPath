@@ -1125,8 +1125,11 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
   body.pills-mid .topbar { position: relative; top: auto; left: auto; width: auto; flex: none; }
   body.pills-mid .topbar .barsep { display: none; }
   body.pills-mid .searchpill { flex: 0 1 360px; min-width: 240px; }
-  /* the undo pill under the tool pill's right end (beside it is the search now) */
+  /* the undo pill left of the tool pill, on its height (Chriss 2026-12-11, variant A: undo reads first, before the tools,
+     as in route editors) when the room beside the panel allows it (main.ts placeUndoPill → body.undo-left), else under the
+     tool pill's right end; placed from the tool pill's own box, so the row stays where it is when it comes and goes */
   body.pills-mid .undopill { top: calc(100% + 12px); left: auto; right: 0; }
+  body.pills-mid.undo-left .undopill { top: 0; right: calc(100% + 16px); }
   body.pills-mid #sheet { top: 12px; max-height: calc(100% - 56px); }
   body.pills-mid .sheettab { top: 28px; }
   body.pills-mid .mapnotes, body.pills-mid .placecard:not(.anchored):not(.pinmenucard), body.pills-mid .gpxfield { top: 92px; }
