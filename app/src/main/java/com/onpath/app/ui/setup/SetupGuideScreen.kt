@@ -225,7 +225,7 @@ fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, 
                         if (guide.note == id) Page(checkIcon(id), counter, checkTitle(id, phone), str(Res.string.setup_notif_none), null)
                         else if (guide.firstPage) FirstPage(id, counter, phone, guide)
                         else Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
-                            checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
+                            (if (guide.sampleAsked) str(Res.string.setup_voice_loaded) else checkDo(id, phone, id in guide.denied)).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
                         if (id == CheckId.VIBRATION && guide.vibrationPlayed && guide.vibrationAnswer == Felt.NO) {
                             NoteBox(str(Res.string.setup_vib_not_felt))
                         }

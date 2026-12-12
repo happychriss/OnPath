@@ -79,6 +79,7 @@
     <string name="setup_voice_title">Spoken directions</string>
     <string name="setup_voice_why">On a tour OnPath tells you in good time where to turn – only where you could go wrong. Works without the internet.</string>
     <string name="setup_voice_do">Turn up the volume and tap Test.</string>
+    <string name="setup_voice_loaded">The voice is on your phone. OnPath just said a sentence.</string>
     <string name="setup_voice_question">Did you hear the sentence?</string>
     <string name="setup_voice_yes">Yes, I heard it</string>
     <string name="setup_voice_not_heard">Then the sound is too low. Press volume up while the test plays, then test again.</string>

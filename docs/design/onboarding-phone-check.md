@@ -310,3 +310,9 @@ Now (`setup/VoiceSetup` pure + `VoiceSetupTest`, `recording/Speaker`):
 - Manifest `<queries>` TTS_SERVICE (Android 11+ package visibility: without it the engines cannot be listed).
 - Diagnostics: `voice` = engines, default, versions, per-language voice counts (offline / installed), the voice in use;
   the problem log has the same line at every check.
+
+## Addendum 2026-12-12: the first start's voice page leads to the end (Chriss)
+The offline voice is missing → the page right after the location: "Load voice" → back in the app the engines are checked
+again → the voice is there: OnPath says the sample sentence by itself, once, and asks "Did you hear the sentence?".
+Yes ends the step (`voiceHeard` YES). No, or not loaded, keeps the page with its hints; "Later" goes on. Before, the page
+went away as soon as the voice was there, unheard. Rules: `SetupGuide.sampleDue` / `refresh`, test `FirstStartVoiceTest`.

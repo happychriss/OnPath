@@ -81,7 +81,6 @@ class MainActivity : ComponentActivity() {
         readUnusedReset()
     }
 
-
     /** Map data / style import from the phone itself (no adb). */
     private val openData = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importExport.importData(uri)
@@ -838,6 +837,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     com.onpath.app.recording.Speaker.remember(vm.prefs, s)
                     vm.setup.setupVoiceStatus(com.onpath.app.recording.Speaker.status(st, s.online), s.result?.let(com.onpath.app.setup.VoiceSetup::fix))
+                    if (vm.setup.voiceSampleDue()) testVoice()
                 }
             }
         }

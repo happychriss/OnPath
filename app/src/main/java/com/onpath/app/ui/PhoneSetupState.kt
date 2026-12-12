@@ -138,6 +138,16 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
         updatePhone(phone.copy(voice = status, voiceFix = fix))
     }
 
+    /** The first start's voice came onto the phone: true once – the caller says the sample sentence (Chriss 2026-12-12). */
+    fun voiceSampleDue(): Boolean {
+        val g = setupGuide ?: return false
+        // a tap on Test that waits for the voice says the sentence itself
+        if (!g.sampleDue(phone) || voiceTest?.outcome == com.onpath.app.setup.VoiceSetup.Outcome.CHECKING) return false
+        setupGuide = g.sampleSaid()
+        Problems.trace("setup", "First start: the voice is there, the sample sentence is said")
+        return true
+    }
+
     /** What the last tap on the voice step's Test did (shown under the step: never a silent test); null = not tapped. */
     var voiceTest by mutableStateOf<com.onpath.app.setup.VoiceSetup.VoiceTest?>(null)
         private set

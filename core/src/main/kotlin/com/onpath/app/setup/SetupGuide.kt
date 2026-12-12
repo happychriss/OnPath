@@ -20,6 +20,8 @@ data class SetupGuide(
     val vibrationAnswer: Felt = Felt.UNKNOWN,
     /** Put off: its page says once what that means, with one OK ([putOff]); null = none. */
     val note: CheckId? = null,
+    /** The first start's voice page said its sentence by itself ([sampleDue]). */
+    val sampleSaid: Boolean = false,
 ) {
     val current: CheckId? get() = steps.getOrNull(index)
     val finished: Boolean get() = index >= steps.size
@@ -39,15 +41,29 @@ data class SetupGuide(
     fun vibrationAnswer(f: Felt): SetupGuide = copy(vibrationAnswer = f)
 
     /**
+     * The first start's voice page (Chriss 2026-12-12): the voice just came onto the phone – the app says the sample sentence
+     * by itself, once, and the page asks whether it was heard.
+     */
+    fun sampleDue(s: PhoneState): Boolean = purpose == Purpose.FIRST_SETUP && current == CheckId.VOICE && s.voice == VoiceStatus.READY &&
+        !sampleSaid && !vibrationPlayed
+    fun sampleSaid(): SetupGuide = copy(sampleSaid = true)
+    /** It was said: the page asks „Hast du den Satz gehört?“. */
+    val sampleAsked: Boolean get() = sampleSaid && vibrationPlayed && vibrationAnswer == Felt.UNKNOWN
+
+    /** Fine now – the first start's voice page only once the sentence was heard, too (Chriss 2026-12-12). */
+    private fun done(id: CheckId, s: PhoneState): Boolean = PhoneCheck.guideOk(purpose, id, s) &&
+        (purpose != Purpose.FIRST_SETUP || id != CheckId.VOICE || vibrationAnswer == Felt.YES)
+
+    /**
      * Coming back from a system dialog or the phone's settings: steps that are fine now are skipped (the current one
      * counts as done), so the user never taps "Done" for something Android already shows us.
      */
     fun refresh(s: PhoneState, vibrationOn: Boolean = true, voiceOn: Boolean = false): SetupGuide {
         var g = this
         while (true) {
-            val id = g.current ?: return g
+            val id = g.current ?: return g.joined(s, voiceOn) // a slow voice check: its page comes after the location, too
             // fine now, or no longer relevant (precise without any location: the location step asks for both)
-            val ok = PhoneCheck.guideOk(purpose, id, s)
+            val ok = g.done(id, s)
             if (ok || !PhoneCheck.applies(id, s, vibrationOn, voiceOn)) g = g.next(done = id.takeIf { ok }).joined(s, voiceOn)
             else return g
         }

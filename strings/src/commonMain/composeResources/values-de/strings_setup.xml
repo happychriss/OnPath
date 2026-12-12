@@ -79,6 +79,7 @@
     <string name="setup_voice_title">Sprachansagen</string>
     <string name="setup_voice_why">Auf einer Tour sagt OnPath rechtzeitig an, wo du abbiegst – nur wo du dich vertun könntest. Geht auch ohne Internet.</string>
     <string name="setup_voice_do">Stell den Ton laut und tippe auf Testen.</string>
+    <string name="setup_voice_loaded">Die Stimme ist da. OnPath hat gerade einen Satz gesagt.</string>
     <string name="setup_voice_question">Hast du den Satz gehört?</string>
     <string name="setup_voice_yes">Ja, gehört</string>
     <string name="setup_voice_not_heard">Dann ist der Ton zu leise. Drück die Lauter-Taste, während der Test läuft, und teste nochmal.</string>
