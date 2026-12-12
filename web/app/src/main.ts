@@ -2954,6 +2954,7 @@ function renderFabs() {
   c.title = what; c.setAttribute('aria-label', what);
   // the eye: the plan's line, or a round-trip suggestion's loop on the map (also with an empty plan, owner 2026-11-20)
   $<HTMLButtonElement>('eye').disabled = !(state.plan && state.points.length >= 2) && !suggestUi?.loopShown();
+  routeUi();
   $<HTMLButtonElement>('undo').disabled = !state.canUndo;
   $<HTMLButtonElement>('redo').disabled = !state.canRedo;
   // the app's MapControlsEnabled.undoPill: the pill only while one of them can act (owner 2026-11-08)
@@ -3062,9 +3063,47 @@ function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
   routeVisibility();
-  $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
-  $('eye').classList.toggle('on', on);
+  $('eye').innerHTML = icon(on || routeOff ? 'eyeOff' : 'eye');
+  $('eye').classList.toggle('on', on || (rsv === 'c' && routeOff));
 }
+/** design/route-switch-2 (Chriss 2026-12-12, prototype – pictures only): where „Route ein/aus“ lives without covering
+ *  anything in the narrow view. ?rsv=a: in „Karteninhalt“ (section „Karte“); b: a switch row in the sheet; c: the eye –
+ *  a tap switches the route off / on, held it hides it for a look, Space as before; the GPX track gets an eye in its bar. */
+const rsv = new URLSearchParams(location.search).get('rsv') ?? '';
+if (rsv) document.body.dataset.rsv = rsv;
+const swatchSvg = (c: string) => `<svg width="22" height="10" aria-hidden="true"><line x1="2" y1="5" x2="20" y2="5" stroke="${c}" stroke-width="5" stroke-linecap="round"/></svg>`;
+function setRouteOn(on: boolean) { routeOff = !on; routeVisibility(); routeUi(); }
+function trackState(): { has: boolean; on: boolean } {
+  try { return { has: !!(gpxImport.shown && gpxImport.under), on: gpxImport.trackOn() }; } catch { return { has: false, on: false }; } // expected: before setup
+}
+function routeUi() {
+  if (!rsv) return;
+  const has = !!(state.plan && state.points.length >= 2), tr = trackState();
+  if (rsv === 'c') {
+    $('eye').innerHTML = icon(routeOff || hidden ? 'eyeOff' : 'eye');
+    $('eye').classList.toggle('on', routeOff || hidden);
+    const bar = document.querySelector('#trackUnder .underhead');
+    if (bar && !bar.querySelector('#trackEye')) {
+      const b = document.createElement('button'); b.id = 'trackEye'; b.className = 'iconbtn';
+      b.onclick = () => gpxImport.setTrack(!gpxImport.trackOn());
+      bar.insertBefore(b, bar.querySelector('#closeTrack'));
+    }
+    const te = document.getElementById('trackEye');
+    if (te) { te.innerHTML = icon(tr.on ? 'eye' : 'eyeOff', 20); te.setAttribute('aria-pressed', String(!tr.on)); te.title = t('web_gpx_field_title'); }
+  }
+  if (rsv === 'b') {
+    let row = document.getElementById('routeSwRow');
+    if (!has) { row?.remove(); return; }
+    if (!row) { row = document.createElement('div'); row.id = 'routeSwRow'; row.className = 'rswrow'; $('gpxDevs').after(row); }
+    const line = (id: string, colour: string, label: string, on: boolean) =>
+      `<div class="rsw">${swatchSvg(colour)}<span>${escapeHtml(label)}</span><button id="${id}" class="gfswitch" role="switch" aria-checked="${on}"></button></div>`;
+    row.innerHTML = line('rswRoute', '#1E3FAE', t('web_gpx_field_plan'), !routeOff) + (tr.has ? line('rswTrack', '#4D4D4D', t('web_gpx_field_title'), tr.on) : '');
+    row.querySelector<HTMLButtonElement>('#rswRoute')!.onclick = () => setRouteOn(routeOff);
+    const ts = row.querySelector<HTMLButtonElement>('#rswTrack');
+    if (ts) ts.onclick = () => gpxImport.setTrack(!gpxImport.trackOn());
+  }
+}
+(window as unknown as { __rsv: unknown }).__rsv = { setRouteOn, routeUi };
 /** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
 function routeVisibility() {
   const on = hidden || routeOff;
@@ -3073,7 +3112,10 @@ function routeVisibility() {
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
 }
 const eye = $('eye');
-eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eye.setPointerCapture(e.pointerId); peek(true); });
+let eyeDown = 0;
+eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eyeDown = Date.now(); eye.setPointerCapture(e.pointerId); peek(true); });
+// design/route-switch-2 c: a short tap switches the route off / on (held = a look, as before)
+eye.addEventListener('pointerup', () => { if (rsv === 'c' && eyeDown && Date.now() - eyeDown < 350) { peek(false); setRouteOn(routeOff); } eyeDown = 0; });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) eye.addEventListener(ev, () => peek(false));
 eye.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); peek(true); } });
 eye.addEventListener('keyup', () => peek(false));
@@ -3635,13 +3677,26 @@ $('share').onclick = share;
 // Map content (toolbar): the app's POI and map settings in one large panel, applied live (mapcontent.ts)
 const mapContent = new MapContentPanel(map, engine, (t) => status(t, 'error'));
 function applyMapContent() { mapContent.apply(); }
-$('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(); };
+$('mapContent').onclick = async () => {
+  closeMenus(); picker.close(); await mapContent.open();
+  // design/route-switch-2 a: the route (and a GPX track) as the first lines of the section „Karte“
+  const sec = rsv === 'a' ? document.querySelector('dialog.mapcontent .mcmap') : null;
+  if (!sec || !(state.plan && state.points.length >= 2)) return;
+  const tr = trackState();
+  const h3 = sec.querySelector('h3')!;
+  const lab = (id: string, colour: string, label: string, on: boolean) =>
+    `<label class="kind rswkind"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${swatchSvg(colour)} ${escapeHtml(label)}</label>`;
+  h3.insertAdjacentHTML('afterend', lab('mcRoute', '#1E3FAE', t('web_gpx_field_plan'), !routeOff) + (tr.has ? lab('mcTrack', '#4D4D4D', t('web_gpx_field_title'), tr.on) : ''));
+  sec.querySelector<HTMLInputElement>('#mcRoute')!.onchange = (e) => setRouteOn((e.target as HTMLInputElement).checked);
+  const tc = sec.querySelector<HTMLInputElement>('#mcTrack');
+  if (tc) tc.onchange = () => gpxImport.setTrack(tc.checked);
+};
 // ☰ → Import GPX and a .gpx dropped on the map (gpximport.ts: the app's GpxParser, SportType, TrackToPlan)
 /** „Verwerfen“ answered before a track replaces the plan: its keep goes to the recycle bin. */
 let gpxDiscard = false;
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
-  routeShown: (on) => { routeOff = !on; routeVisibility(); },
+  routeShown: (on) => { if (!rsv) { routeOff = !on; routeVisibility(); } else routeUi(); },
   propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },

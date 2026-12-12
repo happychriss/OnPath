@@ -405,6 +405,7 @@ export function setupGpxImport(h: GpxHost) {
     document.getElementById('sheet')?.classList.remove('track');
     setVisible(true);
     removeGpxField();
+    h.routeShown?.(true); // design/route-switch-2
   }
 
   // ---- the track under its plan ----
@@ -419,6 +420,7 @@ export function setupGpxImport(h: GpxHost) {
     hidden = !on;
     for (const id of ['gpx-track-casing', 'gpx-track', 'gpx-waypoints']) if (h.map.getLayer(id)) h.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     if (document.getElementById('gpxField')) field();
+    h.routeShown?.(routeOn); // design/route-switch-2
   }
 
   /** The map's field (gpxfield.ts, variant A): the switch shows / hides the track only – the plan stays as it is. */
@@ -451,6 +453,7 @@ export function setupGpxImport(h: GpxHost) {
     sheet.prepend(b);
     b.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
     field();
+    h.routeShown?.(routeOn); // design/route-switch-2: main draws the switches
   }
 
   /**
@@ -654,7 +657,7 @@ export function setupGpxImport(h: GpxHost) {
   const pick = () => input.click();
   /** A synced track from My routes (GPX text from the engine), shown like an imported file – not kept again. */
   const showGpx = (text: string, name: string) => importFile(new File([text], name + '.gpx'), false);
-  return { importFile, pick, close, showGpx, planShown, saved, reopen, get shown() { return shown; }, get under() { return under; } };
+  return { importFile, pick, close, showGpx, planShown, saved, reopen, trackOn: () => !hidden, setTrack: setVisible, get shown() { return shown; }, get under() { return under; } };
 }
 
 /** The modal "Planning a route from the tour…" box with a spinner and Cancel (the app's PlanFromTrackDialog). */
