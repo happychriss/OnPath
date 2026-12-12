@@ -143,7 +143,7 @@ const emptySearch = async (page) => {
   check(s.favs[0].name === more.at(-1), 'the newest favourite first');
   check(new Set(s.recent.map((r) => r.name)).size === s.recent.length, `Recent: no place twice (${s.recent.map((r) => r.name).join(', ')})`);
   await page.click('#results .allfavs');
-  await waitUntil(async () => await page.locator('#results .allfavs').count() === 0);
+  await waitUntil(async () => await page.locator('#results .allfavs').count() === 0 && await page.$$eval('#results .hit.compact .sign.fav', (e) => e.length) === 1 + more.length);
   const all = await page.$$eval('#results .hit.compact .sign.fav', (e) => e.length);
   check(all === 1 + more.length && await page.locator('#results .allfavs').count() === 0, `„All favorites ›“: all ${all} shown`);
 

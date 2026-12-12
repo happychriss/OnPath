@@ -108,11 +108,11 @@ const bin = await page.evaluate(() => ({ title: document.getElementById('plansTi
 check(bin.title === 'Recycle bin' && bin.keep === 'Deleted tours and plans stay here for 30 days, then they are removed.' && bin.rows.length === 2
   && bin.rows.every((r) => /^Deleted \d+ \w+ \d{4} · (30|29) days left$/.test(r.when) && r.btn === 'Restore'), `the bin: the app's words – title, keep line, "Deleted … · 30 days left", Restore (${JSON.stringify(bin)})`);
 await page.click('#planList .binrow:has(.name:text-is("Old Lana")) .r-restore');
-await waitUntil(async () => (await store()).drafts.join() === 'Old Lana');
+await waitUntil(async () => { const t = await store(); return t.drafts.join() === 'Old Lana' && t.bin.length === 2; });
 s = await store();
 check(s.drafts.join() === 'Old Lana' && s.bin.length === 2 && s.bin.includes('Old Waalweg'), `Restore: "Old Lana" is the Zuletzt plan, "Old Waalweg" went into the bin – nothing lost (${JSON.stringify(s)})`);
 await page.click('#binBack');
-await waitUntil(async () => !(await page.isVisible('#binBack')));
+await waitUntil(async () => JSON.stringify(await recentNames()) === '["Old Lana"]' && !(await page.isVisible('#binBack')));
 check(JSON.stringify(await recentNames()) === '["Old Lana"]' && !(await page.isVisible('#binBack')), 'Back: the list, the restored plan under Recent');
 await page.click('#closePlans');
 
@@ -134,14 +134,14 @@ const kept = s.drafts[0];
 // Löschen on the draft: into the bin, no question
 await openList();
 await page.click('#planList li.draft .r-delete');
-await waitUntil(async () => (await store()).drafts.length === 0);
+await waitUntil(async () => { const t = await store(); return t.drafts.length === 0 && t.bin.length === 4 && !(await page.$('#planList li.draft')); });
 s = await store();
 check(s.drafts.length === 0 && s.bin.includes(kept) && s.bin.length === 4 && !(await page.$('#planList li.draft')), `Delete on the Recent row: into the bin, no question (${JSON.stringify(s)})`);
 // back out of the bin
 await page.click('#plansBin'); await page.waitForSelector('#planList .binkeep');
 await page.click(`#planList .binrow:has(.name:text-is("${kept}")) .r-restore`);
 await page.click('#binBack');
-await waitUntil(async () => !(await page.isVisible('#binBack')) && (await recentNames()).length > 0);
+await waitUntil(async () => JSON.stringify(await recentNames()) === JSON.stringify([kept]));
 check(JSON.stringify(await recentNames()) === JSON.stringify([kept]), 'restored from the bin: it is the Recent row again');
 // open it, save it: the saved route is the plan on the map – Recent: „In progress“ + „Saved“, Gespeichert: the plain row
 await page.click('#planList li.draft .open');

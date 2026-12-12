@@ -41,7 +41,7 @@ const state = (p) => p.evaluate(() => ({
 {
   const { p, ctx } = await page('hang');
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');
-  await waitUntil(async () => (await state(p)).spinning);
+  await waitUntil(async () => { const s = await state(p); return s.spinning && !s.magnifier; });
   const during = await state(p);
   check(during.spinning && !during.magnifier, `while it searches: the spinner where the magnifier is (${JSON.stringify({ spinning: during.spinning, magnifier: during.magnifier })})`);
   check(!/Searching online|Online search/.test(during.text) && !/Nothing found/.test(during.text), `while it searches: no line about it, no „nothing found“ yet („${during.text.slice(-80)}“)`);

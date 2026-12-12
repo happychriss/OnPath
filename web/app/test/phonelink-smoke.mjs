@@ -188,7 +188,7 @@ for (const height of [760, 640]) {
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.waitForTimeout(800);
   await page.click('#handle');
-  await waitUntil(async () => { const r = await pointRows(page); return r.length === 2 && r.every((x) => x.shown); });
+  await waitUntil(async () => { const r = await pointRows(page); return r.length === 2 && r.every((x) => x.shown) && /Vellau/.test(r[1]?.text ?? ''); });
   const rows = await pointRows(page);
   check(rows.length === 2 && rows.every((r) => r.shown) && /Vellau/.test(rows[1]?.text ?? ''),
     `Pixel 7 412×${height}, link pulled up: start and the goal Vellau both listed (${JSON.stringify(rows)})`);
@@ -395,7 +395,7 @@ for (const vp of ['phone', 'wide']) {
   engineGo();
   const refused = await page2.waitForSelector('dialog.longroute[open] #lrCancel', { timeout: 60_000 }).then(() => true, () => false);
   if (refused) await page2.click('dialog.longroute #lrCancel');
-  await waitUntil(async () => !(await page2.evaluate(() => window.__wait.overlay().linkWait)));
+  await waitUntil(async () => await page2.evaluate(() => { const o = window.__wait.overlay(); return !o.linkWait && !o.cancelAhead; }));
   const left = await page2.evaluate(() => { const o = window.__wait.overlay(); return { linkWait: o.linkWait, cancelAhead: o.cancelAhead }; });
   check(refused && !left.linkWait && !left.cancelAhead, `link beyond the limit, early Cancel, refusal OK: the link's wait is over – nothing left to stop a later run (${JSON.stringify({ refused, ...left })})`);
   // the user's own next plan (a plan into the open page): it routes, it is not stopped

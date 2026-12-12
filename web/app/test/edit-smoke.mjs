@@ -232,7 +232,7 @@ const pinsBefore = await page.evaluate(() => document.querySelectorAll('.pin').l
 const hashBefore = await page.evaluate(() => location.hash);
 await page.click('#points li:first-child .del');
 await page.waitForFunction((h) => location.hash !== h, hashBefore, { timeout: 10_000 }).catch(() => {});
-await waitUntil(async () => await page.evaluate(() => document.querySelectorAll('.pin').length) === pinsBefore - 1);
+await waitUntil(async () => await page.evaluate(() => document.querySelectorAll('.pin').length) === pinsBefore - 1 && (await page.textContent('#points')).includes('↺'));
 const pinsAfter = await page.evaluate(() => document.querySelectorAll('.pin').length);
 check(pinsAfter === pinsBefore - 1 && (await page.textContent('#points')).includes('↺') && await page.getAttribute('#roundTrip', 'aria-pressed') === 'true',
   `✕ on a round trip's start: the loop stays closed (${pinsBefore} → ${pinsAfter} markers, ↺ still there)`);
