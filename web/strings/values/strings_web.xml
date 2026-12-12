@@ -157,12 +157,12 @@
     <string name="web_pair_try_app">Test the Android app →</string>
     <string name="web_pair_how">Scan the code with OnPath: %1$s.</string>
     <string name="web_pair_check">Check: %1$s – the app shows the same digits.</string>
-    <string name="web_pair_privacy">Encrypted: only you can see your planned tours. Keep the code to yourself.</string>
+    <string name="web_pair_privacy">Encrypted: only you can see your planned tours, imported tracks and kept places. Keep the code to yourself.</string>
     <string name="web_pair_link">Connection link</string>
     <string name="web_pair_waiting">Waiting for the phone…</string>
     <string name="web_pair_done">Connected to %1$s.</string>
     <string name="web_unpair">Disconnect</string>
-    <string name="web_unpair_text">The sync stops. Your planned tours stay here and on the phone.</string>
+    <string name="web_unpair_text">The sync stops. Your planned tours, imported tracks and kept places stay here and on the phone.</string>
     <string name="web_unpair_wipe">Also delete from this browser</string>
     <string name="web_unpair_wipe_hint">For a shared computer: planned tours, tracks, favorites, home, recent searches, the draft and the recycle bin are removed from this browser only. The phone keeps everything.</string>
     <plurals name="web_unpair_unsent">
