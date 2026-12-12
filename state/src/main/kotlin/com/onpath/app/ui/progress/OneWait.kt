@@ -240,8 +240,8 @@ class OneWait {
         const val GAP_MS = 1_500L
         /** A route's box after its run: it stands this long more (a new run soon after keeps it), then goes – the route is done. */
         const val ROUTE_HOLD_MS = 600L
-        /** The box waits this long at most for the map server's first answer (rule 6). */
-        const val ANSWER_MS = 8_000L
+        /** The box waits this long at most for the map server's first answer (rule 6; captain 2026-12-12: 3 s – longer without any sign is too long). */
+        const val ANSWER_MS = 3_000L
         /** The maps' part of the flow's bar (they take minutes, the day's route seconds). */
         private const val MAP_SHARE = 0.75
     }

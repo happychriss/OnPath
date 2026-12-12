@@ -47,7 +47,7 @@ class BuildWindowOneTitleTest {
     private fun builds(ms: Long) = { _: CellId, t: Long -> if (t < ms) CellState.Requested else queued }
 
     @Test fun aSlowAnswerOpensTheBuildWindowOnly() {
-        for (ms in listOf(1_500L, 3_000L, 7_500L))
+        for (ms in listOf(1_500L, 2_500L, 3_000L))
             assertEquals("answer after $ms ms", listOf(ms to MapLoadUi.BUILD_TITLE), titles(20_000, state = builds(ms)))
     }
 
@@ -66,9 +66,11 @@ class BuildWindowOneTitleTest {
         assertEquals(listOf(3_000L to "Karte für deine Gegend"),
             titles(20_000) { _, t -> if (t < 3_000) CellState.Requested else CellState.Downloading(t, 9_000_000) })
 
-    /** No answer within 8 s: the window comes as it is – never a silent wait without an end. */
-    @Test fun noAnswerForEightSecondsShowsTheWindow() =
-        assertEquals(listOf(8_000L to "Karte für deine Gegend"), titles(20_000) { _, _ -> CellState.Requested })
+    /** No answer within 3 s: the window comes as it is – longer without any sign is too long (captain 2026-12-12); a later answer changes its title. */
+    @Test fun noAnswerForThreeSecondsShowsTheWindow() {
+        assertEquals(listOf(3_000L to "Karte für deine Gegend"), titles(20_000) { _, _ -> CellState.Requested })
+        assertEquals(listOf(3_000L to "Karte für deine Gegend", 5_000L to MapLoadUi.BUILD_TITLE), titles(20_000, state = builds(5_000)))
+    }
 
     /** A quick answer and a lost connection: as before, from the first second ([WaitForm.MAP_MS]). */
     @Test fun aKnownStateWaitsForNothing() {
