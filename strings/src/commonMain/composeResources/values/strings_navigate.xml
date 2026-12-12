@@ -281,7 +281,7 @@
     <string name="nav_delete_tour">Delete tour</string>
     <string name="nav_stop_arrive">at %1$s</string>
     <string name="nav_hold_hint">Press and hold</string>
-    <string name="nav_stopped_since_head">Stopped since %1$s</string>
+    <string name="nav_stopped_since_head">Paused since %1$s</string>
     <string name="nav_stopped_since">since %1$s</string>
     <string name="nav_so_far">So far %1$s</string>
     <string name="nav_on_the_way_for">%1$s h on the way</string>

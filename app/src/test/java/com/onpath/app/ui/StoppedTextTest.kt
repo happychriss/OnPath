@@ -34,4 +34,13 @@ class StoppedTextTest {
         assertEquals("Zeit pausiert", v("nav_time_paused"))
         assertEquals("Pausen %1\$s", v("nav_breaks"))
     }
+
+    /** One state, one word: the head with the time starts with the word alone (large font) – English drifted apart on 2026-12-11. */
+    @Test fun theHeadWithTheTimeStartsWithTheStatesWord() {
+        for (lang in listOf("values", "values-de")) {
+            val xml = File("../strings/src/commonMain/composeResources/$lang/strings_navigate.xml").readText()
+            fun v(key: String) = Regex("<string name=\"$key\">([^<]*)</string>").find(xml)!!.groupValues[1]
+            assertEquals(lang, "${v("nav_status_paused")} ${v("nav_stopped_since")}", v("nav_stopped_since_head"))
+        }
+    }
 }
