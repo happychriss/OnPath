@@ -161,12 +161,13 @@ for (const answerMs of [1500, 2500, 5000]) {
   const seen = await page.evaluate(() => window.__titles);
   const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
   const waited = shownAt == null ? null : Math.round(shownAt - tapAt);
+  const engine = await page.evaluate(() => `wait engine ready ${window.__wait.ready()}, loaded in ${Math.round(window.__wait.loadMs() ?? -1)} ms`);
   if (!late) {
     check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
       `B1b the map server answers after ${answerMs / 1000} s: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
   } else {
     check(waited != null && waited <= 4500 && !during.includes('') && during.length <= 2 && /Detailed maps for this area/.test(during.at(-1) ?? ''),
-      `B1b the map server answers after ${answerMs / 1000} s: the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)})`);
+      `B1b the map server answers after ${answerMs / 1000} s: the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)}; ${engine})`);
   }
   await idle(page); // the built area's files are read now: the server stays until they are
   await v.close();

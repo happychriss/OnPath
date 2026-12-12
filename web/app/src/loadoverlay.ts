@@ -274,12 +274,13 @@ export class LoadOverlay {
   }
   /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
   private askingNow = false;
-  asking(on: boolean) {
+  asking(on: boolean, timedOut = false) {
     this.askingNow = on;
     clearTimeout(this.askingTimer); this.askingTimer = 0;
     if (on) {
+      if (!this.holdFrom) this.holdFrom = performance.now();
       // a look-up that never answers holds nothing for longer than the server's answer would (ANSWER_WAIT_MS)
-      this.askingTimer = window.setTimeout(() => { this.askingTimer = 0; this.asking(false); }, ANSWER_WAIT_MS);
+      this.askingTimer = window.setTimeout(() => { this.askingTimer = 0; this.asking(false, true); }, ANSWER_WAIT_MS);
       if (this.visible) {
         // the map's window is up – or just at its last moment (100 %, about to go): it stays for the area being asked, no gap
         if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = 0; }
@@ -291,10 +292,15 @@ export class LoadOverlay {
     // a carry left set kept the window and its veil for ever), one kept only for the look-up goes now
     const kept = this.carry;
     this.carry = false;
+    // nothing asked after all (built, or answered): the next ask has its own clock – never when only the look-up's time ran
+    // out (the request may still be on its way: its hold counts from the same tap)
+    if (!timedOut && !this.areaList.some((a) => a.state === 'requested')) this.holdFrom = 0;
     if (this.active) this.update();
     else if (this.visible && kept) this.hide();
   }
   private askingTimer = 0;
+  /** When the user's look-up / ask began (asking on) – the hold counts from here, once, also across the request. */
+  private holdFrom = 0;
   /** When the areas waited for were first all without the server's answer (0 = not so now). */
   private askedAt = 0;
   private answerTimer = 0;
@@ -302,12 +308,22 @@ export class LoadOverlay {
     const open = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed');
     const waiting = open.length ? open.every((a) => a.state === 'requested') : this.askingNow; // asked, no answer yet – or being looked up
     if (!waiting || this.openJobs().some((j) => j.kind === 'routing') || this.planIn) {
-      this.askedAt = 0; return false;
+      this.askedAt = 0;
+      if (open.length) this.holdFrom = 0; // the server answered: the next ask starts its own clock
+      return false;
     }
-    if (!this.askedAt) this.askedAt = performance.now();
+    // one clock from the tap (captain 2026-12-12, train 1334: the look-up's 3 s and then the request's 3 s made 5.9 s)
+    if (!this.askedAt) this.askedAt = this.holdFrom || performance.now();
     const left = ANSWER_WAIT_MS - (performance.now() - this.askedAt);
     if (left <= 0) return false;
-    if (!this.answerTimer) this.answerTimer = window.setTimeout(() => { this.answerTimer = 0; if (this.boxWanted && this.open && this.boxable()) this.show(); }, left + 10);
+    // the hold over: the window comes now – for areas the user asked for it is wanted from their first moment (mapAsked),
+    // never a second wait for the faces' own timing (train 1334 under load: 4.5–5.9 s instead of 3)
+    if (!this.answerTimer) this.answerTimer = window.setTimeout(() => {
+      this.answerTimer = 0;
+      if (!this.open || !this.boxable()) return;
+      if (this.mapAsked()) this.boxWanted = true;
+      if (this.boxWanted) this.show();
+    }, left + 10);
     return true;
   }
   /** The faces' clock stops (the wait ended, Cancel). */
@@ -316,9 +332,9 @@ export class LoadOverlay {
   /** The build window's title, once the server built an area in this window (kept to its end). */
   private buildTitle: string | null = null;
   private begin() {
-    this.buildTitle = null;
     // the last wait's full bar still shows: it goes now – the new wait gets its own window (never 100 → 0 in one)
     const carry = this.carry && this.visible;
+    if (!carry) this.buildTitle = null; // a window carried on keeps its build title (one window, one title)
     this.carry = false;
     if (this.visible && !carry) { clearTimeout(this.hideTimer); this.hideTimer = 0; this.hide(); }
     this.active = true;
@@ -341,7 +357,9 @@ export class LoadOverlay {
 
   /** The wait is over ([finished]: everything is there – a moment at 100 %, and what it teaches is kept). */
   private end(finished: boolean) {
-    this.buildTitle = null;
+    if (!this.carry) this.buildTitle = null; // a carried window goes on with its title
+    // the user's ask keeps its clock while it runs (train 1334: the first map's tiles ended meanwhile and started it again)
+    if (!this.carry && !this.askingNow && !this.areaList.some((a) => a.state === 'requested')) this.holdFrom = 0;
     this.active = false;
     this.unfinished = false;
     clearInterval(this.tickTimer); this.tickTimer = 0;
