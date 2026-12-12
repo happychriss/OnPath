@@ -68,7 +68,7 @@ import { oneTab, inactiveCover } from './onetab';
 import './fonts/manrope.css';
 import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
-// the licence texts of the open-source parts the bundle ships (MapLibre GL JS, PMTiles, qrcode-generator) – like the app's Licences page
+// the licence texts of the open-source parts the bundle ships (MapLibre GL JS, PMTiles, qrcode-generator) – as the app shows its own licence texts
 import thirdPartyLicences from './licences/third-party.txt?url';
 
 const ROUTE = '#1E3FAE';
