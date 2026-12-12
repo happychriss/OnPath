@@ -1155,3 +1155,17 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
   #summary .ferryline { flex-basis: 100%; margin-top: 2px; }
   .sheethead { margin-top: 6px; padding-top: 0; border-top: none; }
 }
+
+/* the test planner's sign (Chriss 2026-12-12; the app's TestPill: orange, white bold 12 px, round, no clicks, not read
+   aloud): on a wide screen in the map's top right corner, on a phone in the header beside the language switch (the map's
+   top right is the tool card there) */
+.testpill { pointer-events: none; user-select: none; display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+  border-radius: 10px; background: #E8590C; color: #fff; font: 700 12px/1 inherit; font-family: inherit; letter-spacing: .02em; }
+.testpill[hidden] { display: none; }
+.testpill-map { position: absolute; z-index: 4; top: 12px; right: 12px; }
+.testpill-head { display: none; margin-right: 8px; }
+@media (min-width: 701px) { body.testsite:not(.pills-mid) .gpxfield { top: 44px; } } /* the GPX field under the sign */
+@media (max-width: 700px) {
+  .testpill-map { display: none !important; }
+  .testpill-head:not([hidden]) { display: inline-flex; }
+}
