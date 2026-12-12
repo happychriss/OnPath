@@ -32,8 +32,9 @@ export const TICK_MS = 500;
 const ENGINE_WAIT_MS = 15_000;
 /** A map tile still loading after this long no longer holds the window (watchTiles) – as long as the window waits for its engine. */
 const TILE_STUCK_MS = ENGINE_WAIT_MS;
-/** The map server's first answer for the areas asked: the window waits this long for it at most (boxable). */
-const ANSWER_WAIT_MS = 8_000;
+/** The map server's first answer for the areas asked: the window waits this long for it at most (boxable) – 3 s, the
+ *  same in the app (captain 2026-12-12: a sign within about a second is the standard, 8 s of nothing is too long). */
+const ANSWER_WAIT_MS = 3_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
 export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
@@ -260,7 +261,16 @@ export class LoadOverlay {
     // captain 2026-12-11: never „Karte für deine Gegend“ turning into „Detailkarten für diese Gegend“, never a window that
     // closes and opens again). A server that does not answer within [ANSWER_WAIT_MS]: the window comes as it is
     if (this.unanswered()) return false;
+    if (this.questionUp) return false; // the first visit's „Karten laden?“ is the one message while it stands (captain 2026-12-12)
     return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
+  }
+  /** The first visit's question „Karten laden?“ stands (true): it is the one message – the first map's window waits
+   *  (captain 2026-12-12: never a „Map for your area“ window beside the question that then turns into the build window). */
+  private questionUp = false;
+  question(up: boolean) {
+    this.questionUp = up;
+    if (up && this.visible && !this.askingNow) this.hide();
+    if (!up && this.active) this.update();
   }
   /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
   private askingNow = false;
@@ -293,7 +303,10 @@ export class LoadOverlay {
   /** The faces' clock stops (the wait ended, Cancel). */
   private unface() { if (this.facing) { this.facing = false; this.faces.stop('load'); } this.boxWanted = false; }
 
+  /** The build window's title, once the server built an area in this window (kept to its end). */
+  private buildTitle: string | null = null;
   private begin() {
+    this.buildTitle = null;
     // the last wait's full bar still shows: it goes now – the new wait gets its own window (never 100 → 0 in one)
     const carry = this.carry && this.visible;
     this.carry = false;
@@ -318,6 +331,7 @@ export class LoadOverlay {
 
   /** The wait is over ([finished]: everything is there – a moment at 100 %, and what it teaches is kept). */
   private end(finished: boolean) {
+    this.buildTitle = null;
     this.active = false;
     this.unfinished = false;
     clearInterval(this.tickTimer); this.tickTimer = 0;
@@ -370,6 +384,10 @@ export class LoadOverlay {
     // sign, as the app's window (MapLoadUi.window: WaitSign.OFFLINE only for Kind.OFFLINE)
     this.serverPause = this.ui.paused && (!!said || !!this.ui.serverHold);
     if ((!this.here || this.linkWait) && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
+    // one window, one title (Chriss / captain 2026-12-11): a window that said the server builds the map keeps that title
+    // to its end – also while the built area's own files download after „ready“ (it never turns into „Map for your area“)
+    if (this.areaList.some((a) => a.state === 'queued' || a.state === 'building')) this.buildTitle = this.ui.title;
+    else if (this.buildTitle && (this.ui.title === t('wait_title_map') || this.ui.title === t('wait_title_map_place'))) this.ui = { ...this.ui, title: this.buildTitle };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
     if (this.visible) this.draw();

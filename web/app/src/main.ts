@@ -692,14 +692,20 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
  * this visit. Nothing is asked before the tap, so a page loaded by a fetcher builds nothing. A built area: no question.
  * The place's name is shown, never logged.
  */
+/** The first visit's question stands: the wait window keeps quiet meanwhile (loadoverlay.ts question – the overlay is
+ *  made further down, so the state waits here until it is wired). */
+let nearQuestionUp = false;
+let questionHook: ((up: boolean) => void) | null = null;
+const nearQuestion = (up: boolean) => { nearQuestionUp = up; questionHook?.(up); };
 if (near && areas) void (async () => {
   if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
   areas.quietRest(true);
+  nearQuestion(true);
   post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
     title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
     buttons: [
-      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); } },
-      { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); } },
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false); } },
+      { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); nearQuestion(false); } },
     ] });
 })();
 // a cell in view whose detailed map does not load (cells.ts): grey while it is tried again, red when it is left out –
@@ -802,6 +808,8 @@ if (areas) {
   areas.onWait = (list, here) => overlay.areas(list, here);
   areas.onAsking = (on) => overlay.asking(on);
 }
+questionHook = (up) => overlay.question(up);
+if (nearQuestionUp) overlay.question(true);
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
 map.on('mousedown', () => { lastMapTouch = performance.now(); });
