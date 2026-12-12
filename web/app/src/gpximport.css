@@ -84,3 +84,8 @@ body[data-rsv] .gpxfield { display: none; }
 .rswrow .gfswitch[aria-checked="true"]::after { left: 19px; }
 .rswkind svg { vertical-align: middle; }
 #trackEye[aria-pressed="true"] { color: var(--muted); }
+.eyemenu { position: absolute; z-index: 6; min-width: 220px; padding: 6px 0; background: var(--card); border-radius: var(--r-card); box-shadow: var(--float-shadow); }
+.eyemenu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.eyemenu .tick { width: 18px; color: var(--green); }
+.eyehint { position: absolute; z-index: 6; width: 240px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: var(--text, #1f2a24); color: var(--card, #fff); font-size: 14px; box-shadow: var(--float-shadow); }
+.eyehint::before { content: ''; position: absolute; top: -6px; left: calc(var(--arrow, 120px) - 6px); border: 6px solid transparent; border-top: 0; border-bottom-color: var(--text, #1f2a24); }

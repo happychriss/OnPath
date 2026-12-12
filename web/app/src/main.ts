@@ -3079,9 +3079,13 @@ function trackState(): { has: boolean; on: boolean } {
 function routeUi() {
   if (!rsv) return;
   const has = !!(state.plan && state.points.length >= 2), tr = trackState();
-  if (rsv === 'c') {
+  if (rsv === 'c' || rsv === 'c1') {
     $('eye').innerHTML = icon(routeOff || hidden ? 'eyeOff' : 'eye');
     $('eye').classList.toggle('on', routeOff || hidden);
+    $('eye').title = t('web_eye_tap');
+  }
+  if (rsv === 'c2' && has) eyeHint();
+  if (rsv === 'c' || rsv === 'c2') {
     const bar = document.querySelector('#trackUnder .underhead');
     if (bar && !bar.querySelector('#trackEye')) {
       const b = document.createElement('button'); b.id = 'trackEye'; b.className = 'iconbtn';
@@ -3103,7 +3107,32 @@ function routeUi() {
     if (ts) ts.onclick = () => gpxImport.setTrack(!gpxImport.trackOn());
   }
 }
-(window as unknown as { __rsv: unknown }).__rsv = { setRouteOn, routeUi };
+/** c1: with a GPX track a tap on the eye opens „Geplanter Weg / GPX-Track“ with ticks (hold / Space stay the short look). */
+function eyeMenu() {
+  let m = document.getElementById('eyeMenu');
+  if (m) { m.remove(); return; }
+  const tr = trackState();
+  m = document.createElement('div'); m.id = 'eyeMenu'; m.className = 'eyemenu'; m.setAttribute('role', 'menu');
+  const row = (id: string, colour: string, label: string, on: boolean) =>
+    `<button id="${id}" role="menuitemcheckbox" aria-checked="${on}"><span class="tick">${on ? icon('check', 18) : ''}</span>${swatchSvg(colour)}<span>${escapeHtml(label)}</span></button>`;
+  m.innerHTML = row('emRoute', '#1E3FAE', t('web_gpx_field_plan'), !routeOff) + row('emTrack', '#4D4D4D', t('web_gpx_field_title'), tr.on);
+  const r = $('eye').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+  m.style.left = `${Math.max(8, Math.min(r.left - st.left - 8, st.width - 240))}px`; m.style.top = `${r.bottom - st.top + 8}px`;
+  $('stage').append(m);
+  m.querySelector<HTMLButtonElement>('#emRoute')!.onclick = () => { setRouteOn(routeOff); m!.remove(); eyeMenu(); };
+  m.querySelector<HTMLButtonElement>('#emTrack')!.onclick = () => { gpxImport.setTrack(!gpxImport.trackOn()); m!.remove(); eyeMenu(); };
+}
+/** c2: once, at the first plan with two points, a small note at the eye (gone on any tap, never again in this browser). */
+function eyeHint() {
+  try { if (localStorage.getItem('onpath.eyeHint')) return; localStorage.setItem('onpath.eyeHint', '1'); } catch { /* expected: storage blocked – shown this once */ }
+  const r = $('eye').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+  const h = document.createElement('div'); h.id = 'eyeHint'; h.className = 'eyehint'; h.textContent = t('web_eye_hint');
+  h.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - st.left - 120, st.width - 248))}px`; h.style.top = `${r.bottom - st.top + 10}px`;
+  h.style.setProperty('--arrow', `${r.left + r.width / 2 - st.left - parseFloat(h.style.left)}px`);
+  $('stage').append(h);
+  document.addEventListener('pointerdown', () => h.remove(), { once: true });
+}
+(window as unknown as { __rsv: unknown }).__rsv = { setRouteOn, routeUi, eyeMenu };
 /** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
 function routeVisibility() {
   const on = hidden || routeOff;
@@ -3115,7 +3144,10 @@ const eye = $('eye');
 let eyeDown = 0;
 eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eyeDown = Date.now(); eye.setPointerCapture(e.pointerId); peek(true); });
 // design/route-switch-2 c: a short tap switches the route off / on (held = a look, as before)
-eye.addEventListener('pointerup', () => { if (rsv === 'c' && eyeDown && Date.now() - eyeDown < 350) { peek(false); setRouteOn(routeOff); } eyeDown = 0; });
+eye.addEventListener('pointerup', () => {
+  if ((rsv === 'c' || rsv === 'c1') && eyeDown && Date.now() - eyeDown < 350) { peek(false); if (rsv === 'c1' && trackState().has) eyeMenu(); else setRouteOn(routeOff); }
+  eyeDown = 0;
+});
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) eye.addEventListener(ev, () => peek(false));
 eye.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); peek(true); } });
 eye.addEventListener('keyup', () => peek(false));

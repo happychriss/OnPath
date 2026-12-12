@@ -202,6 +202,9 @@
     <string name="web_sync_unpaired">Getrennt. Die geplanten Touren von %1$s bleiben in diesem Browser.</string>
     <string name="web_sync_offline">Offline – deine geplanten Touren werden abgeglichen, sobald du wieder Verbindung hast.</string>
     <string name="web_sync_failed">Der Abgleich hat diesmal nicht geklappt – er versucht es von selbst wieder.</string>
+    <!-- design/route-switch-2 (prototype, Chriss 2026-12-12): the eye taps on / off (c1), the one hint at the eye (c2) -->
+    <string name="web_eye_tap">Tippen: Route aus/an – halten: kurz ausblenden</string>
+    <string name="web_eye_hint">Halten zeigt die Karte unter der Route</string>
     <string name="web_eye_hotkey">Halten, um die Route auszublenden – oder die Leertaste halten</string>
     <string name="web_name_share">OnPath-Plan</string>
     <string name="web_hide_loading">Ausblenden (die Karte lädt weiter)</string>
