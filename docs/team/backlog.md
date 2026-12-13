@@ -220,6 +220,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- [ ] **[app+planner] Tester feedback later (owner 2026-12-13)**: ridden ways to the back, more suggestions, round trips to ride to, heatmap → decisions in /mnt/project-files/tester-feedback-2026-12/entscheidungen.md
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
 - [ ] **[routing, after go-live] Crossings from the router** → [detail](items/2026-12-10-crossings-from-the-router.md)
 - [ ] **[routing, after go-live] Push the bike where…** → [detail](items/2026-12-09-push-the-bike-where-komoot-does-profile.md)
