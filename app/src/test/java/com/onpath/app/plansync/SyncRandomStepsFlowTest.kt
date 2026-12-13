@@ -557,10 +557,12 @@ class SyncRandomStepsFlowTest {
 
     /** One pass of the phone ([PlanSync.run]: the full pass, then the routing of what it brought). */
     private fun phonePass(route: Boolean = true, followed: () -> Long = { followedId }, touring: () -> Boolean = { recording }): SyncPassResult {
-        val rows = p.db.listTours().associateBy { it.id }
-        val r = p.pass.run(followed, touring) ?: throw AssertionError("4: the pairing is gone (the phone is no longer paired)")
+        // the route being followed as it is right before the import (also in the recycle bin – the user may have moved it there)
+        var id = -1L; var before: Tour? = null
+        val r = p.pass.run({ followed().also { id = it; before = if (it >= 0) p.db.getTour(it) else null } }, touring)
+            ?: throw AssertionError("4: the pairing is gone (the phone is no longer paired)")
+        if (id >= 0) p.db.getTour(id).let { after -> check(after == before) { "the route being followed changed during the tour:\n  before $before\n  after  $after" } }
         if (route) r.toRoute.forEach(::routeOnPhone)
-        if (touring() && followedId >= 0) check(p.db.listTours().first { it.id == followedId } == rows[followedId]) { "the route being followed changed during the tour:\n  before ${rows[followedId]}\n  after  ${p.db.getTour(followedId)}" }
         if (route && r.failed == 0 && p.files.links().pending.isEmpty()) dbFault = false
         return r
     }
