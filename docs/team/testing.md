@@ -70,8 +70,11 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   a fixed pause; where the order of two things is really open, first check whether the app handles it – if not, it is a
   bug. Never: `@Ignore`, a wider bound, an automatic retry rule. The forms that flaked so far, and their repair:
   wait for a state, never read at a fixed moment; wait for „at least“, then check „exactly“; „closed“ means cancel and
-  join; every timeout prints the state it waited for; a browser smoke clicks only after `test/drawing.mjs`
-  `waitForDrawing` (software GL under load draws one frame in seconds); clear a field as a user does (✕), not by `fill('')`.
+  join; every timeout prints the state it waited for; clear a field as a user does (✕), not by `fill('')`.
+- **How a planner smoke waits:** every click waits by itself for a drawing page (`test/drawing.mjs`, hooked in for every
+  smoke; software GL under load draws one frame in seconds); a state that comes is polled for everything its check reads
+  (`waitUntil` / `waitTrue`); a fixed pause only where a state must stay off, marked `// stays off: …`. A new or changed
+  smoke passes once in slow mode (`SMOKE_CPU_SLOW=4`, web.yml dispatch input `slow`) before its merge.
 - MapLibre line-dasharray is not painted on the emulator (SwiftShader); a pixel check on dashed lines runs on a real phone only (2026-12-11, Pixel 7 vs emulator).
 - **A Robolectric test with `@Config(sdk = …)` never shares a fork with Paparazzi:** it breaks layoutlib („Failed to
   init Bridge“) and turns hundreds of picture tests red. Write logic tests as plain JVM tests with injected functions.
