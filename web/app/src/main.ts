@@ -954,11 +954,19 @@ async function moveNight(i: number, to: maplibregl.LngLat): Promise<{ planned: P
   }
 }
 
+/**
+ * Counts the plan's own changes (every new point list, a level or „Fähren meiden“ switched) – never the router's snap
+ * (adoptSnapped): Esc after a round trip's „Übernehmen“ brings its cards back only while it and the activity are as taken
+ * (suggest.ts back, the app's PlanDocument.edits).
+ */
+let planEdits = 0;
 function setPoints(points: LatLon[], meta?: Meta[]) {
+  planEdits++;
   state.points = points;
   state.meta = meta ?? points.map((p) => ({ ...(known.get(key(p)) ?? { pinned: false }) }));
   state.points.forEach((p, i) => known.set(key(p), state.meta[i]));
-  if (points.length && suggestUi?.active()) suggestUi.close(); // a plan began meanwhile: the round-trip panel gives the sheet back
+  // a plan began meanwhile – or the taken plan the cards came back over changed: the round-trip panel gives the sheet back
+  if (suggestUi?.active()) suggestUi.planChanged(points.length > 0);
 }
 
 /**
@@ -2886,6 +2894,7 @@ function renderProps() {
 async function setFerriesAvoided(on: boolean) {
   const value = (trails & 3) + (on ? 4 : 0);
   if (value === trails) return;
+  planEdits++;
   codeTrails = value;
   trails = value;
   await paceReady;
@@ -2901,6 +2910,7 @@ async function setTrails(picked: number) {
   const before = codeTrails;
   codeTrails = level;
   if (level === trails) { if (before !== level && state.points.length) { await rememberInAddress(); await renderSaved(); } return; } // an old plan's level is known now
+  planEdits++;
   trails = level;
   await paceReady;
   trails = Number(await engine.call('markedTrailsSet', level));
@@ -3162,9 +3172,24 @@ document.addEventListener('click', (e) => {
 window.addEventListener('blur', () => peek(false));
 // the hint: the eye's tooltip names the key where there is a keyboard (a mouse – a phone has no Space to hold)
 if (matchMedia('(pointer: fine)').matches) eye.title = t('web_eye_hotkey');
+/**
+ * Esc is one step back (owner 2026-12-13): an open menu, picker, place card or dialog closes first and that is the step;
+ * else the round trip's own step (suggest.ts back: cards → the wish, the wish → closed, the plan just taken → its cards
+ * again). Read in the capture phase – before the page's other Esc handlers close what was open. A slider in the wish is no typing.
+ */
+let escOther = false;
+window.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return;
+  escOther = menu != null || $('mainMenu').classList.contains('open') || !$('saveMenu').hidden || picker.isOpen || placeCard.isOpen()
+    || !!document.querySelector('dialog[open], #eyeMenu, .pointmenu') || !!(e.target as HTMLElement).closest('input:not([type=range]), textarea');
+}, true);
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   const typing = (e.target as HTMLElement).closest('input, textarea');
-  if (e.key === 'Escape') { closeMenu(); closeMenus(); picker.close(); placeCard.close(); if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow(); }
+  if (e.key === 'Escape') {
+    closeMenu(); closeMenus(); picker.close(); placeCard.close();
+    if (!escOther && suggestUi?.back()) { e.preventDefault(); return; }
+    if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow();
+  }
   // single keys (owner 2026-11-01): / = search, F = whole route, ? = the list – not while typing or in a dialog
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) {
     if (e.key === '/') { e.preventDefault(); const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); return; }
@@ -3914,7 +3939,8 @@ if (suggestOn()) {
       activity: () => ({ activity: state.activity, sac: state.sac }),
       setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, false); },
       // the plan it replaces goes under Zuletzt first, with its own activity (the app's suggest take → TrackToPlanState)
-      plan: async (points, title) => { const how = await askReplace(); if (!how) return; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
+      plan: async (points, title) => { const how = await askReplace(); if (!how) return false; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); return true; },
+      planMark: () => `${planEdits}|${state.activity}|${state.sac}`,
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),

@@ -137,17 +137,19 @@ private fun snap(r: ClosedFloatingPointRange<Float>, step: Float, min: Float, ma
 
 /** The wish sheet (sketch 5 B): a Material 3 dialog, Abbrechen · OK in one row at the bottom right. */
 @Composable
-fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCancel: () -> Unit, onOk: () -> Unit) {
+fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCancel: () -> Unit, onOk: () -> Unit, onBack: () -> Unit = onCancel) {
     AlertDialog(
-        onDismissRequest = onCancel,
+        onDismissRequest = onCancel, // a tap beside it: as Abbrechen
         title = { Text(str(Res.string.suggest_ui_from_here)) },
-        text = { WishFields(wish, onChange) },
+        // Back is its own step (owner 2026-12-13): the dialog's window hears it here, not as a dismiss
+        text = { androidx.activity.compose.BackHandler(onBack = onBack); WishFields(wish, onChange) },
         confirmButton = {
             TextButton(colors = ActionButtons.editText(), onClick = onOk, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_ok)) }
         },
         dismissButton = {
             TextButton(colors = ActionButtons.editText(), onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
         },
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false),
     )
 }
 

@@ -16,7 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 
 /**
  * The wish as the wish sheet edits it (sketch 5 B): where, the activity (+ T level), time from–to, metres up from–to,
@@ -88,6 +88,12 @@ interface SuggestHost {
     fun fit(points: List<GeoPoint>)
     /** The loop as a normal plan (TrackToPlan, a round trip) with this activity; [done] true once the plan replaced the old one. */
     fun take(points: List<GeoPoint>, activity: Activity, sac: Int, done: (Boolean) -> Unit)
+    /**
+     * What makes the plan this plan now – its edits and its profile (activity, T level, …); compared by equals. After a
+     * take, Back in the plan goes to the cards only while it is the same as just after the take (owner 2026-12-13).
+     * null = not known: no way back.
+     */
+    fun planMark(): Any? = null
 }
 
 /**
@@ -204,7 +210,16 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
             // closed meanwhile (✕ / Back, maybe a new search since): this answer is not for what shows now
             if (mine != takeNo) return@take
             taking = false
-            if (ok) close()
+            if (ok) {
+                val k = Kept(cards, notes, i, null)
+                close()
+                kept = k
+                // the plan's mark once the take's own change is in (TrackToPlanState changes the plan just after done(true))
+                scope.launchSafe("suggest", "Mark of the taken plan") {
+                    yield()
+                    if (kept === k) kept = Kept(k.cards, k.notes, k.chosen, host.planMark())
+                }
+            }
         }
     }
     /** Counts every „Übernehmen“ and every [close]: a take's late answer knows whether it is still the one waited for. */
@@ -215,6 +230,7 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
         job?.cancel(); job = null
         takeNo++
         phase = null; wishOpen = false; taking = false
+        kept = null; over = null
         cards = emptyList(); notes = emptyList(); chosen = -1; loop = null
         lapLog.clear()
     }
@@ -227,6 +243,54 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
         if (!searching) return
         Problems.trace("suggest", "Search cancelled (${phase?.name?.lowercase()}, ${lapLog.size} phases done)")
         close()
+    }
+
+    /**
+     * Back (owner Chriss 2026-12-13: „Zurück geht immer genau einen Schritt zurück“): on the cards (or the failed line)
+     * = „Wunsch ändern“ – the wish sheet with the last values; in the wish sheet = everything closes (never back to the
+     * cards: Back there is the step out). The search's wait takes no Back (its window: „Abbrechen“ is the one way out).
+     */
+    fun back() {
+        when {
+            wishOpen -> { Problems.trace("suggest", "Back in the wish sheet: suggestions closed"); close() }
+            searching -> Unit
+            phase != null && wish != null -> { Problems.trace("suggest", "Back on the cards: the wish again"); change() }
+            else -> close()
+        }
+    }
+
+    /** The cards of the last „Übernehmen“, kept for Back in the plan while the plan is the taken one ([mark]). */
+    private class Kept(val cards: List<SuggestCard>, val notes: List<String>, val chosen: Int, val mark: Any?)
+    private var kept by mutableStateOf<Kept?>(null)
+    /** The cards came back over the taken plan ([backToCards]): this plan's mark; they close once the plan changes. */
+    private var over: Any? = null
+
+    /** Back in the plan goes to the cards of the take: nothing else shows and the plan is still the one taken. */
+    fun canGoBack(mark: Any?): Boolean {
+        val k = kept ?: return false
+        return phase == null && !wishOpen && k.mark != null && k.mark == mark
+    }
+
+    /** Back in the plan after „Übernehmen“: the same cards again, the taken one chosen – no new search. */
+    fun backToCards(mark: Any?): Boolean {
+        if (!canGoBack(mark)) return false
+        val k = kept!!
+        kept = null
+        over = mark
+        cards = k.cards; notes = k.notes; phase = SuggestPhase.CARDS
+        Problems.trace("suggest", "Back in the plan: the ${k.cards.size} cards again, no new search")
+        choose(k.chosen)
+        return true
+    }
+
+    /**
+     * The plan now ([planned]: it has points, [mark]: [SuggestHost.planMark]) while the panel shows: a plan begun meanwhile
+     * gives the sheet back (a point set on the map); over the taken plan ([backToCards]) only a change of it does.
+     */
+    fun planNow(planned: Boolean, mark: Any?) {
+        if (phase == null || taking) return
+        val under = over
+        if (if (under != null) mark != under else planned) close()
     }
 
     private fun run(w: SuggestWish) {

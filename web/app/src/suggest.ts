@@ -50,8 +50,13 @@ export interface SuggestHost {
   cells: string;
   activity(): { activity: Activity; sac: number };
   setActivity(a: Activity, sac: number): void;
-  /** the chosen loop as a plan (round trip) */
-  plan(points: LatLon[], title: string): Promise<void>;
+  /** the chosen loop as a plan (round trip); false = not taken (the replace question was cancelled) */
+  plan(points: LatLon[], title: string): Promise<boolean>;
+  /**
+   * What makes the plan this plan now – its own changes and its activity, compared as text (the app's
+   * SuggestHost.planMark): Esc after „Übernehmen“ brings the cards back only while it is as just after the take.
+   */
+  planMark?(): string;
   fitPadding(): maplibregl.PaddingOptions;
   /** before the wish opens: menus closed, the plan empty or kept (the caller decides) */
   closeMenus(): void;
@@ -66,6 +71,7 @@ export interface SuggestHost {
 export const SUGGEST_LAYERS = ['suggest-loop-casing', 'suggest-loop', 'suggest-start'] as const;
 
 interface Pill { t: string; c: string }
+interface Wish { activity: Activity; sac: number; h: [number, number]; up: [number, number]; ziel: Set<string>; at: LatLon; name?: string }
 interface Card { id: number; name: string; badge: string | null; loopKm: number | null; km: number; hours: number; ascent: number;
   line: string; pills: Pill[]; coords: LatLon[] }
 interface Answer { cards?: Card[]; notes?: string[]; mapUpdating?: boolean; hours?: [number, number]; ascent?: [number, number]; error?: string }
@@ -89,10 +95,17 @@ export function setupSuggest(host: SuggestHost) {
   const { map } = host;
   let panel: HTMLElement | null = null;
   let stripSize: ResizeObserver | null = null;
-  let wish: { activity: Activity; sac: number; h: [number, number]; up: [number, number]; ziel: Set<string>; at: LatLon; name?: string } | null = null;
+  let wish: Wish | null = null;
   let cards: Card[] = [];
   let chosen = -1;
   let run = 0;
+  /** what the panel shows: the wish, the search's wait, the cards (or the failed line) – Esc's step back (back()) */
+  let shows: 'wish' | 'wait' | 'cards' | null = null;
+  /** the cards of the last „Übernehmen“ with the plan's mark just after it (the app's SuggestSlice kept) */
+  let kept: { cards: Card[]; chosen: number; notes: string[]; wish: Wish; mark: string } | null = null;
+  /** the cards came back over the taken plan: its mark – they close once the plan changes (planChanged) */
+  let over: string | null = null;
+  let notes: string[] = [];
   /** the planner's activities with their plain labels (the app's Activity.label – no icons, owner 2026-11-17) */
   let rows: ActivityRow[] = [];
   host.engine.call('activities').then((x) => { rows = JSON.parse(x) as ActivityRow[]; }).catch((e) => problem('suggest', 'activity names not loaded', e));
@@ -160,7 +173,8 @@ export function setupSuggest(host: SuggestHost) {
     run++;
     waited();
     unmount();
-    cards = []; chosen = -1;
+    shows = null; kept = null; over = null;
+    cards = []; chosen = -1; notes = [];
     (map.getSource('suggest-loop') as GeoJSONSource | undefined)?.setData(empty());
     host.loopChanged?.();
   }
@@ -212,6 +226,7 @@ export function setupSuggest(host: SuggestHost) {
         `<button type="button" class="sgz${w.ziel.has(z) ? ' on' : ''}" data-z="${z}" aria-pressed="${w.ziel.has(z)}">${esc(t(ZIEL_TEXT[z]))}</button>`).join('')}</span></div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button>
         <button type="button" class="sgok" id="sgOk">${esc(t('common_ok'))}</button></div>`);
+    shows = 'wish';
     const q = <T extends HTMLElement>(s: string) => p.querySelector<T>(s)!;
     const wire = (id: string, get: () => [number, number], set: (v: [number, number]) => void, label: () => string) => {
       const box = q<HTMLDivElement>('#' + id), lo = box.querySelector<HTMLInputElement>('.lo')!, hi = box.querySelector<HTMLInputElement>('.hi')!;
@@ -255,6 +270,7 @@ export function setupSuggest(host: SuggestHost) {
     const p = mount(`<div class="sgsum muted small">${esc(summary())}</div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button></div>`);
     p.querySelector<HTMLButtonElement>('#sgCancel')!.onclick = () => { close(); };
+    shows = 'wait';
     waiting(mine);
     const body = {
       lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h,
@@ -272,6 +288,7 @@ export function setupSuggest(host: SuggestHost) {
     waited();
     if (r.error) { showError(); return; }
     cards = r.cards ?? [];
+    notes = r.notes ?? [];
     chosen = cards.length ? 0 : -1;
     showCards(r);
     drawMap(true);
@@ -282,6 +299,7 @@ export function setupSuggest(host: SuggestHost) {
         <button type="button" class="iconbtn" id="sgClose" aria-label="${esc(t('common_close'))}">✕</button></div>
       <div class="sgnote">${esc(t('suggest_ui_failed'))}</div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgChange">${esc(t('suggest_ui_change'))}</button></div>`);
+    shows = 'cards';
     p.querySelector<HTMLButtonElement>('#sgClose')!.onclick = () => close();
     p.querySelector<HTMLButtonElement>('#sgChange')!.onclick = () => wish && openWish(wish.at, wish.name);
   }
@@ -293,6 +311,7 @@ export function setupSuggest(host: SuggestHost) {
    */
   function showCards(r: Answer) {
     unmount();
+    shows = 'cards';
     const p = document.createElement('section');
     p.id = 'suggestStrip';
     p.setAttribute('aria-label', tp('suggest_ui_count', cards.length, cards.length));
@@ -412,9 +431,40 @@ export function setupSuggest(host: SuggestHost) {
     if (a[0] !== b[0] || a[1] !== b[1]) pts = [...pts, a];
     const act = host.activity();
     if (act.activity !== w.activity || act.sac !== w.sac) host.setActivity(w.activity, w.sac);
+    const k = { cards, chosen: Math.max(0, cards.indexOf(c)), notes, wish: w };
     close();
     wish = null;
-    await host.plan(pts, c.name);
+    const taken = await host.plan(pts, c.name);
+    // Esc in the plan brings these cards back while the plan is the one taken (owner 2026-12-13)
+    if (taken && run === mine + 1 && host.planMark) kept = { ...k, mark: host.planMark() };
+  }
+
+  /**
+   * Esc (owner Chriss 2026-12-13, „Zurück geht immer genau einen Schritt zurück“ – the app's Back, SuggestSlice.back):
+   * on the cards (or the failed line) = „Wunsch ändern“, the wish with the values searched for; in the wish = all closes;
+   * the search's wait takes no Esc (Cancel is its way out); in the plan just after „Übernehmen“, while the plan is the one
+   * taken = the same cards again, no new search. true = Esc was used here.
+   */
+  function back(): boolean {
+    if (shows === 'wish') { close(); wish = null; return true; }
+    if (shows === 'wait') return true;
+    if (shows === 'cards' && wish) { openWish(wish.at, wish.name); return true; }
+    if (shows === 'cards') { close(); return true; }
+    if (!kept || !host.planMark || kept.mark !== host.planMark()) return false;
+    const k = kept;
+    kept = null;
+    wish = k.wish; cards = k.cards; notes = k.notes; chosen = k.chosen;
+    showCards({ notes });
+    over = k.mark;
+    drawMap(true);
+    console.info(`[Problems] TRACE suggest: Esc in the plan: the ${cards.length} cards again, no new search`);
+    return true;
+  }
+
+  /** The plan changed (main.ts setPoints): a plan begun meanwhile gives the sheet back; over the taken plan only a change of it. */
+  function planChanged(planned: boolean) {
+    if (!panel) return;
+    if (over != null ? !host.planMark || host.planMark() !== over : planned) close();
   }
 
   /** „Rundtour ab hier“ – one row, the last of the route group wherever „Als Start“ is offered (owner 2026-11-26). */
@@ -428,7 +478,7 @@ export function setupSuggest(host: SuggestHost) {
     return [...items.slice(0, afterIndex + 1), menuRow(at, name), ...items.slice(afterIndex + 1)];
   }
 
-  return { menuRow, withRow, close, active: () => panel != null, openWish, loopShown: () => !!cards[chosen] };
+  return { menuRow, withRow, close, back, planChanged, active: () => panel != null, openWish, loopShown: () => !!cards[chosen] };
 }
 
 export type SuggestUi = ReturnType<typeof setupSuggest>;
