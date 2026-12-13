@@ -33,6 +33,16 @@ const word = (k) => {
   if (!m) throw new Error(`strings_web.xml has no ${k}`);
   return m[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 };
+/** A plural of strings_web.xml ([q] = one / other), its %1$d not filled in. */
+const plural = (k, q) => {
+  const m = new RegExp(`<plurals name="${k}">[\\s\\S]*?<item quantity="${q}">([^<]*)</item>`).exec(stringsXml);
+  if (!m) throw new Error(`strings_web.xml has no ${k} ${q}`);
+  return m[1];
+};
+/** The pill's second line in any of its states (Chriss 2026-12-13, variant A): ✓ all there, „in about a minute“, „next time
+ *  OnPath opens“, or saved here and not sent yet. */
+const PILL = { test: (x) => x === word('web_pill_all_on_phone') || ['web_pill_soon', 'web_pill_next_open', 'web_sync_not_on_phone'].some((k) =>
+  ['one', 'other'].some((q) => new RegExp('^' + plural(k, q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('%1\\$d', '\\d+') + '$').test(x))) };
 const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
@@ -305,7 +315,7 @@ check(sb2.phone && sb2.title === 'Everything is on Pixel 8', `paired: Save carri
 sb = sb2;
 e = await entry(A);
 // the pill's second line is a state, not a time (Chriss 2026-12-06 19:08): „Phone connected“ or how many tours the phone has not fetched
-check(e.shown && !e.more && e.phone === 'Pixel 8' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && !e.mini,
+check(e.shown && !e.more && e.phone === 'Pixel 8' && PILL.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && !e.mini,
   `paired: To phone is the phone's status "📱 Pixel 8 🟢 / <state>", no ⟳ beside it (Chriss 2026-12-11), no ▾ (${JSON.stringify(e)})`);
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
@@ -358,9 +368,9 @@ const keysP = await phone.keys();
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 2 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
-check(e.kind === 'fresh' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub), `phone away 2 days: still green, the state – no time in the pill (${JSON.stringify(e)})`);
+check(e.kind === 'fresh' && PILL.test(e.sub), `phone away 2 days: still green, the state – no time in the pill (${JSON.stringify(e)})`);
 let said = await byHand(A);
-check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `the Phone window opened with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
+check(PILL.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `the Phone window opened with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 4 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
@@ -390,7 +400,7 @@ await phone.round();
 await syncNow(A);
 check((await entry(A)).kind === 'fresh', 'the phone syncs again → green');
 said = await byHand(A);
-check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said), `the Phone window opened with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
+check(PILL.test(said), `the Phone window opened with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
 
 // ---- 4. an unsaved change (⋮ Rename) stays over a reload and is NOT sent; Save sends it at once (no field) ----
 await menu(A, '#menuPlans');
@@ -427,14 +437,14 @@ await A.waitForFunction(() => !document.getElementById('menuSavePlan').classList
 sb = await saveBtn(A);
 check(!sb.unsaved && sb.state === 'done', `Save: the button is light again (${JSON.stringify(sb)})`);
 const stillWaits = (await entry(A)).sub;
-check(/^(1 tour is|\d+ tours are) not on the phone yet\.$/.test(stillWaits), `sent, the phone not here since: still not on the phone (${JSON.stringify(stillWaits)})`);
+check([plural('web_pill_soon', 'one'), plural('web_pill_next_open', 'one')].map((x) => x.replace('%1$d', '1')).includes(stillWaits), `sent, the phone not here since: it comes in about a minute / next time OnPath opens (${JSON.stringify(stillWaits)})`);
 await phone.round();
 check((await phone.titles()).includes('Waalweg'), 'Save sent it: the phone has "Waalweg"');
 // the phone's visit counts from the minute after our write (appSeen is the minute): its next visit a minute on
 { const kp = await phone.keys(); await box('GET', kp.mailbox, kp.token, { since: 0 }, Date.now() + 61_000); }
 await syncNow(A);
 const fetchedNow = (await entry(A)).sub;
-check(fetchedNow === 'Phone connected', `the phone came after it: „Phone connected“ (${JSON.stringify(fetchedNow)})`);
+check(fetchedNow === word('web_pill_all_on_phone'), `the phone came after it: ✓ all tours on the phone (${JSON.stringify(fetchedNow)})`);
 // sync fields 7 / 8 (web-sync.md §5.2): the browser's Save writes its routing fingerprint and the rd5 day it routed with
 const waal = (await phone.list()).find((x) => x.title === 'Waalweg');
 const ownFp = (await A.evaluate(() => window.__diag())).match(/routing: (r1-[0-9a-f]{12})/)?.[1];
@@ -1308,9 +1318,105 @@ await ctxK.close();
   check(came, `the phone's route reaches the browser within seconds, not only with the minute's tick (${Math.round((Date.now() - t0) / 1000)} s)`);
   await syncNow(F);
   const fe = await entry(F);
-  check((await status(F)).notOnPhone === 0 && fe.sub === word('web_phone_connected'),
+  check((await status(F)).notOnPhone === 0 && fe.sub === word('web_pill_all_on_phone'),
     `the phone fetched the browser's route in the same minute: the pill says it is connected, no tour counted as missing (${JSON.stringify(fe.sub)})`);
   await ctxF.close();
+}
+
+// ---- 16. The same first install, the phone's route up before the browser looks: nothing of the phone is awaited any more when
+//      the folder opens – the browser's own route still is, on the phone. Once the phone fetched it the pill goes within
+//      seconds by itself (found while checking the phone's follow-up, 2026-12-13: it stayed until the minute's tick) ----
+{
+  const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const G = await open(ctxG);
+  await G.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  await ph.save('Handyroute');
+  const pg = await showCode(G);
+  await ph.pairDirect(pg.code); // hello and route in one pass
+  await G.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+  await G.click('#closePair').catch(() => {});
+  await G.waitForFunction(() => window.__sync.status.pending === 0, null, { timeout: 30_000 }).catch(() => {});
+  await G.waitForTimeout(4_000); // stays off: the phone's next pass is seconds away, the browser's rounds right after the pairing are over
+  check((await status(G)).notOnPhone === 1, `the browser's route is up, the phone has not fetched it yet (${(await status(G)).notOnPhone})`);
+  await ph.round(); // the phone's follow-up pass
+  check((await ph.titles()).includes('Browserroute'), `the phone has it (${JSON.stringify(await ph.titles())})`);
+  const t0 = Date.now();
+  const gone = await until(G, () => window.__sync.status.notOnPhone === 0, null, { timeout: 15_000 });
+  check(gone, `the pill that a tour is missing there goes within seconds, not only with the minute's tick (${Math.round((Date.now() - t0) / 1000)} s)`);
+  const ge = await entry(G);
+  check(ge.sub === word('web_pill_all_on_phone'), `it says connected (${JSON.stringify(ge.sub)})`);
+  await ctxG.close();
+}
+
+// ---- 17. No flood of requests (Chriss 2026-12-13): the phone paired and went away. The quick rounds get slower and end after two
+//      minutes; from then on only the 30 s tick. The page's clock is moved, the host counts the browser's calls ----
+{
+  const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctxH.clock.install();
+  const H = await open(ctxH);
+  await H.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  const p17 = await showCode(H);
+  await ph.pairDirect(p17.code);
+  await H.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+  await H.click('#closePair').catch(() => {});
+  let calls = 0;
+  H.on('request', (r) => { if (r.url().includes('/sync/v1/')) calls++; });
+  /** [s] seconds of the page's clock, a second at a time; every round that starts is over before the next second. */
+  const pass = async (s) => { for (let i = 0; i < s; i++) { await H.clock.fastForward(1000); await H.evaluate(() => navigator.locks.request('onpath-plans', async () => {})); } };
+  await pass(125);
+  const first = calls;
+  check(first >= 10 && first <= 30, `the phone stays away: the browser follows it for two minutes with at most 30 calls (${first})`);
+  calls = 0;
+  await pass(300);
+  // the 30 s tick (captain 2026-12-13), plus the pill's „in about a minute“ rounds every 15 s up to 3 min after they began
+  // (the page's clock is moved, the host's is not: the phone counts as here a moment ago)
+  check(calls >= 5 && calls <= 20, `then only the 30 s tick (and the 15 s of „in about a minute“ until its 3 minutes are over): five minutes, ${calls} calls`);
+  check((await status(H)).notOnPhone === 1, 'the pill still says what is missing on the phone');
+  await ctxH.close();
+}
+
+// ---- 19. the pill says when a tour reaches the phone (Chriss 2026-12-13, variant A, /mnt/project-files/sync-pille-ux):
+//      (a) the phone was here within 2 minutes → „N tours reach the phone in about a minute“ with a quiet wait ring, the
+//      browser asks every 15 s; the phone reads → (c) „All tours on the phone“ within ~15 s, no click; (b) the phone away
+//      long → „N tours arrive next time OnPath opens“ ----
+{
+  const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const G = await open(ctxG);
+  const ph = await new Phone('Pixel 10').init();
+  const pg = await showCode(G);
+  await ph.pairDirect(pg.code);
+  await G.waitForFunction(() => window.__sync.status.paired && window.__sync.status.phone === 'Pixel 10', null, { timeout: 30_000 }).catch(() => {});
+  await G.click('#closePair').catch(() => {});
+  await ph.round();
+  await syncNow(G);
+  const pill = () => G.evaluate(() => { const sub = document.querySelector('#syncBadge .sub');
+    const ring = getComputedStyle(sub, '::before');
+    return { text: sub.textContent, state: sub.dataset.state ?? '', anim: ring.animationName, dur: parseFloat(ring.animationDuration) || 0 }; });
+  let pl = await pill();
+  check(pl.state === 'done' && pl.text === word('web_pill_all_on_phone'), `nothing waits: (c) „all tours on the phone“ (${JSON.stringify(pl)})`);
+  // (a): the phone was just here; a route saved and sent
+  await G.evaluate((c) => window.__sync.save(c, 'Bald'), CODE);
+  await G.evaluate(() => window.__sync.sendAll());
+  pl = await pill();
+  const soon1 = plural('web_pill_soon', 'one').replace('%1$d', '1');
+  check(pl.state === 'soon' && pl.text === soon1, `the phone was here a moment ago: (a) „${soon1}“ (${JSON.stringify(pl)})`);
+  check(pl.anim !== 'none' && pl.dur >= 1, `(a): a quiet wait ring – turning slowly, no blink (${JSON.stringify(pl)})`);
+  // the phone reads (its once-a-minute fetch): the pill turns to (c) by itself – the browser asks every 15 s in (a)
+  await ph.round();
+  const t0 = Date.now();
+  const done = await until(G, () => document.querySelector('#syncBadge .sub')?.dataset.state === 'done', null, { timeout: 25_000 });
+  check(done && Date.now() - t0 <= 20_000, `the phone read it: (c) by itself within ~15 s, no click (${Math.round((Date.now() - t0) / 1000)} s, ${JSON.stringify(await pill())})`);
+  // (b): the phone away for long (its last visit 10 minutes ago); another route sent
+  { const kp = await ph.keys(); await box('GET', kp.mailbox, kp.token, { since: 0 }, Date.now() - 10 * 60_000); }
+  await syncNow(G);
+  await G.evaluate((c) => window.__sync.save(c, 'Später'), CODE);
+  await G.evaluate(() => window.__sync.sendAll());
+  pl = await pill();
+  const later1 = plural('web_pill_next_open', 'one').replace('%1$d', '1');
+  check(pl.state === 'later' && pl.text === later1, `the phone away for long: (b) „${later1}“ (${JSON.stringify(pl)})`);
+  await ctxG.close();
 }
 
 // a made-up pairing link on a freshly loaded engine (its own process: a small stack, Wasm's slow tier)
