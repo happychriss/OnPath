@@ -39,6 +39,16 @@ A bug fix takes the same way, only narrower: a test that shows the bug, the fix,
 - Android may show Google Play Protect „App-Scan empfohlen“ for a test build. Its „Ohne Scan installieren“ takes no
   automated tap; the owner taps it himself. Never „App scannen“ (it uploads the APK to Google), never a way around it.
 
+## A release train (owner 2026-12-13: „das war jetzt über eine Stunde“)
+
+- The integration branch `integ/release-<version>` stands from the **first** go. Each branch is merged into it right after
+  its go; conflicts are solved then, not at the end (docs and `parity.json` by the merge thread, code by the branch's
+  machine, the captain reads `git show --cc`).
+- The full CI (unit + web) runs **once**, on the last head; a branch that is not ready by then waits for the next train.
+- Every order names its machine from the start: donald, then HP, the cloud last (owner 2026-12-13). App UI, screenshots
+  and planner work with routing never go to the cloud.
+- After landing, group 1 is short: the test ship of the same hash, and on the Pixel 7 only what the train changed.
+
 ## One main, a switch for what is not ready (owner 2026-12-12)
 
 There is no second long-lived branch for the test app. A new feature lands on `main` behind a switch in the Developer tools: on by
