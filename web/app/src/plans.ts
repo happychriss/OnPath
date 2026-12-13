@@ -69,9 +69,18 @@ export interface PlanHost {
   exportRecent(r: RecentPlan): void;
   /** A saved track → ⋮ → Als Plan übernehmen: the track on the map, then the plan from it. */
   planFrom(p: SavedPlan, folder: string): void;
+  /**
+   * A saved plan's line and numbers worked out quietly (main.ts quietLine – only on routing data already in this page,
+   * nothing downloaded): 'kept' = its row has them now, 'later' = not here now, 'never' = no real route from it.
+   */
+  quietLine?(code: string): Promise<'kept' | 'later' | 'never'>;
 }
 
 let openDialog: HTMLDialogElement | null = null;
+/** Plans whose quiet line gave no real route on this page (a straight piece, a gap): not tried again until a reload. */
+const quietNever = new Set<string>();
+/** The pause between two quiet lines (the list stays answerable; the app's thumbnails wait 400 ms). */
+const QUIET_PAUSE_MS = 300;
 
 /**
  * A failed write in My routes (IndexedDB quota, a storage reset, Safari private mode – review 2026-11-01, web M11): one
@@ -614,6 +623,40 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   /** The list as last read from the engine: a chip's choice (a filter, its ×, the order) draws from it in the same task –
    *  never a moment of the old rows or none – and the fresh read follows. */
   let shown: Shown | null = null;
+  // Rows without a line (a plan from the phone this browser never routed – Chriss 2026-12-13 „Warum sind die Bilder immer
+  // leer?“): their line and numbers are worked out one after the other while the list is open, in the list's order, only
+  // where the routing data is in this page already (host.quietLine) – a row then gets its picture and its numbers. Each
+  // plan once per opening; a far-away one keeps its sign (no map loaded unasked).
+  let quietQueue: string[] = [];
+  let quietRunning = false;
+  const quietTried = new Set<string>();
+  // automated browsers only with `window.__quietOn` (like the map pictures' __thumbsOn): the other smokes count on rows
+  // that stay without numbers (their sort, their facts)
+  const quietAllowed = !navigator.webdriver || !!(window as unknown as { __quietOn?: boolean }).__quietOn;
+  const quietFill = (codes: string[]) => {
+    if (!host.quietLine || !quietAllowed) return;
+    quietQueue = codes.filter((c) => !quietTried.has(c) && !quietNever.has(c));
+    if (quietRunning || !quietQueue.length) return;
+    quietRunning = true;
+    $('planList').dataset.quiet = 'running';
+    void (async () => {
+      try {
+        while (d.open && quietQueue.length) {
+          const code = quietQueue.shift()!;
+          if (quietTried.has(code) || shapeOf(planKey(code))) continue;
+          quietTried.add(code);
+          let r: 'kept' | 'later' | 'never';
+          try { r = await host.quietLine!(code); } catch (e) { problem('plan', 'quiet line for My routes not worked out', e); r = 'never'; }
+          if (r === 'never') quietNever.add(code);
+          if (r === 'kept' && d.open) await render(); // its row with picture and numbers (it queues what is still open)
+          if (quietQueue.length) await new Promise((res) => setTimeout(res, QUIET_PAUSE_MS));
+        }
+      } finally {
+        quietRunning = false;
+        if (d.open) $('planList').dataset.quiet = 'done';
+      }
+    })();
+  };
   const render = async () => {
     if (binMode) { await renderBin(); return; }
     const data = await load();
@@ -719,6 +762,9 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
       const it = savedItem(p);
       ul.append(row(it, rowActions('saved', it.kind), folder, paired, { tags: tagOf(p), mark: true }));
     }
+    // the rows still without a line, in the order shown: worked out quietly (quietFill) – never the plan on the map
+    quietFill([...placeSaved, ...plans].filter((p) => p.kind !== 'track' && p.plan && p.id !== liveMarkedId && !shapeOf(planKey(p.plan)))
+      .map((p) => p.plan));
     // „Kartenbilder © OpenStreetMap“ at the end (the app's mapPicturesCredit, Chriss 2026-12-04): only while a row shows a map picture
     if (host.thumbs && ul.querySelector('li[data-id], li[data-live]')) {
       const credit = Object.assign(document.createElement('li'), { className: 'muted small mapcredit', textContent: t('routes_map_pictures_credit') });

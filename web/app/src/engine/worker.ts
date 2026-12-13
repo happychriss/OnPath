@@ -23,6 +23,7 @@ interface WasmEngine {
   route(points: string, activity: string, sac: number): string;
   plan(points: string, activity: string, sac: number, pinned: string, names: string, rounds: number): string;
   planKept(points: string, activity: string, sac: number, pinned: string, names: string): string;
+  planIdle(points: string, activity: string, sac: number, pinned: string, anchors: string): string;
   historySnap(routed: string, snapped: string): void;
   planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string, anchors: string, trails: number): string;
   anchorsNow(): string;
@@ -656,6 +657,17 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       // an exported plan GPX: the app's TrackToPlanState takes its own points – nothing to route, no routing data
       reply({ id: req.id, ok: true, text: e.trackToPlan(req.plan ?? '', req.segments, req.waypoints ?? '[]', req.activity, req.sac),
         problems: JSON.parse(e.problems()) });
+      return;
+    }
+    if (req.type === 'planIdle') {
+      // Meine Touren's quiet route (plans.ts idle fill, Chriss 2026-12-13): no download at all – the engine answers
+      // {missing} when a part of the corridor is not here; the legs it routes go to the browser's store like a plan's
+      await legsIn(e, req.points, req.activity, req.sac);
+      if (dropped.delete(req.id)) { reply({ id: req.id, ok: false, error: 'dropped', cancelled: true }); return; }
+      reply({ id: req.id, ok: true, progress: { phase: 'route' } }); // from here it can be stopped (client.ts dropPlans)
+      const json = e.planIdle(req.points, req.activity, req.sac, req.pinned, req.anchors);
+      reply({ id: req.id, ok: true, plan: JSON.parse(json), problems: JSON.parse(e.problems()) });
+      legsOut(e);
       return;
     }
     if (req.type === 'plan' && req.kept) {

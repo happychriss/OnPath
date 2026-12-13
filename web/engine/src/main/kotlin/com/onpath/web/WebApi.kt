@@ -566,6 +566,34 @@ object Engine {
     fun planKept(points: String, activity: String, sac: Int, pinned: String = "", names: String = ""): String =
         plan(points, activity, sac, pinned, names, 1, kept = true)
 
+    /**
+     * Meine Touren's quiet route of a saved plan this browser has no line for (a plan from the phone – plans.ts idle fill,
+     * Chriss 2026-12-13): the same run as [plan] – the Planner, the model time, the plan's own anchors ([anchors] =
+     * [planParse]'s text, "" = none) – but only on routing data the engine already has: `{"missing":true}` when any part
+     * of its corridor is not here, nothing is downloaded. The open plan stays untouched: no last result, no reach, no
+     * detour check, no retry count, no history – only the leg cache learns the legs (opening it later is quick).
+     */
+    fun planIdle(points: String, activity: String, sac: Int, pinned: String, anchors: String): String {
+        val t0 = System.currentTimeMillis()
+        return try {
+            if (dataMissing(points, activity)) return "{\"missing\":true}"
+            val wps = parsePoints(points)
+            val act = Activity.valueOf(activity)
+            val own = AnchorsJson.readSet(anchors.ifEmpty { null }, wps).forProfile(act, sac)
+            val run = PlanRecalcState.Run(gen = 0, pts = wps, pins = parseIndices(pinned), act = act, level = sac,
+                rounds = 1, askAtLimit = false, f = WebPace.factors(act), started = t0,
+                changeBefore = null, standBefore = null, anchors = own)
+            val res = PlanRecalcState.route(run, engine(), legCache, RouteCancel(), progress = { _, _ -> }, onPlanner = { }).result
+            planJson(res, emptyMap(), System.currentTimeMillis() - t0)
+        } catch (e: SlowPlan.TimeLimit) {
+            Problems.info("routing", "Quiet plan reached its time limit – left without numbers")
+            "{\"slow\":1,\"legs\":[]}"
+        } catch (e: Exception) {
+            Problems.warn("web", "Quiet plan for My routes failed – the row keeps its sign", e)
+            "{\"error\":null,\"failed\":true,\"legs\":[]}"
+        }
+    }
+
     /** No router: every leg not in the cache is "took too long" – the Planner draws it straight (the rest straight at once). */
     private object KeptOnly : com.onpath.app.routing.RoutingEngine {
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): com.onpath.app.routing.RouteResult =
@@ -1411,6 +1439,10 @@ external fun planProgress(text: String)
     Engine.progressSink = ::planProgress
     return try { Engine.plan(points, activity, sac, pinned, names, rounds) } finally { Engine.progressSink = null }
 }
+
+/** Meine Touren's quiet route of a plan only on routing data already here (Engine.planIdle). */
+@JSExport fun planIdle(points: String, activity: String, sac: Int, pinned: String, anchors: String): String =
+    Engine.planIdle(points, activity, sac, pinned, anchors)
 
 /** The plan from the legs routed already, the rest straight (Abbrechen / a crashed run – Engine.planKept). */
 @JSExport fun planKept(points: String, activity: String, sac: Int, pinned: String, names: String): String =

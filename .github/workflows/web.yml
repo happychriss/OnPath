@@ -560,6 +560,11 @@ jobs:
         working-directory: web/app
         run: node test/legcache-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Meine Touren fills in a phone's plans on routing data already here – nothing downloaded for a far one (Chriss 2026-12-13)
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/quiet-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Meine Touren → Zuletzt = the app's one-plan rule
         if: matrix.group == 'cells-edit'
         working-directory: web/app

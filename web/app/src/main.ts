@@ -2118,6 +2118,30 @@ function keepPlanStats(code: string) {
   keepStats(planKey(code), { m: p.distanceM, up: trip?.upM ?? p.ascentM, down: p.descentM, s: p.timeS, ...(trip ? { st: trip.timeS } : {}), lv: p.level });
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
 }
+/**
+ * Meine Touren's quiet line for a saved plan this browser never routed (a plan from the phone – Chriss 2026-12-13: its
+ * row had neither picture nor numbers until it was opened once): routed in the background on routing data already in
+ * this page, nothing downloaded (WebApi.planIdle), and its numbers and line kept as [keepPlanStats] keeps them – only a
+ * real route (no straight piece, no gap, no notice). A plan with another marked-trails level than the engine's now
+ * stays as it is (switching it would throw the open plan's legs away). A multi-day tour gets its length and climb, not
+ * a time: its time is the sum of its days, worked out when it is opened. 'kept'; 'later' = its routing data is not here
+ * (or another level) – tried again at the next opening of the list; 'never' = no real route from it on this page.
+ */
+async function quietLine(code: string): Promise<'kept' | 'later' | 'never'> {
+  if (!(await ready)) return 'later';
+  const shared = await engine.parse('p=' + code).catch(() => null);
+  if (!shared || shared.points.length < 2) return 'never';
+  const own = shared.trails != null && [0, 1, 2, 4, 5, 6].includes(shared.trails) ? shared.trails : deviceTrails;
+  if (own !== trails) return 'later';
+  const r = await engine.planIdle(shared.points, shared.activity, shared.sac, shared.pinned, shared.anchors ?? '');
+  const p = r.ok ? (r.plan as (PlanResult & { missing?: boolean; slow?: number }) | undefined) : undefined;
+  if (!p || p.missing) return 'later'; // dropped by the user's own plan, or the data is not here
+  if (p.slow || p.failed || p.error || p.notice || p.gaps?.gaps.length || !p.legs?.length || p.legs.some((l) => l.straight)) return 'never';
+  const tour = !!shared.tour;
+  keepStats(planKey(code), { m: p.distanceM, up: p.ascentM, down: p.descentM, ...(tour ? {} : { s: p.timeS }), lv: p.level });
+  keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
+  return 'kept';
+}
 /** The plan before the point edit that is being planned now (the long-route question's "Far from your route"). */
 let editBefore: Before | null = null;
 /**
@@ -3481,6 +3505,7 @@ const plansHost = {
   note: (text: string) => status(text),
   engineCall: (fn: string, ...args: (string | number)[]) => engine.call(fn, ...args),
   openFolder: () => (state.savedId && state.savedFolder) || sync.open,
+  quietLine,
   open: async (p: SavedPlan, folder: string) => {
     if (p.kind === 'track') {
       const before = gpxImport.shown;
