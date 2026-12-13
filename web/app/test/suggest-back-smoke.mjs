@@ -115,7 +115,7 @@ try {
     const planned = await take(page, 1);
     const n = (await look(page)).points;
     check(planned, `„Übernehmen“ → a plan (${n} points)`);
-    await page.waitForTimeout(1500); // the route and its snap are in (a snap is no change of the plan)
+    // Esc at once, while the route may still be worked out (CI 2026-12-13: Esc in that time did nothing) – a later snap is no change
     await esc(page);
     let s = await look(page);
     check(s.cards === 5 && s.chosen === 1 && s.searches === 1, `plan → Esc: the five cards again, the taken one chosen, no new search (${s.cards} cards, chosen ${s.chosen}, ${s.searches} search)`);
