@@ -135,7 +135,6 @@ class PlanSyncPass(
         if (!touring) importPlaces(ledger, links, seen)
         files.saveLinks(links)
         val waits = touring && links.pending.isNotEmpty()
-        if (waits) Problems.trace("sync", "Sync: ${links.pending.size} change(s) from the browser wait until the tour has ended")
         if (outcome is SyncRound.Outcome.Done) files.saveLastOk(now)
         return r.copy(outcome = outcome, peer = peer, placesChanged = placesChanged, skippedForRecording = waits,
             unreadable = r.unreadable + ((outcome as? SyncRound.Outcome.Done)?.unreadable ?: 0) +

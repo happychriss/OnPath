@@ -196,7 +196,7 @@ class PlanSync(
         _state.value = _state.value.copy(running = true)
         // during a tour only the pairing handshake right after a scan: the phone's hello + one pull, no routes
         if (handshake) Problems.info("sync", "Sync ($why) during a tour: the pairing handshake only – routes after the tour")
-        if (step == PassGate.Step.HALF) Problems.trace("sync", "Sync ($why) during a tour: the followed route as it is until the tour has ended")
+        if (step == PassGate.Step.HALF && !quiet) Problems.trace("sync", "Sync ($why) during a tour: the followed route as it is until the tour has ended")
         val r = try { if (handshake) pass().handshake() else pass().run(followed, recording) } catch (e: Exception) {
             Problems.error("sync", "Sync files could not be written", e)
             checkedMs = System.currentTimeMillis()
