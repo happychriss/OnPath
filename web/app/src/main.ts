@@ -701,8 +701,8 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
 /** The first visit's question stands: the wait window keeps quiet meanwhile (loadoverlay.ts question – the overlay is
  *  made further down, so the state waits here until it is wired). */
 let nearQuestionUp = false;
-let questionHook: ((up: boolean) => void) | null = null;
-const nearQuestion = (up: boolean) => { nearQuestionUp = up; questionHook?.(up); };
+let questionHook: ((up: boolean, declined: boolean) => void) | null = null;
+const nearQuestion = (up: boolean, declined = false) => { nearQuestionUp = up; questionHook?.(up, declined); };
 if (near && areas) void (async () => {
   if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
   areas.quietRest(true);
@@ -710,7 +710,7 @@ if (near && areas) void (async () => {
   post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
     title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
     buttons: [
-      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false); } },
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false, true); } },
       { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); nearQuestion(false); } },
     ] });
 })();
@@ -816,7 +816,7 @@ if (areas) {
   areas.onAsking = (on) => overlay.asking(on);
   areas.onAnswered = (on) => overlay.answered(on);
 }
-questionHook = (up) => overlay.question(up);
+questionHook = (up, declined) => overlay.question(up, declined);
 if (nearQuestionUp) overlay.question(true);
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
@@ -1863,7 +1863,7 @@ function askLinkMaps(points: LatLon[]) {
   void (async () => {
     const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
     if (!absent) { await a.release(true); return; }
-    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); void a.release(send); };
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); if (!send) overlay.question(false, true); void a.release(send); };
     a.quietRest(true);
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
