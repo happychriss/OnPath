@@ -353,6 +353,12 @@ export class PlanSync {
   /** A synced track as GPX text (to show it like an imported file). */
   trackGpx(p: SavedPlan): Promise<string> { return this.call('syncTrackGpx', p.track, p.title ?? ''); }
 
+  /** A synced track's own line and numbers (WebSync.trackLine), null = none in it. */
+  async trackLine(p: SavedPlan): Promise<{ m: number; up: number; down: number; s: number; here: boolean; segments: [number, number][][] } | null> {
+    const j = await this.call('syncTrackLine', p.track);
+    return j ? JSON.parse(j) : null;
+  }
+
   async rename(id: string, title: string, folder = this.dir.open) {
     await this.locked(async () => {
       await this.setLedgerOf(folder, await this.call('syncRename', await this.ledgerOf(folder), id, title, Date.now(), await this.device()));
