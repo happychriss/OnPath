@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * L5 (docs/design/umbau-phase-2-tour.md §6.2): the service's copy of the recorded activity follows a switch made in the
+ * docs/design/umbau-phase-2-tour.md, requirement 24: the service's copy of the recorded activity follows a switch made in the
  * app, so the end of the tour judges the track as the activity it was ridden as. Example: hike for 5 minutes, then the
  * activity is switched to bike and the rest is ridden at 26 km/h – judged as a hike that is a "vehicle ride".
  */

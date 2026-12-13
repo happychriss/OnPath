@@ -5,7 +5,7 @@ import com.onpath.app.search.SavedPlaces
 import com.onpath.app.search.SearchStore
 
 /**
- * The phone's kept places (Zuhause + favourites, F-PLAN-14) as the browser sync sees them (docs/design/web-sync.md §5.4;
+ * The phone's kept places (Zuhause + favourites, F-PLAN-14) as the browser sync sees them (docs/design/web-sync.md;
  * AppSync: [SearchPlaceStore]; tests: in memory). [read] and [update] throw when the places cannot be read or written –
  * [PlanSyncPass] then leaves the places out of this pass (never „none kept“, which would delete them on the other side).
  */

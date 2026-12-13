@@ -1,7 +1,7 @@
 package com.onpath.app.sync
 
 /**
- * The mailbox's rules (web/host/src/sync.js, docs/design/web-sync.md §8) in memory, for JVM tests: claim by the first
+ * The mailbox's rules (web/host/src/sync.js, docs/design/web-sync.md) in memory, for JVM tests: claim by the first
  * token, revisions, compare-and-set on the base revision, pages, 410 after DELETE, 403 for another token. [offline]
  * makes every call answer [Mailbox.Reply.OFFLINE]. The real sync.js is tested against the app's HTTP client in
  * plansync/SyncMailboxE2ETest (Node).

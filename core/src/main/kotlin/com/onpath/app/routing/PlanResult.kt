@@ -10,7 +10,7 @@ import com.onpath.app.domain.RouteWarnings
 
 /**
  * Everything the plan sheet shows for one set of plan points, worked out in ONE place (owner rule: routes, stops,
- * numbers and warnings identical in the app and the browser planner – both call [PlanResult.plan]; docs/design/web-planner.md §22).
+ * numbers and warnings identical in the app and the browser planner – both call [PlanResult.plan]; docs/design/web-planner.md).
  * Pure Kotlin, no Android (SharedCoreRuleTest; the web engine compiles it with TeaVM). Blocking: call it off the main
  * thread. Threading, cancelling and "a newer request supersedes" stay with the caller (AppViewModel / the web page).
  *
@@ -72,7 +72,7 @@ data class PlanResult(
             of(points, planner.plan(points, activity, sac, pins), activity, sac, pins, named, factors)
 
         /**
-         * The same for an [expanded] plan (docs/design/detour-stitch.md §8.1): the anchors are routed too, but [routed],
+         * The same for an [expanded] plan (docs/design/detour-stitch.md): the anchors are routed too, but [routed],
          * [points], [far] and [gaps] are in VISIBLE points and [pins] are the visible pins.
          */
         fun plan(planner: Planner, expanded: ExpandedPlan, activity: Activity, sac: Int, named: Set<Int>, factors: Factors): PlanResult =

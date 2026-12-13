@@ -10,7 +10,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * The local cell store (docs/design/map-cells.md §19): all installed cells – plus a format-2 region package, if one is
+ * The local cell store (docs/design/map-cells.md): all installed cells – plus a format-2 region package, if one is
  * in the data folder – joined into ONE set of map files that MapLibre draws with the unchanged format-2 style:
  *
  * ```
@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Ownership decides where every tile / POI comes from: a tile at zoom ≥ 10 inside an installed cell, and a POI inside
  * it (half-open rule), come only from that cell; everything else from the region package. So cells override the
  * region package where both exist, and the region package fills the rest (and z0–9).
- * Region packages (z7 tiles, [CellId.isPackage], map-cells.md §20) are joined the same way: a package owns the tiles
+ * Region packages (z7 tiles, [CellId.isPackage], map-cells.md) are joined the same way: a package owns the tiles
  * z7–9 under it (base, overlays "routes", hillshade). With any package installed, the region package's tiles below z10
  * are left out – the map then draws z7–9 from the detailed sources (map/Overview.kt), and a region package outside the
  * packages would double the overview there.
@@ -63,7 +63,7 @@ class CellStore(
     val storeDir = File(root, "store")
     val downloadDir = File(root, "download")
     val addressesDir = File(dataDir, "addresses")
-    /** The cells' suggest files (`suggest.bin` of a schema-9 cell, docs/design/tour-suggestions.md §4a), one per cell. */
+    /** The cells' suggest files (`suggest.bin` of a schema-9 cell, docs/design/tour-suggestions.md), one per cell. */
     val suggestDir = File(dataDir, "suggest")
 
     data class InstalledCell(
@@ -704,7 +704,7 @@ class CellStore(
         const val POIS = "pois.geojson"
         /**
          * Tile layers of a format-2 map (style sources base, overlays, terrain, contours; region-shade = the region
-         * packages' pre-rendered relief z7–9, map-cells.md §20).
+         * packages' pre-rendered relief z7–9, map-cells.md).
          */
         /** A cell's suggest file in its manifest (cell layer `suggest`, schema 9). */
         const val SUGGEST = "suggest.bin"

@@ -22,7 +22,7 @@ import com.onpath.app.ui.routes.SaveDialog
 import org.teavm.jso.JSExport
 
 /**
- * The app's screen-state slices on the planner's page (rebuild phase 2, docs/design/umbau-phase-2.md §2.2): the
+ * The app's screen-state slices on the planner's page (rebuild phase 2, docs/design/umbau-phase-2.md): the
  * web-ready files of :state (state/web-ready.txt) run as they are in the wait window's Wasm instance on the page's own
  * thread (web/app/src/slices.ts) – never in the routing worker, which BRouter blocks while it routes. The page keeps
  * its data (localStorage, the saved routes in IndexedDB) and its drawing; the decisions are the app's.

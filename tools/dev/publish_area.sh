@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-build a whole area on this PC into the TEST bucket (owner 2026-10-30: all of Germany overnight) – the fast lane
-# of publish_cells.sh (docs/design/map-hosting.md §7h) as a long, resumable run:
+# of publish_cells.sh (docs/design/map-hosting.md) as a long, resumable run:
 #
 #   tools/dev/publish_area.sh <area dir>      reads <area dir>/cells.txt (z10 ids, tools/dev/area_cells.py) and
 #                                             <area dir>/packages.txt (z7 region packages, built after the cells)

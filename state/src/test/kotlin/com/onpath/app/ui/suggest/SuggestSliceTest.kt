@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * The round-trip suggestions' slice (docs/design/tour-suggestions.md §7 stage 4) with a fake runner: menu row → wish
+ * The round-trip suggestions' slice (docs/design/tour-suggestions.md stage 4) with a fake runner: menu row → wish
  * sheet → OK → cards (the first chosen, its loop on the map) → „Übernehmen“ hands the loop with the wish's activity to the
  * plan and closes; routing data in reach loads first; cells without a suggest file are fetched and the run made once
  * again; a failing run is a line in the panel, never a crash.

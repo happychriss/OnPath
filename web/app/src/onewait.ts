@@ -1,4 +1,4 @@
-// One wait at a time (owner 2026-11-13: „das irritiert den Benutzer“ – docs/design/web-planner.md §27; since 2026-11-29 the
+// One wait at a time (owner 2026-11-13: „das irritiert den Benutzer“ – docs/design/web-planner.md; since 2026-11-29 the
 // three faces of waiting – waitfaces.ts: nothing, the pill, the box). The places that still say "please wait": the load
 // card (loadoverlay.ts – the box), the route's message box (msgcard 'routing'), the map strip's lines (mapnotice.ts:
 // position) and the engine's status line. Each of them only says whether it *wants* to show; this arbiter picks the one

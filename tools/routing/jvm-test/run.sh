@@ -41,7 +41,7 @@
 #      NO_VIA_CORRECTION=1 compiles the engine with BRouter's correctMisplacedViaPoints off (for comparison);
 #      TrackToPlanJvm.kt = a GPX track as a plan with few route points (TRACK_GPX=<file>, the file outside the repo);
 #      MultiDayTourTest.kt = stage 0 of the multi-day tours: a ~560 km bike tour as a plan, its code size, first routing,
-#      map cells along the corridor (docs/design/multi-day-tours.md §6, see its header); TTP_MAX_CALLS=<n> raises
+#      map cells along the corridor (docs/design/multi-day-tours.md, see its header); TTP_MAX_CALLS=<n> raises
 #      TrackToPlan.MAX_CALLS for a comparison run;
 #      GpxCompare.kt = compare with a reference GPX line (another app's plan, a ride; see its header, needs RAW_TAP=1).
 #      ASSETS_DIR=<dir with brouter/*.brf + lookups.dat> routes with other profiles (A/B; default: the app's assets);

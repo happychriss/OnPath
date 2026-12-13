@@ -182,7 +182,7 @@ class MapViewSlice(
 
     /**
      * The app left the screen. Map areas still on their way keep loading through MapLoadService (owner),
-     * started when they began; otherwise nothing is polled in the background (map-cells.md §8).
+     * started when they began; otherwise nothing is polled in the background (map-cells.md).
      */
     fun onLeaveApp() { appOnScreen = false; host.appLeft() }
 

@@ -121,13 +121,13 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // plan sync (WebSync.kt – the app's com.onpath.app.sync)
   'syncPairNew', 'syncPairParse', 'syncKeys', 'syncNewId', 'syncNewDevice', 'syncList', 'syncDevices', 'syncState', 'syncLimits', 'syncSave',
   'syncRename', 'syncDelete', 'syncHello', 'syncForget', 'syncApply', 'syncOutbox', 'syncAcked',
-  // A-017 folders (web-sync.md §5.1): JOIN, role, tracks, push only on Save
+  // A-017 folders (web-sync.md): JOIN, role, tracks, push only on Save
   'syncOutboxOf', 'syncHelloAs', 'syncHelloTours', 'syncPeek', 'syncJoinBlob', 'syncHelloId', 'syncRebase', 'syncSaveTrack', 'syncTrackFit', 'syncTrackGpx', 'syncTrackLine',
   // moving tours between folders is not an edit (owner 2026-11-12): never stamped newer
   'syncTake',
   // My routes (owner 2026-11-13): the star (field 9) and a Zuletzt draft's activity line
   'syncSetFavourite', 'syncPlanFacts',
-  // sync fields 7 / 8 (web-sync.md §5.2): Save with this engine's routing; the diagnostics line
+  // sync fields 7 / 8 (web-sync.md): Save with this engine's routing; the diagnostics line
   'syncSaveRouted', 'syncItemDerived', 'routingInfo', 'planRetryAsked',
   // Share: QR code only up to the app's PlanLinks.QR_MAX_POINTS (share.ts)
   'shareQrMax',
@@ -137,7 +137,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'searchCategories', 'searchReset',
   // kept places and „Zuletzt gesucht“ (WebKept.kt – the app's SavedPlaces / SearchStore.addRecent, owner 2026-11-15)
   'keptState', 'routePointCode', 'keptApply', 'keptStart', 'keptStarTapped', 'recentAdd',
-  // kept places ⇄ the sync (web-sync.md §5.4: the shared PlaceSync)
+  // kept places ⇄ the sync (web-sync.md: the shared PlaceSync)
   'syncPlacesExport', 'syncPlacesImport', 'syncPlacesChanged', 'syncPlaceItems', 'syncPlacesForget',
   // the phone unpaired itself (its hello deleted – the app's guard)
   'syncPhoneGone',
@@ -759,7 +759,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
   }
 };
 
-// ---- round-trip suggestions (WebSuggest.kt, docs/design/tour-suggestions.md §7 stage 3) ----
+// ---- round-trip suggestions (WebSuggest.kt, docs/design/tour-suggestions.md stage 3) ----
 const suggestFiles = new Map<string, Promise<void>>();
 let suggestSettings: Promise<void> | null = null;
 

@@ -466,7 +466,7 @@ class CellDownloadTest {
 
     // ------------------------------------------------------------------------------------------- region packages
 
-    /** a = 10-543-361 lies in 7-67-45 and on its east edge (x 543 = 67·8 + 7) → also 7-68-45 (map-cells.md §20). */
+    /** a = 10-543-361 lies in 7-67-45 and on its east edge (x 543 = 67·8 + 7) → also 7-68-45 (map-cells.md). */
     private val pa = CellId(67, 45, 7)
     private val pe = CellId(68, 45, 7)
 

@@ -1,7 +1,7 @@
 package com.onpath.app.setup
 
 /**
- * What OnPath needs from the phone and whether it has it (docs/design/onboarding-phone-check.md §2, §4.1) – pure
+ * What OnPath needs from the phone and whether it has it (docs/design/onboarding-phone-check.md) – pure
  * rules, unit-tested; the Android reader is ui/setup/PhoneStateReader.
  */
 enum class CheckId {

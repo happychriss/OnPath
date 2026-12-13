@@ -12,7 +12,7 @@ import org.json.JSONObject
 import kotlin.math.abs
 
 /**
- * A plan's hidden via points as JSON (docs/design/detour-stitch.md §3): the saved route's column, the plan's copy in a
+ * A plan's hidden via points as JSON (docs/design/detour-stitch.md): the saved route's column, the plan's copy in a
  * recorded tour, the backup record, the plan kept between two runs of the app. Each entry names the point it belongs to:
  * `[{"i":3,"p":[lat,lon],"b":[[lat,lon],…],"a":[[lat,lon],…]}]`, so anchors written for other points (a kill between two
  * writes) are dropped instead of pulling the route through a wrong place. The limits are the plan code's. Losing anchors
@@ -64,7 +64,7 @@ object AnchorsJson {
     }
 
     /**
-     * The JSON of a DB row's anchors (docs/design/detour-stitch.md §3): [write]'s entries with the profile they lie on and a
+     * The JSON of a DB row's anchors (docs/design/detour-stitch.md): [write]'s entries with the profile they lie on and a
      * hash of ALL the row's [points]. An older build (no anchors) can change the row's activity or T level, or delete / move
      * a NEIGHBOUR of an anchored point, and leave this column as it is; the entry's own point would still match. The profile
      * and the hash tell [readRow] that the row was edited since. Null when there is nothing to keep (or no activity to tie to).

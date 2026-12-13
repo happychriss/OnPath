@@ -20,12 +20,12 @@ import com.onpath.app.sync.TrackPt
 /**
  * What a synced plan puts into a planned route: its points (with names) and pins, activity and T level – and, for a
  * multi-day tour (owner 2026-11-17), N, the limits per day, the night marks and the description (the phone store keeps
- * them from stage 4 on, docs/design/multi-day-tours.md §8).
+ * them from stage 4 on, docs/design/multi-day-tours.md).
  */
 data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val sac: Int, val pinned: Set<Int>,
                        val names: Map<Int, String>, val days: Int? = null, val limits: DayLimits = DayLimits.NONE,
                        val nights: Map<Int, NightMark> = emptyMap(), val description: String? = null,
-                       /** The hidden via points by index (tag 7 of the plan code, docs/design/detour-stitch.md §3). */
+                       /** The hidden via points by index (tag 7 of the plan code, docs/design/detour-stitch.md). */
                        val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
                        /** The planner's open day ends (tag 9), kept and passed on as they are. */
                        val openEnds: List<com.onpath.app.routing.OpenEnd>? = null,
@@ -74,7 +74,7 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
 data class TrackContent(val segments: List<List<TrackPoint>>, val waypoints: List<GpxWaypoint>, val activity: Activity, val sac: Int)
 
 /**
- * Saved routes and imported tracks ⇄ sync items (docs/design/web-sync.md §11.3, owner 2026-10-29): a planned route is
+ * Saved routes and imported tracks ⇄ sync items (docs/design/web-sync.md, owner 2026-10-29): a planned route is
  * a plan item (its plan code: points, activity, T level, pins, point names – the same text as a plan link), an imported
  * GPX track a track item ([TrackCode]). The title is the route's name. Recorded tours are not synced.
  */

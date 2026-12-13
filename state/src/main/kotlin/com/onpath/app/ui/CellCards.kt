@@ -9,7 +9,7 @@ import com.onpath.app.cells.label
 import kotlin.math.atan2
 
 /**
- * What happens with the detailed map of the area the user plans in (docs/design/map-cells.md §9). Shown in the message box
+ * What happens with the detailed map of the area the user plans in (docs/design/map-cells.md). Shown in the message box
  * at the top ([mapNotice] / [mapNoticeMessage] in BackgroundDownloads.kt), not in the plan sheet (owner): Load now / Only
  * on Wi-Fi for mobile data, Try again / Not now when it failed, × to hide.
  */

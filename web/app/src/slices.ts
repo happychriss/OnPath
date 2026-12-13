@@ -1,4 +1,4 @@
-// The app's screen-state slices on the page (rebuild phase 2, docs/design/umbau-phase-2.md §2.2): the web-ready files of
+// The app's screen-state slices on the page (rebuild phase 2, docs/design/umbau-phase-2.md): the web-ready files of
 // :state (state/web-ready.txt – RoutesState, SaveDialog, the pure rules of WebRules) compiled as they are into the Wasm engine and driven here, in
 // the wait window's instance on the page's own thread (waitengine.ts; the routing worker is blocked while it routes).
 // The page keeps its storage and its drawing; the decisions are the app's (web/engine/…/WebState.kt). Robust first:

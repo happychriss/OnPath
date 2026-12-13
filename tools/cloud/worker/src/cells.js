@@ -1,7 +1,7 @@
-// Cell math (docs/design/map-cells.md §2) – same formulas as tools/cells/cells.py, same test values (Meran).
+// Cell math (docs/design/map-cells.md) – same formulas as tools/cells/cells.py, same test values (Meran).
 
 export const CELL_Z = 10;
-/** Region packages (map-hosting.md §7i): the z7 tile (8 × 8 cells), map tiles z7–9 only. Same queue, paths and
+/** Region packages (map-hosting.md): the z7 tile (8 × 8 cells), map tiles z7–9 only. Same queue, paths and
  *  manifest as cells, own content schema (config packageSchema). */
 export const PACKAGE_Z = 7;
 
@@ -31,5 +31,5 @@ export function parseCellId(s) {
 export const isPackage = (c) => (typeof c === "string" ? parseCellId(c)?.z === PACKAGE_Z : c?.z === PACKAGE_Z);
 
 /** z7 block of a cell (8 × 8 cells, ~250 km): the doorman's guess whether a source extract is already cached
- *  there (map-hosting.md §Source data) – used only for the ETA. */
+ *  there (map-hosting.md) – used only for the ETA. */
 export const blockOf = (c) => (c.z === PACKAGE_Z ? `${c.x}-${c.y}` : `${c.x >> (c.z - PACKAGE_Z)}-${c.y >> (c.z - PACKAGE_Z)}`);

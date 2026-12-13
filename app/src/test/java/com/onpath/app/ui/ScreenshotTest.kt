@@ -1745,7 +1745,7 @@ class ScreenshotTest {
         Frame { Column(Modifier.padding(16.dp)) { UpdateSectionContent(AppViewModel.UpdateState.Available(release), "0.4.0", {}, {}) } }
     }
 
-    // ---------------- map cells: card in the plan sheet, overview hint, Settings → Offline maps (map-cells.md §9) ----
+    // ---------------- map cells: card in the plan sheet, overview hint, Settings → Offline maps (map-cells.md) ----
 
     private val cOwn = CellCardShots.own
     private val cEast = CellCardShots.east

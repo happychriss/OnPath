@@ -1,7 +1,7 @@
 package com.onpath.app.setup
 
 /**
- * The step-by-step guide (docs/design/onboarding-phone-check.md §4.2) as a pure state: which step is shown, what the
+ * The step-by-step guide (docs/design/onboarding-phone-check.md) as a pure state: which step is shown, what the
  * user put off or said no to, how it ends. The UI (ui/setup/SetupGuideScreen) only draws it; Android's answers come
  * back through [refresh] with a freshly read [PhoneState].
  */

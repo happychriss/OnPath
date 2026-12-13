@@ -17,7 +17,7 @@ import java.time.format.DateTimeFormatter
 import javax.net.ssl.SSLException
 
 /**
- * Client of the doorman API (docs/design/map-cells.md §8, docs/design/map-hosting.md): request, status, manifest,
+ * Client of the doorman API (docs/design/map-cells.md, docs/design/map-hosting.md): request, status, manifest,
  * file download with HTTP Range resume. Plain HttpURLConnection like AppUpdater / SegmentDownloader – no extra
  * dependency. Blocking: call from a background thread. Every failure is an [ApiException] with a plain message.
  */
@@ -37,7 +37,7 @@ class CellApi(
         /** "ready" while a newer version is being built (the app keeps asking instead of stopping). */
         val updating: Boolean = false,
         /**
-         * A queued cell a limit holds (map-hosting.md §7f „Why a queued cell waits“): "hour", "day", "off"; null = none
+         * A queued cell a limit holds (map-hosting.md „Why a queued cell waits“): "hour", "day", "off"; null = none
          * (or an older doorman). At "day" / "off" the server sends no eta_s.
          */
         val wait: String? = null,
@@ -179,7 +179,7 @@ class CellApi(
 
         /**
          * A cell built on a developer PC and pushed onto the phone by tools/dev/push_cell.sh
-         * ("2026-10-25-dev10261201-s6", docs/design/map-hosting.md §7h) – never the name of a server version.
+         * ("2026-10-25-dev10261201-s6", docs/design/map-hosting.md) – never the name of a server version.
          */
         fun isDevVersion(version: String?): Boolean = Regex("""-dev\d+(-s\d+)?$""").containsMatchIn(version.orEmpty())
 

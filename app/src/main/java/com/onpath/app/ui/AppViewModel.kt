@@ -338,7 +338,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The routing fingerprint with the engines' „Markierten Wegen folgen“ level (EngineProvider). */
     private val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())
 
-    /** Round trips („Rundtour von hier“, tour-suggestions.md §7 stage 4) – ui/suggest/SuggestSlice; Übernehmen → [planFromLine]; planMark = the plan's own edits + profile (Back after a take goes to the cards only while both are as taken). */
+    /** Round trips („Rundtour von hier“, tour-suggestions.md stage 4) – ui/suggest/SuggestSlice; Übernehmen → [planFromLine]; planMark = the plan's own edits + profile (Back after a take goes to the cards only while both are as taken). */
     val suggest = com.onpath.app.ui.suggest.SuggestSlice(viewModelScope, com.onpath.app.ui.suggest.AppSuggestHost(app, prefs, { mapData.routingData },
         fit = { map.followMe = false; map.freeLookAt = null; events += UiEvent.Fit(it) }, take = { pts, a, l, done -> val own = routesFlow.leavingNow(); if (a != planRoute.activity) planRoute.selectActivity(a); planRoute.selectSac(l)
             routesFlow.planFromLine(pts, com.onpath.app.data.RoutingTiles.forLine(pts, 1_000.0), a, l, own, done) }, planMark = { plan.edits to planRoute.profile() }), prefs.suggestTest) { prefs.suggestTest = it }
@@ -378,9 +378,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         { tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) } }, mapHost, viewModelScope,
         uptimeMs = { android.os.SystemClock.uptimeMillis() }, elapsedMs = { android.os.SystemClock.elapsedRealtime() })
 
-    // ---------------- map cells (docs/design/map-cells.md §9, §19) ----------------
+    // ---------------- map cells (docs/design/map-cells.md) ----------------
 
-    /** Downloaded map cells: requests, states, installed list (UI: card, Settings list – see map-cells.md §19). */
+    /** Downloaded map cells: requests, states, installed list (UI: card, Settings list – see map-cells.md). */
     val cells: com.onpath.app.cells.MapCells by lazy { com.onpath.app.cells.AppCells.get(getApplication()) }
 
     // ---------------- demo location (Developer tools → Demo, recording/DemoLocation) ----------------
@@ -1850,7 +1850,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launchSafe("app", "start-up work") {
             cells.generation.drop(1).collectLatest { delay(5_000); search.prepare() }
         }
-        // map cells (map-cells.md §9): Wi-Fi setting, relevance, cells still loading from the last run, T3 on fixes
+        // map cells (map-cells.md): Wi-Fi setting, relevance, cells still loading from the last run, T3 on fixes
         mapData.start(); multiDay.start() // multi-day tours: kept map areas, a followed day's write-back
         // a tour started indoors (owner): the fused position until its first GPS fix – off with that fix, a pause, the end
         viewModelScope.launchSafe("app", "start-up work") {

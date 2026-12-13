@@ -7,7 +7,7 @@ import org.junit.Test
 import java.util.Base64
 
 /**
- * The viewer page's calls (WebLive, docs/design/live-tracking.md §14.5) on the JVM. Guards: the page derives the same
+ * The viewer page's calls (WebLive, docs/design/live-tracking.md) on the JVM. Guards: the page derives the same
  * box and read token as the phone (the frozen values of LiveFormatTest – else it asks a box that does not exist); what
  * the phone seals the page opens, and nothing else does (another name, another link, a changed byte → "null", never a
  * half-read tour); the status line and the next-ask time are the shared rules, passed through unchanged.

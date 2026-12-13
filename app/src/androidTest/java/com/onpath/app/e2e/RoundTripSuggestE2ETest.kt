@@ -30,7 +30,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Round-trip suggestions on the phone (docs/design/tour-suggestions.md §7 stage 4), on by default since 2026-11-18: a hold
+ * Round-trip suggestions on the phone (docs/design/tour-suggestions.md stage 4), on by default since 2026-11-18: a hold
  * on the empty map → „Rundtour von hier“ (right under „Hier starten“) → the wish sheet → OK → the cards in the plan
  * sheet's place, side by side in one row (sketch 8) → a tap on the first card's text grows it, „weniger“ folds it (V1,
  * owner 2026-11-19) → a swipe to the second card folds it and draws its loop (the one suggestion line on the map) →

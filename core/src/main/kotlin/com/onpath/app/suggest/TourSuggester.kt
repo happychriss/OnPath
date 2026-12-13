@@ -36,7 +36,7 @@ class SuggestResult(
 }
 
 /**
- * Tour suggestions – a wish in, a few loops out, each with its reasons (docs/design/tour-suggestions.md §3; the POC's
+ * Tour suggestions – a wish in, a few loops out, each with its reasons (docs/design/tour-suggestions.md; the POC's
  * `suggest.py`, frozen 2026-11-16, the batch of 2026-11-17 ported: official loops from the start, the Ziel and aims,
  * quality-trail measures). Pure Kotlin, no Android, shared with the web planner; nothing calls it yet.
  *

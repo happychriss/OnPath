@@ -1,4 +1,4 @@
-// GPX import (docs/design/web-planner.md §15). Neu ▾ / ☰ / My routes → "Import GPX" or a .gpx file dropped on the map:
+// GPX import (docs/design/web-planner.md). Neu ▾ / ☰ / My routes → "Import GPX" or a .gpx file dropped on the map:
 // the engine reads it with the app's GpxParser, Komoot's <trk><type> sets the activity and T level (SportType, said in
 // one grey line). A file is one way into a plan: the track is drawn dark grey, the map areas along it are asked for, and
 // the plan is made from it at once (TrackToPlan: few route points, our router, the current activity; one undo step). The
@@ -42,7 +42,7 @@ export interface GpxHost {
   keepAsDraft?(): Promise<void>;
   status(msg: string, kind?: 'info' | 'error'): void;
   /**
-   * Multi-day tours (docs/design/multi-day-tours.md §3.2 / §3.3, stage 3): 'first' = the guide's step 1 has no route yet,
+   * Multi-day tours (docs/design/multi-day-tours.md, stage 3): 'first' = the guide's step 1 has no route yet,
    * 'append' = it has one ("Noch etwas anhängen"); both show the trim handles. Missing / 'off' = the track panel as ever.
    */
   tourMode?(): 'off' | 'first' | 'append';

@@ -229,7 +229,7 @@ class RoutesGoSlice(
         if (plan.days != null) openSharedTrip(plan, via) else open.openSharedPlan(plan, via)
 
     /**
-     * MD-2 (docs/design/multi-day-tours.md §0): a plan link with days lands as the whole tour in My routes – saved with its days
+     * MD-2 (docs/design/multi-day-tours.md): a plan link with days lands as the whole tour in My routes – saved with its days
      * (its points as the line, routed afterwards like a route from the browser: [RoutesHost.routeSavedPlan]), then its day sheet
      * opens; the plan on the map stays as it is. Not saved: one error line in My routes, nothing else changes.
      */

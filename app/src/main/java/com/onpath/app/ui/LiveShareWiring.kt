@@ -37,7 +37,7 @@ val LocalNavBelowCard = compositionLocalOf<(@Composable () -> Unit)?> { null }
 val LocalTourShare = compositionLocalOf<(@Composable (androidx.compose.ui.unit.Dp) -> Unit)?> { null }
 
 /**
- * Live sharing around the Settings page (docs/design/live-tracking.md §2, §14.2): its card is the first entry of the
+ * Live sharing around the Settings page (docs/design/live-tracking.md): its card is the first entry of the
  * on-the-way Settings through [LocalSettingsFirst], its name question is shown over [content] while Settings is open
  * (Navigate's [LiveSignLayer] draws it otherwise, never both: Settings is composed over Navigate). Closing Settings (also
  * by the app) closes the name question and a seen "ended" line.

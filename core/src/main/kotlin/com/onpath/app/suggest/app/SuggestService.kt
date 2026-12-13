@@ -17,7 +17,7 @@ import com.onpath.app.suggest.TourSuggester
 import java.io.File
 
 /**
- * The app's entry to the tour suggestions (docs/design/tour-suggestions.md §7, stage 4 – the part without UI): a wish
+ * The app's entry to the tour suggestions (docs/design/tour-suggestions.md, stage 4 – the part without UI): a wish
  * ([SuggestAsk]) in, light cards ([SuggestCards]) out. Plain JVM, no Android: [AppSuggest] gives it the app's folders.
  *
  *  - the network: the app's rd5 files ([segmentsDir]) through [NetReader] with the router's own profile and parameters

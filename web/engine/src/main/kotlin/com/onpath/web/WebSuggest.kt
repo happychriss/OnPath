@@ -22,7 +22,7 @@ import com.onpath.strings.*
 import java.io.File
 
 /**
- * Round-trip suggestions in the browser planner (docs/design/tour-suggestions.md §7 "Stage 3 – the ready brief"): the
+ * Round-trip suggestions in the browser planner (docs/design/tour-suggestions.md "Stage 3 – the ready brief"): the
  * app's [TourSuggester], unchanged, on the routing data and the map cells' suggest files the page hands over. One entry
  * ([call], registered in WebApi as `suggest`) with two steps, so the page fetches only what a wish needs:
  *  - `need`: the wish → `{"parts":[["E6_N51.rd5",7],…],"cells":[[x,y],…],"settings":true|false}` – the rd5 parts within

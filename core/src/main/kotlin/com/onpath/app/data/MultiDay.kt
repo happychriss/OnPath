@@ -13,7 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * A planned route's multi-day part as the phone stores it (docs/design/multi-day-tours.md §5, stage 4): the number of
+ * A planned route's multi-day part as the phone stores it (docs/design/multi-day-tours.md, stage 4): the number of
  * days N, the limits per day, the night marks by point index (Übernachtung / Hotel with name, address, link) and the
  * description – the fields [SharedPlan] carries beside the points. Null on a [Tour] = a normal route. Stored as one
  * JSON text in `tours.days` (schema 9); unreadable text reads as no days (reported), never throws.

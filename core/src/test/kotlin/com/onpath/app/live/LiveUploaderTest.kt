@@ -12,7 +12,7 @@ import java.util.Random
 import kotlin.math.roundToLong
 
 /**
- * The phone's uploader of a shared tour (docs/design/live-tracking.md §5, §7) against a small in-memory server, a
+ * The phone's uploader of a shared tour (docs/design/live-tracking.md) against a small in-memory server, a
  * fake recording and a fake clock. The risks: the family sees a wrong way (a stretch missing or twice) after bad
  * network or a killed app; sharing that cannot be stopped; an upload problem that reaches the recording; and too many
  * requests (battery, the server's daily budget).

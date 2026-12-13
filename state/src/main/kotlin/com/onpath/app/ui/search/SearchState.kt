@@ -149,7 +149,7 @@ class OnlineAnswer(val places: List<Place>, val towns: Set<String>, val lat: Dou
  * ([onlineLoading], [searchCentre], [onlineAnswer], [onlineDone]). The work between the stages (the index, the address
  * files, the provider, threads, the 350 ms wait, cancelling) is the driver's: [SearchSession] in the app (coroutines),
  * the planner's worker. Android-free and without coroutines. Index, saved places and recent ones come through
- * [SearchPorts]. The web-ready cut of `SearchSession` (docs/design/web-ready-status.md §7.1).
+ * [SearchPorts]. The web-ready cut of `SearchSession` (docs/design/web-ready-status.md).
  */
 abstract class SearchState(
     protected val ports: SearchPorts,

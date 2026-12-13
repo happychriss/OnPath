@@ -1,7 +1,7 @@
 package com.onpath.app.live
 
 /**
- * When the phone uploads and when the viewer page asks (docs/design/live-tracking.md §5, §5.1). Pure rules: every
+ * When the phone uploads and when the viewer page asks (docs/design/live-tracking.md). Pure rules: every
  * request wakes the phone's radio and counts against the server's daily budget, so both sides ask as rarely as the
  * feature allows.
  */

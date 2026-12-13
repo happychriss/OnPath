@@ -29,7 +29,7 @@ import com.onpath.strings.*
 class WebWait(private var shares: StepShares, private var check: Double, private var routePart: Double) {
     /**
      * One map area the server prepares for this wait: [state] as areas.ts names it; [wait] / [retryAtMs] the doorman's
-     * reason a queued area waits and when it goes on (map-hosting.md §7f), [zoneMin] the browser's UTC offset then
+     * reason a queued area waits and when it goes on (map-hosting.md), [zoneMin] the browser's UTC offset then
      * (minutes) – "day" / "off" pause the window ([Ui.serverHold]).
      */
     data class Area(val id: String, val state: String, val progress: Double, val etaS: Int?,

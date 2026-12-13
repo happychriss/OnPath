@@ -104,7 +104,7 @@ class OverviewTest {
 
     @Test fun brokenJsonIsReturnedUnchanged() = assertEquals("{nope", Overview.merge("{nope", setOf("base.pmtiles")))
 
-    /** Region packages (map-cells.md §20): the detailed map from z7 inside them, the overview hidden there. */
+    /** Region packages (map-cells.md): the detailed map from z7 inside them, the overview hidden there. */
     private val regionStyle = """{"version":8,"sources":{
         "base":{"type":"vector","url":"pmtiles://file:///d/base.pmtiles"},
         "terrain":{"type":"raster-dem","url":"pmtiles://file:///d/terrain.pmtiles","encoding":"terrarium","tileSize":256},

@@ -1,7 +1,7 @@
 package com.onpath.app.sync
 
 /**
- * The pairing code (web planner phase 2, docs/design/web-sync.md §4): the browser shows it as a QR code, the app scans
+ * The pairing code (web planner phase 2, docs/design/web-sync.md): the browser shows it as a QR code, the app scans
  * it once – like WhatsApp Web. It carries one random secret that phone and browser then share; the secret never goes
  * to a server (it sits after "#" in the link). Everything else is derived from it ([SyncKeys]).
  *

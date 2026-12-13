@@ -30,7 +30,7 @@ import org.junit.rules.TemporaryFolder
 import kotlin.random.Random
 
 /**
- * CORE FEATURE (A-007, web planner phase 2, docs/design/web-sync.md §11): saved routes and imported GPX tracks sync
+ * CORE FEATURE (A-007, web planner phase 2, docs/design/web-sync.md): saved routes and imported GPX tracks sync
  * between the phone and the paired browser – save, rename, delete both ways; a change from the browser updates the
  * route and routes it again; a delete from the browser moves it to the recycle bin (never gone for good); a conflict
  * keeps both versions; never during a recording; unpair ends the mailbox and keeps every route. The browser here is

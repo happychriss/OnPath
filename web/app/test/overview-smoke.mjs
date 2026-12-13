@@ -1,7 +1,7 @@
-// The world overview below the cells (docs/design/web-planner.md §16): with the overview files deployed next to the
+// The world overview below the cells (docs/design/web-planner.md): with the overview files deployed next to the
 // page (build with ONPATH_OVERVIEW_DIR), zoom 5 over Europe and zoom 8 at Meran draw the overview (never blank), and at
 // zoom 12 in a cell the detailed map draws with the cover over the overview's continuation. Skipped (exit 0) when
-// the build has no overview files. Region packages (z7–9, map-cells.md §20): a fake package (fake-package.mjs, solid
+// the build has no overview files. Region packages (z7–9, map-cells.md): a fake package (fake-package.mjs, solid
 // magenta relief) north of the Alps is served like the R2 bucket; at zoom 8 there its relief covers the overview and
 // the overview's labels are left out, while Meran (no package) keeps the overview.
 // Usage: node test/overview-smoke.mjs [segmentsDir] [mapStoreDir] [screenshotDir]

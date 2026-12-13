@@ -55,7 +55,7 @@ class SuggestServiceTest {
     }
 
     @Test fun theSettingsInTheAppAreTheOneSettingsFile() {
-        // one settings file for POC, planner and app (docs/design/tour-suggestions.md §7): copy it when it changes
+        // one settings file for POC, planner and app (docs/design/tour-suggestions.md): copy it when it changes
         assertEquals("app/src/main/assets/suggest/settings.json differs – copy tools/suggest-poc/settings.json",
             File("../tools/suggest-poc/settings.json").readText(), settings.readText())
         assertEquals(BRouterEngine.PROFILE_ASSETS, AppSuggest.PROFILE_FILES)

@@ -4,7 +4,7 @@ import com.onpath.app.sync.B64
 import com.onpath.app.sync.Hkdf
 
 /**
- * The live link's code (docs/design/live-tracking.md §6): the sharer's phone makes one random secret per shared tour and
+ * The live link's code (docs/design/live-tracking.md): the sharer's phone makes one random secret per shared tour and
  * sends it inside a link by messenger; the secret sits after "#" and never reaches a server. Whoever has the link can
  * **read** the tour ([LiveKeys]) – nothing in it allows writing (the write token is made apart on the phone).
  *

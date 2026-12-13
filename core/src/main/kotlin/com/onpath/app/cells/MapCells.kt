@@ -17,7 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** Why cells are requested (map-cells.md §8 `reason`, §9 triggers). */
+/** Why cells are requested (map-cells.md `reason`, §9 triggers). */
 enum class CellReason(val api: String) {
     /** T1 / T3: the user's point or own position – highest priority. */
     POINT("point"),
@@ -33,7 +33,7 @@ enum class CellReason(val api: String) {
      */
     UPDATE("point"),
     /**
-     * A region package (z7, map zooms 7–9, map-cells.md §20) for the cells installed or asked for – asked for by the app
+     * A region package (z7, map zooms 7–9, map-cells.md) for the cells installed or asked for – asked for by the app
      * itself, quietly: no card, no modal, never dropped as stale; the server builds it at refresh priority.
      */
     PACKAGE("refresh"),
@@ -87,7 +87,7 @@ interface NetworkStatus {
 }
 
 /**
- * The app side of map cells (docs/design/map-cells.md §9, §19): requests cells from the doorman, polls their status
+ * The app side of map cells (docs/design/map-cells.md): requests cells from the doorman, polls their status
  * while the app is in the foreground, downloads ready cells (`.part` + Range resume + sha256), joins them into the
  * [CellStore] and tells the map to reload ([generation]). Requests are kept in `cells/requests.json` and continue on the next app
  * start. Polling runs in the foreground, and in the background only while a tour ([tourInBackground]) or MapLoadService ([loadInBackground]) runs.
@@ -99,7 +99,7 @@ interface NetworkStatus {
  * Thread model: one worker coroutine in [scope] does all network and disk work; public calls only change the queue
  * and wake it. Never throws to the caller; every failure becomes a plain [CellState] and a Problems entry.
  *
- * Region packages (z7 [CellId]s, map-cells.md §20) ride along quietly: whenever cells are installed or asked for, the
+ * Region packages (z7 [CellId]s, map-cells.md) ride along quietly: whenever cells are installed or asked for, the
  * packages under them (and across a package edge next to them) are asked for with [CellReason.PACKAGE]
  * ([ensurePackages]), sent and polled in calls of their own (a server without packages cannot break the cells' calls),
  * downloaded after the cells and joined into the same store generations. They are never in [states] / [installed] (the
@@ -128,7 +128,7 @@ class MapCells(
     private val maxBatchMs: Long = MAX_BATCH_MS,
     /** A point request younger than this is never dropped (the trigger just asked; the card may not show it yet). */
     private val freshMs: Long = FRESH_MS,
-    /** Ask for region packages with the cells (map-cells.md §20); off in tests about the cells alone. */
+    /** Ask for region packages with the cells (map-cells.md); off in tests about the cells alone. */
     private val regionPackages: Boolean = true,
     /**
      * Hash of the routing profiles this app routes with ([com.onpath.app.routing.RouterClassHash]); installed cells
@@ -157,7 +157,7 @@ class MapCells(
     private val _packageStates = MutableStateFlow<Map<CellId, CellState>>(emptyMap())
 
     private val _packages = MutableStateFlow<List<CellStore.InstalledCell>>(emptyList())
-    /** Installed region packages (map-cells.md §20) – diagnostics; the map style gets their boxes ([packageAreas]). */
+    /** Installed region packages (map-cells.md) – diagnostics; the map style gets their boxes ([packageAreas]). */
     val packages: StateFlow<List<CellStore.InstalledCell>> = _packages
 
     /**
@@ -179,7 +179,7 @@ class MapCells(
     @Volatile var wifiOnly: Boolean = false
         set(v) { field = v; wake() }
 
-    /** Multi-day tours (docs/design/multi-day-tours.md §7): the corridor cells of the opened trips – kept beside the current plan's corridor ([keepCorridor]). */
+    /** Multi-day tours (docs/design/multi-day-tours.md): the corridor cells of the opened trips – kept beside the current plan's corridor ([keepCorridor]). */
     @Volatile var tourCells: Set<CellId> = emptySet()
         set(v) { field = v; wake() }
 
@@ -356,7 +356,7 @@ class MapCells(
     }
 
     /**
-     * Asks for the region packages (map-cells.md §20) that [extra] cells and every installed or asked-for cell need
+     * Asks for the region packages (map-cells.md) that [extra] cells and every installed or asked-for cell need
      * ([CellId.packagesFor]) and that are neither installed nor asked for; an installed package older than
      * [PACKAGE_CHECK_MS] is asked for again (the server answers "ready" with the same version when nothing is newer).
      * Returns the packages added; one failed in this run waits for the next start. Called at start and per request; never throws.
@@ -892,7 +892,7 @@ class MapCells(
      * Finished downloads are joined into the map together: when nothing more is about to download and either nothing is still being
      * built or [batchMs] passed since the last one finished (at most [maxBatchMs] after the first), never while [userBusy]. Region
      * packages ready on the server (or not asked yet, briefly) are waited for too: every generation rewrites the whole store
-     * (map-cells.md §19.9). Null = nothing waits to be joined; else ms until it should be checked again.
+     * (map-cells.md). Null = nothing waits to be joined; else ms until it should be checked again.
      */
     private fun joinIfDue(): Long? {
         val done = synchronized(finished) { finished.values.toList() }

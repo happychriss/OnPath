@@ -75,7 +75,7 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   // then the 1.5 s as before for a second request to show
   for (const end = Date.now() + 30_000; !requests.some((r) => r.reason !== 'refresh') && Date.now() < end;) await page.waitForTimeout(100);
   await page.waitForTimeout(1500);
-  // beside it only the region packages under it, quietly (reason refresh, z7 – map-cells.md §20, captain 2026-12-06)
+  // beside it only the region packages under it, quietly (reason refresh, z7 – map-cells.md, captain 2026-12-06)
   const areaAsks = requests.filter((r) => r.reason !== 'refresh');
   check(areaAsks.length === 1 && areaAsks[0].reason === 'near' && JSON.stringify(areaAsks[0].cells) === JSON.stringify([cellOf(SALIDA.lat, SALIDA.lon)])
     && requests.filter((r) => r.reason === 'refresh').every((r) => r.cells.every((c) => c.startsWith('7-'))),

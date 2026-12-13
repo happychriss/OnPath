@@ -304,7 +304,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await ctx.close();
 }
 
-/** B11–B14, multi-day tours (docs/design/multi-day-tours.md §3): the Meraner Höhenweg (a ring, ~94 km) made a 5-day
+/** B11–B14, multi-day tours (docs/design/multi-day-tours.md): the Meraner Höhenweg (a ring, ~94 km) made a 5-day
  *  tour – the way in from the header and from Speichern ▾, the days box, the overview with the nights on the map. */
 async function multiDayShots(ctx, lang) {
   const de = lang === 'de';

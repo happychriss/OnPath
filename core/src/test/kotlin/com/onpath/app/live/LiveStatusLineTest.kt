@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The viewer page's one status line (docs/design/live-tracking.md §3). The risk: the wrong line wins – "on the way"
+ * The viewer page's one status line (docs/design/live-tracking.md). The risk: the wrong line wins – "on the way"
  * while the phone has been silent for an hour, or an alarm colour in a normal dead zone – and the person at home is
  * either falsely calmed or frightened for nothing.
  */

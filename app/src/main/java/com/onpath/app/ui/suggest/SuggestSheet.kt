@@ -98,7 +98,7 @@ import com.onpath.strings.*
 import kotlin.math.roundToInt
 
 /*
- * The round-trip suggestions' screens (docs/design/tour-suggestions.md §7 stage 4; the planner's web/app/src/suggest.ts
+ * The round-trip suggestions' screens (docs/design/tour-suggestions.md stage 4; the planner's web/app/src/suggest.ts
  * is the model): the wish sheet of sketch 5 B as a Material 3 dialog – activity as plain labels (no icons, owner
  * 2026-11-17), time and ascent as one value each with − / + (owner 2026-12-13, variant A), the Ziel chips, Abbrechen · OK
  * – and the panel in the plan

@@ -1,5 +1,5 @@
-// The web planner's host (docs/design/web-planner.md §9): one hostname for everything the page reads, so the browser
-// needs no CORS and no app key. The planner is public (Cloudflare Access is off since web-planner.md §18.5); the
+// The web planner's host (docs/design/web-planner.md): one hostname for everything the page reads, so the browser
+// needs no CORS and no app key. The planner is public (Cloudflare Access is off since web-planner.md); the
 // workers.dev and preview addresses stay off (wrangler.toml), so the custom domain is the one address.
 //   /data/<key>       map cells straight from the maps R2 bucket – the same files and code as the app's /v1/files
 //   /segments/<rd5>   BRouter's rd5 files from brouter.de, passed through with Range (brouter.de sends no CORS
@@ -7,10 +7,10 @@
 //   /sync/v1/…        the plan sync mailbox (src/sync.js, docs/design/web-sync.md) – encrypted blobs only; the
 //                     mailbox token guards it (no login – the phone app has none)
 //   /maps/v1/cells/… map areas on demand: request + status passed to the doorman with the app key added here
-//                     (src/maps.js, web-planner.md §17) – the browser never holds the key
+//                     (src/maps.js, web-planner.md) – the browser never holds the key
 //   /.well-known/assetlinks.json  Android App Links: plan links (#p=) and pairing links (#pair=) open OnPath (A-016)
 //   everything else   the built page (web/app/dist, static assets)
-// Before the login goes (A-011, web-planner.md §18): per-IP limits for /data/ (DATA_RATE) and /segments/
+// Before the login goes (A-011, web-planner.md): per-IP limits for /data/ (DATA_RATE) and /segments/
 // (SEGMENTS_RATE) – generous for planning, against mass downloads; and search engines are kept out until launch
 // (X-Robots-Tag on every answer + the page's meta robots) – one switch: INDEXING = "on" in wrangler.toml [vars].
 import { serveFile } from "../../../tools/cloud/worker/src/api.js";

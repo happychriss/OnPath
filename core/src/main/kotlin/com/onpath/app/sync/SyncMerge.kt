@@ -10,7 +10,7 @@ data class SyncEntry(val item: SyncItem, val rev: Long = 0, val dirty: Boolean =
 data class RemoteItem(val item: SyncItem, val rev: Long)
 
 /**
- * The conflict rule. Pure, shared by app and web planner (docs/design/web-sync.md §6).
+ * The conflict rule. Pure, shared by app and web planner (docs/design/web-sync.md).
  *
  * **Saved plans and tracks (owner 2026-11-12, after the „Bad Honnef“ field bug – docs/design/sync-research-2026-11-12.md):
  * the version seen decides, not the clock.** A change made here meets a newer mailbox version of the same item only
@@ -133,7 +133,7 @@ object SyncMerge {
     }
 
     /**
-     * A kept place changed here ([e], dirty) meets a newer mailbox version [r] (docs/design/web-sync.md §5.4). Ours stays
+     * A kept place changed here ([e], dirty) meets a newer mailbox version [r] (docs/design/web-sync.md). Ours stays
      * (on top of [r], to upload) only when it is a live place with a line and [r] is a tombstone or has no readable line
      * (an older reader that re-sent it without field 11) – a keep the other side never saw beats its delete. Otherwise
      * the mailbox's version stays (both live: the same place; our stale delete is dropped). A home of ours that loses

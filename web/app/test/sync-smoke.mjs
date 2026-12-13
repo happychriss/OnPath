@@ -1,4 +1,4 @@
-// Plan sync with folders (owner order A-017, docs/design/web-sync.md §14; what the page shows: §14.6) end to end: two
+// Plan sync with folders (owner order A-017, docs/design/web-sync.md; what the page shows: §14.6) end to end: two
 // browser contexts (A = desktop, L = laptop) and fake phones against the host's real mailbox code (web/host/src/sync.js)
 // on a fake D1 (Node's SQLite). A fake phone is the app's own shared sync code (com.onpath.app.sync in the Wasm engine
 // of a third, idle page) driven from Node with the real crypto: its hello says role 1, it writes routes, renames,
@@ -173,7 +173,7 @@ class Phone {
   }
   /**
    * One pass. A phone with kept places ([kept] = {home, favourites}, the app's SearchStore lines) does what the app's
-   * PlanSyncPass does (web-sync.md §5.4): export before the round, import what the round changed after it.
+   * PlanSyncPass does (web-sync.md): export before the round, import what the round changed after it.
    */
   async round() {
     if (!this.kept) return this.roundOnly();
@@ -211,7 +211,7 @@ class Phone {
   }
   async list() { return JSON.parse(await call('syncList', this.ledger, this.device)); }
   async titles() { return (await this.list()).map((x) => x.title).sort(); }
-  /** [routing] / [routingData] = sync fields 7 / 8 as the phone writes them (web-sync.md §5.2), '' = an older app. */
+  /** [routing] / [routingData] = sync fields 7 / 8 as the phone writes them (web-sync.md), '' = an older app. */
   async save(title, plan = CODE, routing = '', routingData = '') {
     const id = await call('syncNewId', rnd(16));
     this.ledger = await call('syncSave', this.ledger, id, plan, title, Date.now(), this.device, routing, routingData);
@@ -219,7 +219,7 @@ class Phone {
   }
   async rename(id, title) { this.ledger = await call('syncRename', this.ledger, id, title, Date.now(), this.device); }
   async remove(id) { this.ledger = await call('syncDelete', this.ledger, id, Date.now(), this.device); }
-  /** ☆ on the phone (the app's AppViewModel.setFavourite → SyncLedger.setFavourite, web-sync.md §5.3). */
+  /** ☆ on the phone (the app's AppViewModel.setFavourite → SyncLedger.setFavourite, web-sync.md). */
   async star(id, on) { this.ledger = await call('syncSetFavourite', this.ledger, id, on ? 1 : 0, Date.now(), this.device); }
   idOf = async (title) => (await this.list()).find((x) => x.title === title)?.id;
   /** "Unpair?" on the phone: the mailbox ends for every browser. */
@@ -445,7 +445,7 @@ check((await phone.titles()).includes('Waalweg'), 'Save sent it: the phone has "
 await syncNow(A);
 const fetchedNow = (await entry(A)).sub;
 check(fetchedNow === word('web_pill_all_on_phone'), `the phone came after it: ✓ all tours on the phone (${JSON.stringify(fetchedNow)})`);
-// sync fields 7 / 8 (web-sync.md §5.2): the browser's Save writes its routing fingerprint and the rd5 day it routed with
+// sync fields 7 / 8 (web-sync.md): the browser's Save writes its routing fingerprint and the rd5 day it routed with
 const waal = (await phone.list()).find((x) => x.title === 'Waalweg');
 const ownFp = (await A.evaluate(() => window.__diag())).match(/routing: (r1-[0-9a-f]{12})/)?.[1];
 check(/^r1-[0-9a-f]{12}$/.test(waal?.routing ?? '') && waal.routing === ownFp && /^E10_N45:\d{5}$/.test(waal?.routingData ?? ''),
@@ -829,7 +829,7 @@ await R.evaluate((c) => window.__sync.save(c, 'Noch nicht gesendet'), CODE);
 const PLACE7 = 'addr:7\tHauptstraße 7\taddress\t\t46.671200\t11.150000\t\t\tPOI\t\tAlgund\t';
 await R.evaluate(async (pc) => { await window.__sync.places.merge(async () => ({ home: pc, favourites: [pc] }));
   localStorage.setItem('onpath.searchRecent', JSON.stringify([pc])); }, PLACE7);
-// the phone holds kept places too (the app's PlanSyncPass, web-sync.md §5.4): one round each way, both sides have them
+// the phone holds kept places too (the app's PlanSyncPass, web-sync.md): one round each way, both sides have them
 restPhone.kept = { home: null, favourites: [] };
 await R.evaluate(() => window.__sync.syncNow()); await restPhone.round(); await R.evaluate(() => window.__sync.syncNow()); await restPhone.round();
 check(restPhone.kept.home === PLACE7 && restPhone.kept.favourites.includes(PLACE7), 'set-up: the phone has the home and the favourite too');
@@ -1115,7 +1115,7 @@ await ownerPhone.round();
 check(JSON.stringify((await ownerPhone.titles()).filter((x) => /Runde/.test(x))) === '["Andere Runde","Meine Runde"]' && (await O.textContent('#savedLine')).includes('Andere Runde'),
   'Save as: "Andere Runde" next to "Meine Runde" (both on the phone), the new one is open');
 
-// ---- 16b. the star both ways (owner 2026-11-13: „auch beim Planer unterstützt und mit synchronisiert“, web-sync.md §5.3):
+// ---- 16b. the star both ways (owner 2026-11-13: „auch beim Planer unterstützt und mit synchronisiert“, web-sync.md):
 // starred on the phone → starred here (★ on the row); starred here → with Save on the phone; a star never makes a copy –
 // also when the phone renamed the route meanwhile ----
 const favOf = async (P, name) => (await P.evaluate(async () => window.__sync.list())).filter((p) => p.title === name).map((p) => !!p.favourite);
@@ -1215,7 +1215,7 @@ await O.waitForFunction((n) => window.__sync.status.tours === n, CAP, { timeout:
 check((await status(O)).tours === CAP, `the ${CAP}th tour may be saved`);
 await ctxO.close();
 
-// ---- 18. kept places (owner 2026-11-15 „Ja, mit Abgleich“, web-sync.md §5.4): a place kept in the browser before the
+// ---- 18. kept places (owner 2026-11-15 „Ja, mit Abgleich“, web-sync.md): a place kept in the browser before the
 // pairing joins the phone, the phone's Zuhause comes here; ★ here → the phone with the next round (no Save); unkeep both
 // ways; two homes at once (the first stays Zuhause, the other a favourite everywhere); an unreadable store here never
 // deletes the phone's places – they come back. The page's kept store is reached through the sync (window.__sync.places).

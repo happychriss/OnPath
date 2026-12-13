@@ -1,4 +1,4 @@
-# Cloud Run Job image of the cell builder (docs/design/map-hosting.md §Builder).
+# Cloud Run Job image of the cell builder (docs/design/map-hosting.md).
 # The zo image (tools/cells/Dockerfile) mounts the repo; on Cloud Run the pipeline code must be IN the image, so this
 # adds tools/ on top of that unchanged base image and starts tools/cloud/job_build.py.
 #

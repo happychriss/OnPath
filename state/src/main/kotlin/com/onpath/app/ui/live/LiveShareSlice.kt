@@ -37,7 +37,7 @@ interface LiveShareHost {
 }
 
 /**
- * Live sharing as the Settings opened from Navigate show it (docs/design/live-tracking.md §2, §14.2; owner 2026-11-20:
+ * Live sharing as the Settings opened from Navigate show it (docs/design/live-tracking.md; owner 2026-11-20:
  * "in der Navigation bei den Einstellungen, als erster Eintrag mit Symbol"): the state, the actions, the name question –
  * over [LiveShareClient], whose snapshot the app hands in with [onSnapshot] (the lane publishes it; the slice never
  * touches the uploader) and the recording's state with [onRecording]; the app calls [tick] now and then so the 12-min

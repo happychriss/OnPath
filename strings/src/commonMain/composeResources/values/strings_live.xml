@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- live sharing of a running tour (docs/design/live-tracking.md §2) -->
+    <!-- live sharing of a running tour (docs/design/live-tracking.md) -->
     <string name="live_share">Share location</string>
     <string name="live_share_again">Share link again</string>
     <string name="live_stop">Stop sharing</string>

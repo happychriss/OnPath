@@ -1,4 +1,4 @@
-// Pictures of the live tour's viewer page for the owner (docs/design/live-tracking.md §3 – "sketch before build"):
+// Pictures of the live tour's viewer page for the owner (docs/design/live-tracking.md – "sketch before build"):
 // the built page at phone width, German, fed by live-smoke.mjs's fake phone with the fixtures' hike near Meran.
 // With a cell store (and the overview files in the build) the map is the real one; without, the lines lie on an empty map.
 // Usage: node test/live-shots.mjs <outDir> [cellStoreDir]

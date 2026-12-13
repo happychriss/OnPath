@@ -3,7 +3,7 @@ package com.onpath.app.cells
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** manifest.json of a cell version (docs/design/map-cells.md §6). */
+/** manifest.json of a cell version (docs/design/map-cells.md). */
 data class CellManifest(
     val cell: CellId,
     val format: Int,

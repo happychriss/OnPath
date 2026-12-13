@@ -86,7 +86,7 @@ class PlanSync(
     /** This phone's routing (fingerprint + rd5 dates) for the plans it saves and the synced plans it opens. */
     private val routing: RoutingStamp = FileRoutingStamp({ n -> context.assets.open("brouter/$n").use { it.readBytes() } },
         { com.onpath.app.data.DataFiles(context.applicationContext).segmentsDir }),
-    /** The phone's kept places (Zuhause + favourites, owner 2026-11-15 „Ja, mit Abgleich“; web-sync.md §5.4). */
+    /** The phone's kept places (Zuhause + favourites, owner 2026-11-15 „Ja, mit Abgleich“; web-sync.md). */
     private val places: PlaceStore? = SearchPlaceStore(com.onpath.app.search.SearchStore(context.applicationContext)),
 ) {
     private val app = context.applicationContext
@@ -215,7 +215,7 @@ class PlanSync(
     }
 
     /**
-     * Pacing and back-off (field bug 2026-11-12, docs/design/web-sync.md §8): plans still waiting after a full batch →
+     * Pacing and back-off (field bug 2026-11-12, docs/design/web-sync.md): plans still waiting after a full batch →
      * the next pass [SyncRound.NEXT_BATCH_MS] later; the server busy (429 / 5xx) → quiet, the next pass after its
      * retry-after or the doubling back-off, and no trigger asks earlier ([quietUntilMs]). Worker thread.
      */
@@ -407,7 +407,7 @@ class PlanSync(
     }
 
     companion object {
-        /** The mailbox's host (docs/design/web-sync.md §8: the planner's host, no CORS) – the one constant. */
+        /** The mailbox's host (docs/design/web-sync.md: the planner's host, no CORS) – the one constant. */
         val SERVER: String get() = PlanLinks.BASE
 
         /**

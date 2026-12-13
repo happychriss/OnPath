@@ -26,7 +26,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * "Ganz neu berechnen" (docs/design/detour-stitch.md §2) in the planner's chain (setup as PlanRecalcNoTourTest, no tour, no map
+ * "Ganz neu berechnen" (docs/design/detour-stitch.md) in the planner's chain (setup as PlanRecalcNoTourTest, no tour, no map
  * data): [PlanEditState.recalcFromScratch] clears the anchors in one undoable step and asks for a run; the next run carries none,
  * one Undo brings them back.
  */

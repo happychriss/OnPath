@@ -21,7 +21,7 @@ import org.junit.Test
 import java.nio.file.Files
 
 /**
- * The phone's multi-day trip (docs/design/multi-day-tours.md §0, owner 2026-11-28): day 2 of a synced 3-day trip picked in My
+ * The phone's multi-day trip (docs/design/multi-day-tours.md, owner 2026-11-28): day 2 of a synced 3-day trip picked in My
  * routes → the plan to follow; an edit of the day ("Planen" on the way) goes back into the whole trip with every night mark; a
  * restart keeps the day; another route leaves the trip; the phone never changes the number of days (MD-1).
  */

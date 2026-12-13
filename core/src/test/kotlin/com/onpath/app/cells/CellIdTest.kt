@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CellIdTest {
-    /** The shared test values of map-cells.md §2 (same as tools/cells/cells.py and the doorman). */
+    /** The shared test values of map-cells.md (same as tools/cells/cells.py and the doorman). */
     @Test fun meranExample() {
         val c = CellId(543, 361)
         assertEquals("10-543-361", c.id)
@@ -52,7 +52,7 @@ class CellIdTest {
         assertEquals(4, CellId.inBbox(46.6, 11.1, 46.9, 11.4).size)
     }
 
-    /** Region packages (map-cells.md §20): z7 tiles with the map zooms 7–9; same values as tools/cells/cells.py. */
+    /** Region packages (map-cells.md): z7 tiles with the map zooms 7–9; same values as tools/cells/cells.py. */
     @Test fun regionPackages() {
         val p = CellId.parse("7-66-42")!!
         assertTrue(p.isPackage); assertFalse(CellId(531, 342).isPackage)

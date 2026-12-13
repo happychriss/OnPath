@@ -193,7 +193,7 @@ fun voiceTestNote(t: VoiceSetup.VoiceTest?): String? = when (t?.outcome) {
 
 /**
  * The guide: one step per page (the first start begins with the welcome on the first one) – large icon, "Step 2 of 3", title, why, what to do,
- * one main button and "Later" (docs/design/onboarding-phone-check.md §4.2). Full screen, scrolls at large font sizes.
+ * one main button and "Later" (docs/design/onboarding-phone-check.md). Full screen, scrolls at large font sizes.
  */
 @Composable
 fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, Taken>, cb: SetupCallbacks,

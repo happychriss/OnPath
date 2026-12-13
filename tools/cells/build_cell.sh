@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one map cell (z10 tile) – docs/design/map-cells.md §3/§4/§6 (format 1), §18 (format 2); usage in
+# Build one map cell (z10 tile) – docs/design/map-cells.md (format 1), §18 (format 2); usage in
 # tools/cells/README.md.
 #
 #   tools/cells/build_cell.sh Z X Y            e.g. 10 543 361 (Meran)
@@ -22,7 +22,7 @@
 #                            /opt/wayclass/brouter (job image)
 #   BUFFER_KM=5              osmium cut buffer (complete features at the edge)
 #   KEEP_WORK=1              keep the temp folder (raw unclipped files, for the seam check)
-#   LAYERS="overlays pois"   partial rebuild (format 2, set by job_build.py – map-hosting.md §7h): build only these
+#   LAYERS="overlays pois"   partial rebuild (format 2, set by job_build.py – map-hosting.md): build only these
 #                            layers (cells.py LAYER_SCHEMA: base overlays pois addresses terrain contours suggest); the
 #   BASE_MANIFEST=<path>     cut runs only for base / overlays / pois / addresses / suggest. BASE_MANIFEST = the published version's
 #                            manifest (same OSM date, else the build fails): the new manifest lists its other layers'
@@ -62,7 +62,7 @@
 #   contours  format 1: build_contours.py from the ring terrain; format 2: build_contours.py aws (AWS z12/z13,
 #             one tile ring read); own tiles kept; format 2 keeps contours.pmtiles separate (same file as the region)
 #   suggest   format 2: tools/build_suggest.py – suggest.bin from the cell's own base / overlays / pois / terrain and the
-#             cut (signed loops); the tour suggestions read it (docs/design/tour-suggestions.md §4a)
+#             cut (signed loops); the tour suggestions read it (docs/design/tour-suggestions.md)
 #   clip      GeoJSON: lines cut exactly at the border, points by the half-open owner rule (tools/cells/cells.py)
 #   manifest  manifest.json (sizes, sha256), then <version> folder renamed into place and current.json switched
 # The steps call the same tools as tools/build_region.sh (which stays the region / zip build).
@@ -70,9 +70,9 @@ set -euo pipefail
 
 [ $# -eq 3 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 Z=$1 X=$2 Y=$3
-# a z7 id is a region package (map-cells.md §20): its own steps, same env, same output layout
+# a z7 id is a region package (map-cells.md): its own steps, same env, same output layout
 [ "$Z" = 7 ] && exec bash "$(dirname "${BASH_SOURCE[0]}")/build_package.sh" "$@"
-[ "$Z" = 10 ] || { echo "only z10 cells and z7 region packages are defined (map-cells.md §2, §20)" >&2; exit 2; }
+[ "$Z" = 10 ] || { echo "only z10 cells and z7 region packages are defined (map-cells.md)" >&2; exit 2; }
 for v in "$X" "$Y"; do [[ "$v" =~ ^[0-9]+$ ]] || { echo "bad cell x/y" >&2; exit 2; }; done
 
 CELLS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -98,7 +98,7 @@ die() { log "ERROR: $*" >&2; exit 1; }
 STEPS="$TMP/steps.tsv"
 # run NAME CMD... : run one command, log wall time + peak RSS (KB) to steps.tsv; output to $TMP/logs/NAME.log
 # Steps of the parallel lanes run at the same time: each times into its own file, then one line is appended; "<== NAME"
-# when it ended (job_build.py moves the bar by the steps that ended – never back, map-hosting.md §7e).
+# when it ended (job_build.py moves the bar by the steps that ended – never back, map-hosting.md).
 run() {
   local name=$1; shift
   local tf="$TMP/logs/$name.time"
@@ -133,7 +133,7 @@ if [ "$FORMAT" = 2 ]; then
   fi
   [ -s "$BROUTER_PROFILES/lookups.dat" ] || die "BRouter profiles missing: $BROUTER_PROFILES (set BROUTER_PROFILES)"
 fi
-# partial rebuild (map-hosting.md §7h): only these layers; empty = all
+# partial rebuild (map-hosting.md): only these layers; empty = all
 LAYERS=$(echo ${LAYERS:-})
 if [ -n "$LAYERS" ]; then
   [ "$FORMAT" = 2 ] || die "LAYERS (partial rebuild) is for format 2 only"
@@ -209,7 +209,7 @@ fi
 # ------------------------------------------------------------------------- the layers after the cut
 # Four lanes that read only the cut (or nothing of OSM) and write their own files: base map · overlays · POIs +
 # addresses · terrain + contours. Format 2 runs them at the same time (build steps measurement 2026-12-05: one after
-# the other one core waited 43 % of the time; together: Dublin 340 → 298 s on 2 cores, 220 → 136 s on 8, map-hosting.md §7j); format 1 and
+# the other one core waited 43 % of the time; together: Dublin 340 → 298 s on 2 cores, 220 → 136 s on 8, map-hosting.md); format 1 and
 # PARALLEL=0 one after the other, in the old order. The suggest file needs them all and comes after.
 lane_base() {
   has base || return 0

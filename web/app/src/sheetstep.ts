@@ -1,4 +1,4 @@
-// The plan sheet's steps (owner 2026-11-07, proposal A „Punkte zuerst“, web-planner.md §24), at every width:
+// The plan sheet's steps (owner 2026-11-07, proposal A „Punkte zuerst“, web-planner.md), at every width:
 //   points = everything (facts first, plan row, lines, points with + Ziel hinzufügen, profile / „⤢ Großes Profil“, way
 //            types) – the start state (owner 2026-11-07: „beim Start Punkte und Profil zeigen, man kann ihn zuklappen“);
 //   small  = collapsed to the facts and the head (activity, Share) + the route's lines, with the chevron „3 Punkte ⌃“.

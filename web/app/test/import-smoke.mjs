@@ -1,4 +1,4 @@
-// The app's long-route question and GPX import in the browser (docs/design/web-planner.md §15):
+// The app's long-route question and GPX import in the browser (docs/design/web-planner.md):
 // 1. a leg ~600 km long just starts (owner 2026-11-29 12:32 – no „Long route: about …“ question in the planner); a leg
 //    beyond the fixed upper limit (1500 km straight) is refused with only OK – no routing data fetched while it is open;
 //    the far question (web, variant C 2026-11-27 – was "Far from your route"): an empty plan + a far search result as start is never asked; a single point left in

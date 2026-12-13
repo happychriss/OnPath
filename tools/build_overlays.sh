@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Format 2 (docs/design/map-data-size.md §2): turn the overlay tile inputs of extract_overlays.py --tiles into ONE
+# Format 2 (docs/design/map-data-size.md): turn the overlay tile inputs of extract_overlays.py --tiles into ONE
 # vector tile file overlays.pmtiles (MVT, tippecanoe), one source-layer per former GeoJSON file.
 #
 #   tools/build_overlays.sh IN_DIR OUT.pmtiles [--clip minlon,minlat,maxlon,maxlat] [--extra LAYER_FILE.pmtiles ...]

@@ -97,7 +97,7 @@ data class Pairing(val code: String, val since: Long) {
 }
 
 /**
- * The plan sync's own files in the app's private storage (`files/sync/`, docs/design/web-sync.md §11.2): the pairing,
+ * The plan sync's own files in the app's private storage (`files/sync/`, docs/design/web-sync.md): the pairing,
  * this install's device id, the ledger, the links, the last good sync and the marks of routes from the browser ([marks]). Every file is written atomically (temp file,
  * flushed to disk, then renamed), so a crash leaves the old or the new file – never half of one. Only device.txt goes into
  * Android's backup and device transfer (res/xml/backup_rules.xml, data_extraction_rules.xml; A-017: a reinstalled phone

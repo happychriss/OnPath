@@ -80,7 +80,7 @@ class KeptPlacesSlice(private val store: PlacesStore, private val host: KeptPlac
 
     /**
      * One change of the kept places, made on what is stored now (read, change, write in one step – the browser sync may
-     * have brought places since this screen read them; web-sync.md §5.4); then backed up and sent to a paired browser.
+     * have brought places since this screen read them; web-sync.md); then backed up and sent to a paired browser.
      */
     private fun keepPlaces(change: (SavedPlaces) -> SavedPlaces) {
         savedPlaces = try { store.update(change = change) } catch (e: Exception) {

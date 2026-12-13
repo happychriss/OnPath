@@ -1,4 +1,4 @@
-// The flyover (owner 2026-11-06, variant D of docs/design/web-planner.md §19): in 3D the camera flies along the route.
+// The flyover (owner 2026-11-06, variant D of docs/design/web-planner.md): in 3D the camera flies along the route.
 // Time-based (a slow frame moves further, never slower), ~50 s for 10 km at 1×. Calm (owner 2026-11-07: "ruhiger,
 // entspannter"): the camera's centre follows a smoothed path (the route averaged over a window, so hairpins become one
 // soft curve), its direction looks far ahead and turns slowly (eased over ~2 s, at most 20°/s), and its height changes

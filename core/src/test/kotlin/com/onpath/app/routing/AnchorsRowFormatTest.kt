@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The DB row format of the anchors (docs/design/detour-stitch.md §3): profile and a hash of all the row's points travel
+ * The DB row format of the anchors (docs/design/detour-stitch.md): profile and a hash of all the row's points travel
  * with the entries, so a row an older build edited (no anchors there) is not routed through a stale anchor.
  */
 class AnchorsRowFormatTest {

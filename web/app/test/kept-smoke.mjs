@@ -1,4 +1,4 @@
-// Kept places (owner 2026-11-15, „Orte merken“ – the app's b2504c3d, F-PLAN-14; web-planner.md §32): a held place's /
+// Kept places (owner 2026-11-15, „Orte merken“ – the app's b2504c3d, F-PLAN-14; web-planner.md): a held place's /
 // found place's menu „☆ Merken“ / „★ Gemerkt“ after the route rows; the empty search shows ★ Favoriten (five, then
 // „Alle Favoriten ›“), Zuletzt gesucht without repeats. „⌂ Zuhause“ is off for now (owner 2026-11-19, the app's
 // HOME_ROW_SHOWN = false): no „Als Zuhause festlegen“ in any menu, no Zuhause row although a home is stored (it stays);

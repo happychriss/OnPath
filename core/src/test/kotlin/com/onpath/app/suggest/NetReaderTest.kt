@@ -23,7 +23,7 @@ import kotlin.random.Random
  * The tour suggestions' network reader on real routing data (E5_N50.rd5 – Hilden; skipped when it is not on this
  * computer: ONPATH_SEGMENTS, default ~/onpath-routing/segments).
  *
- * The key risk (docs/design/tour-suggestions.md §7): a suggestion must never use a way navigation refuses. So:
+ * The key risk (docs/design/tour-suggestions.md): a suggestion must never use a way navigation refuses. So:
  * - the reader's graph is BRouter's own graph: walked again here on BRouter's node objects (as RouteService.graph and
  *   the bench did), the same nodes, links, heights, lengths, cost factors and verdicts (BRouter's routing rule applied
  *   to its objects – OsmPath: way cost factor > 9998 or the end node's initial cost ≥ 10⁶ = refused);

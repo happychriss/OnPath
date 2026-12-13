@@ -390,7 +390,7 @@ class StyleFormatTest {
     }
 
     /**
-     * Region packages (map-cells.md §20): their relief right above the background (opaque, z7–10; not a "hillshade" id –
+     * Region packages (map-cells.md): their relief right above the background (opaque, z7–10; not a "hillshade" id –
      * the Settings switch must not take the cover away), long-distance routes from z7.
      */
     @Test fun regionPackagesView() {

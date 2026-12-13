@@ -12,7 +12,7 @@ import com.onpath.app.ui.ImportRules
 import com.onpath.strings.*
 
 /**
- * GPX import like the app's My routes → Import GPX (AppViewModel.importGpx, docs/design/web-planner.md §15): the app's
+ * GPX import like the app's My routes → Import GPX (AppViewModel.importGpx, docs/design/web-planner.md): the app's
  * tolerant [GpxParser], Komoot's `<trk><type>` → activity and T level ([SportType.importChoice]), distance / climb /
  * time like the track panel (file time, else the one time model), then the app's two ways to use a track: keep it
  * shown, or "Plan a route from it" ([TrackToPlan.fit] with our router and the current activity).

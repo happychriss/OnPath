@@ -14,7 +14,7 @@ import org.junit.Test
 import com.onpath.strings.plan_leg_direct
 
 /**
- * The Planner on an [ExpandedPlan] (docs/design/detour-stitch.md §8): visible points V0 V1 V2, the middle point with a
+ * The Planner on an [ExpandedPlan] (docs/design/detour-stitch.md): visible points V0 V1 V2, the middle point with a
  * hidden anchor on each side (V0, A, V1, B, V2). Legs are requests of the expanded list; everything the user sees
  * (numbers, texts, progress, snapped, skipped) counts the visible points and legs.
  */

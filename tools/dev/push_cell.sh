@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Dev loop for the map pipeline (docs/design/map-hosting.md §7h): build ONE map cell on this PC from the CURRENT
+# Dev loop for the map pipeline (docs/design/map-hosting.md): build ONE map cell on this PC from the CURRENT
 # working tree (uncommitted changes included) and put it straight into OnPath on the phone – no cloud involved.
 #
 #   tools/dev/push_cell.sh 10-531-342          (Hilden; ANDROID_SERIAL picks the phone when several are attached)
-#   tools/dev/push_cell.sh 7-66-42             a region package (z7-9 around Düsseldorf, map-cells.md §20) – same way
+#   tools/dev/push_cell.sh 7-66-42             a region package (z7-9 around Düsseldorf, map-cells.md) – same way
 #   PUSH_ONLY=<dir> tools/dev/push_cell.sh 10-531-342   push an already built version folder again (no build)
 #   tools/dev/push_cell.sh --force 10-531-342  skip the tour check – only when you know nobody records
 #

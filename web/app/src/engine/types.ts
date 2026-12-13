@@ -41,7 +41,7 @@ export interface SharedPlan {
   pinned: number[]; names: Record<string, string>; title: string | null;
   /** A multi-day tour (WebDays.kt): days, limits, night marks; null / missing = a normal plan. */
   tour?: Tour | null;
-  /** The hidden via points with their profile (the engine's text, detour-stitch.md §8.16): carried along, never read here. */
+  /** The hidden via points with their profile (the engine's text, detour-stitch.md): carried along, never read here. */
   anchors?: string | null;
   /** Its own „Markierten Wegen folgen“ level 0..2 (PlanCode tag 8); null / missing = this browser's setting. */
   trails?: number | null;

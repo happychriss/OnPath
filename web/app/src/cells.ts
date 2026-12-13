@@ -2,7 +2,7 @@
 // A cell is one zoom-10 tile and holds only its own tiles at z >= 10 (one PMTiles per layer), so every tile request
 // has exactly one owner: the cell of its zoom-10 parent. The phone joins cells into one file per layer (§19); the
 // browser instead routes each tile request to the owning cell's archive – nothing is copied or merged.
-// Region packages (map-cells.md §20) are read the same way: a z7 tile (cells/f2/7/<x>/<y>/…, same R2 layout and
+// Region packages (map-cells.md) are read the same way: a z7 tile (cells/f2/7/<x>/<y>/…, same R2 layout and
 // current.json) owns the tiles z7–9 under it – base, overlays (long-distance routes) and hillshade (the style source
 // region-shade). The phone joins them into its files and gives Overview.merge their boxes; here the style is merged
 // for packages at build time and the boxes found are set on the layers' `within` filter (overview.ts followPackages).
@@ -15,7 +15,7 @@ import { problem } from './diag';
 import { applyDensity } from './poidensity';
 
 const CELL_Z = 10;
-/** Region packages: z7 tiles, the map z7–9 (map-cells.md §20; the app's Overview.PACKAGE_ZOOM). */
+/** Region packages: z7 tiles, the map z7–9 (map-cells.md; the app's Overview.PACKAGE_ZOOM). */
 export const PACKAGE_Z = 7;
 const LAYERS = ['base', 'overlays', 'terrain', 'contours'] as const;
 /** Files a package brings (CellStore.LAYERS: hillshade.pmtiles = the style source region-shade). */
@@ -27,7 +27,7 @@ const ZOOMS: Record<(typeof LAYERS)[number], [number, number]> = { base: [10, 14
 interface Cell { z: number; x: number; y: number; version: string; dir: string; archives: Partial<Record<Layer, PMTiles>> }
 
 /**
- * A file read that failed (web-planner.md §17 "a cell whose map fails"): 'busy' = the server did not answer now (429,
+ * A file read that failed (web-planner.md "a cell whose map fails"): 'busy' = the server did not answer now (429,
  * 5xx, network – also an expired login) → tried again after a backoff, at most [MAX_TRIES] times; 'gone' = the file is
  * not there or not readable (404, 416, wrong bytes) → current.json is read again once (the cell may have a new version),
  * else the file is left out until the page is reloaded.
@@ -361,13 +361,13 @@ export class Cells {
       for (const l of s.layers) if ('source' in l && l.source === 'pois') delete (l as { 'source-layer'?: string })['source-layer'];
     }
     if (s.sources.pois) (s.sources.pois as { data: unknown }).data = { type: 'FeatureCollection', features: [] };
-    // the region packages' relief (map-cells.md §20): their hillshade.pmtiles, z7–9 – used by the style merged for
+    // the region packages' relief (map-cells.md): their hillshade.pmtiles, z7–9 – used by the style merged for
     // packages (Overview.merge with packages: region-relief over the overview's fills); the plain style drops it below
     const shade = s.sources['region-shade'] as unknown as Record<string, unknown> | undefined;
     if (shade && packagesStyle(s)) {
       delete shade.url;
       Object.assign(shade, { tiles: ['cell://hillshade/{z}/{x}/{y}'], minzoom: PACKAGE_Z, maxzoom: CELL_Z - 1, tileSize: 256 });
-      // never a blank map (web-planner.md §17): a package's relief goes on, magnified, above zoom 9 where no cell is –
+      // never a blank map (web-planner.md): a package's relief goes on, magnified, above zoom 9 where no cell is –
       // it lies under the cover, which hides it where a cell draws (the app stops it at 10: there its cells are installed)
       const relief = s.layers.find((l) => l.id === 'region-relief');
       if (relief) delete relief.maxzoom;

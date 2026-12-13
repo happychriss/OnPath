@@ -1,4 +1,4 @@
-// A multi-day tour beside the plan's points (docs/design/multi-day-tours.md §2): the number of days, the limits per day,
+// A multi-day tour beside the plan's points (docs/design/multi-day-tours.md): the number of days, the limits per day,
 // the night marks by point index (Übernachtung / Hotel) and the description. The engine (WebDays.kt, the app's shared
 // PlanDays + PlanCode) owns every rule; the page keeps this object and hands it over as a small text (tourText).
 

@@ -49,7 +49,7 @@ object BrandPage {
         }
     }
 
-    /** The steps in order, each a path through the phone's settings (docs/design/onboarding-phone-check.md §6). */
+    /** The steps in order, each a path through the phone's settings (docs/design/onboarding-phone-check.md). */
     fun steps(brand: Brand): List<StringResource> = when (brand) {
         Brand.SAMSUNG -> listOf(Res.string.setup_brand_samsung_1, Res.string.setup_brand_samsung_2, Res.string.setup_brand_samsung_3)
         Brand.XIAOMI -> listOf(Res.string.setup_brand_xiaomi_1, Res.string.setup_brand_xiaomi_2, Res.string.setup_brand_lock)

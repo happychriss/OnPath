@@ -1,7 +1,7 @@
 package com.onpath.app.sync
 
 /**
- * One synced thing (docs/design/web-sync.md §5): a saved plan, an imported GPX track, a device's "hello" (its name and
+ * One synced thing (docs/design/web-sync.md): a saved plan, an imported GPX track, a device's "hello" (its name and
  * role, so the other side can say "Paired with Pixel 8"), or a JOIN ([SyncJoin], §5.1). Deleting keeps a tombstone
  * ([deleted], no content), so the delete reaches every device.
  */
@@ -53,7 +53,7 @@ data class SyncItem(
     val starBase: Long? = null,
     /**
      * Kind [PLACE] only, field 11: the kept place as the app's SearchStore line (id, name, kind, sub, lat, lon, ele,
-     * address, source, town, village, shared – tab-separated, 6 decimals; docs/design/web-sync.md §5.4), carried as it
+     * address, source, town, village, shared – tab-separated, 6 decimals; docs/design/web-sync.md), carried as it
      * is ([SyncPlaces.clean]). A tombstone carries the line of the place it removes. Null = none / unreadable.
      */
     val place: String? = null,
@@ -383,7 +383,7 @@ object SyncRoutingData {
 }
 
 /**
- * JOIN – the redirect of another browser into the phone's one mailbox (A-017, docs/design/web-sync.md §5.1). Pure,
+ * JOIN – the redirect of another browser into the phone's one mailbox (A-017, docs/design/web-sync.md). Pure,
  * shared by app and web planner.
  *
  * A phone already paired with mailbox P scans the code B of another browser (laptop + desktop, a friend's PC, a browser
@@ -410,7 +410,7 @@ object SyncJoin {
 }
 
 /**
- * Kept places in the sync (owner 2026-11-15 „Ja, mit Abgleich“; docs/design/web-sync.md §5.4). Pure, shared by app and
+ * Kept places in the sync (owner 2026-11-15 „Ja, mit Abgleich“; docs/design/web-sync.md). Pure, shared by app and
  * web planner.
  *
  * A kept place is an item of kind [SyncItem.PLACE] carrying the place as the app's SearchStore line (field 11), as it is:

@@ -1,4 +1,4 @@
-// Screenshots of the page layout (header with Save and the Phone button in their states – web-sync.md §14.6 –, toolbar, the sheet's three steps,
+// Screenshots of the page layout (header with Save and the Phone button in their states – web-sync.md –, toolbar, the sheet's three steps,
 // place card, activity drop-down, Map content, My routes, the Phone window in its three states) at desktop (1440×900) and phone (390×844) width,
 // for looking at – nothing is checked. Needs the cell store. [lang]: the browser's language (en, de; default en).
 // Usage: node test/ui-shots.mjs [segmentsDir] [mapStoreDir] [outDir] [lang]
@@ -32,7 +32,7 @@ for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', {
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(out, `${name}-plan.png`) });
-  // Save and the Phone button (web-sync.md §14.6): not paired – the shown route new (Save dark), saved (light ✓);
+  // Save and the Phone button (web-sync.md): not paired – the shown route new (Save dark), saved (light ✓);
   // paired – something waiting (dark), all on the phone (light ✓), the phone away for days (amber dot); the Phone
   // window in each state; My routes paired with 🖥 / 📱 / both and a waiting (bold) row. For the look only: the page's
   // own sync is stopped and the status (and My routes' list) set by hand

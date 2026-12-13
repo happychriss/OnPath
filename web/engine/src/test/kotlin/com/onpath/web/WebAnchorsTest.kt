@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The planner as a reader of detour anchors (docs/design/detour-stitch.md §6 step 3): it keeps them, it never makes them. */
+/** The planner as a reader of detour anchors (docs/design/detour-stitch.md step 3): it keeps them, it never makes them. */
 class WebAnchorsTest {
     private val a = GeoPoint(47.100001, 11.100002)
     private val p = GeoPoint(47.300003, 11.300004)

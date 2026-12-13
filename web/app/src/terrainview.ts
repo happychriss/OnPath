@@ -1,4 +1,4 @@
-// The terrain view (owner 2026-11-05, "wir bauen A und C"; docs/design/web-planner.md §19):
+// The terrain view (owner 2026-11-05, "wir bauen A und C"; docs/design/web-planner.md):
 // A – the elevation profile linked to the map: the sheet's profile and a big one below the map share the app's cursor
 //     (ElevationProfile: a line + "954 m · 3.2 km · 8 %", a white dot with the route's ring on the map – MapController's
 //     highlight-dot); pointing at the route on the map moves the cursor in the profile. While the big profile is open the

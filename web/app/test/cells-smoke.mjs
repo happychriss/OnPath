@@ -1,4 +1,4 @@
-// A cell whose map files fail (docs/design/web-planner.md §17 "a cell whose map fails"; owner report 2026-10-30: Hilden
+// A cell whose map files fail (docs/design/web-planner.md "a cell whose map fails"; owner report 2026-10-30: Hilden
 // showed POIs on beige, no streets, the page froze). A fake cell (fake-package.mjs writeFakeCell: water over every tile)
 // is served like the R2 bucket, with faults injected per case. For each case: no request storm (bounded tries with
 // backoff), no console errors, the overview's cover off the cell while its map does not draw (never a blank map), the
