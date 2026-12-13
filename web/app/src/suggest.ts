@@ -1,4 +1,4 @@
-// Round-trip suggestions in the planner (docs/design/tour-suggestions.md §7 "Stage 3 – the ready brief"): „Rundtour von
+// Round-trip suggestions in the planner (docs/design/tour-suggestions.md "Stage 3 – the ready brief"): „Rundtour von
 // hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as one value each with
 // − / + (owner 2026-12-13, variant A; the app's wish sheet the same), Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
 // the text line, at most 2 green + 2 yellow pills) → „Im Plan öffnen“ = a normal plan (the planner's plan-from-track path,

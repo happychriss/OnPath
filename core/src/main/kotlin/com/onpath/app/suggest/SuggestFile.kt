@@ -4,7 +4,7 @@ import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
 /**
- * The suggest file of a map cell (`suggest.bin`, docs/design/tour-suggestions.md §4a): what the tour suggestions read
+ * The suggest file of a map cell (`suggest.bin`, docs/design/tour-suggestions.md): what the tour suggestions read
  * instead of map tiles and terrain – the ~45 m land grid, protected-area names, heights, place names, signed routes,
  * lakes, sights, the aims a loop can lead to (content 2) and the signed loops in walking order. The format is defined
  * in `tools/suggest_file.py` (writer + Python reader); this is its Kotlin reader. Needs an inflater and a byte buffer, nothing else (shared with the web

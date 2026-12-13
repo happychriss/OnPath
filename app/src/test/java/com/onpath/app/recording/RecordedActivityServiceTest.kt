@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * L5 (docs/design/umbau-phase-2-tour.md): the service hears an activity switch made in a free recording and uses it
+ * docs/design/umbau-phase-2-tour.md, requirement 24: the service hears an activity switch made in a free recording and uses it
  * where it used the old one (the end's ride detection, the time prior, the rescued row). The service is an Android
  * service, so the wiring is pinned in its source; the rule itself is `RecordedActivityTest` in `:core`.
  */

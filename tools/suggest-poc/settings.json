@@ -48,7 +48,7 @@
   },
 
   "quality": {
-    "_about": "What German quality trails measure and our axes did not (Deutscher Wanderverband 'Qualitätsweg', Deutsches Wanderinstitut 'Premiumweg'; docs/design/tour-suggestions.md §3). width = how welcome a way's width is on foot: a narrow path (highway path / footway / steps / bridleway, not paved), a track (grade 1 / 2, else rough), a road or wide made way. variety = landscape changes along the loop (forest / open land / water / village, by the dominant kind of each step_m stretch): full at per_km changes per km (Wanderverband: one per 2–3 km, Wanderinstitut: two within 6 km); Natur counts (1 - share) + share x variety.",
+    "_about": "What German quality trails measure and our axes did not (Deutscher Wanderverband 'Qualitätsweg', Deutsches Wanderinstitut 'Premiumweg'; docs/design/tour-suggestions.md). width = how welcome a way's width is on foot: a narrow path (highway path / footway / steps / bridleway, not paved), a track (grade 1 / 2, else rough), a road or wide made way. variety = landscape changes along the loop (forest / open land / water / village, by the dominant kind of each step_m stretch): full at per_km changes per km (Wanderverband: one per 2–3 km, Wanderinstitut: two within 6 km); Natur counts (1 - share) + share x variety.",
     "width": {"path": 1.0, "track": 0.5, "rough_track": 0.8, "wide": 0.2},
     "variety": {"step_m": 400, "per_km": 0.5, "share": 0.15}
   },

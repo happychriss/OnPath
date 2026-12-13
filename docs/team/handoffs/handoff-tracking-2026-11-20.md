@@ -118,7 +118,7 @@ show ≤ 3 pictures (gallery, public repo) before building. Open question to ask
   `settingsClosed()` closes the name question; slice kept by the view model (`ViewModel.addCloseable`, made in
   `MainActivity.onCreate`), TalkBack: the turn card's cleared semantics cover only the instruction. Words: „Standort
   teilen“ / „● Standort“ / „Verfolge meine Tour: …“ / page title „OnPath – geteilter Standort“. A / B removed; gallery
-  `docs/design/live-app-pictures.md` refreshed. `liveName` stays in the backed-up `onpath.xml` (the user's own setting;
+  `docs/design/live-app-pictures.md` refreshed (since merged into `live-tracking.md`). `liveName` stays in the backed-up `onpath.xml` (the user's own setting;
   the share secret is never backed up) – told to the owner.
 - **Owner 2026-11-20 (box): „Main, Update danach“.** On main c477ef74b, but `LiveShares.FOR_EVERYONE = false`: shown only
   with developer tools unlocked. Switch to true (+ line for donald „ready to ship“) only after: the privacy-text PR

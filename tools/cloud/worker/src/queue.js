@@ -1,4 +1,4 @@
-// Queue, dedupe and the build pump (docs/design/map-cells.md §5, docs/design/map-hosting.md §Doorman).
+// Queue, dedupe and the build pump (docs/design/map-cells.md, docs/design/map-hosting.md).
 // State lives in D1; the builder reports per cell through status/f<format>/<cell>.json in the R2 bucket.
 import { isPackage, parseCellId } from "./cells.js";
 import { batchSize, isWaiting, plan, slotCount, smooth, WAITING_MAX } from "./eta.js";
@@ -7,7 +7,7 @@ import { globalFetch } from "./gcp.js";
 
 // Lower = sooner. 0–1 (WAITING_MAX): someone waits for the map – the point / searched place / own position (T3) /
 // confirmed tap and its close neighbours. 2+: background – route corridor, the next cell on tour (T5, "ahead"),
-// refresh, smoke tests ("test"). Within a priority: first come, first served (map-hosting.md §7f).
+// refresh, smoke tests ("test"). Within a priority: first come, first served (map-hosting.md).
 export const PRIORITY = { point: 0, near: 1, corridor: 2, ahead: 2, refresh: 3, test: 4 };
 const DAY = 86_400_000;
 
@@ -44,7 +44,7 @@ export function schemaOf(version) {
 }
 
 /** Schema a published version must have to count as current: the cells' CELL_SCHEMA, or PACKAGE_SCHEMA for a region
- *  package (z7 id, map-hosting.md §7i). */
+ *  package (z7 id, map-hosting.md). */
 export const wantSchema = (cfg, id) => (isPackage(id) ? cfg.packageSchema : cfg.cellSchema);
 
 /** Lowest schema still served while a rebuild runs: CELL_SCHEMA_SERVE for cells; any version for packages (they only
@@ -58,7 +58,7 @@ function isStale(osmDate, cfg, now) {
 
 // ------------------------------------------------------------------------------------------------ fast lane
 // A version can be published into R2 outside a Cloud Run job: tools/dev/publish_cells.sh on a developer PC uploads
-// exactly what job_build.py would (files, manifest, then current.json) – test bucket only (map-hosting.md §7h). D1
+// exactly what job_build.py would (files, manifest, then current.json) – test bucket only (map-hosting.md). D1
 // does not know it; before a build is queued or started, the doorman therefore looks at the cell's current.json and
 // takes a current version as it is ("adopt": no build, the app gets it at once).
 
@@ -125,7 +125,7 @@ async function adoptQueued(env, cfg, now) {
 
 // ------------------------------------------------------------------------------------------------ pre-warm
 /**
- * After a CELL_SCHEMA bump (map-hosting.md §7h): every cell asked for in the last PREWARM_DAYS whose published version
+ * After a CELL_SCHEMA bump (map-hosting.md): every cell asked for in the last PREWARM_DAYS whose published version
  * is of an older schema is queued once at refresh priority – rebuilt in the background (hourly cap, the waiting
  * reserve), so phones find the new map ready instead of waiting for it. Cells only: region packages (z7) have their own
  * schema and are rebuilt when the app asks for them again. Done when meta "prewarm-schema" = CELL_SCHEMA;
@@ -208,7 +208,7 @@ export async function requestCells(env, cfg, body, now = Date.now(), { quotaKey 
       writes.push(null);
     } else writes.push(queue(prio));
   }
-  // fast lane (map-hosting.md §7h): a current version published into R2 outside a Cloud Run job is taken as it is
+  // fast lane (map-hosting.md): a current version published into R2 outside a Cloud Run job is taken as it is
   const found = await Promise.all(want.map((w) => adoptable(env, cfg, format, w.c.id, w.r, now)));
   let added = 0;
   const adopted = [];
@@ -272,7 +272,7 @@ const HOUR = 3_600_000;
  * the daily cost guard ("day", MAX_EXEC_PER_DAY) or the hourly limit ("hour", MAX_EXEC_PER_HOUR) – for a background cell
  * the smaller budget startNext keeps for someone waiting. Returns priority → { wait, retry_at? } or null (no limit
  * holds it). retry_at (ISO, like the 429 ip-day): when the oldest start in the window drops out and makes room; none for
- * "off" or a budget of 0. The app and the planner only pass it on (map-hosting.md §7f).
+ * "off" or a budget of 0. The app and the planner only pass it on (map-hosting.md).
  */
 async function waitReason(env, cfg, now) {
   if (!cfg.buildsEnabled) return () => ({ wait: "off" });
@@ -294,8 +294,8 @@ async function waitReason(env, cfg, now) {
   };
 }
 
-/** GET /v1/cells/status and the answer of request: one entry per cell (map-cells.md §8). eta_s = live estimate
- *  (eta.js plan), smoothed per cell so it never jumps (map-hosting.md §7f). */
+/** GET /v1/cells/status and the answer of request: one entry per cell (map-cells.md). eta_s = live estimate
+ *  (eta.js plan), smoothed per cell so it never jumps (map-hosting.md). */
 export async function statusFor(env, cfg, ids, format, now = Date.now()) {
   const db = env.DB;
   const rows = await rowsFor(db, ids, format);
@@ -314,7 +314,7 @@ export async function statusFor(env, cfg, ids, format, now = Date.now()) {
       // Not while a cell below cellSchemaServe is rebuilt: that map lacks data the style needs (streets).
       out.push({ id, state: "ready", osm_date: r.osm_date, size: r.size, version: r.version,
         ...(rebuilding(r) ? { updating: true } : {}) });
-      // the app polls an updating cell at poll_s (map-hosting.md §7h): the new version soon after it is built
+      // the app polls an updating cell at poll_s (map-hosting.md): the new version soon after it is built
       if (rebuilding(r)) active = true;
     } else if (r.job === "building" || r.job === "queued") {
       active = true;

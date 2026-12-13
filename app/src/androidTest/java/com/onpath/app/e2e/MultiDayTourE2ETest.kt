@@ -26,7 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Multi-day tours, stage 4 (docs/design/multi-day-tours.md §8: "E2E: synced 3-day plan → pick day 2 → start → recording
+ * Multi-day tours, stage 4 (docs/design/multi-day-tours.md: "E2E: synced 3-day plan → pick day 2 → start → recording
  * saved", rebuilt to §0 2026-11-28): a 3-day plan arrives as the browser sync stores it (DbTourStore.addPlan, with its days),
  * My routes shows it, its day sheet opens, a tap on „Tag 3“ makes exactly that day the plan (MD-2, never the whole trip; the
  * Plan has no „‹ Alle Tage“, owner 2026-11-28 10:20), Meine Touren → the trip → „Tag 2“ switches to day 2; the

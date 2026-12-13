@@ -12,7 +12,7 @@ import com.onpath.app.ui.plan.KeptPlacesSlice
 import com.onpath.app.ui.plan.PlacesStore
 
 /**
- * Kept places in the planner (owner 2026-11-15, „Orte merken“, F-PLAN-14; docs/design/web-planner.md §32): the app's
+ * Kept places in the planner (owner 2026-11-15, „Orte merken“, F-PLAN-14; docs/design/web-planner.md): the app's
  * own rules ([SavedPlaces], shared code) over what the page keeps in this browser (web/app/src/keptplaces.ts).
  *
  * A place travels between page and engine as ONE line – the app's SearchStore line (id, name, kind, sub, lat, lon,

@@ -57,7 +57,7 @@ internal fun recState(tourId: Long, paused: Boolean = false, offRouteAlert: Bool
         offRouteM = if (offRouteAlert) 150.0 else null, offRouteAlert = offRouteAlert, followName = null, track = emptyList(), arrived = arrived)
 
 /**
- * The live lane beside a recording (docs/design/live-tracking.md §7). The risk guarded here is the one that matters
+ * The live lane beside a recording (docs/design/live-tracking.md). The risk guarded here is the one that matters
  * most: **sharing must never be able to hold up or hurt the recording** – and after it, that the family is not shown a
  * tour as "still going" when it is not, and that a share really ends.
  *

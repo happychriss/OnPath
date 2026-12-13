@@ -1,4 +1,4 @@
-// The app's long-route question (routing/LongRoute, ui/TourBar LongRouteDialog; docs/design/web-planner.md §15): a plan far
+// The app's long-route question (routing/LongRoute, ui/TourBar LongRouteDialog; docs/design/web-planner.md): a plan far
 // beyond a day – a point in another country by mistake – is asked about before anything is routed or downloaded. Whether
 // it is asked is the app's run head (PlanRecalcState.begin + RouteRun in the engine's WebPlanChain, [runHead]); the answer
 // goes back to it ([longRouteOk] → runLongAnswer: "Plan anyway" = RouteRun.longOk, these points are not asked again;

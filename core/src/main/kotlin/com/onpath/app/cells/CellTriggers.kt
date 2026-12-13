@@ -34,7 +34,7 @@ interface CellSource {
     val downloadsAvailable: Boolean
 }
 
-/** Why the map is fetched – the card says it (map-cells.md §9). */
+/** Why the map is fetched – the card says it (map-cells.md). */
 enum class CellWhy {
     /** T1 / T4: a point was set or a route computed there. */
     PLANNED,
@@ -74,7 +74,7 @@ interface RouteAnswers {
 }
 
 /**
- * When the map is fetched (docs/design/map-cells.md §9): **the map comes where you plan or where you are**. A search
+ * When the map is fetched (docs/design/map-cells.md): **the map comes where you plan or where you are**. A search
  * result loads at once (T2), a tap on the world map asks first (T2b); scrolling and zooming never download. Pure rules
  * on a [CellSource]; the ViewModel calls them and shows the card for the returned [CellJob]; T5 and T6 are quiet.
  *

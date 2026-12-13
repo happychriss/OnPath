@@ -1,7 +1,7 @@
-// A tiny region package for the browser tests (map-cells.md §20): cells/f2/7/<x>/<y>/current.json and
+// A tiny region package for the browser tests (map-cells.md): cells/f2/7/<x>/<y>/current.json and
 // <version>/hillshade.pmtiles with one solid-colour PNG for every tile z7–9 under the z7 tile – same layout as the R2
 // bucket. No base / overlays files (404 → empty tiles), so it only proves where the page reads and draws a package.
-// writeFakeCell: a z10 cell (map-cells.md §19) the same way – base / overlays / contours with one vector tile (a water
+// writeFakeCell: a z10 cell (map-cells.md) the same way – base / overlays / contours with one vector tile (a water
 // polygon over the whole tile) for every tile z10–14, terrain a flat Terrarium PNG, an empty pois.geojson.
 import fs from 'node:fs';
 import path from 'node:path';

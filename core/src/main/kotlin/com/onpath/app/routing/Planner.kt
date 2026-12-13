@@ -60,7 +60,7 @@ data class PlannedRoute(
     val dayStandIn: Boolean = false,
     /**
      * Per leg the visible leg it belongs to (an anchored plan routes the expanded list: several legs per visible leg,
-     * detour-stitch §8); empty = one leg per visible point pair. The Points rows read it ([PlanPoints.straightTo]).
+     * detour-stitch); empty = one leg per visible point pair. The Points rows read it ([PlanPoints.straightTo]).
      */
     val legVisible: List<Int> = emptyList(),
 ) {
@@ -160,7 +160,7 @@ class Planner(
         plan(ExpandedPlan(waypoints, pinned, waypoints.indices.toList()), activity, sac)
 
     /**
-     * Routes an [ExpandedPlan] (docs/design/detour-stitch.md §8): every leg of the expanded list is a request, a leg with an
+     * Routes an [ExpandedPlan] (docs/design/detour-stitch.md): every leg of the expanded list is a request, a leg with an
      * anchor at an end may come from a stitch's cut leg ([LegCache.lookupAnchored]); routed legs are stored plain. The result
      * counts VISIBLE points ([PlannedRoute.snapped], [PlannedRoute.skipped], error texts, [progress]). A visible leg whose
      * sub-leg has no route is routed once more without its anchors (§8.5). Without anchors this is [plan] as ever.
@@ -570,7 +570,7 @@ class Planner(
     }
 
     /**
-     * Short-trip detour retry (owner 2026-10-31, field case Hilden; docs/design/bike-routing.md decision 12): BRouter's
+     * Short-trip detour retry (owner 2026-10-31, field case Hilden; docs/design/bike-routing.md requirement 11): BRouter's
      * cheapest way between two points close together can be a long detour – 2.1 km over signed cycle routes for
      * 0.73 km straight, because the direct 1.1 km has 13 right-angle turns and a short pedestrian zone. A leg with a
      * straight distance under [SHORT_LEG_M] routed more than [DETOUR_FACTOR] × that (and at least [MIN_DETOUR_M] longer,

@@ -1,4 +1,4 @@
-// Web ⇄ app parity check (docs/design/web-planner.md §14). The web never drifts silently from the app:
+// Web ⇄ app parity check (docs/design/web-planner.md). The web never drifts silently from the app:
 // - mirrors (web/parity.json): app logic the web re-implements. If the app file changed since the mirror was last
 //   checked (git blob hash), this FAILS – look at the app change, adjust the web, then record it with --update.
 // - shared: every file the engine compiles as it is (the :core folder minus stand-ins / excludes, the app files in app/web-shared-files.txt, its tests, the slices in state/web-ready.txt), the string

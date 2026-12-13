@@ -7,7 +7,7 @@ import com.onpath.app.time.RouteTimes
 import kotlin.math.abs
 
 /**
- * A multi-day tour's route line as the days need it (docs/design/multi-day-tours.md §5): per line point the distance,
+ * A multi-day tour's route line as the days need it (docs/design/multi-day-tours.md): per line point the distance,
  * ascent and descent from the start ([Geo.routeClimbAlong], the plan sheet's 10 m filter – the days add up to its
  * totals) and the moving time from OnPath's own model ([RouteTimes], the same as [TimeEstimate.planSeconds]).
  */
@@ -74,7 +74,7 @@ data class TourDays(val days: List<TourDay>, val proposals: List<DayEnd>, val su
 data class DayEdit(val plan: SharedPlan, val dayAdded: Boolean = false)
 
 /**
- * Multi-day tours (docs/design/multi-day-tours.md §2, owner 2026-11-16/17): a normal plan + N + night marks on plan
+ * Multi-day tours (docs/design/multi-day-tours.md, owner 2026-11-16/17): a normal plan + N + night marks on plan
  * points ([SharedPlan.days], [SharedPlan.nights]). Pure Kotlin, shared with the web planner (it plans the tours, the
  * phone follows a day). The grey proposals are worked out here every time, never stored; the rules R1–R7 are pure
  * functions on the plan – routing the changed points is the caller's job.

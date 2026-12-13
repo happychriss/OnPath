@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The planner's checks on this checkout (docs/design/web-planner.md §14), locally – the same build and tests as
+# The planner's checks on this checkout (docs/design/web-planner.md), locally – the same build and tests as
 # .github/workflows/web.yml, before pushing a web change or after an app change to a file the web compiles or mirrors.
 # Since the one-branch merge (2026-11-06) app and planner are both on main, so there is nothing to merge any more.
 #   web/parity/check-web.sh [segmentsDir] [cellStoreDir]
@@ -31,6 +31,6 @@ done
 ( cd web/app && run node test/poipin-smoke.mjs "$SEG" "$CELLS" )
 ( cd web/app && run node test/routes-smoke.mjs "$SEG" "$CELLS" )
 ( cd web/host && run node --test )
-# the app leads (web-planner.md §14.2): adopt each change in the web, re-run this script, push – do not wait for a person
+# the app leads (web-planner.md): adopt each change in the web, re-run this script, push – do not wait for a person
 if [ "$PARITY" != 0 ]; then echo "mirrored app files changed – see $REPORT; adopt them in the web (the app leads), then node web/parity/check.mjs --update"; exit 4; fi
 echo "green"

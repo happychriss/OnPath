@@ -1,4 +1,4 @@
--- Doorman state (Cloudflare D1 = SQLite), docs/design/map-cells.md §5 "Job queue and dedupe".
+-- Doorman state (Cloudflare D1 = SQLite), docs/design/map-cells.md "Job queue and dedupe".
 -- One row per cell and format: the published data (version/osm_date/size) and the build job (job/priority/...).
 CREATE TABLE IF NOT EXISTS cells (
   id            TEXT    NOT NULL,           -- "10-543-361"

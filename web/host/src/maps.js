@@ -1,6 +1,6 @@
-// Map areas on demand for the web planner (docs/design/web-planner.md §17): a small proxy to the doorman's build
+// Map areas on demand for the web planner (docs/design/web-planner.md): a small proxy to the doorman's build
 // requests, so the browser never holds the app key. Only two calls pass, in the doorman's
-// own shape (map-cells.md §8):
+// own shape (map-cells.md):
 //   POST /maps/v1/cells/request   {"cells": ["10-543-361"], "reason": "point", "formats": [2]}
 //   GET  /maps/v1/cells/status?ids=10-543-361,…
 // The host adds X-OnPath-Key from its secret MAP_KEY (never logged, never answered back). Upstream: the doorman Worker
@@ -11,7 +11,7 @@
 // with reason refresh), only the doorman's reasons.
 // Without MAP_KEY (owner step not done yet) every call answers 503 {"error":"not available","code":"no-key"}: the page
 // says the detailed map is not available on the web yet and keeps the overview – nothing hangs.
-// Quotas for NEW map areas (public page, A-011 / web-planner.md §18), counted in the sync D1 database (binding SYNC,
+// Quotas for NEW map areas (public page, A-011 / web-planner.md), counted in the sync D1 database (binding SYNC,
 // table map_quota – counts only, no cell id or position): per browser (its random id, header X-OnPath-Browser) per day
 // and per month, per IP per day (the IP only as a salted hash), and for everyone per day. Counted are the cells the
 // doorman answers as queued / building (new work); a browser over its quota gets 429 {"quota": "browser" | "ip" |
@@ -24,7 +24,7 @@ export const MAX_IDS = 12;
 export const MAX_STATUS_IDS = 40;
 const REASONS = new Set(["point", "near", "corridor", "refresh"]);
 const CELL = /^10-\d{1,4}-\d{1,4}$/;
-// a region package (map-cells.md §20): the z7 tile, asked for quietly with reason refresh (the app's CellReason.PACKAGE);
+// a region package (map-cells.md): the z7 tile, asked for quietly with reason refresh (the app's CellReason.PACKAGE);
 // counted like an area (captain 2026-12-06: Chriss' limits, „a first visit costs 2 to 5 areas“)
 const PACKAGE = /^7-\d{1,3}-\d{1,3}$/;
 const MAX_BODY = 2048;

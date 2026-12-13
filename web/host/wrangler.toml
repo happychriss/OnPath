@@ -1,9 +1,9 @@
-# OnPath web planner host – docs/design/web-planner.md §9. Deployed by .github/workflows/web.yml (with an app release, or by hand).
+# OnPath web planner host – docs/design/web-planner.md Deployed by .github/workflows/web.yml (with an app release, or by hand).
 # No secrets here. The maps bucket is only read (map cells), never written.
 name = "onpath-planner"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
-workers_dev = false        # only the custom domain (public since web-planner.md §18.5 – Access is off)
+workers_dev = false        # only the custom domain (public since web-planner.md – Access is off)
 preview_urls = false
 
 [assets]
@@ -29,7 +29,7 @@ binding = "MAPS"
 bucket_name = "onpath-maps-test"
 jurisdiction = "eu"
 
-# Plan sync mailbox (docs/design/web-sync.md §8): D1, EU. The deploy step fills the id from the repository variable
+# Plan sync mailbox (docs/design/web-sync.md): D1, EU. The deploy step fills the id from the repository variable
 # SYNC_D1_ID_TEST; create the database once with `wrangler d1 create onpath-sync-test --jurisdiction eu`.
 [[env.test.d1_databases]]
 binding = "SYNC"
@@ -44,7 +44,7 @@ namespace_id = "7301"
 simple = { limit = 300, period = 60 } # owner 2026-11-12: pairing pushes every plan one by one (~110 each side) – 120 locked the home IP out
 
 # daily: delete mailboxes idle for 12 months and old map-area counters; hourly: live tours 12 h after their end
-# (docs/design/live-tracking.md §6 – every firing runs all three clean-ups, they are cheap deletes)
+# (docs/design/live-tracking.md – every firing runs all three clean-ups, they are cheap deletes)
 [env.test.triggers]
 crons = ["17 3 * * *", "47 * * * *"]
 
@@ -54,7 +54,7 @@ name = "LIVE_RATE"
 namespace_id = "7306"
 simple = { limit = 120, period = 60 }
 
-# Map areas on demand (src/maps.js, docs/design/web-planner.md §17): build requests go to the doorman Worker of the same
+# Map areas on demand (src/maps.js, docs/design/web-planner.md): build requests go to the doorman Worker of the same
 # account through this service binding; the app key comes from the secret MAP_KEY (the deploy step puts it from the
 # repository secret ONPATH_MAP_KEY_TEST; without it the page says the area's map is not available on the web yet).
 [[env.test.services]]
@@ -72,7 +72,7 @@ name = "MAPS_RATE_ALL"
 namespace_id = "7303"
 simple = { limit = 120, period = 60 }
 
-# Before the login goes (A-011, docs/design/web-planner.md §18): per-IP limits for the map files (/data/) and the routing
+# Before the login goes (A-011, docs/design/web-planner.md): per-IP limits for the map files (/data/) and the routing
 # data (/segments/: a plan needs a few 2–10 MB parts) – generous for planning, against mass downloads. /data/: a map view
 # is ~100 tile ranges, but a fly to a search result or the position on a fast desktop passes many zooms and cells (4
 # files each), Chrome on Windows reads every range uncached (pmtiles), and a household shares one IP – 600 per minute
@@ -113,7 +113,7 @@ LIVE_NEW_PER_IP_DAY = "30"
 # planner on plan.onpath.earth, the test planner on plan-test.onpath.earth). No sync / live data is migrated (a fresh D1
 # database onpath-sync-production: phone and browser pair once again); limits and quotas below. Deployed only by hand: web.yml → Run workflow → deploy + environment
 # "production", and only when PLANNER_HOST_PRODUCTION, SYNC_D1_ID_PRODUCTION and the secret ONPATH_MAP_KEY_PRODUCTION
-# exist (.github/actions/deploy-planner checks them before wrangler runs). Steps: web-planner.md §9 "Planner production".
+# exist (.github/actions/deploy-planner checks them before wrangler runs). Steps: web-planner.md "Planner production".
 [env.production]
 name = "onpath-planner-production"
 workers_dev = false

@@ -34,7 +34,7 @@ data class AnchorSet(val anchors: Map<Int, Anchors> = emptyMap(), val profile: A
 }
 
 /**
- * The list the Planner routes (docs/design/detour-stitch.md §1, §8.1): the visible points with each point's anchors in
+ * The list the Planner routes (docs/design/detour-stitch.md): the visible points with each point's anchors in
  * front of and behind it. [pins] are the pinned visible indices mapped into [points]. [visibleIndex] has one entry per
  * expanded point: its visible index, or -1 for an anchor. Built only by [PlanAnchors.expand], [withoutAnchorsOfLeg] and the
  * Planner's identity expansion (internal constructor): an anchor before the first or after the last visible point cannot exist.

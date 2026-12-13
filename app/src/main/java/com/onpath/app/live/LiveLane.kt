@@ -13,7 +13,7 @@ interface LiveNetwork {
 }
 
 /**
- * The live sharing's own lane (docs/design/live-tracking.md §7.3): ONE thread on which every call of the
+ * The live sharing's own lane (docs/design/live-tracking.md): ONE thread on which every call of the
  * [LiveUploader] runs – the uploader has no locks of its own. The recording service and the app only ever hand a small
  * task to it and return at once; a request that hangs (25 s at most, [HttpLiveBox]) holds up this thread and nothing
  * else. The lane takes no lock anybody else takes, holds no wake lock and writes nothing of the tour.

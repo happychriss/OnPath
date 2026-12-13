@@ -8,7 +8,7 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** Tag 7 of the plan code: exact points + detour anchors (docs/design/detour-stitch.md §3, §8.10). */
+/** Tag 7 of the plan code: exact points + detour anchors (docs/design/detour-stitch.md). */
 class PlanCodeAnchorsTest {
     private val pts = listOf(
         GeoPoint(46.671234, 11.150567), GeoPoint(46.680129, 11.126405), GeoPoint(46.687906, 11.111103),

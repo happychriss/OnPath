@@ -14,7 +14,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.random.Random
 
-/** 1° parts of BRouter rd5 files (docs/design/map-data-size.md §6): part choice, index / tail, atomic writing. */
+/** 1° parts of BRouter rd5 files (docs/design/map-data-size.md): part choice, index / tail, atomic writing. */
 class Rd5PartsTest {
     @get:Rule val tmp = TemporaryFolder()
 

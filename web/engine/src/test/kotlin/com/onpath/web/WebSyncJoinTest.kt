@@ -14,7 +14,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * The browser's side of A-017 (docs/design/web-sync.md §5.1 and §14 "Folders") on the JVM: the shared JOIN item and
+ * The browser's side of A-017 (docs/design/web-sync.md "Folders") on the JVM: the shared JOIN item and
  * hello role give exactly the bytes §5.1 writes, and the page's calls (peek, joinBlob, hello with role, outbox of one
  * item, rebase, tracks) do what the folders need.
  */

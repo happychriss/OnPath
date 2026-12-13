@@ -1,4 +1,4 @@
-// The plan sync mailbox (web/host/src/sync.js, docs/design/web-sync.md §8) on this machine, for the app's end-to-end
+// The plan sync mailbox (web/host/src/sync.js, docs/design/web-sync.md) on this machine, for the app's end-to-end
 // test (app/src/test/.../plansync/SyncMailboxE2ETest.kt, started by tools/sync/e2e.sh): Node's HTTP server in front of
 // the real handleSync, with Cloudflare D1 replaced by Node's built-in SQLite (the same stand-in as
 // web/host/test/fake-d1.js) and the real migrations. No Cloudflare, no phone.

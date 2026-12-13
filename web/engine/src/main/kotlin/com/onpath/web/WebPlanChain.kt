@@ -43,7 +43,7 @@ import com.onpath.app.ui.Say
  * GPS track). The ports record what the slice asks the host to do ([did]) – the page would apply those.
  *
  * It lives in the routing worker (WebApi's chain) around the engine's one [PlanHistory], so the undo history still survives
- * a fresh worker (historyExport / historyImport, web-planner.md §26): the page's commit, Undo / Redo and Cancel go through
+ * a fresh worker (historyExport / historyImport, web-planner.md): the page's commit, Undo / Redo and Cancel go through
  * [record], [step] and [cancel] – the shared PlanEditState decides (Cancel takes back the change that started the run).
  */
 class WebPlanChain(points: List<GeoPoint> = emptyList(), history: PlanHistory = PlanHistory(),
@@ -143,7 +143,7 @@ class WebPlanChain(points: List<GeoPoint> = emptyList(), history: PlanHistory = 
         edit.set(after)
     }
 
-    /** A loaded plan [list] with its anchors [set] (detour-stitch.md §8.16): from here they follow its edits, Undo brings them back. */
+    /** A loaded plan [list] with its anchors [set] (detour-stitch.md): from here they follow its edits, Undo brings them back. */
     fun arrive(list: List<GeoPoint>, set: AnchorSet) {
         plan.arriving(list, set)
         plan.replace(list)
@@ -240,7 +240,7 @@ class WebPlanChain(points: List<GeoPoint> = emptyList(), history: PlanHistory = 
     }
 
     /**
-     * The idle settling (detour-stitch.md §8.15, piece W2): the app's pure [PlanSettle] (cap, what to settle, the blocking work).
+     * The idle settling (detour-stitch.md, piece W2): the app's pure [PlanSettle] (cap, what to settle, the blocking work).
      * The page steps it once the taken run's line is shown – [settleStep], one leg a call, like the detour check's detourAt –
      * so a menu, a hold or Save waits one leg at most, and the legs routed so far are kept (the browser's store) after each
      * step. An edit stops it (a fresh worker, client.ts); here every [PlanRecalcState.begin] drops the work. No tour runs in

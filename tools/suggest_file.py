@@ -1,6 +1,6 @@
 """The suggest file of a map cell (`suggest.bin`) – what the tour suggestions read instead of rasterising map tiles,
 decoding terrain and guessing loops at run time. Format, writer and reader; standard library only.
-Design: docs/design/tour-suggestions.md §4a. Producer: tools/build_suggest.py. Readers: tools/suggest-poc (land.py,
+Design: docs/design/tour-suggestions.md Producer: tools/build_suggest.py. Readers: tools/suggest-poc (land.py,
 named.py, official.py) and, later, the shared Kotlin core (java.util.zip.Inflater + a byte buffer – nothing else).
 
     0   4   magic "OPSG"

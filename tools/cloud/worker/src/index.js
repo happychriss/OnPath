@@ -1,5 +1,5 @@
 // OnPath doorman – Cloudflare Worker (docs/design/map-hosting.md).
-//   fetch:     the /v1 API for the app (map-cells.md §8)
+//   fetch:     the /v1 API for the app (map-cells.md)
 //   scheduled: every minute – check the running Cloud Run execution, start the next one, housekeeping;
 //              once a day (03:17 UTC) the storage cleanup (cleanup.js)
 import { handle } from "./api.js";

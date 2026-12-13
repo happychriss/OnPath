@@ -3,7 +3,7 @@
 
 A cell is the web-mercator tile z10/x/y. It owns every map tile at zoom >= 10 inside it and every point with
 west <= lon < east, south < lat <= north (half-open: a point on a border has exactly one owner).
-A region package (map-cells.md §20, build_package.sh) is the tile z7/x/y: it owns the map tiles z7-9 inside it.
+A region package (map-cells.md, build_package.sh) is the tile z7/x/y: it owns the map tiles z7-9 inside it.
 
   cells.py bbox Z X Y [--buffer-km K | --ring-z12] [--inset]
                                              print minlon,minlat,maxlon,maxlat: the cell, the cell + K km, or the
@@ -24,7 +24,7 @@ A region package (map-cells.md §20, build_package.sh) is the tile z7/x/y: it ow
                                              sub folders, e.g. addresses/10-543-361.sqlite; format default 1)
                                              [--layers "overlays pois" --base-manifest published.json]: partial
                                              rebuild – DIR has only these layers, the rest is listed from the
-                                             published manifest (map-hosting.md §7h)
+                                             published manifest (map-hosting.md)
   cells.py version-name OSM_DATE [--package] "2026-10-20-s7" (a package: its own schema, PACKAGE_SCHEMA)
   cells.py osm-date PBF...                   OSM date of a cell cut from these extracts (the oldest header date)
   cells.py layers                            the layer names of a format-2 cell (LAYER_SCHEMA)
@@ -37,7 +37,7 @@ import os
 import sys
 import time
 
-FORMAT = 1  # default; build_cell.sh passes --format (format 2: docs/design/map-cells.md §18)
+FORMAT = 1  # default; build_cell.sh passes --format (format 2: docs/design/map-cells.md)
 # Content schema of a cell: bump whenever the style needs data that older cells lack (2 = overlays layer "streets";
 # 3 = router classes on paths / streets, barrier nodes, SAC on hiking route pieces – extract_overlays.py
 # --wayclass; 4 = POI placement priority "pr" in pois.geojson – extract_pois.priority(); 5 = router
@@ -56,7 +56,7 @@ FORMAT = 1  # default; build_cell.sh passes --format (format 2: docs/design/map-
 # and doorman in step. CELL_SCHEMA stays a plain number on this line (tools/dev/publish_area.sh reads it) and is always
 # the highest value in LAYER_SCHEMA (selftest).
 CELL_SCHEMA = 10
-# Per-layer content schema (docs/design/map-hosting.md §7h "Partial rebuild"): for each layer of a format-2 cell, the
+# Per-layer content schema (docs/design/map-hosting.md "Partial rebuild"): for each layer of a format-2 cell, the
 # cell schema in which its data last changed. A change bumps CELL_SCHEMA (version name, doorman and app see only that)
 # AND the layer(s) it touches; a change that needs two layers in step (e.g. trim_base hiding lines the overlays draw
 # from then on) bumps both. When the OSM extract date is the same, job_build.py then rebuilds only the layers whose
@@ -418,7 +418,7 @@ def write_manifest(z, x, y, d, osm_date, git_rev, url_prefix, fmt=FORMAT, versio
                    layers=None, base=None):
     """sources: [{id, date, url}] of the OSM extracts the cell was cut from (debugging aid; the app ignores it).
     wayclass: hash of the BRouter profiles the router classes were made with (extract_overlays.py --wayclass).
-    layers + base: partial rebuild (map-hosting.md §7h) – d holds only the files of `layers`; the other layers' entries
+    layers + base: partial rebuild (map-hosting.md) – d holds only the files of `layers`; the other layers' entries
     come from the published manifest `base` (same OSM date required) and are copied into the version by the job."""
     files = []
     for name in list_files(d):

@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * "The line settles" (docs/design/detour-stitch.md §8.15): a plan WITH anchors routes the legs that are not the router's own
+ * "The line settles" (docs/design/detour-stitch.md): a plan WITH anchors routes the legs that are not the router's own
  * answer for their exact 1e-6° ends (cut legs, legs kept under a moved point) once more, so every device ends on one line.
  */
 class DetourSettleTest {

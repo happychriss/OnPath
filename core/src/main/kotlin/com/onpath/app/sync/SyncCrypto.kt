@@ -1,7 +1,7 @@
 package com.onpath.app.sync
 
 /**
- * The small crypto set the plan sync needs (docs/design/web-sync.md §3), in pure Kotlin so the very same code runs in
+ * The small crypto set the plan sync needs (docs/design/web-sync.md), in pure Kotlin so the very same code runs in
  * the app and – compiled to WebAssembly by TeaVM, which has no javax.crypto – in the web planner: SHA-256, HMAC-SHA256,
  * HKDF-SHA256 and AES-256-GCM. Each is checked against the published test vectors (FIPS 180-4, RFC 4231, RFC 5869,
  * FIPS 197, the GCM spec's test cases) and against the JVM's own javax.crypto on random inputs (SyncCryptoTest), so a

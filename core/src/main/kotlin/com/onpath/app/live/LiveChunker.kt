@@ -1,7 +1,7 @@
 package com.onpath.app.live
 
 /**
- * Cuts recorded points into track chunks (docs/design/live-tracking.md §5): whole points only, each chunk within the
+ * Cuts recorded points into track chunks (docs/design/live-tracking.md): whole points only, each chunk within the
  * size an item may have. After hours without network the uploader calls [next] again and again from its cursor until
  * the way is caught up.
  */

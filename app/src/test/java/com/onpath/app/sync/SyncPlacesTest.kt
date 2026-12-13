@@ -11,7 +11,7 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * Kept places in the sync (owner 2026-11-15 „Ja, mit Abgleich“, F-PLAN-14; docs/design/web-sync.md §5.4): item kind 5,
+ * Kept places in the sync (owner 2026-11-15 „Ja, mit Abgleich“, F-PLAN-14; docs/design/web-sync.md): item kind 5,
  * field 11 = the SearchStore line, Zuhause = the one item [SyncPlaces.HOME_ID], a favourite's id from its line; the merge
  * without clocks; [PlaceSync]'s export / import over [SavedPlaces]. Shared code – the web build runs this test too.
  */

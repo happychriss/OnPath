@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast lane (docs/design/map-hosting.md §7h): build map cells on this PC from origin/main and publish them into the
+# Fast lane (docs/design/map-hosting.md): build map cells on this PC from origin/main and publish them into the
 # TEST R2 bucket exactly like the Cloud Run job does (job_build.py: files, manifest, then current.json, status file).
 # The doorman takes a published current version as it is ("adopt", tools/cloud/worker/src/queue.js) the next time the
 # cell is asked for or waits in its queue – the phones get it through the normal API, no Cloud Run build.

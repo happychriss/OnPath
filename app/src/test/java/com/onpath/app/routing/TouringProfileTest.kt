@@ -60,7 +60,7 @@ class TouringProfileTest {
     companion object {
         /** trekking.brf line → touring.brf line, in file order. */
         val EXPECTED = listOf(
-            // the busy-traffic penalty is the same in both (decision 3); these two are the difference
+            // the busy-traffic penalty is the same in both (bike-routing.md, requirement 2); these two are the difference
             "assign unpavedPenalty = 1.0" to "assign unpavedPenalty = 2.5",
             // v_rough: a rough track on a cycle route is not "perfect", the unpaved penalty applies
             "else if ( and is_ldcr not ldcr_busy ) then 1" to "else if ( and is_ldcr not or ldcr_busy ldcr_rough ) then 1",

@@ -89,7 +89,7 @@ class HttpRd5Remote(private val baseUrl: String = SegmentDownloader.BASE_URL) : 
 }
 
 /**
- * BRouter routing data on the phone by 1° part (owner, docs/design/map-data-size.md §6): fetches only the
+ * BRouter routing data on the phone by 1° part (owner, docs/design/map-data-size.md): fetches only the
  * needed 1° × 1° parts of a 5° rd5 from brouter.de (HTTP range, ~5–19 MB each instead of ~200 MB) and keeps one local
  * rd5 per tile holding the parts we have (others empty). Next to it `<tile>.parts.json`: parts fetched, remote
  * ETag / Last-Modified / length, remote index + tail (sizes of missing parts known offline), fetch time.

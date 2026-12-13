@@ -5,7 +5,7 @@ import com.onpath.app.debug.Problems
 import java.io.File
 
 /**
- * The shared tour's remembered state on disk: one text in `files/live/share.txt` (docs/design/live-tracking.md §7.5) –
+ * The shared tour's remembered state on disk: one text in `files/live/share.txt` (docs/design/live-tracking.md) –
  * or, with [name] [PLANNED], the tour's planned arrival ([PlannedArrivals]);
  * replaced atomically so a kill in the middle leaves the old or the new text, never half of one. Not in the Android
  * backup (the backup rules list what is included; `live/` is not) – a restored phone must not reuse a link.

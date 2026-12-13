@@ -1,4 +1,4 @@
-// The live tour's viewer page (web/app/live/, docs/design/live-tracking.md §3, §5.1) end to end: the built page in
+// The live tour's viewer page (web/app/live/, docs/design/live-tracking.md) end to end: the built page in
 // Chromium against the host's real live box (web/host/src/live.js) on a fake D1 (Node's SQLite), fed by a fake phone –
 // the app's own shared code (com.onpath.app.live in the Wasm engine of an idle page: seal head / route / chunk) pushed
 // from Node with the phone's write token. The server's clock is the test's (handleLive's `now`), so "vor 2 Min." and

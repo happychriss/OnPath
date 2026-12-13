@@ -1,4 +1,4 @@
-// The live tour's viewer page (docs/design/live-tracking.md §3): the link's key comes after "#", is read once, taken out
+// The live tour's viewer page (docs/design/live-tracking.md): the link's key comes after "#", is read once, taken out
 // of the address bar and kept in memory only – a reload needs the link again. Everything shown is decided by the app's
 // shared code in the engine (which status line wins, when to ask the server again, the numbers' format); this file only
 // turns it into words and a map. Look (owner 2026-11-26, design „A“): the map fills the screen, a small pill on top, a
@@ -14,7 +14,7 @@ import { LiveMap } from './map';
 
 const base = new URL('../', location.href.split('#')[0].split('?')[0]).href;
 // the key: read, then out of the address bar (history, a screenshot of the bar, "share this page"). It stays in this
-// tab's session storage (docs/design/live-tracking.md §14.5's alternative, owner 2026-11-29: a pull-down on the phone
+// tab's session storage (docs/design/live-tracking.md's alternative, owner 2026-11-29: a pull-down on the phone
 // reloaded the page and it said „Dieser Link funktioniert nicht.“) – a reload keeps the tour, closing the tab forgets it,
 // another tab never sees it. Blocked storage (private mode): as before, a reload needs the link again.
 const KEY = 'onpath-live-link';

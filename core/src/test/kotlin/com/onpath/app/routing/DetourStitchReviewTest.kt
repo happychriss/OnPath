@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Findings of the piece 2b review (docs/design/detour-stitch.md §8): each test asserts the correct behaviour. The fuzz runs
+ * Findings of the piece 2b review (docs/design/detour-stitch.md): each test asserts the correct behaviour. The fuzz runs
  * warm (seed, cache) against cold (empty cache) on a road grid where a piece of a best route is the best route.
  */
 class DetourStitchReviewTest {

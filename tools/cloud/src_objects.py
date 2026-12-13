@@ -1,4 +1,4 @@
-"""Objects in the source bucket for the extract locks and freshness checks (docs/design/map-hosting.md §7f).
+"""Objects in the source bucket for the extract locks and freshness checks (docs/design/map-hosting.md).
 
 Parallel Cloud Run executions each mount the bucket with Cloud Storage FUSE. gcsfuse's O_EXCL is not atomic across
 machines (a new file stays local until it is closed) and its stat cache may answer "missing" for up to a minute, so

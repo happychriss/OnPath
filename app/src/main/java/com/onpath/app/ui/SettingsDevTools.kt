@@ -147,7 +147,7 @@ internal fun DeveloperTools(
                 if (onTimeFormulas == null) Text("Plan a route first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 testStyle?.let { TestStyleRow(it) }
                 demo?.let { DemoRow(it) }
-                // the round-trip suggestions (docs/design/tour-suggestions.md §7 stage 4): on by default since 2026-11-18, an off-switch as the planner's ?debug one
+                // the round-trip suggestions (docs/design/tour-suggestions.md stage 4): on by default since 2026-11-18, an off-switch as the planner's ?debug one
                 suggestTest?.let { t -> SwitchRow(str(Res.string.suggest_ui_test), null, t.on, onChange = t.onChange) }
                 // the multi-day day table: Σ km under km (the default at 360 dp) or all columns in one row as in the planner
                 val ctx = androidx.compose.ui.platform.LocalContext.current

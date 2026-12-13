@@ -148,7 +148,7 @@ class PlanRecalcSlice(
         get() = (planRun.routeJob as? JobHandle)?.job
         set(v) { planRun.routeJob = v?.let(::JobHandle) }
 
-    // ---------------- idle settling (detour-stitch.md §8.15, piece W2) ----------------
+    // ---------------- idle settling (detour-stitch.md, piece W2) ----------------
 
     /** The settling goes on the plan run's own routing thread: a run that starts waits behind it only for the cancel, never beside it. */
     private val settleThread: CoroutineDispatcher get() = routingDispatcher

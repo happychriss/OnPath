@@ -1,4 +1,4 @@
-// The page's language and texts (docs/design/web-planner.md §18; CLAUDE.md "UI texts EN + DE", docs/i18n.md). Texts
+// The page's language and texts (docs/design/web-planner.md; CLAUDE.md "UI texts EN + DE", docs/i18n.md). Texts
 // come from src/gen/texts.ts (scripts/gen-strings.mjs): the app's own strings where the page shows what the app shows,
 // the web's own (web/strings) for the rest – both in every language folder. The engine writes its texts (plan sheet,
 // warnings, menus) in the same language (EngineClient.configure → Txt.setLanguage).

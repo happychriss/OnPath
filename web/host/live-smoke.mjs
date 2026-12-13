@@ -1,4 +1,4 @@
-// Live smoke test of the deployed planner (docs/design/web-planner.md §9, owner step 6): run by CI after a deploy when
+// Live smoke test of the deployed planner (docs/design/web-planner.md, owner step 6): run by CI after a deploy when
 // the Cloudflare Access service token exists. Only reads; prints status codes, never the token.
 // Usage: CF_ACCESS_CLIENT_ID=… CF_ACCESS_CLIENT_SECRET=… node web/host/live-smoke.mjs https://plan.onpath.earth/
 const base = process.argv[2] ?? 'https://plan.onpath.earth/';

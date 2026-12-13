@@ -1,4 +1,4 @@
--- Plan sync mailbox (docs/design/web-sync.md §8). Opaque blobs only: no plan, name or key is ever stored here.
+-- Plan sync mailbox (docs/design/web-sync.md). Opaque blobs only: no plan, name or key is ever stored here.
 CREATE TABLE IF NOT EXISTS mailbox (
   id         TEXT PRIMARY KEY,          -- random mailbox id (22 chars), derived from the pairing secret on the devices
   token_hash TEXT NOT NULL,             -- hex SHA-256 of the mailbox token; '' once the pairing was ended

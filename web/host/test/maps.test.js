@@ -9,7 +9,7 @@ import { fakeD1 } from "./fake-d1.js";
 const KEY = "test-key-123";
 const H = "https://plan.example.org";
 
-/** A fake doorman (map-cells.md §8 shapes): records what it got. */
+/** A fake doorman (map-cells.md shapes): records what it got. */
 function fakeDoorman(answer = null) {
   const seen = [];
   const fetch = async (req) => {
@@ -170,7 +170,7 @@ test("quota: old counters are deleted by the daily job", async () => {
   assert.deepEqual(db.sqlite.prepare("SELECT period FROM map_quota ORDER BY period").all().map((x) => x.period), ["2026-10", "2026-10-30"]);
 });
 
-// ---- region packages (map-cells.md §20): z7 ids, asked for quietly with reason refresh, as the app's MapCells.ensurePackages ----
+// ---- region packages (map-cells.md): z7 ids, asked for quietly with reason refresh, as the app's MapCells.ensurePackages ----
 test("a region package (z7 id) passes only with reason refresh; it is counted like an area (browser, IP, everyone)", async () => {
   const d = fakeDoorman((r) => Response.json({ cells: [{ id: "7-67-44", state: "queued", position: 1 }], poll_s: 15 }));
   const db = fakeD1();

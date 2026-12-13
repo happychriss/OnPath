@@ -41,7 +41,7 @@ interface TourStore {
 }
 
 /**
- * One sync pass of the phone (docs/design/web-sync.md §7 + §11.3):
+ * One sync pass of the phone (docs/design/web-sync.md + §11.3):
  * 1. **export** – the saved routes / imported tracks into the ledger (new → a new item, renamed, changed, moved to
  *    the recycle bin or deleted for good → a tombstone, restored → back);
  * 2. **round** – hello, pull + merge, push ([SyncRound]);

@@ -1,4 +1,4 @@
-// SameRouteTest, the JVM part (docs/design/detour-stitch.md §5, §8): the same plan gives the same route on every device.
+// SameRouteTest, the JVM part (docs/design/detour-stitch.md): the same plan gives the same route on every device.
 // Warm = the editing device (a LegCache with the old legs, anchors from PlanAnchors.followInsert, LegSplit.seed, the real
 // PlanResult.plan, the snap, LegCache.aliasExpanded; the plan run again after the snap routes NOTHING). Cold = another
 // device (PlanCode.encode of the snapped plan with its anchors, decode, expand, route with a cache that holds only really

@@ -11,10 +11,10 @@ import kotlin.math.sinh
 import kotlin.math.tan
 
 /**
- * A map cell (docs/design/map-cells.md §2): web-mercator tile at zoom 10. Id "10-543-361" in files and the API,
+ * A map cell (docs/design/map-cells.md): web-mercator tile at zoom 10. Id "10-543-361" in files and the API,
  * "10/543/361" in URLs. Same formulas as tools/cells/cells.py and the doorman (tools/cloud/worker/src/cells.js).
  *
- * The same type names a **region package** ([z] = [PACKAGE_Z], map-cells.md §20): the z7 tile "7-66-42" holding the
+ * The same type names a **region package** ([z] = [PACKAGE_Z], map-cells.md): the z7 tile "7-66-42" holding the
  * map zooms 7–9 of ~200 × 200 km (main roads, towns, forests, long-distance routes, relief). It is requested,
  * downloaded and joined like a cell; [MapCells] keeps packages out of the cell lists the UI shows.
  */
@@ -75,7 +75,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
     companion object {
         const val Z = 10
         const val N = 1 shl Z
-        /** Region packages (map-cells.md §20): z7 tiles holding the map zooms 7–9. */
+        /** Region packages (map-cells.md): z7 tiles holding the map zooms 7–9. */
         const val PACKAGE_Z = 7
         const val PACKAGE_MAX_ZOOM = 9
 
@@ -99,7 +99,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
             if (c.isPackage) c else CellId(c.x shr (Z - PACKAGE_Z), c.y shr (Z - PACKAGE_Z), PACKAGE_Z)
 
         /**
-         * Region packages [cells] need (map-cells.md §20): each cell's own package, and the neighbouring package where a
+         * Region packages [cells] need (map-cells.md): each cell's own package, and the neighbouring package where a
          * cell lies on its package's edge (the 8 cells around it reach into it) – zoomed out around a place near the edge
          * the region view goes on. Own packages first.
          */

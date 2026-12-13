@@ -326,7 +326,7 @@ class CellStoreTest {
     }
 
     /**
-     * Region packages (map-cells.md §20) join the store like cells: a package owns z7-9 under its tile (base, overlays,
+     * Region packages (map-cells.md) join the store like cells: a package owns z7-9 under its tile (base, overlays,
      * relief), cells own z10+; with a package installed the region package's z<10 tiles go (the map draws z7-9 from the
      * detailed sources then). A store with only packages is not a map folder; packages leave like cells.
      */

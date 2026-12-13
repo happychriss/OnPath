@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The overview map shipped in the APK (docs/design/map-cells.md §7, docs/map-pipeline.md §9b): one world overview –
+ * The overview map shipped in the APK (docs/design/map-cells.md, docs/map-pipeline.md §9b): one world overview –
  * base map (OpenMapTiles schema from Natural Earth: coast, water, borders, country and city names) and relief – so a
  * place without downloaded data is never a blank screen. MapLibre over-zooms its last zoom level (from the files'
  * headers) to any zoom.
@@ -26,7 +26,7 @@ import org.json.JSONObject
  * Relief: a pre-rendered hill-shade raster ([HILLSHADE_FILE], one `raster` layer – magnifies smoothly, no tile seams)
  * is used when bundled; otherwise the Terrarium DEM (`terrain.pmtiles`) with copies of the style's hillshade layers.
  *
- * Region packages (map-cells.md §20; [merge]'s `packages` = their boxes): they bring the detailed map for z7–9, so with
+ * Region packages (map-cells.md; [merge]'s `packages` = their boxes): they bring the detailed map for z7–9, so with
  * packages installed the detailed base / relief layers start at [PACKAGE_ZOOM] instead of [SPLIT_ZOOM] (outside the
  * packages they find no tiles and draw nothing). Inside a package the overview must not show: its fills and lines go
  * to the bottom (right above its relief) and the package's own relief ([REGION_SHADE_SOURCE], opaque tiles over the
@@ -44,7 +44,7 @@ object Overview {
     const val COVER = "detail-cover"
     const val HILLSHADE_FILE = "hillshade.pmtiles"
     const val HILLSHADE_SOURCE = "overview-hillshade"
-    /** Region packages bring the map from this zoom (map-cells.md §20). */
+    /** Region packages bring the map from this zoom (map-cells.md). */
     const val PACKAGE_ZOOM = 7.0
     /** The region packages' pre-rendered relief (style source, tools/make_style.py; file hillshade.pmtiles). */
     const val REGION_SHADE_SOURCE = "region-shade"

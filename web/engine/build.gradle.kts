@@ -11,7 +11,7 @@ fun inModules(rel: String, vararg dirs: File): File =
     dirs.map { it.resolve(rel) }.firstOrNull { it.isFile } ?: error("app/web-shared-files.txt lists $rel, but it is in none of: ${dirs.joinToString()}")
 val stubs = root.resolve("tools/routing/jvm-test/stubs")
 
-// What the engine compiles from the app (docs/design/umbau-phase-1.md, piece D):
+// What the engine compiles from the app (docs/design/umbau-phase-2.md):
 //  1. the WHOLE folder core/src/main/kotlin (module :core), minus
 //     - the files a stand-in REPLACES: src/main/kotlin/<same path> under com/onpath/app/ (a stand-in with no core / app
 //       counterpart any more fails the build, so dead stand-ins cannot stay), and
@@ -41,7 +41,7 @@ overrides.forEach { rel ->
 coreExcludes.forEach { rel ->
     if (!coreMain.resolve("com/onpath/app/$rel").isFile) error("web/engine/core-excludes.txt names $rel, which is not in core/ – delete the line")
 }
-// 4. the web-ready slices of :state, named one by one in state/web-ready.txt (docs/design/umbau-phase-2.md §2.2: only
+// 4. the web-ready slices of :state, named one by one in state/web-ready.txt (docs/design/umbau-phase-2.md: only
 //    :core / :state / strings / java / kotlin and five Compose runtime names – the stand-in in src/main/kotlin/androidx –,
 //    no coroutine; the app's WebReadyRuleTest guards it). A new line there comes in here by itself; a listed file that
 //    is not in state/ fails the build. The page drives them (WebState.kt, in the wait window's instance).
@@ -99,7 +99,7 @@ teavm {
 // for `com.onpath.strings` (Res.string.<key>, Res.plurals.<key>; Txt in src/main/kotlin) read from the same English
 // XML files with XmlStrings' rules (text as written, only \n \t \uXXXX \\ special). Each accessor carries its text, so
 // TeaVM keeps only the texts the shared code really uses. Every language: values/ = English, values-<lang>/ (a missing
-// text falls back to English); Txt picks the language at run time (docs/design/web-planner.md §18).
+// text falls back to English); Txt picks the language at run time (docs/design/web-planner.md).
 val stringsRes =root.resolve("strings/src/commonMain/composeResources")
 val stringsGen = layout.buildDirectory.dir("generated/strings")
 val generateStrings by tasks.registering {
@@ -231,7 +231,7 @@ tasks.register<JavaExec>("parityJvm") {
         (project.findProperty("out") as String?) ?: "build/parity-app.json")
 }
 // The app's style with the world overview merged in (map/Overview.kt, the app's own code, run here at build time;
-// docs/design/web-planner.md §16): the page loads it when the overview files are deployed next to it.
+// docs/design/web-planner.md): the page loads it when the overview files are deployed next to it.
 tasks.register<JavaExec>("overviewStyle") {
     classpath = jvm.runtimeClasspath
     mainClass = "com.onpath.web.OverviewStyleKt"

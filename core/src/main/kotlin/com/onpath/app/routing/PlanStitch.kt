@@ -3,7 +3,7 @@ package com.onpath.app.routing
 /**
  * The routed line of each visible leg of a plan ([points], the plan as the user sees it) under [profile]; null = that
  * leg is straight or unknown. Taken from a route the plan really has, so a stitch decided from it lies on the line the
- * user sees (docs/design/detour-stitch.md §1).
+ * user sees (docs/design/detour-stitch.md).
  */
 class VisibleLines(val points: List<GeoPoint>, val profile: AnchorProfile, val lines: List<List<GeoPoint>?>)
 

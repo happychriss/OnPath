@@ -1,4 +1,4 @@
-// The live tracking box (docs/design/live-tracking.md §6): the phone of someone on a tour leaves sealed blobs here,
+// The live tracking box (docs/design/live-tracking.md): the phone of someone on a tour leaves sealed blobs here,
 // the viewer page (opened from the link he sent by messenger) reads them. The server sees a random box id, opaque
 // blobs under fixed names, revision numbers, sizes and times – no place, no route, no name, no key.
 //

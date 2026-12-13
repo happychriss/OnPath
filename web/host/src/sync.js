@@ -1,4 +1,4 @@
-// The plan sync mailbox (docs/design/web-sync.md §8): phone and browser leave encrypted blobs here for each other.
+// The plan sync mailbox (docs/design/web-sync.md): phone and browser leave encrypted blobs here for each other.
 // The server sees a random mailbox id, opaque blobs with random item ids, revision numbers, sizes and times – no
 // plan, no name, no e-mail, no key. A mailbox is claimed by its first writer: the server keeps only SHA-256 of the
 // mailbox token (derived from the pairing secret on the devices) and refuses every other token.

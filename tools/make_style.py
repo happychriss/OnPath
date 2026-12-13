@@ -1232,11 +1232,11 @@ LOW_BIKE = ("access-no-dash-bike", "access-no-dash-touring", "access-no-dash-mtb
 LOW_GOOD = ("greenway-foot", "greenway-bike", "greenway-touring", "greenway-mtb", "bike-street-bikeview")
 
 
-REGION_ZOOM = 7  # region packages bring the detailed map for z7-9 (docs/design/map-cells.md §20)
+REGION_ZOOM = 7  # region packages bring the detailed map for z7-9 (docs/design/map-cells.md)
 
 
 def region_view():
-    """Region packages (format 2, map-cells.md §20): the detailed map at z7-9 where a package is installed – main roads,
+    """Region packages (format 2, map-cells.md): the detailed map at z7-9 where a package is installed – main roads,
     towns, forests, water, borders from the base map, long-distance routes from the overlays, relief from the package's
     pre-rendered hill shade. The app (map/Overview.kt) starts the base layers at z7 when packages are installed and keeps
     the world overview below this relief.

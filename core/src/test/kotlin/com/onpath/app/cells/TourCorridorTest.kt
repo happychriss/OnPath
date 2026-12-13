@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A multi-day tour's maps (docs/design/multi-day-tours.md §7, stage 0): a 10 km corridor, ALL its areas (never the
+ * A multi-day tour's maps (docs/design/multi-day-tours.md, stage 0): a 10 km corridor, ALL its areas (never the
  * CORRIDOR_MAX_CELLS cut of a normal plan), the size from the server where known, else about 12.5 MB per area.
  */
 class TourCorridorTest {

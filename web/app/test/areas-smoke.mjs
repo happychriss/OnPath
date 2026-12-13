@@ -1,4 +1,4 @@
-// Never a blank map, every wait said, map areas on demand (docs/design/web-planner.md §17).
+// Never a blank map, every wait said, map areas on demand (docs/design/web-planner.md).
 // A. No key on the host (owner step open): the owner's report reproduced – Locate jumps to a spot without cells. The
 //    overview (outside any region package: Natural Earth water at the Bodensee) and a region package's relief (fake
 //    package, solid magenta, Munich) stay visible at zoom 11–15; the strip says that the detailed map is not available
@@ -194,7 +194,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   }
   // the own area once (point); since 2026-12-06 the neighbours within 5 km may follow as one more request (near, never the own)
   const ownAsks = asked.filter((b) => b.reason === 'point'), nearAsks = asked.filter((b) => b.reason === 'near');
-  const pkAsks = asked.filter((b) => b.reason === 'refresh'); // the region packages under them (map-cells.md §20)
+  const pkAsks = asked.filter((b) => b.reason === 'refresh'); // the region packages under them (map-cells.md)
   check(ownAsks.length === 1 && ownAsks[0].cells.join() === CELL && asked.every((b) => b.formats.join() === '2') && asked.length === ownAsks.length + nearAsks.length + pkAsks.length
     && nearAsks.every((b) => !b.cells.includes(CELL)) && pkAsks.every((b) => b.cells.every((c) => c.startsWith('7-'))),
     `the own area through the proxy (point), its neighbours near, the region packages quietly (refresh): ${JSON.stringify(asked)}`);

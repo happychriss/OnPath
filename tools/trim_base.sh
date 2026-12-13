@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Format 2 base map trim (docs/design/map-data-size.md §3): drop the base map's path / track lines at z13-14 –
+# Format 2 base map trim (docs/design/map-data-size.md): drop the base map's path / track lines at z13-14 –
 # overlays.pmtiles layer "paths" draws them there, and every style layer that used them reads the overlay in the
 # format-2 style. z0-12 stay untouched (track-low / path-low draw the base map's lines at z12).
 # Their NAME lines ("transportation_name", class path / track – cycleways are class path) stay at z14 (captain

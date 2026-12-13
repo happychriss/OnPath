@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * My routes' pure list rules (converted from RouteSortTest, ListTopTest, OverviewPagesTest – test-audit G13): the sort
+ * My routes' pure list rules (converted from RouteSortTest, ListTopTest, OverviewPagesTest – test audit G13, in git history): the sort
  * order and its chips, the list top after a save, swiping through the overviews.
  */
 class RoutesListRulesTest {

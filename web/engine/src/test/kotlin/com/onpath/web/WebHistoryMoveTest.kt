@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The page stops a long plan by starting a fresh engine worker (web-planner.md §26); the undo / redo history goes
+ * The page stops a long plan by starting a fresh engine worker (web-planner.md); the undo / redo history goes
  * along as text (Engine.historyExport → historyImport) and works on exactly as before – an empty plan step included.
  */
 class WebHistoryMoveTest {

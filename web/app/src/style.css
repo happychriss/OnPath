@@ -1,4 +1,4 @@
-/* The phone's Plan screen in a browser (docs/design/web-planner.md §11, §13): a header line in onpath.earth's look,
+/* The phone's Plan screen in a browser (docs/design/web-planner.md): a header line in onpath.earth's look,
    the map below it; one top bar (search field + the map toolbar), the plan sheet – a bottom sheet on a phone, a side panel on
    a wide screen. Colours from the app's theme (ui/Theme OnPathColors); the header from onpath.earth (site colours). */
 :root {
@@ -475,7 +475,7 @@ dialog.share .row button.danger.primary { color: #fff; background: var(--error);
 dialog.pair .check { font-size: 16px; }
 dialog.pair .check b { letter-spacing: .08em; }
 
-/* ---- the map strip (mapnotice.ts, web-planner.md §17): why the user waits – position, map loading, map areas ---- */
+/* ---- the map strip (mapnotice.ts, web-planner.md): why the user waits – position, map loading, map areas ---- */
 .mapnotes { position: absolute; z-index: 4; top: 76px; left: calc(var(--sheet-w) + 36px); width: 380px; max-width: calc(100% - var(--sheet-w) - 48px);
   display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .mapnote { pointer-events: none; background: var(--card); color: var(--fg); border-radius: var(--r-card); box-shadow: 0 2px 8px var(--shadow);
@@ -552,7 +552,7 @@ body[data-wait]:not([data-wait=""]):not([data-wait="status"]) #status.busy { dis
 @media (min-width: 701px) and (max-width: 1011px) { body.undo-shown:not(.three-d) .mapnotes { max-width: calc(100% - var(--sheet-w) - 164px); } } /* clear of the undo pill under the bar */
 @media (max-width: 700px) { body.undo-shown:not(.three-d):not(.undo-crowded) .mapnotes { right: 128px; } } /* the undo pill keeps its place */
 
-/* ---- website links, language switch, the one line about the app (A-011; web-planner.md §18) ---- */
+/* ---- website links, language switch, the one line about the app (A-011; web-planner.md) ---- */
 .langswitch { display: inline-flex; flex: none; margin-left: 12px; border: 1px solid var(--site-line); border-radius: 6px; overflow: hidden; }
 .langswitch button { border: none; background: none; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; padding: 5px 8px; }
 .langswitch button[aria-pressed="true"] { background: var(--site-soft); color: var(--site-fg); }

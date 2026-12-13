@@ -29,7 +29,7 @@ Tiles are opaque: the shade is composited onto --background (the style's backgro
 lossless, and a noisy alpha channel made RGBA tiles 6-10 x larger (world z0-7 ≈ 180-280 MB vs ≈ 25 MB, measured
 without blur). So the layer must be drawn directly above the background, below every fill (the overview's ice /
 urban fills then need some transparency to let the relief through). Sea tiles (no height > 0 m) and tiles without any shade are left
-out (the map shows the background there) – unless --keep-flat (region packages, docs/design/map-cells.md §20: the
+out (the map shows the background there) – unless --keep-flat (region packages, docs/design/map-cells.md: the
 package's shade must cover the overview below it, so every tile is written, flat ones as plain background). Heights below 0 m count as 0 (sea floor flat). Above z6 only tiles whose
 z6 parent has land are downloaded.
 

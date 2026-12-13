@@ -14,7 +14,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * The plan sync's files (files/sync/, docs/design/web-sync.md §11.2): written atomically, read back the same, a crash
+ * The plan sync's files (files/sync/, docs/design/web-sync.md): written atomically, read back the same, a crash
  * while writing leaves the old file; the pairing, the device id, the links; and the folder is kept out of Android's
  * backup (a restored phone must not reuse an old mailbox).
  */

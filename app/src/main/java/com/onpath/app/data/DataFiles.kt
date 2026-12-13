@@ -40,7 +40,7 @@ class DataFiles internal constructor(private val storage: DataStorage) {
 
     /**
      * Folder the map files are read from: the current generation of the downloaded map cells
-     * (docs/design/map-cells.md §19, [com.onpath.app.cells.CellStore]) when at least one cell is installed, else the
+     * (docs/design/map-cells.md, [com.onpath.app.cells.CellStore]) when at least one cell is installed, else the
      * data folder (region package / adb push). Never throws.
      */
     fun mapDir(): File = try { CellStore(dir).mapDir() ?: dir } catch (e: Exception) {
@@ -119,7 +119,7 @@ class DataFiles internal constructor(private val storage: DataStorage) {
         /**
          * Of the [missing] files: those that keep the app on the "Offline map data is missing" screen. None when the APK
          * ships the overview map ([overview]) and this build can download map cells ([downloads]): the app then opens on
-         * the overview and the map comes where the user is or plans (map-cells.md §9 T1/T3); missing routing data only
+         * the overview and the map comes where the user is or plans (map-cells.md T1/T3); missing routing data only
          * means straight lines until it is downloaded (Settings → Map data). Otherwise all of them.
          * Pure, unit-tested.
          */

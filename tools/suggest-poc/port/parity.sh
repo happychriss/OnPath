@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Parity of the Kotlin tour-suggestion core with the frozen POC (docs/design/tour-suggestions.md §7, Parity.kt).
+# Parity of the Kotlin tour-suggestion core with the frozen POC (docs/design/tour-suggestions.md, Parity.kt).
 #   tools/suggest-poc/port/parity.sh [graph|reader] [name words…]
 # graph (default): the network from the POC's route service (started if it is not answering) – the method alone, must
 #                  give the reference pools exactly. reader: the app's NetReader on the rd5 files.

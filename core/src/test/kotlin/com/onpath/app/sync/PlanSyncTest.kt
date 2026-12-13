@@ -96,7 +96,7 @@ class PlanSyncTest {
         repeat(2000) { SyncFormat.decode(rnd.nextBytes(rnd.nextInt(0, 80))) }
     }
 
-    // ---- A-017: JOIN item and the role in a hello (docs/design/web-sync.md §5.1) ----
+    // ---- A-017: JOIN item and the role in a hello (docs/design/web-sync.md) ----
 
     /** Frozen: the web planner reads exactly these bytes (kind 4, id SHA-256("OnPath join"), field 5 = the code). */
     @Test fun joinItemIsFrozen() {

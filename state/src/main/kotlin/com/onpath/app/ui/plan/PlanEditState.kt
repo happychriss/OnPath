@@ -165,7 +165,7 @@ open class PlanEditState(
     }
 
     /**
-     * "Ganz neu berechnen" (docs/design/detour-stitch.md §2): the plan's detours and cut points all go in one undoable step and
+     * "Ganz neu berechnen" (docs/design/detour-stitch.md): the plan's detours and cut points all go in one undoable step and
      * the visible points are routed again. [activity] / [sac] are the plan's current ones (only anchors on that profile count;
      * the caller – the menu row – knows them). No such anchors: nothing happens, no step, no run.
      *

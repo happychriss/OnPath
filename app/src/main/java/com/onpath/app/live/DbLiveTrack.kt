@@ -16,7 +16,7 @@ class LivePointRow(val seq: Int, val seg: Int, val lat: Double, val lon: Double,
 class LiveTourInfo(val createdMs: Long, val activity: String?, val over: Boolean = false)
 
 /**
- * The tour database as the live sharing reads it – **reads only** (docs/design/live-tracking.md §7.1). The app's is
+ * The tour database as the live sharing reads it – **reads only** (docs/design/live-tracking.md). The app's is
  * [com.onpath.app.data.TourDb] (queries on WAL reader connections: they never wait for the recorder's writes and the
  * recorder never waits for them); tests take the JDBC tables.
  */

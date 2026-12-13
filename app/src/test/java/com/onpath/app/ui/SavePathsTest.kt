@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * Every way a plan / tour is saved, overwritten, exported or imported, walked once (owner 2026-11-06: "einmal die Abläufe
- * durchsuchen"). The table and the proposals: docs/design/save-paths.md. The behaviour of the ways is flow tests of the real
+ * durchsuchen"). The rules: docs/design/save-paths.md. The behaviour of the ways is flow tests of the real
  * slices since the test clean-up G04 (2026-11-19); what stays here is what a flow cannot see – the thread a call runs on, the
  * app's adapters and screens, the backup / sync / export files:
  *  - the end of a tour asks nothing about the plan and clears it the "Neu planen" way (owner 2026-11-07), was
@@ -85,7 +85,7 @@ class SavePathsTest {
     }
 
     /**
-     * The owner's screen 2026-11-06 14:37 (docs/design/save-paths.md "Flow: follow a saved tour while a tour runs") had 5
+     * The owner's screen 2026-11-06 14:37 (docs/design/save-paths.md) had 5
      * buttons over a shown track. F1 as decided after the pictures (onpath.private#33, "zu kompliziert"): during a tour a
      * done tour / track tapped in My routes is followed at once (owner 2026-11-06 22:05, was "Dieser Tour folgen?") – no track sheet, the plan
      * sheet never shows a foreign tour as a status; "Als Plan übernehmen" lives in the row's ⋮. Without a tour the track

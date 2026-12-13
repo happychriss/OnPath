@@ -223,7 +223,7 @@ done_step "$PLANETILER_JAR (version ${PT_VER:-unknown})"
 
 # --------------------------------------------------------------------------- 3. base map (Planetiler)
 step "base.pmtiles (Planetiler, OpenMapTiles schema, z0-14$([ "$FORMAT" = 2 ] && echo ", format 2 trims"))"
-# format 2 (map-data-size.md §3): no layers / languages the app never reads, and (trim_base.sh) no path / track
+# format 2 (map-data-size.md): no layers / languages the app never reads, and (trim_base.sh) no path / track
 # lines at z13-14 – the overlay's "paths" draws them there
 PT_TRIM=()
 [ "$FORMAT" = 2 ] && PT_TRIM=(--exclude_layers=housenumber,poi,aeroway,aerodrome_label --languages=de)

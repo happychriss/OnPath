@@ -65,7 +65,7 @@ class WebLegStore(
 
     override fun put(key: LegCache.Key, from: GeoPoint, to: GeoPoint, leg: RouteResult) = write(key, from, to, leg, exact = false)
 
-    /** An exact leg (detour-stitch §8.15): one more header line, "exact"; older readers skip it. */
+    /** An exact leg (detour-stitch): one more header line, "exact"; older readers skip it. */
     override fun putExact(key: LegCache.Key, from: GeoPoint, to: GeoPoint, leg: RouteResult) = write(key, from, to, leg, exact = true)
 
     /** A retired cut leg goes from what this store holds. */

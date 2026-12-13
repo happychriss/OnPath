@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Following a day of a multi-day tour (stage 4, docs/design/multi-day-tours.md §3 "Phone"): the picked day becomes a
+ * Following a day of a multi-day tour (stage 4, docs/design/multi-day-tours.md "Phone"): the picked day becomes a
  * plan of its own (a grey day end its destination point), an edit of it goes back into the whole tour with every night
  * mark where it belongs, the day's new line goes in place of the old stretch.
  */

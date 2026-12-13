@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Die Seite zur Live-Tour (web/app/live/, docs/design/live-tracking.md §3). Statussätze: nur Fakten, keine Vermutung
+<!-- Die Seite zur Live-Tour (web/app/live/, docs/design/live-tracking.md). Statussätze: nur Fakten, keine Vermutung
      (owner 2026-11-26). -->
 <resources>
     <string name="web_live_page_title">OnPath – geteilter Standort</string>

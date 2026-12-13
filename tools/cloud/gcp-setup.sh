@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OnPath map hosting – one-time Google Cloud setup (docs/design/map-hosting.md §Owner setup, step 2).
+# OnPath map hosting – one-time Google Cloud setup (step 2; docs/design/map-hosting.md).
 #
 # Paste into Google Cloud Shell (https://shell.cloud.google.com) or run there:
 #     bash gcp-setup.sh
@@ -240,5 +240,5 @@ cat <<EOF
   gh variable set GCP_DEPLOYER_SA  --repo $GH_REPO --env production --body "$(sa gh-deployer-prod)"
 
 (Cloud Shell has no 'gh' logged in – run them on the laptop, or set them in GitHub → Settings → Secrets and
-variables → Actions → Variables.) Next: docs/design/map-hosting.md §Owner setup, step 3 (Cloudflare).
+variables → Actions → Variables.) Next: step 3, Cloudflare (docs/design/map-hosting.md).
 EOF

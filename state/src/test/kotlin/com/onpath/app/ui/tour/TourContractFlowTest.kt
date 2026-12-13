@@ -32,7 +32,7 @@ import java.io.File
 
 /**
  * The pure parts of the tour's contract with the recording service, provable before the tour code leaves the view model
- * (docs/design/umbau-phase-2-tour.md §4.1, piece 16a): what the app writes to disk is what the service reads when the
+ * (docs/design/umbau-phase-2-tour.md): what the app writes to disk is what the service reads when the
  * command arrives (rule 1 – a command is handled a main-loop turn LATER, so a write after it is too late), a guidance
  * that ended in the app is not brought back by a late result of the old route (rules 1, 19), the hand-over file of an
  * activity proposal (rule 1), what holds a new tour back while an interrupted one is asked about (rule 5), the delete

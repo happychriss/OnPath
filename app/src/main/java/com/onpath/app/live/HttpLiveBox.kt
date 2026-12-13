@@ -7,7 +7,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * One shared tour's box over HTTPS (docs/design/live-tracking.md §6; the server is `web/host/src/live.js` on
+ * One shared tour's box over HTTPS (docs/design/live-tracking.md; the server is `web/host/src/live.js` on
  * plan.onpath.earth): `HttpURLConnection`, [CONNECT_MS] / [READ_MS], the write token as `Authorization: Bearer`.
  *
  * **Never throws**: no answer (no network, timeout, DNS, anything else) is `LiveReply(0)`, an answer is its status with

@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Piece 2b of the detour stitch (docs/design/detour-stitch.md §8): the leg cache and the line over an [ExpandedPlan] –
+ * Piece 2b of the detour stitch (docs/design/detour-stitch.md): the leg cache and the line over an [ExpandedPlan] –
  * [LegSplit.seed] cuts a stitch's chain out of a known longer leg, [LegCache.aliasExpanded], [StoredLine] on an expanded
  * plan, and [PlanAnchors.followInsert] (an insert between a point and its anchors, by line position).
  */

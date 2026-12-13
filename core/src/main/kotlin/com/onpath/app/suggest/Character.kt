@@ -2,7 +2,7 @@ package com.onpath.app.suggest
 
 
 /**
- * The wish of a tour suggestion (docs/design/tour-suggestions.md §2), complete: start, activity (+ T level for hikes),
+ * The wish of a tour suggestion (docs/design/tour-suggestions.md), complete: start, activity (+ T level for hikes),
  * the two ranges (hours or km, metres up – [ascentHi] null = "what is usual") and the Ziel – what the loop should lead to
  * (gipfel · wasser · aussicht · einkehr · kultur, several, none = the finest in reach; owner 2026-11-17: the controls
  * Natur, Ruhe, Bekannte Wege and "am Wasser entlang" are gone, nature, quiet and good paths are always built in). Build

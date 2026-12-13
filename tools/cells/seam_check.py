@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seam check between two side-by-side cells (west, east) – docs/design/map-cells.md §4, §18.
+"""Seam check between two side-by-side cells (west, east) – docs/design/map-cells.md
 
   seam_check.py WEST_DIR EAST_DIR BORDER_LON [--png OUT_PREFIX] [--lat LAT]
 

@@ -18,7 +18,7 @@ const assets = path.join(repo, 'app/src/main/assets/brouter');
 const profiles = fs.readdirSync(assets).filter((f) => f.endsWith('.brf') || f === 'lookups.dat');
 for (const f of profiles) fs.copyFileSync(path.join(assets, f), path.join(pub, 'brouter', f));
 fs.writeFileSync(path.join(pub, 'brouter', 'index.json'), JSON.stringify(profiles));
-// the tour suggestions' numbers (one file for the POC, the app and the planner – docs/design/tour-suggestions.md §7)
+// the tour suggestions' numbers (one file for the POC, the app and the planner – docs/design/tour-suggestions.md)
 fs.mkdirSync(path.join(pub, 'suggest'), { recursive: true });
 fs.copyFileSync(path.join(repo, 'tools/suggest-poc/settings.json'), path.join(pub, 'suggest', 'settings.json'));
 console.log('engine + profiles copied to public/');
@@ -36,14 +36,14 @@ for (const f of fs.readdirSync(path.join(pub, 'fonts'), { withFileTypes: true })
 }
 fs.cpSync(path.join(a, 'sprites'), path.join(pub, 'sprites'), { recursive: true });
 
-// The world overview below the cells (docs/design/web-planner.md §16): the style with the app's Overview.merge applied
+// The world overview below the cells (docs/design/web-planner.md): the style with the app's Overview.merge applied
 // (web/engine task overviewStyle) and – when ONPATH_OVERVIEW_DIR points at the APK's overview files (CI downloads
 // them from the GitHub release the app's release workflow uses) – the files themselves. Without them the page draws
 // the plain style (nothing below z10), as before.
 const ovStyle = path.join(repo, 'web/engine/build/style/onpath-overview.json');
 if (fs.existsSync(ovStyle)) fs.copyFileSync(ovStyle, path.join(pub, 'style/onpath-overview.json'));
 else console.warn('no overview style – run: ./gradlew -p web/engine overviewStyle');
-// the same merged for region packages (z7–9, map-cells.md §20; overview.ts prefers it)
+// the same merged for region packages (z7–9, map-cells.md; overview.ts prefers it)
 const ovPackages = ovStyle.replace(/\.json$/, '-packages.json');
 if (fs.existsSync(ovPackages)) fs.copyFileSync(ovPackages, path.join(pub, 'style/onpath-overview-packages.json'));
 else console.warn('no region-package overview style – run: ./gradlew -p web/engine overviewStyle');

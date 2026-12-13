@@ -3,7 +3,7 @@ package com.onpath.app.cells
 import com.onpath.app.routing.GeoPoint
 
 /**
- * The map areas of a multi-day tour (docs/design/multi-day-tours.md §7, stage 0 measured: München–Venedig ≈ 340 MB with
+ * The map areas of a multi-day tour (docs/design/multi-day-tours.md, stage 0 measured: München–Venedig ≈ 340 MB with
  * a 10 km corridor, 27 areas; ≈ 520 MB with 20 km): a **10 km** corridor and **all** its areas – never capped –
  * loaded only after the user said so (the map question at the first opening, or
  * "Laden" for a picked day). Pure: the area lookups come in as functions ([MapCells.cellsAlong], [MapCells.notOnPhone],

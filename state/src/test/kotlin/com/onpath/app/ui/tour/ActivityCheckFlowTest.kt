@@ -63,7 +63,7 @@ import java.io.File
 /**
  * The activity check sheet (rebuild phase 2 piece 16b) as flows of the REAL [ActivityCheckSlice] with the real
  * [PlanRouteSlice] (the engine, its threads, the activity / T level) and the real [FollowStore] on a temp folder
- * (docs/design/umbau-phase-2-tour.md §4.4, rules 1, 23, 24). Fakes only at the edges: the recording client records WHAT IS
+ * (docs/design/umbau-phase-2-tour.md, rules 1, 23, 24). Fakes only at the edges: the recording client records WHAT IS
  * ON DISK AT THE MOMENT a command arrives ([FakeRecordingClient.onSend]); the rows are routed by a scripted engine on a
  * HELD "check thread" (the test steps it); the database writes run on a held "io" executor; the activity host logs what the
  * plan was told, in order. The scope is main, inline, with virtual time. What the tests do NOT prove: BRouter itself (the
@@ -648,7 +648,7 @@ class ActivityCheckFlowTest {
         slice.openActivityCheck()
         tapAndRoute(Activity.BIKE_TREKKING)
         assertTrue("no proposal, no question", !proposalFile.exists() && atSend.none { it.proposal != null })
-        // L5: only the service's recorded activity is told (for when the plan is no longer followed)
+        // umbau-phase-2-tour.md requirement 24: only the service's recorded activity is told (for when the plan is no longer followed)
         assertEquals(listOf("ACTIVITY_CHANGED"), sentActions())
         assertEquals(mapOf<String, Any>("activity" to "BIKE_TREKKING", "sac" to 2), client.sent.single().extras)
         // the order: "follow the next result" BEFORE the activity change that starts the run; the activity reaches the prefs; no mode change
@@ -727,7 +727,7 @@ class ActivityCheckFlowTest {
         assertNull("the sheet closed", slice.activityCheck)
         assertEquals(Activity.EBIKE, planRoute.activity); assertEquals(Activity.EBIKE, prefs.activity)
         assertEquals("taken over from the sheet, not the user's own picker: Cancel then only stops", PlanStatus.Cause.Other, planRoute.runCauses.next)
-        // L5: the service is told (it records / times the tour as the new activity); the plan's activity is not a switch in a session
+        // umbau-phase-2-tour.md requirement 24: the service is told (it records / times the tour as the new activity); the plan's activity is not a switch in a session
         assertEquals(listOf("ACTIVITY_CHANGED"), sentActions())
         assertEquals(mapOf<String, Any>("activity" to "EBIKE", "sac" to 3), client.sent.single().extras)
         assertEquals(0, engine.calls.size + cpuEx.size + checkEx.size)

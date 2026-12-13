@@ -394,7 +394,7 @@ class PlannerV3(
     }
 
     /**
-     * Short-trip detour retry (owner 2026-10-31, field case Hilden; docs/design/bike-routing.md decision 12): BRouter's
+     * Short-trip detour retry (owner 2026-10-31, field case Hilden; docs/design/bike-routing.md requirement 11): BRouter's
      * cheapest way between two points close together can be a long detour – 2.1 km over signed cycle routes for
      * 0.73 km straight, because the direct 1.1 km has 13 right-angle turns and a short pedestrian zone. A leg with a
      * straight distance under [SHORT_LEG_M] routed more than [DETOUR_FACTOR] × that (and at least [MIN_DETOUR_M] longer,

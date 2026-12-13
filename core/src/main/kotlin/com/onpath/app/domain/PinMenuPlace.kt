@@ -110,7 +110,7 @@ object PinMenuItems {
      *   „☆ Merken“ and „⌂ Als Zuhause festlegen“ – what is about the place itself
      * @param overnight a multi-day tour: „Als Übernachtung“ after the add rows (the planner draws it; the app has no
      *   multi-day editing)
-     * @param roundTrip the tour suggestions are on (developer switch, tour-suggestions.md §7 stage 4): „Rundtour ab hier“
+     * @param roundTrip the tour suggestions are on (developer switch, tour-suggestions.md stage 4): „Rundtour ab hier“
      *   last in the Route group – only where „Als Start“ is offered (owner 2026-11-15 / 2026-11-26)
      */
     fun of(emptyPlan: Boolean, startHere: Boolean, menu: PlaceAddMenu.Menu?, pin: Boolean, keep: Boolean = false,

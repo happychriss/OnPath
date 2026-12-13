@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build one region package (z7 tile, map zooms 7-9) – docs/design/map-cells.md §20. Called by build_cell.sh for a
+# Build one region package (z7 tile, map zooms 7-9) – docs/design/map-cells.md Called by build_cell.sh for a
 # z7 id (so tools/cloud/job_build.py, push_cell.sh and publish_cells.sh need nothing else):
 #
 #   tools/cells/build_cell.sh 7 66 42          (Düsseldorf / Ruhr / Hilden; same as tools/cells/build_package.sh 7 66 42)
@@ -26,7 +26,7 @@ set -euo pipefail
 
 [ $# -eq 3 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 Z=$1 X=$2 Y=$3
-[ "$Z" = 7 ] || { echo "region packages are z7 tiles (map-cells.md §20)" >&2; exit 2; }
+[ "$Z" = 7 ] || { echo "region packages are z7 tiles (map-cells.md)" >&2; exit 2; }
 for v in "$X" "$Y"; do [[ "$v" =~ ^[0-9]+$ ]] && [ "$v" -lt 128 ] || { echo "bad package x/y" >&2; exit 2; }; done
 
 CELLS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

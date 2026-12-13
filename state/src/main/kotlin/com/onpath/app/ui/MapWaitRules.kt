@@ -68,7 +68,7 @@ data class MapLoadUi(
     /** The server's time left for the last of [buildingAreas] (seconds); null = not said for each of them – „ein paar Minuten“. */
     val buildEtaS: Int? = null,
     /**
-     * Why the server holds the areas in its queue (the doorman's `wait`, map-hosting.md §7f): "hour", "day", "off" – of
+     * Why the server holds the areas in its queue (the doorman's `wait`, map-hosting.md): "hour", "day", "off" – of
      * several the longest hold (off > day > hour); null = no limit holds them. "day" / "off" pause the window ([serverHold]).
      */
     val serverWait: String? = null,

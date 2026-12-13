@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * A plan's hidden via points (docs/design/detour-stitch.md §3) through the stores of schema 10: save, load, overwrite,
+ * A plan's hidden via points (docs/design/detour-stitch.md) through the stores of schema 10: save, load, overwrite,
  * the plan copy of a recorded tour, the backup record and the sync item. The app only reads anchors; a damaged text reads as
  * none and is reported, never a crash and never a lost route.
  */

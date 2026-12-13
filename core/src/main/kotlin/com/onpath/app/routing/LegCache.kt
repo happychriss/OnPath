@@ -39,7 +39,7 @@ class LegCache private constructor(private val shared: Shared, private val trail
     private val maxLinePoints get() = shared.maxLinePoints
 
     data class Key(val fromLat: Long, val fromLon: Long, val toLat: Long, val toLon: Long, val activity: Activity, val sac: Int,
-                   /** A stitch's cut leg (docs/design/detour-stitch.md §8.9): its own entry, read only by [lookupAnchored]. */
+                   /** A stitch's cut leg (docs/design/detour-stitch.md): its own entry, read only by [lookupAnchored]. */
                    val cut: Boolean = false,
                    /** The router's own answer for the plan's exact points, kept apart from the plain leg (§8.15, [Planner.settle]). */
                    val settled: Boolean = false,
@@ -263,7 +263,7 @@ class LegCache private constructor(private val shared: Shared, private val trail
     companion object {
         /**
          * Legs kept: one per plan point of the largest plan ([PlanCode.MAX_POINTS]) plus room for its anchors (at most 500,
-         * detour-stitch.md §8.8) and the cut legs – a multi-day tour of 189 points (München–Venedig, stage 0 2026-11-17)
+         * detour-stitch.md) and the cut legs – a multi-day tour of 189 points (München–Venedig, stage 0 2026-11-17)
          * routed ~120 of its legs again at every edit with 64.
          */
         const val CAPACITY = PlanCode.MAX_POINTS + PlanCode.MAX_ANCHORS + 100

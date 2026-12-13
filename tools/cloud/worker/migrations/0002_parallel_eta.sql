@@ -1,4 +1,4 @@
--- Parallel builds, priority classes and the live ETA (docs/design/map-hosting.md §7f).
+-- Parallel builds, priority classes and the live ETA (docs/design/map-hosting.md).
 -- Smoothed ETA per cell: the finish time last reported (ms) and when (the next answer moves towards the new
 -- estimate instead of jumping).
 ALTER TABLE cells ADD COLUMN eta_at INTEGER;

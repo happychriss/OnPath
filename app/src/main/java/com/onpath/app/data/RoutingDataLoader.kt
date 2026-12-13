@@ -11,7 +11,7 @@ import java.io.File
 
 /**
  * Which BRouter routing data a place needs, as 1° parts of the 5° rd5 files (owner: ~10 MB per part instead of
- * ~200 MB per file; docs/design/map-data-size.md §6). Keys are [Rd5Parts.Part.key]
+ * ~200 MB per file; docs/design/map-data-size.md). Keys are [Rd5Parts.Part.key]
  * ("E10_N45.rd5:E11_N46"). Pure, unit-tested.
  */
 object RoutingTiles {
