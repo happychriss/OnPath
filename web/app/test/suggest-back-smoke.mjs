@@ -88,7 +88,7 @@ try {
     const { ctx, page, errors } = await open();
     await wish(page);
     const preset = (await look(page)).time;
-    for (let i = 0; i < 4; i++) await page.click('#sgTime .sgpm[data-d="1"]'); // the time four steps up: a value of its own
+    for (let i = 0; i < 4; i++) await page.click('#sgTime .sgpm[data-d="1"]'); // „egal“ → etwa 2 h and three steps up: a value of its own
     const asked = (await look(page)).time;
     check(asked != null && asked !== preset, `the wish: + moves the time (${preset} → ${asked})`);
     await page.click('#sgOk');
@@ -110,6 +110,7 @@ try {
   {
     const { ctx, page, errors } = await open();
     await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]'); // a time (all „egal“ at first – OK asks for a length or a time)
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
     const planned = await take(page, 1);
@@ -135,6 +136,7 @@ try {
   {
     const { ctx, page, errors } = await open();
     await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]'); // a time (all „egal“ at first – OK asks for a length or a time)
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
     await take(page, 0);

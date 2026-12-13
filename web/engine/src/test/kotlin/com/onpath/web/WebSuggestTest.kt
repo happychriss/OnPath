@@ -3,7 +3,9 @@ package com.onpath.web
 import com.onpath.app.suggest.Candidate
 import com.onpath.app.suggest.Character
 import com.onpath.app.suggest.Land
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestPills
+import com.onpath.app.routing.Activity
 import com.onpath.app.suggest.SuggestSettings
 import com.onpath.app.suggest.Wish
 import com.onpath.strings.Txt
@@ -31,6 +33,36 @@ class WebSuggestTest {
     private val hilden = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":2,"ascent":400,"ziel":[]}"""
 
     @After fun tidy() { root.deleteRecursively(); Txt.setLanguage("en") }
+
+    /**
+     * The planner's − / + scales (web/app/src/suggest.ts, written out there) are the shared SuggestAbout's: the limits, the
+     * steps and the first + on „egal“, per activity (owner 2026-12-13: time, length and ascent the same in app and planner).
+     */
+    @Test fun thePlannersScalesAreTheSharedOnes() {
+        val ts = repo.resolve("web/app/src/suggest.ts").readText()
+        fun num(name: String): Double = Regex("""\b$name = ([0-9.]+)""").find(ts)?.groupValues?.get(1)?.toDouble()
+            ?: throw AssertionError("suggest.ts has no $name")
+        assertEquals(SuggestAbout.H_MIN, num("H_MIN"), 0.0)
+        assertEquals(SuggestAbout.H_MAX, num("H_MAX"), 0.0)
+        assertEquals(SuggestAbout.H_STEP, num("H_STEP"), 0.0)
+        assertEquals(SuggestAbout.HOURS_START, num("HOURS_START"), 0.0)
+        assertEquals(SuggestAbout.UP_MAX, num("UP_MAX"), 0.0)
+        assertEquals(SuggestAbout.UP_STEP, num("UP_STEP"), 0.0)
+        // kmStart = (a: Activity) => isHike(a) ? 8 : a === 'MTB' || a === 'EMTB' ? 25 : 35 – the others: isHike(a) ? foot : wheels
+        val start = Regex("""kmStart = \(a: Activity\) => isHike\(a\) \? ([0-9.]+) : a === 'MTB' \|\| a === 'EMTB' \? ([0-9.]+) : ([0-9.]+);""")
+            .find(ts)?.groupValues?.drop(1)?.map { it.toDouble() } ?: throw AssertionError("suggest.ts: kmStart not in its known form")
+        fun footWheels(name: String): List<Double> = Regex("""$name = \(a: Activity\) => isHike\(a\) \? ([0-9.]+) : ([0-9.]+);""")
+            .find(ts)?.groupValues?.drop(1)?.map { it.toDouble() } ?: throw AssertionError("suggest.ts: $name not in its known form")
+        val (step, least, most) = listOf("kmStep", "kmMin", "kmMax").map(::footWheels)
+        for (a in Activity.entries) {
+            val foot = a == Activity.HIKE
+            val mtb = a == Activity.MTB || a == Activity.EMTB
+            assertEquals("kmStart $a", SuggestAbout.kmStart(a), if (foot) start[0] else if (mtb) start[1] else start[2], 0.0)
+            assertEquals("kmStep $a", SuggestAbout.kmStep(a), if (foot) step[0] else step[1], 0.0)
+            assertEquals("kmMin $a", SuggestAbout.kmMin(a), if (foot) least[0] else least[1], 0.0)
+            assertEquals("kmMax $a", SuggestAbout.kmMax(a), if (foot) most[0] else most[1], 0.0)
+        }
+    }
 
     private fun withSettings() {
         Engine.init(root.path)
