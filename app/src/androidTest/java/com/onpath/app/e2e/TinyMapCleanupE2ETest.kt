@@ -1,6 +1,7 @@
 package com.onpath.app.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,12 +18,15 @@ import java.io.File
 /**
  * The tests' placeholder map ([E2EBase.writeTinyMapPackage]: one empty tile over the whole world) never stays on the
  * phone. Field 2026-12-13, Chriss' Pixel 7: an E2E run had left it, the app took every place as covered and loaded no map,
- * without a word. Each case runs a small E2EBase test of its own inside (no app start), also a red one.
+ * without a word. Each case runs a small E2EBase test of its own inside (no app start), also a red one – in a folder of its
+ * own, never in the app's: the phone may hold real maps and a real download queue (captain 2026-12-13).
  */
 @RunWith(AndroidJUnit4::class)
 class TinyMapCleanupE2ETest {
     /** No @Test in here: the runner of the whole suite must not pick these up, only [run] does. */
     class Inner : E2EBase() {
+        override val dataDir: File get() = InstrumentationRegistry.getInstrumentation().targetContext
+            .let { File(it.externalCacheDir ?: it.cacheDir, "tiny-map-test") } // external: the shell copies the routing data there
         val dir: File get() = dataDir
         fun write() { dir.mkdirs(); writeTinyMapPackage(dir) }
         fun green() = write()

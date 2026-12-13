@@ -51,7 +51,7 @@ abstract class E2EBase {
     protected lateinit var scenario: ActivityScenario<MainActivity>
     /** The app was started in this test ([launch]). */
     protected val launched: Boolean get() = ::scenario.isInitialized
-    protected val dataDir: File get() = InstrumentationRegistry.getInstrumentation().targetContext.let { File(it.getExternalFilesDir(null) ?: it.filesDir, "onpath") }
+    protected open val dataDir: File get() = InstrumentationRegistry.getInstrumentation().targetContext.let { File(it.getExternalFilesDir(null) ?: it.filesDir, "onpath") }
 
     /**
      * Clean app state + the tiny map package; [extraData] adds files to it (e.g. pois.geojson); [beforeLaunch] runs
