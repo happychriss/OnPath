@@ -207,11 +207,21 @@ class MapViewFlowTest {
     @Test fun wholeRouteInNavigateShowsTheFollowedLineTheOriginalAndWhereIAm() {
         val app = App()
         app.modeNow = AppMode.NAVIGATE
-        app.followed = listOf(b, c); app.original = listOf(a, b); app.fix = here
+        val beside = GeoPoint(46.65, 11.15) // about 1.3 km beside the route's frame
+        app.followed = listOf(b, c); app.original = listOf(a, b); app.fix = beside
         app.map.followMe = true
         app.map.showWholeRoute()
-        assertEquals(listOf(b, c, a, b, here), app.fitted)
+        assertEquals(listOf(b, c, a, b, beside), app.fitted)
         assertFalse("following comes back with locate only", app.map.followMe)
+    }
+
+    /** Chriss 2026-12-13: position in Hilden, the followed route near Meran – the route alone, not half of Europe. */
+    @Test fun wholeRouteInNavigateLeavesMyPositionOutWhenTheRouteIsFarAway() {
+        val app = App()
+        app.modeNow = AppMode.NAVIGATE
+        app.followed = listOf(b, c); app.original = listOf(a, b); app.fix = GeoPoint(51.17, 6.93)
+        app.map.showWholeRoute()
+        assertEquals(listOf(b, c, a, b), app.fitted)
     }
 
     @Test fun wholeRouteWithNothingToShowDoesNothing() {

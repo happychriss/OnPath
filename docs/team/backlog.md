@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [laptop] (donald 2026-12-13, fix/overview-route-only, Chriss): parity reason (1) other side has it – „ganze Route zeigen“ never framed the position in the planner (`main.ts routeBounds`: points, route, shown track); the app's Navigate did, now only within 2 km of the route's frame. Nothing to do.
 - → [laptop] (donald 2026-12-13, feat/sync-on-tour-state, Chriss): parity reason (1) app only – during a tour the phone syncs while „Meine Touren“ / „Mit Browser verbinden“ is open; the planner records no tours. The planner's line „Meine Touren am Handy öffnen“ (HP's) is true with this.
 - → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point still wins (core MapGestures.decide onPosition, app MapHost.onPositionDot 24 dp, planner position.ts onDot 24 px finger / 12 px mouse → engine gesture). Device check on the pre-release: donald.
 - → [laptop] (cloud 2026-12-13, feat/suggest-steppers, Chriss tester feedback point 3): parity reason (4) planner changed the same – the round-trip wish's time and ascent are one value each with − / + in app and planner; the span is shared code (SuggestAbout via WebSuggest). New smoke suggest-wish-smoke (no routing data needed) – not yet a web.yml step.
@@ -50,6 +51,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
+- [donald] **„Show whole route“ shows the route, not a far-away position** (Chriss 2026-12-13, next release), branch fix/overview-route-only: core RouteFit (PlanNames.kt), state MapViewSlice.kt – since 2026-12-13
 - [donald] **„Meine Touren“ fetches during a tour too** (Chriss 2026-12-13, captain, for 0.18.23 if green), branch feat/sync-on-tour-state: SyncPoll, SyncDriver, PassGate, PlanSync, PlanSyncPass, AppViewModel (sync wiring) – since 2026-12-13
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13

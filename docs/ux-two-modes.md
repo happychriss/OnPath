@@ -126,7 +126,8 @@ undo step. Tracks open next to the plan without asking.
   clear of the top cards / message box and the sheet / slider (`FitPaddingRule`, the same padding as opening a route;
   Plan: the sheet at its current height, the route beside the map buttons or above them over the whole width –
   whichever shows it bigger; a marker's radius of air, no more);
-  Navigate also includes where you are.
+  Navigate also includes where you are when that is inside the route's frame or at most 2 km beside it (`RouteFit.nearRoute`,
+  Chriss 2026-12-13); farther away only the route is shown.
   Following comes back only with locate. No box, no dialog (`ui/WholeRoute.kt`). The same fit runs by itself once
   when a plan link opens, when the plan gets its first route (first destination, "Go here") and when a place is added
   from the place card or the found-place pin's menu (a tap on its name chip or a hold on the pin) ("Add as new destination", "Add as stop 2", "Set as destination";
