@@ -220,30 +220,13 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- [ ] **[app+planner] Tester feedback later (owner 2026-12-13)**: ridden ways to the back, more suggestions, round trips to ride to, heatmap → decisions in /mnt/project-files/tester-feedback-2026-12/entscheidungen.md
+- **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
-- [ ] **[routing, after go-live] Crossings from the router** → [detail](items/2026-12-10-crossings-from-the-router.md)
-- [ ] **[routing, after go-live] Push the bike where…** → [detail](items/2026-12-09-push-the-bike-where-komoot-does-profile.md)
-- [ ] **[routing] „Furten meiden“: first teach…** → [detail](items/2026-12-08-furten-meiden-first-teach-touring-brf-tr.md)
-- [ ] **[app] Imported GPX track grey under the plan on…** → [detail](items/2026-12-08-imported-gpx-track-grey-under-the-plan-o.md)
-- [ ] **[app] Settings button in Navigate held like Stop…** → [detail](items/2026-12-07-settings-button-in-navigate-held-like-st.md)
-- [ ] **[app] Automatic re-route as a setting, default off** → [detail](items/2026-12-07-automatic-re-route-as-a-setting-default.md)
-- [ ] **[app, voice] Junction announcement on the bike** → [detail](items/2026-12-07-junction-announcement-on-the-bike.md)
-- **GPX round trip keeps only points, pins, activity, T** → [detail](items/2026-12-04-gpx-round-trip-keeps-only-points-pins-ac.md)
 - **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
-- **[donald + laptop] Send a finished recorded tour…** → [detail](items/2026-11-28-send-a-finished-recorded-tour-its-gpx-tr.md)
 - **Plain words: „Routing-Daten“ → „Karte und Wege“, explain the SAC scale, tidy error texts (owner 2026-11-26: later; colours, dark mode, English diagnostics stay for now)…** → [detail](items/2026-11-26-plain-words-cleanup.md)
 - **Multi-day tours – built in stages 1–4; current concept MD-0 … MD-11 in `docs/design/multi-day-tours.md` §0 (owner 2026-11-28)** → history: [detail](items/2026-11-17-multi-day-tours-concept-complete-nothing.md)
 - **Plan sheet "a third lower"** – reached only ~23 % (d2885035); more needs touch targets smaller than 48 dp, owner
   said no (2026-10-31).
 - **(optional) Gradle shared remote build cache** (e.g. a GCS bucket) for donald + CI + cloud sessions.
 - **(low prio) Online place search depends on…** → [detail](items/2026-10-30-low-prio-online-place-search-depends-on.md)
-- **iPhone version** – direction and order in `docs/design/multiplatform.md`; core logic free of Android
-  (`SharedCoreRuleTest`).
-- **Open source + self-hosted map servers…** → [detail](items/2026-11-18-open-source-self-hosted-map-servers-conc.md)
-- **Replace the tour's route by a saved route during a tour** → [detail](items/2026-10-31-replace-the-tour-s-route-by-a-saved-rout.md)
-- **Tour suggestions — feedback captured, not…** → [detail](items/2026-11-08-tour-suggestions-feedback-captured-not-s.md)
-- **Ideas:** outdoor mode, way back on own track, hut info, first-start intro / help page.
-- **Map wishes (only when the owner says so):** → [detail](items/2026-11-18-map-wishes-only-when-the-owner-says-so.md)
-- **Unverified paths (owner: keep):** → [detail](items/2026-11-18-unverified-paths-owner-keep.md)
 - Tune the difficulty thresholds (Easy / Moderate / Difficult) with real tours.
