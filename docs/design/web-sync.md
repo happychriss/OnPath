@@ -380,7 +380,7 @@ Header `Authorization: Bearer <token>` on every call.
 | Call | Answer |
 | --- | --- |
 | `POST /sync/v1/<mb>` | 201 `{rev}` claimed (stores SHA-256 of the token); 200 same token; 403 other token; 410 ended |
-| `GET /sync/v1/<mb>?since=N` | 200 `{rev, more, items:[{id, rev, blob}], appSeen, use}` – items with rev > N, ≤ 200; `rev` = what this page covers; `use` = {items, bytes, maxItems} of the whole mailbox |
+| `GET /sync/v1/<mb>?since=N` | 200 `{rev, more, items:[{id, rev, blob}], appSeen, appRev, use}` – items with rev > N, ≤ 200; `rev` = what this page covers; `use` = {items, bytes, maxItems} of the whole mailbox |
 | `PUT /sync/v1/<mb>/<id>` body = blob bytes, `x-onpath-base: B` | 200 `{rev}`; 409 `{rev}` when the item is not at B; 413 > 32 KiB; 507 limits |
 | `DELETE /sync/v1/<mb>` | 200 – all items deleted, the mailbox answers 410 from then on (cannot be claimed again) |
 | `POST` that would create a mailbox, over the daily cap | 429 `{"error": "…", "code": "new-mailbox-cap"}`, `retry-after` = seconds to the next UTC day |
@@ -429,6 +429,11 @@ Header `Authorization: Bearer <token>` on every call.
   `Dalvik/…`). **The app needs no change.** Stored in `mailbox.app_seen` (migration 0003): the minute of the app's
   last `POST` / `GET` / `PUT`, written at most once a minute – no IP, no device id, no extra table. With two phones it
   is the later of them. A browser on an old host gets no `appSeen` and shows only when it synced itself.
+- **How far the phone read (`appRev`, 2026-12-13):** every `POST` / `GET` answer also carries `appRev` = the highest
+  revision a `GET` of the app handed out (`null` = not yet; `mailbox.app_rev`, migration 0005, written only when it
+  grows). The browser's „N tours are not on the phone yet“ counts a tour it sent as fetched once the revision of its
+  write is ≤ `appRev` – exact, where the minute of `appSeen` kept a tour „not on the phone“ that the phone fetched in
+  the same minute. Without `appRev` (an older host, a write from before) the minute rule stays.
 - **Schema:** `migrations/0001_sync.sql` (`mailbox`: id, token_hash, rev, created, seen, deleted; `item`: mailbox,
   id, rev, blob). D1 database `onpath-sync-test`, EU jurisdiction.
 - **New mailboxes per IP per day:** at most `SYNC_NEW_PER_IP_DAY` (wrangler var, default 5; the test site sets 50 since A-017, owner 2026-10-30). Only a `POST` that
