@@ -27,50 +27,54 @@ the comparison with official signed loops and a personal taste rule pull apart, 
 **The wish**
 1. "Round trip from here" appears only when setting the very first point of an empty plan – in the first-tap menu and
    in a place's or map symbol's menu, right after "start here".
-2. The wish holds the activity (with its level), about how long and about how much climbing – one value each with
-   − / + and "any" for the climbing, the search using a shared span around each value – and optionally one or more
-   aims: summit, water, view, food stop, culture. No aim = the finest in reach. No other taste controls.
-3. The activity's normal pace turns time into distance; the ways the activity may not use are never used.
+2. The wish holds the activity (with its level), about how long (time or length) and about how much climbing – one
+   value each with − / +, the search using a shared span around each value – and optionally one or more aims: summit,
+   water, view, food stop, culture. No aim = the finest in reach. No other taste controls.
+3. Time, length and climbing all open as "any". The first + on time or length gives the activity's usual value; setting
+   one of the two makes the other "any". OK with neither asks for a length or a time and keeps the sheet open.
+4. A wish has one measure: a time, turned into distance by the activity's normal pace, or a length measured on the loop
+   itself, however long it takes. Climbing "any" sets no limit on the climbing. The ways the activity may not use are
+   never used.
 
 **Building loops**
-4. Loops start and end at the wished point, follow the most pleasant ways of the place, keep the way home apart from
+5. Loops start and end at the wished point, follow the most pleasant ways of the place, keep the way home apart from
    the way out (nothing walked twice, at most one meeting with its own way, no figure eights); a short way out and
    back from the start is fine.
-5. Turning points come from every direction at the right distance, from climbs when ascent is wished, from the
+6. Turning points come from every direction at the right distance, from climbs when ascent is wished, from the
    stand-out areas (gone through, not touched), from lines worth following, from signed loops walked round, and from
    aims (a named summit, a lake gone round or along, a viewpoint, a hut or inn, a castle or chapel, a waterfall).
-6. Walking along a road with cars outside a town is out on foot; a loop is rebuilt to avoid such stretches. On wheels
+7. Walking along a road with cars outside a town is out on foot; a loop is rebuilt to avoid such stretches. On wheels
    the road rule beats the bonus of a signed loop.
-7. Through houses is avoided where green is around; known signed routes are preferred by rank; rail trails are
+8. Through houses is avoided where green is around; known signed routes are preferred by rank; rail trails are
    first-class by bike; a brook with green around is always good.
-8. More ascent than wished or clearly longer than wished is not offered; when nothing stays under a low ascent wish,
+9. More ascent than wished or clearly longer than wished is not offered; when nothing stays under a low ascent wish,
    the flattest loops are shown with a hint how much more they climb.
-9. Official signed loops in reach are candidates too, as a ride from the wished start (there, round, back), judged
+10. Official signed loops in reach are candidates too, as a ride from the wished start (there, round, back), judged
    with the same yardstick.
 
 **Choosing and showing**
-10. At most five suggestions, clearly different from each other (two that share most of their way are one); between
+11. At most five suggestions, clearly different from each other (two that share most of their way are one); between
     an own loop and an official one that are alike, the official one wins unless clearly worse; each chosen aim and
     what stands out get their best loop when it is close to the best. Fewer than three is fine when the rest is poor.
-11. The suggestions are cards in a horizontal swipe row; only the chosen card's loop is on the map, in one line style
+12. The suggestions are cards in a horizontal swipe row; only the chosen card's loop is on the map, in one line style
     for all – the card, not the line, shows whether a loop is signed.
-12. A card shows a title from what the loop leads to and really uses, distance · time · ascent, how much of it is on
+13. A card shows a title from what the loop leads to and really uses, distance · time · ascent, how much of it is on
     a signed loop, one generated line on what the loop passes, and at most two green strength and two yellow weakness
     pills (hints like "longer than planned", "at the road" are yellow pills too). No pill where the list is alike.
-13. Texts are always our own generated words – never OpenStreetMap or operator descriptions; a signed loop is badged
+14. Texts are always our own generated words – never OpenStreetMap or operator descriptions; a signed loop is badged
     "signposted · name".
-14. A folded card shows each part in one line; where something is cut, "more" opens the card in place and "less"
+15. A folded card shows each part in one line; where something is cut, "more" opens the card in place and "less"
     folds it; a swipe folds it too.
-15. "Open in plan" turns the chosen loop into a normal round-trip plan.
+16. "Open in plan" turns the chosen loop into a normal round-trip plan.
 
 **Data and robustness**
-16. The data the method needs beyond the routing data (land cover grid, heights, protected areas, place names, signed
+17. The data the method needs beyond the routing data (land cover grid, heights, protected areas, place names, signed
     routes and loops in order, lakes, sights, aims) comes as a small suggest file per map cell, built by the map
     pipeline as a normal layer; phone and planner only read it.
-17. A cell in reach without a current suggest file: the app fetches just that file; where the server has none yet,
+18. A cell in reach without a current suggest file: the app fetches just that file; where the server has none yet,
     the suggestions say the map is being updated here. Missing routing data is loaded first, with the wait window.
-18. Only one search runs at a time; a newer wish cancels the running one. No data, or any failure, gives a calm "no
+19. Only one search runs at a time; a newer wish cancels the running one. No data, or any failure, gives a calm "no
     suggestions here" and is reported – never a crash.
-19. Round trips are on for everyone; the developer tools hold an off-switch.
-20. Method settings are one shared file used by the app, the planner and the proof of concept, which stays the lab:
+20. Round trips are on for everyone; the developer tools hold an off-switch.
+21. Method settings are one shared file used by the app, the planner and the proof of concept, which stays the lab:
     a change is tried there, accepted by the owner, then ported to the shared core.

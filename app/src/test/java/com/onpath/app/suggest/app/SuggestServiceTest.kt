@@ -102,6 +102,17 @@ class SuggestServiceTest {
         }
     }
 
+    /** „etwa 8 km“, time and ascent „egal“ (owner 2026-12-13): the cards are that long, a tenth over at most. */
+    @Test fun aRealRunWithALengthGivesLoopsOfThatLength() {
+        needData()
+        for ((a, km) in listOf(Activity.HIKE to 8.0, Activity.BIKE_TOURING to 35.0, Activity.MTB to 25.0)) {
+            val r = service().suggest(SuggestAsk.about(51.168, 6.9395, a, 2, hours = 0.0, km = km, ascent = 0.0))
+            val span = com.onpath.app.suggest.SuggestAbout.km(km, a)
+            assertTrue("$a: ${r.cards.size} cards, notes ${r.notes}", r.cards.isNotEmpty())
+            for (c in r.cards) assertTrue("$a: ${c.km} km in ${span.toList()}", c.km in 0.7 * span[0]..1.1 * span[1])
+        }
+    }
+
     @Test fun aCellWithoutItsFileSaysTheMapIsUpdatingAndNamesIt() {
         needData()
         val r = service(missingCell = intArrayOf(531, 341)).suggest(hilden)

@@ -4018,7 +4018,10 @@ if (suggestOn()) {
       activity: () => ({ activity: state.activity, sac: state.sac }),
       setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, false); },
       // the plan it replaces goes under Zuletzt first, with its own activity (the app's suggest take → TrackToPlanState)
-      plan: async (points, title) => { const how = await askReplace(); if (!how) return false; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); return true; },
+      plan: async (points, title) => { const how = await askReplace(); if (!how) return false; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true;
+        // done once the plan is set (commit sets it before its first wait), not once it is routed: Esc right after the take,
+        // while the route is still worked out, brings the cards back (suggest.ts kept – CI 2026-12-13, a slow route)
+        commit(points).catch((e) => problem('suggest', 'the taken loop not planned', e)); return true; },
       planMark: () => `${planEdits}|${state.activity}|${state.sac}`,
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
