@@ -371,6 +371,9 @@ after a pairing** (owner field 2026-11-12: „erst Speichern drücken ist keine 
 `openFolder` (first pairing, Without phone joining, the same phone again, "Neu verbinden" with a reinstalled phone)
 sends everything waiting in that folder, as Save does. The mark (`sendAfterPair` in the store) stays until nothing waits,
 so offline / a full mailbox is retried every tick; a good round that moves nothing (e.g. the tour cap) ends it.
+**Both sides follow quickly right after a pairing** (Chriss 2026-12-13): a round every 3 s, after 30 s every 10 s, at most
+2 min – the browser until the phone's tours are here and `appRev` reached its own writes (about 20 rounds), the phone until
+tours came and two passes brought nothing more (at most 18 passes). One `GET` a round; then the triggers above only.
 
 ## 8. Mailbox API (`web/host/src/sync.js`)
 
