@@ -30,8 +30,9 @@ import java.io.File
  *    missing file = the map is being updated there);
  *  - `run`: the wish → the cards (`{"cards":[…],"notes":[…],"mapUpdating":…,"hours":[…],"ascent":[…],"ms":…}`) or
  *    `{"error":"…"}`.
- * Wish JSON: `{"lat","lon","activity":"HIKE"|…,"sac":2,"hours":2,"ascent":400|0,"ziel":["gipfel",…]}` – one value each as
- * the sheet sets it („etwa 2 h“, „etwa 400 m“, 0 = „egal“); the span around it is [SuggestAbout]'s, as in the app.
+ * Wish JSON: `{"lat","lon","activity":"HIKE"|…,"sac":2,"hours":2|0,"km":0|8,"ascent":400|0,"ziel":["gipfel",…]}` – one
+ * value each as the sheet sets it („etwa 2 h“ or „etwa 8 km“, „etwa 400 m“, 0 or left out = „egal“); the span around it is
+ * [SuggestAbout]'s, as in the app. With neither hours nor km there is no search (`{"error":…}`; the sheet asks for one).
  * The cards and their sketch-7 pills are the shared core's ([SuggestCards], [com.onpath.app.suggest.SuggestPills]) – the
  * app shows the same; the words are the shared strings (strings_suggest.xml).
  */
@@ -94,10 +95,9 @@ object WebSuggest {
         val act = Activity.entries.firstOrNull { it.name == (j["activity"].v as? String) } ?: Activity.HIKE
         val sac = if (j["sac"].isNull) 2 else j["sac"].i.coerceIn(1, 5)
         val ziel = j["ziel"].list.mapNotNull { it.v as? String }
-        // the sheet's one value each („etwa 2 h“, „etwa 400 m“, 0 = „egal“): the span is the shared rule (SuggestAbout)
-        val hours = if (j["hours"].isNull) SuggestAbout.HOURS_START else j["hours"].d
-        val up = if (j["ascent"].isNull) null else j["ascent"].d
-        return In(SuggestAsk.about(j["lat"].d, j["lon"].d, act, sac, hours, up, ziel).wish(S), act, sac)
+        // the sheet's one value each („etwa 2 h“, „etwa 8 km“, „etwa 400 m“, 0 = „egal“): the span is the shared rule (SuggestAbout)
+        fun about(key: String) = if (j.has(key) && !j[key].isNull) j[key].d else 0.0
+        return In(SuggestAsk.about(j["lat"].d, j["lon"].d, act, sac, about("hours"), about("km"), about("ascent"), ziel).wish(S), act, sac)
     }
 
     private fun need(json: String): String {

@@ -13,6 +13,8 @@ object Score {
     val AXES = arrayOf("natur", "ruhe", "weg", "besonderes", "form")
     /** the Form parts' names (Candidate.formParts keys; shown through SuggestText) */
     const val ZEIT = "Zeit"
+    /** in [ZEIT]'s place when a length is wished */
+    const val LAENGE = "Länge"
     const val HOEHE = "Höhenmeter"
     const val DOPPELT = "doppelt"
     const val KREUZT = "kreuzt sich"
@@ -98,15 +100,16 @@ object Score {
     private fun finish(P: Place, S: SuggestSettings, c: Candidate, ax4: DoubleArray, seen: List<Sight>) {
         val ch = P.ch; val K = S["form"]
         fun clamp(x: Double) = x.coerceIn(0.0, 1.0)
-        val h = c.hours
+        val h = ch.sizeOf(c); val (lo, hi) = ch.range[0] to ch.range[1]
         val parts = LinkedHashMap<String, Double>()
-        parts[ZEIT] = 1.0 - clamp(maxOf((ch.hours[0] - h) / (K["short_zero"].d * ch.hours[0]), (h - ch.hours[1]) / (K["long_zero"].d * ch.hours[1])))
+        val sized = if (ch.byKm) LAENGE else ZEIT
+        parts[sized] = 1.0 - clamp(maxOf((lo - h) / (K["short_zero"].d * lo), (h - hi) / (K["long_zero"].d * hi)))
         parts[HOEHE] = 1.0 - 0.7 * clamp((ch.up[0] - c.up) / maxOf(ch.up[0], 1.0))
         parts[DOPPELT] = 1.0 - clamp(c.doubledM / c.m / K["doubled_zero"].d)
         parts[KREUZT] = Math.pow(K["cross"].d, c.cross.toDouble())
         val ax = DoubleArray(5)
         for (a in 0 until 4) ax[a] = ax4[a]
-        ax[4] = parts.getValue(ZEIT) * parts.getValue(HOEHE) * parts.getValue(DOPPELT) * parts.getValue(KREUZT)
+        ax[4] = parts.getValue(sized) * parts.getValue(HOEHE) * parts.getValue(DOPPELT) * parts.getValue(KREUZT)
         for (a in 0 until 5) c.axes[a] = SuggestGeo.pyRound(ax[a], 3)
         var s = 0.0
         for (a in 0 until 5) s += ch.axis(AXES[a]) * ax[a]
@@ -233,8 +236,8 @@ object Score {
         c.why = SuggestText.why(c)
     }
 
-    /** the wished time is the wish: loops inside it come before loops near it (the selection) */
-    private fun fits(P: Place, c: Candidate) = P.ch.hours[0] <= c.hours && c.hours <= P.ch.hours[1]
+    /** the wished time (or length) is the wish: loops inside it come before loops near it (the selection) */
+    private fun fits(P: Place, c: Candidate) = P.ch.sizeOf(c).let { P.ch.range[0] <= it && it <= P.ch.range[1] }
 
     /** score.py `goals`: the wished Ziel kinds a loop leads to (a reached aim of that kind; Wasser also: a fifth of the
      * way at water). */
@@ -248,13 +251,14 @@ object Score {
     /**
      * score.py `order`: with a Ziel the loops that lead to it first, then loops about inside the wished time, each by
      * points. "About": a few minutes short or long count as inside (owner 2026-11-17: „wenn nur ganz knapp drüber,
-     * drunter – dann auch oben lassen“) – 10 % of the range's end, at least 10 minutes.
+     * drunter – dann auch oben lassen“) – 10 % of the range's end, at least 10 minutes (a wished length: half a km).
      */
     val order: (Place) -> Comparator<Candidate> = { P ->
-        val lo = P.ch.hours[0]; val hi = P.ch.hours[1]
-        fun slack(h: Double) = maxOf(0.1 * h, 1.0 / 6.0)
+        val lo = P.ch.range[0]; val hi = P.ch.range[1]
+        val least = if (P.ch.byKm) 0.5 else 1.0 / 6.0
+        fun slack(h: Double) = maxOf(0.1 * h, least)
         compareBy<Candidate>({ !(P.ch.ziel.isNotEmpty() && goals(it).isNotEmpty()) },
-            { !(lo - slack(lo) <= it.hours && it.hours <= hi + slack(hi)) }, { -it.score })
+            { P.ch.sizeOf(it).let { s -> !(lo - slack(lo) <= s && s <= hi + slack(hi)) } }, { -it.score })
     }
 
     /** score.py `choose`: one selection over all cards – ours and the official loops that fit the wish alike. */

@@ -36,7 +36,8 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
 
     /** generate.py `pool`: all loops worth judging; loops that fit but climb more than wished go to [Place.steep]. */
     fun pool(): List<Candidate> {
-        val hLo = ch.hours[0]; val hHi = ch.hours[1]
+        // the wished size: hours, or km when a length is wished (the same numbers of the loop itself, never one from the other)
+        val hLo = ch.range[0]; val hHi = ch.range[1]
         val sLon = net.lon(P.start); val sLat = net.lat(P.start); val sEle = Place.height(net, P.start)
         val hMid = 0.5 * (hLo + hHi)
         val out = ArrayList<Candidate>()
@@ -57,9 +58,9 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
             val m = if (edges != null && key !in seen) measure(edges, keep = keep) else null
             if (m != null) {
                 seen.add(key!!)
-                if (m.cross <= maxCross && (1 - shortZero) * hLo <= m.hours && m.hours <= (1 + longZero) * hHi) {
+                if (m.cross <= maxCross && (1 - shortZero) * hLo <= ch.sizeOf(m) && ch.sizeOf(m) <= (1 + longZero) * hHi) {
                     m.origin = origin; m.aim = aim
-                    if (m.up <= ch.up[1]) out.add(m) else P.steep.add(m)
+                    if (m.up <= ch.upCap) out.add(m) else P.steep.add(m)
                 }
             }
             return m
@@ -78,10 +79,10 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
             }
         }
         fun rise(v: Int): Double { val e = Place.height(net, v); return if (minOf(e, sEle) > -1000) abs(e - sEle) else 0.0 }
-        fun hours(metres: Double, vararg via: Int): Double { var r = rise(via[0]); for (v in via) r = maxOf(r, rise(v)); return ch.time(metres, r) }
-        fun thereAndBack(v: Int) = hours(2.2 * P.len0[v], v)
-        fun pairHours(a: Int, b: Int) =
-            hours(P.len0[a] + 1.3 * SuggestGeo.dist(net.lon(a), net.lat(a), net.lon(b), net.lat(b)) + P.len0[b], a, b)
+        fun size(metres: Double, vararg via: Int): Double { var r = rise(via[0]); for (v in via) r = maxOf(r, rise(v)); return ch.size(metres, r) }
+        fun thereAndBack(v: Int) = size(2.2 * P.len0[v], v)
+        fun pairSize(a: Int, b: Int) =
+            size(P.len0[a] + 1.3 * SuggestGeo.dist(net.lon(a), net.lat(a), net.lon(b), net.lat(b)) + P.len0[b], a, b)
 
         /** Per direction the node that fits and is reached most pleasantly. */
         fun anchors(sectors: Double, fits: (Int) -> Boolean): IntArray {
@@ -105,14 +106,14 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
                 for (v in anchors(sectors) {
                     val dz = Place.height(net, it) - sEle
                     val t = thereAndBack(it)
-                    0.8 * ch.up[0] <= dz && dz <= ch.up[1] && hLo <= t && t <= hHi
+                    0.8 * ch.up[0] <= dz && dz <= ch.upCap && hLo <= t && t <= hHi
                 }) add(intArrayOf(v), "Anstieg")
             }
             val A = anchors(sectors) { val t = thereAndBack(it); 0.6 * hLo <= t && t <= 0.8 * hHi }
             class Pr(val fit: Double, val a: Int, val b: Int)
             val pairs = ArrayList<Pr>()
             for (a in A) {
-                fun fit(b: Int): Double { val e = pairHours(a, b); return maxOf(0.0, hLo - e, e - hHi) }
+                fun fit(b: Int): Double { val e = pairSize(a, b); return maxOf(0.0, hLo - e, e - hHi) }
                 val side = A.filter { val d = SuggestGeo.pyMod(bear[it] - bear[a], 360.0); 40.0 <= d && d <= 110.0 }
                 if (side.isNotEmpty()) {
                     var bb = side[0]
@@ -145,7 +146,7 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
                     pts = IntArray(k) { seq[it].heart }
                     var s = 0.0
                     for (j in 0 until k - 1) s += SuggestGeo.dist(net.lon(pts[j]), net.lat(pts[j]), net.lon(pts[j + 1]), net.lat(pts[j + 1]))
-                    est = hours(P.len0[pts[0]] + P.len0[pts[k - 1]] + 1.35 * s, *pts)
+                    est = size(P.len0[pts[0]] + P.len0[pts[k - 1]] + 1.35 * s, *pts)
                 }
                 if (0.7 * hLo <= est && est <= 1.25 * hHi) {
                     var key = 0.0
@@ -197,7 +198,7 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
             for (e in on.toIntArray()) m += F.ln[e]
             // (the POC also asks "every ring node reached", on the metres – which are never infinite: always true)
             if (on.isEmpty() || m < 0.85 * whole) continue  // a ring with gaps: its guessed order is not ported
-            val t = ch.time(m + 2.0 * P.len0[entry], 0.0)
+            val t = ch.size(m + 2.0 * P.len0[entry], 0.0)
             if (!(0.6 * hLo <= t && t <= 1.3 * hHi)) continue
             val exact = DoubleArray(net.linkCount) { if (it in on) F.ln[it] else -1.0 }
             P.search.full(entry, exact)
@@ -229,7 +230,7 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
             fun alongM(w: Int): Double = alongAt.getValue(w)
             val eLon = net.lon(entry); val eLat = net.lat(entry)
             fun turn(u: Int, w: Int) = abs(SuggestGeo.pyMod(SuggestGeo.bearing(eLon, eLat, net.lon(u), net.lat(u)) - SuggestGeo.bearing(eLon, eLat, net.lon(w), net.lat(w)) + 180.0, 360.0) - 180.0)
-            fun half(w: Int) = abs(hours(2.0 * (P.len0[entry] + alongM(w)), w) - hMid)
+            fun half(w: Int) = abs(size(2.0 * (P.len0[entry] + alongM(w)), w) - hMid)
             fun minBy(xs: List<Int>, f: (Int) -> Double): Int { var b = xs[0]; var bv = f(b); for (x in xs) { val fx = f(x); if (fx < bv) { bv = fx; b = x } }; return b }
             val first = minBy(on, ::half)
             val other = on.filter { turn(it, first) >= 90.0 }
@@ -278,10 +279,10 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
                     val hi = if (left) 110.0 else 320.0
                     val side = B.filter { val d = SuggestGeo.pyMod(bear[it] - bear[v], 360.0); lo <= d && d <= hi }
                     if (side.isEmpty()) continue
-                    fun fit(b: Int): Double { val e = pairHours(v, b); return maxOf(0.0, hLo - e, e - hHi) }
+                    fun fit(b: Int): Double { val e = pairSize(v, b); return maxOf(0.0, hLo - e, e - hHi) }
                     var b = side[0]
                     for (x in side) if (fit(x) < fit(b)) b = x
-                    val ph = pairHours(v, b)
+                    val ph = pairSize(v, b)
                     if (0.7 * hLo <= ph && ph <= 1.25 * hHi) {
                         add(if (left) intArrayOf(v, b) else intArrayOf(b, v), "Ziel", listOf(a.name), parts(cost, 4), keep)
                     }
@@ -295,7 +296,7 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
                 val a = pick[i]
                 val b = pick[j]
                 if (a.node == b.node) continue
-                val ph = pairHours(a.node, b.node)
+                val ph = pairSize(a.node, b.node)
                 if (!(0.7 * hLo <= ph && ph <= 1.2 * hHi)) continue
                 var p = if (bear[b.node] < bear[a.node]) b to a else a to b
                 // around the start the short way

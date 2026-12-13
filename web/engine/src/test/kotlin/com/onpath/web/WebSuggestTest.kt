@@ -70,6 +70,15 @@ class WebSuggestTest {
         assertEquals(1.5, h.wish.hours[0], 0.0); assertEquals(2.5, h.wish.hours[1], 0.0)
         assertEquals(500.0, h.wish.ascentHi!!, 0.0) // „etwa 400 m“ = 300–500 m
         assertEquals(null, WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":2,"ascent":null,"ziel":[]}""").wish.ascent)
+        assertEquals("„egal“: no ascent limit", true, a.wish.anyUp)
+        // a length instead of a time („etwa 8 km“): the shared span, measured in km
+        val l = WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":0,"km":8,"ascent":0,"ziel":[]}""")
+        assertEquals(listOf(6.0, 10.0), l.wish.km!!.toList())
+        assertTrue(Character(l.wish, S).byKm)
+        assertEquals("without km: a time", null, h.wish.km)
+        // neither: no search, an error the page can show
+        val neither = """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":0,"km":0,"ascent":0,"ziel":[]}"""
+        assertTrue(WebSuggest.call("run", neither).startsWith("{\"error\":"))
         assertEquals("mtb", WebSuggest.methodActivity(com.onpath.app.routing.Activity.EMTB))
         assertEquals("bike", WebSuggest.methodActivity(com.onpath.app.routing.Activity.EBIKE))
     }

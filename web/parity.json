@@ -558,12 +558,12 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
-      "what": "Back is one step back in the round-trip suggestions (Chriss 2026-12-13, tester feedback 9 + 10, „Zurück geht immer genau einen Schritt zurück“; F-PLAN-34): back() – the cards (or the failed line) → „Wunsch ändern“ with the values searched for, the wish → everything closes, the search's wait takes none (Abbrechen); after „Übernehmen“ the cards are kept (canGoBack / backToCards: the plan's mark as just after the take – the plan's own edits + profile, never the router's snap) and come back without a new search, planNow closes them over the taken plan once it changes – the planner the same with Esc (suggest.ts back / planChanged, main.ts planEdits + the Esc handler): the planner keeps no browser history for its panels (no popstate), so the browser's Back is not used; the X closes at once on both",
+      "what": "Back is one step back in the round-trip suggestions (Chriss 2026-12-13, tester feedback 9 + 10, „Zurück geht immer genau einen Schritt zurück“; F-PLAN-34): back() – the cards (or the failed line) → „Wunsch ändern“ with the values searched for, the wish → everything closes, the search's wait takes none (Abbrechen); after „Übernehmen“ the cards are kept (canGoBack / backToCards: the plan's mark as just after the take – the plan's own edits + profile, never the router's snap) and come back without a new search, planNow closes them over the taken plan once it changes – the planner the same with Esc (suggest.ts back / planChanged, main.ts planEdits + the Esc handler): the planner keeps no browser history for its panels (no popstate), so the browser's Back is not used; the X closes at once on both · 2026-12-13 feat/suggest-wish-any (Chriss 2026-12-13, F-PLAN-35): time, length and ascent start „egal“, time and length exclude each other (stepHours / stepKm), OK without both keeps the sheet (sizeMissing: red edges, „Länge oder Zeit festlegen“) – rule, span and search shared: SuggestAbout + Character.range through WebSuggest („km“), reason (3); the sheet in suggest.ts alike on the same branch, reason (4)",
       "web": [
         "web/app/src/suggest.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "1ae3c226fe25ed88b2cae05b75b81b958b3a33dc"
+      "blob": "eda0f68ce734fe625caa6b5bb2ab38657d11250c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
