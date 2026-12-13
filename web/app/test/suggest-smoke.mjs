@@ -1,6 +1,6 @@
 // Round-trip suggestions in the planner (suggest.ts, WebSuggest.kt; docs/design/tour-suggestions.md §7 stage 3): on by
 // default since 2026-11-18 (owner); with the ?debug off-switch nothing changes (no „Rundtour von hier“). On: the first
-// tap's menu has the row right below „Hier starten“ → the wish (activity, two range sliders, five Ziel chips,
+// tap's menu has the row right below „Hier starten“ → the wish (activity, time and ascent with − / +, five Ziel chips,
 // Abbrechen · OK) → the wait → cards (badge, km · h · ↑, at most 2 green + 2 yellow pills) side by side in one row along
 // the map's bottom edge (sketch 8: the side panel stays the plan) with only the chosen loop on the map → „Im Plan öffnen“ =
 // a normal round-trip plan. On a phone width: one card in front, the next looking in, a swipe chooses the card it rests
@@ -35,6 +35,9 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+/** „etwa 2 h“ / „etwa 400 m“ as the German page shows them (the shared strings_suggest.xml). */
+const de = fs.readFileSync(path.resolve(here, '../../../strings/src/commonMain/composeResources/values-de/strings_suggest.xml'), 'utf8');
+const about = (what, v) => new RegExp(`<string name="suggest_ui_about_${what}">([^<]*)</string>`).exec(de)[1].replace('%1$s', v);
 
 async function open(lang, on, viewport = { width: 1280, height: 860 }) {
   const ctx = await browser.newContext({ viewport });
@@ -80,7 +83,7 @@ try {
     const wish = await page.evaluate(() => ({
       head: document.querySelector('#suggestPanel .sghead')?.textContent?.trim(),
       labels: [...document.querySelectorAll('#suggestPanel .sglbl')].map((x) => x.textContent),
-      ranges: document.querySelectorAll('#suggestPanel .sgrange input[type=range]').length,
+      steps: document.querySelectorAll('#suggestPanel .sgstep .sgpm').length,
       chips: [...document.querySelectorAll('#suggestPanel .sgz')].map((x) => x.textContent),
       time: document.getElementById('sgTimeVal')?.textContent, up: document.getElementById('sgUpVal')?.textContent,
       buttons: [...document.querySelectorAll('#suggestPanel .sgfoot button')].map((x) => x.textContent),
@@ -88,14 +91,14 @@ try {
     }));
     check(wish.head === 'Rundtouren vorschlagen', `wish: title (${wish.head})`);
     check(JSON.stringify(wish.labels) === JSON.stringify(['Aktivität', 'Zeit', 'Höhenmeter', 'Ziel']), `wish: rows ${wish.labels.join(' · ')}`);
-    check(wish.ranges === 4, 'wish: time and ascent as two-handle range sliders');
+    check(wish.steps === 4, 'wish: time and ascent each with − / +');
     check(JSON.stringify(wish.chips) === JSON.stringify(['Gipfel', 'Wasser', 'Aussicht', 'Einkehr', 'Kultur']), `wish: Ziel chips ${wish.chips.join(' · ')}`);
-    check(wish.time === '2–3 h' && wish.up === 'bis 400 m', `wish: pre-set from the activity (${wish.time}, ${wish.up})`);
+    check(wish.time === about('hours', '2') && wish.up === about('ascent', '400'), `wish: pre-set from the activity (${wish.time}, ${wish.up})`);
     check(JSON.stringify(wish.buttons) === JSON.stringify(['Abbrechen', 'OK']) && wish.icons === 0, `wish: ${wish.buttons.join(' · ')}, no icons`);
-    // a slider moves its value
-    await page.$eval('#sgTime .hi', (el) => { el.value = '4'; el.dispatchEvent(new Event('input')); });
-    check(await page.textContent('#sgTimeVal') === '2–4 h', 'wish: the upper time handle moves the range');
-    await page.$eval('#sgTime .hi', (el) => { el.value = '3'; el.dispatchEvent(new Event('input')); });
+    // + and − step the value (all of it: suggest-wish-smoke)
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    check(await page.textContent('#sgTimeVal') === about('hours', '2,5'), 'wish: + on the time = half an hour more');
+    await page.click('#sgTime .sgpm[data-d="-1"]');
     // the three faces of waiting (Chriss 2026-11-29): the map takes no press while it computes, the pill „Rundtouren werden
     // gesucht“ from 0.4 s, the box with Cancel from 5 s – never both, no spinner line in the panel (was .sgwait). The real
     // search runs; its answer is held back by the test until 6.5 s after the call (the search here takes ~1 s), so every

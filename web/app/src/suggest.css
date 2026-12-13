@@ -19,16 +19,12 @@
 #suggestPanel .sgtext:hover { background: var(--plan-light); }
 #suggestPanel .sgok { border: none; background: var(--plan); color: #fff; font: inherit; font-weight: 600; min-height: 40px; padding: 0 22px; border-radius: 20px; }
 #suggestPanel .sgok:hover { background: var(--plan-dark); }
-/* two-handle range: two range inputs on one track, only their thumbs take the pointer */
-.sgrange { position: relative; flex: 1 1 150px; min-width: 130px; height: 36px; }
-.sgrange .sgtrack, .sgrange .sgfill { position: absolute; top: 17px; height: 3px; border-radius: 2px; }
-.sgrange .sgtrack { left: 0; right: 0; background: var(--line); }
-.sgrange .sgfill { background: var(--plan); }
-.sgrange input[type=range] { position: absolute; left: 0; top: 0; width: 100%; height: 36px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
-.sgrange input[type=range]::-webkit-slider-runnable-track { background: none; height: 36px; }
-.sgrange input[type=range]::-moz-range-track { background: none; }
-.sgrange input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; margin-top: 8px; border-radius: 50%; background: var(--plan); border: none; box-shadow: var(--shadow-low); cursor: pointer; }
-.sgrange input[type=range]::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--plan); border: none; box-shadow: var(--shadow-low); cursor: pointer; }
+/* one value with − / + (owner 2026-12-13, variant A): the value in the middle, 48 px round buttons (the app's 48 dp) */
+#suggestPanel .sgstep { display: flex; align-items: center; gap: 4px; flex: 1 1 200px; min-width: 190px; padding: 3px; border: 1px solid var(--line); border-radius: 28px; background: var(--paper); }
+#suggestPanel .sgstep .sgval { flex: 1; min-width: 0; text-align: center; font-size: 19px; }
+#suggestPanel .sgpm { flex: none; width: 48px; height: 48px; border: none; border-radius: 50%; background: var(--plan-light); color: var(--plan); font: inherit; font-size: 24px; font-weight: 600; line-height: 1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#suggestPanel .sgpm:hover:not(:disabled) { background: var(--plan-edge); }
+#suggestPanel .sgpm:disabled { opacity: .38; cursor: default; }
 /* the wait */
 #suggestPanel .sgnote { font-size: 13px; background: var(--warn-bg); color: var(--warn); border-radius: var(--r-small); padding: 8px 10px; }
 /* the cards (sketch 4 A, pills of sketch 7) side by side in one row along the map's bottom edge (sketch 8): the side

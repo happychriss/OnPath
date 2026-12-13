@@ -8,6 +8,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestAsk
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestCards
@@ -19,41 +20,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.yield
 
 /**
- * The wish as the wish sheet edits it (sketch 5 B): where, the activity (+ T level), time from–to, metres up from–to,
- * the Ziel kinds. The ranges' ends: time [H_MIN]–[H_MAX] h, ascent 0–[UP_MAX] m – an end at the scale's end is open
- * („bis 400 m“, „ab 300 m“, „egal“), as in the planner (web/app/src/suggest.ts).
+ * The wish as the wish sheet edits it: where, the activity (+ T level), the time and the metres up as one value each
+ * („etwa 2 h“, „etwa 400 m“, 0 = „egal“; owner 2026-12-13, set with − / +), the Ziel kinds. The span the search uses
+ * around the values is the shared rule [SuggestAbout] – the planner's (web/app/src/suggest.ts → WebSuggest) is the same.
  */
 data class SuggestWish(
     val at: GeoPoint,
     val activity: Activity,
     val sac: Int,
-    val hours: ClosedFloatingPointRange<Float>,
-    val ascent: ClosedFloatingPointRange<Float>,
+    val hours: Double,
+    /** 0 = „egal“ */
+    val ascent: Double,
     val ziel: Set<String> = emptySet(),
 ) {
-    /** The method's question ([SuggestAsk]): an ascent end at the scale's end is open (null). */
-    fun ask(): SuggestAsk {
-        val lo = ascent.start.toDouble().takeIf { it > 0.0 }
-        val hi = ascent.endInclusive.toDouble().takeIf { it < UP_MAX }
-        return SuggestAsk(at.lat, at.lon, activity, sac, doubleArrayOf(hours.start.toDouble(), hours.endInclusive.toDouble()),
-            if (lo == null && hi == null) null else arrayOf(lo, hi), ZIEL.filter { it in ziel })
-    }
+    /** The method's question ([SuggestAsk]): the span around each value ([SuggestAbout]). */
+    fun ask(): SuggestAsk = SuggestAsk.about(at.lat, at.lon, activity, sac, hours, ascent, ZIEL.filter { it in ziel })
 
     companion object {
-        const val H_MIN = 0.5f
-        const val H_MAX = 8f
-        const val H_STEP = 0.5f
-        const val UP_MAX = 1500f
-        const val UP_STEP = 50f
         /** The Ziel chips in their order (the method's names – `Wish.ziel`). */
         val ZIEL = listOf("gipfel", "wasser", "aussicht", "einkehr", "kultur")
 
-        /** Pre-set from the activity (sketch 5: Wandern 2–3 h, ↑ bis 400 m; MTB bis 800, the other bikes bis 600). */
-        fun of(at: GeoPoint, activity: Activity, sac: Int): SuggestWish = SuggestWish(at, activity, sac, 2f..3f, 0f..when (activity) {
-            Activity.HIKE -> 400f
-            Activity.MTB, Activity.EMTB -> 800f
-            else -> 600f
-        })
+        /** Pre-set from the activity: „etwa 2 h“, on foot „etwa 400 m“ (mountain bikes 800, the other bikes 600). */
+        fun of(at: GeoPoint, activity: Activity, sac: Int): SuggestWish =
+            SuggestWish(at, activity, sac, SuggestAbout.HOURS_START, SuggestAbout.ascentStart(activity))
     }
 }
 

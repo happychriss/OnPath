@@ -2,6 +2,7 @@ package com.onpath.app.ui.suggest
 
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestAsk
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestCards
@@ -175,14 +176,14 @@ class SuggestSliceTest {
 
     @Test fun cancelKeepsCardsAndChangeReopensTheLastWish() {
         val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95)) })))
-        val s = slice(fake) { open(hilden, Activity.HIKE, 2); wish = wish!!.copy(hours = 1f..1.5f); ok() }
+        val s = slice(fake) { open(hilden, Activity.HIKE, 2); wish = wish!!.copy(hours = 1.5); ok() }
         s.change()
         assertTrue(s.wishOpen)
-        assertEquals(1f..1.5f, s.wish!!.hours)
+        assertEquals(1.5, s.wish!!.hours, 0.0)
         s.cancelWish()
         assertEquals("the cards stay under a cancelled sheet", SuggestPhase.CARDS, s.phase)
         s.open(hilden, Activity.BIKE_TOURING, 2)
-        assertEquals("the same spot keeps the last wish", 1f..1.5f, s.wish!!.hours)
+        assertEquals("the same spot keeps the last wish", 1.5, s.wish!!.hours, 0.0)
         s.close()
         assertNull(s.phase); assertFalse(s.wishOpen)
     }
@@ -263,15 +264,16 @@ class SuggestSliceTest {
 
     @Test fun theWishAsTheMethodsQuestion() {
         val w = SuggestWish.of(hilden, Activity.HIKE, 2)
-        assertEquals(2f..3f, w.hours)
-        assertEquals("hike: bis 400 m", 0f..400f, w.ascent)
+        assertEquals("„etwa 2 h“", 2.0, w.hours, 0.0)
+        assertEquals("hike: „etwa 400 m“", 400.0, w.ascent, 0.0)
         val a = w.ask()
-        assertArrayEquals(doubleArrayOf(2.0, 3.0), a.hours, 0.0)
-        assertArrayEquals(arrayOf<Double?>(null, 400.0), a.ascent)
-        assertNull("„egal“: both ends open", w.copy(ascent = 0f..SuggestWish.UP_MAX).ask().ascent)
-        assertArrayEquals(arrayOf<Double?>(300.0, null), w.copy(ascent = 300f..SuggestWish.UP_MAX).ask().ascent)
-        assertEquals(0f..800f, SuggestWish.of(hilden, Activity.EMTB, 2).ascent)
-        assertEquals(0f..600f, SuggestWish.of(hilden, Activity.BIKE_TREKKING, 2).ascent)
+        // one value each with − / + (owner 2026-12-13): the span is the shared rule (SuggestAbout), the planner's too
+        assertArrayEquals(doubleArrayOf(1.5, 2.5), a.hours, 0.0)
+        assertArrayEquals(arrayOf<Double?>(300.0, 500.0), a.ascent)
+        assertNull("„egal“", w.copy(ascent = 0.0).ask().ascent)
+        assertArrayEquals(SuggestAbout.hours(3.5), w.copy(hours = 3.5).ask().hours, 0.0)
+        assertEquals(800.0, SuggestWish.of(hilden, Activity.EMTB, 2).ascent, 0.0)
+        assertEquals(600.0, SuggestWish.of(hilden, Activity.BIKE_TREKKING, 2).ascent, 0.0)
     }
 
     /** The slice's own queued work runs (the mark of a taken plan is read once the take's change is in). */

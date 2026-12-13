@@ -70,7 +70,7 @@ const look = (page) => page.evaluate(() => ({
   wish: !!document.querySelector('#suggestPanel #sgOk'),
   cards: document.querySelectorAll('#suggestStrip .sgcard').length,
   chosen: [...document.querySelectorAll('#suggestStrip .sgcard')].findIndex((c) => c.classList.contains('on')),
-  hi: document.querySelector('#sgTime .hi')?.value ?? null,
+  time: document.getElementById('sgTimeVal')?.textContent ?? null,
   points: window.__state.points.length, searches: window.__searches,
 }));
 async function esc(page) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
@@ -87,7 +87,10 @@ try {
   {
     const { ctx, page, errors } = await open();
     await wish(page);
-    await page.$eval('#sgTime .hi', (el) => { el.value = '4'; el.dispatchEvent(new Event('input')); });
+    const preset = (await look(page)).time;
+    for (let i = 0; i < 4; i++) await page.click('#sgTime .sgpm[data-d="1"]'); // the time four steps up: a value of its own
+    const asked = (await look(page)).time;
+    check(asked != null && asked !== preset, `the wish: + moves the time (${preset} → ${asked})`);
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
     await page.evaluate(() => document.activeElement?.blur?.());
@@ -95,7 +98,7 @@ try {
     check(s.cards === 5 && s.searches === 1, `five cards from one search (${s.cards}, ${s.searches})`);
     await esc(page);
     s = await look(page);
-    check(s.wish && s.cards === 0 && s.hi === '4', `cards → Esc: the wish again with the values searched for (wish ${s.wish}, time to ${s.hi} h)`);
+    check(s.wish && s.cards === 0 && s.time === asked, `cards → Esc: the wish again with the values searched for (wish ${s.wish}, time ${s.time})`);
     await esc(page);
     s = await look(page);
     check(!s.wish && s.cards === 0 && !(await page.$('#suggestPanel')), 'the wish → Esc: everything closed, no way back to the cards');

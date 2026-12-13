@@ -563,7 +563,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "0cde1dc55d5e90b494b2b29cdb2b9ede226f58b5"
+      "blob": "1ae3c226fe25ed88b2cae05b75b81b958b3a33dc"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
@@ -4286,6 +4286,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt": {
       "blob": "d83bbca6c5ae17b845e14adca4cd36b537211b5a",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/suggest/SuggestAbout.kt": {
+      "blob": "b76cd3c971060a356b0447253fefc2b827cbad0c",
       "perf": []
     }
   },

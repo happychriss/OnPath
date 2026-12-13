@@ -111,10 +111,12 @@
     <string name="suggest_ziel_aussicht">View</string>
     <string name="suggest_ziel_einkehr">Food stop</string>
     <string name="suggest_ziel_kultur">Culture</string>
-    <string name="suggest_ui_hours">%1$s–%2$s h</string>
-    <string name="suggest_ui_ascent_upto">up to %1$s m</string>
-    <string name="suggest_ui_ascent_range">%1$s–%2$s m</string>
-    <string name="suggest_ui_ascent_from">from %1$s m</string>
+    <string name="suggest_ui_about_hours">about %1$s h</string>
+    <string name="suggest_ui_about_ascent">about %1$s m</string>
+    <string name="suggest_ui_time_less">Shorter</string>
+    <string name="suggest_ui_time_more">Longer</string>
+    <string name="suggest_ui_up_less">Less ascent</string>
+    <string name="suggest_ui_up_more">More ascent</string>
     <string name="suggest_ui_ascent_any">any</string>
     <string name="suggest_ui_change">Change preferences</string>
     <string name="suggest_ui_take">Open in Plan</string>
