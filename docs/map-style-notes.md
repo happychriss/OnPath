@@ -238,7 +238,7 @@ MTB + E-MTB = mtb.
   Router: MTB forbidden, touring and trekking 40 (carry the bike). Hiking unchanged.
 
 ## Router classes – "the router decides, the map shows it" (owner decisions (3) + (4))
-Approach 1 of `docs/design/map-vs-router-audit.md`. The map's green / black / forbidden comes from OnPath's own BRouter
+The map's green / black / forbidden comes from OnPath's own BRouter
 profiles, evaluated per way with BRouter's expression engine – no tag rules of our own where the data has classes.
 - **Classifier** `tools/routing/wayclass/WayClass.java` (built by `build.sh` into one jar with the BRouter jars of
   `app/libs`; `--selftest` checks known tag sets). Profile groups = `BRouterEngine.profileFile`: `ch` Hike
