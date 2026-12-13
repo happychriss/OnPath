@@ -123,7 +123,7 @@
   },
   "sync_open_camera": {
     "area": "Settings · Browser sync",
-    "context": "Button: opens the phone's camera app (it reads the QR code)",
+    "context": "Button: opens OnPath's QR scanner (without the camera permission the phone's camera app)",
     "priority": 2,
     "confidence": "sicher",
     "max": 24
@@ -132,6 +132,18 @@
     "area": "Settings · Browser sync",
     "context": "Red line when no camera app opens",
     "priority": 3,
+    "confidence": "sicher"
+  },
+  "sync_scan_hint": {
+    "area": "Settings · Browser sync",
+    "context": "QR scanner, the line under the camera picture",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "sync_scan_foreign": {
+    "area": "Settings · Browser sync",
+    "context": "QR scanner, red line instead of the hint after a code that is not the planner's; it goes on scanning",
+    "priority": 2,
     "confidence": "sicher"
   },
   "sync_ask_title": {

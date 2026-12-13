@@ -61,6 +61,9 @@ class MainActivity : ComponentActivity() {
     private var phoneRead = false
     private var takenChecked = false
 
+    /** „Kamera öffnen“ in the pairing window: the scanner, else the phone's camera app. */
+    private val pairCamera = com.onpath.app.ui.scan.PairCamera(this) { vm }
+
     /** Location (fine + coarse together) – asked from the phone setup guide only, after its explanation. */
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         vm.tracker.start()
@@ -357,7 +360,7 @@ class MainActivity : ComponentActivity() {
                             sync = com.onpath.app.ui.SyncUi.of(vm.sync.state.collectAsState().value,
                                 vm.pairing.pairAsk?.let { com.onpath.app.sync.SyncKeys(it).check }, vm.pairing.pairJoining),
                             syncCb = com.onpath.app.ui.SyncCallbacks(
-                                onOpenCamera = { vm.openPairCamera(::startPairCamera) },
+                                onOpenCamera = pairCamera::open,
                                 onPair = vm.pairing::confirmPair,
                                 onCancelPair = vm.pairing::cancelPair,
                                 onUnpair = vm.pairing::unpair,
@@ -651,13 +654,6 @@ class MainActivity : ComponentActivity() {
         vm.notices.sayError(Txt.s(Res.string.msg_shared_unreadable), com.onpath.app.ui.NoticePlace.MAP)
         null
     }
-
-    /**
-     * My routes → the browser row / Settings → Browser sync → Open camera: the phone's camera app (it reads QR codes) – the
-     * pairing link it opens comes back to OnPath through the plan-link filter (PlanLinks, `#pair=`). Throws without a
-     * camera app: [com.onpath.app.ui.PairEntry] falls back.
-     */
-    private fun startPairCamera(action: String) = startActivity(Intent(action))
 
     private fun launchImport() {
         try {
