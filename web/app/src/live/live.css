@@ -22,7 +22,7 @@ body { font-family: Manrope, system-ui, sans-serif; color: var(--fg); background
 #mapbox:not([data-view]) #map { visibility: hidden; }
 .mapwait { position: absolute; inset: 0 0 20px; display: flex; align-items: center; justify-content: center; padding: 0 24px; text-align: center; color: var(--muted); font-weight: 600; }
 #mapbox[data-view] .mapwait { display: none; }
-.topos { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); border: none; border-radius: 22px; padding: 10px 18px;
+.topos { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); border: none; border-radius: 22px; padding: 10px 18px;
   background: var(--paper); color: var(--fg); font: inherit; font-weight: 700; box-shadow: 0 2px 10px var(--shadow); cursor: pointer; }
 .livedot { width: 18px; height: 18px; border-radius: 50%; background: var(--position); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.4); }
 .livedot[data-look="quiet"] { background: var(--grey); }
@@ -120,7 +120,12 @@ body[data-dead="1"] #title { font-size: 14px; color: var(--muted); margin-bottom
   #title { font-size: 22px; }
   .acts { flex-direction: column; } .acts .btn { flex: none; } /* one under the other: „In Karten öffnen ↗“ in full */
   #foot { margin-top: auto; padding-top: 16px; }
+  .livecredit { bottom: 6px; } /* the sheet stands beside the map here, not over its foot */
   /* stopped / broken link: the sentence in the middle of the whole window, the logo stays */
   body[data-dead="1"] #sheet { flex: 1 1 auto; justify-content: center; }
   body[data-dead="1"] .brand { position: absolute; top: 18px; right: 24px; margin: 0; }
 }
+
+/* the map's credit (captain 2026-12-12): small, bottom left on the map, over everything the map draws */
+.livecredit { position: absolute; left: 6px; bottom: 26px; z-index: 2; padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.8); color: #333; font-size: 11px; line-height: 16px; }
+.livecredit a { color: inherit; }

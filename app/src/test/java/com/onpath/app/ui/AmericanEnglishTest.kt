@@ -16,6 +16,8 @@ class AmericanEnglishTest {
             "recognise|recognised|realise|optimise|optimised|customise|minimise|maximise|prioritise|synchronise|" +
             "synchronised|summarise|authorise|initialise|analyse|analysed|catalogue|dialogue|whilst|programme)\\b",
         RegexOption.IGNORE_CASE)
+    /** Names quoted as their owners write them (the terrain credits' required wording – a licence's own title), not our English. */
+    private val names = listOf("Open Government Licence")
 
     @Test fun englishTextsUseAmericanSpelling() {
         val dir = File("../strings/src/commonMain/composeResources/values")
@@ -23,7 +25,7 @@ class AmericanEnglishTest {
         assertTrue("no English string files found in $dir", files.isNotEmpty())
         val value = Regex("<(?:string|item)[^>]*>([^<]*)<")
         val found = files.flatMap { f ->
-            value.findAll(f.readText()).flatMap { m -> british.findAll(m.groupValues[1]).map { "${f.name}: ${it.value}" } }.toList()
+            value.findAll(f.readText()).flatMap { m -> british.findAll(names.fold(m.groupValues[1]) { t, n -> t.replace(n, "") }).map { "${f.name}: ${it.value}" } }.toList()
         }
         assertEquals("British spellings in the English texts", emptyList<String>(), found)
     }

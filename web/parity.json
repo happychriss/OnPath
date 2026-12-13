@@ -93,11 +93,11 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapCredits.kt",
-      "what": "MAP_CREDITS (About) – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): the planner's About lists more (Photon, its MapLibre line, the font licence), so it takes the keys, not the list",
+      "what": "MAP_CREDITS (About) – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): the planner's About lists more (Photon, its MapLibre line, the font licence), so it takes the keys, not the list · 2026-12-12 checked (fix/elevation-attribution, captain): settings_credit_terrain_sources – the terrain tiles' required attribution in the sources' words (tilezen/joerd attribution.md) – the planner the same: main.ts credits() lists the shared key after settings_credit_terrain; the live page shows © OpenStreetMap contributors · © OpenMapTiles · a link to the website's elevation credits",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "421f30a128edc203cd0bdf1b49201778c5df30c5"
+      "blob": "f237f44e0479ab0c8169232930b25c055bc14399"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/OptionalSources.kt",
@@ -3961,7 +3961,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapCredits.kt": {
-      "blob": "421f30a128edc203cd0bdf1b49201778c5df30c5",
+      "blob": "f237f44e0479ab0c8169232930b25c055bc14399",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {
