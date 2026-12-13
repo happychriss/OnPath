@@ -57,8 +57,12 @@ async function visit({ near, hash = '', pkg = false, answerMs = 0 }) {
   await ctx.route('**/near', (r) => near ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(near) }) : r.fulfill({ status: 204 }));
   const page = await ctx.newPage();
   // the wait window's titles as they come and go (B1b): one line per change, '' = no window
-  await page.addInitScript(() => { window.__titles = []; let last = null;
+  // B1b's times are the page's own: the tap's click event and the first moment a window stands (a slow runner's click
+  // and polling add seconds of their own that the user never waits)
+  await page.addInitScript(() => { window.__titles = []; let last = null; window.__tapAt = null; window.__winAt = null;
+    document.addEventListener('click', () => { window.__tapAt ??= performance.now(); }, true);
     new MutationObserver(() => { const k = document.querySelector('#waitwin .wwtitle')?.textContent ?? '';
+      if (window.__tapAt != null && window.__winAt == null && document.querySelector('#waitwin')) window.__winAt = performance.now();
       if (k !== last) { last = k; window.__titles.push(k); } }).observe(document, { childList: true, subtree: true, characterData: true }); });
   const errors = [], files = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -151,16 +155,15 @@ for (const answerMs of [1500, 2500, 5000]) {
   const v = await visit({ near: MUNICH, pkg: true, answerMs });
   const { page } = v;
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
-  await page.evaluate(() => { window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; }); // from the tap on
-  const tapAt = await page.evaluate(() => performance.now());
+  await page.evaluate(() => { window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; window.__tapAt = null; window.__winAt = null; }); // from the tap on
   await tap(page, 'Load maps');
-  const shownAt = await page.waitForFunction(() => document.querySelector('#waitwin') && performance.now(), null, { timeout: 30_000, polling: 50 })
-    .then((h) => h.jsonValue(), () => null);
+  await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 30_000 }).catch(() => {});
+  const { tapAt, shownAt } = await page.evaluate(() => ({ tapAt: window.__tapAt, shownAt: window.__winAt }));
   await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('#waitwin'), null, { timeout: 60_000 }).catch(() => {});
   const seen = await page.evaluate(() => window.__titles);
   const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
-  const waited = shownAt == null ? null : Math.round(shownAt - tapAt);
+  const waited = shownAt == null || tapAt == null ? null : Math.round(shownAt - tapAt);
   const engine = await page.evaluate(() => `wait engine ready ${window.__wait.ready()}, loaded in ${Math.round(window.__wait.loadMs() ?? -1)} ms`);
   if (!late) {
     check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
