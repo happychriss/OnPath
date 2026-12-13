@@ -2,7 +2,7 @@
 // default since 2026-11-18 (owner); with the ?debug off-switch nothing changes (no „Rundtour von hier“). On: the first
 // tap's menu has the row right below „Hier starten“ → the wish (activity, two range sliders, five Ziel chips,
 // Abbrechen · OK) → the wait → cards (badge, km · h · ↑, at most 2 green + 2 yellow pills) side by side in one row along
-// the map's bottom edge (sketch 8: the side panel stays the plan) with only the chosen loop on the map → „Übernehmen“ =
+// the map's bottom edge (sketch 8: the side panel stays the plan) with only the chosen loop on the map → „Im Plan öffnen“ =
 // a normal round-trip plan. On a phone width: one card in front, the next looking in, a swipe chooses the card it rests
 // on. German and English words. Needs E5_N50.rd5 (Hilden) and the cells' suggest files (<dir>/10-x-y/suggest.bin,
 // content 2) – skipped without them (says so).
@@ -140,7 +140,7 @@ try {
         takes: row.querySelectorAll('.sgtake').length, head: document.querySelector('#suggestStrip .sghead')?.textContent?.replace(/\s+/g, ' ').trim() };
     });
     check(lay.plan && lay.rightOfSheet && lay.bottomGap >= 0 && lay.bottomGap < 60, `the row along the map's bottom edge, the side panel stays the plan (${lay.bottomGap} px)`);
-    check(lay.oneRow && /x/.test(lay.snap) && lay.takes === cards.length, `cards side by side, scroll-snap (${lay.snap}), „Übernehmen“ on each`);
+    check(lay.oneRow && /x/.test(lay.snap) && lay.takes === cards.length, `cards side by side, scroll-snap (${lay.snap}), „Im Plan öffnen“ on each`);
     check(/^\d Rundtouren .*Wunsch ändern ✕$/.test(lay.head ?? ''), `small head (${lay.head})`);
     if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: process.env.SHOTS + '/suggest-wide.png' }); } // SHOTS=<dir>: pictures to look at
     const lines = () => page.evaluate(async () => ((await window.__map.getSource('suggest-loop')?.getData())?.features ?? [])
@@ -169,13 +169,13 @@ try {
       check(held.every((v) => v === 'none') && cardsHeld, `Space held: the loop hidden, the cards stay (${held.join(', ')})`);
       check(back.every((v) => v === 'visible'), `Space let go: the loop back (${back.join(', ')})`);
     }
-    // „Übernehmen“ → a normal plan, round trip
+    // „Im Plan öffnen“ → a normal plan, round trip
     await page.click('#suggestStrip .sgcard.on .sgtake');
     const planned = await page.waitForFunction(() => !document.getElementById('suggestStrip') && document.querySelector('#summary .big')
       && document.body.dataset.planning !== '1' && window.__state.points.length >= 3, null, { timeout: 120_000 }).then(() => true, () => false);
     const st = await page.evaluate(() => ({ n: window.__state.points.length, round: window.__state.roundTrip,
       first: window.__state.points[0], last: window.__state.points[window.__state.points.length - 1] }));
-    check(planned && st.round, `„Übernehmen“ → a normal round-trip plan (${st.n} points, round trip ${st.round})`);
+    check(planned && st.round, `„Im Plan öffnen“ → a normal round-trip plan (${st.n} points, round trip ${st.round})`);
     // the plan has points now: „Rundtour von hier“ never again (owner 2026-11-18: only for the very first point)
     {
       const p = await page.evaluate(([la, lo]) => { const q = window.__map.project([lo + 0.01, la + 0.006]), r = window.__map.getCanvas().getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, HILDEN);
@@ -210,7 +210,7 @@ try {
     check(ph.left === 0 && ph.right === 0 && ph.bottom === 0 && ph.sheet === 'none' && ph.h < 844 * 0.45,
       `phone: a low strip at the bottom in the sheet's place (${Math.round(ph.h)} px high)`);
     // the text block like the app's cards (F-PLAN-29): a cut line shows „⌄ mehr“; a click on the chosen card's text opens
-    // it whole with „⌃ weniger“, a second click closes it; „Übernehmen“ untouched
+    // it whole with „⌃ weniger“, a second click closes it; „Im Plan öffnen“ untouched
     {
       await page.waitForTimeout(300);
       const st0 = await page.evaluate(() => {

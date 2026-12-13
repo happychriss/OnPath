@@ -251,7 +251,7 @@ class OpenCard(start: Int = -1) {
     fun settled(page: Int) { if (page != open) open = -1 }
 }
 
-/** Where a tap on a round-trip card lands: „Übernehmen“, the text block (title, numbers, text line), the rest. */
+/** Where a tap on a round-trip card lands: „Im Plan öffnen“, the text block (title, numbers, text line), the rest. */
 enum class CardPart { TAKE, TEXT, REST }
 
 /** What that tap does: take the loop, open the card's whole text, or choose the card (its loop on the map). */
@@ -260,7 +260,7 @@ enum class CardTap { TAKE, OPEN, CHOOSE }
 /**
  * The card's taps (owner 2026-11-28 15:36, variant A): on the card in front the whole text block opens the card when
  * something on it is cut – „⌄ mehr“ at the text line's end says so; nothing cut, or the peeking card: the text is part
- * of the card and chooses it. „Übernehmen“ answers only its own button.
+ * of the card and chooses it. „Im Plan öffnen“ answers only its own button.
  */
 object CardTaps {
     fun showsMore(cut: Boolean, open: Boolean): Boolean = cut && !open
@@ -402,7 +402,7 @@ fun cardStats(c: SuggestCard): String =
     "${Format.number(c.km, 1)} km · ${Format.durationShort(c.hours * 3600)} · ↑ ${c.ascent} m"
 
 /**
- * One compact card (sketch 8): badge and „Übernehmen“ on top (filled on the chosen card, outlined on the others), the
+ * One compact card (sketch 8): badge and „Im Plan öffnen“ on top (filled on the chosen card, outlined on the others), the
  * title, km · h · ↑ (and the part on the signed loop), the text in one line, the pills. Where something is cut, „⌄ mehr“
  * ends the text line and a tap on the text block grows the card in place ([open], owner 2026-11-19 V1, 2026-11-28
  * variant A): title, line and text in full, „⌃ weniger“ under them.
@@ -496,7 +496,7 @@ private fun MoreMark(name: String, probe: CardProbe?) {
 /**
  * The grown card's middle: title, line and the whole text in full. Where the panel's room ([GROWN_MAX]) is not enough
  * (a large font) they scroll inside the card, a fade at the edge where more is; „▴ weniger“ under them – like
- * „Übernehmen“ above – never scrolls away.
+ * „Im Plan öffnen“ above – never scrolls away.
  */
 @Composable
 private fun ColumnScope.GrownText(c: SuggestCard, onLess: () -> Unit, pills: (@Composable () -> Unit)?) {
@@ -533,7 +533,7 @@ private fun Modifier.fadeAtEdges(scroll: ScrollState) = drawWithContent {
         drawRect(Brush.verticalGradient(listOf(paper, paper.copy(alpha = 0f)), startY = 0f, endY = h), size = Size(size.width, h))
 }
 
-/** „Übernehmen“ in the card's top row: filled on the chosen card, outlined on the others (sketch 8). */
+/** „Im Plan öffnen“ in the card's top row: filled on the chosen card, outlined on the others (sketch 8). */
 @Composable
 private fun Take(chosen: Boolean, taking: Boolean, onTake: () -> Unit) {
     val pad = PaddingValues(horizontal = 14.dp)

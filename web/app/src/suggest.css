@@ -74,7 +74,7 @@ body.suggest-strip #footer { bottom: calc(var(--strip-h, 0px) + 30px); } /* the 
 .sgpill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 .sgpill.g1 { background: #DCEDD4; color: #1C3F1F; } .sgpill.g2 { background: #CDE6C3; color: #1C3F1F; } .sgpill.g3 { background: #A9D49A; color: #1C3F1F; }
 .sgpill.y1 { background: #F7E8B8; color: #4A3A00; } .sgpill.y2 { background: #F6E4A6; color: #4A3A00; } .sgpill.y3 { background: #EED073; color: #4A3A00; }
-/* „Übernehmen“ on every card: filled on the chosen one, outlined on the others */
+/* „Im Plan öffnen“ on every card: filled on the chosen one, outlined on the others */
 .sgtake { flex: none; border: 1px solid #8fa3bb; background: transparent; color: var(--plan); font: inherit; font-size: 12.5px; font-weight: 600;
   min-height: 30px; padding: 0 12px; border-radius: 18px; cursor: pointer; }
 .sgcard.on .sgtake { border-color: var(--plan); background: var(--plan); color: #fff; }

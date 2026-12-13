@@ -159,7 +159,7 @@ class SuggestLargeFontGermanTest {
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
-    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Übernehmen“ and „▴ weniger“ stay. */
+    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Im Plan öffnen“ and „▴ weniger“ stay. */
     @Test fun cardGrown() = SuggestShots.grown(paparazzi)
     /** Folded at a large font: „⌄ mehr“ whole at the line's end. */
     @Test fun cardClosed() = SuggestShots.closed(paparazzi)
