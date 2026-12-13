@@ -99,11 +99,12 @@ val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 
 /**
  * The app's entry: a tap opens the pairing window over Meine Touren. After pairing or disconnecting back here (Chriss
- * 2026-11-30 21:15): everything shows – Geplant, no filter that could hide a new tour – and the spinner waits for the first.
+ * 2026-11-30 21:15): everything shows – Geplant, no filter that could hide a new tour – and the spinner waits for the first
+ * ([PairingFlow] starts that for every landing).
  */
 @Composable
 fun browserEntry(vm: AppViewModel) = BrowserEntry(vm.sync.state.collectAsState().value, landed = vm.pairing.landed,
-    onLanded = { if (vm.pairing.landed == SyncNote.PAIRED) vm.syncDriver.awaitFirst(); vm.pairing.landedShown() },
+    onLanded = vm.pairing::landedShown,
     arriving = vm.syncDriver.awaitingTours, quiet = vm.syncDriver.quiet(), onSync = vm.syncDriver::pull, onOpen = vm.pairing::openFromRoutes)
 
 /** Just back in Meine Touren after pairing: [show] the whole list. */

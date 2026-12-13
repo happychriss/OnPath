@@ -96,7 +96,7 @@ class PlanSyncCutFlowTest {
         assertTrue(phoneSync().outcome is SyncRound.Outcome.Done)
         browserSync()
         assertEquals(listOf("Waalweg"), browser.plans().map { it.title })
-        assertEquals(SyncPoll.BASE_MS, poll.intervalMs)
+        assertEquals(SyncPoll.BASE_MS, poll.intervalMs())
 
         // the browser saves five plans (three pages for the phone); the user renames the route on the phone meanwhile
         for (k in 1..5) browser.save(id(k), plan(points(k)), "B$k", clock, web)
@@ -114,7 +114,7 @@ class PlanSyncCutFlowTest {
         assertEquals(listOf(a, b), pts(store.byName("Algunder Waalweg"))) // the local route as the user has it
         browserSync()
         assertEquals("the pull failed before the push: the rename waits", "Waalweg", browser.plans().single { !it.title!!.startsWith("B") }.title)
-        assertEquals(2 * SyncPoll.BASE_MS, poll.intervalMs)
+        assertEquals(2 * SyncPoll.BASE_MS, poll.intervalMs())
         assertTrue(problems.said("sync").toString(), problems.said("sync").any { it.startsWith("Sync server not reached (GET)") })
 
         // 2. nothing answers (refused): nothing changes, the poll waits longer. The JDK names it ConnectException, or
@@ -124,7 +124,7 @@ class PlanSyncCutFlowTest {
         val refused = phoneSync()
         assertEquals(SyncRound.Outcome.Offline, refused.outcome)
         assertEquals(listOf("B1", "B2"), fromBrowser())
-        assertEquals(4 * SyncPoll.BASE_MS, poll.intervalMs)
+        assertEquals(4 * SyncPoll.BASE_MS, poll.intervalMs())
         assertTrue(problems.said("sync").toString(), notReached() > saidBefore)
         assertEquals("refused: no request reached the link", reachedBefore, link.requests.size)
 
@@ -137,7 +137,7 @@ class PlanSyncCutFlowTest {
         assertTrue(SyncRound.busy(o.status))
         assertEquals(SyncRound.RETRY_MS, SyncRound.nextRoundMs(o, failures = 1))
         assertEquals(listOf("B1", "B2", "B3", "B4"), fromBrowser())
-        assertEquals(8 * SyncPoll.BASE_MS, poll.intervalMs)
+        assertEquals(8 * SyncPoll.BASE_MS, poll.intervalMs())
 
         // 4. the last page comes; the rename goes up and the server stores it – its answer is lost, the link gone
         link.breakNext(FlakyLink.Cut.DROP) { it.startsWith("PUT /sync/v1/") }
@@ -147,7 +147,7 @@ class PlanSyncCutFlowTest {
         assertEquals("the rename still waits on the phone", 1, files.ledger().outbox().size)
         browserSync()
         assertTrue("the server did store it", browser.plans().any { it.title == "Algunder Waalweg" })
-        assertEquals(16 * SyncPoll.BASE_MS, poll.intervalMs)
+        assertEquals(16 * SyncPoll.BASE_MS, poll.intervalMs())
 
         // 5. the network is back: the phone reads its own stored rename back – no copy, nothing to send again
         link.up()
@@ -155,7 +155,7 @@ class PlanSyncCutFlowTest {
         val done = ok.outcome as SyncRound.Outcome.Done
         assertEquals(0, done.pushed)
         assertEquals(0, done.left)
-        assertEquals(SyncPoll.BASE_MS, poll.intervalMs) // a good pass resets the back-off
+        assertEquals(SyncPoll.BASE_MS, poll.intervalMs()) // a good pass resets the back-off
 
         // both sides agree: the same six routes, each once, no copy, the phone's rename kept
         browserSync()
