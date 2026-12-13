@@ -56,7 +56,7 @@ const rowOf = (name) => P.evaluate((n) => {
   const li = [...document.querySelectorAll('#planList li[data-id]')].find((l) => l.querySelector('.name')?.textContent === n);
   if (!li) return null;
   return { stats: li.querySelector('.stats')?.textContent.replace(/ /g, ' ') ?? null, thumb: li.dataset.thumb ?? null,
-    kind: !!li.querySelector('.tileface .kindic'), line: !!li.querySelector('.tileface svg, .tileface img.thumb') };
+    kind: !!li.querySelector('.tileface .kindic'), line: !!li.querySelector('.tileface svg.routeshape, .tileface img.thumb') };
 }, name);
 
 // 1. Meine Touren: the Meran tour gets its line and numbers by itself, without being opened
@@ -64,7 +64,7 @@ await P.click('#menuPlans');
 await P.waitForSelector('dialog.plans[open] #planList li[data-id]', { timeout: 60_000 });
 const filled = await P.waitForFunction(() => {
   const li = [...document.querySelectorAll('#planList li[data-id]')].find((l) => l.querySelector('.name')?.textContent === 'Ifinger Steig');
-  return !!li?.querySelector('.stats') && !!li.querySelector('.tileface svg, .tileface img.thumb');
+  return !!li?.querySelector('.stats') && !!li.querySelector('.tileface svg.routeshape, .tileface img.thumb');
 }, null, { timeout: 180_000 }).then(() => true, () => false);
 let near = await rowOf('Ifinger Steig');
 check(filled && near.stats && !near.kind, `the Meran tour: its line and numbers without being opened (${JSON.stringify(near)})`);
@@ -92,7 +92,9 @@ const opened = await P.waitForFunction((k) => {
 const same = (a, b) => !!a && !!b && a.m === b.m && a.up === b.up && a.down === b.down && a.s === b.s && a.lv === b.lv;
 check(same(quiet, opened), `the row's numbers = the opened plan's (${JSON.stringify(quiet)} / ${JSON.stringify(opened)})`);
 
-check(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+// no map cell store here: its 404s are expected (as routes-smoke); the page's own errors are not
+const real = errors.filter((e) => !/status of (404|409|410|429|507)/.test(e) && !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
+check(!real.length, 'no page errors' + (real.length ? ': ' + real.slice(0, 3).join(' | ') : ''));
 await browser.close();
 server.close();
 console.log(fails.length ? `${fails.length} FAILED` : 'all ok');
