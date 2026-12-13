@@ -284,6 +284,13 @@ dependencies {
     // Gson's streaming reader (offline search index, map cell GeoJSON, Photon answers) – declared, not only through
     // MapLibre (review Arch 13: a MapLibre upgrade dropping it would break the build); the same version MapLibre brings
     implementation("com.google.code.gson:gson:2.10.1")
+    // The pairing scanner (ui/scan): CameraX for the picture, ZXing reads the QR code in it – both offline, no Play services.
+    // 1.5.x: from 1.6 on camera2 brings a second camera stack and Dagger along
+    val camerax = "1.5.3"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-compose:$camerax")
+    implementation("com.google.zxing:core:3.5.4")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")

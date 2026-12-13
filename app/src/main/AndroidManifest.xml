@@ -24,6 +24,12 @@
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- The pairing scanner only (ui/scan), asked when the user taps „Kamera öffnen“; phones without a camera stay welcome -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Spoken directions: see the phone's speech engines (Android 11+ package visibility) – to list them, use Google's
          directly when the phone's own has no voice (recording/Speaker, setup/VoiceSetup) and name them in the voice step. -->
     <queries>
@@ -147,6 +153,10 @@
             android:name=".cells.MapLoadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <activity
+            android:name=".ui.scan.PairScanActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
