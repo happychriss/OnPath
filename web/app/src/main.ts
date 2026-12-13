@@ -43,6 +43,7 @@ import { setupGpxImport } from './gpximport';
 import { PLAN_LINE, TRACK_UNDER } from './gpxfield';
 import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
+import { RubberBand, bandNeighbours } from './rubberband';
 import { MapNotices } from './mapnotice';
 import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from './loadoverlay';
 import { WaitFaces } from './waitfaces';
@@ -501,6 +502,7 @@ map.on('load', () => {
   map.addLayer({ id: 'planned-ferry', type: 'line', source: 'planned-ferry',
     layout: { 'line-join': 'round' }, paint: { 'line-color': '#2F86C9', 'line-width': 6, 'line-dasharray': [1.2, 0.8] } });
   routeProfile.addLayers();
+  band = new RubberBand(map, ROUTE); // the line that follows a dragged point (rubberband.ts)
   terrain3d.render();
   applyMapContent();
   lookReady = true; applyActivityLook();
@@ -1034,6 +1036,31 @@ async function deletePoint(i: number) {
 // ---- markers ----
 const markers: maplibregl.Marker[] = [];
 let draggedAt = 0;
+/** The rubber band of a dragged point (rubberband.ts); there once the map's style has loaded. */
+let band: RubberBand | null = null;
+/**
+ * A drag let go off the map – over the side panel, a dialog or beside the window (captain 2026-12-13): MapLibre's marker
+ * waits for the map's own mouseup, which never comes there, so the point stayed held and its band with it. The page's
+ * mouseup ends the drag where the point last was on the map; a let-go on the map is ended by the map first, as ever.
+ */
+function letGoEnds(m: maplibregl.Marker) {
+  const events = ['mouseup', 'touchend', 'touchcancel'];
+  const up = () => {
+    events.forEach((t) => window.removeEventListener(t, up, true));
+    setTimeout(() => { // after the map's own mouseup: only a drag still held is ended here
+      const mk = m as unknown as { _state?: string; _onUp?: () => void };
+      if (mk._state !== 'active' && mk._state !== 'pending') return;
+      if (typeof mk._onUp !== 'function') {
+        console.warn('[Problems] WARN plan: a drag let go off the map could not be ended (MapLibre marker without _onUp)');
+        band?.clear();
+        return;
+      }
+      map.off('mouseup', mk._onUp); map.off('touchend', mk._onUp);
+      mk._onUp();
+    }, 0);
+  };
+  events.forEach((t) => window.addEventListener(t, up, true));
+}
 let hidden = false; // the eye is held
 /** The GPX field's switch „Geplanter Weg“ (field B): off hides the plan like the held eye, until it is on again. */
 let routeOff = false;
@@ -1055,6 +1082,7 @@ async function drawPoints() {
   const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] };
   state.roundTrip = r.roundTrip;
   markers.splice(0).forEach((m) => m.remove());
+  band?.clear(); // a marker taken away mid-drag ends no drag: its band goes with it
   const n = state.points.length, last = n - 1;
   state.points.forEach(([lat, lon], i) => {
     if (state.roundTrip && i === last) return; // the closing point sits on the start
@@ -1077,9 +1105,15 @@ async function drawPoints() {
     if (nightLabel) el.setAttribute('aria-label', nightLabel);
     el.style.visibility = hidden || routeOff ? 'hidden' : '';
     const m = new maplibregl.Marker({ element: el, draggable: !terrain3d.on }).setLngLat([lon, lat]).addTo(map); // 3D: view only
+    // while it is dragged, the rubber band joins it to its neighbours (the app's PointDragLayer); a loop's start: both ends'
+    const joined = () => bandNeighbours(n, i, state.roundTrip).map((j) => state.points[j]).filter((q) => !!q);
+    const follow = () => { const p = m.getLngLat(); band?.show([p.lng, p.lat], joined()); };
+    m.on('dragstart', () => { follow(); letGoEnds(m); });
+    m.on('drag', follow);
     // a dragged point is a new place: no longer pinned or named (as in the app); a loop's start moves its end too
     m.on('dragend', () => {
       draggedAt = Date.now();
+      band?.clear();
       const p = m.getLngLat();
       const was = key([lat, lon]), loop = state.roundTrip && i === 0;
       queueEdit(async () => {
