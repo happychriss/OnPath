@@ -1,9 +1,9 @@
 // The route's shape in Meine Touren (owner 2026-11-07, the app's RoutePreview / RouteShape): a small preview tile on every
 // row (the planner has no large overview, owner 2026-11-13). The sync record holds only the plan code (points) – no line – so, like the
 // numbers (planstats.ts), the page keeps a route's line in this browser whenever it has it anyway: a plan routed here, an
-// imported or opened track. Kept small: at most [STORE_POINTS] points, each as 12 + 12 bits inside the line's box. Never
-// routes anything for the list: a route this browser has not routed yet shows the kind's sign instead (the app's
-// placeholder while a line loads).
+// imported or opened track. Kept small: at most [STORE_POINTS] points, each as 12 + 12 bits inside the line's box. A row
+// without a line gets one quietly where that costs no download (plans.ts quietFill); until then the kind's sign (the
+// app's placeholder while a line loads).
 import { slice } from './slices';
 
 export type Seg = [number, number][];
@@ -20,12 +20,18 @@ const KEY = 'onpath.planShapes';
 const MAX = 550;
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
-interface Stored { b: [number, number, number, number]; q: string }
+/** [l] = the line only ([lineOnly]). */
+interface Stored { b: [number, number, number, number]; q: string; l?: 1 }
 
+/** The stored text as last read: every row asks several times, a long list's text (some 100 KB) is parsed once. */
+let read: { raw: string | null; all: Record<string, Stored> } | null = null;
 function load(): Record<string, Stored> {
   try {
-    const j = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return j && typeof j === 'object' ? j : {};
+    const raw = localStorage.getItem(KEY);
+    if (read && read.raw === raw) return read.all;
+    const j = JSON.parse(raw ?? 'null');
+    read = { raw, all: j && typeof j === 'object' ? j : {} };
+    return read.all;
   } catch { return {}; } // expected: storage blocked or an unreadable old value – the rows show the kind's sign
 }
 
@@ -43,8 +49,8 @@ function boxOf(segs: Seg[]): [number, number, number, number] | null {
   return [s, w, n, e];
 }
 
-/** Keeps [segs] ([lat, lon] lists, e.g. a plan's legs or a track's segments) as the shape of [key] (planstats keys). */
-export function keepShape(key: string, segs: Seg[]) {
+/** Keeps [segs] ([lat, lon] lists, e.g. a plan's legs or a track's segments) as the shape of [key] (planstats keys). [only] = [lineOnly]. */
+export function keepShape(key: string, segs: Seg[], only = false) {
   const kept = thin(segs.map((s) => s.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]))));
   const b = boxOf(kept);
   if (!b) return;
@@ -54,12 +60,19 @@ export function keepShape(key: string, segs: Seg[]) {
     return B64[x >> 6] + B64[x & 63] + B64[y >> 6] + B64[y & 63];
   }).join('')).join('~');
   const all = load();
+  read = null; // changed below: read again
   delete all[key];
-  all[key] = { b, q };
+  all[key] = { b, q, ...(only ? { l: 1 as const } : {}) };
   const keys = Object.keys(all);
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX))) delete all[k];
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* expected: storage blocked or full – the sign stays */ }
 }
+
+/**
+ * The row of [key] shows its drawn line and no map picture: a track's line worked out quietly (plans.ts quietFill) in a
+ * place this page has no data of – a map picture would load the map there unasked. Opening the track takes it away.
+ */
+export const lineOnly = (key: string) => load()[key]?.l === 1;
 
 /** The kept line of [key] as [lat, lon] segments, null = none. */
 export function shapeOf(key: string): Seg[] | null {

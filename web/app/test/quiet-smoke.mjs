@@ -4,6 +4,9 @@
 // Meran, one in Hilden, far away. They open Meine Touren: the Meran tour gets its picture and its numbers by itself, one
 // after the other, without being opened; the Hilden tour keeps its sign and nothing of Hilden is downloaded (no map is
 // loaded unasked). Opening the Meran tour then routes nothing again and shows the very numbers the row showed.
+// Two recorded tracks came from the phone as well: a track brings its line along, so both rows get the drawn line and
+// their numbers at once – nothing is routed, nothing downloaded; a map picture (it loads the map there) only for the one
+// near Meran, the one in Hilden keeps the drawn line, also after a reload. Opened, a track shows the row's very numbers.
 // Usage: node test/quiet-smoke.mjs [segmentsDir]
 import path from 'node:path';
 import fs from 'node:fs';
@@ -47,10 +50,16 @@ const codes = await P.evaluate(async () => {
   const far = await enc([[51.1695, 6.9393], [51.1602, 6.9601]], 2);
   await s.save(far, 'Hilden'); await new Promise((r) => setTimeout(r, 20));
   await s.save(near, 'Ifinger Steig');
-  return { near, far, keyNear: window.__planStats.planKey(near), keyFar: window.__planStats.planKey(far) };
+  // … and two recorded tracks (their whole line, with heights)
+  const line = (la, lo, dLa, dLo) => [Array.from({ length: 60 }, (_, i) => [la + dLa * i, lo + dLo * i, 300 + (i < 30 ? i : 60 - i) * 5])];
+  const trackNear = await s.saveTrack(line(46.6713, 11.1594, 0.0002, 0.001), [], 'HIKE', 2, 'Track Meran');
+  const trackFar = await s.saveTrack(line(51.1695, 6.9393, 0.0003, 0.0004), [], 'HIKE', 2, 'Track Hilden');
+  const k = window.__planStats.trackKey;
+  return { trackNear: k(trackNear), trackFar: k(trackFar), near, far, keyNear: window.__planStats.planKey(near), keyFar: window.__planStats.planKey(far) };
 });
 const kept = (key) => P.evaluate((k) => JSON.parse(localStorage.getItem('onpath.planStats') ?? '{}')[k] ?? null, key);
 check(!(await kept(codes.keyNear)) && !(await kept(codes.keyFar)), 'precondition: neither tour has numbers in this browser');
+check(!(await kept(codes.trackNear)) && !(await kept(codes.trackFar)), 'precondition: neither track has numbers in this browser');
 
 const rowOf = (name) => P.evaluate((n) => {
   const li = [...document.querySelectorAll('#planList li[data-id]')].find((l) => l.querySelector('.name')?.textContent === n);
@@ -79,6 +88,19 @@ check(far && far.kind && !far.stats && !far.line, `the far tour keeps the sign, 
 check(!(await kept(codes.keyFar)), 'the far tour: no numbers kept');
 check(farAsked.length === 0, `nothing of the far tour's routing data was asked for (${farAsked.length} requests)`);
 
+// 2b. the tracks: line and numbers from the track itself; the map picture only where the page has the data already
+const tNear = await rowOf('Track Meran'), tFar = await rowOf('Track Hilden');
+check(tNear && tNear.line && tNear.stats && !tNear.kind, `the Meran track: its line and numbers (${JSON.stringify(tNear)})`);
+check(tFar && tFar.line && tFar.stats && !tFar.kind, `the far track: its line and numbers too (${JSON.stringify(tFar)})`);
+const tKept = await kept(codes.trackFar);
+check(!!tKept && tKept.m > 2000 && tKept.up > 100, `the far track: km and climb kept (${JSON.stringify(tKept)})`);
+const thumbIs = (name, want, ms) => P.waitForFunction(([n, w]) => [...document.querySelectorAll('#planList li[data-id]')]
+  .find((l) => l.querySelector('.name')?.textContent === n)?.dataset.thumb === w, [name, want], { timeout: ms }).then(() => true, () => false);
+check(await thumbIs('Track Meran', 'map', 120_000), 'the Meran track: its map picture follows');
+await P.waitForTimeout(1000); // stays off: no map picture of the far one comes late
+check((await rowOf('Track Hilden'))?.thumb !== 'map', 'the far track keeps the drawn line: no map loaded unasked');
+check(farAsked.length === 0, `the far track: no routing data asked for (${farAsked.length} requests)`);
+
 // 3. opened: nothing is routed again, and the numbers are the very ones the row showed
 const quiet = await kept(codes.keyNear);
 await P.click('#planList li[data-id]:has(.name:text-is("Ifinger Steig")) .open');
@@ -91,6 +113,21 @@ const opened = await P.waitForFunction((k) => {
 }, codes.keyNear, { timeout: 30_000 }).then((h) => h.jsonValue(), () => null);
 const same = (a, b) => !!a && !!b && a.m === b.m && a.up === b.up && a.down === b.down && a.s === b.s && a.lv === b.lv;
 check(same(quiet, opened), `the row's numbers = the opened plan's (${JSON.stringify(quiet)} / ${JSON.stringify(opened)})`);
+
+// 4. the far track after a reload: still the drawn line and the numbers; opened it shows the same numbers, and now –
+// asked for – its map picture may come
+await P.reload();
+await P.waitForFunction(() => window.__sync?.status && document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+await P.click('#menuPlans');
+await P.waitForSelector('dialog.plans[open] #planList li[data-id]', { timeout: 60_000 });
+await P.waitForFunction(() => document.getElementById('planList')?.dataset.quiet === 'done', null, { timeout: 60_000 }).catch(() => {});
+const again = await rowOf('Track Hilden');
+check(again && again.line && again.stats && again.thumb !== 'map', `after a reload: the drawn line, no map loaded (${JSON.stringify(again)})`);
+await P.click('#planList li[data-id]:has(.name:text-is("Track Hilden")) .open');
+await P.waitForSelector('#trackPanel', { timeout: 60_000 });
+await P.waitForTimeout(300);
+const tOpened = await kept(codes.trackFar);
+check(same(tKept, tOpened), `the far track's numbers = the opened track's (${JSON.stringify(tKept)} / ${JSON.stringify(tOpened)})`);
 
 // no map cell store here: its 404s are expected (as routes-smoke); the page's own errors are not
 const real = errors.filter((e) => !/status of (404|409|410|429|507)/.test(e) && !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));

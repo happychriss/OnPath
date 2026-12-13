@@ -210,6 +210,31 @@ object WebSync {
             type = com.onpath.app.gpx.SportType.typeOf(t.activity, t.sac))
     }
 
+    /**
+     * A synced track's own line and numbers for its row in Meine Touren (Chriss 2026-12-13) – read from the track text alone:
+     * nothing routed, nothing downloaded. The numbers are the opened track's ([WebImport.read] over [trackGpx]: the one
+     * [com.onpath.app.time.TimeEstimate.trackStats]). JSON {m, up, down, s, here, segments}; here = the routing data along
+     * it is in this page already (the rule of the quiet plans, [Engine.planIdle]) – only then the page makes its map
+     * picture, which loads the map there. "" = no readable track or no line (TrackLine).
+     */
+    fun trackLine(track: String): String {
+        val t = TrackCode.of(track) ?: return ""
+        val segs = t.segments.map { s -> s.map { com.onpath.app.gpx.TrackPoint(it.lat, it.lon, it.ele) } }
+        val st = com.onpath.app.time.TimeEstimate.trackStats(segs, t.activity, WebPace.factors(t.activity))
+        if (!com.onpath.app.domain.tour.TrackLine.has(segs.sumOf { it.size }, st.distanceM)) return ""
+        val all = segs.flatten()
+        val step = maxOf(1, all.size / 200)
+        val along = all.filterIndexed { i, _ -> i % step == 0 || i == all.size - 1 }.joinToString(";") { "${it.lat},${it.lon}" }
+        return buildString {
+            append("{\"m\":").append(Engine.num(st.distanceM, 1)).append(",\"up\":").append(Engine.num(st.ascentM, 1))
+            append(",\"down\":").append(Engine.num(st.descentM, 1)).append(",\"s\":").append(Engine.num(st.durationS, 0))
+            append(",\"here\":").append(!Engine.dataMissing(along, t.activity.name))
+            append(",\"segments\":").append(segs.joinToString(",", "[", "]") { s ->
+                s.joinToString(",", "[", "]") { "[" + Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) + "]" }
+            }).append('}')
+        }
+    }
+
     /** The id of [device]'s hello item (to delete this browser's own hello on Unpair, A-017 point 8). */
     fun helloId(device: String): String = SyncFormat.deviceItemId(device)
 

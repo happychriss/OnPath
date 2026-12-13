@@ -54,7 +54,7 @@ import { setupSheetSteps } from './sheetstep';
 import { installDiag, addDiagSection, problem } from './diag';
 import { watchVersion, BUILD } from './version';
 import { keepStats, planKey, trackKey, statsText } from './planstats';
-import { keepShape } from './routeshape';
+import { keepShape, lineOnly } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
 import { installSuggestSwitch, setupSuggest, SUGGEST_LAYERS, suggestOn, type SuggestUi } from './suggest';
@@ -2142,6 +2142,22 @@ async function quietLine(code: string): Promise<'kept' | 'later' | 'never'> {
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
   return 'kept';
 }
+/**
+ * Meine Touren's quiet line for a recorded track this browser never opened (Chriss 2026-12-13): a track brings its line
+ * along, so its row gets line and numbers from the track itself – nothing routed, nothing downloaded, the very numbers of
+ * the opened track. The map picture loads the map there, so a track outside the data in this page keeps the drawn line
+ * ([lineOnly]) until it is opened, or the page has the data at a later opening of the list.
+ */
+async function quietTrack(p: SavedPlan): Promise<'kept' | 'later' | 'never'> {
+  if (!(await ready)) return 'later';
+  const tr = await sync.trackLine(p);
+  if (!tr) return 'never';
+  const k = trackKey(p.id);
+  if (!tr.here && lineOnly(k)) return 'later'; // its row has the line already
+  keepStats(k, { m: tr.m, up: tr.up, down: tr.down, s: tr.s });
+  keepShape(k, tr.segments, !tr.here);
+  return 'kept';
+}
 /** The plan before the point edit that is being planned now (the long-route question's "Far from your route"). */
 let editBefore: Before | null = null;
 /**
@@ -3506,6 +3522,7 @@ const plansHost = {
   engineCall: (fn: string, ...args: (string | number)[]) => engine.call(fn, ...args),
   openFolder: () => (state.savedId && state.savedFolder) || sync.open,
   quietLine,
+  quietTrack,
   open: async (p: SavedPlan, folder: string) => {
     if (p.kind === 'track') {
       const before = gpxImport.shown;
