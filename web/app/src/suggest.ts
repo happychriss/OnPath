@@ -71,8 +71,8 @@ export interface SuggestHost {
 export const SUGGEST_LAYERS = ['suggest-loop-casing', 'suggest-loop', 'suggest-start'] as const;
 
 interface Pill { t: string; c: string }
-/** h = „etwa h Stunden“, up = „etwa up m“ (0 = „egal“) */
-interface Wish { activity: Activity; sac: number; h: number; up: number; ziel: Set<string>; at: LatLon; name?: string }
+/** h = „etwa h Stunden“, km = „etwa km km“, up = „etwa up m“ – 0 = „egal“ each; a search needs h or km (owner 2026-12-13) */
+interface Wish { activity: Activity; sac: number; h: number; km: number; up: number; ziel: Set<string>; at: LatLon; name?: string }
 interface Card { id: number; name: string; badge: string | null; loopKm: number | null; km: number; hours: number; ascent: number;
   line: string; pills: Pill[]; coords: LatLon[] }
 interface Answer { cards?: Card[]; notes?: string[]; mapUpdating?: boolean; hours?: [number, number]; ascent?: [number, number]; error?: string }
@@ -82,17 +82,30 @@ const ZIEL = ['gipfel', 'wasser', 'aussicht', 'einkehr', 'kultur'] as const;
 const ZIEL_TEXT: Record<(typeof ZIEL)[number], string> = { gipfel: 'suggest_ziel_gipfel', wasser: 'suggest_ziel_wasser',
   aussicht: 'suggest_ziel_aussicht', einkehr: 'suggest_ziel_einkehr', kultur: 'suggest_ziel_kultur' };
 /**
- * The values' scales (the shared core's SuggestAbout – only the steps here; the span the search uses around a value is
- * the engine's, WebSuggest → SuggestAbout, as in the app): time ½–8 h in ½ h, ascent 0 („egal“) – 1500 m in 50 m.
+ * The values' scales (the shared core's SuggestAbout – only the steps here, WebSuggestTest compares them; the span the
+ * search uses around a value is the engine's, WebSuggest → SuggestAbout, as in the app): „egal“ (0) at the bottom of
+ * each; time ½–8 h in ½ h, the first + „etwa 2 h“; length on foot 2–30 km in 1 km, the first + 8 km, on wheels 5–120 km in
+ * 5 km, the first + 35 km (MTB / E-MTB 25 km); ascent 50–1500 m in 50 m.
  */
-export const H_MIN = 0.5, H_MAX = 8, H_STEP = 0.5, UP_MAX = 1500, UP_STEP = 50;
+export const H_MIN = 0.5, H_MAX = 8, H_STEP = 0.5, UP_MAX = 1500, UP_STEP = 50, HOURS_START = 2;
 /** Holding − / +: the first repeat after this long, then one step this often (the app's HOLD_FIRST_MS / HOLD_EVERY_MS). */
 const HOLD_FIRST_MS = 400, HOLD_EVERY_MS = 120;
 const isHike = (a: Activity) => a === 'HIKE';
-/** Pre-set from the activity: „etwa 2 h“, on foot „etwa 400 m“ (mountain bikes 800, the other bikes 600). */
-const defaults = (a: Activity): { h: number; up: number } => ({ h: 2, up: isHike(a) ? 400 : a === 'MTB' || a === 'EMTB' ? 800 : 600 });
-export const stepHours = (v: number, dir: number) => Math.min(H_MAX, Math.max(H_MIN, v + dir * H_STEP));
-export const stepAscent = (v: number, dir: number) => Math.min(UP_MAX, Math.max(0, v + dir * UP_STEP));
+/** The usual length, the first + on „egal“ (SuggestAbout.kmStart). */
+export const kmStart = (a: Activity) => isHike(a) ? 8 : a === 'MTB' || a === 'EMTB' ? 25 : 35;
+export const kmStep = (a: Activity) => isHike(a) ? 1 : 5;
+export const kmMin = (a: Activity) => isHike(a) ? 2 : 5;
+export const kmMax = (a: Activity) => isHike(a) ? 30 : 120;
+/** One tap on a scale with „egal“ (0) at the bottom: the first + jumps to [start], − below [least] is „egal“ (SuggestAbout.step). */
+const step = (v: number, dir: number, start: number, by: number, least: number, most: number) =>
+  v <= 0 ? (dir > 0 ? start : 0) : v + dir * by < least ? 0 : Math.min(most, v + dir * by);
+export const stepHours = (v: number, dir: number) => step(v, dir, HOURS_START, H_STEP, H_MIN, H_MAX);
+export const stepKm = (v: number, dir: number, a: Activity) => step(v, dir, kmStart(a), kmStep(a), kmMin(a), kmMax(a));
+export const stepAscent = (v: number, dir: number) => step(v, dir, UP_STEP, UP_STEP, UP_STEP, UP_MAX);
+/** The wished length when the activity changes: kept on the same scale (bike → MTB), else what is usual there (SuggestAbout.kmFor). */
+export const kmFor = (km: number, from: Activity, to: Activity) => km <= 0 || isHike(from) === isHike(to) ? km : kmStart(to);
+/** Enough for a search: a time or a length (SuggestAbout.valid – owner: „Länge oder Zeit festlegen“). */
+export const sizeValid = (h: number, km: number) => h > 0 || km > 0;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
@@ -203,7 +216,8 @@ export function setupSuggest(host: SuggestHost) {
     const row = rows.find((r) => r.key === a);
     return `${row?.label ?? a}${isHike(a) ? ' · T' + sac : ''}`;
   };
-  const hoursText = (h: number) => t('suggest_ui_about_hours', hText(h));
+  const hoursText = (h: number) => h <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_hours', hText(h));
+  const kmText = (km: number) => km <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_km', String(Math.round(km)));
   const upText = (up: number) => up <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', up);
 
   /** One value with − / + (owner 2026-12-13, variant A, 48 px buttons): a tap steps once, holding steps on. */
@@ -216,8 +230,8 @@ export function setupSuggest(host: SuggestHost) {
     host.closeMenus();
     const cur = host.activity();
     const keep = wish && wish.at[0] === at[0] && wish.at[1] === at[1] ? wish : null;
-    const d = defaults(cur.activity);
-    wish = keep ?? { activity: cur.activity, sac: cur.sac, h: d.h, up: d.up, ziel: new Set(), at, name };
+    // time, length and ascent all „egal“ at first (owner 2026-12-13); OK asks for a length or a time
+    wish = keep ?? { activity: cur.activity, sac: cur.sac, h: 0, km: 0, up: 0, ziel: new Set(), at, name };
     const w = wish;
     const acts = rows.length ? rows : [{ key: w.activity, label: w.activity, line: '', chip: '' } as ActivityRow];
     const p = mount(`<div class="sghead"><b>${esc(t('suggest_ui_from_here'))}</b></div>
@@ -225,6 +239,8 @@ export function setupSuggest(host: SuggestHost) {
         <select id="sgActivity" class="sgselect">${acts.map((r) => `<option value="${r.key}"${r.key === w.activity ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
         <select id="sgSac" class="sgselect"${isHike(w.activity) ? '' : ' hidden'}>${[1, 2, 3, 4, 5].map((s) => `<option value="${s}"${s === w.sac ? ' selected' : ''}>T${s}</option>`).join('')}</select></span></div>
       <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_time'))}</span>${stepper('sgTime', t('suggest_ui_time_less'), t('suggest_ui_time_more'))}</div>
+      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_length'))}</span>${stepper('sgKm', t('suggest_ui_length_less'), t('suggest_ui_length_more'))}</div>
+      <div class="sgmissing" id="sgMissing" role="status" aria-live="polite" hidden>⚠ ${esc(t('suggest_ui_size_missing'))}</div>
       <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_ascent'))}</span>${stepper('sgUp', t('suggest_ui_up_less'), t('suggest_ui_up_more'))}</div>
       <div class="sgrow top"><span class="sglbl">${esc(t('suggest_ui_ziel'))}</span><span class="sgchips">${ZIEL.map((z) =>
         `<button type="button" class="sgz${w.ziel.has(z) ? ' on' : ''}" data-z="${z}" aria-pressed="${w.ziel.has(z)}">${esc(t(ZIEL_TEXT[z]))}</button>`).join('')}</span></div>
@@ -232,36 +248,54 @@ export function setupSuggest(host: SuggestHost) {
         <button type="button" class="sgok" id="sgOk">${esc(t('common_ok'))}</button></div>`);
     shows = 'wish';
     const q = <T extends HTMLElement>(s: string) => p.querySelector<T>(s)!;
+    const redraw: (() => void)[] = [];
+    /** OK without a time or a length marks both rows red and says so (no search); a value set clears it (the app's sizeMissing). */
+    const missing = (on: boolean) => {
+      q<HTMLDivElement>('#sgMissing').hidden = !on;
+      for (const id of ['sgTime', 'sgKm']) q<HTMLDivElement>('#' + id).classList.toggle('missing', on);
+    };
     const wire = (id: string, get: () => number, set: (v: number) => void, step: (v: number, dir: number) => number, label: () => string) => {
       const box = q<HTMLDivElement>('#' + id), val = q<HTMLOutputElement>('#' + id + 'Val');
       const [less, more] = [...box.querySelectorAll<HTMLButtonElement>('.sgpm')];
+      const held = new Map<HTMLButtonElement, boolean>();
+      const stops = new Map<HTMLButtonElement, () => void>();
       const show = () => {
         val.textContent = label();
-        less.disabled = step(get(), -1) === get();
-        more.disabled = step(get(), 1) === get();
+        for (const [b, dir] of [[less, -1], [more, 1]] as const) {
+          b.disabled = step(get(), dir) === get();
+          // held to the scale's end: the button rests under the finger and no click follows – the next tap is a tap again
+          if (b.disabled) { stops.get(b)?.(); held.set(b, false); }
+        }
       };
       for (const b of [less, more]) {
         const dir = Number(b.dataset.d);
-        const go = () => { const v = step(get(), dir); if (v === get()) { stop(); return; } set(v); show(); };
+        const go = () => { const v = step(get(), dir); if (v === get()) { stop(); return; } set(v); redraw.forEach((f) => f()); };
         // a tap steps on its click; a hold steps on after HOLD_FIRST_MS – its release is then no extra tap
-        let first = 0, every = 0, held = false;
+        let first = 0, every = 0;
         const stop = () => { clearTimeout(first); clearInterval(every); first = every = 0; };
+        stops.set(b, stop);
         b.addEventListener('pointerdown', (e) => {
           if (e.button !== 0) return;
-          stop(); held = false;
-          first = window.setTimeout(() => { held = true; go(); every = window.setInterval(go, HOLD_EVERY_MS); }, HOLD_FIRST_MS);
+          stop(); held.set(b, false);
+          first = window.setTimeout(() => { held.set(b, true); go(); every = window.setInterval(go, HOLD_EVERY_MS); }, HOLD_FIRST_MS);
         });
         for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur'] as const) b.addEventListener(ev, stop);
         b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long touch is a hold, no menu
-        b.onclick = () => { if (held) { held = false; return; } go(); };
+        b.onclick = () => { if (held.get(b)) { held.set(b, false); return; } go(); };
       }
+      redraw.push(show);
       show();
     };
-    wire('sgTime', () => w.h, (v) => { w.h = v; }, stepHours, () => hoursText(w.h));
+    // time and length exclude each other: setting one makes the other „egal“, quietly (the app's SuggestWish.stepHours / stepKm)
+    wire('sgTime', () => w.h, (v) => { w.h = v; if (v > 0) { w.km = 0; missing(false); } }, stepHours, () => hoursText(w.h));
+    wire('sgKm', () => w.km, (v) => { w.km = v; if (v > 0) { w.h = 0; missing(false); } }, (v, d) => stepKm(v, d, w.activity), () => kmText(w.km));
     wire('sgUp', () => w.up, (v) => { w.up = v; }, stepAscent, () => upText(w.up));
     q<HTMLSelectElement>('#sgActivity').onchange = (e) => {
-      w.activity = (e.target as HTMLSelectElement).value as Activity;
+      const to = (e.target as HTMLSelectElement).value as Activity;
+      w.km = kmFor(w.km, w.activity, to); // on foot ↔ on wheels: the usual length of the other scale
+      w.activity = to;
       q<HTMLSelectElement>('#sgSac').hidden = !isHike(w.activity);
+      redraw.forEach((f) => f());
     };
     q<HTMLSelectElement>('#sgSac').onchange = (e) => { w.sac = Number((e.target as HTMLSelectElement).value); };
     p.querySelectorAll<HTMLButtonElement>('.sgz').forEach((b) => b.onclick = () => {
@@ -270,11 +304,16 @@ export function setupSuggest(host: SuggestHost) {
       b.classList.toggle('on', w.ziel.has(z)); b.setAttribute('aria-pressed', String(w.ziel.has(z)));
     });
     q<HTMLButtonElement>('#sgCancel').onclick = () => { close(); wish = null; };
-    q<HTMLButtonElement>('#sgOk').onclick = () => void find();
+    q<HTMLButtonElement>('#sgOk').onclick = () => {
+      if (!sizeValid(w.h, w.km)) { missing(true); console.info('[Problems] TRACE suggest: OK without time or length: the sheet asks for one'); return; }
+      void find();
+    };
     drawMap(false);
   }
 
-  const summary = () => wish ? [activityLabel(wish.activity, wish.sac), hoursText(wish.h), '↑ ' + upText(wish.up)].join(' · ') : '';
+  /** „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“ – the time or the length; „egal“ says nothing (the app's wishSummary). */
+  const summary = () => wish ? [activityLabel(wish.activity, wish.sac), wish.km > 0 ? kmText(wish.km) : wish.h > 0 ? hoursText(wish.h) : null,
+    wish.up > 0 ? '↑ ' + upText(wish.up) : null].filter((x) => x != null).join(' · ') : '';
 
   async function find() {
     if (!wish) return;
@@ -289,7 +328,7 @@ export function setupSuggest(host: SuggestHost) {
     waiting(mine);
     const body = {
       // one value each; the engine makes the span around it (WebSuggest → SuggestAbout, the app's rule) – 0 = „egal“
-      lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h, ascent: w.up,
+      lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h, km: w.km, ascent: w.up,
       ziel: ZIEL.filter((z) => w.ziel.has(z)),
     };
     let r: Answer;

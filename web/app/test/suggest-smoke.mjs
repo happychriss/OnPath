@@ -37,6 +37,7 @@ const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 /** „etwa 2 h“ / „etwa 400 m“ as the German page shows them (the shared strings_suggest.xml). */
 const de = fs.readFileSync(path.resolve(here, '../../../strings/src/commonMain/composeResources/values-de/strings_suggest.xml'), 'utf8');
+const egal = new RegExp('<string name="suggest_ui_ascent_any">([^<]*)</string>').exec(de)[1];
 const about = (what, v) => new RegExp(`<string name="suggest_ui_about_${what}">([^<]*)</string>`).exec(de)[1].replace('%1$s', v);
 
 async function open(lang, on, viewport = { width: 1280, height: 860 }) {
@@ -90,12 +91,14 @@ try {
       icons: document.querySelectorAll('#suggestPanel .sgrow svg').length,
     }));
     check(wish.head === 'Rundtouren vorschlagen', `wish: title (${wish.head})`);
-    check(JSON.stringify(wish.labels) === JSON.stringify(['Aktivität', 'Zeit', 'Höhenmeter', 'Ziel']), `wish: rows ${wish.labels.join(' · ')}`);
-    check(wish.steps === 4, 'wish: time and ascent each with − / +');
+    check(JSON.stringify(wish.labels) === JSON.stringify(['Aktivität', 'Zeit', 'Länge', 'Höhenmeter', 'Ziel']), `wish: rows ${wish.labels.join(' · ')}`);
+    check(wish.steps === 6, 'wish: time, length and ascent each with − / +');
     check(JSON.stringify(wish.chips) === JSON.stringify(['Gipfel', 'Wasser', 'Aussicht', 'Einkehr', 'Kultur']), `wish: Ziel chips ${wish.chips.join(' · ')}`);
-    check(wish.time === about('hours', '2') && wish.up === about('ascent', '400'), `wish: pre-set from the activity (${wish.time}, ${wish.up})`);
+    check(wish.time === egal && wish.up === egal, `wish: time and ascent „egal“ at first (${wish.time}, ${wish.up})`);
     check(JSON.stringify(wish.buttons) === JSON.stringify(['Abbrechen', 'OK']) && wish.icons === 0, `wish: ${wish.buttons.join(' · ')}, no icons`);
     // + and − step the value (all of it: suggest-wish-smoke)
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    check(await page.textContent('#sgTimeVal') === about('hours', '2'), 'wish: the first + on the time = etwa 2 h');
     await page.click('#sgTime .sgpm[data-d="1"]');
     check(await page.textContent('#sgTimeVal') === about('hours', '2,5'), 'wish: + on the time = half an hour more');
     await page.click('#sgTime .sgpm[data-d="-1"]');
@@ -201,6 +204,7 @@ try {
     // second row set a goal and no panel came (the smoke stopped here on main, 2026-11-30)
     await page.locator('.pointmenu button', { hasText: 'Rundtouren vorschlagen' }).click();
     await page.waitForSelector('#suggestPanel #sgOk');
+    await page.click('#sgTime .sgpm[data-d="1"]'); // etwa 2 h (all „egal“ at first – OK asks for a length or a time)
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
     const ph = await page.evaluate(() => {
