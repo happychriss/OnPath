@@ -366,12 +366,14 @@ jobs:
             web/engine/build/*.json
             web/engine/build/*.png
 
-  # The browser smokes on 9 machines, balanced by their measured times (medians of 8 green runs, 2026-12-06): each group
-  # ~330–360 s of smokes + ~90 s setup and the wait for the build, so ~7–8 min a job – except `link` (phonelink-smoke alone,
-  # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
-  # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
-  # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
-  # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, first-point-area, sort, overview, first-visit, start-view, onboarding, lang, routes (the light group: a new smoke goes here) ·
+  # The browser smokes on 11 machines, balanced by their measured times (medians of 5 green main / train runs, 2026-12-13):
+  # each group ~380–540 s of smokes + ~40 s setup, the wait for the build on top, so no job far over ~10 min (lang was
+  # ~13 min with 654 s of smokes). sheet-smoke (~480 s) and phonelink-smoke (~350 s, its four "routing data fails" cases
+  # each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md) are the long single smokes.
+  # link: phonelink, onboarding · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
+  # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live, first-visit · cells-edit: cells,
+  # edit, version, follow, zuletzt · gpx: import, multiday, share, track-stays, gpx-second · lang: tabs, first-point-area,
+  # sort, overview, start-view, lang, routes, unreached, levels, center (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -498,7 +500,7 @@ jobs:
         run: node test/parity-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Every dialog sits in the middle (1280×800, 1920×1080, 412×839; a QR code in the middle of its dialog)
-        if: matrix.group == 'gpx'
+        if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/center-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -553,7 +555,7 @@ jobs:
         run: node test/legcache-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Meine Touren → Zuletzt = the app's one-plan rule
-        if: matrix.group == 'lang'
+        if: matrix.group == 'cells-edit'
         working-directory: web/app
         run: node test/zuletzt-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -618,7 +620,7 @@ jobs:
         run: node test/overview-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: First visit at a spot without a detailed map – the question „Load maps?“, nothing built without a tap (owner 2026-12-06)
-        if: matrix.group == 'lang'
+        if: matrix.group == 'ui-live'
         working-directory: web/app
         run: node test/first-visit-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -628,7 +630,7 @@ jobs:
         run: node test/start-view-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: The newcomer's first minutes (first visit, build, zoom levels, first route; a shared link asks before it builds)
-        if: matrix.group == 'lang'
+        if: matrix.group == 'link'
         working-directory: web/app
         run: node test/onboarding-smoke.mjs $GITHUB_WORKSPACE/segments
 
