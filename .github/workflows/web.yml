@@ -555,6 +555,11 @@ jobs:
         working-directory: web/app
         run: node test/sync-rate-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Round trips' Back is one step – cards → wish → closed, the plan just taken → its cards, no new search (Chriss 2026-12-13; E5_N50)
+        if: matrix.group == 'sheet'
+        working-directory: web/app
+        run: node test/suggest-back-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Finished legs kept in the browser (IndexedDB) – a plan opened again routes nothing
         if: matrix.group == 'robust'
         working-directory: web/app
