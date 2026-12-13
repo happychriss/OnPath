@@ -82,7 +82,7 @@ interface MultiDayHost {
 }
 
 /**
- * Multi-day tours on the phone (docs/design/multi-day-tours.md §0, MD-0 … MD-11, owner 2026-11-28 „kristallklar“): the browser
+ * Multi-day tours on the phone (docs/design/multi-day-tours.md, MD-0 … MD-11, owner 2026-11-28 „kristallklar“): the browser
  * plans the trip, the phone guides ONE day of it – never the whole plan. The view model's slice: a day picked in My routes' day
  * sheet is worked out along the trip's stored line ([prepareDay]) and, once My routes opened it as the plan, followed
  * ([followDay]) – its maps and those of every other day load at once (MD-11); every change of the day goes into the trip in

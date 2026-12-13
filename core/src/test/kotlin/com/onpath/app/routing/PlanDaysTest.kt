@@ -367,7 +367,7 @@ class PlanDaysTest {
         assertEquals(RouteTimes.of(pts, Activity.HIKE).total(f), DayLine.of(pts, Activity.HIKE, f).timeS.last(), 1e-6)
     }
 
-    // detour anchors follow their points through every edit (docs/design/detour-stitch.md §2)
+    // detour anchors follow their points through every edit (docs/design/detour-stitch.md)
 
     private val q1 = GeoPoint(46.5, 11.0)
     private val q2 = GeoPoint(46.6, 11.0)

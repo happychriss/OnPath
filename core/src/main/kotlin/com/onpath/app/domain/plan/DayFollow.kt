@@ -42,7 +42,7 @@ data class DayPart(
 }
 
 /**
- * Following a day of a multi-day tour (docs/design/multi-day-tours.md §3 "Phone", §5; owner 2026-11-17: „Einen Tag
+ * Following a day of a multi-day tour (docs/design/multi-day-tours.md "Phone", §5; owner 2026-11-17: „Einen Tag
  * werden wir immer auswählen“): the picked day(s) become a normal plan ([part]); every edit of that plan ("Planen" while
  * riding, #14) goes back into the whole tour ([writeBack]), the night marks follow their points ([PlanDays.afterEdit]);
  * saving stores the whole tour with the day's new line in place of the old one ([splice]). Pure – `DayFollowTest`.

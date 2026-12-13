@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The plan on the map as a reader of detour anchors (docs/design/detour-stitch.md §6.3): kept, routed, never cut, never made. */
+/** The plan on the map as a reader of detour anchors (docs/design/detour-stitch.md): kept, routed, never cut, never made. */
 class PlanAnchorsReaderTest {
     @get:Rule val problems = ProblemsRule()
 

@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * The order of the tour's statements in `AppViewModel.kt`, pinned as source text until the tour pieces 16b–19 moved the
- * functions (docs/design/umbau-phase-2-tour.md §3 = the 36 order rules, §4.2 = these pins P1–P26). The tour code cannot
+ * functions (docs/design/umbau-phase-2-tour.md = the 36 order rules; pins P1–P26). The tour code cannot
  * run on the JVM, so no behaviour test saw a swap of two lines in it. All the tour pieces are out of the view model now and
  * their flows prove the rules; what is left here is P25 and P26, two code lines that stay in the view model (reasons at the end).
  *

@@ -20,7 +20,7 @@ data class LiveReply(val code: Int, val retryAfterS: Int? = null) {
 class LivePush(val name: String, val blob: ByteArray)
 
 /**
- * One tour's box on the server (docs/design/live-tracking.md §6) as the phone uses it. The Android side implements it
+ * One tour's box on the server (docs/design/live-tracking.md) as the phone uses it. The Android side implements it
  * over HTTP. **Never throws** – a failure is a [LiveReply] (code 0 without an answer); the uploader guards itself
  * against an implementation that throws all the same.
  */
@@ -156,7 +156,7 @@ sealed class LiveStatus {
 }
 
 /**
- * Uploads a shared tour (docs/design/live-tracking.md §5, §7): the state machine between the recording ([LiveTrack],
+ * Uploads a shared tour (docs/design/live-tracking.md): the state machine between the recording ([LiveTrack],
  * read-only), the server ([LiveBox]) and the remembered state ([LiveStore]).
  *
  * Pure: no thread, no clock, no Android. One caller drives it from **one** thread (the app's live lane) – it calls

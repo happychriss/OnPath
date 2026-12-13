@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The web planner's own texts (docs/design/web-planner.md §18) – only what the app has no text for; the page uses the
+<!-- The web planner's own texts (docs/design/web-planner.md) – only what the app has no text for; the page uses the
      app's strings/ for everything the app also shows. Same format as the app's Compose resources: values/ = English,
      values-<lang>/ = that language (a new language = one new folder). Placeholders %1$s / %1$d only. Keys start with web_. -->
 <resources>
@@ -285,7 +285,7 @@
     <string name="web_phone_fill">%1$d of %2$d tours</string>
     <string name="web_phone_fill_use">Mailbox: %1$d of %2$d entries (deleted ones count too)</string>
     <string name="web_pair_other">Connect another phone</string>
-    <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md §14.6) -->
+    <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md) -->
     <string name="web_saved_title_here">Everything is saved in this browser</string>
     <string name="web_saved_title_phone">Everything is on %1$s</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
@@ -294,8 +294,8 @@
         <item quantity="other">On the phone in &lt; 1 min</item>
     </plurals>
     <plurals name="web_pill_next_open">
-        <item quantity="one">Open OnPath on the phone to sync</item>
-        <item quantity="other">Open OnPath on the phone to sync</item>
+        <item quantity="one">Open My tours on the phone</item>
+        <item quantity="other">Open My tours on the phone</item>
     </plurals>
     <string name="web_pill_all_on_phone">All tours on the phone</string>
     <plurals name="web_sync_not_on_phone">
@@ -316,7 +316,7 @@
     <string name="web_where_phone">On the phone</string>
     <!-- a planned route's row in My routes ("Route · date"; the app's tab is "Routes" since main 10b6561e) -->
     <string name="web_phone_how_link">How does it work?</string>
-    <!-- a new point far from the plan (docs/design/web-planner.md §15): "Far from your route" -->
+    <!-- a new point far from the plan (docs/design/web-planner.md): "Far from your route" -->
     <string name="web_far_title_named">%1$s is about %2$s km away</string>
     <string name="web_far_title_unnamed">Your point is about %1$s km away</string>
     <string name="web_far_calc">Calculating takes %1$s.</string>

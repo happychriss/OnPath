@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * The idle settling's routing-thread body (detour-stitch.md §8.15, piece W2), without coroutines: the leg cap
+ * The idle settling's routing-thread body (detour-stitch.md, piece W2), without coroutines: the leg cap
  * ([failures] per leg id, [capEpoch], [FAIL_CAP]), what a taken run asks to settle ([prepare]) and the blocking work
  * ([settle]: the settle itself, the cap's count, the quiet re-run from the cache alone). The app's [PlanRecalcSlice] adds
  * the threads and the cancel handles, the planner page calls the same two methods on its own thread.

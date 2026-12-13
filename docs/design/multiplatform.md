@@ -1,27 +1,32 @@
-# iPhone later: one shared Kotlin core (owner question)
+# One shared Kotlin core for Android, the browser and later iPhone
 
-Not now – the product is in field tests (bike routing, maps, bug fixes). This note fixes the direction so that work
-done now does not have to be redone.
+## Idea
+OnPath's rules – planning, routing, navigation, time, rides, GPX, sync – live in one pure Kotlin core with no Android
+in it. The Android app, the browser planner and a later iPhone app are shells around that core: they draw the screens
+and fill in the platform parts (files, location, clock, notifications). So a rule is written once, behaves the same
+everywhere, and the work done now never has to be redone for another platform.
 
-## Direction
-Kotlin Multiplatform + Compose Multiplatform: one repo, one Gradle build, one version, one release workflow (APK +
-iOS archive on a macOS runner). Map style, PMTiles, sprites, fonts and the data pipeline stay as they are; MapLibre
-Native exists for iOS.
+What a screen does when tapped belongs to the shared side too, not only the pure rules: written once, it need not be
+mirrored in the planner or a later iPhone app.
 
-## Order (owner agreed)
-1. Now: field tests, bike routing, map tuning, bug fixes.
-2. Done: EN + DE – strings in **Compose Multiplatform resources** (module `strings/`, `docs/i18n.md`), not Android
-   `res/values`: same effort, and the texts never move twice.
-3. Later, on a quiet stable release: split the app into a shared `core` module (no Android) and the Android layer –
-   its own step, no features mixed in. Interfaces for location, files, clock, vibration, notifications; SQLite via
-   SQLDelight; org.json replaced by a small JSON helper or kotlinx.serialization.
-4. Only when iOS is a real goal: BRouter on iOS. BRouter is Java + Android only; no open-source iOS port is known
-   (Cartograph Maps runs it on iOS, closed source). Try J2ObjC on BRouter's core for a few days (Hilden + Meran on the
-   simulator vs Android); if too slow / unstable, port the core to Kotlin common. Ask the BRouter maintainer first.
-5. iOS-only parts: background location mode instead of the foreground service, no in-app updater (App Store /
-   TestFlight), share sheet, notifications.
+iPhone is a later goal, not now. The one big piece for it is routing, because the routing engine is Java: the way is
+to port its core to Kotlin (`routing-kmp-spike.md` showed it gives identical routes). Running the browser engine
+inside an iPhone app or routing on a server are rejected – fragile, or against "offline" and "everything on the phone".
 
-## Rules
-- Planner, navigation, time, rides, GPX stay free of Android / MapLibre / BRouter / org.json – guarded by
-  `SharedCoreRuleTest` (known exceptions listed there; the list may only shrink).
-- New user texts go through the string resources (`docs/i18n.md`).
+## Requirements
+**The core**
+1. Planner, navigation, time, rides, GPX and sync stay free of Android, the map library, the routing engine and
+   platform JSON; a rule test guards it, and its list of known exceptions may only shrink.
+2. The core talks to the outside only through small ports: files, clock, network, routing engine, log.
+3. Screen logic lives in its own shared module without Android or Compose UI, one implementation for the app and the
+   planner (what the planner may take: `web-ready-status.md`).
+4. Module boundaries are kept by the build, not by text tests.
+
+**Texts**
+5. All user texts are Compose Multiplatform string resources, never Android resources (`docs/i18n.md`).
+
+**iPhone, later**
+6. Map style, map files, sprites, fonts and the data pipeline stay as they are; the iPhone app uses the same map files.
+7. Routing on iPhone runs on the phone, offline, from the same routing core as Android (not built yet).
+8. Phone-specific parts are written per platform against the same ports: background location, voice, notifications,
+   sharing; on iPhone updates come only through the store.

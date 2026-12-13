@@ -1,4 +1,4 @@
-// The plan sheet's three steps on both widths (owner 2026-10-30, option A; docs/design/web-planner.md §11.3 – the app's
+// The plan sheet's three steps on both widths (owner 2026-10-30, option A; docs/design/web-planner.md – the app's
 // PlanSize): small = summary row (chip, time, distance, ↑/↓, badge, chevron, a compact Share) + ⇅ Reverse · ↻ Round trip, profile = + profile,
 // points = + Points. Grab handle (the app's handle tap), chevron (Show more / Show less), a click on the summary, Arrow
 // keys; remembered after a reload; the camera fit leaves the sheet free (also the toolbar's "Show whole route" after a

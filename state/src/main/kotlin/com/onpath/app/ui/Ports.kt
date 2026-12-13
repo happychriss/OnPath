@@ -1,6 +1,6 @@
 package com.onpath.app.ui
 
-// The small interfaces shared by the slices (docs/design/umbau-phase-2.md §3.3): what a slice asks of the rest of the app.
+// The small interfaces shared by the slices (docs/design/umbau-phase-2.md): what a slice asks of the rest of the app.
 // A slice never names a neighbour that is not a slice yet – it asks through a port the view model implements.
 
 /**

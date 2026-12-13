@@ -1,4 +1,4 @@
-// The viewer page's map (docs/design/live-tracking.md §3): the planner's map loading as it is (cells.ts, overview.ts –
+// The viewer page's map (docs/design/live-tracking.md): the planner's map loading as it is (cells.ts, overview.ts –
 // the same style, map areas and world overview), plus three things of its own: the planned route, the way so far and
 // the last place. It follows the last place until the user moves the map; then "Zur Position" brings it back.
 import * as maplibregl from 'maplibre-gl';

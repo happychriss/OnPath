@@ -1,4 +1,4 @@
-// What the live tour's viewer page costs to open (docs/design/live-tracking.md §14.5 "slim engine?" is decided by this):
+// What the live tour's viewer page costs to open (docs/design/live-tracking.md "slim engine?" is decided by this):
 // the files it pulls (raw and gzip) and the time from the page's start to the first status line with data, in headless
 // Chromium against the local test server (no network delay – add the download time of the gzip size on a phone line).
 // Usage: node test/live-load.mjs [cellStoreDir]

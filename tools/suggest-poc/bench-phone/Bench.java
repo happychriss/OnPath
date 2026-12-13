@@ -19,7 +19,7 @@ import java.util.Random;
 import java.util.regex.Pattern;
 
 /**
- * Phone feasibility benchmark for the tour suggestions (docs/design/tour-suggestions.md §3) – a measurement, not a port.
+ * Phone feasibility benchmark for the tour suggestions (docs/design/tour-suggestions.md) – a measurement, not a port.
  * Does the expensive core of one POC run on the real routing data, the way a phone port would:
  *   1. network: walk BRouter's node cache around the start exactly as service/RouteService.java /graph does, but copy
  *      it into compact arrays (int / float, no object per link); then drop BRouter's objects.

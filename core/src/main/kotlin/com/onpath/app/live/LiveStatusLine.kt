@@ -1,7 +1,7 @@
 package com.onpath.app.live
 
 /**
- * Which status line the viewer page shows (docs/design/live-tracking.md §3) – the one line that matters. One rule for
+ * Which status line the viewer page shows (docs/design/live-tracking.md) – the one line that matters. One rule for
  * every page, tested here; the page only turns the [Line] into words. No texts in here.
  */
 object LiveStatusLine {

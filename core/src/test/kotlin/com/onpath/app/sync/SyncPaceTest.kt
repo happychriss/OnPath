@@ -12,7 +12,7 @@ import org.junit.Test
  * Field bug 2026-11-12 (owner's Pixel, re-pairing): phone and browser each pushed ~110 plans at once from one home IP
  * against the host's 120 requests / minute / IP (SYNC_RATE) – 429 / 500, the phone said „nicht angenommen“. Both sides
  * use this round, so both pace: at most [SyncRound.WRITES_PER_ROUND] writes per round, the rest in the next round
- * [SyncRound.NEXT_BATCH_MS] later; a 429 / 5xx is a quiet retry after [SyncRound.retryMs] (docs/design/web-sync.md §8).
+ * [SyncRound.NEXT_BATCH_MS] later; a 429 / 5xx is a quiet retry after [SyncRound.retryMs] (docs/design/web-sync.md).
  */
 class SyncPaceTest {
     private val keys = SyncKeys(ByteArray(32) { (it * 3 + 5).toByte() })

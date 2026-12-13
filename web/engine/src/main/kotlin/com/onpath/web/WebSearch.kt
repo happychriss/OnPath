@@ -20,7 +20,7 @@ import com.onpath.app.ui.search.SearchUi
 import java.io.File
 
 /**
- * The web planner's search (docs/design/web-planner.md §10) – the app's search code, run in the browser:
+ * The web planner's search (docs/design/web-planner.md) – the app's search code, run in the browser:
  * per map area the same index entries as the phone ([OfflineIndex.readPois], trail names from overlays.pmtiles,
  * peaks and places from base.pmtiles via [BaseMapPlaces]), ranked by [SearchRanking]; online results parsed by
  * [PhotonParser], re-ranked by [OnlineRanking] and mixed in as the app's SearchSession does. Not yet: offline house

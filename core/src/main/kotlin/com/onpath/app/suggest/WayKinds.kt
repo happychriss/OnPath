@@ -3,7 +3,7 @@ package com.onpath.app.suggest
 /**
  * The kinds of way in a [WayNet]: one entry per distinct BRouter way description (a few thousand per network – many
  * links share one). Per kind the profile's cost factor in both directions (as the description is stored) and the few
- * way tags the tour suggestions use (docs/design/tour-suggestions.md §3 "facts"), as small codes: per key a short value
+ * way tags the tour suggestions use (docs/design/tour-suggestions.md "facts"), as small codes: per key a short value
  * table (BRouter's lookups.dat has a fixed list of values per key, so the tables stay small), and the signed route
  * flags (`route_bicycle_ncn=yes` …) as one bit field.
  *

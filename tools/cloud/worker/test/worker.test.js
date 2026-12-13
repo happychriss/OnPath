@@ -41,7 +41,7 @@ async function publish(env, id, version = "2026-10-19") {
 }
 
 // ------------------------------------------------------------------------------------------ cells
-test("cell bbox matches cells.py (Meran example, map-cells.md §2)", () => {
+test("cell bbox matches cells.py (Meran example, map-cells.md)", () => {
   const b = cellBbox(10, 543, 361);
   [10.8984, 46.5589, 11.25, 46.8001].forEach((v, i) => assert.ok(Math.abs(b[i] - v) < 1e-4, `${i}: ${b[i]}`));
 });

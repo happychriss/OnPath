@@ -1,4 +1,4 @@
-// Multi-day tours in the planner (docs/design/multi-day-tours.md §3, stages 2 + 3; session „mehrtage“ 2026-11-17):
+// Multi-day tours in the planner (docs/design/multi-day-tours.md, stages 2 + 3; session „mehrtage“ 2026-11-17):
 // Mehrtagestour planen → GPX-Track laden → trim (the profile's start bar) → Route daraus planen → Noch etwas anhängen →
 // GPX-Track laden → An die Route anhängen (+ undo) → Weiter: Tage festlegen (limits propose N, + / −) → Fertig →
 // the overview with grey moons → a tap on the route → Übernachtung hier → Hotel hinterlegen (a pasted Google Maps link)

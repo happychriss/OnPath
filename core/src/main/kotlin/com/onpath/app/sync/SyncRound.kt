@@ -1,7 +1,7 @@
 package com.onpath.app.sync
 
 /**
- * The mailbox as a device talks to it (docs/design/web-sync.md §8) – the app's HTTP client, a test's fake or the
+ * The mailbox as a device talks to it (docs/design/web-sync.md) – the app's HTTP client, a test's fake or the
  * local Node mailbox implement it. Every call answers with the HTTP status ([Reply.status]; [Reply.OFFLINE] = no
  * answer at all: no network, timeout, DNS) and never throws.
  */
@@ -31,7 +31,7 @@ interface Mailbox {
 }
 
 /**
- * One sync round of a device (docs/design/web-sync.md §7), the same on every platform: hello, pull + merge, push;
+ * One sync round of a device (docs/design/web-sync.md), the same on every platform: hello, pull + merge, push;
  * a 409 (someone wrote first) means read again and push once more ([MAX_PASSES]). At most [WRITES_PER_ROUND] writes
  * per round, the rest goes in the next ([nextRoundMs], §8 pacing). Pure: no clock, no random, no
  * network of its own – [nonce] gives 12 fresh random bytes per blob.
@@ -158,7 +158,7 @@ class SyncRound(
 }
 
 /**
- * The phone's side of [SyncJoin] (A-017, docs/design/web-sync.md §5.1): writes the JOIN [item] into another browser's
+ * The phone's side of [SyncJoin] (A-017, docs/design/web-sync.md): writes the JOIN [item] into another browser's
  * mailbox [box] (opened with that browser's [keys]) – claims it when nobody has yet, PUTs the item, and after a 409 (a
  * JOIN from an earlier scan is there) once more on the current revision. Reads nothing, writes nothing else. Pure like
  * [SyncRound]; [SyncRound.Outcome.Done] = (0 read, 1 written).

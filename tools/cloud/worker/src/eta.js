@@ -1,4 +1,4 @@
-// Live ETA (docs/design/map-hosting.md §7f): when will each queued / building cell be ready?
+// Live ETA (docs/design/map-hosting.md): when will each queued / building cell be ready?
 // A small simulation of the pump: the running executions' remaining work, then the queue in pump order on the free
 // build slots. Times come from measured builds (table builds, rolling average) instead of fixed guesses.
 import { parseCellId } from "./cells.js";

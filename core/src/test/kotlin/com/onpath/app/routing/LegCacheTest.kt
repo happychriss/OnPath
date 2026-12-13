@@ -209,7 +209,7 @@ class LegCacheTest {
         assertNull(LegCache().get(p[0], p[1], act, 2))
     }
 
-    // ---- cut legs (docs/design/detour-stitch.md §8.9) ----
+    // ---- cut legs (docs/design/detour-stitch.md) ----
 
     private fun leg(a: GeoPoint, b: GeoPoint, d: Double) = RouteResult(listOf(a, b), d, 0.0, 0.0, 1.0)
 

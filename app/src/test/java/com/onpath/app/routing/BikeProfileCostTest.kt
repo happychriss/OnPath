@@ -10,7 +10,7 @@ import java.io.File
 /**
  * Way costs of the shipped bike profiles (trekking.brf; touring.brf = Touring bike + E-bike), evaluated per tag set
  * with BRouter's own expression engine – no routing, no map data. Pins the footway / surface / traffic rules of
- * docs/design/bike-routing.md (decisions 3, 6 and 11).
+ * docs/design/bike-routing.md (requirements 2, 5 and 6).
  *
  * Regression: a shared foot / cycle path (highway=path, bicycle=designated, foot=designated, surface=compacted, sign
  * DE:240) must not cost more than a primary road because "compacted" counts as loose ground – the route would zig-zag
@@ -78,7 +78,7 @@ class BikeProfileCostTest {
     }
 
     /**
-     * Busy traffic costs extra in both profiles (decision 3): BRouter's traffic estimate
+     * Busy traffic costs extra in both profiles (bike-routing.md, requirement 2): BRouter's traffic estimate
      * class 4 +0.2, 5 +0.4, 6–7 +0.8; quiet classes 1–3 free (upstream charges them too, which pushes routes off quiet
      * side roads).
      */

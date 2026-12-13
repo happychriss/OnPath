@@ -1,4 +1,4 @@
-// Field bug 2026-11-12 (owner's Pixel, re-pairing; docs/design/web-sync.md §8 pacing): phone and browser pushed ~110
+// Field bug 2026-11-12 (owner's Pixel, re-pairing; docs/design/web-sync.md pacing): phone and browser pushed ~110
 // plans each at once from one home IP into the host's per-IP limit (SYNC_RATE 120/min) → 429 / 500, the phone said
 // „nicht angenommen“, and the open planner tab kept the IP over the limit (the phone went through only after the tab
 // was closed). The browser against the host's real mailbox code (web/host/src/sync.js) on a fake D1, with a fake

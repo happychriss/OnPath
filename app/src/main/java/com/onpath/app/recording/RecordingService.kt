@@ -1661,7 +1661,7 @@ class RecordingService : Service() {
         const val EXTRA_ACTIVITY = RecordingWire.EXTRA_ACTIVITY
         /** T level (SAC 1..5) the tour is recorded at; missing = the stored one ([Prefs.sac]). */
         const val EXTRA_SAC = RecordingWire.EXTRA_SAC
-        /** The tour's activity was switched in the app (free recording): [EXTRA_ACTIVITY] + [EXTRA_SAC] (L5). */
+        /** The tour's activity was switched in the app (free recording): [EXTRA_ACTIVITY] + [EXTRA_SAC] (docs/design/umbau-phase-2-tour.md, requirement 24). */
         const val ACTION_ACTIVITY_CHANGED = RecordingWire.ACTION_ACTIVITY_CHANGED
 
         /** T level of a new recorded tour: the one sent with the start ([extra] 1..5), else the [stored] one. */

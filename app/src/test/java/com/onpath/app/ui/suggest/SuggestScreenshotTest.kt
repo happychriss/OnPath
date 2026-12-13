@@ -20,7 +20,7 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The round-trip suggestions on the phone (tour-suggestions.md §7 stage 4): the wish sheet of sketch 5 B (Material 3
+ * The round-trip suggestions on the phone (tour-suggestions.md stage 4): the wish sheet of sketch 5 B (Material 3
  * dialog, activity as plain labels, time or length and ascent with − / +, „egal“ at first (owner 2026-12-13), Ziel chips, Abbrechen · OK), the wait and the cards of sketch 4 A
  * with the pills of sketch 7 side by side in one row to swipe (sketch 8) in the plan sheet's place. English, German, German at a larger font.
  */

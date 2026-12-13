@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * Multi-day tours in the plan code (docs/design/multi-day-tours.md §5, owner 2026-11-17): new optional fields, still
+ * Multi-day tours in the plan code (docs/design/multi-day-tours.md, owner 2026-11-17): new optional fields, still
  * version 1 – an older reader sees a normal long plan, the new reader everything; broken input is null, never a crash.
  */
 class PlanCodeDaysTest {

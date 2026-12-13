@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry point of the Cloud Run Job "onpath-cell-<env>" (docs/design/map-hosting.md §Builder).
+"""Entry point of the Cloud Run Job "onpath-cell-<env>" (docs/design/map-hosting.md).
 
 One execution builds one or more cells, one after the other, with the unchanged tools/cells/build_cell.sh, then
 uploads each finished version folder to R2 and reports per cell through a small status file in the same bucket:
@@ -9,7 +9,7 @@ uploads each finished version folder to R2 and reports per cell through a small 
 The doorman (Cloudflare Worker) polls the Cloud Run execution and reads these files – no callback URL, no shared
 secret, nothing to reach inside the job.
 
-Source data (map-hosting.md §Source data): the OSM extracts a cell is cut from are chosen automatically from the
+Source data (map-hosting.md): the OSM extracts a cell is cut from are chosen automatically from the
 Geofabrik index (osm_sources.py; pinned extracts in sources.json first – none today) and kept in the source bucket:
     osm/<pinned id>.osm.pbf                        pinned (sources.json, if any)
     osm/geofabrik/<path>.osm.pbf + .meta.json      e.g. osm/geofabrik/europe/austria.osm.pbf (download date, size)
@@ -17,7 +17,7 @@ Geofabrik index (osm_sources.py; pinned extracts in sources.json first – none 
 An extract older than max_age_days is downloaded again – straight into the bucket mount (no copy in memory, a
 <path>.lock file keeps two jobs from fetching the same one) – and build_cell.sh reads it from there.
 
-Partial rebuild (map-hosting.md §7h): when the cell's published version has the same OSM date as the sources now and
+Partial rebuild (map-hosting.md): when the cell's published version has the same OSM date as the sources now and
 only some of its layers are of an older schema (cells.py LAYER_SCHEMA / rebuild_plan), build_cell.sh builds only those
 (LAYERS, BASE_MANIFEST) and the other layers' files are copied from the published version into the new version folder
 (R2 CopyObject, checked by size + ETag; fallback: download, check sha256, upload). The new version is complete and has
@@ -66,18 +66,18 @@ INDEX_MAX_AGE_S = 7 * 86400
 LOCK_STALE_S = 45 * 60
 MIN_SOURCE_BYTES = 100_000
 # step names of build_cell.sh (format 2) -> rough progress for the app's card: share of the time before each step in
-# the first cloud build with raw cuts (Innsbruck 10/544/359, two extracts, 366 s; map-hosting.md §7e); unknown steps
+# the first cloud build with raw cuts (Innsbruck 10/544/359, two extracts, 366 s; map-hosting.md); unknown steps
 # keep the last value. "download" = a new extract is being fetched (its time is reported separately as
 # source_eta_s, the doorman adds it to the ETA).
 STEP_PROGRESS = {"source": 0.0, "download": 0.0, "cut": 0.01, "merge": 0.23, "renumber": 0.24, "base": 0.245,
                  "base-own": 0.47, "base-trim": 0.47, "overlays": 0.48, "overlays-tiles": 0.58, "overlays-own": 0.63,
                  "pois": 0.63, "pois-ids": 0.70, "clip": 0.70, "addresses": 0.70, "terrain": 0.76, "contours": 0.94,
                  "terrain-own": 0.94, "contours-own": 0.955, "suggest": 0.96, "manifest": 0.97, "upload": 0.98}
-# region packages (z7 ids, tools/cells/build_package.sh, map-cells.md §20): cut + Planetiler are most of the time
+# region packages (z7 ids, tools/cells/build_package.sh, map-cells.md): cut + Planetiler are most of the time
 PACKAGE_STEP_PROGRESS = {"source": 0.0, "download": 0.0, "cut": 0.01, "merge": 0.35, "renumber": 0.4, "base": 0.45,
                          "base-own": 0.75, "base-trim": 0.76, "routes-filter": 0.78, "routes": 0.8, "routes-tiles": 0.85,
                          "routes-own": 0.88, "shade": 0.9, "manifest": 0.97, "upload": 0.98}
-# steps of each layer (partial rebuild, map-hosting.md §7h); the cut runs when an OSM layer is built
+# steps of each layer (partial rebuild, map-hosting.md); the cut runs when an OSM layer is built
 CUT_STEPS = ("cut", "merge", "renumber")
 LAYER_STEPS = {"base": ("base", "base-own", "base-trim"), "overlays": ("overlays", "overlays-tiles", "overlays-own"),
                "pois": ("pois", "pois-ids", "clip"), "addresses": ("addresses",), "terrain": ("terrain",),
@@ -90,7 +90,7 @@ def failed_step(tail):
 
 
 class StepBar:
-    """The build's bar from the builder's step lines (map-hosting.md §7e), never back. A step that starts while no other
+    """The build's bar from the builder's step lines (map-hosting.md), never back. A step that starts while no other
     runs sets the bar to its table value, as before. Steps of the parallel lanes start together and end in any order
     (build_cell.sh, "<== NAME" when one ended): their starts only name them, the bar moves by the steps that ENDED – the
     first step's value plus each ended step's share (its span in the table: the next step's value minus its own). A
@@ -461,7 +461,7 @@ class Builder:
         except OSError as e:
             log(f"WARN: could not save planetiler sources: {e}")
 
-    # ------------------------------------------------------------------ partial rebuild (map-hosting.md §7h)
+    # ------------------------------------------------------------------ partial rebuild (map-hosting.md)
     def cell_prefix(self, z, x, y):
         return f"cells/f{self.fmt}/{z}/{x}/{y}"
 
@@ -682,7 +682,7 @@ class Builder:
             self.status(cid, "failed", reason="Upload failed", detail=str(e)[:500])
             return False
         info["sources"] = [s["id"] for s in sources]
-        # measured times for the doorman's ETA (rolling averages, map-hosting.md §7f): build + upload without the
+        # measured times for the doorman's ETA (rolling averages, map-hosting.md): build + upload without the
         # extract download / lock wait; the download itself (rate = MB / s)
         info.update(build_s=round(time.time() - t_build, 1), source_s=round(t_build - t_src, 1),
                     new_source=bool(self.dl["mb"] or self.waited_for_source),

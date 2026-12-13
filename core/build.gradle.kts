@@ -1,4 +1,4 @@
-// :core – the part of OnPath that knows no Android: plain Kotlin on the JVM (docs/design/umbau-phase-1.md). Package
+// :core – the part of OnPath that knows no Android: plain Kotlin on the JVM (module rules: .claude/rules/ui.md, docs/design/umbau-phase-2.md). Package
 // names are the app's (com.onpath.app.<pkg>): a package may live in :core and in :app. Tests run here without the
 // Android build ("core tests in about a minute"). Dependencies: only what the moved code uses.
 plugins {

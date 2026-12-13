@@ -1,4 +1,4 @@
-// GPX import and the long-route rule in Wasm = the JVM (docs/design/web-planner.md §15): every fixture in
+// GPX import and the long-route rule in Wasm = the JVM (docs/design/web-planner.md): every fixture in
 // test/fixtures gives byte-for-byte the JSON WebImportTest wrote (build/jvm-gpx.json, `./gradlew -p web/engine test`
 // first) – so the web's small SAX stand-in reads the files like the JDK's parser – and two points ~600 km apart get
 // the app's question instead of a routing run. No browser, no map data. Usage: node test/gpx-engine.mjs

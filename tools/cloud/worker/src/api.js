@@ -1,4 +1,4 @@
-// HTTP API /v1 (docs/design/map-cells.md §8).
+// HTTP API /v1 (docs/design/map-cells.md).
 import { config } from "./config.js";
 import { parseCellId } from "./cells.js";
 import { slotCount } from "./eta.js";

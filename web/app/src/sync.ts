@@ -25,10 +25,10 @@ export interface SavedPlan {
   dirty: boolean; onPhone: boolean;
   /** From the phone since the last look (A-017 rule 11) – kept as data, no longer shown (§14.6). */
   mark?: 'new' | 'changed';
-  /** Sync fields 7 / 8 (web-sync.md §5.2): who saved it routed with this fingerprint / these rd5 days; null = unknown. */
+  /** Sync fields 7 / 8 (web-sync.md): who saved it routed with this fingerprint / these rd5 days; null = unknown. */
   routing?: string | null; routingData?: string | null;
   /** A plan from the phone routed with another fingerprint than this page's: the sheet's grey line when opened. */
-  /** Starred in Meine Touren (sync field 9, web-sync.md §5.3; not said = false) – the same star as on the phone. */
+  /** Starred in Meine Touren (sync field 9, web-sync.md; not said = false) – the same star as on the phone. */
   favourite?: boolean;
   /** The row's activity line (WebSync.factsFields): the activity (the app's enum name, null = unreadable), its T level. */
   activity?: string | null; sac?: number;
@@ -127,7 +127,7 @@ const FOLLOW_QUICK_MS = 30_000, FOLLOW_SLOW_MS = 10_000;
 /** Store key: the pairing that just opened a folder still has to send what waits there (owner 2026-11-12). */
 const SEND_AFTER_PAIR = 'sendAfterPair';
 const TIMEOUT_MS = 15_000;
-/** Device roles in a hello (web-sync.md §5.1). */
+/** Device roles in a hello (web-sync.md). */
 const ROLE_PHONE = 1, ROLE_BROWSER = 2;
 
 interface Folder { key: string; name: string | null; mailbox: string | null; pairedAt: number; seen: number | null }
@@ -188,7 +188,7 @@ class Busy extends Error { constructor(readonly status: number, readonly retryAf
 /** A NEW tour beyond the limit (SyncLimits.MAX_TOURS) – refused before anything is stored. */
 export class TourCap extends Error {}
 
-/** The host's cap on new mailboxes per network and day (web/host/src/sync.js, web-sync.md §8): 429 code "new-mailbox-cap". */
+/** The host's cap on new mailboxes per network and day (web/host/src/sync.js, web-sync.md): 429 code "new-mailbox-cap". */
 async function capped(r: Response): Promise<boolean> {
   if (r.status !== 429) return false;
   const body = await r.clone().json().catch(() => ({})) as { code?: string }; // expected: the plain rate limit has no JSON code
@@ -206,7 +206,7 @@ export class PlanSync {
   private chain: Promise<unknown> = Promise.resolve();
   private timer = 0;
   /**
-   * Pacing and back-off (field bug 2026-11-12, web-sync.md §8 – the same numbers as the app, from the engine's
+   * Pacing and back-off (field bug 2026-11-12, web-sync.md – the same numbers as the app, from the engine's
    * SyncRound): at most [Pace.writes] PUTs a round, the rest in the next round [Pace.batchMs] later; after a busy
    * answer (429 / 5xx) nothing is asked before [busyUntil]. Public for the browser tests (shorter times).
    */
@@ -324,7 +324,7 @@ export class PlanSync {
     if (!id && !(await this.hasRoom(folder))) throw this.refuseTour();
     const key = await this.locked(async () => {
       const k = id ?? await this.call('syncNewId', rand(16));
-      // the page's Save: with this engine's routing fingerprint and rd5 dates (sync fields 7 / 8, web-sync.md §5.2)
+      // the page's Save: with this engine's routing fingerprint and rd5 dates (sync fields 7 / 8, web-sync.md)
       await this.setLedgerOf(folder, await this.call('syncSaveRouted', await this.ledgerOf(folder), k, plan, title ?? '', Date.now(), await this.device()));
       return k;
     });
@@ -694,7 +694,7 @@ export class PlanSync {
     for (let attempt = 0; attempt < 4; attempt++) {
       await this.pull(k, pair);
       if (this.dir.open === NONE) return false; // the folder was closed meanwhile (cannot happen inside the lock – safety)
-      // kept places are no route (web-sync.md §5.4): they go with the next round, not only with Save
+      // kept places are no route (web-sync.md): they go with the next round, not only with Save
       const only = all ? '' : [hello, ...(places ? await this.placeIds(true) : [])].join(',');
       const { conflict, sent } = await this.push(k, pair, only, budget);
       budget -= sent;
@@ -705,7 +705,7 @@ export class PlanSync {
     return full;
   }
 
-  // ---- kept places (Zuhause + Favoriten) ⇄ the open folder's ledger (owner 2026-11-15, web-sync.md §5.4) ----
+  // ---- kept places (Zuhause + Favoriten) ⇄ the open folder's ledger (owner 2026-11-15, web-sync.md) ----
 
   private places: KeptSync | null = null;
   /** The sync's own import is being stored: its change event starts no round. */
@@ -907,7 +907,7 @@ export class PlanSync {
 
   /**
    * A pairing that waits for the phone (its code was shown or opened here). The phone answers in one of two ways
-   * (web-sync.md §5.1): an already paired phone writes a JOIN with its own code → adopt it, delete this transitional
+   * (web-sync.md): an already paired phone writes a JOIN with its own code → adopt it, delete this transitional
    * mailbox, open the phone's folder and read its mailbox from the start; an unpaired phone writes its hello → this
    * mailbox is the phone's from now on. Meanwhile this browser's hello goes in (the phone shows "Paired with …").
    */
@@ -1067,7 +1067,7 @@ export class PlanSync {
   private async openFolder(key: string, pair: string, mailbox: string, name: string | null, ledger: string | null) {
     const from = this.dir.open;
     const f = this.dir.list.find((x) => x.key === key);
-    // kept places (web-sync.md §5.4): one list per browser, not per folder – the folder forgets its place items and reads
+    // kept places (web-sync.md): one list per browser, not per folder – the folder forgets its place items and reads
     // the mailbox from the start; the first round exports this browser's places and takes the phone's (same lines meet
     // as one item, no old tombstone of a closed folder deletes what is kept here)
     if (f) {
@@ -1408,7 +1408,7 @@ export class PlanSync {
   private fetch(path: string, init: RequestInit, token: string) {
     return fetch(this.api + path, {
       ...init, cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS),
-      // x-onpath-client: the host tells the phone's requests from ours ("phone last synced", web-sync.md §8)
+      // x-onpath-client: the host tells the phone's requests from ours ("phone last synced", web-sync.md)
       headers: { ...(init.headers as Record<string, string> ?? {}), authorization: 'Bearer ' + token, 'x-onpath-client': 'web' },
     });
   }
@@ -1417,7 +1417,7 @@ export class PlanSync {
 }
 
 interface Keys { mailbox: string; token: string; check: string }
-/** Pacing (SyncRound, web-sync.md §8): PUTs per round, ms to the next batch, back-off start and cap (ms). */
+/** Pacing (SyncRound, web-sync.md): PUTs per round, ms to the next batch, back-off start and cap (ms). */
 interface Pace { writes: number; batchMs: number; retryMs: number; maxRetryMs: number }
 
 /** The refusal's sentence (owner 2026-12-06 09:42/09:47): with the number of tours to delete when it is certain, else without. */

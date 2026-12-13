@@ -101,7 +101,7 @@ interface SuggestHost {
 }
 
 /**
- * Round-trip suggestions on the phone (docs/design/tour-suggestions.md §7, stage 4 UI – the planner's
+ * Round-trip suggestions on the phone (docs/design/tour-suggestions.md, stage 4 UI – the planner's
  * web/app/src/suggest.ts is the model): „Rundtour von hier“ → the wish sheet ([wishOpen]) → OK → one run per wish
  * (routing data in reach loaded first; the cells' suggest files fetched when missing, then one run again) → the cards
  * in the plan sheet ([phase]) → a tap shows that card's loop on the map ([loop], only that one) → „Übernehmen“ = a normal

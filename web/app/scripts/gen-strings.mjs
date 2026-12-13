@@ -1,4 +1,4 @@
-// The page's texts in every language (docs/design/web-planner.md §18), generated into src/gen/texts.ts at build time:
+// The page's texts in every language (docs/design/web-planner.md), generated into src/gen/texts.ts at build time:
 // - the web's own texts: web/strings/values*/strings_*.xml (Compose resource format, like the app's – values/ = English,
 //   values-<lang>/ = that language; adding a language = adding one folder, here and in strings/);
 // - the app's texts the page uses: every 'key' literal in src/**/*.ts that is a key of the app's strings/

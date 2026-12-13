@@ -1,6 +1,6 @@
 # Shared by tools/dev/push_cell.sh and tools/dev/publish_cells.sh (source it, do not run it): build map cells on this
 # PC with the cloud builder image (tools/cells/Dockerfile + tools/cloud/Dockerfile.job) and job_build.py, so a local
-# cell is made by exactly the code and tools the Cloud Run job uses (docs/design/map-hosting.md §7h).
+# cell is made by exactly the code and tools the Cloud Run job uses (docs/design/map-hosting.md).
 #
 # Work folder (not in the repo – OSM extracts, Planetiler sources, caches, outputs): $ONPATH_CELLS_WORK,
 # default ~/onpath-cells-work. The owner works on this PC: images are built with make -j4, cells run with 4 CPUs at a
@@ -12,7 +12,7 @@ CELL_WORK=${ONPATH_CELLS_WORK:-$HOME/onpath-cells-work}
 cell_log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
 cell_die() { cell_log "ERROR: $*"; exit 1; }
 
-# "10-531-342" or "10/531/342" -> "10-531-342" (z10 cells; z7 ids are region packages, map-cells.md §20)
+# "10-531-342" or "10/531/342" -> "10-531-342" (z10 cells; z7 ids are region packages, map-cells.md)
 cell_norm() {
   local c=${1//\//-}
   [[ "$c" =~ ^10-[0-9]{1,4}-[0-9]{1,4}$ || "$c" =~ ^7-[0-9]{1,3}-[0-9]{1,3}$ ]] \
@@ -64,11 +64,11 @@ cell_run_job() {
     || { grep -E "failed|ERROR" "$CELL_WORK/logs/run-$label.log" | tail -10 >&2; cell_die "not every cell of $* was built"; }
 }
 
-# cell_check_test_env ENV_FILE: the R2 credentials file must be for the TEST bucket only (map-hosting.md §7h) – values are
+# cell_check_test_env ENV_FILE: the R2 credentials file must be for the TEST bucket only (map-hosting.md) – values are
 # only compared, never printed; the file goes to containers as docker --env-file only
 cell_check_test_env() {
   local ENVF=$1
-  [ -f "$ENVF" ] || cell_die "$ENVF missing (R2 token for the TEST bucket, see map-hosting.md §7h)"
+  [ -f "$ENVF" ] || cell_die "$ENVF missing (R2 token for the TEST bucket, see map-hosting.md)"
   [ "$(stat -c %a "$ENVF")" = 600 ] || cell_die "$ENVF must be mode 0600"
   envval() { sed -n "s/^$1=//p" "$ENVF" | tail -1; }   # used only for comparisons below, never printed
   [ "$(envval R2_BUCKET)" = onpath-maps-test ] || cell_die "$ENVF is not for the bucket onpath-maps-test – refused (test only)"

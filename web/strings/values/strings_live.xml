@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The live tour's viewer page (web/app/live/, docs/design/live-tracking.md §3). Status sentences: facts only, no guess
+<!-- The live tour's viewer page (web/app/live/, docs/design/live-tracking.md). Status sentences: facts only, no guess
      (owner 2026-11-26). -->
 <resources>
     <string name="web_live_page_title">OnPath – shared location</string>

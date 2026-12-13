@@ -5,7 +5,7 @@
   cells, caches and the backup folder link are large or device-bound (keep in step with data_extraction_rules.xml).
   With <include> rules nothing else is backed up. Of the plan sync's files/sync/ only device.txt (this phone's sync
   device id, A-017: a reinstalled phone finds its folder in the browser again); the pairing secret, ledger, links and
-  marks stay out on purpose – a restored phone must not reuse the old phone's mailbox (docs/design/web-sync.md §11.2).
+  marks stay out on purpose – a restored phone must not reuse the old phone's mailbox (docs/design/web-sync.md).
 -->
 <full-backup-content>
     <include domain="database" path="onpath.db" />

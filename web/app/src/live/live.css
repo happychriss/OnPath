@@ -1,4 +1,4 @@
-/* The live tour's viewer page (docs/design/live-tracking.md §3) – made for a phone screen, fine on a wide one.
+/* The live tour's viewer page (docs/design/live-tracking.md) – made for a phone screen, fine on a wide one.
    Owner 2026-11-26, design „A“: the map fills the screen, a small pill on top, a soft rounded sheet below (like the
    location apps people know) – friendly, not technical. Colours (owner 2026-11-29, „1:1 wie OnPath“): the app's tokens
    (ui/Theme OnPathColors, docs/design/ui-style.md) under their names – Green for the person and „all well“, PointGoal red

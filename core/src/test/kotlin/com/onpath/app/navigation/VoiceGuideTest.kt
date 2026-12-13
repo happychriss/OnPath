@@ -676,7 +676,7 @@ class VoiceGuideTest {
         assertTrue("$again", again.any { it.inM == 0.0 && it.turn == Turn.RIGHT })
     }
 
-    // ---- a due "now" is never swallowed (owner field ride 2026-11-07, tour 217; docs/design/voice-guidance.md §9) ----
+    // ---- a due "now" is never swallowed (owner field ride 2026-11-07, tour 217; docs/design/voice-guidance.md) ----
 
     private fun nows(said: List<Pair<Int, Phrase>>, turn: Turn) =
         said.filter { (_, p) -> p is Phrase.Junction && p.inM == 0.0 && p.turn == turn }.map { it.first }

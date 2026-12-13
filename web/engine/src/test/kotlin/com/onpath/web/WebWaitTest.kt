@@ -459,7 +459,7 @@ class WebWaitTest {
     }
 
     /**
-     * The doorman's reason a queued area waits (map-hosting.md §7f: `wait` hour / day / off + `retry_at`) reaches the
+     * The doorman's reason a queued area waits (map-hosting.md: `wait` hour / day / off + `retry_at`) reaches the
      * window's state as the app's MapLoadUi.serverWait / retryAtMs – passed on, nothing shown (no note, no line from it).
      */
     @Test fun theServersWaitReasonIsPassedOnNotShown() {

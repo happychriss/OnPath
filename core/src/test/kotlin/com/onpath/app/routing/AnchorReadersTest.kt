@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The reader stage of the detour stitch (docs/design/detour-stitch.md §6.3): a plan's anchors survive every place a plan
+ * The reader stage of the detour stitch (docs/design/detour-stitch.md): a plan's anchors survive every place a plan
  * is kept or carried, follow every edit, and no edit makes a new one.
  */
 class AnchorReadersTest {

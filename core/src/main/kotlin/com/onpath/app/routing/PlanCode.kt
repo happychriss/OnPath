@@ -9,7 +9,7 @@ import kotlin.math.roundToLong
 
 /**
  * A plan as it travels between devices: in a QR code, in a shared link, later in the phone ⇄ browser sync
- * (docs/design/web-planner.md §8). The same code runs in the app and – compiled to
+ * (docs/design/web-planner.md). The same code runs in the app and – compiled to
  * WebAssembly – in the web planner, so both sides always read and write exactly the same format.
  */
 data class SharedPlan(
@@ -25,7 +25,7 @@ data class SharedPlan(
     /** Name of the route, when it has one. */
     val title: String? = null,
     /**
-     * Multi-day tour (docs/design/multi-day-tours.md §2, owner 2026-11-17): the number of days N; null = a normal plan.
+     * Multi-day tour (docs/design/multi-day-tours.md, owner 2026-11-17): the number of days N; null = a normal plan.
      * The grey proposals are worked out each time ([PlanDays]), never stored.
      */
     val days: Int? = null,
@@ -116,7 +116,7 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  *   0 = none), 5 = night mark (varint index, varint kind 1 = Übernachtung / 2 = hotel, then the hotel's own fields as
  *   tag, length, UTF-8: 1 = name, 2 = address, 3 = link; unknown ones skipped, an unknown kind reads as Übernachtung),
  *   6 = description (UTF-8, line breaks kept).
- * - detour anchors (docs/design/detour-stitch.md §3, §8.10; written only when the plan has one, an older app skips it):
+ * - detour anchors (docs/design/detour-stitch.md; written only when the plan has one, an older app skips it):
  *   7 = varint format (1; any other value ignores the tag), varint point count (a different one ignores the tag), then
  *   for every point its remainder to 1e-6° (lat, lon: zigzag varints, each −5…+5), so the points come back exactly (a
  *   plan with anchors rounds each point to 1e-6° first and derives the 1e-5° base from that, so the code is stable:

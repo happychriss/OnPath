@@ -1,4 +1,4 @@
-// "My routes" and the Phone window (web planner phase 2, docs/design/web-sync.md §9, §14; what they show: §14.6). Saved
+// "My routes" and the Phone window (web planner phase 2, docs/design/web-sync.md; what they show: §14.6). Saved
 // routes live in this browser in folders – one per paired phone, plus "Without phone" (owner order A-017) – and, after
 // Save, on the phone, end-to-end encrypted through the mailbox. Conflict copies show as "… (copy)" / "… (Kopie)".
 import qrcode from 'qrcode-generator';
@@ -165,7 +165,7 @@ export function ago(ms: number, now = Date.now()): string {
  * Green while the phone synced within this time, yellow after it (owner 2026-11-12, "like WhatsApp Web – yellow = just
  * pair again, done"). The app syncs only while it is open (start, coming back, every minute in My tours – never in the
  * background, PlanSync.kt), so a day or two without OnPath is normal; 3 days of silence on a phone that is used means
- * the pairing is likely gone there (field 2026-11-12: a reinstall keeps no pairing, web-sync.md §11.2) – the window
+ * the pairing is likely gone there (field 2026-11-12: a reinstall keeps no pairing, web-sync.md) – the window
  * then says so in one sentence with one button, "Pair again".
  */
 export const PHONE_FRESH_MS = 3 * 86_400_000;
@@ -800,7 +800,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
 }
 
 /**
- * The Phone window – small (web-sync.md §14.6): the state with its dot and one sentence ([phoneState]); paired the counter
+ * The Phone window – small (web-sync.md): the state with its dot and one sentence ([phoneState]); paired the counter
  * „N of 250 tours“ with a thin bar – over the limit no full bar but one fact line; not paired "Pair phone" (→ the pairing
  * dialog: QR code, the steps, the check number), paired "Sync now"; "How does it work?" opens the explanation and the
  * privacy line in place; small: "Pair another phone"; set apart under a thin line the small red "Unpair" (paired only) –
@@ -931,7 +931,7 @@ function unpairDialog(sync: PlanSync, phone: HTMLDialogElement, done: () => void
 }
 
 /**
- * The phone's mark as the app's tag (ui/RouteTag, ui-style.md "Tags", web-sync.md §14.6): "New" / "Changed"
+ * The phone's mark as the app's tag (ui/RouteTag, ui-style.md "Tags", web-sync.md): "New" / "Changed"
  * after the name – came from the phone, not opened here yet; gone when opened (sync.seen). Never cut: the name gives way.
  */
 function tagOf(p: SavedPlan): string {

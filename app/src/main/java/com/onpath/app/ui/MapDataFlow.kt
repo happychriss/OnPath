@@ -28,7 +28,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Map cells and routing data on the phone (docs/design/map-cells.md §9, §19) – out of AppViewModel (review Arch 3, owner
+ * Map cells and routing data on the phone (docs/design/map-cells.md) – out of AppViewModel (review Arch 3, owner
  * 2026-11-01), the same code: the triggers (a point, the position, a route, a tap, a search, a tour start), the map card,
  * the loading modal, the background strip, Settings → Offline maps and the routing data loader. What it reads and changes
  * of the plan and the screens comes through [Host] (the ViewModel's own properties – no copies). The ViewModel keeps the
@@ -110,7 +110,7 @@ class MapDataFlow(
                 wasLoading = loading
             }
         }
-        // map cells (map-cells.md §9): Wi-Fi setting, cells still loading from the last run on the card, T3 on fixes
+        // map cells (map-cells.md): Wi-Fi setting, cells still loading from the last run on the card, T3 on fixes
         cells.wifiOnly = settings.mapsWifiOnly
         // asked right before each download (owner): does a point request still belong to the user?
         cells.relevance = object : com.onpath.app.cells.MapCells.Relevance {
@@ -234,7 +234,7 @@ class MapDataFlow(
         return cells.rollback(gen)
     }
 
-    // ---------------- map cell triggers + card (map-cells.md §9: the map comes where you plan or where you are) ----
+    // ---------------- map cell triggers + card (map-cells.md: the map comes where you plan or where you are) ----
 
     private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(app)) }
     /** Cells the open map card is about (T1/T3/T4); null = no card. Closed only by the user (OK / Not now / ×). */
@@ -395,7 +395,7 @@ class MapDataFlow(
     }
 
     /**
-     * Multi-day tours (docs/design/multi-day-tours.md §7, stage 0: a 10 km corridor, ALL its cells – never capped at
+     * Multi-day tours (docs/design/multi-day-tours.md, stage 0: a 10 km corridor, ALL its cells – never capped at
      * CORRIDOR_MAX_CELLS): the map areas along [line] that are not on the phone, and about how many bytes they are (the
      * server's sizes where known – [com.onpath.app.cells.TourCorridor]). Blocking geometry: call it off the main thread.
      * Null when it cannot be worked out (reported).
@@ -702,7 +702,7 @@ class MapDataFlow(
     /** Areas with the detailed map (installed cells, region package) for the style's overview cover. */
     fun detailedAreas(): List<DoubleArray> = cells.detailedAreas()
 
-    /** Boxes of the installed region packages (z7–9, map-cells.md §20): the style's region view there. */
+    /** Boxes of the installed region packages (z7–9, map-cells.md): the style's region view there. */
     fun packageAreas(): List<DoubleArray> = cells.packageAreas()
 
     /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner 2026-11-27). */

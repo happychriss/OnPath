@@ -72,7 +72,7 @@ class Cells(unittest.TestCase):
                 job_build.parse_cells(bad)
 
     def test_parse_region_package(self):
-        # region packages (z7, map-cells.md §20) go through the same job
+        # region packages (z7, map-cells.md) go through the same job
         self.assertEqual(job_build.parse_cells("7-66-42 10-531-342 7/66/43"), [(7, 66, 42), (10, 531, 342), (7, 66, 43)])
 
     def test_bbox_on_the_prime_meridian_and_equator_has_no_exponent(self):
@@ -630,7 +630,7 @@ class GcsLocks(unittest.TestCase):
                               src_objects.FileObjects)
 
 
-# ------------------------------------------------------------------------------------- partial rebuild (map-hosting §7h)
+# ------------------------------------------------------------------------------------- partial rebuild (map-hosting)
 LAYER_FILES = {"base": "base.pmtiles", "overlays": "overlays.pmtiles", "pois": "pois.geojson",
                "addresses": "addresses/{cid}.sqlite", "terrain": "terrain.pmtiles", "contours": "contours.pmtiles",
                "suggest": "suggest.bin"}

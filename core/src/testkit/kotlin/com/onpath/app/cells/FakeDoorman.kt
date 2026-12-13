@@ -138,7 +138,7 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
         }
     }
 
-    /** Publishes a synthetic region package version (z7, map-cells.md §20) under cells/f2/7/x/y/version/. */
+    /** Publishes a synthetic region package version (z7, map-cells.md) under cells/f2/7/x/y/version/. */
     fun publishPackage(p: CellId, version: String, tag: String = "$p@$version"): CellManifest {
         val m = CellFixtures.pkg(File(root, "cells/f2/${p.path}/$version"), p, version, tag)
         versions[p.id] = version

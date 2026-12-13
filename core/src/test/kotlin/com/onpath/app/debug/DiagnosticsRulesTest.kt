@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * Diagnostics rules of :core (converted from MainStallTest, MapJankTallyTest, MapLibreLogLevelTest, ScreenLifecycleTest –
- * test-audit G17): stall classification, jank tally, an old ERROR entry is not announced again, the event log names each
+ * test audit G17, in git history): stall classification, jank tally, an old ERROR entry is not announced again, the event log names each
  * screen. They guard diagnostics, not features.
  */
 class DiagnosticsRulesTest {

@@ -411,7 +411,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putBoolean("devToolsUnlocked", v).apply()
 
     /**
-     * Developer tools → „Tourvorschläge“ (docs/design/tour-suggestions.md §7 stage 4): on by default since 2026-11-18
+     * Developer tools → „Tourvorschläge“ (docs/design/tour-suggestions.md stage 4): on by default since 2026-11-18
      * (owner: on for everyone with the card row); the switch stays as an off-switch.
      */
     var suggestTest: Boolean

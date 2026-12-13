@@ -66,7 +66,7 @@ interface RecentPlansPorts {
  * goes to the bin) stay in [RoutesState]; here are the order of the writes, the background work and the side effects.
  * Android-free and without coroutines: the database sits behind [RoutesStore] / [RecentPlansPorts], the blocking calls
  * run through [background] (the app: on the view model's scope with the database on the io dispatcher; the planner: at
- * once), the place name comes from [names]. The web-ready cut of `RecentPlans` (docs/design/web-ready-status.md §7.1):
+ * once), the place name comes from [names]. The web-ready cut of `RecentPlans` (docs/design/web-ready-status.md):
  * `RecentPlans` is this class with the coroutines. Tests: RecentPlansTest.
  */
 open class RecentPlansState(

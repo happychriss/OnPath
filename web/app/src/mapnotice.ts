@@ -1,4 +1,4 @@
-// The map strip (docs/design/web-planner.md §17): one place on the map that says why the user waits for something they
+// The map strip (docs/design/web-planner.md): one place on the map that says why the user waits for something they
 // started on the map – finding the position, the map loading, a map area being prepared (the app's strip at the top of
 // the map: ui/CellCard.kt, BackgroundDownloads.kt MapNoticeStrip). CLAUDE.md "Messages": progress = a spinner on the button the
 // user pressed (none in the strip since 2026-11-29), INFO grey, ERROR red with one way out; nothing dismisses itself while the user still needs it –

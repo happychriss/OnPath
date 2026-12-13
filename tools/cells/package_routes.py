@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Long-distance route lines of a region package (docs/design/map-cells.md §20, build_package.sh): the overlays layer
+"""Long-distance route lines of a region package (docs/design/map-cells.md, build_package.sh): the overlays layer
 "routes" at z7-9.
 
   package_routes.py ROUTES.osm.pbf OUT.ndjson

@@ -60,7 +60,7 @@ class SearchRulesTest {
         assertFalse(SearchStore.decode(old)!!.shared)
     }
 
-    /** Owner 2026-11-02, same rule: source-text wiring check kept from SharedRecentTest (no behaviour test drives showSharedPlace; test-audit G15). */
+    /** Owner 2026-11-02, same rule: source-text wiring check kept from SharedRecentTest (no behaviour test drives showSharedPlace; test audit G15, in git history). */
     @Test fun aSharedPlaceIsRememberedAndShownWithTheShareSign() {
         val flow = File("src/main/java/com/onpath/app/ui/SearchFlow.kt").readText()
         val block = flow.substringAfter("fun showSharedPlace(").substringBefore("\n    }\n")

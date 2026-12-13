@@ -196,7 +196,7 @@ class ActivityCheckSlice(
             planRoute.selectActivity(Activity.HIKE, userChange = false)
             planRoute.selectSac(l)
             recording.state.value?.tourId?.let { id ->
-                recording.activityChanged(Activity.HIKE.name, l) // the service records / times the tour as the new activity (L5)
+                recording.activityChanged(Activity.HIKE.name, l) // the service records / times the tour as the new activity (umbau-phase-2-tour.md, requirement 24)
                 scope.launchSafe("app", "chooseHikeLevel", io) {
                 runCatching { rows.updateActivity(id, Activity.HIKE.name, l) }
                     .onFailure { Problems.error("db", "Activity of the recorded tour not updated in the database", it) }
@@ -232,7 +232,7 @@ class ActivityCheckSlice(
             closeActivityCheck()
             planRoute.selectActivity(a, userChange = false)
             recording.state.value?.tourId?.let { id ->
-                recording.activityChanged(a.name, sacFor(a)) // the service records / times the tour as the new activity (L5)
+                recording.activityChanged(a.name, sacFor(a)) // the service records / times the tour as the new activity (umbau-phase-2-tour.md, requirement 24)
                 scope.launchSafe("app", "chooseActivity", io) {
                 runCatching { rows.updateActivity(id, a.name, sacFor(a)) }
                     .onFailure { Problems.error("db", "Activity of the recorded tour not updated in the database", it) }
@@ -287,7 +287,7 @@ class ActivityCheckSlice(
         planRoute.selectActivity(a, userChange = false)
         val storedSac = if (a == Activity.HIKE) sac else level
         recording.state.value?.tourId?.let { id ->
-            recording.activityChanged(a.name, storedSac) // the service's recorded activity, for when the plan is no longer followed (L5)
+            recording.activityChanged(a.name, storedSac) // the service's recorded activity, for when the plan is no longer followed (umbau-phase-2-tour.md, requirement 24)
             scope.launchSafe("app", "switchPlanActivity", io) {
             runCatching { rows.updateActivity(id, a.name, storedSac) }
                 .onFailure { Problems.error("db", "Activity of the recorded tour not updated in the database", it) }

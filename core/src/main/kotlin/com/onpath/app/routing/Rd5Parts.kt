@@ -12,7 +12,7 @@ import kotlin.math.floor
 import kotlin.math.max
 
 /**
- * BRouter routing data by 1° part (docs/design/map-data-size.md §6). A `.rd5` file covers 5° × 5° as 25 separate
+ * BRouter routing data by 1° part (docs/design/map-data-size.md). A `.rd5` file covers 5° × 5° as 25 separate
  * 1° × 1° parts: the first 200 bytes are 25 big-endian longs, the low 48 bits = END offset of part i
  * (i = lon offset × 5 + lat offset; part 0 starts at 200; start = end of the previous part), the high 16 bits a version
  * (kept as read). Offsets inside a part are relative, so a part can be moved. A part of length 0 = "no data" (BRouter

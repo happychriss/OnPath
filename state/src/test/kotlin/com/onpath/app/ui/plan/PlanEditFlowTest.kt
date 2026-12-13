@@ -795,7 +795,7 @@ class PlanEditFlowTest {
     }
 
     /**
-     * The same rule with hidden detour points (anchors, detour-stitch §8): the Planner routes the expanded list, so the plan
+     * The same rule with hidden detour points (anchors, detour-stitch): the Planner routes the expanded list, so the plan
      * has more legs than visible point pairs. Here a → b has an anchor (x) and b → c had one (y) that the Planner dropped
      * when no route went through it (§8.5) – the leg is still straight: its row shows no km, a → b keeps its km.
      */

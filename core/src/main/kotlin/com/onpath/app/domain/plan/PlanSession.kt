@@ -102,7 +102,7 @@ class PlanSession(
     }
 
     /**
-     * "Ganz neu berechnen" (docs/design/detour-stitch.md §2): ONE undoable step that keeps the points and drops every anchor,
+     * "Ganz neu berechnen" (docs/design/detour-stitch.md): ONE undoable step that keeps the points and drops every anchor,
      * whatever profile they lie on. Undo brings them back with their profile, Redo drops them again. The step is the same
      * snapshot pair as any edit – only its anchors differ from the next one – so [replace] after Undo / Redo still finds its
      * anchors in [incoming] (it matches the points, which are equal). False = there were none: nothing is recorded.
@@ -165,7 +165,7 @@ class PlanSession(
     /**
      * The points [routed] were moved to [snapped] in place by a run of [runProfile]. Detour points that lie on ANOTHER profile were not
      * routed by it: a moved point is a new one, so its anchors, and the facing sides of its neighbours, go ([PlanAnchors.edited],
-     * docs/design/detour-stitch.md §2). A run of their own profile keeps them with the moved point.
+     * docs/design/detour-stitch.md). A run of their own profile keeps them with the moved point.
      */
     /**
      * Support points on the long legs of the route just taken ([PlanStitch.withSupports], owner 2026-11-27): no Undo step

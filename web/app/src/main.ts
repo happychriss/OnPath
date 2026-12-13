@@ -1,4 +1,4 @@
-// OnPath web planner (docs/design/web-planner.md §6–§13). The page mirrors the phone's Plan screen in a web layout: a
+// OnPath web planner (docs/design/web-planner.md). The page mirrors the phone's Plan screen in a web layout: a
 // header line (logo, My routes, Import GPX, …; on the right Save and the Phone button), the search pill with the map toolbar beside it (eye,
 // compass, locate, Map content), the plan sheet (activity chip, time,
 // distance, climb + badge, profile, Points, one primary button) – a bottom sheet on a phone, a side panel on a wide
@@ -161,7 +161,7 @@ const state = {
   activity: (localStorageGet('activity') as Activity) ?? 'HIKE',
   sac: Number(localStorageGet('sac') ?? 2),
   plan: null as PlanResult | null,
-  /** The open plan came from the phone, routed with another fingerprint (sync field 7, web-sync.md §5.2): one grey line. */
+  /** The open plan came from the phone, routed with another fingerprint (sync field 7, web-sync.md): one grey line. */
   planning: false,
   latest: 0,
   roundTrip: false,
@@ -687,7 +687,7 @@ const syncReady = ready.then(async (ok) => {
 });
 addEventListener('hashchange', () => openFromLink());
 
-// ---- waits on the map: position, map loading, map areas on demand (mapnotice.ts, areas.ts – web-planner.md §17) ----
+// ---- waits on the map: position, map loading, map areas on demand (mapnotice.ts, areas.ts – web-planner.md) ----
 const notices = new MapNotices($('mapnotes'), (busy) => waits.set('strip', busy));
 /** The app's texts for the strip and the waits (WebMaps.kt); empty until the engine is there. */
 const mapTexts: Promise<MapTexts> = ready.then(async (ok) => (ok ? JSON.parse(await engine.call('mapTexts')) as MapTexts : {}))
@@ -825,7 +825,7 @@ map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEven
 map.on('mousedown', () => { lastMapTouch = performance.now(); });
 map.on('touchstart', () => { lastMapTouch = performance.now(); });
 // The routing data around the map view is fetched while the user looks at the map, so the first plan starts at once
-// (docs/design/web-planner.md §11.2). Only from zoom 9: one 1° part is 2–10 MB.
+// (docs/design/web-planner.md). Only from zoom 9: one 1° part is 2–10 MB.
 let prefetchTimer = 0;
 function prefetchView() {
   clearTimeout(prefetchTimer);
@@ -855,7 +855,7 @@ let pinTaken: { hit: Hit; at: LatLon; plan: string | null } | null = null;
 let planMax = 0;
 /** The next commit opens another plan (a link, a saved or recent plan): it starts with nothing to undo (owner 2026-11-13). */
 let freshHistory = false;
-/** The anchors of the plan the next fresh commit opens (the engine's text, detour-stitch.md §8.16). */
+/** The anchors of the plan the next fresh commit opens (the engine's text, detour-stitch.md). */
 let nextAnchors: string | null = null;
 /** The next commit is a plan from elsewhere (a GPX, a track, a suggestion): one undo step, without the old plan's anchors. */
 let nextPlain = false;
@@ -1783,7 +1783,7 @@ const keptRules: KeptRules = {
   addRecent: async (recent, code) => (await engine.call('recentAdd', recent.join('\n'), code)).split('\n').filter((l) => l),
 };
 const kept = keptStore(keptRules);
-sync.keptPlaces(kept); // synced with the paired phone (web-sync.md §5.4); not paired: this browser only
+sync.keptPlaces(kept); // synced with the paired phone (web-sync.md); not paired: this browser only
 const recentSearch = searchRecent(keptRules);
 // the unpair dialog's „Auch aus diesem Browser löschen“ (owner 2026-12-04): once the map is empty (the folder's draft is
 // gone), Zuletzt with its bin and the recent searches go too
@@ -2457,7 +2457,7 @@ async function settledForSave() {
 }
 
 /**
- * The idle settling (detour-stitch.md §8.15, the app's PlanRecalcSlice.routeTaken): a plan with detour points has its legs routed on
+ * The idle settling (detour-stitch.md, the app's PlanRecalcSlice.routeTaken): a plan with detour points has its legs routed on
  * their own so every device ends on the same line; then the line is shown again, quietly – no fit, no sheet, no notice, no undo step.
  * The engine does it one leg a call (WebApi.settleStep, like the detour check's detourAt) after the taken run, so Save, a menu or a
  * search waits one leg at most and the legs routed so far are kept; it gives way to a hold as the detour check does. An edit, Undo
@@ -2904,7 +2904,7 @@ let changedSeen: PlanResult | null = null;
 const km = (m: number, _total: number) => (m >= 1000 ? `${number(m / 1000, 1)} km` : `${Math.round(m)} m`);
 
 /**
- * Speichern in the plan bar (web-sync.md §14.6; owner 2026-11-06, A: always "Speichern" – paired it also sends, "Aufs
+ * Speichern in the plan bar (web-sync.md; owner 2026-11-06, A: always "Speichern" – paired it also sends, "Aufs
  * Handy" beside it says where): dark (the app green) while anything is to save – the shown route new or changed, or
  * (paired) the folder's unsent changes: renames, deletes, GPX imports, the routes waiting for the phone; light with ✓
  * "Gespeichert" when all is saved; greyed when there is nothing at all; amber when the mailbox is full (507, nothing lost).
@@ -2929,7 +2929,7 @@ function saveEntry(st: 'empty' | 'save' | 'saved') {
   b.innerHTML = `<span class="saveic">${icon(shown === 'done' ? 'check' : 'save', 20)}${paired ? `<span class="savephone" aria-hidden="true">${icon('phone', 12)}</span>` : ''}</span><span class="lbl">${escapeHtml(label)}</span>`;
 }
 /**
- * A click on Save (the app's Save since 2026-10-31, "wie Word"; web-sync.md §14.6 rule 5 now): the shown route new or
+ * A click on Save (the app's Save since 2026-10-31, "wie Word"; web-sync.md rule 5 now): the shown route new or
  * changed – or saved, with nothing waiting – is saved at once (plans.ts saveRoute: overwrite the open saved route, else
  * a new one under the proposed name), no field, no question; then, paired, everything waiting goes to the phone. Only
  * waiting changes and the route unchanged: the click sends them at once. A rename = a click on "Saved as …".
@@ -4010,7 +4010,7 @@ new MutationObserver(() => requestAnimationFrame(placeUndoPill)).observe(documen
 $('sheet').addEventListener('transitionend', placeUndoPill);
 changed();
 
-// ---- round-trip suggestions (suggest.ts, docs/design/tour-suggestions.md §7 stage 3) – on unless the ?debug switch turned them off ----
+// ---- round-trip suggestions (suggest.ts, docs/design/tour-suggestions.md stage 3) – on unless the ?debug switch turned them off ----
 if (suggestOn()) {
   try {
     suggestUi = setupSuggest({
@@ -4018,7 +4018,14 @@ if (suggestOn()) {
       activity: () => ({ activity: state.activity, sac: state.sac }),
       setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, false); },
       // the plan it replaces goes under Zuletzt first, with its own activity (the app's suggest take → TrackToPlanState)
-      plan: async (points, title) => { const how = await askReplace(); if (!how) return false; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true;
+      plan: async (points, title, take) => {
+        // the suggestion taken before, untouched: replaced without the question and not kept under Zuletzt (nothing of the user's)
+        const how = take.quiet ? null : await askReplace();
+        if (!take.quiet && !how) return false;
+        // the loop's activity only once it is taken (Abbrechen leaves the plan's own as it was)
+        if (take.activity !== state.activity || take.sac !== state.sac) { noteProfileSwitch(take.activity, take.sac); setActivity(take.activity, take.sac, false); }
+        if (how) await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin');
+        state.title = title; forgetSaved(); nextPlain = true;
         // done once the plan is set (commit sets it before its first wait), not once it is routed: Esc right after the take,
         // while the route is still worked out, brings the cards back (suggest.ts kept – CI 2026-12-13, a slow route)
         commit(points).catch((e) => problem('suggest', 'the taken loop not planned', e)); return true; },

@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * The tour bar's unlock window and the plan sheet's settling (converted from UnlockWindowTest and SheetDragTest –
- * test-audit G11): one hold unlocks 10 s, where the dragged sheet settles.
+ * test audit G11, in git history): one hold unlocks 10 s, where the dragged sheet settles.
  */
 class SheetAndLockRulesTest {
     // ---- from UnlockWindowTest.kt ----

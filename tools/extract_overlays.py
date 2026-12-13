@@ -27,7 +27,7 @@ Output (in OUT_DIR):
   paths.geojson   - every path / footway / bridleway / track (+ ways with sac_scale), exact geometry (~0.5 m), drawn
       by the map from z13 instead of the base map's lines. Props: k "t"/"p", sac 0-6, vis (if tagged), st 1 (steps),
       tt 1-5 (tracktype), pv 1 (paved track)
-Format 2 (docs/design/map-data-size.md §2): with --tiles DIR the same data is also written as line-delimited GeoJSON
+Format 2 (docs/design/map-data-size.md): with --tiles DIR the same data is also written as line-delimited GeoJSON
 per vector-tile layer (paths, streets, trails, ways, routes, trailnames .ndjson, with per-feature "tippecanoe" zoom
 ranges; streets = the small streets the base map no longer has at z13-14, see STREETS) for
 tools/build_overlays.sh, which turns them into ONE overlays.pmtiles. The tile "paths" layer replaces lowways (coarse

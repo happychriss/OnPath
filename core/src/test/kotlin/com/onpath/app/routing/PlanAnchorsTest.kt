@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Detour anchors (docs/design/detour-stitch.md §1, §2): expanded list, stitch rule, how anchors follow edits. */
+/** Detour anchors (docs/design/detour-stitch.md): expanded list, stitch rule, how anchors follow edits. */
 class PlanAnchorsTest {
     private fun pt(i: Int) = GeoPoint(47.0 + i * 0.01, 11.0 + i * 0.01)
     private fun pts(n: Int) = List(n) { pt(it) }

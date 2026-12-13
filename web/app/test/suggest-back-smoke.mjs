@@ -154,6 +154,62 @@ try {
     check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }
+  // ---- the cards back over the taken plan → another card: it replaces the untouched suggestion without the question ----
+  // (donald on plan-test 2026-12-13: „Plan speichern?“ came, and its Abbrechen lost the cards)
+  {
+    const { ctx, page, errors } = await open();
+    await page.evaluate(() => { window.__asked = 0; new MutationObserver(() => { if (document.querySelector('dialog.replaceask')) window.__asked++; })
+      .observe(document.body, { childList: true, subtree: true }); });
+    await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
+    await take(page, 1);
+    const first = await page.evaluate(() => JSON.stringify(window.__state.points));
+    await esc(page);
+    check((await look(page)).cards === 5, 'taken → Esc: the cards again');
+    await take(page, 3);
+    await page.waitForTimeout(500);
+    const asked = await page.evaluate(() => window.__asked);
+    if (asked) await page.click('dialog.replaceask #raCancel').catch(() => {}); // expected: only on the old code
+    const now = await page.evaluate(() => JSON.stringify(window.__state.points));
+    check(asked === 0 && now !== first, `another card over the untouched suggestion: no „Plan speichern?“, the plan is the new loop (asked ${asked}, replaced ${now !== first})`);
+    await esc(page);
+    const s = await look(page);
+    check(s.cards === 5 && s.chosen === 3 && s.searches === 1, `… and Esc brings the cards back, the new one chosen, no new search (${s.cards} cards, chosen ${s.chosen}, ${s.searches} search)`);
+    check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
+    await ctx.close();
+  }
+  // ---- the question comes after all (the plan is no longer the untouched suggestion) → Abbrechen keeps the cards and the wish ----
+  {
+    const { ctx, page, errors } = await open();
+    await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
+    await take(page, 0);
+    await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 60_000 });
+    await page.waitForTimeout(1500); // the route and its snap are in: the points compared below are the plan's own
+    await esc(page);
+    // set-up: the plan under the cards no longer the one taken, the cards still up – its T level changed behind them (no
+    // user path shows the cards over a changed plan; the question's Abbrechen must keep them all the same)
+    const mine = await page.evaluate(() => { window.__state.sac = window.__state.sac === 3 ? 2 : 3; return JSON.stringify(window.__state.points); });
+    await page.click('#suggestStrip .sgcard:nth-child(2)');
+    await page.click('#suggestStrip .sgcard:nth-child(2) .sgtake');
+    const asks = await page.waitForSelector('dialog.replaceask[open]', { timeout: 30_000 }).then(() => true, () => false);
+    check(asks, 'the plan not the untouched suggestion: a card asks „Plan speichern?“');
+    if (asks) await page.click('dialog.replaceask #raCancel');
+    await page.waitForTimeout(500);
+    const s = await look(page);
+    check(s.cards === 5 && s.chosen === 1 && await page.evaluate(() => JSON.stringify(window.__state.points)) === mine,
+      `Abbrechen: the cards stay, the chosen one too, the plan is untouched (${s.cards} cards, chosen ${s.chosen})`);
+    const take2 = await page.evaluate(() => { const b = document.querySelector('#suggestStrip .sgcard:nth-child(2) .sgtake'); return b ? { disabled: b.disabled, busy: b.classList.contains('busy') } : null; });
+    check(!!take2 && !take2.disabled && !take2.busy, `… its button can be pressed again (${JSON.stringify(take2)})`);
+    await esc(page);
+    check((await look(page)).wish, '… and Esc on them opens the wish (it stayed too)');
+    check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
+    await ctx.close();
+  }
 } finally {
   await browser.close();
   server.close();

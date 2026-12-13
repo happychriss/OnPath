@@ -6,7 +6,7 @@ import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * What app and planner hand to the screen from one wish (docs/design/tour-suggestions.md §7, stage 3 / 4): light cards
+ * What app and planner hand to the screen from one wish (docs/design/tour-suggestions.md, stage 3 / 4): light cards
  * – the loop line, km, h, ascent, title, text line, badge, the sketch-7 pills – and the run's notes. Built from a
  * [SuggestResult] by [of]; nothing here points back into the result, so the network and the place (tens of MB) can go
  * as soon as the cards are made. Shared with the web planner (`WebSuggest` writes these cards as JSON).

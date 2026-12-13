@@ -1408,7 +1408,7 @@ class PlanRecalcFlowTest {
     }
 
     // ======================================================================================================================
-    // the idle settling of a plan with detour points (detour-stitch.md §8.15, piece W2)
+    // the idle settling of a plan with detour points (detour-stitch.md, piece W2)
     // ======================================================================================================================
 
     private val settleStart = GeoPoint(46.0, 11.0)

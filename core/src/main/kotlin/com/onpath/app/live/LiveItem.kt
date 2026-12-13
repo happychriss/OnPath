@@ -19,7 +19,7 @@ enum class LiveState(val code: Int) {
 data class LiveFix(val lat: Double, val lon: Double, val eleM: Int?, val timeMs: Long, val accuracyM: Int?)
 
 /**
- * The head of a shared tour (docs/design/live-tracking.md §5): the small status the phone replaces with every upload.
+ * The head of a shared tour (docs/design/live-tracking.md): the small status the phone replaces with every upload.
  * Everything the viewer's status line and numbers need; all of it optional on the wire, so an older page reads a newer
  * head and the other way round.
  */
@@ -65,7 +65,7 @@ data class LiveHead(
 data class LivePoint(val seg: Int, val lat: Double, val lon: Double, val eleM: Int?, val timeMs: Long)
 
 /**
- * The live item and blob formats (docs/design/live-tracking.md §5). Pure Kotlin, shared by the app and the viewer page;
+ * The live item and blob formats (docs/design/live-tracking.md). Pure Kotlin, shared by the app and the viewer page;
  * reading never throws.
  *
  * Every item starts with version (1) and kind (1): 1 head, 2 route, 3 track chunk.

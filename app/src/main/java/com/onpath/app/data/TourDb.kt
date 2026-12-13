@@ -155,7 +155,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         favourite: Boolean = false,
         /** [Tour.days] of a multi-day tour; null = a normal route. */
         days: MultiDay? = null,
-        /** [Tour.anchors] of a planned route (docs/design/detour-stitch.md §3); empty = none (the column stays NULL). */
+        /** [Tour.anchors] of a planned route (docs/design/detour-stitch.md); empty = none (the column stays NULL). */
         anchors: Map<Int, Anchors> = emptyMap(),
         /** [Tour.trails] of a planned route; null = not known. */
         trails: Int? = null,
@@ -471,7 +471,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             put("distance", distance); put("ascent", ascent); put("descent", descent); put("duration", duration)
         }, "id=?", arrayOf(tourId.toString())) > 0
 
-    // ---- live sharing (docs/design/live-tracking.md §7): reads only, on the WAL's reader connections ----
+    // ---- live sharing (docs/design/live-tracking.md): reads only, on the WAL's reader connections ----
 
     /** The points of [tourId] numbered above [seq], in the order of their numbers, at most [max]. */
     fun livePointsAfter(tourId: Long, seq: Int, max: Int): List<com.onpath.app.live.LivePointRow> = readableDatabase.rawQuery(

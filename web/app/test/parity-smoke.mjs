@@ -1,4 +1,4 @@
-// The phone's Plan screen features in the browser (docs/design/web-planner.md §11): first-point menu (Start here ·
+// The phone's Plan screen features in the browser (docs/design/web-planner.md): first-point menu (Start here ·
 // Go here from my position), undo / redo (buttons and keys – the app's PlanHistory), the eye (hold hides route and
 // markers), the compass (turned map → north up), the point menu's "Google Maps" (a new tab with the app's
 // link), Export GPX, Points delete, route warnings, and the bottom sheet at phone width. Web layout (§13): toolbar on
@@ -274,7 +274,7 @@ await page.click('#mcReset'); await page.check('#mcContours');
 await page.click('#mcClose');
 check(await page.evaluate(() => JSON.parse(localStorage.getItem('onpath.mapContent')).hidden.includes('parking')), 'choice remembered in this browser');
 
-// 6d. Save (web-sync.md §14.6, the app's Save since 2026-10-31 "Save always asks for the name"): the header's Save – not
+// 6d. Save (web-sync.md, the app's Save since 2026-10-31 "Save always asks for the name"): the header's Save – not
 // paired "Save", dark for a new or changed route, light "✓ Saved" when saved. Every Save opens the name dialog (the name
 // selected, Cancel · Save): a new route under the typed / proposed name, the open saved route overwritten – renamed when
 // the name changed; "Saved as …" is a plain line; Save as copy is My routes → ⋮ (proposes "Name (2)").

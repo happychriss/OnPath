@@ -11,7 +11,7 @@ import org.junit.Test
 import java.util.Random
 
 /**
- * The live link and item formats (docs/design/live-tracking.md §5, §6). The risk: the phone and the viewer page are
+ * The live link and item formats (docs/design/live-tracking.md). The risk: the phone and the viewer page are
  * updated at different times – a byte that moves makes every shared link show nothing; and a server (or a stranger)
  * must not be able to read, change or move what the phone sent.
  */

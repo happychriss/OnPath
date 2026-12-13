@@ -104,7 +104,7 @@ check((await page.textContent('#status')).includes("This plan link can't be read
 
 // 5. a long link on a freshly loaded engine (its own process: a small stack, Wasm's slow tier)
 check(spawnSync(process.execPath, [path.join(here, 'longlink-engine.mjs')], { stdio: 'inherit' }).status === 0, 'a long plan link opens on a fresh page');
-// 6. a plan with detour points (detour-stitch.md §6 step 3): read, routed through them, shared on with the same code
+// 6. a plan with detour points (detour-stitch.md step 3): read, routed through them, shared on with the same code
 await page.goto('about:blank');
 await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });

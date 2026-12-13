@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the world overview map shipped in the APK (docs/design/map-cells.md §7, docs/map-pipeline.md §9b):
+# Build the world overview map shipped in the APK (docs/design/map-cells.md, docs/map-pipeline.md §9b):
 #   overview/base.pmtiles     world z0-$BASE_MAXZOOM, OpenMapTiles schema (like the cells, one style): coast, oceans,
 #                             big lakes and rivers, ice, borders, country and city names – Natural Earth + water
 #                             polygons only (Planetiler on an EMPTY OSM file), places added by overview_merge.py
@@ -43,7 +43,7 @@ fi
 log "base z0-$BASE_MAXZOOM (Planetiler on an empty OSM file: Natural Earth + water polygons)"
 rm -f "$WORK/tmp/empty.osm.pbf"  # osmium does not overwrite
 python3 -c 'import osmium, sys; osmium.SimpleWriter(sys.argv[1]).close()' "$WORK/tmp/empty.osm.pbf"
-# layers the style never reads are left out (docs/design/map-data-size.md §3); German names are what the style shows
+# layers the style never reads are left out (docs/design/map-data-size.md); German names are what the style shows
 ( cd "$WORK/tmp" && java -Xmx"$JAVA_XMX" -jar "$PLANETILER_JAR" --osm-path="$WORK/tmp/empty.osm.pbf" \
     --output="$WORK/tmp/overview-raw.pmtiles" --download --download_dir="$PLANETILER_SOURCES" \
     --tmpdir="$WORK/tmp/planetiler-overview" --bounds=world --maxzoom="$BASE_MAXZOOM" \

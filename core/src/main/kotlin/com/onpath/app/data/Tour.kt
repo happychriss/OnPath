@@ -78,7 +78,7 @@ data class Tour(
      */
     val mapsMissing: Boolean? = null,
     /**
-     * Planned: the hidden via points by index of [waypoints] (docs/design/detour-stitch.md §3); empty = none. As JSON:
+     * Planned: the hidden via points by index of [waypoints] (docs/design/detour-stitch.md); empty = none. As JSON:
      * [AnchorsJson]. Backed up and synced (tag 7 of the plan code).
      */
     val anchors: Map<Int, Anchors> = emptyMap(),

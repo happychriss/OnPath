@@ -1,7 +1,7 @@
 package com.onpath.app.routing
 
 /**
- * Plan links (docs/design/web-planner.md §8): `https://plan.onpath.earth/#p=<code>`
+ * Plan links (docs/design/web-planner.md): `https://plan.onpath.earth/#p=<code>`
  * (code: [PlanCode]). The web planner writes them as a link and a QR code; the phone's camera opens the link in OnPath
  * (intent filter + App Links), a link shared or pasted into the search box opens too, and "Share plan" in the plan
  * sheet writes the same link. Pure Kotlin (SharedCoreRuleTest): the intent's strings come in as plain text.
@@ -31,7 +31,7 @@ object PlanLinks {
     fun qrFits(points: Int): Boolean = points <= QR_MAX_POINTS
     /** What marks a plan link anywhere (any host: a planner copy, a test page, a link shortener's target). */
     private const val MARK = "#p="
-    /** What marks a pairing link (plan sync, docs/design/web-sync.md §4) – never a plan, and a plan link is never one. */
+    /** What marks a pairing link (plan sync, docs/design/web-sync.md) – never a plan, and a plan link is never one. */
     private const val PAIR_MARK = "#pair="
 
     /** How a link reached the app: opened (VIEW: camera, a tapped link) or shared as text (SEND). */

@@ -7,7 +7,7 @@ import org.junit.Test
 import java.util.Random
 
 /**
- * When the phone uploads and the viewer page asks (docs/design/live-tracking.md §5, §5.1). The risks: a rule that asks
+ * When the phone uploads and the viewer page asks (docs/design/live-tracking.md). The risks: a rule that asks
  * too often drains the phone on a long day and eats the server's daily request budget (the owner's concern
  * 2026-11-20); one that asks too rarely leaves the family without news.
  */

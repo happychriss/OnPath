@@ -2,7 +2,7 @@ package com.onpath.app.sync
 
 /**
  * One device's synced items and where it stands in the mailbox – the whole local side of the plan sync, pure and
- * shared (docs/design/web-sync.md §7). The app keeps [write]'s text in its private storage, the web planner in
+ * shared (docs/design/web-sync.md). The app keeps [write]'s text in its private storage, the web planner in
  * IndexedDB; both run the same steps:
  *
  *   1. GET the mailbox since [since] → [apply] (decrypts, merges, moves [since])

@@ -1,4 +1,4 @@
-// Map areas on demand (docs/design/web-planner.md §17; the app: map-cells.md §8/§9/§19.3, cells/CellTriggers + MapCells,
+// Map areas on demand (docs/design/web-planner.md; the app: map-cells.md, cells/CellTriggers + MapCells,
 // ui/CellCard.kt CellCards.build – mirrored, web/parity.json). Where a map area (a zoom-10 cell) is not built yet, the
 // page asks the doorman to build it – through the host's proxy (/maps/v1/cells/…, web/host/src/maps.js: the host adds
 // the app key, the browser never holds it), polls its status every poll_s while the page is visible, shows the app's
@@ -19,7 +19,7 @@ export type Why = 'here' | 'planned' | 'searched';
 type Reason = 'point' | 'near' | 'corridor';
 type State =
   // queued: wait / retryAt = the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) –
-  // passed on to the wait window (the engine's WebWait.Area), not shown (map-hosting.md §7f)
+  // passed on to the wait window (the engine's WebWait.Area), not shown (map-hosting.md)
   | { s: 'requested' } | { s: 'queued'; eta?: number; wait?: string; retryAt?: number } | { s: 'building'; progress: number; eta?: number }
   | { s: 'ready' } | { s: 'failed'; reason: string; retry: boolean } | { s: 'offline'; message: string };
 export type MapTexts = Record<string, string | { one: string | null; other: string }>;
@@ -74,7 +74,7 @@ export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
   return out;
 }
 
-/** Region packages (map-cells.md §20): z7 tiles, 8 × 8 areas each. */
+/** Region packages (map-cells.md): z7 tiles, 8 × 8 areas each. */
 const PACKAGE_SHIFT = CELL_Z - 7;
 /** The app's CellMath.packagesFor: the package of each area, then the packages of its eight neighbours (an area on a
  *  package's edge brings the one across it). */
@@ -235,7 +235,7 @@ export class MapAreas {
     if (!this.quota) await this.wantPackages(missing);
   }
 
-  // ---- region packages (map-cells.md §20): the z7 tiles under the areas asked for, quietly ----
+  // ---- region packages (map-cells.md): the z7 tiles under the areas asked for, quietly ----
   /** Packages asked for on this page: never asked twice, never in the strip or the wait window (the app: no card). */
   private packagesAsked = new Set<string>();
   private packageTimer = 0;
