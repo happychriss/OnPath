@@ -122,8 +122,8 @@
     <string name="suggest_ui_about_ascent">about %1$s m</string>
     <string name="suggest_ui_time_less">Shorter</string>
     <string name="suggest_ui_time_more">Longer</string>
-    <string name="suggest_ui_length_less">Fewer kilometres</string>
-    <string name="suggest_ui_length_more">More kilometres</string>
+    <string name="suggest_ui_length_less">Fewer kilometers</string>
+    <string name="suggest_ui_length_more">More kilometers</string>
     <string name="suggest_ui_up_less">Less ascent</string>
     <string name="suggest_ui_up_more">More ascent</string>
     <string name="suggest_ui_ascent_any">any</string>

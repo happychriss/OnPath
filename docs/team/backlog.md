@@ -67,7 +67,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **[donald] Round-trip wish: after holding − / + to the end, the next short tap is swallowed** (SuggestSheet.kt StepButton; seen on the Pixel 7, test-bc47b7d3a; captain 2026-12-13)
 - [ ] **[donald] Largest font: the plan sheet cuts „4 h 35 min“ and the elevation label lies on the profile** (seen in the screenshots of fix/tester-small-ui, older than it; captain 2026-12-13)
 - [ ] **[donald] A town's middle from the search as start reads red „① nicht erreichbar“** although the route is right (Pixel 7, Play 0.18.21 test 2026-12-13; already in 0.18.20): first a test, then the fix, parity line.
 - [ ] **[donald, later] One title in the load sign's window too** – the window behind the map-loading sign (MapBackgroundWindow) does not go through OneWait: left open while a build ends, its title still turns from „Detailkarten für diese Gegend“ to „Karte für deine Gegend“; rare, the same rule would be nice (captain 2026-12-13, fix/app-build-title-holds).

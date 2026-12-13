@@ -16,11 +16,15 @@ import com.onpath.strings.common_ok
 import com.onpath.strings.wait_step_suggest_read
 import com.onpath.strings.wait_title_suggest
 import com.onpath.strings.suggest_ui_from_here
+import com.onpath.strings.suggest_ui_length_more
 import com.onpath.strings.suggest_ui_less
 import com.onpath.strings.suggest_ui_more_mark
+import com.onpath.strings.suggest_ui_size_missing
 import com.onpath.strings.suggest_ui_take
+import com.onpath.strings.suggest_ui_time_less
 import com.onpath.strings.suggest_ui_time_more
 import com.onpath.strings.suggest_ui_up_more
+import org.jetbrains.compose.resources.StringResource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -62,18 +66,33 @@ class RoundTripSuggestE2ETest : E2EBase() {
         clickText(Txt.s(Res.string.suggest_ui_from_here))
         waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
         shot("suggest-wish")
-        // one value each with − / + (owner 2026-12-13): a tap on „Länger“ = ½ h more; holding „Mehr Höhenmeter“ counts on
-        assertEquals("the hike's pre-set: etwa 2 h", 2.0, read { it.suggest.wish!!.hours }, 0.0)
-        findFresh(By.desc(Txt.s(Res.string.suggest_ui_time_more)), 5_000)!!.click()
-        waitUntil("etwa 2,5 h", 3_000) { read { it.suggest.wish!!.hours } == 2.5 }
-        val up = findFresh(By.desc(Txt.s(Res.string.suggest_ui_up_more)), 5_000)!!.visibleCenter
-        device.swipe(up.x, up.y, up.x, up.y, 300) // held in one place for about 1.5 s
-        waitUntil("holding counts on: several 50-m steps", 3_000) { read { it.suggest.wish!!.ascent } >= 400.0 + 3 * 50 }
+        // all „egal“ at first; OK asks for a length or a time in the sheet itself (owner 2026-12-13)
+        assertEquals("all „egal“ at first", listOf(0.0, 0.0, 0.0), read { it.suggest.wish!!.let { w -> listOf(w.hours, w.km, w.ascent) } })
+        clickText(Txt.s(Res.string.common_ok))
+        assertNotNull("OK without both: the hint", findFresh(By.text(Txt.s(Res.string.suggest_ui_size_missing)), 5_000))
+        assertTrue("the sheet stays, no search", read { it.suggest.wishOpen } && asks.isEmpty())
+        shot("suggest-wish-missing")
+        // the first + = the usual length; the time's first + = etwa 2 h and the length is „egal“ again
+        tapDesc(Res.string.suggest_ui_length_more)
+        waitUntil("etwa 8 km, the hint gone", 3_000) { read { it.suggest.wish!!.km == 8.0 && !it.suggest.sizeMissing } }
+        tapDesc(Res.string.suggest_ui_time_more)
+        waitUntil("etwa 2 h instead of the length", 3_000) { read { it.suggest.wish!!.hours == 2.0 && it.suggest.wish!!.km == 0.0 } }
+        // held to the scale's end, then − and + again: no tap is swallowed (Pixel 7, 2026-12-13)
+        holdDesc(Res.string.suggest_ui_time_more, 600) // ~3 s: 2 h → 8 h is 12 steps
+        waitUntil("held to the end: 8 h", 5_000) { read { it.suggest.wish!!.hours } == SuggestAbout.H_MAX }
+        tapDesc(Res.string.suggest_ui_time_less)
+        waitUntil("− = 7,5 h", 3_000) { read { it.suggest.wish!!.hours } == 7.5 }
+        tapDesc(Res.string.suggest_ui_time_more)
+        waitUntil("the first tap on + after the hold counts: 8 h", 3_000) { read { it.suggest.wish!!.hours } == SuggestAbout.H_MAX }
+        holdDesc(Res.string.suggest_ui_up_more, 300) // about 1.5 s
+        waitUntil("holding counts on: several 50-m steps", 3_000) { read { it.suggest.wish!!.ascent } >= 3 * 50 }
+        shot("suggest-wish-set")
         val wished = read { it.suggest.wish!! }
         clickText(Txt.s(Res.string.common_ok))
         waitUntil("the cards", 10_000) { read { it.suggest.phase } == SuggestPhase.CARDS }
         assertEquals("one run for the wish", 1, asks.size)
-        assertEquals("the span around etwa 2,5 h is the shared rule", SuggestAbout.hours(2.5).toList(), asks[0].hours.toList())
+        assertEquals("the span around the time is the shared rule", SuggestAbout.hours(wished.hours).toList(), asks[0].hours!!.toList())
+        assertEquals("no length with a time", null, asks[0].km)
         assertEquals("the span around the held ascent", SuggestAbout.ascent(wished.ascent)!!.toList(), asks[0].ascent!!.toList())
         assertNotNull("the first card", findFresh(By.text("Runde am Hang"), 5_000))
         shot("suggest-cards")
@@ -152,6 +171,8 @@ class RoundTripSuggestE2ETest : E2EBase() {
         clickText(Txt.s(Res.string.suggest_ui_from_here))
         waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
         val start = read { it.suggest.wish!!.at }
+        tapDesc(Res.string.suggest_ui_length_more) // a search needs a length or a time
+        waitUntil("etwa 8 km", 3_000) { read { it.suggest.wish!!.valid } }
         clickText(Txt.s(Res.string.common_ok))
         assertNotNull("the wait window", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 5_000)) // the pill, then (5 s) the box
         assertNotNull("its steps", findFresh(By.text(Txt.s(Res.string.wait_step_suggest_read)), 8_000))
@@ -196,6 +217,8 @@ class RoundTripSuggestE2ETest : E2EBase() {
         waitUntil("the first-point menu", 5_000) { read { it.placeAdd.firstPointMenu } != null }
         clickText(Txt.s(Res.string.suggest_ui_from_here))
         waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
+        tapDesc(Res.string.suggest_ui_time_more) // a search needs a length or a time
+        waitUntil("etwa 2 h", 3_000) { read { it.suggest.wish!!.valid } }
         val boxSeen = java.util.concurrent.atomic.AtomicBoolean(false)
         val over = java.util.concurrent.atomic.AtomicBoolean(false)
         val watch = kotlin.concurrent.thread {
@@ -216,6 +239,13 @@ class RoundTripSuggestE2ETest : E2EBase() {
             assertTrue("the pill is gone with the wait", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 500) == null)
         } finally { over.set(true); watch.join() }
         assertTrue("the box never opened", !boxSeen.get())
+    }
+
+    private fun tapDesc(name: StringResource) = findFresh(By.desc(Txt.s(name)), 5_000)!!.click()
+    /** A finger held in one place on the button for [steps] × ~5 ms. */
+    private fun holdDesc(name: StringResource, steps: Int) {
+        val at = findFresh(By.desc(Txt.s(name)), 5_000)!!.visibleCenter
+        device.swipe(at.x, at.y, at.x, at.y, steps)
     }
 
     private companion object {
