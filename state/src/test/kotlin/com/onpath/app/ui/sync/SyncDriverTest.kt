@@ -351,6 +351,17 @@ class SyncDriverTest {
         assertEquals("…and the poll takes up while My routes is shown", 1, waits.size)
     }
 
+    /** A tour spent on the other screens, nothing synced and nothing known to wait: its end asks all the same (captain 2026-12-13). */
+    @Test fun aTourWithoutAnySyncStillAsksAtItsEnd() {
+        recording.value = true
+        driver.start()
+        host.show(SyncPoll.Shown.OTHER)
+        assertTrue(engine.asked.isEmpty())
+        assertFalse(engine.state.value.afterTour)
+        recording.value = false
+        assertEquals("tour ended", engine.asked.first())
+    }
+
     @Test fun unpairedNothingIsAsked() {
         engine.state.value = SyncState(paired = false)
         driver.start()

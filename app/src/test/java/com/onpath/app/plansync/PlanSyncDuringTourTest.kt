@@ -148,6 +148,23 @@ class PlanSyncDuringTourTest {
         assertEquals(1, tombstones())
     }
 
+    /** During the tour every trigger was skipped (back in the app on another page): the tour's end still runs the full pass (captain 2026-12-13). */
+    @Test fun afterATourWithOnlySkippedTriggersTheEndRunsTheFullPass() {
+        sync.request("first", manual = true); settle()
+        browser.save(SyncFormat.newId(ByteArray(16) { 9 }), PlanCode.encode(SharedPlan(listOf(a, c), Activity.HIKE, 2)), "Planned meanwhile",
+            System.currentTimeMillis(), web)
+        browserSync()
+        recording = true
+        val calls = server.calls
+        sync.request("back in the app"); settle()
+        sync.request("network back"); settle()
+        assertEquals("all skipped", calls, server.calls)
+        assertFalse("nothing is known to wait", sync.state.value.afterTour)
+        recording = false
+        sync.request("tour ended"); settle()
+        assertEquals(listOf("Planned meanwhile"), store.live().map { it.name })
+    }
+
     /** The followed route deleted in the browser during the tour: it stays on the phone until the tour has ended. */
     @Test fun theFollowedRouteDeletedInTheBrowserGoesAfterTheTour() {
         store.savePlanned("Followed", listOf(a, c))
