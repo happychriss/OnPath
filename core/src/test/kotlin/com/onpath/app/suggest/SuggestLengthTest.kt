@@ -1,6 +1,10 @@
 package com.onpath.app.suggest
 
 import com.onpath.app.routing.Activity
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.suggest_pill_longer_km
+import com.onpath.strings.suggest_pill_shorter_km
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,8 +74,8 @@ class SuggestLengthTest {
         try {
             val ch = Character(SuggestAsk.about(lat, lon, Activity.HIKE, 2, 0.0, 8.0, 0.0).wish(settings), settings)
             fun pills(km: Double) = SuggestPills.pills(cand(km), listOf(cand(km)), ch).map { it.text }
-            assertEquals(listOf("1,0 km länger als geplant"), pills(11.0))
-            assertEquals(listOf("1,5 km kürzer als geplant"), pills(4.5))
+            assertEquals(listOf(Txt.s(Res.string.suggest_pill_longer_km, "1,0")), pills(11.0))
+            assertEquals(listOf(Txt.s(Res.string.suggest_pill_shorter_km, "1,5")), pills(4.5))
             assertEquals(emptyList<String>(), pills(9.9))
         } finally { java.util.Locale.setDefault(before) }
     }
