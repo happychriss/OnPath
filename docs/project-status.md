@@ -64,6 +64,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | Private material | Marketing, the owner's GPX / Komoot data, orders, ideas: private repo `happychriss/onpath.private` – never in a public repo |
 | Settings | Topic list, one page per topic; developer tools after 7 taps on the version |
 | Vehicle detection | Nothing during the ride; a summary with four choices at End tour; raw points kept |
+| Ideas for later | `docs/ideas.md` (new ones from users: Discussions, category "Ideas") |
 | Ideas dropped | Sunset warning, emergency screen, battery check at start, weather |
 
 ## Environment notes (for cloud / AI sessions)

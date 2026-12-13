@@ -217,8 +217,12 @@
     <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
     <string name="web_test_pill">Test</string>
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
-    <string name="web_eye_hint">Click: route off / on – hold: hide it briefly</string>
     <string name="web_route_hidden">Route hidden</string>
+    <!-- the live page's credit at the map (ODbL, OpenMapTiles CC-BY; the terrain's sources on the website – captain 2026-12-12) -->
+    <string name="web_live_credit_osm">© OpenStreetMap contributors</string>
+    <string name="web_live_credit_omt">© OpenMapTiles</string>
+    <string name="web_live_credit_elevation">Elevation data</string>
+    <string name="web_url_elevation_credits">https://onpath.earth/project/#section-4</string>
     <string name="web_eye_hotkey">Click: route off / on – hold or the Space bar: hide it briefly</string>
     <string name="web_name_share">OnPath plan</string>
     <string name="web_hide_loading">Hide (the map keeps loading)</string>
@@ -285,7 +289,15 @@
     <string name="web_saved_title_here">Everything is saved in this browser</string>
     <string name="web_saved_title_phone">Everything is on %1$s</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
-    <string name="web_phone_connected">Phone connected</string>
+    <plurals name="web_pill_soon">
+        <item quantity="one">%1$d tour reaches the phone in about a minute</item>
+        <item quantity="other">%1$d tours reach the phone in about a minute</item>
+    </plurals>
+    <plurals name="web_pill_next_open">
+        <item quantity="one">%1$d tour arrives next time OnPath opens</item>
+        <item quantity="other">%1$d tours arrive next time OnPath opens</item>
+    </plurals>
+    <string name="web_pill_all_on_phone">All tours on the phone</string>
     <plurals name="web_sync_not_on_phone">
         <item quantity="one">%1$d tour is not on the phone yet.</item>
         <item quantity="other">%1$d tours are not on the phone yet.</item>

@@ -146,11 +146,11 @@ check(await page.locator('.candidate').count() === 0 && await page.locator('.hol
 await pickFirst('Ifinger');
 rows = await menuRows();
 check(rows.join('|') === 'Set as destination|Add to favorites|Google Maps|Remove pin', `only a start: "Set as destination", Google, Remove pin (${rows.join(' · ')})`);
-await page.waitForTimeout(800); // the online search would have answered by now (owner 2026-10-28: the list came back)
+await page.waitForTimeout(800); // stays off: the results list stays closed – the online search would have answered by now (owner 2026-10-28: the list came back)
 check(await page.isHidden('#results'), 'the results list stays closed while the menu is shown');
 // a click elsewhere closes the menu; the pin and its chip "Name ›" stay, the chip opens the same menu again
 { const m = await page.locator('#map').boundingBox(); await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(m.x + m.width - 120, m.y + m.height - 160); }
-await page.waitForTimeout(300);
+await page.waitForTimeout(300); // stays off: the menu stays closed, pin and chip stay
 check(await page.locator('.holdpopup.pinmenu').count() === 0 && await page.isVisible('.candidate') && await page.isVisible('.pinchip'),
   'a click elsewhere: the menu closes, pin and name chip stay');
 check(/Ifinger.*›?/.test(await page.textContent('.pinchip')) && await page.locator('.pinchip button, .pinchip .pinmore').count() === 0, 'the chip is the name only');

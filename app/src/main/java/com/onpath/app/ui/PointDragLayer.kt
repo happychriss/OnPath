@@ -32,7 +32,7 @@ internal class PointInAir(private val vm: AppViewModel) {
     var finger by mutableStateOf(Offset.Zero); private set
 
     /** Whether the plan point [index] under the finger may move now (only looked up for a press on a point). */
-    fun mayLift(index: Int): Boolean = index >= 0 && vm.prefs.movePlanPoints && editable() &&
+    fun mayLift(index: Int): Boolean = index >= 0 && editable() &&
         PointDrag.liftable(vm.plan.points.toList(), index, vm.tourEdits.tourPassed())
 
     /** The map takes edits, as for any hold (MapHost.handlePress). */

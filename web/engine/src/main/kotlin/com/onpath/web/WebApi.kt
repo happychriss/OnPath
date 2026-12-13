@@ -566,6 +566,34 @@ object Engine {
     fun planKept(points: String, activity: String, sac: Int, pinned: String = "", names: String = ""): String =
         plan(points, activity, sac, pinned, names, 1, kept = true)
 
+    /**
+     * Meine Touren's quiet route of a saved plan this browser has no line for (a plan from the phone – plans.ts idle fill,
+     * Chriss 2026-12-13): the same run as [plan] – the Planner, the model time, the plan's own anchors ([anchors] =
+     * [planParse]'s text, "" = none) – but only on routing data the engine already has: `{"missing":true}` when any part
+     * of its corridor is not here, nothing is downloaded. The open plan stays untouched: no last result, no reach, no
+     * detour check, no retry count, no history – only the leg cache learns the legs (opening it later is quick).
+     */
+    fun planIdle(points: String, activity: String, sac: Int, pinned: String, anchors: String): String {
+        val t0 = System.currentTimeMillis()
+        return try {
+            if (dataMissing(points, activity)) return "{\"missing\":true}"
+            val wps = parsePoints(points)
+            val act = Activity.valueOf(activity)
+            val own = AnchorsJson.readSet(anchors.ifEmpty { null }, wps).forProfile(act, sac)
+            val run = PlanRecalcState.Run(gen = 0, pts = wps, pins = parseIndices(pinned), act = act, level = sac,
+                rounds = 1, askAtLimit = false, f = WebPace.factors(act), started = t0,
+                changeBefore = null, standBefore = null, anchors = own)
+            val res = PlanRecalcState.route(run, engine(), legCache, RouteCancel(), progress = { _, _ -> }, onPlanner = { }).result
+            planJson(res, emptyMap(), System.currentTimeMillis() - t0)
+        } catch (e: SlowPlan.TimeLimit) {
+            Problems.info("routing", "Quiet plan reached its time limit – left without numbers")
+            "{\"slow\":1,\"legs\":[]}"
+        } catch (e: Exception) {
+            Problems.warn("web", "Quiet plan for My routes failed – the row keeps its sign", e)
+            "{\"error\":null,\"failed\":true,\"legs\":[]}"
+        }
+    }
+
     /** No router: every leg not in the cache is "took too long" – the Planner draws it straight (the rest straight at once). */
     private object KeptOnly : com.onpath.app.routing.RoutingEngine {
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): com.onpath.app.routing.RouteResult =
@@ -1082,10 +1110,11 @@ object Engine {
 
     /**
      * What a press on the map does ([MapGestures.decide], Plan mode, the page treats a click as the app's hold):
-     * "PointMenu:<i>", "PoiMenu", "AddPoint", "FirstPointMenu", "CloseMenu" or "None".
+     * "PointMenu:<i>", "PoiMenu", "AddPoint", "FirstPointMenu", "CloseMenu" or "None". [onPosition]: the click is on my
+     * position dot – it wins over a POI there (owner 2026-12-13).
      */
-    fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean): String =
-        when (val a = MapGestures.decide(true, MapGestures.Press.HOLD, menuOpen, marker, poi, planEmpty)) {
+    fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean, onPosition: Boolean): String =
+        when (val a = MapGestures.decide(true, MapGestures.Press.HOLD, menuOpen, marker, poi, planEmpty, onPosition)) {
             is MapGestures.Action.PointMenu -> "PointMenu:" + a.index
             else -> a.toString()
         }
@@ -1412,6 +1441,10 @@ external fun planProgress(text: String)
     return try { Engine.plan(points, activity, sac, pinned, names, rounds) } finally { Engine.progressSink = null }
 }
 
+/** Meine Touren's quiet route of a plan only on routing data already here (Engine.planIdle). */
+@JSExport fun planIdle(points: String, activity: String, sac: Int, pinned: String, anchors: String): String =
+    Engine.planIdle(points, activity, sac, pinned, anchors)
+
 /** The plan from the legs routed already, the rest straight (Abbrechen / a crashed run – Engine.planKept). */
 @JSExport fun planKept(points: String, activity: String, sac: Int, pinned: String, names: String): String =
     Engine.planKept(points, activity, sac, pinned, names)
@@ -1521,8 +1554,8 @@ external fun planProgress(text: String)
 
 @JSExport fun historyImport(text: String) = Engine.historyImport(text)
 
-@JSExport fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean): String =
-    Engine.gesture(menuOpen, marker, poi, planEmpty)
+@JSExport fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean, onPosition: Boolean): String =
+    Engine.gesture(menuOpen, marker, poi, planEmpty, onPosition)
 
 @JSExport fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String, keep: Boolean): String =
     Engine.pointMenu(index, count, isPlace, roundTrip, points, keep)
@@ -1666,6 +1699,8 @@ internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): Strin
     WebSync.saveTrack(ledger, id, track, title, now, device)
 @JSExport fun syncTrackFit(segments: String, marks: String, activity: String, sac: Int): String = WebSync.trackFit(segments, marks, activity, sac)
 @JSExport fun syncTrackGpx(track: String, title: String): String = WebSync.trackGpx(track, title)
+/** A synced track's line and numbers for its row in Meine Touren (WebSync.trackLine). */
+@JSExport fun syncTrackLine(track: String): String = WebSync.trackLine(track)
 // kept places ⇄ the sync (web-sync.md §5.4: kind 5, the shared PlaceSync with WebKept's line codec)
 @JSExport fun syncPlacesExport(ledger: String, home: String, favourites: String, now: Double, device: String, waiting: String): String =
     WebSync.placesExport(ledger, home, favourites, now, device, waiting)

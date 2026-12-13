@@ -623,6 +623,10 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .phonebtn .l1 { display: inline-flex; align-items: center; gap: 6px; }
 .phonebtn .sub { font-size: 12px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .phonebtn .sub[hidden] { display: none; }
+.phonebtn .sub[data-state="done"]::before { content: "✓ "; color: var(--good); }
+/* (a) a tour reaches the phone in about a minute: a small ring turning slowly – no blink, no pulse (VISION „Nothing flashes“) */
+.phonebtn .sub[data-state="soon"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: -1px;
+  border: 1.5px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 1.6s linear infinite; }
 /* paired (owner 2026-11-06): Save carries a small phone – it sends too; Aufs Handy becomes the phone status
    „📱 Pixel 8 🟢 / abgeglichen vor 2 Min.“ (owner 2026-11-07: big enough to see, no save of its own) */
 .saveic { position: relative; display: inline-flex; }
@@ -1040,8 +1044,13 @@ dialog.plans .setclear svg { fill: currentColor; } dialog.plans .setclear:hover,
 
 /* ---- the side panel on wide screens (sheetpanel.ts, owner 2026-11-28 „ok, so bauen“) ---- */
 /* the search on top of the panel: its hits in the panel's flow (Google Maps' side panel), the bar keeps the tools */
-#sheet > #searchbox { order: -1; flex: none; min-width: 0; align-self: stretch; }
-#sheet > #searchbox .searchrow { height: 44px; border-radius: 22px; background: var(--paper-deep); padding: 0 6px 0 14px; }
+/* D2 (Chriss 2026-12-13): a white search pill close to the panel's edge (8 px), a clear green line under it, more air below
+   it before the tour; it never scrolls away (the panel does not scroll, the Points list scrolls inside it) */
+#sheet > #searchbox { order: -1; flex: none; min-width: 0; align-self: stretch; margin: -6px -8px 10px; padding-bottom: 12px;
+  border-bottom: 3px solid var(--green); }
+#sheet > #searchbox .searchrow { height: 48px; border-radius: 24px; background: var(--card); padding: 0 6px 0 14px; box-shadow: var(--float-shadow); }
+/* „Ziel hinzufügen“ only put the focus in the search – with the search right above it, it goes (Chriss 2026-12-13) */
+body.search-in-sheet #addDest { display: none; }
 #sheet > #searchbox #results { position: static; min-width: 0; margin-top: 8px; box-shadow: none; background: var(--card); max-height: 50vh; }
 body.search-in-sheet .topbar { width: auto; }
 body.search-in-sheet .topbar .barsep { display: none; }
@@ -1125,6 +1134,10 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
   body.pills-mid .topbar { position: relative; top: auto; left: auto; width: auto; flex: none; }
   body.pills-mid .topbar .barsep { display: none; }
   body.pills-mid .searchpill { flex: 0 1 360px; min-width: 240px; }
+  /* the panel slid out (Chriss 2026-12-13, D2): the search pill alone at the top left beside the tab, the tool pill in the
+     middle of the room right of it */
+  body.pills-mid.sheet-hidden .pillrow { left: calc(36px + var(--sp-w) + 24px); }
+  body.pills-mid.sheet-hidden .searchpill { position: absolute; top: 0; left: calc(-1 * var(--sp-w) - 24px); width: var(--sp-w); }
   /* the undo pill left of the tool pill, on its height (Chriss 2026-12-11, variant A: undo reads first, before the tools,
      as in route editors) when the room beside the panel allows it (main.ts placeUndoPill → body.undo-left), else under the
      tool pill's right end; placed from the tool pill's own box, so the row stays where it is when it comes and goes */
@@ -1137,7 +1150,8 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
   body.pills-mid:has(#searchPill #results:not([hidden])) .gpxfield { display: none; }
 }
 /* a smaller screen (1366 and the like): a narrower search */
-@media (min-width: 1200px) and (max-width: 1500px) { body.pills-mid .searchpill { flex-basis: 300px; } }
+body { --sp-w: 360px; }
+@media (min-width: 1200px) and (max-width: 1500px) { body.pills-mid .searchpill { flex-basis: 300px; } body { --sp-w: 300px; } }
 @media (max-width: 940px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
 @media (max-width: 760px) and (min-width: 701px) { #menuMultiDay, #importGpx { padding: 0 8px; } #menuPlans { margin-left: 4px; } .headright { gap: 2px; } .brand { margin-right: -4px; } }
 /* the small step stays a compact peek (the facts and the activity): no difficulty row, the line above the pills goes; a

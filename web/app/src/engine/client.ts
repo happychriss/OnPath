@@ -114,7 +114,8 @@ export class EngineClient {
     if (req.type === 'call' && req.fn === 'markedTrailsSet') this.trails = req.args;
     if (req.type === 'call' && req.fn === 'costSet') this.cost = req.args;
     // a GPX track's fit routes for minutes on a long tour (multi-day tours stage 3): stoppable like a plan (dropPlans)
-    if (req.type === 'plan' || req.type === 'planFromTrack') this.plans.set(id, 0);
+    // a quiet route for Meine Touren (planIdle) as well: the user's next plan drops it, never waits behind it
+    if (req.type === 'plan' || req.type === 'planFromTrack' || req.type === 'planIdle') this.plans.set(id, 0);
     // a step of the detour check (WebApi.detourAt, the app's PlanDetourCheck) or of the idle settling (WebApi.settleStep, the
     // app's PlanSettle – one leg a step as well): the next edit stops it at once like the app's detourCheck.stop() / stopSettle()
     // – it counts as routing for longer than the grace already, so dropPlans replaces a worker still in it
@@ -244,6 +245,15 @@ export class EngineClient {
     this.keptGiven = false; // legs of a run dropped by this one are in the store – no kept plan is asked for them
     return this.ask({ type: 'plan', points: enc(points), activity, sac, pinned: pinned.join(','), names, rounds }, onProgress)
       .then((r) => { if (r.ok && r.stats && r.plan) { this.lastPlanStats = r.stats; this.lastPlan = r.plan; } return r; });
+  }
+
+  /**
+   * Meine Touren's quiet route of a saved plan this browser has no line for (plans.ts idle fill, WebApi.planIdle): only on
+   * routing data already here – {missing: true} as its plan otherwise, nothing downloaded. It drops no running plan; the
+   * user's next plan drops it ([dropPlans]).
+   */
+  planIdle(points: [number, number][], activity: Activity, sac: number, pinned: number[] = [], anchors = '') {
+    return this.ask({ type: 'planIdle', points: enc(points), activity, sac, pinned: pinned.join(','), anchors });
   }
 
   /**

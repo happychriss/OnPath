@@ -85,8 +85,9 @@ class SuggestPill(val text: String, val strength: Boolean, val level: Int) {
 }
 
 /**
- * A wish as app and planner ask it (the wish sheet, sketch 5 B): where, the activity as the app names it, the T level,
- * time from–to, metres up from–to (either end open), the Ziel kinds. [wish] turns it into the method's [Wish].
+ * A wish as app and planner ask it: where, the activity as the app names it, the T level, time from–to, metres up
+ * from–to (either end open), the Ziel kinds – the sheets set one value each, [about] makes the span. [wish] turns it into
+ * the method's [Wish].
  */
 class SuggestAsk(
     val lat: Double,
@@ -100,6 +101,11 @@ class SuggestAsk(
     fun wish(S: SuggestSettings): Wish = Wish.of(S, lon, lat, methodActivity(activity), sac.coerceIn(1, 5), hours, ascent = ascent, ziel = ziel)
 
     companion object {
+        /** The wish as the sheets set it: one time and one ascent ([SuggestAbout] gives the span; ascent ≤ 0 = „egal“). */
+        fun about(lat: Double, lon: Double, activity: Activity, sac: Int, hours: Double, ascent: Double?,
+                  ziel: List<String> = emptyList()): SuggestAsk =
+            SuggestAsk(lat, lon, activity, sac, SuggestAbout.hours(hours), SuggestAbout.ascent(ascent), ziel)
+
         /** The app's activity → the method's (settings.json activities): hike, bike, gravel, mtb. */
         fun methodActivity(a: Activity): String = when (a) {
             Activity.HIKE -> "hike"

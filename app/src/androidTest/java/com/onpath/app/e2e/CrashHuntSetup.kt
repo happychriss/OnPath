@@ -17,6 +17,8 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CrashHuntSetup : E2EBase() {
+    /** The monkey runs on this map after the setup. */
+    override val keepTinyMap = true
 
     @Test fun prepare() {
         org.junit.Assume.assumeTrue("a tool, not a test: only with -e onpathTool 1",

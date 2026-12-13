@@ -130,7 +130,7 @@ class SavePathsTest {
      * rule (every `keepAsDraft("replaced by …")` is a slice's).
      */
     /**
-     * "Rundtour von hier" → Übernehmen on a suggestion of another profile (review finding 1): the plan's own activity / T level are
+     * "Rundtour von hier" → Im Plan öffnen on a suggestion of another profile (review finding 1): the plan's own activity / T level are
      * noted BEFORE the switch and handed to the take, which keeps the old plan under Zuletzt only when it succeeds – with them, so
      * its detour points count. The flow itself: RoutesAnchorsFlowTest.
      */

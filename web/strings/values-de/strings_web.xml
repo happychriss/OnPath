@@ -203,8 +203,12 @@
     <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
     <string name="web_test_pill">Test</string>
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
-    <string name="web_eye_hint">Klicken: Route aus/an – halten: kurz ausblenden</string>
     <string name="web_route_hidden">Route ausgeblendet</string>
+    <!-- the live page's credit at the map (ODbL, OpenMapTiles CC-BY; the terrain's sources on the website – captain 2026-12-12) -->
+    <string name="web_live_credit_osm">© OpenStreetMap contributors</string>
+    <string name="web_live_credit_omt">© OpenMapTiles</string>
+    <string name="web_live_credit_elevation">Höhendaten</string>
+    <string name="web_url_elevation_credits">https://onpath.earth/de/projekt/#abschnitt-4</string>
     <string name="web_eye_hotkey">Klicken: Route aus/an – halten oder Leertaste: kurz ausblenden</string>
     <string name="web_name_share">OnPath-Plan</string>
     <string name="web_hide_loading">Ausblenden (die Karte lädt weiter)</string>
@@ -270,7 +274,15 @@
     <string name="web_saved_title_here">Alles ist in diesem Browser gespeichert</string>
     <string name="web_saved_title_phone">Alles ist auf %1$s gesichert</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
-    <string name="web_phone_connected">Handy verbunden</string>
+    <plurals name="web_pill_soon">
+        <item quantity="one">%1$d Tour kommt in etwa 1 Minute aufs Handy</item>
+        <item quantity="other">%1$d Touren kommen in etwa 1 Minute aufs Handy</item>
+    </plurals>
+    <plurals name="web_pill_next_open">
+        <item quantity="one">%1$d Tour kommt beim nächsten Öffnen von OnPath</item>
+        <item quantity="other">%1$d Touren kommen beim nächsten Öffnen von OnPath</item>
+    </plurals>
+    <string name="web_pill_all_on_phone">Alle Touren auf dem Handy</string>
     <plurals name="web_sync_not_on_phone">
         <item quantity="one">%1$d Tour ist noch nicht auf dem Handy.</item>
         <item quantity="other">%1$d Touren sind noch nicht auf dem Handy.</item>

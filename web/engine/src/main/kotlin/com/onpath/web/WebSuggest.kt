@@ -9,6 +9,7 @@ import com.onpath.app.suggest.Land
 import com.onpath.app.suggest.NetReader
 import com.onpath.app.suggest.ReaderNetSource
 import com.onpath.app.suggest.RouterProfile
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestAsk
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestCards
@@ -29,7 +30,8 @@ import java.io.File
  *    missing file = the map is being updated there);
  *  - `run`: the wish → the cards (`{"cards":[…],"notes":[…],"mapUpdating":…,"hours":[…],"ascent":[…],"ms":…}`) or
  *    `{"error":"…"}`.
- * Wish JSON: `{"lat","lon","activity":"HIKE"|…,"sac":2,"hours":[2,3],"ascent":[0,400]|null,"ziel":["gipfel",…]}`.
+ * Wish JSON: `{"lat","lon","activity":"HIKE"|…,"sac":2,"hours":2,"ascent":400|0,"ziel":["gipfel",…]}` – one value each as
+ * the sheet sets it („etwa 2 h“, „etwa 400 m“, 0 = „egal“); the span around it is [SuggestAbout]'s, as in the app.
  * The cards and their sketch-7 pills are the shared core's ([SuggestCards], [com.onpath.app.suggest.SuggestPills]) – the
  * app shows the same; the words are the shared strings (strings_suggest.xml).
  */
@@ -91,10 +93,11 @@ object WebSuggest {
         val j = SuggestSettings.parse(json).root
         val act = Activity.entries.firstOrNull { it.name == (j["activity"].v as? String) } ?: Activity.HIKE
         val sac = if (j["sac"].isNull) 2 else j["sac"].i.coerceIn(1, 5)
-        val hours = j["hours"].list.map { it.d }.toDoubleArray().takeIf { it.isNotEmpty() } ?: doubleArrayOf(2.0, 3.0)
-        val asc = if (j["ascent"].isNull) null else j["ascent"].list.map { it.v as? Double }.toTypedArray()
         val ziel = j["ziel"].list.mapNotNull { it.v as? String }
-        return In(SuggestAsk(j["lat"].d, j["lon"].d, act, sac, hours, asc, ziel).wish(S), act, sac)
+        // the sheet's one value each („etwa 2 h“, „etwa 400 m“, 0 = „egal“): the span is the shared rule (SuggestAbout)
+        val hours = if (j["hours"].isNull) SuggestAbout.HOURS_START else j["hours"].d
+        val up = if (j["ascent"].isNull) null else j["ascent"].d
+        return In(SuggestAsk.about(j["lat"].d, j["lon"].d, act, sac, hours, up, ziel).wish(S), act, sac)
     }
 
     private fun need(json: String): String {

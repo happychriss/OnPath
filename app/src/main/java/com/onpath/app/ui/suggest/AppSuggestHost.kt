@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The app's [SuggestHost]: the runner and the fetch of `suggest/app/AppSuggest`, the routing data of the map flow
- * ([routing]); the camera and „Übernehmen“ come from the view model ([fit], [take]).
+ * ([routing]); the camera and „Im Plan öffnen“ come from the view model ([fit], [take]).
  */
 class AppSuggestHost(
     private val app: Application,
@@ -26,6 +26,7 @@ class AppSuggestHost(
     private val routing: () -> RoutingDataLoader,
     private val fit: (List<GeoPoint>) -> Unit,
     private val take: (List<GeoPoint>, Activity, Int, (Boolean) -> Unit) -> Unit,
+    private val planMark: () -> Any? = { null },
 ) : SuggestHost {
     override suspend fun suggest(ask: SuggestAsk, lapped: (String, Double) -> Unit): SuggestCards =
         AppSuggest.runner(app).suggest(ask, lapped)
@@ -48,6 +49,8 @@ class AppSuggestHost(
     }
 
     override fun fit(points: List<GeoPoint>) = fit.invoke(points)
+
+    override fun planMark(): Any? = planMark.invoke()
 
     override fun take(points: List<GeoPoint>, activity: Activity, sac: Int, done: (Boolean) -> Unit) =
         take.invoke(points, activity, sac, done)

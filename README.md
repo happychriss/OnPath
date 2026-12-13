@@ -97,6 +97,8 @@ You need **Android 8 or newer**. There is no iPhone app.
   Say what you tried, what happened, what you expected, and your phone model and app version.
   Settings → Diagnostics → Export creates a diagnostic file; nothing is sent automatically.
   Review it before sharing.
+- **Ideas and feature requests:** add yours in [Discussions](https://github.com/happychriss/OnPath/discussions)
+  (category "Ideas"), upvote and comment on others. What we plan for later is collected in [docs/ideas.md](docs/ideas.md).
 
 Current limitations include the early map-service setup, downloads that can take a few minutes for a new area,
 round-trip suggestions that are new and little tested, and limited field testing across devices. Offline spoken directions require

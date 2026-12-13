@@ -52,7 +52,7 @@ try {
     await p.evaluate(() => window.__wait.overlay().job('quick', 30, 100, 'map', true));
     await p.waitForTimeout(250);
     await p.evaluate(() => window.__wait.overlay().finish('quick'));
-    await p.waitForTimeout(800);
+    await p.waitForTimeout(800); // stays off: a short wait shows nothing
     let s = await p.evaluate(() => { clearInterval(window.__facesTimer); return window.__faces; });
     check(s.every((x) => !x.pill && !x.box), `${lang}: a wait of 0.25 s shows nothing (${s.length} looks: ${[...new Set(s.map((x) => `${x.pill}|${x.box}`))].join(', ')})`);
 

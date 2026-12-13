@@ -66,8 +66,8 @@ enum class PairStep {
  * [PlanSyncPass] – one background thread, the triggers and the state Settings shows.
  *
  * Triggers: after a change of a saved route / imported track ([changed], a short delay gathers several), at start
- * and when the app comes back ([request]), when the network comes back, about every 15 s while the app stays
- * open on My routes / Browser sync ([poll], rule in [SyncPoll]), right away when My routes or Browser sync
+ * and when the app comes back ([request]), when the network comes back, while the app is on screen about every
+ * 15 s on My routes / Browser sync and every 30 s elsewhere ([poll], rule in [SyncPoll]), right away when My routes or Browser sync
  * opens ([SyncPoll.opened], debounced) and on pull to refresh / the ⟳ in My routes → Planned ([SyncPoll.pullStarts]).
  * **During a recording only half** (Chriss 2026-12-06): a change on the phone and the manual ⟳ send the phone's changes
  * and fetch the browser's, but nothing comes into the tours until the tour has ended ([PassGate.Step.HALF]); the poll and
@@ -159,7 +159,7 @@ class PlanSync(
     }
 
     /** Sync now ([manual]: right after pairing or pull to refresh – a pass that is skipped reports too, so the caller hears the end). */
-    /** [quiet]: a regular poll – it goes into the event log only when it moved something or failed (every 15 s). */
+    /** [quiet]: a regular poll – it goes into the event log only when it moved something or failed (every 15 / 30 s). */
     /** [send]: a change on the phone (or [manual]) – during a tour the half pass runs, else nothing ([PassGate]). */
     fun request(why: String, manual: Boolean = false, delayMs: Long = 0, quiet: Boolean = false, send: Boolean = false) {
         if (manual) manualWaiting = true

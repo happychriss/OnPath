@@ -22,3 +22,15 @@ export async function waitTrue(page, fn, arg = null, timeout = 10_000, every = 2
     await page.waitForTimeout(every);
   }
 }
+
+/** Test side: polls the async [fn] until it is truthy or [timeout] ms are over; never throws – the check line after it
+ *  reads again and fails on its own line (testing.md: wait for the state, never read at a fixed moment). For a state
+ *  that comes; a state that must stay off keeps its fixed wait, marked `// stays off: …`. */
+export async function waitUntil(fn, timeout = 30_000, every = 150) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    try { if (await fn()) return true; } catch { /* expected: a page navigating or not ready yet – polled again */ }
+    if (Date.now() >= end) return false;
+    await new Promise((r) => setTimeout(r, every));
+  }
+}

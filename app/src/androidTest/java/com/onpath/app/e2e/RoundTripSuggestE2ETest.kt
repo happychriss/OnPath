@@ -2,6 +2,7 @@ package com.onpath.app.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestAsk
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestCards
@@ -18,6 +19,8 @@ import com.onpath.strings.suggest_ui_from_here
 import com.onpath.strings.suggest_ui_less
 import com.onpath.strings.suggest_ui_more_mark
 import com.onpath.strings.suggest_ui_take
+import com.onpath.strings.suggest_ui_time_more
+import com.onpath.strings.suggest_ui_up_more
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -31,11 +34,11 @@ import java.util.concurrent.TimeUnit
  * on the empty map → „Rundtour von hier“ (right under „Hier starten“) → the wish sheet → OK → the cards in the plan
  * sheet's place, side by side in one row (sketch 8) → a tap on the first card's text grows it, „weniger“ folds it (V1,
  * owner 2026-11-19) → a swipe to the second card folds it and draws its loop (the one suggestion line on the map) →
- * „Übernehmen“.
+ * „Im Plan öffnen“.
  *
  * The method itself is not run here: the test map (Meran) has no suggest file, so the run is a stand-in answer
- * ([SuggestHost.suggest] replaced, everything else – camera, „Übernehmen“ through TrackToPlan – is the app's own).
- * With real routing data (the workflow's E10_N45.rd5) „Übernehmen“ must give a plan; without it nothing may crash.
+ * ([SuggestHost.suggest] replaced, everything else – camera, „Im Plan öffnen“ through TrackToPlan – is the app's own).
+ * With real routing data (the workflow's E10_N45.rd5) „Im Plan öffnen“ must give a plan; without it nothing may crash.
  */
 @RunWith(AndroidJUnit4::class)
 class RoundTripSuggestE2ETest : E2EBase() {
@@ -59,10 +62,19 @@ class RoundTripSuggestE2ETest : E2EBase() {
         clickText(Txt.s(Res.string.suggest_ui_from_here))
         waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
         shot("suggest-wish")
+        // one value each with − / + (owner 2026-12-13): a tap on „Länger“ = ½ h more; holding „Mehr Höhenmeter“ counts on
+        assertEquals("the hike's pre-set: etwa 2 h", 2.0, read { it.suggest.wish!!.hours }, 0.0)
+        findFresh(By.desc(Txt.s(Res.string.suggest_ui_time_more)), 5_000)!!.click()
+        waitUntil("etwa 2,5 h", 3_000) { read { it.suggest.wish!!.hours } == 2.5 }
+        val up = findFresh(By.desc(Txt.s(Res.string.suggest_ui_up_more)), 5_000)!!.visibleCenter
+        device.swipe(up.x, up.y, up.x, up.y, 300) // held in one place for about 1.5 s
+        waitUntil("holding counts on: several 50-m steps", 3_000) { read { it.suggest.wish!!.ascent } >= 400.0 + 3 * 50 }
+        val wished = read { it.suggest.wish!! }
         clickText(Txt.s(Res.string.common_ok))
         waitUntil("the cards", 10_000) { read { it.suggest.phase } == SuggestPhase.CARDS }
         assertEquals("one run for the wish", 1, asks.size)
-        assertEquals("the hike's pre-set: 2–3 h", 2.0, asks[0].hours[0], 0.0)
+        assertEquals("the span around etwa 2,5 h is the shared rule", SuggestAbout.hours(2.5).toList(), asks[0].hours.toList())
+        assertEquals("the span around the held ascent", SuggestAbout.ascent(wished.ascent)!!.toList(), asks[0].ascent!!.toList())
         assertNotNull("the first card", findFresh(By.text("Runde am Hang"), 5_000))
         shot("suggest-cards")
 
@@ -93,7 +105,7 @@ class RoundTripSuggestE2ETest : E2EBase() {
 
         // the button may be recomposed under the finger's search (the camera fit moves the sheet): find it fresh, tap
         val take = Txt.s(Res.string.suggest_ui_take)
-        waitUntil("„Übernehmen“ tapped", 10_000) {
+        waitUntil("„Im Plan öffnen“ tapped", 10_000) {
             // every card has one (sketch 8): the chosen card's is the one shown whole, not the sliver of a card beside it
             runCatching {
                 findFresh(By.text(take), 2_000) // a fresh look at the screen (the cache cleared) …
@@ -107,7 +119,7 @@ class RoundTripSuggestE2ETest : E2EBase() {
             assertTrue("a round trip: it ends where it starts", read { it.isRoundTrip() })
         } else {
             // no routing data in this run: TrackToPlan cannot fit – the cards stay (or the plan is there), no crash
-            waitUntil("Übernehmen answered", 30_000) { !read { it.suggest.taking } }
+            waitUntil("Im Plan öffnen answered", 30_000) { !read { it.suggest.taking } }
             assertTrue(read { it.suggest.phase == SuggestPhase.CARDS || it.plan.points.size >= 2 })
         }
         shot("suggest-taken")

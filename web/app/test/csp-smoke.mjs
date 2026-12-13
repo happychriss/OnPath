@@ -77,7 +77,7 @@ try {
   // place search (Photon, stubbed): needs connect-src to photon.komoot.io
   await page.fill('#q', 'München');
   const hit = await page.waitForSelector('#results .hit', { timeout: 30_000 }).then(() => true, () => false);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1500); // stays off: no CSP violation comes
   check(hit, 'place search shows hits (Photon allowed by connect-src)');
   // Nominatim, the stand-in for a submitted search when Photon does not answer: allowed by connect-src
   const stand = await page.evaluate(() => fetch('https://nominatim.openstreetmap.org/search?q=x&format=jsonv2').then((r) => r.ok ? 'loaded' : 'http', () => 'blocked'));
@@ -93,7 +93,7 @@ try {
   watch(live);
   await live.goto(url + 'live/');
   await live.waitForFunction(() => !!window.__live, null, { timeout: 60_000 });
-  await live.waitForTimeout(3000);
+  await live.waitForTimeout(3000); // stays off: no CSP violation comes
   const lseen = await violations(live);
   check(!lseen.length, 'no securitypolicyviolation on the live page' + (lseen.length ? ': ' + lseen.join(' | ') : ''));
   const real = problems.filter((p) => !/example\.com/.test(p));

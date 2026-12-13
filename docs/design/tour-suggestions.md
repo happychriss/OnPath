@@ -347,7 +347,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
 
 - **Surface (his own proposal, sketch 2):** the first tap into an
   empty plan offers a third row "Rundtour von hier" beside "Hier starten" · "Hierhin"; the wish in the plan sheet
-  (phone: a window) with Abbrechen · OK; then the wait card, three loops and cards with "Übernehmen" → a normal plan.
+  (phone: a window) with Abbrechen · OK; then the wait card, three loops and cards with "Im Plan öffnen" → a normal plan.
   The wish sheet's "Dauer 1 h · 2 h · 3 h · halber Tag" will need the two ranges (time, ascent).
 - **Framework:** branch `wip/donald-2026-11-14-planner-suggest-remote` – a wish / suggestion contract with exchangeable
   mechanisms (`poc` on localhost, `remote` = a password-protected service, `ring` stand-in, a slot for the real
@@ -470,9 +470,11 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   the wish sheet (sketch first – the wish changed since sketch 4), the cards per sketch 4, the calm map, behind a switch
   that is off; hint / reason texts into the strings module (DE/EN); (d) the owner tests (NRW, Fränkische Schweiz),
   deploy on his word. The app (stage 4) after his acceptance of the planner.
-- **Wish sheet (owner 2026-11-17, sketch 5): variant B** – time and
-  ascent each as a range slider with two handles; activity, Ziel chips and Abbrechen · OK as sketched; **no icons or
-  gimmicks** on the activity (no shoe for Wandern – plain labels as the planner has them).
+- **Wish sheet (owner 2026-11-17, sketch 5 B; time and ascent owner 2026-12-13, tester feedback, variant A)** – time
+  and ascent one value each with − / + (48 dp): „etwa 2 h“ in ½-h steps, „etwa 400 m“ in 50-m steps, „egal“ at the
+  bottom; a tap steps once, holding counts on. The span the search uses around a value is one shared rule,
+  `core/…/suggest/SuggestAbout.kt` (a quarter either way, at least ¼ h / 50 m), app and planner alike. Activity, Ziel
+  chips and Abbrechen · OK as sketched; **no icons or gimmicks** on the activity (plain labels as the planner has them).
 - **Map with the cards (owner 2026-11-17, replaces "the others as a breath"):** only the chosen card's loop is on the
   map; no faint other loops – one looks at the cards one after the other, that is faster.
 - **The five values on a card (owner 2026-11-17, sketch 6 variant B,
@@ -496,7 +498,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   engine worker, the cell's `suggest.bin` + rd5 fetched like the router's data; answer with cards (loop line, km, h,
   ascent, pills, title, text line) and `mapUpdating`; (2) measure in Chrome / Firefox: hike 2 h, bike 3 h (Zons) –
   time and memory; bike 3 h peaks at 256 MB on the desktop JVM, so measure before the UI; (3) „Rundtour von hier“
-  wherever „Hier starten“ appears, the wish sheet, the wait card, the cards in the plan sheet, „Übernehmen“ → a normal
+  wherever „Hier starten“ appears, the wish sheet, the wait card, the cards in the plan sheet, „Im Plan öffnen“ → a normal
   plan; switch off by default (`?debug` test setting as on the framework branch); (4) tests: the web engine's JVM test
   runs `TourSuggester` on a fixture; a planner smoke for the flow; (5) the owner tests in NRW / Fränkische Schweiz /
   Mittenwald, deploy on his word. Needs the content-2 suggest files in the test cells (laptop) – without them the
@@ -507,7 +509,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   sketch-7 pills, `mapUpdating`); the worker fetches `suggest/settings.json` (copied from `tools/suggest-poc/settings.json`
   at build time), each cell's `cells/f2/10/x/y/<current version>/suggest.bin` and the parts, then runs it; UI
   `web/app/src/suggest.ts` / `suggest.css` (row „Rundtour von hier“ under „Hier starten“ in the first-tap menu and a
-  place's menu, wish sheet 5 B, wait card, cards 4 A + 7, only the chosen loop on the map, „Übernehmen“ = TrackToPlan
+  place's menu, wish sheet 5 B, wait card, cards 4 A + 7, only the chosen loop on the map, „Im Plan öffnen“ = TrackToPlan
   of the loop, closed as a round trip); switch: `?debug` → „Tourvorschläge (Test)“ (localStorage `onpath.suggestTest`).
   Tests: `WebSuggestTest` (need / wish / pills / a real Hilden run where the data is), `web/app/test/suggest-smoke.mjs`.
   **Measured in headless Chromium (donald, Wasm, local rd5 + content-2 suggest files):** hike 2 h Hilden 0.59 s
@@ -544,8 +546,8 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
      first tap into an empty plan, `startHere` row ~l. 437) and the place / POI menu (`PoiMenu` → `PinMenuItems.of` in
      `domain/PinMenuPlace.kt`, row `START_HERE`: add a row `ROUND_TRIP` right after it, only when the switch is on and the
      plan is empty). Tap → `AppViewModel.openSuggestWish(p)` (new).
-  3. *Wish sheet, sketch 5 B:* a new `ui/SuggestSheet.kt` – activity labels without icons (the plan's activity), two
-     range sliders (time, ascent), Ziel chips (Gipfel · Wasser · Aussicht · Einkehr · Kultur, several or none),
+  3. *Wish sheet, sketch 5 B:* a new `ui/SuggestSheet.kt` – activity labels without icons (the plan's activity), time
+     and ascent with − / + (one value each, SuggestAbout), Ziel chips (Gipfel · Wasser · Aussicht · Einkehr · Kultur, several or none),
      Abbrechen · OK; OK → `SuggestAsk`.
   4. *Run:* in `AppViewModel` one `Job` per wish: `viewModelScope.launch { val need = AppSuggest.service(ctx).need(ask);
      mapData.routingData.ensure(need.routingParts)` (as `planFromShownNow` does) `; val r = AppSuggest.runner(ctx).suggest(ask) }`
@@ -558,7 +560,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
      card), pills `SuggestPill` (green / yellow by `strength`, three intensities by `level`, at most 2 + 2 – already cut).
   6. *Map:* only the chosen card's loop (`card.points()`) as one source / layer in `map/MapController` (like the
      `gpx-track` line; one line style for all), the camera fits it; nothing faint for the others.
-  7. *„Übernehmen“* → a normal plan: as `AppViewModel.planFromShownNow` with `card.points()` as the track
+  7. *„Im Plan öffnen“* → a normal plan: as `AppViewModel.planFromShownNow` with `card.points()` as the track
      (`TrackToPlan.fit` on `backgroundRouting`, round trip since first = last; `keepAsDraft`, `change { clear();
      addAll(points) }`), then the suggestion view closes.
   8. *Tests:* a VM test with a fake runner (wish → cards → take → plan points), screenshot tests of the sheet and a card
@@ -567,19 +569,19 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   slice `ui/suggest/SuggestSlice` (state: the wish, the phase WAIT / LOADING / CARDS / FAILED, light cards, the chosen
   card's loop; one launch per wish – the runner cancels the old one; `routingToLoad` → `RoutingDataLoader.ensure` and a
   wait of at most 3 min, then the run again; `cellsToFetch` → `SuggestFetch` on IO under the maps' Wi-Fi rule, then one
-  run again) behind `SuggestHost` (`AppSuggestHost` = AppSuggest + the routing loader; the camera and „Übernehmen“ from
+  run again) behind `SuggestHost` (`AppSuggestHost` = AppSuggest + the routing loader; the camera and „Im Plan öffnen“ from
   the view model); `ui/suggest/SuggestSheet.kt` = the wish as a Material 3 dialog (sketch 5 B: activity as a plain label
   with ▾ + T level, two `RangeSlider`s ½–8 h / 0–1500 m, Ziel `FilterChip`s, Abbrechen · OK) and the panel in the plan
   sheet's place (MapScreen's mount, like the place card: head „3 Rundtouren“ · ✕, the wish line + „Wunsch ändern“, the
-  notes, cards 4 A with the sketch-7 pills, „Übernehmen“ on the chosen card; at most 58 % of the screen; Back closes);
+  notes, cards 4 A with the sketch-7 pills, „Im Plan öffnen“ on the chosen card; at most 58 % of the screen; Back closes);
   map: one line `MapController.SRC_SUGGEST` (`suggest-loop`, #335A85, the planner's) for the chosen loop, the camera fits
-  it; menus: `FirstPointMenu` and `PinMenuItems.Row.ROUND_TRIP` right after „Hier starten“; „Übernehmen“ =
+  it; menus: `FirstPointMenu` and `PinMenuItems.Row.ROUND_TRIP` right after „Hier starten“; „Im Plan öffnen“ =
   `AppViewModel.planFromLine` (the track sheet's TrackToPlan path, now shared with „Als Plan übernehmen“; routing data
   1 km around the loop), the wish's activity set first; switch: Settings → Diagnostics → Developer tools →
   „Tourvorschläge (Test)“ (`Prefs.suggestTest`). Tests: `SuggestSliceTest` (fake host), `SuggestScreenshotTest` (EN /
   DE / DE 1.3), `PinMenuPlaceTest.roundTripFollowsStartHere`, E2E `RoundTripSuggestE2ETest` (hold → row → sheet → OK →
-  cards → second card's line drawn → Übernehmen; the run itself is a stand-in answer – the E2E map is Meran, which has
-  no suggest file; with the workflow's E10_N45.rd5 Übernehmen must give a round-trip plan).
+  cards → second card's line drawn → Im Plan öffnen; the run itself is a stand-in answer – the E2E map is Meran, which has
+  no suggest file; with the workflow's E10_N45.rd5 Im Plan öffnen must give a round-trip plan).
 - **Owner 2026-11-18 late:** round trips are ON for everyone (the debug setting stays as an off-switch); the cards are a
   horizontal swipe row (sketch 8); „Rundtour von hier“ appears only
   when setting the very first point (empty plan) – first-tap menu and a place / map-symbol menu – never once the plan has
@@ -589,7 +591,7 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   „⌃ weniger“, icon before the word). On the card in front the whole text block (title, numbers, text line, ≥ 48 dp)
   takes the tap and the card grows in place (title, numbers and text in full, scrolling inside under 60 % of the
   screen at a large font), „⌃ weniger“ under the text folds it; a swipe to another card folds it too. Nothing cut → no
-  „mehr“, the text is part of the card; the peeking card is chosen by a tap anywhere; „Übernehmen“ only by its button
+  „mehr“, the text is part of the card; the peeking card is chosen by a tap anywhere; „Im Plan öffnen“ only by its button
   (`SuggestSheet.kt` `CardTaps`, `OpenCard`; tests `CardTapsTest`, `SuggestScreenshotTest.cardClosed`). The planner
   (`web/app/src/suggest.ts`, `suggest.css`) has no open state yet – to mirror.
 - **The real build:** this method written once in the shared Kotlin core and compiled for the browser like the router.

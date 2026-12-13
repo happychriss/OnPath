@@ -7,6 +7,9 @@ export type EngineRequest =
       heapMb?: number }
   // [kept] = only the legs routed already, the rest straight (Abbrechen / a crashed run – WebApi.planKept): nothing downloaded
   | { id: number; type: 'route' | 'plan'; points: string; activity: Activity; sac: number; pinned?: string; names?: string; rounds?: number; kept?: boolean }
+  /** Meine Touren's quiet route of a saved plan (plans.ts idle fill, WebApi.planIdle): only on routing data already here –
+   *  nothing downloaded; [anchors] = the plan's own (the parsed code's text, "" = none). */
+  | { id: number; type: 'planIdle'; points: string; activity: Activity; sac: number; pinned: string; anchors: string }
   /** Legs a stopped worker had routed (its progress replies): into the browser's leg store of the fresh worker. */
   | { id: number; type: 'legsGive'; legs: [string, string][] }
   | { id: number; type: 'encode'; plan: SharedPlan }

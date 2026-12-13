@@ -23,6 +23,8 @@
     <string name="sync_card_on">Verbunden</string>
     <string name="sync_open_camera">Kamera öffnen</string>
     <string name="sync_no_camera">Keine Kamera-App gefunden – öffne die Kamera selbst und scanne den Code.</string>
+    <string name="sync_scan_hint">Richte die Kamera auf den Code im Browser.</string>
+    <string name="sync_scan_foreign">Das ist nicht der Code von OnPath. Öffne am Computer den Planer und scanne den Code dort.</string>
     <string name="sync_ask_title">Mit diesem Browser verbinden?</string>
     <string name="sync_ask_check">Prüfe: %1$s – der Browser zeigt dieselben sechs Ziffern.</string>
     <string name="sync_pair">Verbinden</string>

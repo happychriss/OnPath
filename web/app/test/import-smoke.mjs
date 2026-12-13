@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { answerReplace, replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -56,7 +57,7 @@ const far = await page.evaluate(() => window.__engine.encode({ points: [[46.6700
 await gotoLink(page, url + 'index.html#p=' + far);
 await page.waitForFunction(() => document.querySelector('dialog.longroute') || document.querySelector('#waitwin') || document.body.dataset.planning === '1'
   || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 });
-await page.waitForTimeout(1000);
+await page.waitForTimeout(1000); // stays off: no long-route question
 check(!(await page.$('dialog.longroute')), 'a 598 km link: no long-route question – it starts');
 check(await pins() === 2, 'both points there');
 // 1b. the far-away limit stays: a leg beyond the fixed 1500 km straight is refused with only OK
@@ -67,7 +68,7 @@ rd5Requests = 0; // only requests started while the refusal is open count (not t
 const q = await page.textContent('dialog.longroute');
 check(/Route too long to calculate/.test(q) && /Pick a closer destination\. Then keep planning from there\./.test(q) && /OK/.test(q) && !(await page.$('#lrPlan'))
   && !/Add a stop|stop on the way|Wait|Keep waiting|Plan anyway/.test(q), `1549 km straight: refused, only OK: "${q.replace(/\s+/g, ' ').trim()}"`);
-await page.waitForTimeout(1500);
+await page.waitForTimeout(1500); // stays off: no routing data fetched while the refusal is open
 check(rd5Requests === 0, `no routing data fetched while the refusal is open (${rd5Requests} requests)`);
 await page.click('#lrCancel');
 await page.waitForFunction(() => !document.querySelector('dialog.longroute'), null, { timeout: 10_000 }).catch(() => {});
@@ -83,7 +84,7 @@ await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0 
 const clearMs = Date.now() - clearAt;
 check(await pins() === 0 && clearMs < 5_000, `Clear route during a long plan: the points go at once (${clearMs} ms)`);
 await page.evaluate(() => window.__engine.call('historyState')); // the worker is free again: the long plan has ended
-await page.waitForTimeout(300);
+await page.waitForTimeout(300); // stays off: the late result does not come back
 check(await pins() === 0 && !(await page.$('#summary .big')), 'the long plan\'s late result is dropped: no route comes back');
 
 // 1c. a clicked point that makes a short plan very long: Cancel takes it back (PlanStatus.onCancel → UNDO)
@@ -112,7 +113,7 @@ await page.waitForFunction(() => !document.querySelector('dialog.longroute') && 
 check(await pins() === 1 && !(await page.$('dialog.longroute')), 'Start from here: a new plan with only the clicked point, no question');
 await page.click('#undo');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 2, null, { timeout: 30_000 }).catch(() => {});
-await page.waitForTimeout(500); await planned().catch(() => {});
+await waitUntil(async () => await pins() === 2 && !!(await page.$('#summary .big')) && !(await page.$('dialog.longroute'))); await planned().catch(() => {});
 check(await pins() === 2 && !!(await page.$('#summary .big')) && !(await page.$('dialog.longroute')), '↶ after Start from here: the short route is back, no question');
 
 // 1d. "Far from your route" (owner 2026-10-30: "war in Meran, suche nach Hilden, gebe als Start" – a point left in
@@ -153,7 +154,7 @@ await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1,
 // (the old step click here waited by accident; wait for the facts and the camera instead)
 await page.waitForFunction(() => /1 point · Algund/.test(document.querySelector('#summary .subline')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
 await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 15_000 }).catch(() => {});
-await page.waitForTimeout(600);
+await waitUntil(async () => (await summaryText()).includes('1 point · Algund') && await page.isVisible('#summary .onepoint'));
 check((await summaryText()).includes('1 point · Algund') && await page.isVisible('#summary .onepoint'), 'one point: "1 point · Algund" in the facts');
 check(!(await page.isVisible('#offmap')), 'the point in view: no off-map line');
 await toHilden();
@@ -373,7 +374,7 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility') ?? 'visible') === 'visible', '… the track stays');
   await page.mouse.click(700, 500).catch(() => {}); await page.keyboard.press('Escape'); // the menu closes, focus back on the page
   check(!(await page.$('#eyeMenu')), 'a press beside the menu closes it');
-  await page.keyboard.down(' '); await page.waitForTimeout(150); await page.keyboard.up(' '); await page.waitForTimeout(150);
+  await page.keyboard.down(' '); await page.waitForTimeout(150); await page.keyboard.up(' '); await page.waitForTimeout(150); // stays off: the plan stays hidden
   check(await routeVis() === 'none', 'Space held and let go while the route is off: the plan stays hidden');
   await page.click('#eye'); await page.waitForSelector('#eyeMenu', { timeout: 5_000 }).catch(() => {});
   await page.click('#eyeRoute');
@@ -587,7 +588,7 @@ check(await page.evaluate(() => window.__map.getSource('plan-gaps').serialize().
 await page.click('#showGap');
 // the reaching way comes from the engine (PlanReach.way): with a reach line waited for (up to 30 s), else the 800 ms as before
 if (reachLine) await page.waitForFunction(() => window.__map.getSource('plan-reach')?.serialize().data.features.length === 1, null, { timeout: 30_000 }).catch(() => {});
-else await page.waitForTimeout(800);
+else await page.waitForTimeout(800); // stays off: no reaching way without a reach line
 const reachDrawn = await page.evaluate(() => window.__map.getSource('plan-reach')?.serialize().data.features.length ?? -1);
 check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching way amber only with a reach line (${reachDrawn})`);
 

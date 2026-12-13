@@ -43,6 +43,7 @@ import { setupGpxImport } from './gpximport';
 import { PLAN_LINE, TRACK_UNDER } from './gpxfield';
 import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
+import { RubberBand, bandNeighbours } from './rubberband';
 import { MapNotices } from './mapnotice';
 import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from './loadoverlay';
 import { WaitFaces } from './waitfaces';
@@ -54,7 +55,7 @@ import { setupSheetSteps } from './sheetstep';
 import { installDiag, addDiagSection, problem } from './diag';
 import { watchVersion, BUILD } from './version';
 import { keepStats, planKey, trackKey, statsText } from './planstats';
-import { keepShape } from './routeshape';
+import { keepShape, lineOnly } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
 import { installSuggestSwitch, setupSuggest, SUGGEST_LAYERS, suggestOn, type SuggestUi } from './suggest';
@@ -288,7 +289,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="redo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button>
   </div>
   </div>
-  <!-- a wide screen: the search as its own pill beside the tool pill (sheetpanel.ts) -->
+  <!-- a wide screen with the panel slid out: the search as its own pill at the top left (sheetpanel.ts, Chriss 2026-12-13) -->
   <div id="searchPill" class="searchpill" hidden></div>
   </div>
   <div id="placecard" class="placecard" hidden></div>
@@ -374,7 +375,7 @@ saveEntry('empty'); // the header's Save: greyed until a route exists (renderSav
 /** A shared link's first route is loading on a phone: the peek shows the link's name, the wait is the load overlay. */
 let linkOpening = false;
 const sheetSteps = setupSheetSteps($('sheet'), $('handle'), $<HTMLButtonElement>('sheetStep'), $('summary'), () => {}, () => state.points.length);
-// wide screens: the search its own pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-11);
+// wide screens: the search on top of the panel, the tool pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-13);
 // slid in or out, the map shows the whole tour in the room it has now
 const sheetPanel = setupSheetPanel($('sheet'), $('searchbox'), $('topbar'), document.querySelector<HTMLElement>('#topbar .barsep')!, $('stage'),
   $('searchPill'), () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
@@ -501,6 +502,7 @@ map.on('load', () => {
   map.addLayer({ id: 'planned-ferry', type: 'line', source: 'planned-ferry',
     layout: { 'line-join': 'round' }, paint: { 'line-color': '#2F86C9', 'line-width': 6, 'line-dasharray': [1.2, 0.8] } });
   routeProfile.addLayers();
+  band = new RubberBand(map, ROUTE); // the line that follows a dragged point (rubberband.ts)
   terrain3d.render();
   applyMapContent();
   lookReady = true; applyActivityLook();
@@ -701,8 +703,8 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
 /** The first visit's question stands: the wait window keeps quiet meanwhile (loadoverlay.ts question – the overlay is
  *  made further down, so the state waits here until it is wired). */
 let nearQuestionUp = false;
-let questionHook: ((up: boolean) => void) | null = null;
-const nearQuestion = (up: boolean) => { nearQuestionUp = up; questionHook?.(up); };
+let questionHook: ((up: boolean, declined: boolean) => void) | null = null;
+const nearQuestion = (up: boolean, declined = false) => { nearQuestionUp = up; questionHook?.(up, declined); };
 if (near && areas) void (async () => {
   if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
   areas.quietRest(true);
@@ -710,7 +712,7 @@ if (near && areas) void (async () => {
   post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
     title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
     buttons: [
-      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false); } },
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false, true); } },
       { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); nearQuestion(false); } },
     ] });
 })();
@@ -816,7 +818,7 @@ if (areas) {
   areas.onAsking = (on) => overlay.asking(on);
   areas.onAnswered = (on) => overlay.answered(on);
 }
-questionHook = (up) => overlay.question(up);
+questionHook = (up, declined) => overlay.question(up, declined);
 if (nearQuestionUp) overlay.question(true);
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
@@ -954,11 +956,19 @@ async function moveNight(i: number, to: maplibregl.LngLat): Promise<{ planned: P
   }
 }
 
+/**
+ * Counts the plan's own changes (every new point list, a level or „Fähren meiden“ switched) – never the router's snap
+ * (adoptSnapped): Esc after a round trip's „Übernehmen“ brings its cards back only while it and the activity are as taken
+ * (suggest.ts back, the app's PlanDocument.edits).
+ */
+let planEdits = 0;
 function setPoints(points: LatLon[], meta?: Meta[]) {
+  planEdits++;
   state.points = points;
   state.meta = meta ?? points.map((p) => ({ ...(known.get(key(p)) ?? { pinned: false }) }));
   state.points.forEach((p, i) => known.set(key(p), state.meta[i]));
-  if (points.length && suggestUi?.active()) suggestUi.close(); // a plan began meanwhile: the round-trip panel gives the sheet back
+  // a plan began meanwhile – or the taken plan the cards came back over changed: the round-trip panel gives the sheet back
+  if (suggestUi?.active()) suggestUi.planChanged(points.length > 0);
 }
 
 /**
@@ -1026,6 +1036,31 @@ async function deletePoint(i: number) {
 // ---- markers ----
 const markers: maplibregl.Marker[] = [];
 let draggedAt = 0;
+/** The rubber band of a dragged point (rubberband.ts); there once the map's style has loaded. */
+let band: RubberBand | null = null;
+/**
+ * A drag let go off the map – over the side panel, a dialog or beside the window (captain 2026-12-13): MapLibre's marker
+ * waits for the map's own mouseup, which never comes there, so the point stayed held and its band with it. The page's
+ * mouseup ends the drag where the point last was on the map; a let-go on the map is ended by the map first, as ever.
+ */
+function letGoEnds(m: maplibregl.Marker) {
+  const events = ['mouseup', 'touchend', 'touchcancel'];
+  const up = () => {
+    events.forEach((t) => window.removeEventListener(t, up, true));
+    setTimeout(() => { // after the map's own mouseup: only a drag still held is ended here
+      const mk = m as unknown as { _state?: string; _onUp?: () => void };
+      if (mk._state !== 'active' && mk._state !== 'pending') return;
+      if (typeof mk._onUp !== 'function') {
+        console.warn('[Problems] WARN plan: a drag let go off the map could not be ended (MapLibre marker without _onUp)');
+        band?.clear();
+        return;
+      }
+      map.off('mouseup', mk._onUp); map.off('touchend', mk._onUp);
+      mk._onUp();
+    }, 0);
+  };
+  events.forEach((t) => window.addEventListener(t, up, true));
+}
 let hidden = false; // the eye is held
 /** The GPX field's switch „Geplanter Weg“ (field B): off hides the plan like the held eye, until it is on again. */
 let routeOff = false;
@@ -1047,6 +1082,7 @@ async function drawPoints() {
   const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] };
   state.roundTrip = r.roundTrip;
   markers.splice(0).forEach((m) => m.remove());
+  band?.clear(); // a marker taken away mid-drag ends no drag: its band goes with it
   const n = state.points.length, last = n - 1;
   state.points.forEach(([lat, lon], i) => {
     if (state.roundTrip && i === last) return; // the closing point sits on the start
@@ -1069,9 +1105,15 @@ async function drawPoints() {
     if (nightLabel) el.setAttribute('aria-label', nightLabel);
     el.style.visibility = hidden || routeOff ? 'hidden' : '';
     const m = new maplibregl.Marker({ element: el, draggable: !terrain3d.on }).setLngLat([lon, lat]).addTo(map); // 3D: view only
+    // while it is dragged, the rubber band joins it to its neighbours (the app's PointDragLayer); a loop's start: both ends'
+    const joined = () => bandNeighbours(n, i, state.roundTrip).map((j) => state.points[j]).filter((q) => !!q);
+    const follow = () => { const p = m.getLngLat(); band?.show([p.lng, p.lat], joined()); };
+    m.on('dragstart', () => { follow(); letGoEnds(m); });
+    m.on('drag', follow);
     // a dragged point is a new place: no longer pinned or named (as in the app); a loop's start moves its end too
     m.on('dragend', () => {
       draggedAt = Date.now();
+      band?.clear();
       const p = m.getLngLat();
       const was = key([lat, lon]), loop = state.roundTrip && i === 0;
       queueEdit(async () => {
@@ -1288,8 +1330,10 @@ async function press(at: maplibregl.LngLat, marker: number, pt?: maplibregl.Poin
   if (terrain3d.on) { closeMenu(); return; } // 3D is for looking (the note on the map says so); planning is on the flat map
   if (pt) pt = await settledPoint(at);
   if (marker < 0 && pt) marker = markerNear(pt);
-  const poi = pt && marker < 0 ? poiForPress(pt) : null;
-  const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0);
+  // a click on my position dot is my position's, never a POI's beside it (the app's MapGestures.decide, owner 2026-12-13)
+  const onDot = marker < 0 && pt != null && position.onDot(pt, matchMedia('(pointer: coarse)').matches);
+  const poi = pt && marker < 0 && !onDot ? poiForPress(pt) : null;
+  const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0, onDot);
   // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
   if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
   else if (action === 'PoiMenu' && poi) await poiMenu(poi);
@@ -1863,7 +1907,7 @@ function askLinkMaps(points: LatLon[]) {
   void (async () => {
     const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
     if (!absent) { await a.release(true); return; }
-    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); void a.release(send); };
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); if (!send) overlay.question(false, true); void a.release(send); };
     a.quietRest(true);
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
@@ -2117,6 +2161,46 @@ function keepPlanStats(code: string) {
   const trip = multiDay?.tripNumbers() ?? null;
   keepStats(planKey(code), { m: p.distanceM, up: trip?.upM ?? p.ascentM, down: p.descentM, s: p.timeS, ...(trip ? { st: trip.timeS } : {}), lv: p.level });
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
+}
+/**
+ * Meine Touren's quiet line for a saved plan this browser never routed (a plan from the phone – Chriss 2026-12-13: its
+ * row had neither picture nor numbers until it was opened once): routed in the background on routing data already in
+ * this page, nothing downloaded (WebApi.planIdle), and its numbers and line kept as [keepPlanStats] keeps them – only a
+ * real route (no straight piece, no gap, no notice). A plan with another marked-trails level than the engine's now
+ * stays as it is (switching it would throw the open plan's legs away). A multi-day tour gets its length and climb, not
+ * a time: its time is the sum of its days, worked out when it is opened. 'kept'; 'later' = its routing data is not here
+ * (or another level) – tried again at the next opening of the list; 'never' = no real route from it on this page.
+ */
+async function quietLine(code: string): Promise<'kept' | 'later' | 'never'> {
+  if (!(await ready)) return 'later';
+  const shared = await engine.parse('p=' + code).catch(() => null);
+  if (!shared || shared.points.length < 2) return 'never';
+  const own = shared.trails != null && [0, 1, 2, 4, 5, 6].includes(shared.trails) ? shared.trails : deviceTrails;
+  if (own !== trails) return 'later';
+  const r = await engine.planIdle(shared.points, shared.activity, shared.sac, shared.pinned, shared.anchors ?? '');
+  const p = r.ok ? (r.plan as (PlanResult & { missing?: boolean; slow?: number }) | undefined) : undefined;
+  if (!p || p.missing) return 'later'; // dropped by the user's own plan, or the data is not here
+  if (p.slow || p.failed || p.error || p.notice || p.gaps?.gaps.length || !p.legs?.length || p.legs.some((l) => l.straight)) return 'never';
+  const tour = !!shared.tour;
+  keepStats(planKey(code), { m: p.distanceM, up: p.ascentM, down: p.descentM, ...(tour ? {} : { s: p.timeS }), lv: p.level });
+  keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
+  return 'kept';
+}
+/**
+ * Meine Touren's quiet line for a recorded track this browser never opened (Chriss 2026-12-13): a track brings its line
+ * along, so its row gets line and numbers from the track itself – nothing routed, nothing downloaded, the very numbers of
+ * the opened track. The map picture loads the map there, so a track outside the data in this page keeps the drawn line
+ * ([lineOnly]) until it is opened, or the page has the data at a later opening of the list.
+ */
+async function quietTrack(p: SavedPlan): Promise<'kept' | 'later' | 'never'> {
+  if (!(await ready)) return 'later';
+  const tr = await sync.trackLine(p);
+  if (!tr) return 'never';
+  const k = trackKey(p.id);
+  if (!tr.here && lineOnly(k)) return 'later'; // its row has the line already
+  keepStats(k, { m: tr.m, up: tr.up, down: tr.down, s: tr.s });
+  keepShape(k, tr.segments, !tr.here);
+  return 'kept';
 }
 /** The plan before the point edit that is being planned now (the long-route question's "Far from your route"). */
 let editBefore: Before | null = null;
@@ -2886,6 +2970,7 @@ function renderProps() {
 async function setFerriesAvoided(on: boolean) {
   const value = (trails & 3) + (on ? 4 : 0);
   if (value === trails) return;
+  planEdits++;
   codeTrails = value;
   trails = value;
   await paceReady;
@@ -2901,6 +2986,7 @@ async function setTrails(picked: number) {
   const before = codeTrails;
   codeTrails = level;
   if (level === trails) { if (before !== level && state.points.length) { await rememberInAddress(); await renderSaved(); } return; } // an old plan's level is known now
+  planEdits++;
   trails = level;
   await paceReady;
   trails = Number(await engine.call('markedTrailsSet', level));
@@ -2971,7 +3057,6 @@ function renderFabs() {
   c.title = what; c.setAttribute('aria-label', what);
   // the eye: the plan's line, or a round-trip suggestion's loop on the map (also with an empty plan, owner 2026-11-20)
   $<HTMLButtonElement>('eye').disabled = !(state.plan && state.points.length >= 2) && !suggestUi?.loopShown();
-  if (state.plan && state.points.length >= 2) eyeHint();
   if (routeOff) eyeLook();
   $<HTMLButtonElement>('undo').disabled = !state.canUndo;
   $<HTMLButtonElement>('redo').disabled = !state.canRedo;
@@ -3127,17 +3212,6 @@ document.addEventListener('pointerdown', (e) => { // a press beside the menu clo
   const m = document.getElementById('eyeMenu');
   if (m && !m.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('#eye')) m.remove();
 });
-/** Once, at the first plan with two points: a small note at the eye what it does (gone at the next press, never again
- *  in this browser – Chriss / captain 2026-12-12). */
-function eyeHint() {
-  if (document.getElementById('eyeHint')) return;
-  try { if (localStorage.getItem('onpath.eyeHint')) return; localStorage.setItem('onpath.eyeHint', '1'); } catch { /* expected: storage blocked – the note comes once on this page */ }
-  const h = document.createElement('div');
-  h.id = 'eyeHint'; h.className = 'eyehint'; h.setAttribute('role', 'note'); h.textContent = t('web_eye_hint');
-  $('stage').append(h);
-  placeAtEye(h);
-  document.addEventListener('pointerdown', () => h.remove(), { once: true });
-}
 /** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
 function routeVisibility() {
   const on = hidden || routeOff;
@@ -3174,9 +3248,24 @@ document.addEventListener('click', (e) => {
 window.addEventListener('blur', () => peek(false));
 // the hint: the eye's tooltip names the key where there is a keyboard (a mouse – a phone has no Space to hold)
 if (matchMedia('(pointer: fine)').matches) eye.title = t('web_eye_hotkey');
+/**
+ * Esc is one step back (owner 2026-12-13): an open menu, picker, place card or dialog closes first and that is the step;
+ * else the round trip's own step (suggest.ts back: cards → the wish, the wish → closed, the plan just taken → its cards
+ * again). Read in the capture phase – before the page's other Esc handlers close what was open. A slider in the wish is no typing.
+ */
+let escOther = false;
+window.addEventListener('keydown', (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return;
+  escOther = menu != null || $('mainMenu').classList.contains('open') || !$('saveMenu').hidden || picker.isOpen || placeCard.isOpen()
+    || !!document.querySelector('dialog[open], #eyeMenu, .pointmenu') || !!(e.target as HTMLElement).closest('input:not([type=range]), textarea');
+}, true);
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   const typing = (e.target as HTMLElement).closest('input, textarea');
-  if (e.key === 'Escape') { closeMenu(); closeMenus(); picker.close(); placeCard.close(); if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow(); }
+  if (e.key === 'Escape') {
+    closeMenu(); closeMenus(); picker.close(); placeCard.close();
+    if (!escOther && suggestUi?.back()) { e.preventDefault(); return; }
+    if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow();
+  }
   // single keys (owner 2026-11-01): / = search, F = whole route, ? = the list – not while typing or in a dialog
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) {
     if (e.key === '/') { e.preventDefault(); const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); return; }
@@ -3493,6 +3582,8 @@ const plansHost = {
   note: (text: string) => status(text),
   engineCall: (fn: string, ...args: (string | number)[]) => engine.call(fn, ...args),
   openFolder: () => (state.savedId && state.savedFolder) || sync.open,
+  quietLine,
+  quietTrack,
   open: async (p: SavedPlan, folder: string) => {
     if (p.kind === 'track') {
       const before = gpxImport.shown;
@@ -3655,6 +3746,7 @@ function syncBadge() {
   b.dataset.kind = pill.kind;
   const sub = b.querySelector<HTMLElement>('.sub')!;
   sub.textContent = s.paired ? pill.sub : '';
+  sub.dataset.state = s.paired ? pill.state : ''; // the wait ring (soon) and the ✓ (done) – style.css
   sub.hidden = !s.paired || !pill.sub;
   b.querySelector<HTMLElement>('.lbl')!.textContent = s.paired ? pill.name : t('web_to_phone');
   b.title = s.paired ? [pill.name, pill.sub, s.message].filter(Boolean).join(' · ') : t('web_to_phone_pair') + ' – ' + t('web_phone_why');
@@ -3870,7 +3962,7 @@ function credits() {
   d.innerHTML = `<h2>${escapeHtml(t('web_about_title'))}</h2>
     <p class="muted">${escapeHtml(t('web_about_text'))}</p>
     <b>${escapeHtml(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>
-    <b>${escapeHtml(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain',
+    <b>${escapeHtml(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
       'settings_credit_ne', 'settings_credit_brouter', 'web_credit_photon', 'settings_credit_icons', 'web_credit_maplibre'].map(li).join('')}
       <li>${escapeHtml(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
     ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${escapeHtml(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
@@ -3902,7 +3994,9 @@ function placeUndoPill() {
   // the panel (or its tab) and the tool pill – else under the tool pill's right end as before. It is placed from the tool
   // pill's box, so the row never moves when it comes or goes
   const tab = document.querySelector('.sheettab')?.getBoundingClientRect();
-  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0);
+  // the panel slid out (Chriss 2026-12-13, D2): the search pill at the top left counts as the panel's end
+  const sp = $('searchPill'), spr = sp.hidden ? null : sp.getBoundingClientRect();
+  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0, spr && spr.width > 0 ? spr.right : 0);
   const left = document.body.classList.contains('pills-mid') && bar.left - panelEnd >= ($('undoPill').offsetWidth || 80) + 16 + 8; // the pill, its 16 px gap, 8 px air
   document.body.classList.toggle('undo-left', left);
 }
@@ -3924,7 +4018,8 @@ if (suggestOn()) {
       activity: () => ({ activity: state.activity, sac: state.sac }),
       setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, false); },
       // the plan it replaces goes under Zuletzt first, with its own activity (the app's suggest take → TrackToPlanState)
-      plan: async (points, title) => { const how = await askReplace(); if (!how) return; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
+      plan: async (points, title) => { const how = await askReplace(); if (!how) return false; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); return true; },
+      planMark: () => `${planEdits}|${state.activity}|${state.sac}`,
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),

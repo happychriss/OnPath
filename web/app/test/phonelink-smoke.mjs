@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
@@ -131,7 +132,7 @@ const overlayGone = (page) => page.waitForFunction(() => !document.getElementByI
   const came = await page.waitForSelector('#waitwin', { timeout: 60_000 }).then(() => true, () => false);
   check(came, 'phone, link loading: the load overlay appears over the map');
   await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  await waitUntil(async () => await page.getAttribute('#sheet', 'data-step') === 'small');
   check(await page.getAttribute('#sheet', 'data-step') === 'small', 'phone, link loading: the sheet peeks (collapsed)');
   const w = await page.evaluate(() => window.__waits());
   check(w.length === 1 && w[0].startsWith('overlay:'), `phone, link loading: one wait – the overlay (${JSON.stringify(w)})`);
@@ -187,7 +188,7 @@ for (const height of [760, 640]) {
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.waitForTimeout(800);
   await page.click('#handle');
-  await page.waitForTimeout(400);
+  await waitUntil(async () => { const r = await pointRows(page); return r.length === 2 && r.every((x) => x.shown) && /Vellau/.test(r[1]?.text ?? ''); });
   const rows = await pointRows(page);
   check(rows.length === 2 && rows.every((r) => r.shown) && /Vellau/.test(rows[1]?.text ?? ''),
     `Pixel 7 412×${height}, link pulled up: start and the goal Vellau both listed (${JSON.stringify(rows)})`);
@@ -216,7 +217,7 @@ for (const height of [760, 640]) {
   const release = await slowSegments(page);
   await gotoLink(page, url + 'index.html?waitMs=0&lang=en#p=' + CODE);
   await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(1500); // stays off: never a second wait
   const w = await page.evaluate(() => window.__waits());
   check(w.length === 1 && w[0].startsWith('overlay:'), `wide, link loading: one wait – the overlay, no box (${JSON.stringify(w)})`);
   const card = await page.evaluate(() => {
@@ -297,7 +298,7 @@ for (const height of [760, 640]) {
     await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
     await page.waitForTimeout(mode.holdFor ?? 1200);
     await then(page, release);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(1500); // stays off: never two waits at once
     const log = await page.evaluate(() => window.__log);
     check(log.maxWaits <= 1, `${who}: never more than one wait at a time, sampled every 16 ms (${log.overlaps ?? 0} overlapping samples ${JSON.stringify(log.many)})`);
     await ctx.close();
@@ -394,7 +395,7 @@ for (const vp of ['phone', 'wide']) {
   engineGo();
   const refused = await page2.waitForSelector('dialog.longroute[open] #lrCancel', { timeout: 60_000 }).then(() => true, () => false);
   if (refused) await page2.click('dialog.longroute #lrCancel');
-  await page2.waitForTimeout(1000);
+  await waitUntil(async () => await page2.evaluate(() => { const o = window.__wait.overlay(); return !o.linkWait && !o.cancelAhead; }));
   const left = await page2.evaluate(() => { const o = window.__wait.overlay(); return { linkWait: o.linkWait, cancelAhead: o.cancelAhead }; });
   check(refused && !left.linkWait && !left.cancelAhead, `link beyond the limit, early Cancel, refusal OK: the link's wait is over – nothing left to stop a later run (${JSON.stringify({ refused, ...left })})`);
   // the user's own next plan (a plan into the open page): it routes, it is not stopped
