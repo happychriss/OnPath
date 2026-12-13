@@ -560,6 +560,11 @@ jobs:
         working-directory: web/app
         run: node test/suggest-back-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Round trips' wish with − / + – one value each for time and ascent, „egal“ at the bottom, hold counts on (Chriss 2026-12-13)
+        if: matrix.group == 'sheet'
+        working-directory: web/app
+        run: node test/suggest-wish-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Finished legs kept in the browser (IndexedDB) – a plan opened again routes nothing
         if: matrix.group == 'robust'
         working-directory: web/app
