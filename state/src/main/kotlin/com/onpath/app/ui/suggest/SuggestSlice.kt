@@ -20,29 +20,44 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.yield
 
 /**
- * The wish as the wish sheet edits it: where, the activity (+ T level), the time and the metres up as one value each
- * („etwa 2 h“, „etwa 400 m“, 0 = „egal“; owner 2026-12-13, set with − / +), the Ziel kinds. The span the search uses
- * around the values is the shared rule [SuggestAbout] – the planner's (web/app/src/suggest.ts → WebSuggest) is the same.
+ * The wish as the wish sheet edits it: where, the activity (+ T level), the time, the length and the metres up as one
+ * value each („etwa 2 h“, „etwa 8 km“, „etwa 400 m“, 0 = „egal“; owner 2026-12-13, set with − / +), the Ziel kinds. Time
+ * and length exclude each other: setting one makes the other „egal“. Steps and the span the search uses around the
+ * values are the shared rule [SuggestAbout] – the planner's (web/app/src/suggest.ts → WebSuggest) is the same.
  */
 data class SuggestWish(
     val at: GeoPoint,
     val activity: Activity,
     val sac: Int,
-    val hours: Double,
     /** 0 = „egal“ */
-    val ascent: Double,
+    val hours: Double = 0.0,
+    /** 0 = „egal“ */
+    val km: Double = 0.0,
+    /** 0 = „egal“ */
+    val ascent: Double = 0.0,
     val ziel: Set<String> = emptySet(),
 ) {
+    /** A search needs the time or the length (owner: „Länge oder Zeit festlegen“). */
+    val valid: Boolean get() = SuggestAbout.valid(hours, km)
+
+    /** One tap on the time's − / +. */
+    fun stepHours(dir: Int): SuggestWish { val h = SuggestAbout.stepHours(hours, dir); return copy(hours = h, km = if (h > 0.0) 0.0 else km) }
+    /** One tap on the length's − / +. */
+    fun stepKm(dir: Int): SuggestWish { val k = SuggestAbout.stepKm(km, dir, activity); return copy(km = k, hours = if (k > 0.0) 0.0 else hours) }
+    /** One tap on the ascent's − / +. */
+    fun stepAscent(dir: Int): SuggestWish = copy(ascent = SuggestAbout.stepAscent(ascent, dir))
+    /** Another activity: a length of the other scale (on foot ↔ on wheels) becomes the usual one. */
+    fun withActivity(a: Activity): SuggestWish = copy(activity = a, km = SuggestAbout.kmFor(km, activity, a))
+
     /** The method's question ([SuggestAsk]): the span around each value ([SuggestAbout]). */
-    fun ask(): SuggestAsk = SuggestAsk.about(at.lat, at.lon, activity, sac, hours, ascent, ZIEL.filter { it in ziel })
+    fun ask(): SuggestAsk = SuggestAsk.about(at.lat, at.lon, activity, sac, hours, km, ascent, ZIEL.filter { it in ziel })
 
     companion object {
         /** The Ziel chips in their order (the method's names – `Wish.ziel`). */
         val ZIEL = listOf("gipfel", "wasser", "aussicht", "einkehr", "kultur")
 
-        /** Pre-set from the activity: „etwa 2 h“, on foot „etwa 400 m“ (mountain bikes 800, the other bikes 600). */
-        fun of(at: GeoPoint, activity: Activity, sac: Int): SuggestWish =
-            SuggestWish(at, activity, sac, SuggestAbout.HOURS_START, SuggestAbout.ascentStart(activity))
+        /** The sheet at first: time, length and ascent all „egal“ (owner 2026-12-13). */
+        fun of(at: GeoPoint, activity: Activity, sac: Int): SuggestWish = SuggestWish(at, activity, sac)
     }
 }
 
@@ -103,7 +118,13 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
         private set
 
     /** The wish (the sheet edits it; kept for „Wunsch ändern“ while the cards show). */
-    var wish by mutableStateOf<SuggestWish?>(null)
+    var wish: SuggestWish?
+        get() = wishState
+        set(w) { wishState = w; if (w == null || w.valid) sizeMissing = false }
+    private var wishState by mutableStateOf<SuggestWish?>(null)
+    /** OK was tapped with time and length „egal“: the sheet stays and says „Länge oder Zeit festlegen“ until one is set. */
+    var sizeMissing by mutableStateOf(false)
+        private set
     /** The wish sheet is open. */
     var wishOpen by mutableStateOf(false)
         private set
@@ -155,6 +176,7 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
         if (searching) { Problems.trace("suggest", "Round trip from here ignored: a search runs"); return }
         val last = wish
         wish = if (last != null && last.at == at) last else SuggestWish.of(at, activity, sac)
+        sizeMissing = false
         wishOpen = true
         Problems.trace("suggest", "Wish sheet opened")
     }
@@ -165,12 +187,14 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
     /** Abbrechen in the sheet: closes it; cards shown before stay. */
     fun cancelWish() {
         wishOpen = false
+        sizeMissing = false
         if (phase == null) wish = null
     }
 
-    /** OK in the sheet: one run for this wish (a running one stops). */
+    /** OK in the sheet: one run for this wish (a running one stops); without a time or a length the sheet says so. */
     fun ok() {
         val w = wish ?: return
+        if (!w.valid) { sizeMissing = true; Problems.trace("suggest", "OK without time or length: the sheet asks for one"); return }
         wishOpen = false
         run(w)
     }
@@ -218,7 +242,7 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
     fun close() {
         job?.cancel(); job = null
         takeNo++
-        phase = null; wishOpen = false; taking = false
+        phase = null; wishOpen = false; sizeMissing = false; taking = false
         kept = null; over = null
         cards = emptyList(); notes = emptyList(); chosen = -1; loop = null
         lapLog.clear()

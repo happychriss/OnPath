@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compile the app's tour-suggestion core (app/src/main/java/com/onpath/app/suggest/, without the app's routing glue
-# RouterProfile.kt) plus the given extra Kotlin files with Gradle's own Kotlin compiler, then run MAIN on the plain JVM.
+# RouterProfile.kt and the wish / card glue SuggestAbout.kt, SuggestCards.kt, which know the app's Activity) plus the given extra Kotlin files with Gradle's own Kotlin compiler, then run MAIN on the plain JVM.
 #   tools/suggest-poc/port/kt.sh <MainKt> <extra.kt …> -- <args…>
 # Env: OUT (class dir, default ~/.cache/onpath-suggest-poc/port), XMX (default 1g), SUGGEST_LANG (de). No Gradle, no
 # Android: the core is pure Kotlin + BRouter's jars; debug.Problems comes from ProblemsStub.kt here, the texts from
@@ -20,7 +20,7 @@ STD=$(ls $L/kotlin-stdlib-[0-9]*.jar)
 LIBS=$(ls "$ROOT"/app/libs/brouter-*.jar | tr '\n' ':')
 # the suggest files live in :core (core/src/main/kotlin) once moved there, the rest in :app (tools/dev/core_move.py)
 S="$ROOT/app/src/main/java/com/onpath/app/suggest"; SC="$ROOT/core/src/main/kotlin/com/onpath/app/suggest"
-SRC=$({ ls "$S"/*.kt "$SC"/*.kt 2>/dev/null || true; } | { grep -v RouterProfile.kt || true; })
+SRC=$({ ls "$S"/*.kt "$SC"/*.kt 2>/dev/null || true; } | { grep -v "RouterProfile.kt\|SuggestCards.kt\|SuggestAbout.kt" || true; })
 if [ -z "${NOCOMPILE:-}" ]; then  # NOCOMPILE=1: run the classes compiled before
 rm -rf "$OUT" && mkdir -p "$OUT"
 # the core's words come from the :strings module: a stand-in with the texts of strings_suggest.xml (German by default,
