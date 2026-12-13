@@ -275,8 +275,8 @@
     <string name="web_saved_title_phone">Alles ist auf %1$s gesichert</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
     <plurals name="web_pill_soon">
-        <item quantity="one">%1$d Tour kommt in etwa 1 Minute aufs Handy</item>
-        <item quantity="other">%1$d Touren kommen in etwa 1 Minute aufs Handy</item>
+        <item quantity="one">%1$d Tour kommt innerhalb einer Minute aufs Handy</item>
+        <item quantity="other">%1$d Touren kommen innerhalb einer Minute aufs Handy</item>
     </plurals>
     <plurals name="web_pill_next_open">
         <item quantity="one">%1$d Tour kommt beim nächsten Öffnen von OnPath</item>

@@ -290,8 +290,8 @@
     <string name="web_saved_title_phone">Everything is on %1$s</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
     <plurals name="web_pill_soon">
-        <item quantity="one">%1$d tour reaches the phone in about a minute</item>
-        <item quantity="other">%1$d tours reach the phone in about a minute</item>
+        <item quantity="one">%1$d tour reaches the phone within a minute</item>
+        <item quantity="other">%1$d tours reach the phone within a minute</item>
     </plurals>
     <plurals name="web_pill_next_open">
         <item quantity="one">%1$d tour arrives next time OnPath opens</item>
