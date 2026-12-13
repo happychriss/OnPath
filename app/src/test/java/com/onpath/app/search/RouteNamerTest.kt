@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class RouteNamerTest {
 
@@ -79,6 +80,35 @@ class RouteNamerTest {
         // 5 km north-west of Algund in the forest, ending in Meran
         val name = RouteNamer.name(listOf(p(46.72, 11.07), inMeran), places)
         assertEquals("near Algund → Meran", name)
+    }
+
+    /** „In near Sauvamäki“ in the German app (chain run 2026-12-13): no place close by, only a town or village within 8 km. */
+    @Test fun onlyATownNearbyReadsRightInBothLanguages() {
+        val wood = p(46.72, 11.07)
+        val stays = listOf(wood, p(46.7205, 11.0705), p(46.721, 11.071))
+        val loop = listOf(wood, p(46.727, 11.07), p(46.7201, 11.0701))
+        val toNowhere = listOf(wood, p(46.90, 10.90))
+        fun names() = listOf(stays, loop, toNowhere, toNowhere.reversed(), listOf(wood, inMeran)).map { RouteNamer.name(it, places) }
+        assertEquals(listOf("Near Algund", "Round trip near Algund", "Near Algund", "Near Algund", "near Algund → Meran"), names())
+        assertEquals("near Algund", RouteNamer.label(wood, places))
+        inGerman {
+            assertEquals(listOf("In der Nähe von Algund", "Rundtour bei Algund", "In der Nähe von Algund", "In der Nähe von Algund", "bei Algund → Meran"), names())
+            assertEquals("bei Algund", RouteNamer.label(wood, places))
+        }
+    }
+
+    /** The day ends of the planner take only a place right there, never the „near“ one – in every language. */
+    @Test fun placeAtLeavesTheNearOneOut() {
+        for (check in listOf<(() -> Unit) -> Unit>({ it() }, ::inGerman)) check {
+            assertNull(RouteNamer.placeAt(p(46.72, 11.07), places))
+            assertEquals("Algund", RouteNamer.placeAt(inAlgund, places))
+        }
+    }
+
+    private fun inGerman(run: () -> Unit) {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try { run() } finally { Locale.setDefault(before) }
     }
 
     @Test fun nothingNearbyGivesNull() {

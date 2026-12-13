@@ -2877,7 +2877,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/RouteNamer.kt": {
-      "blob": "1bfff7ef95bf5f0e22dc4e814d9cefcb278f0ea3",
+      "blob": "bb59cf1e23889774b7838e956f2345928d3fd2ec",
       "perf": [
         "const val MAX_LEN = 40",
         "if (!loop && top != null) \"$s – $top – $s\".takeIf { it.length <= MAX_LEN }?.let { return it }",
