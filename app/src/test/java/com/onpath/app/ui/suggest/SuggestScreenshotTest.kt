@@ -21,14 +21,15 @@ import java.util.Locale
 
 /**
  * The round-trip suggestions on the phone (tour-suggestions.md §7 stage 4): the wish sheet of sketch 5 B (Material 3
- * dialog, activity as plain labels, two range sliders, Ziel chips, Abbrechen · OK), the wait and the cards of sketch 4 A
+ * dialog, activity as plain labels, time and ascent with − / + (owner 2026-12-13), Ziel chips, Abbrechen · OK), the wait and the cards of sketch 4 A
  * with the pills of sketch 7 side by side in one row to swipe (sketch 8) in the plan sheet's place. English, German, German at a larger font.
  */
 object SuggestShots {
     private val at = GeoPoint(51.168, 6.9395)
     private val line = doubleArrayOf(6.9395, 51.168, 6.95, 51.17, 6.9395, 51.168)
 
-    fun wish(activity: Activity = Activity.HIKE) = SuggestWish.of(at, activity, 2).copy(ascent = 0f..450f, ziel = setOf("wasser"))
+    fun wish(activity: Activity = Activity.HIKE, ascent: Double? = null) = SuggestWish.of(at, activity, 2)
+        .let { it.copy(hours = 2.5, ascent = ascent ?: it.ascent, ziel = setOf("wasser")) }
 
     private fun cards() = listOf(
         SuggestCard(1, "Rund um den Elbsee", null, null, 9.4, 2.4, 60,
@@ -43,10 +44,10 @@ object SuggestShots {
             listOf(SuggestPill(Txt.s(Res.string.suggest_pill_town, "25"), false, 1)), line),
     )
 
-    fun dialog(paparazzi: Paparazzi, activity: Activity = Activity.HIKE) = paparazzi.snapshot {
+    fun dialog(paparazzi: Paparazzi, activity: Activity = Activity.HIKE, ascent: Double? = null) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) { MapPlaceholder(Modifier.fillMaxSize()) }
-            SuggestWishDialog(wish(activity), {}, {}, {})
+            SuggestWishDialog(wish(activity, ascent), {}, {}, {})
         }
     }
 
@@ -159,8 +160,24 @@ class SuggestLargeFontGermanTest {
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
-    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Übernehmen“ and „▴ weniger“ stay. */
+    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Im Plan öffnen“ and „▴ weniger“ stay. */
     @Test fun cardGrown() = SuggestShots.grown(paparazzi)
     /** Folded at a large font: „⌄ mehr“ whole at the line's end. */
     @Test fun cardClosed() = SuggestShots.closed(paparazzi)
+}
+
+/**
+ * German at the largest system font (2.0): the wish's − / + (owner 2026-12-13) keep their 48 dp, the value between them
+ * stays whole (two lines at most), „egal“ at the ascent's bottom.
+ */
+class SuggestLargestFontGermanTest {
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 2.0f), showSystemUi = false)
+
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
+    @Test fun wishSheetEgal() = SuggestShots.dialog(paparazzi, ascent = 0.0)
 }

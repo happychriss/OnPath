@@ -120,6 +120,14 @@ class SyncWiringTest {
         assertFalse(sourceFile("ui/MapScreen.kt").readText().contains("pairing.startPairing"))
     }
 
+    /** Just paired: one follow-up for every way (link, scanner, Meine Touren), started where the pairing ends – not by the page it lands on. */
+    @Test fun everyPairingStartsTheSameFollowUpWhereverItLands() {
+        assertTrue(vm.contains("PairingFlow(sync, helperScope, { this@AppViewModel.syncDriver.awaitFirst() }, object : PairingFlow.Screens {"))
+        val ended = sourceFile("ui/PairingFlow.kt").readText().substringAfter("private fun pairEnded(").substringBefore("\n    }\n")
+        assertTrue(ended.contains("if (s.note == SyncNote.PAIRED) onPaired()"))
+        assertFalse("not a second start from the row", sourceFile("ui/BrowserRow.kt").readText().contains("awaitFirst"))
+    }
+
     /** The slice file still carries the thread of the routing: the background dispatcher, then the interactive stores' io. */
     @Test fun theBrowserPlansAreRoutedOnTheBackgroundRoutingThreadAndNeverTheUsersOwn() {
         val slice = sourceFile("ui/sync/SyncedRoutingSlice.kt").readText()

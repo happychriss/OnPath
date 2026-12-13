@@ -2,7 +2,8 @@
 // hoch und runter"). The sync record holds only the plan code (points, activity) – no numbers – so the page keeps them
 // in this browser whenever it has them anyway: a plan routed here (saved, or opened and routed), an imported or opened
 // track. A plan is known by its code (the same route = the same numbers, also a copy or the phone's version of it), a
-// track by its id. Never routes anything for the list: a route this browser has not routed yet shows no numbers.
+// track by its id. A row without numbers gets them quietly while the list is open (plans.ts quietFill): a plan only on
+// routing data already in the page, a track from its own line; what neither gives shows no numbers.
 import { distance } from './i18n';
 import { slice } from './slices';
 

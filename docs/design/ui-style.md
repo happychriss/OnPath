@@ -64,7 +64,9 @@ since 2026-11-20 (owner: the pictures show it – `MessageCardGermanScreenshotTe
 `GermanScreenshotTest_navigateLockOff.png` green).
 
 Today (owner 2026-11-07, "Anhalten" variant 5): Navigate's one bottom bar green "⏸ Anhalten" | blue "✎ Planen"; stopped green
-"▶ Weiter" (the widest) · dark green #0D3A27 "■ Tour beenden" · blue "✎ Planen", icons and words together, 56 dp; the
+"▶ Weiter" (the widest) · "■ Tour beenden" white with a neutral grey edge and dark grey words (owner 2026-12-13, tester
+feedback: Weiter green filled is the common way; solid edge = tap, dashed edge = hold, the band fills dark grey), icons and
+words together, 56 dp; the
 stop is said in the status card ("⏸ Angehalten seit 14:32"), not in a band – no red at the stop (#27). The hold lock (owner
 2026-11-08): **pale = hold, strong = tap**, one rule for every button – locked all pale (light green / light blue, dark
 words), held the band fills in the strong colour; inside the 10 s window and with the lock off all strong, white words.

@@ -623,6 +623,10 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .phonebtn .l1 { display: inline-flex; align-items: center; gap: 6px; }
 .phonebtn .sub { font-size: 12px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .phonebtn .sub[hidden] { display: none; }
+.phonebtn .sub[data-state="done"]::before { content: "✓ "; color: var(--good); }
+/* (a) a tour reaches the phone in about a minute: a small ring turning slowly – no blink, no pulse (VISION „Nothing flashes“) */
+.phonebtn .sub[data-state="soon"]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: -1px;
+  border: 1.5px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 1.6s linear infinite; }
 /* paired (owner 2026-11-06): Save carries a small phone – it sends too; Aufs Handy becomes the phone status
    „📱 Pixel 8 🟢 / abgeglichen vor 2 Min.“ (owner 2026-11-07: big enough to see, no save of its own) */
 .saveic { position: relative; display: inline-flex; }

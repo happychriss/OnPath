@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
 class PairingFlow(
     private val sync: com.onpath.app.plansync.PlanSync,
     private val scope: CoroutineScope,
+    /** A pairing was made, wherever the app lands: the quick passes until the browser's tours are here ([com.onpath.app.ui.sync.SyncDriver.awaitFirst]). */
+    private val onPaired: () -> Unit,
     private val screens: Screens,
 ) {
     /** The app's screens as pairing sees them (the ViewModel's own properties). */
@@ -118,6 +120,7 @@ class PairingFlow(
         val s = PairLanding.after(r, landingNow(), fromRoutes)
         Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to ${if (s.routesOpen) "Meine Touren" else "the Plan map"} with the note" else "")
         landOn(s)
+        if (s.note == SyncNote.PAIRED) onPaired()
     }
 
     private fun landingNow() = PairLanding.Screens(screens.showSettings, screens.settingsPage, screens.routesOpen, screens.syncNote)

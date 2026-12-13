@@ -365,12 +365,15 @@ A round (the same on phone and browser):
    the browser (A-017): the folder closes, nothing is marked to upload. Network error → "Offline – your plans sync
    when the connection is back." (INFO).
 
-Triggers (browser, A-017 §14): **pull** at load, when the tab becomes visible, on `online`, every 60 s while visible,
+Triggers (browser, A-017 §14): **pull** at load, when the tab becomes visible, on `online`, every 30 s while visible (captain 2026-12-13, was 60 s),
 every 3 s while the pairing dialog waits for the phone; **push** on Save (the own hello also without) – and **once right
 after a pairing** (owner field 2026-11-12: „erst Speichern drücken ist keine gute Idee“): the first round after
 `openFolder` (first pairing, Without phone joining, the same phone again, "Neu verbinden" with a reinstalled phone)
 sends everything waiting in that folder, as Save does. The mark (`sendAfterPair` in the store) stays until nothing waits,
 so offline / a full mailbox is retried every tick; a good round that moves nothing (e.g. the tour cap) ends it.
+**Both sides follow quickly right after a pairing** (Chriss 2026-12-13): a round every 3 s, after 30 s every 10 s, at most
+2 min – the browser until the phone's tours are here and `appRev` reached its own writes (about 20 rounds), the phone until
+tours came and two passes brought nothing more (at most 18 passes). One `GET` a round; then the triggers above only.
 
 ## 8. Mailbox API (`web/host/src/sync.js`)
 
@@ -434,6 +437,12 @@ Header `Authorization: Bearer <token>` on every call.
   grows). The browser's „N tours are not on the phone yet“ counts a tour it sent as fetched once the revision of its
   write is ≤ `appRev` – exact, where the minute of `appSeen` kept a tour „not on the phone“ that the phone fetched in
   the same minute. Without `appRev` (an older host, a write from before) the minute rule stays.
+- **The pill says when a tour reaches the phone (Chriss 2026-12-13, variant A):** the Phone button's second line is (a)
+  „N tours reach the phone in about a minute“ with a slow wait ring when the phone was here within 2 minutes (server time
+  of the last answer's `Date` header − `appSeen` ≤ 2 min; the app fetches once a minute while open) – the browser then asks
+  every 15 s, at most 3 minutes; (b) „N tours arrive next time OnPath opens“ when the phone is away; (c) „✓ All tours on the
+  phone“ once `appRev` reached every write. Saved here and not sent yet: „N tours are not on the phone yet.“ „Not connected
+  for N days“ (amber) goes first (`plans.ts phonePill`, `sync.ts pillState`).
 - **Schema:** `migrations/0001_sync.sql` (`mailbox`: id, token_hash, rev, created, seen, deleted; `item`: mailbox,
   id, rev, blob). D1 database `onpath-sync-test`, EU jurisdiction.
 - **New mailboxes per IP per day:** at most `SYNC_NEW_PER_IP_DAY` (wrangler var, default 5; the test site sets 50 since A-017, owner 2026-10-30). Only a `POST` that
@@ -499,8 +508,11 @@ open the page in two browser windows (one private). The claude.ai preview cannot
 ## 11. App side (built)
 
 `plansync/` (rules: `.claude/rules/sync-web.md`): `PlanSync` (background thread; during a recording only half – the ⟳ / pull and the phone's own changes send + fetch, nothing into the tours until the tour ends, no poll (Chriss 2026-12-06, `PassGate.Step.HALF`); `SyncPoll`
-every 15 s while My routes / Browser sync is shown – owner 2026-11-13, was 60 s; a failed pass doubles it up to 10 min,
-the server's busy quiet time wins; a pass is ~2 requests, so ≤ 8 a minute per phone; right away when one of them opens;
+every 15 s while My routes / Browser sync is shown – owner 2026-11-13, was 60 s –, every 30 s on every other screen of the
+open app, the Plan map too (Chriss 2026-12-13; before: nothing there), never in the background or during a recording; right after a
+pairing quicker (`SyncDriver.awaitFirst`: every 3 s, after 30 s every 10 s, until tours came and two passes brought nothing more,
+at most 2 min = 18 passes); a failed pass doubles it up to 10 min,
+the server's busy quiet time wins; an empty pass is 1 request, so 4 a minute on My routes, 2 elsewhere; right away when one of them opens;
 pull to refresh / the browser row's ⟳ on My routes → Planned when paired = a pass at once, the spinner until it ends, nothing while quiet; half
 during a tour), `PlanSyncPass` (saved routes and imported GPX tracks ⇄
 items; a delete from outside → recycle bin, never a hard delete), `HttpMailbox`, `SyncFiles` (`files/sync/`, atomic,

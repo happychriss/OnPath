@@ -2,6 +2,7 @@ package com.onpath.app.ui.suggest
 
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestAsk
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestCards
@@ -64,8 +65,12 @@ class SuggestSliceTest {
         override fun fit(points: List<GeoPoint>) { fits += points }
         override fun take(points: List<GeoPoint>, activity: Activity, sac: Int, done: (Boolean) -> Unit) {
             taken = Triple(points, activity, sac)
-            if (holdTake) heldTake = done else done(takeOk)
+            if (holdTake) heldTake = done else { done(takeOk); if (takeOk) planEdits++ }
         }
+        /** The plan's edits so far – as TrackToPlanState, a take's own change comes just after its done(true). */
+        var planEdits = 0
+        var planActivity = "HIKE|2"
+        override fun planMark(): Any = planEdits to planActivity
         /** Set: „Übernehmen“ does not answer by itself – the test calls [heldTake] (the plan is routed meanwhile). */
         var holdTake = false
         var heldTake: ((Boolean) -> Unit)? = null
@@ -171,14 +176,14 @@ class SuggestSliceTest {
 
     @Test fun cancelKeepsCardsAndChangeReopensTheLastWish() {
         val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95)) })))
-        val s = slice(fake) { open(hilden, Activity.HIKE, 2); wish = wish!!.copy(hours = 1f..1.5f); ok() }
+        val s = slice(fake) { open(hilden, Activity.HIKE, 2); wish = wish!!.copy(hours = 1.5); ok() }
         s.change()
         assertTrue(s.wishOpen)
-        assertEquals(1f..1.5f, s.wish!!.hours)
+        assertEquals(1.5, s.wish!!.hours, 0.0)
         s.cancelWish()
         assertEquals("the cards stay under a cancelled sheet", SuggestPhase.CARDS, s.phase)
         s.open(hilden, Activity.BIKE_TOURING, 2)
-        assertEquals("the same spot keeps the last wish", 1f..1.5f, s.wish!!.hours)
+        assertEquals("the same spot keeps the last wish", 1.5, s.wish!!.hours, 0.0)
         s.close()
         assertNull(s.phase); assertFalse(s.wishOpen)
     }
@@ -259,14 +264,111 @@ class SuggestSliceTest {
 
     @Test fun theWishAsTheMethodsQuestion() {
         val w = SuggestWish.of(hilden, Activity.HIKE, 2)
-        assertEquals(2f..3f, w.hours)
-        assertEquals("hike: bis 400 m", 0f..400f, w.ascent)
+        assertEquals("„etwa 2 h“", 2.0, w.hours, 0.0)
+        assertEquals("hike: „etwa 400 m“", 400.0, w.ascent, 0.0)
         val a = w.ask()
-        assertArrayEquals(doubleArrayOf(2.0, 3.0), a.hours, 0.0)
-        assertArrayEquals(arrayOf<Double?>(null, 400.0), a.ascent)
-        assertNull("„egal“: both ends open", w.copy(ascent = 0f..SuggestWish.UP_MAX).ask().ascent)
-        assertArrayEquals(arrayOf<Double?>(300.0, null), w.copy(ascent = 300f..SuggestWish.UP_MAX).ask().ascent)
-        assertEquals(0f..800f, SuggestWish.of(hilden, Activity.EMTB, 2).ascent)
-        assertEquals(0f..600f, SuggestWish.of(hilden, Activity.BIKE_TREKKING, 2).ascent)
+        // one value each with − / + (owner 2026-12-13): the span is the shared rule (SuggestAbout), the planner's too
+        assertArrayEquals(doubleArrayOf(1.5, 2.5), a.hours, 0.0)
+        assertArrayEquals(arrayOf<Double?>(300.0, 500.0), a.ascent)
+        assertNull("„egal“", w.copy(ascent = 0.0).ask().ascent)
+        assertArrayEquals(SuggestAbout.hours(3.5), w.copy(hours = 3.5).ask().hours, 0.0)
+        assertEquals(800.0, SuggestWish.of(hilden, Activity.EMTB, 2).ascent, 0.0)
+        assertEquals(600.0, SuggestWish.of(hilden, Activity.BIKE_TREKKING, 2).ascent, 0.0)
+    }
+
+    /** The slice's own queued work runs (the mark of a taken plan is read once the take's change is in). */
+    private suspend fun settle() = repeat(3) { yield() }
+
+    // ---- Back goes exactly one step back (owner Chriss 2026-12-13, tester feedback 9 + 10) ----
+
+    /** The cards → Back = „Wunsch ändern“: the wish sheet with the values of the last search; Back there closes it all. */
+    @Test fun backOnTheCardsOpensTheWishWithItsValuesAndBackThereClosesAll() {
+        val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95), card(2, 10.1, 6.96)) })))
+        val s = slice(fake) { open(hilden, Activity.HIKE, 3); wish = wish!!.copy(hours = 1.5, ziel = setOf("wasser")); ok() }
+        assertEquals(SuggestPhase.CARDS, s.phase)
+        s.back()
+        assertTrue("Back on the cards opens the wish", s.wishOpen)
+        assertEquals("with the values searched for", 1.5, s.wish!!.hours, 0.0)
+        assertEquals(setOf("wasser"), s.wish!!.ziel)
+        assertEquals("the cards stay under it", SuggestPhase.CARDS, s.phase)
+        s.back()
+        assertFalse("Back in the wish closes it all – no loop back to the cards", s.wishOpen)
+        assertNull(s.phase); assertTrue(s.cards.isEmpty()); assertNull(s.loop)
+        assertEquals("one search only", 1, fake.asks.size)
+    }
+
+    /** „Übernehmen“, then Back in the plan (unchanged): the same cards again, the taken one chosen – no new search. */
+    @Test fun backInTheUnchangedPlanAfterATakeBringsTheCardsWithoutANewSearch() {
+        val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95), card(2, 10.1, 6.96), card(3, 12.0, 6.97)) })))
+        runBlocking {
+            val s = SuggestSlice(this, fake, on = true)
+            s.open(hilden, Activity.HIKE, 2); s.ok()
+            while (s.phase != SuggestPhase.CARDS) yield()
+            val shown = s.cards
+            s.choose(1); s.take(1)
+            assertNull("the plan sheet as after any take", s.phase)
+            settle() // the take's own plan change is done (TrackToPlanState: just after done(true)); the plan's mark is taken
+            assertTrue("Back in the plan goes to the cards", s.canGoBack(fake.planMark()))
+            assertTrue(s.backToCards(fake.planMark()))
+            assertEquals(SuggestPhase.CARDS, s.phase)
+            assertEquals("the same cards", shown, s.cards)
+            assertEquals("the taken card chosen", 1, s.chosen)
+            assertEquals(s.cards[1].points(), s.loop)
+            assertEquals("no new search", 1, fake.asks.size)
+            // the panel over the unchanged taken plan stays; Back on it is „Wunsch ändern“ again
+            s.planNow(planned = true, mark = fake.planMark())
+            assertEquals(SuggestPhase.CARDS, s.phase)
+            s.back()
+            assertTrue(s.wishOpen)
+        }
+    }
+
+    /** The plan changed after the take (a point, the activity, …): Back does not bring the old cards; the plan stays. */
+    @Test fun aPlanChangedAfterTheTakeDoesNotBringTheOldCards() {
+        for (edit in listOf<(Fake) -> Unit>({ it.planEdits++ }, { it.planActivity = "MTB|0" })) {
+            val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95), card(2, 10.1, 6.96)) })))
+            runBlocking {
+                val s = SuggestSlice(this, fake, on = true)
+                s.open(hilden, Activity.HIKE, 2); s.ok()
+                while (s.phase != SuggestPhase.CARDS) yield()
+                s.take(0)
+                settle()
+                edit(fake)
+                assertFalse("a changed plan: Back is the plan's own", s.canGoBack(fake.planMark()))
+                assertFalse(s.backToCards(fake.planMark()))
+                assertNull(s.phase)
+                assertEquals(1, fake.asks.size)
+            }
+        }
+    }
+
+    /** Back to the cards, then the plan changes (a point set on the map): the panel gives the sheet back, as before. */
+    @Test fun theCardsBackOverTheTakenPlanCloseWhenThePlanChanges() {
+        val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95)) })))
+        runBlocking {
+            val s = SuggestSlice(this, fake, on = true)
+            s.open(hilden, Activity.HIKE, 2); s.ok()
+            while (s.phase != SuggestPhase.CARDS) yield()
+            s.take(0); settle()
+            assertTrue(s.backToCards(fake.planMark()))
+            fake.planEdits++
+            s.planNow(planned = true, mark = fake.planMark())
+            assertNull(s.phase)
+            assertFalse("and no way back to them any more", s.canGoBack(fake.planMark()))
+        }
+    }
+
+    /** ✕ after a take's way back: the cards are gone for good – Back in the plan is the plan's own again. */
+    @Test fun closeForgetsTheTakenCards() {
+        val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95)) })))
+        runBlocking {
+            val s = SuggestSlice(this, fake, on = true)
+            s.open(hilden, Activity.HIKE, 2); s.ok()
+            while (s.phase != SuggestPhase.CARDS) yield()
+            s.take(0); settle()
+            assertTrue(s.backToCards(fake.planMark()))
+            s.close()
+            assertFalse(s.canGoBack(fake.planMark()))
+        }
     }
 }

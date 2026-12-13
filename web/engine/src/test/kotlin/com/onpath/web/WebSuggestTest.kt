@@ -28,7 +28,7 @@ class WebSuggestTest {
     private val home = System.getProperty("user.home")
     private val segments = File(System.getenv("ONPATH_SEGMENTS") ?: "$home/onpath-routing/segments")
     private val cells = File(System.getenv("SUGGEST_FILES") ?: "$home/onpath-suggest-poc/suggest-file/cells-c2")
-    private val hilden = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":[2,3],"ascent":[null,400],"ziel":[]}"""
+    private val hilden = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":2,"ascent":400,"ziel":[]}"""
 
     @After fun tidy() { root.deleteRecursively(); Txt.setLanguage("en") }
 
@@ -56,17 +56,20 @@ class WebSuggestTest {
         assertTrue(json.endsWith("\"settings\":true}"))
     }
 
-    @Test fun theWishReadsThePlannersActivityAndTheRanges() {
+    @Test fun theWishReadsThePlannersActivityAndTheOneValues() {
         withSettings()
         val S = SuggestSettings.parse(File(root, WebSuggest.SETTINGS).readText())
-        val a = WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"BIKE_TREKKING","sac":3,"hours":[2.5,4],"ascent":null,"ziel":["wasser","gipfel","nix"]}""")
+        val a = WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"BIKE_TREKKING","sac":3,"hours":3,"ascent":0,"ziel":["wasser","gipfel","nix"]}""")
         assertEquals("gravel", a.wish.activity)
-        assertEquals(2.5, a.wish.hours[0], 0.0); assertEquals(4.0, a.wish.hours[1], 0.0)
-        assertEquals(null, a.wish.ascent)
+        // „etwa 3 h“: the shared span (SuggestAbout, as the app's SuggestWish.ask)
+        assertEquals(2.25, a.wish.hours[0], 0.0); assertEquals(3.75, a.wish.hours[1], 0.0)
+        assertEquals("„egal“", null, a.wish.ascent)
         assertEquals(listOf("gipfel", "wasser"), a.wish.ziel) // the settings' order, unknown kinds left out
         val h = WebSuggest.parseWish(S, hilden)
         assertEquals("hike", h.wish.activity); assertEquals(2, h.wish.tLevel)
-        assertEquals(400.0, h.wish.ascentHi!!, 0.0)
+        assertEquals(1.5, h.wish.hours[0], 0.0); assertEquals(2.5, h.wish.hours[1], 0.0)
+        assertEquals(500.0, h.wish.ascentHi!!, 0.0) // „etwa 400 m“ = 300–500 m
+        assertEquals(null, WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":2,"ascent":null,"ziel":[]}""").wish.ascent)
         assertEquals("mtb", WebSuggest.methodActivity(com.onpath.app.routing.Activity.EMTB))
         assertEquals("bike", WebSuggest.methodActivity(com.onpath.app.routing.Activity.EBIKE))
     }

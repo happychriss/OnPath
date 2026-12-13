@@ -105,17 +105,26 @@ class PlanDocument(
     var anchorRev by mutableStateOf(0)
         private set
 
+    /**
+     * Counts the plan's own changes – an edit, Undo / Redo, a replace, emptied, „Ganz neu berechnen“; never the router's snap
+     * ([moveSnapped]) or the support points it adds ([addSupports]). A round trip's way back to its cards compares it
+     * (SuggestSlice.canGoBack: Back after „Übernehmen“ only while the plan is the one taken).
+     */
+    var edits by mutableStateOf(0)
+        private set
+
     /** One undoable change: records the step, applies [block], stores the points; returns the points before it. */
     fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = session.edit(block).also { before ->
+        edits++
         history(); stored()
         if (points.isEmpty() && before.isNotEmpty()) cutLink(before)
     }
 
     /** The plan Undo brings back (taken off the undo stack, not applied yet – [replace]); null = nothing to undo. */
-    fun undo(): List<GeoPoint>? = session.undo().also { stepped(it); history() }
+    fun undo(): List<GeoPoint>? = session.undo().also { if (it != null) edits++; stepped(it); history() }
 
     /** The plan Redo brings back (like [undo]); null = nothing to redo. */
-    fun redo(): List<GeoPoint>? = session.redo().also { stepped(it); history() }
+    fun redo(): List<GeoPoint>? = session.redo().also { if (it != null) edits++; stepped(it); history() }
 
     /**
      * An Undo / Redo to [next]: one that empties the plan cuts the link as an edit does (long run seed 399: Undo back to no point,
@@ -128,13 +137,13 @@ class PlanDocument(
     }
 
     /** Puts [list] in place of the points without an Undo step (Undo / Redo, rules that rewrite the same step). */
-    fun replace(list: List<GeoPoint>) { session.replace(list); stored() }
+    fun replace(list: List<GeoPoint>) { edits++; session.replace(list); stored() }
 
     /** The plan empties (the one-point rule found nothing to plan): no step of its own. */
-    fun empty() { val before = points.toList(); session.empty(); stored(); if (before.isNotEmpty()) cutLink(before) } // a new plan after it is a new route
+    fun empty() { edits++; val before = points.toList(); session.empty(); stored(); if (before.isNotEmpty()) cutLink(before) } // a new plan after it is a new route
 
     /** The plan becomes position → the one point left (like "Hierhin"), in the same Undo step. */
-    fun fromHere(position: GeoPoint, goal: GeoPoint) { session.fromHere(position, goal); stored() }
+    fun fromHere(position: GeoPoint, goal: GeoPoint) { edits++; session.fromHere(position, goal); stored() }
 
     /**
      * The router put the points [routed] onto their ways ([snapped], same size): the plan's points move there – no Undo
@@ -243,7 +252,7 @@ class PlanDocument(
      * Drops every anchor in one undoable step ([PlanSession.clearAnchors]), stored at once; false = none, no step. Whoever calls
      * it routes the plan again ([PlanEditState.recalcFromScratch]).
      */
-    fun clearDetours(): Boolean = session.clearAnchors().also { if (it) { history(); stored() } }
+    fun clearDetours(): Boolean = session.clearAnchors().also { if (it) { edits++; history(); stored() } }
 
     /** The next change that makes the plan exactly [list] (a plan being loaded) brings [set] with it. */
     fun arriving(list: List<GeoPoint>, set: AnchorSet) = session.arriving(list, set)
