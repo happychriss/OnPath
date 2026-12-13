@@ -1,7 +1,7 @@
 // Round-trip suggestions in the planner (docs/design/tour-suggestions.md §7 "Stage 3 – the ready brief"): „Rundtour von
 // hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as two-handle range
 // sliders, Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
-// the text line, at most 2 green + 2 yellow pills) → „Übernehmen“ = a normal plan (the planner's plan-from-track path,
+// the text line, at most 2 green + 2 yellow pills) → „Im Plan öffnen“ = a normal plan (the planner's plan-from-track path,
 // round trip). On the map only the chosen card's loop (owner 2026-11-17). The cards (sketch 8, owner 2026-11-18 „Ja, so
 // bauen“): side by side in one row along the map's bottom edge, the side panel stays the plan; on a phone a low strip
 // with one card in front and the next looking in – swiping to a card or clicking it shows its loop. The method runs in
@@ -394,7 +394,7 @@ export function setupSuggest(host: SuggestHost) {
     new ResizeObserver(() => more.measure()).observe(row);
   }
 
-  /** „Übernehmen“: the loop as a normal plan – the planner's plan-from-track path (TrackToPlan), closed as a round trip. */
+  /** „Im Plan öffnen“: the loop as a normal plan – the planner's plan-from-track path (TrackToPlan), closed as a round trip. */
   async function take(c: Card, btn: HTMLButtonElement) {
     if (!wish) return;
     const w = wish;
