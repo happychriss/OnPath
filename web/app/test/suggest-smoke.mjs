@@ -257,6 +257,16 @@ try {
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/suggest-phone.png' });
       check(st.on[1] && st.on.filter(Boolean).length === 1 && st.dot === 1 && l2.length === 1 && l2[0] !== l1[0], 'phone: a swipe to the second card shows its loop, alone');
     }
+    // „Wunsch ändern“ to a length (owner 2026-12-13): a real search, the cards about 8 km long (6–10 km, a little over at
+    // most) whatever time they take – the app's SuggestServiceTest runs the same wish on the same data
+    await page.click('#suggestStrip #sgChange');
+    await page.waitForSelector('#suggestPanel #sgOk');
+    await page.click('#sgKm .sgpm[data-d="1"]');
+    check(await page.textContent('#sgKmVal') === about('km', '8') && await page.textContent('#sgTimeVal') === egal, 'phone: the first + on the length = etwa 8 km, the time „egal“');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
+    const kms = await page.$$eval('#suggestStrip .sgstats', (els) => els.map((e) => Number(e.textContent.split(' km')[0].replace(',', '.'))));
+    check(kms.length > 0 && kms.every((k) => k >= 4.2 && k <= 11), `phone: a length gives loops of that length (${kms.join(' · ')} km)`);
     await page.click('#suggestStrip #sgClose');
     check(await page.evaluate(() => !document.getElementById('suggestStrip') && getComputedStyle(document.getElementById('sheet')).display !== 'none'),
       'phone: ✕ gives the sheet back');
