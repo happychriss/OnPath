@@ -4,7 +4,11 @@ import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.onpath.app.e2e.E2EBase
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
+import org.junit.runners.model.Statement
 
 /**
  * One flow of the full test suite before a release (Chriss 2026-12-11, docs/team/full-suite.md): named steps a person
@@ -33,6 +37,22 @@ abstract class SuiteFlow : E2EBase() {
 
     /** The steps in a person's order. */
     protected abstract fun steps(): List<Step>
+
+    /**
+     * GitHub's nightly E2E runs every class, without the suite's values: the flow is skipped and says why – never green, not
+     * red every night. One value is enough to run: a single missing one is then a red step that names it ([cfg]). In the
+     * full suite a flow without any step line is a red row (full-suite.sh rows_from_steps), so a lost config is not hidden.
+     * A rule, not a line in [run]: it comes before the flows' @Before / @After, which need the values too.
+     */
+    @get:Rule val needsSuiteConfig = TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                assumeTrue("needs suite-config.properties: runs in the full suite on donald",
+                    InstrumentationRegistry.getArguments().keySet().any { it.startsWith("cfg_") })
+                base.evaluate()
+            }
+        }
+    }
 
     @Test fun run() {
         val all = steps()
