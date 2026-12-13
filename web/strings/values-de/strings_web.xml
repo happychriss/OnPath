@@ -359,4 +359,7 @@
     <string name="web_multiday_word">Mehrtagestour</string>
     <string name="web_import_gpx_title">GPX-Datei wählen oder auf die Karte ziehen</string>
     <string name="web_empty_plan_hint">Klicke auf die Karte, um zu starten, oder ziehe eine GPX-Datei auf die Karte.</string>
+    <!-- the round-trip cards' ‹ › with a mouse on a wide screen (suggest.ts, Chriss 2026-12-13) -->
+    <string name="web_suggest_prev">Vorherige Rundtouren</string>
+    <string name="web_suggest_next">Weitere Rundtouren</string>
 </resources>

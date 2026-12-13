@@ -1570,7 +1570,7 @@ function holdAddMenu(at: maplibregl.LngLat, a: { main: string[]; stop: number },
 function menuRoom(x: number): { top: number; bottom: number } {
   const st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), bp = $('bigProfile');
   const top = bar.height > 0 ? bar.bottom - st.top : 0;
-  const under = phoneWidth() ? $('sheet').getBoundingClientRect().top : bp.hidden ? st.bottom : bp.getBoundingClientRect().top;
+  const under = phoneWidth() ? $('sheet').getBoundingClientRect().top : !shownBox(bp) ? st.bottom : bp.getBoundingClientRect().top;
   const foot = $('footer').getBoundingClientRect(), px = st.left + x;
   const footTop = foot.height > 0 && px >= foot.left - PIN_CHIP_HALF_W && px <= foot.right + PIN_CHIP_HALF_W ? foot.top - 4 : st.bottom;
   return { top, bottom: Math.max(top, Math.min(st.bottom, under, footTop) - st.top) };
@@ -1969,7 +1969,7 @@ function topClear(fallback: number): number {
 function fitPadding(): maplibregl.PaddingOptions {
   const sheet = $('sheet').getBoundingClientRect();
   // the big elevation profile below the map (terrain view A): the route stays above it
-  const bp = $('bigProfile'), bpH = bp.hidden ? 0 : $('stage').getBoundingClientRect().bottom - bp.getBoundingClientRect().top;
+  const bp = $('bigProfile'), bpH = !shownBox(bp) ? 0 : $('stage').getBoundingClientRect().bottom - bp.getBoundingClientRect().top;
   // the sheet as it is now (its step, or the track panel); the place card on a phone stands in for it
   if (phoneWidth()) {
     const card = document.body.classList.contains('card-open') ? $('placecard').getBoundingClientRect().height : 0;
@@ -4048,6 +4048,8 @@ function status(t: string, kind: 'info' | 'error' | 'busy' = 'info') {
   s.classList.toggle('busy', kind === 'busy' && t !== '');
   waits.set('status', kind === 'busy' && t !== '');
 }
+/** [e] takes room on the page now – not hidden, and not set aside by a style (the big profile under the round-trip cards, suggest.css). */
+function shownBox(e: HTMLElement) { return !e.hidden && e.getClientRects().length > 0; }
 function empty(): FeatureCollection { return { type: 'FeatureCollection', features: [] }; }
 function escapeHtml(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); }
 function localStorageGet(k: string): string | null { try { return localStorage.getItem('onpath.' + k); } catch { return null; } } // expected: storage blocked
