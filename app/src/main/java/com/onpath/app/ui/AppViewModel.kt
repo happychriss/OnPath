@@ -1637,10 +1637,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Saved routes and imported tracks ⇄ the paired browser. Runs in the background (plansync/PlanSync): at start,
      * back in the app, after a change here, when the network is back, every 15 s on My routes / Browser sync and every
-     * 30 s elsewhere while the app is on screen ([syncDriver]), on pull to refresh in My routes → Planned ([pullSync]) and right away when one of them opens – never during a recording (after the tour).
+     * 30 s elsewhere while the app is on screen ([syncDriver]), on pull to refresh in My routes → Planned ([pullSync]) and
+     * right away when one of them opens – during a recording only there; the followed route waits for the tour's end.
      */
     val sync = com.onpath.app.plansync.PlanSync(app, com.onpath.app.plansync.DbTourStore(app, db) { a -> planRoute.planFactors(a) },
-        recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })
+        recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) }, followed = { plan.linkId })
 
     /** When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver]): triggers, pull to refresh, the marks, the report. */
     val syncDriver: com.onpath.app.ui.sync.SyncDriver = com.onpath.app.ui.sync.SyncDriver(
