@@ -365,7 +365,7 @@ A round (the same on phone and browser):
    the browser (A-017): the folder closes, nothing is marked to upload. Network error → "Offline – your plans sync
    when the connection is back." (INFO).
 
-Triggers (browser, A-017 §14): **pull** at load, when the tab becomes visible, on `online`, every 60 s while visible,
+Triggers (browser, A-017 §14): **pull** at load, when the tab becomes visible, on `online`, every 30 s while visible (captain 2026-12-13, was 60 s),
 every 3 s while the pairing dialog waits for the phone; **push** on Save (the own hello also without) – and **once right
 after a pairing** (owner field 2026-11-12: „erst Speichern drücken ist keine gute Idee“): the first round after
 `openFolder` (first pairing, Without phone joining, the same phone again, "Neu verbinden" with a reinstalled phone)
@@ -437,6 +437,12 @@ Header `Authorization: Bearer <token>` on every call.
   grows). The browser's „N tours are not on the phone yet“ counts a tour it sent as fetched once the revision of its
   write is ≤ `appRev` – exact, where the minute of `appSeen` kept a tour „not on the phone“ that the phone fetched in
   the same minute. Without `appRev` (an older host, a write from before) the minute rule stays.
+- **The pill says when a tour reaches the phone (Chriss 2026-12-13, variant A):** the Phone button's second line is (a)
+  „N tours reach the phone in about a minute“ with a slow wait ring when the phone was here within 2 minutes (server time
+  of the last answer's `Date` header − `appSeen` ≤ 2 min; the app fetches once a minute while open) – the browser then asks
+  every 15 s, at most 3 minutes; (b) „N tours arrive next time OnPath opens“ when the phone is away; (c) „✓ All tours on the
+  phone“ once `appRev` reached every write. Saved here and not sent yet: „N tours are not on the phone yet.“ „Not connected
+  for N days“ (amber) goes first (`plans.ts phonePill`, `sync.ts pillState`).
 - **Schema:** `migrations/0001_sync.sql` (`mailbox`: id, token_hash, rev, created, seen, deleted; `item`: mailbox,
   id, rev, blob). D1 database `onpath-sync-test`, EU jurisdiction.
 - **New mailboxes per IP per day:** at most `SYNC_NEW_PER_IP_DAY` (wrangler var, default 5; the test site sets 50 since A-017, owner 2026-10-30). Only a `POST` that

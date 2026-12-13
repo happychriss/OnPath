@@ -3643,6 +3643,7 @@ function syncBadge() {
   b.dataset.kind = pill.kind;
   const sub = b.querySelector<HTMLElement>('.sub')!;
   sub.textContent = s.paired ? pill.sub : '';
+  sub.dataset.state = s.paired ? pill.state : ''; // the wait ring (soon) and the ✓ (done) – style.css
   sub.hidden = !s.paired || !pill.sub;
   b.querySelector<HTMLElement>('.lbl')!.textContent = s.paired ? pill.name : t('web_to_phone');
   b.title = s.paired ? [pill.name, pill.sub, s.message].filter(Boolean).join(' · ') : t('web_to_phone_pair') + ' – ' + t('web_phone_why');
