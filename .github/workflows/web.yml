@@ -655,7 +655,7 @@ jobs:
       - name: A pair link in a phone's browser opens the app, a computer's browser joins
         if: matrix.group == 'lang'
         working-directory: web/app
-        run: node test/pairphone-smoke.mjs $GITHUB_WORKSPACE/segments
+        run: npm run strings && node test/pairphone-smoke.mjs $GITHUB_WORKSPACE/segments # it reads the page's words (src/gen/texts.ts)
 
       - name: A plan replaced – the saved route stays, a discarded one is in the recycle bin under its own name
         if: matrix.group == 'lang'
