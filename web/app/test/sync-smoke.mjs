@@ -37,7 +37,7 @@ const word = (k) => {
 const plural = (k, q) => {
   const m = new RegExp(`<plurals name="${k}">[\\s\\S]*?<item quantity="${q}">([^<]*)</item>`).exec(stringsXml);
   if (!m) throw new Error(`strings_web.xml has no ${k} ${q}`);
-  return m[1];
+  return m[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); // as word()
 };
 /** The pill's second line in any of its states (Chriss 2026-12-13, variant A): ✓ all there, „in about a minute“, „next time
  *  OnPath opens“, or saved here and not sent yet. */

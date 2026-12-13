@@ -21,7 +21,7 @@ fun SuggestWishHost(vm: AppViewModel) {
     val s = vm.suggest
     val w = s.wish
     if (!s.wishOpen || w == null) return
-    SuggestWishDialog(w, onChange = { s.wish = it }, onCancel = s::cancelWish, onOk = s::ok, onBack = s::back)
+    SuggestWishDialog(w, onChange = { s.wish = it }, onCancel = s::cancelWish, onOk = s::ok, onBack = s::back, sizeMissing = s.sizeMissing)
 }
 
 /**

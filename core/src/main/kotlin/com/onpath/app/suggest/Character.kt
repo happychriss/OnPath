@@ -3,7 +3,7 @@ package com.onpath.app.suggest
 
 /**
  * The wish of a tour suggestion (docs/design/tour-suggestions.md §2), complete: start, activity (+ T level for hikes),
- * the two ranges (hours, metres up – [ascentHi] null = "what is usual") and the Ziel – what the loop should lead to
+ * the two ranges (hours or km, metres up – [ascentHi] null = "what is usual") and the Ziel – what the loop should lead to
  * (gipfel · wasser · aussicht · einkehr · kultur, several, none = the finest in reach; owner 2026-11-17: the controls
  * Natur, Ruhe, Bekannte Wege and "am Wasser entlang" are gone, nature, quiet and good paths are always built in). Build
  * with [of], which fills and clamps like the POC's `character.wish`.
@@ -23,20 +23,27 @@ class Wish(
     val ziel: List<String>,
     /** official signed loops near the start join the list (the page's default) */
     val official: Boolean = true,
+    /** a wished length from–to in km, measured on the loop (owner 2026-12-13); it counts instead of [hours] */
+    val km: DoubleArray? = null,
+    /** „egal“: no limit to the ascent at all (owner 2026-12-13); false with no [ascent] = up to what is usual (the POC) */
+    val anyUp: Boolean = false,
 ) {
     companion object {
         /**
          * character.py `wish`: [activity] hike / bike / gravel / mtb (else hike); [hours] one number (widened by the
          * family's band) or [from, to]; [ascent] null or [from, to] with either end null; [ziel] any of the kinds of
-         * settings aims.kinds (others ignored, kept in that order).
+         * settings aims.kinds (others ignored, kept in that order). Not in the POC: [km] a wished length from–to ([hours]
+         * is then that length on the flat, for what is usual), [anyUp] no ascent limit.
          */
         fun of(S: SuggestSettings, lon: Double, lat: Double, activity: String? = null, tLevel: Int? = null,
                hours: DoubleArray = doubleArrayOf(2.0), pace: Double? = null, ascent: Array<Double?>? = null,
-               ziel: Collection<String> = emptyList(), official: Boolean = true): Wish {
+               ziel: Collection<String> = emptyList(), official: Boolean = true,
+               km: DoubleArray? = null, anyUp: Boolean = false): Wish {
             val act = if (activity != null && activity != "_about" && S["activities"].has(activity)) activity else "hike"
             val A = S["activities"][act]
             val p = pace ?: A["pace"].d
-            val h = if (hours.size >= 2) {
+            val length = km?.let { r -> r.map { it.coerceIn(0.5, 200.0) }.let { doubleArrayOf(it.min(), it.max()) } }
+            val h = if (length != null) doubleArrayOf(length[0] / p, length[1] / p) else if (hours.size >= 2) {
                 val a = hours[0].coerceIn(0.25, 10.0); val b = hours[1].coerceIn(0.25, 10.0)
                 doubleArrayOf(minOf(a, b), maxOf(a, b))
             } else {
@@ -51,7 +58,7 @@ class Wish(
                 if (hi != null) { up = doubleArrayOf(minOf(lo, hi), maxOf(lo, hi)); upHi = maxOf(lo, hi) } else up = doubleArrayOf(lo, lo)
             }
             val kinds = S["aims"]["kinds"].keys.filter { it != "_about" && it in ziel }
-            return Wish(lon, lat, act, (tLevel ?: 2).coerceIn(1, 5), h, p, up, upHi, kinds, official)
+            return Wish(lon, lat, act, (tLevel ?: 2).coerceIn(1, 5), h, p, up, upHi, kinds, official, length, anyUp && up == null)
         }
     }
 }
@@ -83,12 +90,18 @@ class Character(val wish: Wish, S: SuggestSettings) {
     /** Wasser is a Ziel: banks and brooks are the lines worth following, water what counts as special */
     val water = "wasser" in ziel
     val hours: DoubleArray = wish.hours
-    val minM = hours[0] * pace * 1000.0
-    val maxM = hours[1] * pace * 1000.0
+    /** the wish is a length, not a time: loops are measured by their metres, whatever they climb */
+    val byKm = wish.km != null
+    /** the wished size from–to: km for a length, else hours – compare with [size] / [sizeOf] */
+    val range: DoubleArray = wish.km ?: hours
+    val minM = if (wish.km != null) wish.km[0] * 1000.0 else hours[0] * pace * 1000.0
+    val maxM = if (wish.km != null) wish.km[1] * 1000.0 else hours[1] * pace * 1000.0
     val targetM = 0.5 * (minM + maxM)
     val usualUp: Double
     /** the wished ascent range [from, to] */
     val up: DoubleArray
+    /** a loop may climb up to here: the end of [up], for „egal“ no limit */
+    val upCap: Double
     /** BRouter parameters of the POC's network (character.py `kv`) */
     val kv = LinkedHashMap<String, String>()
     val freeStemM = family["free_stem_m"].d
@@ -116,6 +129,7 @@ class Character(val wish: Wish, S: SuggestSettings) {
         val lo = wish.ascent?.get(0) ?: 0.0
         val hi = if (wish.ascent == null) null else wish.ascentHi
         up = doubleArrayOf(lo, hi ?: maxOf(usualUp, lo + usualUp))
+        upCap = if (wish.anyUp) Double.POSITIVE_INFINITY else up[1]
         if (bike) kv["consider_traffic"] = "1" else {
             kv["SAC_scale_limit"] = wish.tLevel.toString()
             kv["SAC_scale_preferred"] = minOf(wish.tLevel, 3).toString()
@@ -127,6 +141,12 @@ class Character(val wish: Wish, S: SuggestSettings) {
 
     /** Hours for a walk of [metres] with [up] metres of ascent (the activity's pace on the flat). */
     fun time(metres: Double, up: Double): Double = metres / 1000.0 / pace + up / ascentMPerH
+
+    /** A way of [metres] with [up] metres of ascent in the wish's own measure ([range]): its km, or its hours. */
+    fun size(metres: Double, up: Double): Double = if (byKm) metres / 1000.0 else time(metres, up)
+
+    /** The loop [c] in the wish's own measure ([range]): its real length, or its time. */
+    fun sizeOf(c: Candidate): Double = if (byKm) c.m / 1000.0 else c.hours
 
     fun word(): String = if (wild < 0.25) "gemütlich" else if (wild < 0.5) "naturnah" else if (wild < 0.75) "abgelegen" else "wild"
 
