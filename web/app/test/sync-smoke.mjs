@@ -1274,6 +1274,45 @@ const stored = await K.evaluate(() => { try { return JSON.parse(localStorage.get
 check(stored && !stored.restore && stored.home === HOME2, `the store is written again, restored (${JSON.stringify(stored)})`);
 await ctxK.close();
 
+// ---- 15. Chriss's first install (2026-12-13): a route saved on the phone and one in the browser before the first pairing;
+//      the phone's hello comes up before its route and the browser reads in between. The phone's route still comes within
+//      seconds (not the minute's tick), and the browser's route the phone fetched in the same minute is not counted as
+//      missing on the phone (the host's appRev, exact – not the minute of appSeen) ----
+{
+  const ctxF = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const F = await open(ctxF);
+  await F.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  await ph.save('Handyroute');
+  const pf = await showCode(F);
+  // the app's first pass, cut after its hello (with its tour count, field 14): the rest follows below
+  ph.pair = pf.code; ph.ledger = await call('syncRebase', ph.ledger, 0);
+  ph.ledger = await call('syncHelloTours', ph.ledger, ph.device, ph.name, Date.now(), 1, 1);
+  const kf = await ph.keys();
+  const r0 = await box('GET', kf.mailbox, kf.token, { since: 0 });
+  const out0 = await call('syncApply', ph.ledger, ph.pair, r0.json.items.map((i) => `${i.id} ${i.rev} ${i.blob}`).join('\n'), r0.json.rev);
+  ph.ledger = out0.slice(0, out0.lastIndexOf('#bad '));
+  for (const line of (await call('syncOutboxOf', ph.ledger, ph.pair, rnd(12 * 4), await call('syncHelloId', ph.device))).split('\n').filter(Boolean)) {
+    const [id, base, blob, sentBytes] = line.split(' ');
+    const w = await box('PUT', kf.mailbox, kf.token, { path: '/' + id, body: Buffer.from(blob, 'base64url'), base });
+    ph.ledger = await call('syncAcked', ph.ledger, sentBytes, w.json.rev);
+  }
+  await F.waitForFunction(() => window.__sync.status.paired && window.__sync.status.phone === 'Pixel 9', null, { timeout: 30_000 }).catch(() => {});
+  await F.click('#closePair').catch(() => {});
+  await F.waitForFunction(() => window.__sync.status.pending === 0, null, { timeout: 30_000 }).catch(() => {});
+  check(JSON.stringify(await titles(F)) === '["Browserroute"]', `the browser read the phone's hello before its route (${JSON.stringify(await titles(F))})`);
+  await ph.round(); // the rest of the phone's first pass: its route up, the browser's route down
+  check(JSON.stringify(await ph.titles()) === '["Browserroute","Handyroute"]', `the phone has both routes (${JSON.stringify(await ph.titles())})`);
+  const t0 = Date.now();
+  const came = await until(F, async () => (await window.__sync.list()).some((x) => x.title === 'Handyroute'), null, { timeout: 15_000 });
+  check(came, `the phone's route reaches the browser within seconds, not only with the minute's tick (${Math.round((Date.now() - t0) / 1000)} s)`);
+  await syncNow(F);
+  const fe = await entry(F);
+  check((await status(F)).notOnPhone === 0 && fe.sub === word('web_phone_connected'),
+    `the phone fetched the browser's route in the same minute: the pill says it is connected, no tour counted as missing (${JSON.stringify(fe.sub)})`);
+  await ctxF.close();
+}
+
 // a made-up pairing link on a freshly loaded engine (its own process: a small stack, Wasm's slow tier)
 check(spawnSync(process.execPath, [path.join(here, 'pairlink-engine.mjs')], { stdio: 'inherit' }).status === 0, 'a long made-up pairing link is plainly no code');
 

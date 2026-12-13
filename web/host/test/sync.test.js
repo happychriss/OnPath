@@ -187,7 +187,25 @@ test("appSeen: when the phone app last used the mailbox (to the minute); web pla
   assert.equal(r.status, 200);
   assert.equal((await (await req("POST", BOX, web)).json()).appSeen, Date.UTC(2026, 10, 2, 12, 0), "an app write counts too");
   assert.deepEqual(Object.keys(env.SYNC.sqlite.prepare("SELECT * FROM mailbox").get()).sort(),
-    ["app_seen", "created", "deleted", "id", "rev", "seen", "token_hash"], "no IP, no device column");
+    ["app_rev", "app_seen", "created", "deleted", "id", "rev", "seen", "token_hash"], "no IP, no device column");
+});
+
+test("appRev: how far the phone app has read – exact, raised only by the app's GET (Chriss's first install 2026-12-13)", async () => {
+  const env = fresh();
+  const t = Date.UTC(2026, 11, 13, 14, 30, 5);
+  const req = (method, path, headers, body) => handleSync(new Request(H + path, { method, body, headers: { authorization: "Bearer " + TOKEN, ...headers } }), env, t);
+  const web = { "x-onpath-client": "web", "user-agent": "Mozilla/5.0 (X11; Linux x86_64)" };
+  const app = { "user-agent": "Dalvik/2.1.0 (Linux; U; Android 14; Pixel 8)" };
+  assert.equal((await (await req("POST", BOX, web)).json()).appRev, null, "claimed by the browser: the phone read nothing yet");
+  const w = await (await req("PUT", `${BOX}/${ITEM}`, { ...web, "x-onpath-base": "0" }, blob())).json();
+  assert.equal((await (await req("GET", `${BOX}?since=0`, web)).json()).appRev, null, "the browser's own GET does not count");
+  const g = await (await req("GET", `${BOX}?since=0`, app)).json();
+  assert.equal(g.appRev, w.rev, "the app's GET in the same minute as the write: it has read the browser's item");
+  assert.equal((await (await req("GET", `${BOX}?since=0`, web)).json()).appRev, w.rev, "the browser sees it on its next pull");
+  const w2 = await (await req("PUT", `${BOX}/${ITEM}`, { ...web, "x-onpath-base": String(w.rev) }, blob())).json();
+  assert.equal((await (await req("GET", `${BOX}?since=${w2.rev}`, web)).json()).appRev, w.rev, "a newer write: not read by the phone yet");
+  await req("GET", `${BOX}?since=${w.rev}`, app);
+  assert.equal((await (await req("POST", BOX, web)).json()).appRev, w2.rev, "read by the phone: appRev grows");
 });
 
 test("the pull tells the mailbox's use (all items incl. tombstones, bytes, the safety cap) – old clients ignore it", async () => {

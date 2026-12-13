@@ -55,6 +55,8 @@ export interface SyncStatus {
   pending: number; lastSync: number | null;
   /** When the phone app last used the mailbox (the host's appSeen, to the minute); null = not known / not yet. */
   phoneSeen: number | null;
+  /** How far the phone app has read the mailbox (the host's appRev: the revision; exact); null = not known / not yet. */
+  phoneRev: number | null;
   /**
    * Tours of the open folder the phone has not fetched yet (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): waiting in this
    * browser (not sent), or put in the mailbox after the phone's last visit (the server's time of our write ≥ its appSeen,
@@ -102,6 +104,12 @@ export const NONE = 'none';
 const EVERY_MS = 60_000;
 /** A first pairing waiting for the phone's tours decides on what it read when none came for this long (captain 2026-12-06). */
 const STALL_MS = 120_000;
+/**
+ * A first pairing opened before all the phone's tours were read (its hello came first, the tours a moment later – Chriss's
+ * first install 2026-12-13: the browser showed only its own route for a minute): a round every [FOLLOW_MS] until the
+ * hello's number came, at most [STALL_MS].
+ */
+const FOLLOW_MS = 3_000;
 /** Store key: the pairing that just opened a folder still has to send what waits there (owner 2026-11-12). */
 const SEND_AFTER_PAIR = 'sendAfterPair';
 const TIMEOUT_MS = 15_000;
@@ -202,12 +210,14 @@ export class PlanSync {
   /** The unpair dialog's „Auch aus diesem Browser löschen“ ran: the page empties what it keeps itself (recent searches). */
   onWipe(f: () => void | Promise<void>) { this.wipeListeners.add(f); return () => this.wipeListeners.delete(f); }
   private dir: Dir = { open: NONE, list: [] };
-  status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null, notOnPhone: 0,
+  status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null, phoneRev: null, notOnPhone: 0,
     folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null, refused: null,
     // until the engine's limits() came (the shared SyncLimits, the one place for the number – 500 since 2026-12-06)
     tours: 0, maxTours: 500, warnTours: 400, use: null };
   /** [status.full] came from the tour cap (not a 507): it goes again as soon as there is room. */
   private tourCapped = false;
+  /** The tours the phone's hello announced at a first pairing and not read yet ([FOLLOW_MS]); null = nothing expected. */
+  private expect: { device: string; tours: number; until: number } | null = null;
 
   /**
    * The other tabs of this browser (incident 2026-10-31: a tab kept the folders it read at its start – paired in one
@@ -226,6 +236,7 @@ export class PlanSync {
       const from = this.dir.open;
       await this.locked(async () => undefined, false); // re-reads the folders inside the lock (locked())
       this.status.phoneSeen = from === this.dir.open ? this.status.phoneSeen : null;
+      this.status.phoneRev = from === this.dir.open ? this.status.phoneRev : null;
       await this.refresh();
       if (from !== this.dir.open) for (const l of this.folderListeners) l(from, this.dir.open);
     } catch (e) { console.warn('[Problems] WARN sync: a change from another tab was not read', e); }
@@ -610,6 +621,7 @@ export class PlanSync {
           this.say(t('web_sync_gone'), 'info');
           return;
         }
+        await this.followPhone();
         this.status.lastSync = Date.now();
         if (!this.tourCapped) this.status.full = false; // a 507 cleared by a good round; the tour cap clears in refresh()
         await this.refresh(); // the pairing / folders as this round left them (also another tab's change)
@@ -772,6 +784,19 @@ export class PlanSync {
     if (await this.mergePlaces(ids, null, true)) problem('sync', `kept places: restored from the phone's folder (${ids.length} item(s))`);
   }
 
+  /**
+   * After a first pairing that opened before the phone's tours were all read ([expect]): another round in [FOLLOW_MS] while
+   * fewer of the phone's tours are here than its hello said, at most until [STALL_MS] (a tour deleted meanwhile, a track
+   * the server refuses: never without end). Inside the lock, after a good round.
+   */
+  private async followPhone() {
+    const x = this.expect;
+    if (!x) return;
+    const here = x.device === this.dir.open ? (await this.list()).filter((p) => p.device === x.device).length : x.tours;
+    if (here >= x.tours || Date.now() > x.until) { this.expect = null; return; }
+    this.later(FOLLOW_MS, false);
+  }
+
   /** A round by itself in [ms] (the next batch, the end of a back-off); [all] = it sends everything waiting. */
   private later(ms: number, all: boolean) {
     this.laterAll ||= all;
@@ -799,6 +824,7 @@ export class PlanSync {
         page = -1; continue;
       }
       if (body.appSeen !== undefined) this.status.phoneSeen = body.appSeen; // an older host has no appSeen: keep what we know
+      if (body.appRev !== undefined) this.status.phoneRev = body.appRev; // likewise appRev (the minute rule then)
       const lines = body.items.map((i) => `${i.id} ${i.rev} ${i.blob}`).join('\n');
       const peek = JSON.parse(await this.call('syncPeek', pair, lines)) as { hellos: Hello[] };
       await this.namePhone(peek.hellos);
@@ -831,8 +857,9 @@ export class PlanSync {
       if (!r.ok) await this.refused(r);
       const { rev } = await r.json() as { rev: number };
       await this.setLedger(await this.call('syncAcked', await this.ledger(), sent, rev));
-      // when the mailbox took it, on the server's clock (its Date header – the same clock as the phone's appSeen)
-      await this.wroteAt(id, Date.parse(r.headers.get('date') ?? '') || Date.now());
+      // when the mailbox took it, on the server's clock (its Date header – the same clock as the phone's appSeen), and
+      // its revision there (the phone has it once its appRev reached it)
+      await this.wroteAt(id, Date.parse(r.headers.get('date') ?? '') || Date.now(), rev);
     }
     return { conflict, sent: lines.length };
   }
@@ -903,6 +930,8 @@ export class PlanSync {
       await this.store.set('pending', null);
       if (await this.askFirst({ key: phone.device, pair: p.pair, mailbox: k.mailbox, name: phone.name, ledger, transitional: null })) return;
       await this.openFolder(phone.device, p.pair, k.mailbox, phone.name, ledger);
+      // its tours are still coming up: the next rounds follow soon, not only the minute's tick ([followPhone])
+      this.expect = read < (phone.tours ?? 0) ? { device: phone.device, tours: phone.tours!, until: Date.now() + STALL_MS } : null;
       return;
     }
     // still waiting: send our hello only
@@ -1022,7 +1051,7 @@ export class PlanSync {
     await this.store.set('carry', null); // (the old "Pair again" mark – no longer used)
     // the first round of this pairing sends everything waiting (owner 2026-11-12) – [sync] runs it, a failed one retries
     await this.store.set(SEND_AFTER_PAIR, '1');
-    this.status.phoneSeen = null;
+    this.status.phoneSeen = null; this.status.phoneRev = null;
     await this.refresh();
     if (from !== key) for (const l of this.folderListeners) l(from, key);
   }
@@ -1120,7 +1149,7 @@ export class PlanSync {
   private async dropPair() {
     await this.store.set('pair', null);
     await this.store.set(SEND_AFTER_PAIR, null);
-    this.status.phoneSeen = null;
+    this.status.phoneSeen = null; this.status.phoneRev = null;
     await this.refresh();
   }
 
@@ -1184,6 +1213,7 @@ export class PlanSync {
     }
     if (!r.ok) await this.refused(r);
     const body = await r.json() as { rev: number; more: boolean; items: { id: string; rev: number; blob: string }[]; appSeen?: number | null;
+      appRev?: number | null;
       use?: { items: number; bytes: number; maxItems: number } };
     if (body.use) this.status.use = body.use; // the host's count (incl. deleted ones) – a hint beside the tours
     return { ...body, claimed };
@@ -1207,20 +1237,26 @@ export class PlanSync {
     throw new Error(t('web_sync_answered', r.status));
   }
 
-  /** The server's time of our last write of each item of the open folder ([SyncStatus.notOnPhone]). */
-  private async wroteAt(id: string, at: number) {
-    const key = `fach:${this.dir.open}:wrote`;
-    const all = JSON.parse((await this.store.get(key)) ?? '{}') as Record<string, number>;
-    all[id] = at;
-    await this.store.set(key, JSON.stringify(all));
+  /** The server's time and revision of our last write of each item of the open folder ([SyncStatus.notOnPhone]). */
+  private async wroteAt(id: string, at: number, rev: number) {
+    for (const [key, v] of [[`fach:${this.dir.open}:wrote`, at], [`fach:${this.dir.open}:wroteRev`, rev]] as const) {
+      const all = JSON.parse((await this.store.get(key)) ?? '{}') as Record<string, number>;
+      all[id] = v;
+      await this.store.set(key, JSON.stringify(all));
+    }
   }
 
   /** [SyncStatus.notOnPhone] for the open folder's live tours in [ledger]. */
   private async countNotOnPhone(ledger: string): Promise<number> {
     const list = JSON.parse(await this.call('syncList', ledger, await this.device())) as SavedPlan[];
     const wrote = JSON.parse((await this.store.get(`fach:${this.dir.open}:wrote`)) ?? '{}') as Record<string, number>;
-    const seen = this.status.phoneSeen;
-    return list.filter((p) => p.dirty || (seen != null && wrote[p.id] != null && wrote[p.id] >= seen)).length;
+    const wroteRev = JSON.parse((await this.store.get(`fach:${this.dir.open}:wroteRev`)) ?? '{}') as Record<string, number>;
+    const seen = this.status.phoneSeen, read = this.status.phoneRev;
+    // exact when the host says how far the phone read (appRev) and the revision of our write is known; else the minute
+    // rule (an older host, a write from before): the phone's visit counts from the minute after our write
+    const fetched = (id: string) => read != null && wroteRev[id] != null ? wroteRev[id] <= read
+      : !(seen != null && wrote[id] != null && wrote[id] >= seen);
+    return list.filter((p) => p.dirty || !fetched(p.id)).length;
   }
 
   private async refresh() {
