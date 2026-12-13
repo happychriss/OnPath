@@ -107,9 +107,14 @@ const STALL_MS = 120_000;
 /**
  * A first pairing opened before all the phone's tours were read (its hello came first, the tours a moment later – Chriss's
  * first install 2026-12-13: the browser showed only its own route for a minute): a round every [FOLLOW_MS] until the
- * hello's number came, at most [STALL_MS].
+ * hello's number came and the phone has fetched what this browser sent, at most [STALL_MS].
  */
 const FOLLOW_MS = 3_000;
+/**
+ * … after [FOLLOW_QUICK_MS] only every [FOLLOW_SLOW_MS]: a phone that stays away costs about 20 rounds per pairing, then the
+ * minute's tick (Chriss 2026-12-13: „wir wollen ja nicht Millionen von Requests machen“). The app does the same (SyncDriver).
+ */
+const FOLLOW_QUICK_MS = 30_000, FOLLOW_SLOW_MS = 10_000;
 /** Store key: the pairing that just opened a folder still has to send what waits there (owner 2026-11-12). */
 const SEND_AFTER_PAIR = 'sendAfterPair';
 const TIMEOUT_MS = 15_000;
@@ -216,7 +221,7 @@ export class PlanSync {
     tours: 0, maxTours: 500, warnTours: 400, use: null };
   /** [status.full] came from the tour cap (not a 507): it goes again as soon as there is room. */
   private tourCapped = false;
-  /** The tours the phone's hello announced at a first pairing and not read yet ([FOLLOW_MS]); null = nothing expected. */
+  /** Just paired ([FOLLOW_MS]): the tours the phone's hello announced (0 = not said), and until when both ways are followed; null = not. */
   private expect: { device: string; tours: number; until: number } | null = null;
 
   /**
@@ -785,16 +790,20 @@ export class PlanSync {
   }
 
   /**
-   * After a first pairing that opened before the phone's tours were all read ([expect]): another round in [FOLLOW_MS] while
-   * fewer of the phone's tours are here than its hello said, at most until [STALL_MS] (a tour deleted meanwhile, a track
-   * the server refuses: never without end). Inside the lock, after a good round.
+   * After a pairing ([expect]): another round in [FOLLOW_MS] while fewer of the phone's tours are here than its hello said,
+   * or while the phone has not fetched all of ours (the host's appRev – 2026-12-13: the pill „not on the phone yet“ stayed
+   * until the minute's tick although the phone had them), at most until [STALL_MS] (a tour deleted meanwhile, a track the
+   * server refuses, the phone away: never without end). Inside the lock, after a good round.
    */
   private async followPhone() {
     const x = this.expect;
     if (!x) return;
-    const here = x.device === this.dir.open ? (await this.list()).filter((p) => p.device === x.device).length : x.tours;
-    if (here >= x.tours || Date.now() > x.until) { this.expect = null; return; }
-    this.later(FOLLOW_MS, false);
+    const open = x.device === this.dir.open;
+    const here = open ? (await this.list()).filter((p) => p.device === x.device).length : x.tours;
+    const done = !open || (here >= x.tours && (await this.countNotOnPhone(await this.ledger())) === 0);
+    const left = x.until - Date.now();
+    if (done || left <= 0) { this.expect = null; return; }
+    this.later(left > STALL_MS - FOLLOW_QUICK_MS ? FOLLOW_MS : FOLLOW_SLOW_MS, false);
   }
 
   /** A round by itself in [ms] (the next batch, the end of a back-off); [all] = it sends everything waiting. */
@@ -930,8 +939,8 @@ export class PlanSync {
       await this.store.set('pending', null);
       if (await this.askFirst({ key: phone.device, pair: p.pair, mailbox: k.mailbox, name: phone.name, ledger, transitional: null })) return;
       await this.openFolder(phone.device, p.pair, k.mailbox, phone.name, ledger);
-      // its tours are still coming up: the next rounds follow soon, not only the minute's tick ([followPhone])
-      this.expect = read < (phone.tours ?? 0) ? { device: phone.device, tours: phone.tours!, until: Date.now() + STALL_MS } : null;
+      // its tours may still be coming up: the rounds follow until they are here ([followPhone])
+      if (this.expect && read < (phone.tours ?? 0)) this.expect.tours = phone.tours!;
       return;
     }
     // still waiting: send our hello only
@@ -1052,6 +1061,8 @@ export class PlanSync {
     // the first round of this pairing sends everything waiting (owner 2026-11-12) – [sync] runs it, a failed one retries
     await this.store.set(SEND_AFTER_PAIR, '1');
     this.status.phoneSeen = null; this.status.phoneRev = null;
+    // the next rounds follow soon, not only with the minute's tick ([followPhone])
+    this.expect = { device: key, tours: 0, until: Date.now() + STALL_MS };
     await this.refresh();
     if (from !== key) for (const l of this.folderListeners) l(from, key);
   }

@@ -1313,6 +1313,58 @@ await ctxK.close();
   await ctxF.close();
 }
 
+// ---- 16. The same first install, the phone's route up before the browser looks: nothing of the phone is awaited any more when
+//      the folder opens – the browser's own route still is, on the phone. Once the phone fetched it the pill goes within
+//      seconds by itself (found while checking the phone's follow-up, 2026-12-13: it stayed until the minute's tick) ----
+{
+  const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const G = await open(ctxG);
+  await G.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  await ph.save('Handyroute');
+  const pg = await showCode(G);
+  await ph.pairDirect(pg.code); // hello and route in one pass
+  await G.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+  await G.click('#closePair').catch(() => {});
+  await G.waitForFunction(() => window.__sync.status.pending === 0, null, { timeout: 30_000 }).catch(() => {});
+  await G.waitForTimeout(4_000); // stays off: the phone's next pass is seconds away, the browser's rounds right after the pairing are over
+  check((await status(G)).notOnPhone === 1, `the browser's route is up, the phone has not fetched it yet (${(await status(G)).notOnPhone})`);
+  await ph.round(); // the phone's follow-up pass
+  check((await ph.titles()).includes('Browserroute'), `the phone has it (${JSON.stringify(await ph.titles())})`);
+  const t0 = Date.now();
+  const gone = await until(G, () => window.__sync.status.notOnPhone === 0, null, { timeout: 15_000 });
+  check(gone, `the pill that a tour is missing there goes within seconds, not only with the minute's tick (${Math.round((Date.now() - t0) / 1000)} s)`);
+  const ge = await entry(G);
+  check(ge.sub === word('web_phone_connected'), `it says connected (${JSON.stringify(ge.sub)})`);
+  await ctxG.close();
+}
+
+// ---- 17. No flood of requests (Chriss 2026-12-13): the phone paired and went away. The quick rounds get slower and end after two
+//      minutes; from then on only the minute's tick. The page's clock is moved, the host counts the browser's calls ----
+{
+  const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctxH.clock.install();
+  const H = await open(ctxH);
+  await H.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  const p17 = await showCode(H);
+  await ph.pairDirect(p17.code);
+  await H.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+  await H.click('#closePair').catch(() => {});
+  let calls = 0;
+  H.on('request', (r) => { if (r.url().includes('/sync/v1/')) calls++; });
+  /** [s] seconds of the page's clock, a second at a time; every round that starts is over before the next second. */
+  const pass = async (s) => { for (let i = 0; i < s; i++) { await H.clock.fastForward(1000); await H.evaluate(() => navigator.locks.request('onpath-plans', async () => {})); } };
+  await pass(125);
+  const first = calls;
+  check(first >= 10 && first <= 30, `the phone stays away: the browser follows it for two minutes with at most 30 calls (${first})`);
+  calls = 0;
+  await pass(300);
+  check(calls >= 1 && calls <= 10, `then only the minute's tick: five minutes, ${calls} calls`);
+  check((await status(H)).notOnPhone === 1, 'the pill still says what is missing on the phone');
+  await ctxH.close();
+}
+
 // a made-up pairing link on a freshly loaded engine (its own process: a small stack, Wasm's slow tier)
 check(spawnSync(process.execPath, [path.join(here, 'pairlink-engine.mjs')], { stdio: 'inherit' }).status === 0, 'a long made-up pairing link is plainly no code');
 
