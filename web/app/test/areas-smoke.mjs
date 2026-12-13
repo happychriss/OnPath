@@ -223,7 +223,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   await idle(page);
   check(log.some((u) => u.includes(`/data/cells/f2/10/${cellX}/${cellY}/web-test-s7/`)), 'ready: the page reloads the cell sources and reads the new version in place');
   await page.evaluate(() => window.__map.jumpTo({ center: [11.6, 48.15], zoom: 14 })); // moves and rests inside the same area again
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(5000); // stays off: the area is not asked for a second time
   check(asked.filter((b) => b.cells.includes(CELL)).length === 1, `the area is asked for once (dedupe; ${asked.filter((b) => b.cells.includes(CELL)).length} requests for it)`);
   // a failed area: the map's note says it with „Try again“ (the app's CellCards.Failed card, common_try_again – captain
   // 2026-12-04: the same situation, the same button); a tap asks for the area again
@@ -374,7 +374,7 @@ for (const [name, place, cell, want] of [
   check(ok, `B3 ${name}: the server's limit in the window as the app's (${JSON.stringify(w)})`);
   if (w) {
     const pct = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
-    if (want.paused) { await page.waitForTimeout(3000); const later = await page.evaluate(() => +(document.getElementById('waitwin')?.dataset.pct ?? -1));
+    if (want.paused) { await page.waitForTimeout(3000); const later = await page.evaluate(() => +(document.getElementById('waitwin')?.dataset.pct ?? -1)); // stays off: the bar does not move while the server holds the area
       check(later === pct, `B3 ${name}: the bar stands while the server holds the area (${pct} → ${later})`); }
     await page.locator('#waitwin').screenshot({ path: path.join(here, `../../engine/build/serverwait-${name}.png`) }).catch(() => {});
   }
@@ -386,7 +386,7 @@ for (const [name, place, cell, want] of [
   let calls = 0;
   const { page, ctx, server } = await open({}, '11.16,46.67,12', { maps: (req) => { calls++; return handleMaps(req, {}); } });
   check(await waitStrip(page, 'Overview only – set a point here to load the detailed map', 15_000), `opened at zoom 12 without detailed map: "${(await strip(page)).split('\n')[0]}"`);
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(6000); // stays off: the resting map orders nothing
   check(calls === 0 && (await strip(page)).includes('Overview only'), `the map resting orders nothing (public page, A-011): ${calls} map-area calls`);
   await page.click('#locate');
   check(await waitStrip(page, 'Location is not allowed for this page', 10_000), `denied: "${(await strip(page)).replace(/\s+/g, ' ').slice(0, 90)}…"`);
@@ -412,7 +412,7 @@ for (const [name, place, cell, want] of [
   const firstRound = calls; // the own area and its neighbours within 5 km go out together (the app's pointSet)
   check(await page.evaluate(() => !document.querySelector('.mapnote.error') && (document.querySelector('.mapnote.info') != null || !!document.querySelector('#waitwin.paused'))),
     'quota is grey (a paused window or an INFO line), not an error');
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(6000); // stays off: no second round is asked
   check(firstRound >= 1 && firstRound <= 2 && calls === firstRound, `one round (own area + its neighbours at once), then nothing more is asked (${firstRound} then ${calls} calls)`);
   await ctx.close(); server.close();
 }
@@ -602,7 +602,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.waitForTimeout(5000);
   await page.click('#bgsign', { timeout: 5_000 }).catch(() => {});
   const again = await page.waitForSelector('#waitwin', { timeout: 5_000 }).then(() => true, () => false);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // stays off: the bar never goes back
   const after = await pct();
   check(again && after >= before, `the sign tapped: the window again, its bar where the loading stands – never back (${before} % → ${after} %)`);
   await ctx.close(); server.close();
@@ -696,7 +696,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // the region packages under them, quietly (reason refresh, as the app's MapCells.ensurePackages + CellMath.packagesFor):
   // 10-543-361 and 10-544-361 lie in z7 tiles 67-45 and 68-45
   for (let i = 0; i < 50 && !asked.some((b) => b.reason === 'refresh'); i++) await page.waitForTimeout(100);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(500); // stays off: no third refresh request
   const pk = asked.filter((b) => b.reason === 'refresh').flatMap((b) => b.cells);
   check(pk.length === 2 && pk.includes('7-67-45') && pk.includes('7-68-45') && asked.filter((b) => b.reason !== 'refresh').every((b) => b.cells.every((c) => c.startsWith('10-'))),
     `the region packages under the areas asked for (refresh, each once): ${JSON.stringify(asked)}`);

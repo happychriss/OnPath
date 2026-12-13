@@ -31,7 +31,7 @@ async function refused(heap, name, far) {
     check(limit > 0 && limit < 500, `Chromium tells its heap limit: ${limit} MB`);
     await gotoLink(page, url + 'index.html?lang=en&x=1#p=' + await code(far));
     await page.waitForSelector('dialog.longroute[open]', { timeout: 90_000 }).catch(() => {});
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1000); // stays off: the tab does not crash
     const q = crashed ? 'CRASHED' : ((await page.textContent('dialog.longroute', { timeout: 5_000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
     check(!crashed, `${name} with a ${heap} MB heap: the tab lives`);
     check(/Route too long to calculate/.test(q) && !(await page.$('#lrPlan').catch(() => null)), `${name}: refused with the app's words, only OK ("${q}")`);

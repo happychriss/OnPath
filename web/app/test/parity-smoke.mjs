@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { waitTrue } from './waittrue.mjs';
+import { waitTrue, waitUntil } from './waittrue.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -141,7 +141,7 @@ check(eyeOn.line === "visible" && eyeOn.note === null, `eye clicked again: the r
 
 // 4. orientation: a turned map shows it on the compass; a click turns it north up
 await page.evaluate(() => window.__map.setBearing(45));
-await page.waitForTimeout(100);
+await waitUntil(async () => (await page.getAttribute('#compass', 'title')).includes('rotated') && (await page.getAttribute('#compass .needle', 'style')).includes('rotate(-45deg)'));
 check((await page.getAttribute('#compass', 'title')).includes('rotated') &&
   (await page.getAttribute('#compass .needle', 'style')).includes('rotate(-45deg)'), 'compass shows the turned map');
 await page.click('#compass');
@@ -205,7 +205,7 @@ await page.click('#activityChip');
 // measured once the pace section is in: it arrives a moment later and makes the list taller - it must still sit
 // under the chip (it was pushed up over the chip on an 800 px window, red in CI since 2026-11-08)
 await page.waitForSelector('#activityMenu #paceRow');
-await page.waitForTimeout(100);
+await waitUntil(async () => { const a = await page.locator('#activityMenu').boundingBox(), c = await page.locator('#activityChip').boundingBox(); return a && c && Math.abs(a.y - (c.y + c.height)) < 12; });
 const am = await page.locator('#activityMenu').boundingBox(), chip = await page.locator('#activityChip').boundingBox();
 check(await page.isVisible('#activityMenu') && Math.abs(am.y - (chip.y + chip.height)) < 12 && Math.abs(am.x - chip.x) < 12, 'activity list opens under the chip (no dialog)');
 // variant C (the app's ActivityPicker, owner 2026-11-27): „Aktivität“, a switch Rad | Wandern, only that group's cards
@@ -294,7 +294,7 @@ check(await page.isVisible('#header #menuSavePlan') && sh.state === 'dark' && !s
 await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open]', { timeout: 10_000 });
 await page.click('#saveCancel');
-await page.waitForTimeout(300);
+await page.waitForTimeout(300); // stays off: Cancel saves nothing
 check((await savedTitles()).length === 0 && !(await page.$('dialog[open]')), 'Save → Cancel: nothing saved');
 await page.click('#menuSavePlan');
 const f1 = await answerSave(null);
@@ -691,7 +691,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
     'hold rule: a ring marks the spot, the menu beside it (never over it)');
   // a click elsewhere: closed, nothing added
   await hp.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await hp.mouse.click(canvas.x + canvas.width - 150, canvas.y + 150);
-  await hp.waitForTimeout(500);
+  await hp.waitForTimeout(500); // stays off: the menu stays closed, nothing added
   check(await hp.locator('.holdaddpopup').count() === 0 && await hp.locator('.holdring').count() === 0 && (await pts()).length === 2,
     'hold rule: a click elsewhere closes the menu and its ring, nothing added');
   // „Set as stop“ from the menu: between start and goal (never behind the goal)

@@ -188,7 +188,7 @@ await clickDrawn(P, '#planList li[data-id]:has(.name:text-is("Vigiljoch MTB-Rund
   await P.evaluate((n) => { const ul = document.getElementById('planList'), s = ul.scrollTop;
     ul.scrollTop = 0; ul.scrollTop = s;
     [...ul.querySelectorAll('li[data-id]')].find((l) => l.querySelector('.name').textContent === n).querySelector('.more').click(); }, lastName);
-  await P.waitForTimeout(300);
+  await P.waitForTimeout(300); // stays off: the menu stays open
   const stays = await P.evaluate(() => !!document.querySelector('#planList .rowmenu:not([hidden])'));
   check(stays, `a redraw of the list right before ⋮ (its scroll back where it was): the menu stays open (${stays})`);
   await P.evaluate(() => { document.getElementById('planList').scrollTop -= 120; });

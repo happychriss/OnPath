@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -104,7 +105,7 @@ const emptySearch = async (page) => {
   check(await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((d) =>
     d.nextElementSibling?.textContent.includes('Add to favorites')), '.pointmenu .menudivider'), 'a thin line before „Merken“');
   await clickRow(page, 'Add to favorites');
-  await page.waitForTimeout(300);
+  await waitUntil(async () => (await menuRows(page)).includes('In favorites'));
   rows = await menuRows(page);
   check(await page.locator(MENU).count() === 1 && rows.includes('In favorites') && !rows.includes('Add to favorites'),
     'Merken: the menu stays open and shows „Gemerkt“');
@@ -142,7 +143,7 @@ const emptySearch = async (page) => {
   check(s.favs[0].name === more.at(-1), 'the newest favourite first');
   check(new Set(s.recent.map((r) => r.name)).size === s.recent.length, `Recent: no place twice (${s.recent.map((r) => r.name).join(', ')})`);
   await page.click('#results .allfavs');
-  await page.waitForTimeout(400);
+  await waitUntil(async () => await page.locator('#results .allfavs').count() === 0 && await page.$$eval('#results .hit.compact .sign.fav', (e) => e.length) === 1 + more.length);
   const all = await page.$$eval('#results .hit.compact .sign.fav', (e) => e.length);
   check(all === 1 + more.length && await page.locator('#results .allfavs').count() === 0, `„All favorites ›“: all ${all} shown`);
 
@@ -153,11 +154,11 @@ const emptySearch = async (page) => {
   const star = page.locator('#results .favrow .favstar').first();
   check(await star.count() === 1 && await star.getAttribute('aria-pressed') === 'true', 'a favourite row has a gold star on the right (pressed)');
   await star.click();
-  await page.waitForTimeout(400);
+  await waitUntil(async () => await kept() === before - 1 && await star.getAttribute('aria-pressed') === 'false');
   check(await kept() === before - 1 && await star.getAttribute('aria-pressed') === 'false' && await page.locator(MENU).count() === 0
     && await page.locator('#results .favrow').count() === all, `star clicked: no favourite any more, the row stays, nothing picked (${before} → ${await kept()})`);
   await star.click();
-  await page.waitForTimeout(400);
+  await waitUntil(async () => await kept() === before && await star.getAttribute('aria-pressed') === 'true');
   check(await kept() === before && await star.getAttribute('aria-pressed') === 'true', 'a second click keeps it again');
 
   // a home stored before (or synced from the phone) stays – it is only not shown (the app's KeptPlacesE2ETest)
@@ -178,7 +179,7 @@ const emptySearch = async (page) => {
   await page.locator('#results .hit.compact', { has: page.locator('.sign.fav') }).filter({ hasText: vellau }).click();
   await page.waitForSelector(MENU, { timeout: 30_000 });
   await clickRow(page, 'In favorites');
-  await page.waitForTimeout(300);
+  await waitUntil(async () => (await menuRows(page)).includes('Add to favorites'));
   check((await menuRows(page)).includes('Add to favorites'), '„Gemerkt“ clicked: back to „Merken“');
   s = await emptySearch(page);
   const allNow = await page.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces')));
@@ -220,7 +221,7 @@ const emptySearch = async (page) => {
   const page = await open(ctx);
   const n = await pickFirst(page, 'Vellau');
   await clickRow(page, 'Add to favorites');
-  await page.waitForTimeout(300);
+  await waitUntil(async () => (await menuRows(page)).includes('In favorites'));
   const s = await emptySearch(page);
   check(s.favs.some((f) => f.name === n), 'blocked store: kept for this page, the empty search shows it');
   check((await searchFor(page, 'Ifinger')).some((h) => /Ifinger/.test(h)), 'blocked store: the search still finds places');

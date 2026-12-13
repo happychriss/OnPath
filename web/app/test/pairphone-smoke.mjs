@@ -117,14 +117,14 @@ for (const lang of ['de', 'en']) {
     const ctx = await phoneCtx(); const P = await ctx.newPage();
     await gotoLink(P, `${url}index.html?openapp=none&lang=${lang}&x=${Math.random()}#p=${CODE}`);
     await P.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
-    await P.waitForTimeout(800);
+    await P.waitForTimeout(800); // stays off: no app card
     check(await P.locator('dialog.planapp[open]').count() === 0 && await P.evaluate(() => window.__state.points.length) >= 2,
       `${lang}: plan link ③ (no app) – no card, the plan stays open in the browser`);
     await ctx.close();
     const D = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await gotoLink(D, `${url}index.html?lang=${lang}&x=${Math.random()}#p=${CODE}`);
     await D.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
-    await D.waitForTimeout(800);
+    await D.waitForTimeout(800); // stays off: no app card
     check(await D.locator('dialog.planapp').count() === 0, `${lang}: plan link on a desktop – no card`);
     await D.context().close();
   }
