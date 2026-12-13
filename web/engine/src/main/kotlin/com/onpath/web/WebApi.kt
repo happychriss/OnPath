@@ -1688,6 +1688,9 @@ internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): Strin
 /** A hello with the tour count (field 14) as the phone app writes it – for the page's tests that play the phone. */
 @JSExport fun syncHelloTours(ledger: String, device: String, name: String, now: Double, role: Int, tours: Int): String =
     WebSync.hello(ledger, device, name, now, role, tours)
+/** The phone's hello while a tour records / after it (field 15) – for the page's tests that play the phone. */
+@JSExport fun syncHelloOnTour(ledger: String, device: String, name: String, now: Double, onTour: Int): String =
+    WebSync.helloOnTour(ledger, device, name, now, onTour != 0)
 @JSExport fun syncPeek(pair: String, page: String): String = WebSync.peek(pair, page)
 @JSExport fun syncJoinBlob(pair: String, device: String, phoneCode: String, now: Double, nonce: String): String =
     WebSync.joinBlob(pair, device, phoneCode, now, nonce)

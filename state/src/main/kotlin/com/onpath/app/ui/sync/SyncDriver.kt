@@ -36,6 +36,8 @@ interface SyncEngine {
     /** A pass runs or waits. */
     fun busy(): Boolean
     fun request(why: String, manual: Boolean = false)
+    /** A tour started: the browser hears it once (hello field 15), nothing else syncs by itself until it ended. */
+    fun tourStarted()
     /** The poll's pass; false = one runs or waits already. */
     fun poll(why: String): Boolean
 }

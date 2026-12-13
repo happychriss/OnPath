@@ -43,6 +43,7 @@ class SyncDriverTest {
         override fun quiet() = quietNow
         override fun busy() = busyNow
         override fun request(why: String, manual: Boolean) { asked += if (manual) "$why (manual)" else why }
+        override fun tourStarted() { asked += "tour started" }
         override fun poll(why: String): Boolean = if (busyNow) false else { asked += why; true }
     }
 

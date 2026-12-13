@@ -91,6 +91,70 @@ class PlanSyncDuringTourTest {
         assertEquals(0, sync.state.value.unsent)
     }
 
+    private val phoneOnTour: Boolean get() = browser.devices(web).single().onTour
+
+    /**
+     * Chriss 2026-12-13: a tour ran, the app was open, and the planner said „open OnPath on the phone“. The browser hears the
+     * tour's start and its end; a saved route comes after it and the tours of the phone are not touched meanwhile.
+     */
+    @Test fun theBrowserHearsThatATourRunsAndThatItEnded() {
+        store.savePlanned("Followed", listOf(a, c))
+        sync.request("first", manual = true); settle()
+        browserSync()
+        assertFalse("no tour runs", phoneOnTour)
+
+        recording = true
+        sync.tourStarted(); settle()
+        browserSync()
+        assertTrue("the browser knows: a tour runs", phoneOnTour)
+        val calls = server.calls
+        sync.poll("poll"); settle()
+        assertEquals("nothing more by itself during the tour", calls, server.calls)
+
+        // the ⟳ during the tour fetches, and the phone is still on tour
+        browser.save(SyncFormat.newId(ByteArray(16) { 8 }), PlanCode.encode(SharedPlan(listOf(b, c), Activity.HIKE, 2)),
+            "Planned meanwhile", System.currentTimeMillis(), web)
+        browserSync()
+        sync.request("pulled", manual = true); settle()
+        browserSync()
+        assertTrue(phoneOnTour)
+        assertEquals(listOf("Followed"), store.live().map { it.name })
+
+        recording = false
+        sync.request("tour ended"); settle()
+        browserSync()
+        assertFalse("the browser knows: the tour ended", phoneOnTour)
+        assertEquals(setOf("Followed", "Planned meanwhile"), store.live().map { it.name }.toSet())
+    }
+
+    /** A change made on the phone right before the start is not lost to the start's small round: it goes up with it. */
+    @Test fun aChangeWaitingAtTheStartGoesUpWithTheWord() {
+        sync.request("first", manual = true); settle()
+        store.savePlanned("Saved just now", listOf(a, b, c))
+        sync.changed("saved")
+        recording = true
+        sync.tourStarted(); settle()
+        browserSync()
+        assertTrue(phoneOnTour)
+        assertEquals(listOf("Saved just now"), browser.plans().map { it.title })
+    }
+
+    /** Offline at the start: the browser cannot know (its pill stays as before), nothing is retried, the end is said as usual. */
+    @Test fun offlineAtTheStartNothingIsRetriedAndTheEndIsClean() {
+        sync.request("first", manual = true); settle()
+        recording = true
+        server.offline = true
+        sync.tourStarted(); settle()
+        server.offline = false
+        val calls = server.calls
+        sync.request("network back"); settle()
+        assertEquals("no round of its own during the tour", calls, server.calls)
+        recording = false
+        sync.request("tour ended"); settle()
+        browserSync()
+        assertFalse(phoneOnTour)
+    }
+
     @Test fun duringARecordingThePhonesDeleteReachesTheBrowserButNothingComesIntoTheToursUntilTheEnd() {
         val gone = store.savePlanned("Waalweg", listOf(a, b, c))
         store.savePlanned("Followed", listOf(a, c))

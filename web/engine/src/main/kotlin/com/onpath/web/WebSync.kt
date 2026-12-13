@@ -98,7 +98,6 @@ object WebSync {
     internal fun roundTripGuess(pts: List<com.onpath.app.routing.GeoPoint>): Boolean =
         com.onpath.app.domain.routes.RoundTrip.guess(listOf(pts))
 
-    /** The other devices: [{name, device, updatedAt}], newest first. */
     /**
      * The phone [phone] (the open folder's key) unpaired itself: its hello is in the ledger and written as deleted (the
      * app's guard, b585cbc – "connected" only with a live hello). A phone never seen here is not gone.
@@ -108,8 +107,9 @@ object WebSync {
         return e.item.kind == SyncItem.DEVICE && e.item.deleted
     }
 
+    /** The other devices: [{name, device, updatedAt, onTour}], newest first; onTour = a tour records there (hello field 15). */
     fun devices(ledger: String, device: String): String = SyncLedger.read(ledger).devices(device).joinToString(",", "[", "]") {
-        "{\"name\":" + str(it.name ?: "") + ",\"device\":" + str(it.device) + ",\"updatedAt\":" + it.updatedAt + "}"
+        "{\"name\":" + str(it.name ?: "") + ",\"device\":" + str(it.device) + ",\"updatedAt\":" + it.updatedAt + ",\"onTour\":" + it.onTour + "}"
     }
 
     /** Tours per phone (the shared [SyncLimits]): {"max":500,"warn":400}. */
@@ -305,6 +305,10 @@ object WebSync {
     /** A hello with its role and the tour count (field 14, as the phone app says it; the page's tests play the phone). */
     fun hello(ledger: String, device: String, name: String, now: Double, role: Int, tours: Int): String =
         SyncLedger.read(ledger).also { it.hello(device, name, now.toLong(), role.takeIf { r -> r > 0 }, tours.takeIf { n -> n >= 0 }) }.write()
+
+    /** The phone's hello at a tour's start ([onTour]) and its end (field 15) – the page's tests play the phone. */
+    fun helloOnTour(ledger: String, device: String, name: String, now: Double, onTour: Boolean): String =
+        SyncLedger.read(ledger).also { it.hello(device, name, now.toLong(), SyncItem.ROLE_PHONE, onTour = onTour) }.write()
 
     fun forget(ledger: String): String = SyncLedger.read(ledger).also { it.forget() }.write()
 

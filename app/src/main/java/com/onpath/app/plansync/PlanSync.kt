@@ -151,6 +151,12 @@ class PlanSync(
     /** The server said busy and its quiet time runs: a pass asked for now would wait for it ([quietUntilMs]). */
     fun quiet(): Boolean = quietUntilMs > System.currentTimeMillis()
 
+    /**
+     * A tour started (Chriss 2026-12-13): one last small round – this phone's hello says it, so the planner's pill reads
+     * „after the tour“ and not „open OnPath“; from then on nothing by itself until the end. Offline now = not said.
+     */
+    fun tourStarted() {}
+
     /** The regular pass while the app stays open ([SyncPoll]): only when no pass runs or waits. True = asked for. */
     fun poll(why: String): Boolean {
         if (busy()) return false

@@ -1653,6 +1653,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun quiet() = sync.quiet()
             override fun busy() = sync.busy()
             override fun request(why: String, manual: Boolean) { sync.request(why, manual) }
+            override fun tourStarted() { sync.tourStarted() }
             override fun poll(why: String) = sync.poll(why)
         },
         host = object : com.onpath.app.ui.sync.SyncHost {

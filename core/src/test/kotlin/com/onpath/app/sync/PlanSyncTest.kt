@@ -185,6 +185,33 @@ class PlanSyncTest {
         assertEquals(listOf(id), l.outbox().map { it.item.id })
     }
 
+    /** Hello field 15 (Chriss 2026-12-13): the phone says a tour runs; an older reader skips it, without it no tour runs. */
+    @Test fun theHelloSaysThatATourRuns() {
+        val id = SyncFormat.deviceItemId(phone)
+        val l = SyncLedger.empty()
+        l.hello(phone, "Pixel 8", 5, SyncItem.ROLE_PHONE, tours = 3)
+        val before = l.get(id)!!
+        assertFalse(before.onTour)
+        l.hello(phone, "Pixel 8", 10, SyncItem.ROLE_PHONE, onTour = true)
+        val on = l.get(id)!!
+        assertEquals("the count stays", 3, on.tours)
+        assertEquals(on, SyncFormat.decode(SyncFormat.encode(on)))
+        assertTrue(on.onTour)
+        assertEquals("an older reader: the same hello without it", on.copy(onTour = false), SyncFormat.decode(SyncFormat.encode(on), knownTags = 14))
+        assertEquals("the stored ledger keeps it", on, SyncLedger.read(l.write()).get(id))
+        // said once: nothing to upload again; a caller that does not know (null) leaves it
+        l.acked(on, 1)
+        l.hello(phone, "Pixel 8", 20, SyncItem.ROLE_PHONE, onTour = true)
+        l.hello(phone, "Pixel 8", 30, SyncItem.ROLE_PHONE)
+        assertTrue(l.outbox().isEmpty())
+        l.hello(phone, "Pixel 8", 40, SyncItem.ROLE_PHONE, onTour = false)
+        assertEquals(listOf(false), l.outbox().map { it.item.onTour })
+        // the end: the bytes of a phone that never said it
+        assertEquals(SyncFormat.encode(before.copy(updatedAt = 40)).toList(), SyncFormat.encode(l.get(id)!!).toList())
+        // only a live hello carries it
+        assertFalse(SyncFormat.decode(SyncFormat.encode(item(1, 10).copy(onTour = true)))!!.onTour)
+    }
+
     // ---- routing fingerprint + routing data dates in a plan item (docs/design/routing-fingerprint.md "Sync fields") ----
 
     private val fp = "r1-3fa9c2e81b04"
