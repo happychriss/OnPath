@@ -35,9 +35,24 @@ await routed();
 await waitTrue(page, () => document.querySelectorAll('.pin').length === 3 && !window.__map.isMoving(), null, 30_000).catch(() => {});
 await page.keyboard.press('Escape');
 
-/** Holds the [nth] pin, moves it by [dx, dy] and returns what the band showed while held; the mouse is still down. */
+/**
+ * The map is steady: nothing planned, the route's fit done (it comes WholeRoute.SETTLE_MS after the route) and the pins
+ * not drawn again – none of it for a whole second. A pin grabbed while the map still flies or the pins are redrawn after
+ * the route is missed (CI 2026-12-13: the mouse went down on the map, not on the pin).
+ */
+const steady = () => waitTrue(page, async () => {
+  const m = window.__map, calm = () => !m.isMoving() && document.body.dataset.planning !== '1' && !document.querySelector('.waitveil');
+  const pins = [...document.querySelectorAll('.pin')];
+  if (!calm() || !pins.length) return false;
+  pins.forEach((p) => { p.dataset.steady = '1'; });
+  await new Promise((r) => setTimeout(r, 1000));
+  const now = [...document.querySelectorAll('.pin')];
+  return calm() && now.length === pins.length && now.every((p) => p.dataset.steady === '1');
+}, null, 60_000, 200).catch(() => {}); // expected: never steady – the check lines below fail on their own
+
+/** Holds the [nth] pin and moves it by [dx, dy] (away from the side panel); the mouse is still down. */
 async function hold(nth, dx, dy) {
-  await waitTrue(page, () => !window.__map.isMoving() && !document.querySelector('.waitveil'), null, 30_000).catch(() => {});
+  await steady();
   const pin = await page.locator('.pin').nth(nth).boundingBox();
   const x = pin.x + pin.width / 2, y = pin.y + pin.height / 2;
   await page.mouse.move(x, y);
@@ -69,7 +84,7 @@ await waitTrue(page, () => document.querySelector('#roundTrip')?.classList.conta
 await routed();
 const loop = await page.evaluate(() => window.__state.points.map((p) => [...p]));
 check(loop.length === 4 && same(loop[0], loop[3]), `round trip: the end on the start (${loop.length} points)`);
-await hold(0, -60, 50);
+await hold(0, 70, 50);
 const onLoop = await waitTrue(page, () => { const b = window.__dragBand?.(); return b && b.length === 2 ? b : null; }, null, 20_000).catch(() => null);
 check(!!onLoop && same(onLoop[0], loop[1]) && same(onLoop[1], loop[2]),
   `round trip, start held: the band goes to the second and the second to last point (${JSON.stringify(onLoop)})`);
