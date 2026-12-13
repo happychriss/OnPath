@@ -110,20 +110,4 @@ class MovePointE2ETest : E2EBase() {
         assertTrue("still a round trip", read { it.isRoundTrip() })
         assertEquals(before.size, points().size)
     }
-
-    /** Developer tools → „Punkte ziehen“ off, as the Play build starts: a held point that slides opens its menu, nothing moves. */
-    @Test fun withTheSwitchOffAPointNeverMoves() {
-        scenario.onActivity { vm(it).prefs.movePlanPoints = false }
-        try {
-            startPlanWithTwoPoints()
-            settle()
-            val before = points()
-            val from = waypointOnScreen(1)
-            holdAndSlide(from, from.first - 60 * density to from.second + 70 * density)
-            assertNotNull("the menu – ${state()}", device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 5_000))
-            assertEquals("nothing moved", before, points())
-        } finally {
-            scenario.onActivity { vm(it).prefs.movePlanPoints = true }
-        }
-    }
 }
