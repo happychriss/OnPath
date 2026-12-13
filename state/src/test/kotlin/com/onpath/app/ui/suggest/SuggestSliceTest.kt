@@ -179,7 +179,7 @@ class SuggestSliceTest {
         s.cancelWish()
         assertEquals("the cards stay under a cancelled sheet", SuggestPhase.CARDS, s.phase)
         s.open(hilden, Activity.BIKE_TOURING, 2)
-        assertEquals("the same spot keeps the last wish", 1f..1.5f, s.wish!!.hours)
+        assertEquals("the same spot keeps the last wish", 1.5, s.wish!!.hours, 0.0)
         s.close()
         assertNull(s.phase); assertFalse(s.wishOpen)
     }
