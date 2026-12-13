@@ -1,6 +1,6 @@
 # Rebuild phase 2: `:state` – the cut of `AppViewModel` ([umbau], 2026-11-19)
 
-Working paper of phase 2 of `architecture-plan-2026-11.md` §5 and of row **T** for the `ui` package. Design only – no
+Working paper of phase 2 of `multiplatform.md` and of row **T** for the `ui` package. Design only – no
 code changed, no Gradle run. Measured on main @ b3a343bd7 by script and by reading; the per-member index (685 rows:
 line, size, kind, slice, what it touches, which files read it) is **`umbau-phase-2-members.tsv`** (line numbers are
 those of b3a343bd7 – after the first piece use the names). Deleted when phase 2 is tagged (`umbau-phase-2`).

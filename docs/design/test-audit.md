@@ -1,7 +1,7 @@
 # Test audit – app (refreshed 2026-11-18 for row T of the architecture plan; planner part of 2026-11-06 kept)
 
 Owner, 2026-11-18: „So viele Testzeilen. Wir wollten risikobasiertes, verhaltensbasiertes Testen und nicht Millionen kleiner Tests.“
-Row **T** of `architecture-plan-2026-11.md` §5: unit test lines 61,000 → under 35,000, no core feature left without a behaviour test, source-text
+Row **T** of `multiplatform.md`: unit test lines 61,000 → under 35,000, no core feature left without a behaviour test, source-text
 tests ≤ 15, unit run under 3 min. The clean-up runs **piece by piece inside the rebuild**: the tests of a package are sorted KEEP / CONVERT / DROP
 **before** that package moves (§8 gives the order). This file is the list the lead and the reviewers work from.
 

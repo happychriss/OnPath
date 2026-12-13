@@ -1,7 +1,7 @@
-# Handoff [umbau] – 2026-11-19 ~03:00 (the rebuild, `docs/design/architecture-plan-2026-11.md`)
+# Handoff [umbau] – 2026-11-19 ~03:00 (the rebuild, `docs/design/multiplatform.md`)
 
 Start sentence: „Du bist die Einheit **umbau** (OnPath) auf donald. Lies `docs/team/roles/start.md`, `docs/team/owner-preferences.md`,
-`docs/design/architecture-plan-2026-11.md`, `docs/design/umbau-phase-2.md`, `docs/design/umbau-phase-2-tour.md` und diese Datei.“ Rules of the job: the top
+`docs/design/multiplatform.md`, `docs/design/umbau-phase-2.md`, `docs/design/umbau-phase-2-tour.md` und diese Datei.“ Rules of the job: the top
 „For the roles“ line of 2026-11-18 (owner's go) – each piece own worktree, `gate --full`, fresh Opus review, then main;
 a tag `umbau-phase-N` per phase after unit CI + planner run + full E2E; lines for the captain under „For the captain“.
 

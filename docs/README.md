@@ -9,7 +9,7 @@ to contribute, and they change every hour.
 | You want to … | Read |
 | --- | --- |
 | know what the app must do | [requirements.md](requirements.md) (stable IDs like `F-PLAN-04`), [core-features.md](core-features.md) + [core-features/](core-features/) (what must never break, each with its test) |
-| understand the code's shape | [architecture-contract.md](architecture-contract.md) (modules, who may call whom), [design/architecture-plan-2026-11.md](design/architecture-plan-2026-11.md) (the rebuild and its phases) |
+| understand the code's shape | [architecture-contract.md](architecture-contract.md) (modules, who may call whom), [design/multiplatform.md](design/multiplatform.md) (one shared core, the direction) |
 | build and test | the root [README](../README.md) (build from source), [CLAUDE.md](../CLAUDE.md) (`tools/ci/gate.sh` before a push), [release-rundgang.md](release-rundgang.md), [play-build.md](play-build.md) |
 | change the screens or texts | [ux-two-modes.md](ux-two-modes.md), [design/ui-style.md](design/ui-style.md), [i18n.md](i18n.md) (English + German) |
 | work on the map | [map-pipeline.md](map-pipeline.md) (from OSM to the files on the phone), [map-style-notes.md](map-style-notes.md), [poi-integration.md](poi-integration.md), [poi-categories.md](poi-categories.md), [design/map-hosting.md](design/map-hosting.md) (the map server, also self-hosted) |
