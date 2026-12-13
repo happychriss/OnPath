@@ -4278,6 +4278,10 @@
     "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt": {
       "blob": "d83bbca6c5ae17b845e14adca4cd36b537211b5a",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/suggest/SuggestAbout.kt": {
+      "blob": "b76cd3c971060a356b0447253fefc2b827cbad0c",
+      "perf": []
     }
   },
   "refs": {

@@ -1,6 +1,6 @@
 // Round-trip suggestions in the planner (docs/design/tour-suggestions.md §7 "Stage 3 – the ready brief"): „Rundtour von
-// hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as two-handle range
-// sliders, Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
+// hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as one value each with
+// − / + (owner 2026-12-13, variant A; the app's wish sheet the same), Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
 // the text line, at most 2 green + 2 yellow pills) → „Übernehmen“ = a normal plan (the planner's plan-from-track path,
 // round trip). On the map only the chosen card's loop (owner 2026-11-17). The cards (sketch 8, owner 2026-11-18 „Ja, so
 // bauen“): side by side in one row along the map's bottom edge, the side panel stays the plan; on a phone a low strip
@@ -74,12 +74,18 @@ const ZIEL = ['gipfel', 'wasser', 'aussicht', 'einkehr', 'kultur'] as const;
 /** the chips' words (literal keys: gen-strings takes only the keys written out) */
 const ZIEL_TEXT: Record<(typeof ZIEL)[number], string> = { gipfel: 'suggest_ziel_gipfel', wasser: 'suggest_ziel_wasser',
   aussicht: 'suggest_ziel_aussicht', einkehr: 'suggest_ziel_einkehr', kultur: 'suggest_ziel_kultur' };
-/** The ranges' scales: time ½–8 h in ½ h, ascent 0–1500 m in 50 m (the top = no upper end). */
-const H_MIN = 0.5, H_MAX = 8, H_STEP = 0.5, UP_MAX = 1500, UP_STEP = 50;
+/**
+ * The values' scales (the shared core's SuggestAbout – only the steps here; the span the search uses around a value is
+ * the engine's, WebSuggest → SuggestAbout, as in the app): time ½–8 h in ½ h, ascent 0 („egal“) – 1500 m in 50 m.
+ */
+export const H_MIN = 0.5, H_MAX = 8, H_STEP = 0.5, UP_MAX = 1500, UP_STEP = 50;
+/** Holding − / +: the first repeat after this long, then one step this often (the app's HOLD_FIRST_MS / HOLD_EVERY_MS). */
+const HOLD_FIRST_MS = 400, HOLD_EVERY_MS = 120;
 const isHike = (a: Activity) => a === 'HIKE';
-/** Pre-set from the activity (sketch 5: Wandern 2–3 h, ↑ bis 400 m). */
-const defaults = (a: Activity): { h: [number, number]; up: [number, number] } =>
-  isHike(a) ? { h: [2, 3], up: [0, 400] } : a === 'MTB' || a === 'EMTB' ? { h: [2, 3], up: [0, 800] } : { h: [2, 3], up: [0, 600] };
+/** Pre-set from the activity: „etwa 2 h“, on foot „etwa 400 m“ (mountain bikes 800, the other bikes 600). */
+const defaults = (a: Activity): { h: number; up: number } => ({ h: 2, up: isHike(a) ? 400 : a === 'MTB' || a === 'EMTB' ? 800 : 600 });
+export const stepHours = (v: number, dir: number) => Math.min(H_MAX, Math.max(H_MIN, v + dir * H_STEP));
+export const stepAscent = (v: number, dir: number) => Math.min(UP_MAX, Math.max(0, v + dir * UP_STEP));
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
@@ -89,7 +95,8 @@ export function setupSuggest(host: SuggestHost) {
   const { map } = host;
   let panel: HTMLElement | null = null;
   let stripSize: ResizeObserver | null = null;
-  let wish: { activity: Activity; sac: number; h: [number, number]; up: [number, number]; ziel: Set<string>; at: LatLon; name?: string } | null = null;
+  /** h = „etwa h Stunden“, up = „etwa up m“ (0 = „egal“) */
+  let wish: { activity: Activity; sac: number; h: number; up: number; ziel: Set<string>; at: LatLon; name?: string } | null = null;
   let cards: Card[] = [];
   let chosen = -1;
   let run = 0;
@@ -182,17 +189,14 @@ export function setupSuggest(host: SuggestHost) {
     const row = rows.find((r) => r.key === a);
     return `${row?.label ?? a}${isHike(a) ? ' · T' + sac : ''}`;
   };
-  const hoursText = (h: [number, number]) => t('suggest_ui_hours', hText(h[0]), hText(h[1]));
-  const upText = (up: [number, number]) => up[0] <= 0 && up[1] >= UP_MAX ? t('suggest_ui_ascent_any')
-    : up[0] <= 0 ? t('suggest_ui_ascent_upto', up[1]) : up[1] >= UP_MAX ? t('suggest_ui_ascent_from', up[0]) : t('suggest_ui_ascent_range', up[0], up[1]);
+  const hoursText = (h: number) => t('suggest_ui_about_hours', hText(h));
+  const upText = (up: number) => up <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', up);
 
-  /** Two-handle range: two range inputs over one track (the lower can't pass the upper). */
-  const range = (id: string, min: number, max: number, step: number, v: [number, number]) => {
-    const name = esc(t(id === 'sgTime' ? 'suggest_ui_time' : 'suggest_ui_ascent'));
-    return `<div class="sgrange" id="${id}"><div class="sgtrack"></div><div class="sgfill"></div>
-      <input type="range" class="lo" min="${min}" max="${max}" step="${step}" value="${v[0]}" aria-label="${name} min">
-      <input type="range" class="hi" min="${min}" max="${max}" step="${step}" value="${v[1]}" aria-label="${name} max"></div>`;
-  };
+  /** One value with − / + (owner 2026-12-13, variant A, 48 px buttons): a tap steps once, holding steps on. */
+  const stepper = (id: string, less: string, more: string) =>
+    `<div class="sgstep" id="${id}"><button type="button" class="sgpm" data-d="-1" aria-label="${esc(less)}">−</button>
+      <output class="sgval" id="${id}Val" aria-live="polite"></output>
+      <button type="button" class="sgpm" data-d="1" aria-label="${esc(more)}">+</button></div>`;
 
   function openWish(at: LatLon, name?: string) {
     host.closeMenus();
@@ -206,29 +210,40 @@ export function setupSuggest(host: SuggestHost) {
       <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_activity'))}</span><span class="sgfield">
         <select id="sgActivity" class="sgselect">${acts.map((r) => `<option value="${r.key}"${r.key === w.activity ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
         <select id="sgSac" class="sgselect"${isHike(w.activity) ? '' : ' hidden'}>${[1, 2, 3, 4, 5].map((s) => `<option value="${s}"${s === w.sac ? ' selected' : ''}>T${s}</option>`).join('')}</select></span></div>
-      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_time'))}</span>${range('sgTime', H_MIN, H_MAX, H_STEP, w.h)}<span class="sgval" id="sgTimeVal"></span></div>
-      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_ascent'))}</span>${range('sgUp', 0, UP_MAX, UP_STEP, w.up)}<span class="sgval" id="sgUpVal"></span></div>
+      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_time'))}</span>${stepper('sgTime', t('suggest_ui_time_less'), t('suggest_ui_time_more'))}</div>
+      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_ascent'))}</span>${stepper('sgUp', t('suggest_ui_up_less'), t('suggest_ui_up_more'))}</div>
       <div class="sgrow top"><span class="sglbl">${esc(t('suggest_ui_ziel'))}</span><span class="sgchips">${ZIEL.map((z) =>
         `<button type="button" class="sgz${w.ziel.has(z) ? ' on' : ''}" data-z="${z}" aria-pressed="${w.ziel.has(z)}">${esc(t(ZIEL_TEXT[z]))}</button>`).join('')}</span></div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button>
         <button type="button" class="sgok" id="sgOk">${esc(t('common_ok'))}</button></div>`);
     const q = <T extends HTMLElement>(s: string) => p.querySelector<T>(s)!;
-    const wire = (id: string, get: () => [number, number], set: (v: [number, number]) => void, label: () => string) => {
-      const box = q<HTMLDivElement>('#' + id), lo = box.querySelector<HTMLInputElement>('.lo')!, hi = box.querySelector<HTMLInputElement>('.hi')!;
-      const fill = box.querySelector<HTMLDivElement>('.sgfill')!, val = q<HTMLSpanElement>('#' + id + 'Val');
-      const min = Number(lo.min), max = Number(lo.max);
+    const wire = (id: string, get: () => number, set: (v: number) => void, step: (v: number, dir: number) => number, label: () => string) => {
+      const box = q<HTMLDivElement>('#' + id), val = q<HTMLOutputElement>('#' + id + 'Val');
+      const [less, more] = [...box.querySelectorAll<HTMLButtonElement>('.sgpm')];
       const show = () => {
-        const [a, b] = get();
-        fill.style.left = `calc(${((a - min) / (max - min)) * 100}% )`;
-        fill.style.width = `${((b - a) / (max - min)) * 100}%`;
         val.textContent = label();
+        less.disabled = step(get(), -1) === get();
+        more.disabled = step(get(), 1) === get();
       };
-      lo.oninput = () => { const v = Math.min(Number(lo.value), Number(hi.value)); lo.value = String(v); set([v, get()[1]]); show(); };
-      hi.oninput = () => { const v = Math.max(Number(hi.value), Number(lo.value)); hi.value = String(v); set([get()[0], v]); show(); };
+      for (const b of [less, more]) {
+        const dir = Number(b.dataset.d);
+        const go = () => { const v = step(get(), dir); if (v === get()) { stop(); return; } set(v); show(); };
+        // a tap steps on its click; a hold steps on after HOLD_FIRST_MS – its release is then no extra tap
+        let first = 0, every = 0, held = false;
+        const stop = () => { clearTimeout(first); clearInterval(every); first = every = 0; };
+        b.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          stop(); held = false;
+          first = window.setTimeout(() => { held = true; go(); every = window.setInterval(go, HOLD_EVERY_MS); }, HOLD_FIRST_MS);
+        });
+        for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur'] as const) b.addEventListener(ev, stop);
+        b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long touch is a hold, no menu
+        b.onclick = () => { if (held) { held = false; return; } go(); };
+      }
       show();
     };
-    wire('sgTime', () => w.h, (v) => { w.h = v; }, () => hoursText(w.h));
-    wire('sgUp', () => w.up, (v) => { w.up = v; }, () => upText(w.up));
+    wire('sgTime', () => w.h, (v) => { w.h = v; }, stepHours, () => hoursText(w.h));
+    wire('sgUp', () => w.up, (v) => { w.up = v; }, stepAscent, () => upText(w.up));
     q<HTMLSelectElement>('#sgActivity').onchange = (e) => {
       w.activity = (e.target as HTMLSelectElement).value as Activity;
       q<HTMLSelectElement>('#sgSac').hidden = !isHike(w.activity);
@@ -257,8 +272,8 @@ export function setupSuggest(host: SuggestHost) {
     p.querySelector<HTMLButtonElement>('#sgCancel')!.onclick = () => { close(); };
     waiting(mine);
     const body = {
-      lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h,
-      ascent: w.up[0] <= 0 && w.up[1] >= UP_MAX ? null : [w.up[0] <= 0 ? null : w.up[0], w.up[1] >= UP_MAX ? null : w.up[1]],
+      // one value each; the engine makes the span around it (WebSuggest → SuggestAbout, the app's rule) – 0 = „egal“
+      lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h, ascent: w.up,
       ziel: ZIEL.filter((z) => w.ziel.has(z)),
     };
     let r: Answer;

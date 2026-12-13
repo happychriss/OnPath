@@ -470,9 +470,11 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   the wish sheet (sketch first – the wish changed since sketch 4), the cards per sketch 4, the calm map, behind a switch
   that is off; hint / reason texts into the strings module (DE/EN); (d) the owner tests (NRW, Fränkische Schweiz),
   deploy on his word. The app (stage 4) after his acceptance of the planner.
-- **Wish sheet (owner 2026-11-17, sketch 5): variant B** – time and
-  ascent each as a range slider with two handles; activity, Ziel chips and Abbrechen · OK as sketched; **no icons or
-  gimmicks** on the activity (no shoe for Wandern – plain labels as the planner has them).
+- **Wish sheet (owner 2026-11-17, sketch 5 B; time and ascent owner 2026-12-13, tester feedback, variant A)** – time
+  and ascent one value each with − / + (48 dp): „etwa 2 h“ in ½-h steps, „etwa 400 m“ in 50-m steps, „egal“ at the
+  bottom; a tap steps once, holding counts on. The span the search uses around a value is one shared rule,
+  `core/…/suggest/SuggestAbout.kt` (a quarter either way, at least ¼ h / 50 m), app and planner alike. Activity, Ziel
+  chips and Abbrechen · OK as sketched; **no icons or gimmicks** on the activity (plain labels as the planner has them).
 - **Map with the cards (owner 2026-11-17, replaces "the others as a breath"):** only the chosen card's loop is on the
   map; no faint other loops – one looks at the cards one after the other, that is faster.
 - **The five values on a card (owner 2026-11-17, sketch 6 variant B,
@@ -544,8 +546,8 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
      first tap into an empty plan, `startHere` row ~l. 437) and the place / POI menu (`PoiMenu` → `PinMenuItems.of` in
      `domain/PinMenuPlace.kt`, row `START_HERE`: add a row `ROUND_TRIP` right after it, only when the switch is on and the
      plan is empty). Tap → `AppViewModel.openSuggestWish(p)` (new).
-  3. *Wish sheet, sketch 5 B:* a new `ui/SuggestSheet.kt` – activity labels without icons (the plan's activity), two
-     range sliders (time, ascent), Ziel chips (Gipfel · Wasser · Aussicht · Einkehr · Kultur, several or none),
+  3. *Wish sheet, sketch 5 B:* a new `ui/SuggestSheet.kt` – activity labels without icons (the plan's activity), time
+     and ascent with − / + (one value each, SuggestAbout), Ziel chips (Gipfel · Wasser · Aussicht · Einkehr · Kultur, several or none),
      Abbrechen · OK; OK → `SuggestAsk`.
   4. *Run:* in `AppViewModel` one `Job` per wish: `viewModelScope.launch { val need = AppSuggest.service(ctx).need(ask);
      mapData.routingData.ensure(need.routingParts)` (as `planFromShownNow` does) `; val r = AppSuggest.runner(ctx).suggest(ask) }`

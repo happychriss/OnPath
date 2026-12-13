@@ -109,10 +109,12 @@
     <string name="suggest_ziel_aussicht">Aussicht</string>
     <string name="suggest_ziel_einkehr">Einkehr</string>
     <string name="suggest_ziel_kultur">Kultur</string>
-    <string name="suggest_ui_hours">%1$s–%2$s h</string>
-    <string name="suggest_ui_ascent_upto">bis %1$s m</string>
-    <string name="suggest_ui_ascent_range">%1$s–%2$s m</string>
-    <string name="suggest_ui_ascent_from">ab %1$s m</string>
+    <string name="suggest_ui_about_hours">etwa %1$s h</string>
+    <string name="suggest_ui_about_ascent">etwa %1$s m</string>
+    <string name="suggest_ui_time_less">Kürzer</string>
+    <string name="suggest_ui_time_more">Länger</string>
+    <string name="suggest_ui_up_less">Weniger Höhenmeter</string>
+    <string name="suggest_ui_up_more">Mehr Höhenmeter</string>
     <string name="suggest_ui_ascent_any">egal</string>
     <string name="suggest_ui_change">Wunsch ändern</string>
     <string name="suggest_ui_take">Übernehmen</string>

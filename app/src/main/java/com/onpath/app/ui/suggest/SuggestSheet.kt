@@ -50,6 +50,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,8 +66,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.Format
 import com.onpath.app.routing.Activity
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestPill
 import com.onpath.app.ui.ActionButtons
@@ -92,30 +100,21 @@ import kotlin.math.roundToInt
 /*
  * The round-trip suggestions' screens (docs/design/tour-suggestions.md §7 stage 4; the planner's web/app/src/suggest.ts
  * is the model): the wish sheet of sketch 5 B as a Material 3 dialog – activity as plain labels (no icons, owner
- * 2026-11-17), time and ascent as two-handle range sliders, the Ziel chips, Abbrechen · OK – and the panel in the plan
+ * 2026-11-17), time and ascent as one value each with − / + (owner 2026-12-13, variant A), the Ziel chips, Abbrechen · OK
+ * – and the panel in the plan
  * sheet: the wait, then the cards of sketch 4 A with the pills of sketch 7 (≤ 2 green + ≤ 2 yellow, no bars), side by side
  * in one row to swipe (sketch 8, owner 2026-11-18).
  */
 
-/** Time text of the wish: „2–3 h“, halves with the language's mark („2,5–4 h“). */
-fun hoursText(h: ClosedFloatingPointRange<Float>): String {
-    fun one(v: Float) = if (v % 1f == 0f) v.toInt().toString() else Format.number(v.toDouble(), 1)
-    return Txt.s(Res.string.suggest_ui_hours, one(h.start), one(h.endInclusive))
-}
+/** Time text of the wish: „etwa 2 h“, halves with the language's mark („etwa 2,5 h“). */
+fun hoursText(h: Double): String =
+    Txt.s(Res.string.suggest_ui_about_hours, if (h % 1.0 == 0.0) h.toInt().toString() else Format.number(h, 1))
 
-/** Ascent text of the wish: „bis 400 m“, „300–600 m“, „ab 300 m“, „egal“ (an end at the scale's end is open). */
-fun ascentText(up: ClosedFloatingPointRange<Float>): String {
-    val lo = up.start.roundToInt(); val hi = up.endInclusive.roundToInt()
-    val open = hi >= SuggestWish.UP_MAX.roundToInt()
-    return when {
-        lo <= 0 && open -> Txt.s(Res.string.suggest_ui_ascent_any)
-        lo <= 0 -> Txt.s(Res.string.suggest_ui_ascent_upto, hi.toString())
-        open -> Txt.s(Res.string.suggest_ui_ascent_from, lo.toString())
-        else -> Txt.s(Res.string.suggest_ui_ascent_range, lo.toString(), hi.toString())
-    }
-}
+/** Ascent text of the wish: „etwa 400 m“, at the bottom „egal“. */
+fun ascentText(up: Double): String =
+    if (up <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, up.roundToInt().toString())
 
-/** The wish in one line for the panel's head: „Wandern · T2 · 2–3 h · ↑ bis 400 m“. */
+/** The wish in one line for the panel's head: „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“. */
 fun wishSummary(w: SuggestWish): String =
     listOfNotNull(w.activity.label, if (w.activity == Activity.HIKE) "T${w.sac}" else null, hoursText(w.hours), "↑ " + ascentText(w.ascent))
         .joinToString(" · ") { it.replace(' ', '\u00A0') } // breaks only between the parts
@@ -127,13 +126,6 @@ private fun zielText(z: String): String = Txt.s(when (z) {
     "einkehr" -> Res.string.suggest_ziel_einkehr
     else -> Res.string.suggest_ziel_kultur
 })
-
-/** A range slider's value snapped to [step] and kept inside its scale. */
-private fun snap(r: ClosedFloatingPointRange<Float>, step: Float, min: Float, max: Float): ClosedFloatingPointRange<Float> {
-    fun s(v: Float) = ((v / step).roundToInt() * step).coerceIn(min, max)
-    val a = s(r.start); val b = s(r.endInclusive)
-    return a..maxOf(a, b)
-}
 
 /** The wish sheet (sketch 5 B): a Material 3 dialog, Abbrechen · OK in one row at the bottom right. */
 @Composable
@@ -154,6 +146,8 @@ fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCanc
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WishFields(wish: SuggestWish, onChange: (SuggestWish) -> Unit) {
+    // holding a button steps on from the newest wish, not from the one this composition saw
+    val wishNow = rememberUpdatedState(wish)
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // activity: plain labels, the plan's one pre-set; the T level beside it for a hike
         Column {
@@ -164,13 +158,20 @@ internal fun WishFields(wish: SuggestWish, onChange: (SuggestWish) -> Unit) {
                     Choice("T${wish.sac}", (1..5).map { "T$it" }) { i -> onChange(wish.copy(sac = i + 1)) }
             }
         }
+        // one value each with − / + (owner 2026-12-13, variant A): ½ h and 50 m a tap, holding counts on
         Column {
-            FieldHead(str(Res.string.suggest_ui_time), hoursText(wish.hours))
-            Range(wish.hours, SuggestWish.H_MIN, SuggestWish.H_MAX, SuggestWish.H_STEP) { onChange(wish.copy(hours = it)) }
+            FieldHead(str(Res.string.suggest_ui_time), null)
+            Stepper(hoursText(wish.hours), "sgTime",
+                less = str(Res.string.suggest_ui_time_less), more = str(Res.string.suggest_ui_time_more),
+                canLess = wish.hours > SuggestAbout.H_MIN, canMore = wish.hours < SuggestAbout.H_MAX,
+            ) { dir -> wishNow.value.let { w -> onChange(w.copy(hours = SuggestAbout.stepHours(w.hours, dir))) } }
         }
         Column {
-            FieldHead(str(Res.string.suggest_ui_ascent), ascentText(wish.ascent))
-            Range(wish.ascent, 0f, SuggestWish.UP_MAX, SuggestWish.UP_STEP) { onChange(wish.copy(ascent = it)) }
+            FieldHead(str(Res.string.suggest_ui_ascent), null)
+            Stepper(ascentText(wish.ascent), "sgUp",
+                less = str(Res.string.suggest_ui_up_less), more = str(Res.string.suggest_ui_up_more),
+                canLess = wish.ascent > 0.0, canMore = wish.ascent < SuggestAbout.UP_MAX,
+            ) { dir -> wishNow.value.let { w -> onChange(w.copy(ascent = SuggestAbout.stepAscent(w.ascent, dir))) } }
         }
         Column {
             FieldHead(str(Res.string.suggest_ui_ziel), null)
@@ -207,13 +208,46 @@ private fun Choice(label: String, choices: List<String>, onPick: (Int) -> Unit) 
     }
 }
 
+/**
+ * One value with − / + (owner 2026-12-13, variant A, in the normal 48-dp size): the value in the middle, a tap steps once,
+ * holding steps on ([HOLD_FIRST_MS], then every [HOLD_EVERY_MS]). At the scale's end the button rests (disabled).
+ */
 @Composable
-private fun Range(value: ClosedFloatingPointRange<Float>, min: Float, max: Float, step: Float, onChange: (ClosedFloatingPointRange<Float>) -> Unit) {
-    RangeSlider(value = value, onValueChange = { onChange(snap(it, step, min, max)) }, valueRange = min..max,
-        steps = ((max - min) / step).roundToInt() - 1,
-        colors = SliderDefaults.colors(thumbColor = OnPathColors.ActionEdit, activeTrackColor = OnPathColors.ActionEdit,
-            inactiveTrackColor = OnPathColors.EditTonal,
-            activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent))
+private fun Stepper(value: String, tag: String, less: String, more: String, canLess: Boolean, canMore: Boolean, onStep: (Int) -> Unit) {
+    Surface(shape = RoundedCornerShape(28.dp), color = OnPathColors.CardPaper, border = BorderStroke(1.dp, OnPathColors.Line),
+        modifier = Modifier.fillMaxWidth().testTag(tag)) {
+        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            StepButton(Icons.Filled.Remove, less, canLess, "$tag-less") { onStep(-1) }
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("$tag-value"))
+            StepButton(Icons.Filled.Add, more, canMore, "$tag-more") { onStep(+1) }
+        }
+    }
+}
+
+/** Holding − / +: the first repeat after this long … */
+internal const val HOLD_FIRST_MS = 400L
+/** … then one step this often. */
+internal const val HOLD_EVERY_MS = 120L
+
+@Composable
+private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, tag: String, step: () -> Unit) {
+    val stepNow by rememberUpdatedState(step)
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    // a hold that stepped already: its release is no extra tap
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed, enabled) {
+        if (!pressed || !enabled) return@LaunchedEffect
+        held = false
+        delay(HOLD_FIRST_MS)
+        while (true) { held = true; stepNow(); delay(HOLD_EVERY_MS) }
+    }
+    FilledTonalIconButton(
+        onClick = { if (!held) stepNow(); held = false }, enabled = enabled, interactionSource = press,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = OnPathColors.EditTonal, contentColor = OnPathColors.ActionEdit),
+        modifier = Modifier.size(48.dp).testTag(tag),
+    ) { Icon(icon, contentDescription = label) }
 }
 
 /** What the panel shows ([SuggestSlice]'s state, plain for screenshots). */
