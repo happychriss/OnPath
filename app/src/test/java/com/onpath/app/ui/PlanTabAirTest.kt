@@ -17,7 +17,7 @@ class PlanTabAirTest {
     @Test fun eightDpAboveTheTabFlushWithTheContent() {
         assertEquals(8.dp, PlanSpacing.ABOVE_TAB)
         val tab = panel.lines().single { "handleStart = {" in it }
-        assertTrue("the tab gets its air on top: $tab", "Modifier.padding(top = PlanSpacing.ABOVE_TAB)" in tab)
+        assertTrue("the tab gets its air on top: $tab", "Box(Modifier.padding(top = PlanSpacing.ABOVE_TAB)) { PlanModeLabel(" in tab)
         assertTrue("no side offset of its own: $tab", "start =" !in tab && "horizontal" !in tab)
     }
 }

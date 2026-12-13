@@ -253,7 +253,7 @@ fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null,
         // the Daumen-Karte (owner 2026-11-26): the sheet floats 12 dp over the bottom edge, PLANEN on its top edge
         floating = true,
         // 8 dp air above the tab, left on one line with the content (owner 2026-12-13, tester feedback punkt 12)
-        handleStart = { PlanModeLabel(editing = ui.tourRunning, recElapsedS = ui.tour?.takeIf { !it.paused }?.elapsedS, onEnd = cb.onEndTour, modifier = Modifier.padding(top = PlanSpacing.ABOVE_TAB)) },
+        handleStart = { Box(Modifier.padding(top = PlanSpacing.ABOVE_TAB)) { PlanModeLabel(editing = ui.tourRunning, recElapsedS = ui.tour?.takeIf { !it.paused }?.elapsedS, onEnd = cb.onEndTour) } },
         modifier = modifier.navigationBarsPadding()
             .padding(start = OnPathShapes.THUMB_EDGE_DP.dp, end = OnPathShapes.THUMB_EDGE_DP.dp, bottom = OnPathShapes.THUMB_EDGE_DP.dp),
     ) {
