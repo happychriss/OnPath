@@ -89,15 +89,27 @@ function failLine(d: HTMLElement, text: string, e: unknown) {
 }
 
 /**
- * Asks the browser once to keep this page's storage (review 2026-11-01, web H5): without it Safari may clear routes
- * kept only here after 7 days without a visit, and other browsers under disk pressure. Asked on the first Save.
+ * Asks the browser to keep this page's storage (review 2026-11-01, web H5): without it Safari may clear routes kept
+ * only here after 7 days without a visit, and other browsers under disk pressure. Firefox shows this as a question,
+ * so it comes only on the first Save ever in this browser, and only while the storage is not kept yet – never on
+ * opening, never again after an answer (owner 2026-12-13). Chrome decides silently.
  */
+const PERSIST_KEY = 'onpath.persistAsked';
 let persistAsked = false;
 function askPersist() {
   if (persistAsked) return;
   persistAsked = true;
-  navigator.storage?.persist?.().then((ok) => { if (!ok) problem('sync', 'the browser did not grant persistent storage (routes may be cleared by it)'); },
-    (e) => problem('sync', 'persistent storage not asked', e));
+  try { if (localStorage.getItem(PERSIST_KEY)) return; } catch { /* expected: storage blocked – asked at most once on this page */ }
+  const st = navigator.storage;
+  if (!st?.persist) return;
+  const remember = () => { try { localStorage.setItem(PERSIST_KEY, '1'); } catch { /* expected: storage blocked */ } };
+  void (async () => {
+    try {
+      if (await st.persisted?.()) { remember(); return; }
+      remember(); // before the question: „Blockieren“ without „Diese Entscheidung merken“ must not bring it back
+      if (!(await st.persist())) problem('sync', 'the browser did not grant persistent storage (routes may be cleared by it)');
+    } catch (e) { problem('sync', 'persistent storage not asked', e); }
+  })();
 }
 
 function dialog(cls: string, html: string): HTMLDialogElement {
