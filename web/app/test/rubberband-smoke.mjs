@@ -80,7 +80,9 @@ const after = await page.evaluate(() => window.__state.points.map((p) => [...p])
 check(after.length === 4 && same(after[0], after[3]) && !same(after[0], loop[0]), 'round trip dropped: start and end moved together');
 
 await page.screenshot({ path: path.join(here, '../../engine/build/rubberband.png') }).catch(() => {});
-check(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ')})`);
+// missing map files (404, no map data in CI) and the app's own info lines are no errors (as ui-smoke / edit-smoke)
+const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
+check(real.length === 0, `no page errors (${real.slice(0, 3).join(' | ')})`);
 await browser.close();
 server.close();
 if (fails.length) { console.log(`\n${fails.length} FAILED`); process.exit(1); }
