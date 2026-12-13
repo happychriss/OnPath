@@ -294,8 +294,8 @@
         <item quantity="other">On the phone in &lt; 1 min</item>
     </plurals>
     <plurals name="web_pill_next_open">
-        <item quantity="one">Open OnPath on the phone to sync</item>
-        <item quantity="other">Open OnPath on the phone to sync</item>
+        <item quantity="one">Open My tours on the phone</item>
+        <item quantity="other">Open My tours on the phone</item>
     </plurals>
     <string name="web_pill_all_on_phone">All tours on the phone</string>
     <plurals name="web_sync_not_on_phone">
