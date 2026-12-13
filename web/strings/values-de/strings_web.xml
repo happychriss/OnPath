@@ -279,8 +279,8 @@
         <item quantity="other">Auf dem Handy in &lt; 1 min</item>
     </plurals>
     <plurals name="web_pill_next_open">
-        <item quantity="one">Zum Übertragen OnPath am Handy öffnen</item>
-        <item quantity="other">Zum Übertragen OnPath am Handy öffnen</item>
+        <item quantity="one">Meine Touren am Handy öffnen</item>
+        <item quantity="other">Meine Touren am Handy öffnen</item>
     </plurals>
     <string name="web_pill_all_on_phone">Alle Touren auf dem Handy</string>
     <plurals name="web_sync_not_on_phone">
