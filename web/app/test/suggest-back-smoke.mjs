@@ -99,7 +99,7 @@ try {
     await esc(page);
     s = await look(page);
     check(!s.wish && s.cards === 0 && !(await page.$('#suggestPanel')), 'the wish → Esc: everything closed, no way back to the cards');
-    check(s.searches === 1, `no new search on the way (${s.searches})`);
+    check(s.searches === 1, `no new search meanwhile (${s.searches})`);
     check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }
@@ -119,7 +119,7 @@ try {
     check(s.points === n, `the plan stays under them (${s.points} points)`);
     await esc(page);
     s = await look(page);
-    check(s.wish && s.cards === 0, 'and Esc on them is „Wunsch ändern“ again');
+    check(s.wish && s.cards === 0, 'and Esc on them opens the wish again');
     await esc(page);
     s = await look(page);
     check(!s.wish && s.cards === 0 && s.points === n, `Esc in the wish closes it; the plan stays (${s.points} points)`);
