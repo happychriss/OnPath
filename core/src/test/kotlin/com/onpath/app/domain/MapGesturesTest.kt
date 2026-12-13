@@ -259,4 +259,40 @@ class MapGesturesTest {
         h.down(); h.armed()
         assertTrue("every new press starts afresh", h.leftHold())
     }
+
+    /**
+     * Owner 2026-12-13 (tester): a hold with the finger on my own position dot often caught a POI beside it. The order of
+     * a hold is route point > my position > POI > map; a quick tap on a POI still shows its details.
+     */
+    @Test fun holdOnMyPositionWinsOverAPoi() {
+        fun hold(marker: Int = -1, poi: Boolean = false, me: Boolean = false, menu: Boolean = false, empty: Boolean = false) =
+            MapGestures.decide(true, Press.HOLD, menu, marker, poi, empty, onPosition = me)
+        // on my position with a POI under the finger: as on the empty map, never the POI menu
+        assertEquals(Action.FirstPointMenu, hold(poi = true, me = true, empty = true))
+        assertEquals(Action.AddPoint, hold(poi = true, me = true))
+        assertEquals(Action.CloseMenu, hold(poi = true, me = true, menu = true))
+        // a route point on my position still wins
+        assertEquals(Action.PointMenu(2), hold(marker = 2, poi = true, me = true))
+        // off my position nothing changed: point > POI > map
+        assertEquals(Action.PoiMenu, hold(poi = true))
+        assertEquals(Action.PointMenu(0), hold(marker = 0, poi = true))
+        assertEquals(Action.AddPoint, hold())
+        // a quick tap on a POI on my position: still its details
+        assertEquals(Action.PoiDetails, MapGestures.decide(true, Press.TAP, false, -1, true, false, onPosition = true))
+        // read-only (Navigate): a hold on my position opens no POI either, a tap does
+        assertEquals(Action.None, MapGestures.decide(false, Press.HOLD, false, -1, true, false, onPosition = true))
+        assertEquals(Action.PoiDetails, MapGestures.decide(false, Press.TAP, false, -1, true, false, onPosition = true))
+        // the hold feels like what it does: with a menu open it only closes it (no buzz), as on the empty map
+        assertEquals(Buzz.NONE, MapGestures.buzz(true, true, -1, poi = true, onPosition = true))
+        assertEquals(Buzz.TWO, MapGestures.buzz(true, true, 1, poi = true, onPosition = true))
+    }
+
+    @Test fun onMyPositionIsTheFingerOnTheDot() {
+        val r = 24f
+        assertTrue(MapGestures.onPosition(100f, 100f, 110f, 110f, r))
+        assertTrue(MapGestures.onPosition(100f, 100f, 124f, 100f, r))
+        assertFalse(MapGestures.onPosition(100f, 100f, 125f, 100f, r))
+        assertFalse(MapGestures.onPosition(null, null, 100f, 100f, r)) // no dot on the map
+        assertFalse(MapGestures.onPosition(Float.NaN, 100f, 100f, 100f, r))
+    }
 }

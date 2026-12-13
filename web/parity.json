@@ -4427,6 +4427,9 @@
     "web/app/src/planstats.ts": {
       "core/src/main/kotlin/com/onpath/app/data/Format.kt": "engine: Format.duration via slices.ts formatDuration (WebRules.duration) – no copy since 2026-11-27"
     },
+    "web/app/src/position.ts": {
+      "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": "engine: the hold rule is MapGestures.decide (WebApi.gesture, onPosition); onDot only measures the finger against the dot (24 px finger = POSITION_RADIUS_DP, 12 px mouse)"
+    },
     "web/app/src/profile.ts": {
       "core/src/main/kotlin/com/onpath/app/data/Geo.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
     },

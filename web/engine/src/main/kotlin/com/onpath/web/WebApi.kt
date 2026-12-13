@@ -1082,10 +1082,11 @@ object Engine {
 
     /**
      * What a press on the map does ([MapGestures.decide], Plan mode, the page treats a click as the app's hold):
-     * "PointMenu:<i>", "PoiMenu", "AddPoint", "FirstPointMenu", "CloseMenu" or "None".
+     * "PointMenu:<i>", "PoiMenu", "AddPoint", "FirstPointMenu", "CloseMenu" or "None". [onPosition]: the click is on my
+     * position dot – it wins over a POI there (owner 2026-12-13).
      */
-    fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean): String =
-        when (val a = MapGestures.decide(true, MapGestures.Press.HOLD, menuOpen, marker, poi, planEmpty)) {
+    fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean, onPosition: Boolean): String =
+        when (val a = MapGestures.decide(true, MapGestures.Press.HOLD, menuOpen, marker, poi, planEmpty, onPosition)) {
             is MapGestures.Action.PointMenu -> "PointMenu:" + a.index
             else -> a.toString()
         }
@@ -1521,8 +1522,8 @@ external fun planProgress(text: String)
 
 @JSExport fun historyImport(text: String) = Engine.historyImport(text)
 
-@JSExport fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean): String =
-    Engine.gesture(menuOpen, marker, poi, planEmpty)
+@JSExport fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean, onPosition: Boolean): String =
+    Engine.gesture(menuOpen, marker, poi, planEmpty, onPosition)
 
 @JSExport fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String, keep: Boolean): String =
     Engine.pointMenu(index, count, isPlace, roundTrip, points, keep)

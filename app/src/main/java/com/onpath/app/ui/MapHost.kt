@@ -227,10 +227,19 @@ fun MapHost(
                 override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
                 override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
             })
-            // One rule table for every press (MapGestures, hold only): marker > POI > route line / empty map.
+            // One rule table for every press (MapGestures, hold only): marker > my position > POI > route line / empty map.
             // The route point under the finger, decided at finger-down (what the user aimed at, before anything can
             // move the map – else holding a point can add a new one instead of opening its menu).
             var downMarker = -1
+            // A press on my position dot (MapGestures.onPosition, owner 2026-12-13): false while the dot is not on the map.
+            fun onPositionDot(at: PointF): Boolean {
+                val c = myCtrl[0] ?: return false
+                val loc = try {
+                    map.locationComponent.takeIf { it.isLocationComponentActivated && it.isLocationComponentEnabled }?.lastKnownLocation
+                } catch (e: Exception) { Problems.warn("map", "Position dot unknown for a hold – decided without it", e); null } ?: return false
+                val dot = c.toScreen(GeoPoint(loc.latitude, loc.longitude)) ?: return false
+                return MapGestures.onPosition(dot.x, dot.y, at.x, at.y, c.dpToPx(MapGestures.POSITION_RADIUS_DP))
+            }
             fun handlePress(ll: LatLng, press: MapGestures.Press, note: com.onpath.app.poi.PoiHit.PressNote, down: Int): Boolean {
                 val c = myCtrl[0]
                 val screen = try { map.projection.toScreenLocation(ll) } catch (e: Exception) {
@@ -293,13 +302,16 @@ fun MapHost(
                     }
                 }
                 val menuAtPress = vm.placeMenus.mapOverlayOpen
-                fun decideOn(hit: Boolean, planEmpty: Boolean) = MapGestures.decide(edit, press, menuAtPress, marker, hit, planEmpty)
+                // the finger on my position dot: a hold there is my position's, never a POI's beside it (owner 2026-12-13)
+                val atDot = press == MapGestures.Press.HOLD && onPositionDot(screen)
+                fun decideOn(hit: Boolean, planEmpty: Boolean) = MapGestures.decide(edit, press, menuAtPress, marker, hit, planEmpty, atDot)
                 fun decide(hit: Boolean) = decideOn(hit, vm.plan.points.isEmpty())
                 fun word(a: MapGestures.Action) = a.toString().substringBefore('(')
                 fun runNoted(a: MapGestures.Action, poi: com.onpath.app.poi.Poi?, end: String): Boolean =
                     run(a, poi).also { count(a); shownPois.pressEnded(note, end, word(a)) }
                 // a hold on a route point is the point's (its menu); a tap on a POI that is a route point shows the POI
                 if (marker >= 0 && press == MapGestures.Press.HOLD) return runNoted(decide(false), null, "routePoint")
+                if (atDot) return runNoted(decide(false), null, "ownPosition")
                 (mark?.toPoi() ?: shownPois.at(map, screen.x, screen.y))?.let { return runNoted(decide(true), it, "listAtPress") }
                 // The list has no POI here. Where a POI would change what the press does, it waits for the map's next drawn
                 // frame and asks the map right after it (never inside the press), bounded: a stale list must not lose a drawn
@@ -393,7 +405,8 @@ fun MapHost(
                     pointPress.down(if (pointAir.mayLift(marker)) marker else -1)
                     // only where the buzz depends on a POI (MapGestures.buzzNeedsPoi); from the shown POIs, never waits
                     val poi = MapGestures.buzzNeedsPoi(edit, vm.placeMenus.mapOverlayOpen, marker) && shownPois.at(map, at.x, at.y) != null
-                    holdBuzz.value = MapGestures.buzz(edit, vm.placeMenus.mapOverlayOpen, marker, poi)
+                    val dot = edit && marker < 0 && onPositionDot(at)
+                    holdBuzz.value = MapGestures.buzz(edit, vm.placeMenus.mapOverlayOpen, marker, poi, dot)
                     holdAt.value = if (holdBuzz.value != MapGestures.Buzz.NONE) Offset(hold.downX, hold.downY) else null
                 }
                 false

@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point still wins (core MapGestures.decide onPosition, app MapHost.onPositionDot 24 dp, planner position.ts onDot 24 px finger / 12 px mouse → engine gesture). Device check on the pre-release: donald.
 - → [laptop] (donald 2026-12-13, feat/pair-qr-scanner, Chriss „ein Weg für alle Handys“): parity reason (1) app only – „Kamera öffnen“ in the pairing window opens OnPath's own QR scanner (`ui/scan/`); the planner only shows the code, nothing to do there.
 - → [donald] (cloud 2026-12-12, chore/public-repo-cleanup): parity reason (1) other side has it – the planner's About dialog now links „Lizenzen“ to the licence texts of MapLibre GL JS, PMTiles and qrcode-generator (`web/app/src/licences/third-party.txt`); the app already shows its Licences page (A-020). Nothing to do.
 - → [laptop] (cloud 2026-12-10, fix/search-national-parks, Chriss 22:02): parity reason (3) shared code – the online search keeps OSM national parks / protected areas (kind „park“, label „Park“), drops only other boundaries (PhotonParser.skipped, also Nominatim); the planner gets it through WebSearch as is. Live check „Torres del Paine“ against Photon on HP.
@@ -46,6 +47,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
+- [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [donald] **own QR scanner for pairing** (Chriss 2026-12-13), branch feat/pair-qr-scanner: ui/scan/, SyncSettings' camera app as the stand-in, manifest, Licences.kt, strings_sync – since 2026-12-13
 - [cloud] **search finds national parks** (Chriss 2026-12-10, thread „Suche nach Torres del Paine prüfen“), branch fix/search-national-parks, files core/…/search/OnlineSearch.kt, Nominatim.kt, Place.kt, strings_search.xml – since 2026-12-10
 - [donald] **night 2026-12-04 (Chriss 22:43)**: `fix/router-user-first` (SyncedRoutingSlice, AppViewModel ~480, PlanReach, PlanRecalcState) and `feat/wait-one-box` (MapWaitRules, WaitProgress, MapScreen, MapLoad, RouteRun, RouteWait – hot files, claim) – branches only, no main.
