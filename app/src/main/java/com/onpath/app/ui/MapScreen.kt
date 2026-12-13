@@ -404,8 +404,7 @@ private fun PlanMode(
                 else PlanBottom(vm, rec, onStartNavigation, onActivity, onEndTour, onRequestLocation, menu)
             }
         })
-        com.onpath.app.ui.suggest.SuggestWishHost(vm) // the wish sheet of the round-trip suggestions while open
-        com.onpath.app.ui.suggest.SuggestBackToCards(vm) // Back in the plan just after „Übernehmen“: the cards again
+        com.onpath.app.ui.suggest.SuggestWishHost(vm); com.onpath.app.ui.suggest.SuggestBackToCards(vm) // the wish sheet while open; Back in the plan just after „Übernehmen“: the cards again
         // the round-trip search: the same wait window as a map load or a route (owner 2026-11-19) – its steps, Abbrechen;
         // the map takes no press under it
         com.onpath.app.ui.progress.SuggestWaitWindow(com.onpath.app.data.progressMemoryOf(androidx.compose.ui.platform.LocalContext.current),
