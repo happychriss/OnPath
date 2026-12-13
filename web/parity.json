@@ -589,6 +589,23 @@
         "web/app/src/main.ts"
       ],
       "blob": "ae46b1a8c81d4ff5a0f1d3c07ba1d124ed4d5a1a"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/PointDragLayer.kt",
+      "what": "2026-12-13 (4) the planner changed alike in feat/planner-drag-rubber-band (Chriss 2026-12-13 „diese coole Linie, die mitzieht“): while a plan point is dragged, dashed lines join it to its neighbours – a white 6 dp line with the route blue 3 dp dashed 8 / 7 dp on it (rubberband.ts, drawn from MapLibre's marker drag); gone on the drop. Deliberately not mirrored: the point in the air (bigger mark on a stem, LIFT_DP above the finger) – a mouse covers nothing, the planner's marker stays under the pointer",
+      "web": [
+        "web/app/src/rubberband.ts",
+        "web/app/src/main.ts"
+      ],
+      "blob": "a401329e470025103af05606b873d1df9a0087eb"
+    },
+    {
+      "app": "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt",
+      "what": "2026-12-13 (4) feat/planner-drag-rubber-band: neighbours (over PlanPoints.movesWith) → rubberband.ts bandNeighbours, so the band joins the same points; a round trip's ends move together only for a loop starting at point 1 (main.ts drags both only for i === 0, as before)",
+      "web": [
+        "web/app/src/rubberband.ts"
+      ],
+      "blob": "d83bbca6c5ae17b845e14adca4cd36b537211b5a"
     }
   ],
   "watch": [

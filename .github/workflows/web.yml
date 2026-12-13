@@ -377,7 +377,7 @@ jobs:
   # link: phonelink, onboarding · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
   # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live, first-visit · cells-edit: cells,
   # edit, version, follow, zuletzt · gpx: import, multiday, share, track-stays, gpx-second · lang: tabs, first-point-area,
-  # sort, overview, start-view, lang, routes, unreached, levels, center (the light group: a new smoke goes here) ·
+  # sort, overview, start-view, lang, routes, unreached, levels, center, rubberband (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -649,6 +649,11 @@ jobs:
         if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/levels-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A dragged plan point pulls a rubber band to its neighbours (two segments while held, none after the drop; a round trip's start)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/rubberband-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: My routes list (filter, ×, sort, open) – without a cell store here, so the picture asks for the line only
         if: matrix.group == 'lang'

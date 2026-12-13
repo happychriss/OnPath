@@ -1,0 +1,87 @@
+// The rubber band while a plan point is dragged (the app's PointDragLayer, Chriss 2026-12-13): a plan of three points,
+// the middle one held with the mouse and moved – the band joins it to the point before and the point after (two
+// segments) and is drawn on the map; on the drop it is gone and the plan is routed again. A round trip: its start held –
+// the band goes to the second and the second to last point. Usage: node test/rubberband-smoke.mjs [segmentsDir]
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { gotoLink } from './replaceask.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir: null });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const fails = [];
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+const band = () => page.evaluate(() => window.__dragBand?.() ?? null);
+const bandDrawn = () => page.evaluate(() => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length);
+const routed = () => waitTrue(page, () => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, 240_000, 300).catch(() => {});
+const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+
+await page.goto(url + 'index.html');
+await waitTrue(page, () => document.body.dataset.engine === 'ready', null, 60_000);
+// Meran: three points a few km apart (the CI routing data E10_N45)
+const code = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6850, 11.1900], [46.6700, 11.2150]],
+  activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+await gotoLink(page, url + 'index.html#p=' + code);
+await routed();
+await waitTrue(page, () => document.querySelectorAll('.pin').length === 3 && !window.__map.isMoving(), null, 30_000).catch(() => {});
+await page.keyboard.press('Escape');
+
+/** Holds the [nth] pin, moves it by [dx, dy] and returns what the band showed while held; the mouse is still down. */
+async function hold(nth, dx, dy) {
+  await waitTrue(page, () => !window.__map.isMoving() && !document.querySelector('.waitveil'), null, 30_000).catch(() => {});
+  const pin = await page.locator('.pin').nth(nth).boundingBox();
+  const x = pin.x + pin.width / 2, y = pin.y + pin.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 10 });
+}
+
+// 1 · the middle point held: two segments, to points 1 and 3, drawn on the map
+const pts = await page.evaluate(() => window.__state.points.map((p) => [...p]));
+await hold(1, 70, 40);
+const during = await waitTrue(page, () => { const b = window.__dragBand?.(); return b && b.length === 2 ? b : null; }, null, 20_000).catch(() => null);
+check(!!during && same(during[0], pts[0]) && same(during[1], pts[2]),
+  `held: the band goes to the point before and the point after (${JSON.stringify(during)})`);
+const drawn = await waitTrue(page, () => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length >= 2, null, 20_000).then(() => true, () => false);
+check(drawn, `held: the band is drawn on the map (${await bandDrawn()} pieces)`);
+await page.mouse.up();
+const gone = await waitTrue(page, () => window.__dragBand?.().length === 0, null, 20_000).then(() => true, () => false);
+check(gone, `dropped: no band (${JSON.stringify(await band())})`);
+const moved = await waitTrue(page, (was) => { const p = window.__state.points[1]; return p && (p[0] !== was[0] || p[1] !== was[1]); }, pts[1], 30_000).then(() => true, () => false);
+check(moved, 'dropped: the point is at its new place');
+await routed();
+check(await page.evaluate(() => window.__state.plan?.legs?.length === 2), 'dropped: the plan is routed again (two legs)');
+await waitTrue(page, () => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length === 0, null, 20_000).catch(() => {});
+check(await bandDrawn() === 0, 'dropped: nothing of the band left on the map');
+
+// 2 · a round trip: its start held – the band goes to the second and the second to last point (the end moves with it)
+await page.click('#roundTrip');
+await waitTrue(page, () => document.querySelector('#roundTrip')?.classList.contains('on') && window.__state.points.length === 4, null, 30_000).catch(() => {});
+await routed();
+const loop = await page.evaluate(() => window.__state.points.map((p) => [...p]));
+check(loop.length === 4 && same(loop[0], loop[3]), `round trip: the end on the start (${loop.length} points)`);
+await hold(0, -60, 50);
+const onLoop = await waitTrue(page, () => { const b = window.__dragBand?.(); return b && b.length === 2 ? b : null; }, null, 20_000).catch(() => null);
+check(!!onLoop && same(onLoop[0], loop[1]) && same(onLoop[1], loop[2]),
+  `round trip, start held: the band goes to the second and the second to last point (${JSON.stringify(onLoop)})`);
+await page.mouse.up();
+check(await waitTrue(page, () => window.__dragBand?.().length === 0, null, 20_000).then(() => true, () => false), 'round trip dropped: no band');
+await routed();
+const after = await page.evaluate(() => window.__state.points.map((p) => [...p]));
+check(after.length === 4 && same(after[0], after[3]) && !same(after[0], loop[0]), 'round trip dropped: start and end moved together');
+
+await page.screenshot({ path: path.join(here, '../../engine/build/rubberband.png') }).catch(() => {});
+check(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ')})`);
+await browser.close();
+server.close();
+if (fails.length) { console.log(`\n${fails.length} FAILED`); process.exit(1); }
+console.log('\nrubberband-smoke: all ok');
