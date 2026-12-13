@@ -2,7 +2,7 @@
 // routes live in this browser in folders – one per paired phone, plus "Without phone" (owner order A-017) – and, after
 // Save, on the phone, end-to-end encrypted through the mailbox. Conflict copies show as "… (copy)" / "… (Kopie)".
 import qrcode from 'qrcode-generator';
-import { NONE, refusedText, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
+import { NONE, pillState, refusedText, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
 import { icon } from './icons';
 import { t, tp, locale, distance } from './i18n';
 import { problem } from './diag';
@@ -185,14 +185,19 @@ export function phoneState(s: SyncStatus, now = Date.now()): PhoneState {
  * sind noch nicht auf dem Handy.“ while the phone has not fetched them ([SyncStatus.notOnPhone]); „last 3 days ago“ (amber)
  * when the phone was away long. The exact time stands in the Phone window.
  */
-export function phonePill(s: SyncStatus, now = Date.now()): { kind: PhoneState['kind']; name: string; sub: string } {
+export function phonePill(s: SyncStatus, now = Date.now()): { kind: PhoneState['kind']; name: string; sub: string; state: string } {
   const kind = phoneState(s, now).kind;
-  if (!s.paired) return { kind, name: t('web_pair_phone'), sub: '' };
+  if (!s.paired) return { kind, name: t('web_pair_phone'), sub: '', state: '' };
   const name = s.phone ?? (s.devices.map((d) => d.name).join(', ') || t('web_folder_phone'));
   const seen = s.phoneSeen ?? s.lastSync;
-  const sub = kind === 'stale' && seen != null ? tp('web_phone_away', days(seen, now), days(seen, now))
-    : s.notOnPhone > 0 ? tp('web_sync_not_on_phone', s.notOnPhone, s.notOnPhone) : t('web_phone_connected');
-  return { kind, name, sub };
+  // „not connected for 3 days“ (amber) goes first; then when the sent tours reach the phone (Chriss 2026-12-13, variant A):
+  // (a) „in about a minute“ with a quiet wait ring, (b) „next time OnPath opens“, (c) „✓ All tours on the phone“
+  if (kind === 'stale' && seen != null) return { kind, name, sub: tp('web_phone_away', days(seen, now), days(seen, now)), state: 'away' };
+  const state = pillState(s, now);
+  const n = s.notOnPhone;
+  const sub = state === 'waiting' ? tp('web_sync_not_on_phone', n, n) : state === 'soon' ? tp('web_pill_soon', n, n)
+    : state === 'later' ? tp('web_pill_next_open', n, n) : t('web_pill_all_on_phone');
+  return { kind, name, sub, state };
 }
 
 /** The app's RoutesTab.search (routesort.ts – the slice): every word of [query] is in the name; blank = everything. */
