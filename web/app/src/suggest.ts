@@ -50,8 +50,11 @@ export interface SuggestHost {
   cells: string;
   activity(): { activity: Activity; sac: number };
   setActivity(a: Activity, sac: number): void;
-  /** the chosen loop as a plan (round trip); false = not taken (the replace question was cancelled) */
-  plan(points: LatLon[], title: string): Promise<boolean>;
+  /**
+   * the chosen loop as a plan (round trip) with its activity; false = not taken (the replace question was cancelled).
+   * [quiet]: the plan shown is the suggestion taken before, untouched – replaced without the question (the app's take)
+   */
+  plan(points: LatLon[], title: string, how: { activity: Activity; sac: number; quiet: boolean }): Promise<boolean>;
   /**
    * What makes the plan this plan now – its own changes and its activity, compared as text (the app's
    * SuggestHost.planMark): Esc after „Übernehmen“ brings the cards back only while it is as just after the take.
@@ -483,15 +486,27 @@ export function setupSuggest(host: SuggestHost) {
     // a round trip: it ends where it starts (the planner's round-trip toggle closes it the same way)
     const [a, b] = [pts[0], pts[pts.length - 1]];
     if (a[0] !== b[0] || a[1] !== b[1]) pts = [...pts, a];
-    const act = host.activity();
-    if (act.activity !== w.activity || act.sac !== w.sac) host.setActivity(w.activity, w.sac);
     const k = { cards, chosen: Math.max(0, cards.indexOf(c)), notes, wish: w };
-    close();
-    wish = null;
-    const taken = await host.plan(pts, c.name);
+    // the cards came back over the suggestion taken before and it is untouched: this one replaces it without the question
+    // (donald on plan-test 2026-12-13: „Plan speichern?“ came there, and its Abbrechen lost the cards)
+    const quiet = over != null && !!host.planMark && host.planMark() === over;
+    // the cards and the wish stay until the plan is taken – the question's Abbrechen keeps them (the plan's change
+    // meanwhile closes nothing: [taking])
+    taking = true;
+    let taken = false;
+    try { taken = await host.plan(pts, c.name, { activity: w.activity, sac: w.sac, quiet }); }
+    finally { taking = false; }
+    if (!taken) {
+      if (mine === run) { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = t('suggest_ui_take'); }
+      return;
+    }
+    if (mine === run) close();
+    if (wish === w) wish = null;
     // Esc in the plan brings these cards back while the plan is the one taken (owner 2026-12-13)
-    if (taken && run === mine + 1 && host.planMark) kept = { ...k, mark: host.planMark() };
+    if (host.planMark) kept = { ...k, mark: host.planMark() };
   }
+  /** „Im Plan öffnen“ is setting the plan: its own change closes nothing ([planChanged]). */
+  let taking = false;
 
   /**
    * Esc (owner Chriss 2026-12-13, „Zurück geht immer genau einen Schritt zurück“ – the app's Back, SuggestSlice.back):
@@ -517,7 +532,7 @@ export function setupSuggest(host: SuggestHost) {
 
   /** The plan changed (main.ts setPoints): a plan begun meanwhile gives the sheet back; over the taken plan only a change of it. */
   function planChanged(planned: boolean) {
-    if (!panel) return;
+    if (!panel || taking) return;
     if (over != null ? !host.planMark || host.planMark() !== over : planned) close();
   }
 
