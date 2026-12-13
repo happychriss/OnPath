@@ -964,20 +964,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // (no report: overlays ask this every frame, and null is their normal "not yet")
     }
 
-    /**
-     * Whether a press at [screen] is on my position dot (MapGestures.onPosition, owner 2026-12-13): false while the dot
-     * is not on the map (no permission, no fix yet).
-     */
-    fun onPositionDot(screen: PointF): Boolean {
-        if (!locationReady) return false
-        val loc = try { map.locationComponent.lastKnownLocation } catch (e: Exception) {
-            Problems.warn("map", "Position dot unknown for a hold – the hold is decided without it", e); null
-        } ?: return false
-        val dot = toScreen(GeoPoint(loc.latitude, loc.longitude)) ?: return false
-        return com.onpath.app.domain.MapGestures.onPosition(dot.x, dot.y, screen.x, screen.y,
-            dpToPx(com.onpath.app.domain.MapGestures.POSITION_RADIUS_DP))
-    }
-
     private var lastPanMs = 0L
 
     /** Profile scrub: the first move glides (no jump of several km), then the map follows the finger directly. */
