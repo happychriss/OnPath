@@ -78,6 +78,27 @@ body.suggest-strip #footer { bottom: calc(var(--strip-h, 0px) + 30px); } /* the 
   min-height: 30px; padding: 0 12px; border-radius: 18px; cursor: pointer; }
 .sgcard.on .sgtake { border-color: var(--plan); background: var(--plan); color: #fff; }
 .sgtake:disabled { opacity: .7; }
+/* the cards over the plan (Esc after „Im Plan öffnen“): the big profile along the map's bottom steps aside until they close –
+   they would lie on it (Chriss 2026-12-13); the cards say km, time and ascent themselves */
+body.suggest-strip .bigprofile { display: none !important; }
+/* the row's ‹ › with a mouse on a wide screen, only towards cards that lie that way (Chriss 2026-12-13: how to scroll?);
+   a phone swipes, its dots say where */
+#suggestStrip .sgrowbox { position: relative; }
+#suggestStrip .sgnav { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 701px) {
+  #suggestStrip .sgnav { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 1; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--plan);
+    box-shadow: var(--float-shadow); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+  #suggestStrip .sgnav:hover { background: var(--plan-light); }
+  #suggestStrip .sgnav[data-d="-1"] { left: 2px; }
+  #suggestStrip .sgnav[data-d="1"] { right: 2px; }
+  #suggestStrip .sgnav[hidden] { display: none; }
+  /* a scrollbar under the cards to drag with the mouse, as one expects (Chriss 2026-12-13 21:53); a phone swipes */
+  #suggestStrip .sgcards { scrollbar-width: thin; scrollbar-color: var(--plan-edge) transparent; padding-bottom: 8px; }
+  #suggestStrip .sgcards::-webkit-scrollbar { display: block; height: 8px; }
+  #suggestStrip .sgcards::-webkit-scrollbar-thumb { background: var(--plan-edge); border-radius: 4px; }
+  #suggestStrip .sgcards::-webkit-scrollbar-track { background: transparent; }
+}
 /* ?debug: the test switch at the map's right edge, half way up */
 .suggestswitch { position: fixed; z-index: 5; right: 12px; top: 42%; padding: 6px 10px; border-radius: 10px; border: 1px solid #888; background: #fff; color: #222; font: 12px sans-serif; }
 @media (max-width: 700px) {

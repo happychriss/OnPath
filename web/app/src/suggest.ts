@@ -377,7 +377,9 @@ export function setupSuggest(host: SuggestHost) {
         <button type="button" class="sgtext" id="sgChange">${esc(t('suggest_ui_change'))}</button>
         <button type="button" class="iconbtn" id="sgClose" aria-label="${esc(t('common_close'))}">✕</button></div>
       ${(r.notes ?? []).map((n) => `<div class="sgnote">${esc(n)}</div>`).join('')}
-      <div class="sgcards" role="list"></div>
+      <div class="sgrowbox"><div class="sgcards" role="list"></div>
+        <button type="button" class="sgnav" data-d="-1" aria-label="${esc(t('web_suggest_prev'))}" hidden>‹</button>
+        <button type="button" class="sgnav" data-d="1" aria-label="${esc(t('web_suggest_next'))}" hidden>›</button></div>
       <div class="sgdots" aria-hidden="true">${cards.length > 1 ? cards.map(() => '<i></i>').join('') : ''}</div>`;
     map.getContainer().parentElement!.append(p);
     document.body.classList.add('suggest-strip');
@@ -452,6 +454,26 @@ export function setupSuggest(host: SuggestHost) {
       pick(i);
       els[i].focus({ preventScroll: true });
     };
+    // a mouse (Chriss 2026-12-13, „wie kann ich die Rundtouren scrollen?“): the wheel over the row goes sideways, and the
+    // round ‹ › at its ends (wide screens, suggest.css) show while cards lie that way – a card's width a click
+    const navs = [...p.querySelectorAll<HTMLButtonElement>('.sgnav')];
+    const navNow = () => {
+      const end = row.scrollWidth - row.clientWidth;
+      navs[0].hidden = row.scrollLeft <= 2;
+      navs[1].hidden = row.scrollLeft >= end - 2;
+    };
+    for (const b of navs) b.onclick = () => {
+      const step = (els[0]?.offsetWidth ?? row.clientWidth / 3) + 8;
+      row.scrollBy({ left: Number(b.dataset.d) * step, behavior: 'smooth' });
+    };
+    row.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || row.scrollWidth <= row.clientWidth) return; // sideways already, or a zoom
+      e.preventDefault();
+      row.scrollBy({ left: e.deltaY, behavior: 'smooth' });
+    }, { passive: false });
+    row.addEventListener('scroll', navNow, { passive: true });
+    new ResizeObserver(navNow).observe(row);
+    requestAnimationFrame(navNow);
     // a swipe: where the row comes to rest is the card in front (only where one card is in front at a time)
     let rest = 0;
     row.addEventListener('scroll', () => {
