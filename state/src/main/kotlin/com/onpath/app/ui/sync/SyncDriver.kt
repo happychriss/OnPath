@@ -9,6 +9,7 @@ import com.onpath.app.plansync.BrowserLink
 import com.onpath.app.plansync.SyncPoll
 import com.onpath.app.plansync.SyncReport
 import com.onpath.app.plansync.SyncState
+import com.onpath.app.sync.SyncRound
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -59,8 +60,8 @@ interface SyncHost {
 
 /**
  * When the browser sync runs and what follows a pass (the pairing half is [com.onpath.app.ui.PairingFlow]):
- * the triggers while the app is open – a tour ended, about every 15 s on My routes / Browser sync, right away when one
- * of them opens ([start]; the rules are [SyncPoll]) –, pull to refresh with its spinner ([pull], [pulling]), the
+ * the triggers while the app is open – a tour ended, about every 15 s on My routes / Browser sync and every 30 s on the other screens, right away when one
+ * of them opens ([start]; the rules are [SyncPoll]) –, the quick passes after a pairing ([awaitFirst]), pull to refresh with its spinner ([pull], [pulling]), the
  * "New / Changed" marks ([marks], [markSeen]) and a pass's report handed on ([onReport]): the list, kept places,
  * routing of the plans that came. Android-free: [PlanSync] sits behind [SyncEngine], the clock and the waiting come
  * from outside, so the triggers are testable on the JVM (SyncDriverTest).
@@ -110,7 +111,7 @@ class SyncDriver(
         pullTimeout = scope.launchSafe("app", "pullSync timeout") { sleep(PULL_SPIN_MAX_MS); pulling = false }
     }
 
-    /** Just paired in Meine Touren ([awaitFirst]): the pull's spinner runs until the browser's first tours are here. */
+    /** Just paired ([awaitFirst]): the pull's spinner runs until the browser's first tours are here. */
     private var awaiting = false
         set(v) { field = v; awaitingTours = v }
     private var emptyPasses = 0
@@ -118,23 +119,37 @@ class SyncDriver(
     var awaitingTours by mutableStateOf(false)
         private set
 
+    /** The passes after a pairing ([awaitFirst]); runs on after the ring ended. */
+    private var following: Job? = null
+    /** Tours came while [following]; passes since then that brought none; the last one that did was a full batch (more comes). */
+    private var toursCame = false
+    private var stillPasses = 0
+    private var moreToCome = false
+
     /**
-     * Just paired, Meine Touren in front (Chriss 2026-11-30 21:15): the spinner runs and a pass comes every [FIRST_MS] until
-     * the first tours are here – the browser sends them a moment after it saw the phone. Ends too when the browser is there
-     * and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after [PULL_SPIN_MAX_MS].
+     * Just paired, wherever the app landed – Meine Touren (Chriss 2026-11-30 21:15) or the Plan map, where the poll is slower
+     * (his first install 2026-12-13): a pass every [FIRST_MS], because the browser sends its tours a moment after it saw the
+     * phone; after [PULL_SPIN_MAX_MS] only every [FIRST_SLOW_MS] (a pairing costs at most 18 passes here). They go on until tours came and nothing follows them ([STILL_PASSES]), at most [FOLLOW_MAX_MS] – the
+     * browser's hello does not say how many it has. The ring and its line end earlier: with the first tours, when the browser
+     * is there and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after [PULL_SPIN_MAX_MS].
      */
     fun awaitFirst() {
         // during a tour the browser's tours come after it: no spinner that waits for them
         if (isRecording() || !SyncPoll.pullStarts(engine.state.value.paired, quiet = engine.quiet())) return
         pulling = true; awaiting = true; emptyPasses = 0
+        toursCame = false; stillPasses = 0; moreToCome = false
         pullTimeout?.cancel()
-        pullTimeout = scope.launchSafe("app", "first tours") {
-            var left = PULL_SPIN_MAX_MS
-            while (left > 0) {
-                sleep(minOf(FIRST_MS, left)); left -= FIRST_MS
-                if (left > 0 && !engine.quiet() && engine.poll("first tours")) poll.requested(clock())
+        following?.cancel()
+        following = scope.launchSafe("app", "first tours") {
+            var gone = 0L
+            while (gone < FOLLOW_MAX_MS) {
+                val step = if (gone < PULL_SPIN_MAX_MS) FIRST_MS else FIRST_SLOW_MS
+                sleep(step); gone += step
+                if (isRecording() || !engine.state.value.paired) break
+                if (awaiting && gone >= PULL_SPIN_MAX_MS) endWait()
+                if (gone < FOLLOW_MAX_MS && !engine.quiet() && engine.poll("first tours")) poll.requested(clock())
             }
-            endWait()
+            if (awaiting) endWait()
         }
     }
 
@@ -148,6 +163,15 @@ class SyncDriver(
         }
     }
 
+    /** A pass ended while [following]: over when the pairing is, or when tours came and nothing follows them. */
+    private fun followed(r: SyncReport) {
+        if (r.result?.toursChanged == true) {
+            toursCame = true; stillPasses = 0
+            moreToCome = ((r.result?.outcome as? SyncRound.Outcome.Done)?.pulled ?: 0) >= SyncRound.WRITES_PER_ROUND / 2
+        } else if (SyncPoll.ok(r) == true && toursCame && !moreToCome) stillPasses++
+        if (r.ended || stillPasses >= STILL_PASSES) following?.cancel()
+    }
+
     /** The sync starts and its triggers watch (once, when the view model is made). */
     fun start() {
         scope.launchSafe("app", "start-up work", io) { engine.loadMarks() } // marks.txt → marks (small file, never throws)
@@ -157,14 +181,14 @@ class SyncDriver(
             var was = isRecording()
             recording.collect { now -> if (was && !now) engine.request("tour ended"); was = now }
         }
-        // on screen, paired, no tour, My routes / Browser sync shown (not the Plan map): a pass about every 15 s (SyncPoll)
+        // on screen, paired, no tour: a pass about every 15 s on My routes / Browser sync, every 30 s elsewhere (SyncPoll.everyMs)
         scope.launchSafe("app", "start-up work") {
             combine(host.screen, recording, engine.state) { (visible, routesScreen), rec, st ->
-                SyncPoll.wanted(visible, st.paired, recording = rec, routesScreen)
-            }.distinctUntilChanged().collectLatest { on ->
-                if (!on) return@collectLatest
+                SyncPoll.everyMs(visible, st.paired, recording = rec, routesScreen)
+            }.distinctUntilChanged().collectLatest { every ->
+                if (every <= 0) return@collectLatest
                 while (isActive) {
-                    val wait = poll.waitMs(clock())
+                    val wait = poll.waitMs(clock(), every)
                     when {
                         wait > 0 -> sleep(wait)
                         engine.poll("poll") -> poll.requested(clock())
@@ -192,6 +216,7 @@ class SyncDriver(
     fun onReport(r: SyncReport) {
         val res = r.result
         poll.passEnded(clock(), SyncPoll.ok(r))
+        if (following?.isActive == true) followed(r)
         if (awaiting) awaited(r)
         else if (r.manual) { pulling = false; pullTimeout?.cancel() } // pull to refresh: its pass ended (or was skipped)
         if (r.ended) host.ended()
@@ -207,8 +232,14 @@ class SyncDriver(
     companion object {
         /** The longest the pull-to-refresh spinner shows without a report. */
         const val PULL_SPIN_MAX_MS = 30_000L
+        /** The longest the quick passes after a pairing go on ([awaitFirst]) – as long as the browser follows the phone's (sync.ts STALL_MS). */
+        const val FOLLOW_MAX_MS = 120_000L
+        /** So many good passes in a row without a tour after some came: the browser has sent all. */
+        const val STILL_PASSES = 2
         /** Between two passes while the first tours are awaited. */
         const val FIRST_MS = 3_000L
+        /** … once the ring has ended (Chriss 2026-12-13: never a flood of requests). */
+        const val FIRST_SLOW_MS = 10_000L
         /** So many good passes without a tour, the browser there: it has none. */
         const val FIRST_EMPTY_PASSES = 4
     }

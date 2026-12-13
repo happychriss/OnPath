@@ -29,7 +29,7 @@ class PassGateTest {
     }
 
     @Test fun inARecordingNoPollAndNoPassOnOpenButTheManualSyncStarts() {
-        assertFalse("no 15 s poll during a tour", SyncPoll.wanted(visible = true, paired = true, recording = true, routesScreen = true))
+        assertEquals("no poll during a tour", 0L, SyncPoll.everyMs(visible = true, paired = true, recording = true, routesScreen = true))
         assertFalse("no pass on open during a tour", SyncPoll().openDue(1_000_000, paired = true, recording = true, busy = false))
         assertTrue("the ⟳ / pull starts during a tour too", SyncPoll.pullStarts(paired = true, quiet = false))
         assertFalse("the server's quiet wins over the ⟳", SyncPoll.pullStarts(paired = true, quiet = true))

@@ -44,6 +44,43 @@ class PairFromToursE2ETest : E2EBase() {
     }
     private lateinit var mailbox: RundgangMailbox
 
+    /**
+     * Chriss' first install (2026-12-13): the pairing link opened by itself, the app back on the Plan map – where the poll is
+     * slow (none until that day). The tour the browser sends a moment later comes within seconds, without opening Meine Touren (the browser said
+     * „1 tour is not on the phone yet“ until then).
+     */
+    @Test fun pairedByALinkOnThePlanMapTheBrowsersTourComesWithinSeconds() {
+        val secret = ByteArray(PairCode.SECRET_BYTES).also { java.security.SecureRandom().nextBytes(it) }
+        val keys = SyncKeys(secret)
+        val n = java.util.concurrent.atomic.AtomicInteger()
+        fun browserRound(l: SyncLedger) = SyncRound(keys, mailbox.box(keys), { ByteArray(12) { (n.incrementAndGet() and 0x7f).toByte() } }).run(l)
+        val browser = SyncLedger.empty()
+        val web = SyncFormat.newDevice(ByteArray(8) { 8 })
+        try {
+            browser.hello(web, "Chrome on Linux", System.currentTimeMillis(), com.onpath.app.sync.SyncItem.ROLE_BROWSER)
+            assertTrue("browser waits", browserRound(browser) is SyncRound.Outcome.Done)
+            scenario.onActivity { a -> a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(com.onpath.app.routing.PlanLinks.LINK_BASE, secret)))
+                .setPackage(a.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            assertNotNull("check digits", findFresh(By.textContains(keys.check.take(3)), 10_000))
+            clickText(Txt.s(Res.string.sync_pair))
+            waitUntil("back on the Plan map, the pairing's own pass over", 20_000) {
+                read { it.sync.state.value.let { s -> s.paired && s.lastOkMs > 0 && !s.running } && !it.routes.open && !it.settingsSlice.showSettings }
+            }
+            val code = com.onpath.app.routing.PlanCode.encode(com.onpath.app.routing.SharedPlan(
+                listOf(com.onpath.app.routing.GeoPoint(MERAN_LAT, MERAN_LON), com.onpath.app.routing.GeoPoint(MERAN_LAT + 0.01, MERAN_LON + 0.01)),
+                com.onpath.app.routing.Activity.HIKE, 2))
+            assertNotNull(browser.save(SyncFormat.newId(ByteArray(16) { (3 + it).toByte() }), code, "From the browser", System.currentTimeMillis(), web))
+            assertTrue(browserRound(browser) is SyncRound.Outcome.Done)
+            waitUntil("the browser's tour is on the phone", 12_000) { read { it.syncDriver.marks.value.isNotEmpty() } }
+            assertTrue("still on the Plan map", read { !it.routes.open && !it.settingsSlice.showSettings })
+        } finally {
+            val done = CountDownLatch(1)
+            scenario.onActivity { vm(it).sync.unpair { done.countDown() } }
+            done.await(10, TimeUnit.SECONDS)
+            PlanSync.mailboxForTests = null
+        }
+    }
+
     @Test fun pairedInMeineTourenTheBrowsersToursAppearThere() {
         val secret = ByteArray(PairCode.SECRET_BYTES).also { java.security.SecureRandom().nextBytes(it) }
         val keys = SyncKeys(secret)

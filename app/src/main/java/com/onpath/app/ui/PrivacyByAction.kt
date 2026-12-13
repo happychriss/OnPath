@@ -109,7 +109,7 @@ val PRIVACY_ACTIONS: List<PrivacyAction> get() = listOfNotNull(
     // search/OnlineSearch → photon.komoot.io; a submitted search when Photon is silent → NominatimProvider (nominatim.openstreetmap.org)
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_search), Txt.s(Res.string.settings_privacy_act_search_sum), false,
         Txt.s(Res.string.settings_privacy_det_search)),
-    // plansync/HttpMailbox (only when paired): PlanSync.start / changed, SyncPoll (15 s while My tours or Browser sync shows, on open, pull)
+    // plansync/HttpMailbox (only when paired): PlanSync.start / changed, SyncPoll (15 s on My tours / Browser sync, 30 s elsewhere while on screen, on open, pull)
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_sync), Txt.s(Res.string.settings_privacy_act_sync_sum), false,
         Txt.s(Res.string.settings_privacy_det_sync)),
     // live/LiveUploader → HttpLiveBox: the head (LiveItem: fix, numbers, battery, name), the track, the followed route

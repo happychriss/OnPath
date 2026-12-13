@@ -1636,8 +1636,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Saved routes and imported tracks ⇄ the paired browser. Runs in the background (plansync/PlanSync): at start,
-     * back in the app, after a change here, when the network is back, about every 15 s while the app stays open on
-     * My routes / Browser sync ([syncDriver]), on pull to refresh in My routes → Planned ([pullSync]) and right away when one of them opens – never during a recording (after the tour).
+     * back in the app, after a change here, when the network is back, every 15 s on My routes / Browser sync and every
+     * 30 s elsewhere while the app is on screen ([syncDriver]), on pull to refresh in My routes → Planned ([pullSync]) and right away when one of them opens – never during a recording (after the tour).
      */
     val sync = com.onpath.app.plansync.PlanSync(app, com.onpath.app.plansync.DbTourStore(app, db) { a -> planRoute.planFactors(a) },
         recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })
@@ -1681,7 +1681,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pairing with a browser: [PairingFlow] (the pairing half of the sync), forwarded member by member. */
     val pairing: PairingFlow by lazy {
-        PairingFlow(sync, helperScope, object : PairingFlow.Screens {
+        PairingFlow(sync, helperScope, { this@AppViewModel.syncDriver.awaitFirst() }, object : PairingFlow.Screens {
             override var showSettings: Boolean
                 get() = this@AppViewModel.settingsSlice.showSettings
                 set(v) { this@AppViewModel.settingsSlice.showSettings = v }
