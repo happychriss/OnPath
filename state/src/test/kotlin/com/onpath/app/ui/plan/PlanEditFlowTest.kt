@@ -2,6 +2,7 @@ package com.onpath.app.ui.plan
 
 import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.PlanStatus
+import com.onpath.app.domain.PointDrag
 import com.onpath.app.domain.TakenPin
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RunCause
@@ -228,6 +229,22 @@ class PlanEditFlowTest {
         app.slice.undoStep()
         assertEquals("abc", app.stored())
         assertFalse("one step only", app.plan.canUndo)
+    }
+
+    /** As the map host does it (ui/MapHost, ui/PointDragLayer), on a plain app: no setting is asked (Chriss 2026-12-13: for everybody). */
+    @Test fun heldAndSlidAPointMovesWithoutAnySettingHeldOnlyItOpensItsMenu() {
+        val app = App(listOf(a, b, c))
+        fun press(index: Int, slideDp: Float): PointDrag.Press.Event {
+            val press = PointDrag.Press()
+            press.down(if (PointDrag.liftable(app.plan.points.toList(), index, emptySet())) index else -1)
+            press.armed()
+            val lifted = press.move(slideDp) == PointDrag.Press.Event.LIFT
+            return press.up().also { if (lifted && it == PointDrag.Press.Event.DROP) app.slice.movePointOnMap(press.point, b, d) }
+        }
+        assertEquals("held, a slip", PointDrag.Press.Event.MENU, press(1, 11f))
+        assertEquals("nothing moved", emptyList<String>(), app.log)
+        assertEquals("held and slid", PointDrag.Press.Event.DROP, press(1, 40f))
+        assertEquals("adc", app.stored())
     }
 
     @Test fun startAndEndOfARoundTripMovedOnTheMapAreOneStep() {
