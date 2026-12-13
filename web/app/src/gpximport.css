@@ -79,7 +79,5 @@ body.three-d .gpxfield { display: none; }
 .eyemenu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .eyemenu button:hover { background: var(--hover, rgba(0,0,0,.05)); }
 .eyemenu .tick { width: 18px; color: var(--green); }
-.eyehint { position: absolute; z-index: 6; max-width: 260px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: #1f2a24; color: #fff; font-size: 14px; box-shadow: var(--float-shadow); pointer-events: none; }
-.eyehint::before { content: ''; position: absolute; top: -6px; left: calc(var(--arrow, 50%) - 6px); border: 6px solid transparent; border-top: 0; border-bottom-color: #1f2a24; }
 .eyenote { position: absolute; z-index: 4; padding: 3px 10px; border-radius: 12px; background: var(--card); box-shadow: var(--float-shadow); font-size: 12px; color: var(--muted); pointer-events: none; white-space: nowrap; }
 body.three-d .eyenote, body.three-d .eyemenu { display: none; }
