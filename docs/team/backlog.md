@@ -51,6 +51,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
+- [laptop] **planner: the search on top of the side panel (D2)** (Chriss 2026-12-13 09:23, thread „Such-Pille im Planer zurückholen“) – branch `feat/planner-search-in-sheet`, files web/app/src/sheetpanel.ts, style.css, sheet/parity/ui smokes; the tool pill stays in the map's middle, „Ziel hinzufügen“ goes on a wide screen, phone unchanged – since 2026-12-13
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
