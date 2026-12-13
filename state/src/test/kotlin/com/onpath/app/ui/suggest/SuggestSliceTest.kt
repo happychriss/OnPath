@@ -172,10 +172,10 @@ class SuggestSliceTest {
 
     @Test fun cancelKeepsCardsAndChangeReopensTheLastWish() {
         val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95)) })))
-        val s = slice(fake) { open(hilden, Activity.HIKE, 2); wish = wish!!.copy(hours = 1f..1.5f); ok() }
+        val s = slice(fake) { open(hilden, Activity.HIKE, 2); wish = wish!!.copy(hours = 1.5); ok() }
         s.change()
         assertTrue(s.wishOpen)
-        assertEquals(1f..1.5f, s.wish!!.hours)
+        assertEquals(1.5, s.wish!!.hours, 0.0)
         s.cancelWish()
         assertEquals("the cards stay under a cancelled sheet", SuggestPhase.CARDS, s.phase)
         s.open(hilden, Activity.BIKE_TOURING, 2)
