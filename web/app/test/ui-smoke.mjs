@@ -228,7 +228,7 @@ const pp0 = await pstate();
 // after 3D off, software GL under load gives one frame in about 7 s for a while: the tab is clicked once the page draws again
 const drawing = () => waitForDrawing(page);
 if (!(await drawing())) panelFails.push('the page drew no two frames within half a second for 120 s');
-if (!(pp0.sheet && pp0.searchIn === 'searchPill' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
+if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
 await page.click('#sheetTab'); await page.waitForTimeout(1500); // the camera's own move after the panel closes
 const pp1 = await pstateUntil((s) => !s.sheet && s.searchIn === 'searchPill' && s.tabLeft <= 2);
 // the map took the whole-route view of the room it has now: the same camera „Show whole route“ gives (fitRoute)
@@ -241,8 +241,8 @@ const pp2 = await pstate();
 if (!(!pp2.sheet && pp2.tab && pp2.tabLeft <= 2)) panelFails.push(`after reload still collapsed: ${JSON.stringify(pp2)}`);
 if (!(await drawing())) panelFails.push('after reload: the page drew no two frames within half a second for 120 s');
 await page.click('#sheetTab');
-const pp3 = await pstateUntil((s) => s.sheet && s.searchIn === 'searchPill');
-if (!(pp3.sheet && pp3.searchIn === 'searchPill')) panelFails.push(`reopened: ${JSON.stringify(pp3)}`);
+const pp3 = await pstateUntil((s) => s.sheet && s.searchIn === 'sheet');
+if (!(pp3.sheet && pp3.searchIn === 'sheet')) panelFails.push(`reopened: ${JSON.stringify(pp3)}`);
 await page.setViewportSize({ width: 390, height: 844 });
 const pp4 = await pstateUntil((s) => !s.tab && s.searchIn === 'topbar');
 if (!(!pp4.tab && pp4.searchIn === 'topbar')) panelFails.push(`phone: no side tab, search in the bar: ${JSON.stringify(pp4)}`);

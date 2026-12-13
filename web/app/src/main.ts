@@ -288,7 +288,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="redo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button>
   </div>
   </div>
-  <!-- a wide screen: the search as its own pill beside the tool pill (sheetpanel.ts) -->
+  <!-- a wide screen with the panel slid out: the search as its own pill at the top left (sheetpanel.ts, Chriss 2026-12-13) -->
   <div id="searchPill" class="searchpill" hidden></div>
   </div>
   <div id="placecard" class="placecard" hidden></div>
@@ -374,7 +374,7 @@ saveEntry('empty'); // the header's Save: greyed until a route exists (renderSav
 /** A shared link's first route is loading on a phone: the peek shows the link's name, the wait is the load overlay. */
 let linkOpening = false;
 const sheetSteps = setupSheetSteps($('sheet'), $('handle'), $<HTMLButtonElement>('sheetStep'), $('summary'), () => {}, () => state.points.length);
-// wide screens: the search its own pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-11);
+// wide screens: the search on top of the panel, the tool pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-13);
 // slid in or out, the map shows the whole tour in the room it has now
 const sheetPanel = setupSheetPanel($('sheet'), $('searchbox'), $('topbar'), document.querySelector<HTMLElement>('#topbar .barsep')!, $('stage'),
   $('searchPill'), () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
@@ -3902,7 +3902,9 @@ function placeUndoPill() {
   // the panel (or its tab) and the tool pill – else under the tool pill's right end as before. It is placed from the tool
   // pill's box, so the row never moves when it comes or goes
   const tab = document.querySelector('.sheettab')?.getBoundingClientRect();
-  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0);
+  // the panel slid out (Chriss 2026-12-13, D2): the search pill at the top left counts as the panel's end
+  const sp = $('searchPill'), spr = sp.hidden ? null : sp.getBoundingClientRect();
+  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0, spr && spr.width > 0 ? spr.right : 0);
   const left = document.body.classList.contains('pills-mid') && bar.left - panelEnd >= ($('undoPill').offsetWidth || 80) + 16 + 8; // the pill, its 16 px gap, 8 px air
   document.body.classList.toggle('undo-left', left);
 }

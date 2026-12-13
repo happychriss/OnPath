@@ -56,18 +56,21 @@ await page.waitForSelector('.pointmenu');
 check(await page.locator('.pointmenu .menuhead').count() === 0 && (await menuItems()).join('|') === 'Set as start|Set as destination|Suggest round trips', 'first click: no title – Set as start · Set as destination · Suggest round trips (owner 2026-11-26) (round trips on for everyone, 72a66e39)');
 check(await page.isHidden('#undoPill') && await page.isHidden('#undo'), 'no undo before the first change (the undo pill is hidden – the app\'s UndoPill)');
 check(await page.$('#toolbar #undo, #toolbar #redo') === null, 'undo / redo are not in the tool row (owner 2026-11-08: ↶ ↷ there read as „turn the map“)');
-// wide (Chriss 2026-12-11): the tools in their pill, the search its own pill right of it, 20 px apart, the same height – the
-// panel open and slid out (sheetpanel.ts)
-const twoPills = () => page.evaluate(() => { const tb = document.getElementById('toolbar').getBoundingClientRect(), sb = document.getElementById('searchbox').getBoundingClientRect();
-  const bar = document.getElementById('topbar').getBoundingClientRect(), pill = document.getElementById('searchPill').getBoundingClientRect();
-  return { inPill: document.getElementById('searchbox').parentElement.id === 'searchPill', gap: Math.round(pill.left - bar.right), top: Math.abs(pill.top - bar.top) < 2,
-    height: Math.abs(pill.height - bar.height) < 2, toolsIn: tb.left >= bar.left && tb.right <= bar.right + 1, searchIn: sb.left >= pill.left && sb.right <= pill.right + 1 }; });
-const ok2 = (p) => p.inPill && p.gap === 20 && p.top && p.height && p.toolsIn && p.searchIn;
-{ const p = await twoPills(); check(ok2(p), `wide: the tools in their pill, the search its own pill right of it, 20 px apart, same height (${JSON.stringify(p)})`); }
+// wide (Chriss 2026-12-13, D2): the search on top of the panel with a line under it, the tools alone in their pill; the panel
+// slid out: the search its own pill at the top left, left of the tool pill, the same height (sheetpanel.ts)
+const searchPlace = () => page.evaluate(() => { const sb = document.getElementById('searchbox'), bar = document.getElementById('topbar').getBoundingClientRect();
+  const pill = document.getElementById('searchPill'), pr = pill.getBoundingClientRect(), tab = document.getElementById('sheetTab').getBoundingClientRect();
+  const sum = document.getElementById('summary').getBoundingClientRect(), r = sb.getBoundingClientRect(), cs = getComputedStyle(sb);
+  return { home: sb.parentElement.id, onTop: r.bottom <= sum.top, line: cs.borderBottomStyle === 'solid' && parseFloat(cs.borderBottomWidth) >= 2,
+    addDest: document.getElementById('addDest').getClientRects().length > 0, pillShown: !pill.hidden,
+    left: pill.hidden ? null : { gap: Math.round(bar.left - pr.right), top: Math.abs(pr.top - bar.top) < 2, height: Math.abs(pr.height - bar.height) < 2, afterTab: pr.left >= tab.right } }; });
+{ const p = await searchPlace(); check(p.home === 'sheet' && p.onTop && p.line && !p.addDest && !p.pillShown,
+  `wide: the search on top of the panel with a line under it, no #addDest, no search pill over the map (${JSON.stringify(p)})`); }
 await page.click('#sheetTab');
 // the panel slides out over the next frames (software GL under load: seconds each) – polled up to 60 s, not a fixed pause
 await page.waitForFunction(() => document.body.classList.contains('sheet-hidden') && getComputedStyle(document.getElementById('sheet')).display === 'none', null, { timeout: 60_000 }).catch(() => {});
-{ const p = await twoPills(); check(ok2(p), `the panel slid out: still two pills, side by side (${JSON.stringify(p)})`); }
+{ const p = await searchPlace(); check(p.home === 'searchPill' && p.pillShown && p.left && p.left.gap >= 24 && p.left.top && p.left.height && p.left.afterTab,
+  `the panel slid out: the search its own pill at the top left, left of the tool pill, the same height (${JSON.stringify(p)})`); }
 await page.click('#sheetTab'); await page.waitForTimeout(400);
 check(await page.evaluate(() => { const s = getComputedStyle(document.getElementById('topbar')); const t = getComputedStyle(document.getElementById('toolbar'));
   return s.boxShadow !== 'none' && t.boxShadow === 'none'; }), 'the bar has one shared background and shadow');
