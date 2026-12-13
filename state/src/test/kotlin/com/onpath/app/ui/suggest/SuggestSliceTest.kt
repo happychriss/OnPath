@@ -284,11 +284,11 @@ class SuggestSliceTest {
     /** The cards → Back = „Wunsch ändern“: the wish sheet with the values of the last search; Back there closes it all. */
     @Test fun backOnTheCardsOpensTheWishWithItsValuesAndBackThereClosesAll() {
         val fake = Fake(ArrayDeque(listOf({ result(card(1, 8.4, 6.95), card(2, 10.1, 6.96)) })))
-        val s = slice(fake) { open(hilden, Activity.HIKE, 3); wish = wish!!.copy(hours = 1f..1.5f, ziel = setOf("wasser")); ok() }
+        val s = slice(fake) { open(hilden, Activity.HIKE, 3); wish = wish!!.copy(hours = 1.5, ziel = setOf("wasser")); ok() }
         assertEquals(SuggestPhase.CARDS, s.phase)
         s.back()
         assertTrue("Back on the cards opens the wish", s.wishOpen)
-        assertEquals("with the values searched for", 1f..1.5f, s.wish!!.hours)
+        assertEquals("with the values searched for", 1.5, s.wish!!.hours, 0.0)
         assertEquals(setOf("wasser"), s.wish!!.ziel)
         assertEquals("the cards stay under it", SuggestPhase.CARDS, s.phase)
         s.back()
