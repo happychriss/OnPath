@@ -84,26 +84,41 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   check(!(await question(page)), 'the question is gone');
   await close();
 }
-// 3. „Close“: nothing asked, the question does not come back on this visit
-{
+// 3. „Close“: nothing asked, the question does not come back on this visit. [tiles]: the overview's tiles still load at the
+//    tap (a slow runner: ui-live red three times, 2026-12-13) – no window „Map for your area“ comes over the line
+for (const tiles of [false, true]) {
+  const what = tiles ? '„Close“, the overview still loading' : '„Close“';
   const { page, requests, close, asked } = await firstVisit();
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  await page.evaluate((hold) => {
+    window.__wins = [];
+    new MutationObserver(() => { const w = document.querySelector('#waitwin .wwtitle')?.textContent; if (w && window.__wins.at(-1) !== w) window.__wins.push(w); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    if (hold) window.__wait.overlay().job('slowtiles', 0, 100, 'map');
+  }, tiles);
   await tap(page, 'Close');
+  if (tiles) await page.waitForTimeout(3_000); // longer than a map's window waits (1 s): it would stand here
   // the line comes when the map rests on the spot (areas.ts rested): waited for that state first – a loaded runner
   // drew no frame for seconds (lang group, run 48966406022) – then the same 5 s for the line; at the end the state seen
   const calm = await waitForDrawing(page, 60_000)
     && await page.waitForFunction(() => window.__map && !window.__map.isMoving() && window.__map.isStyleLoaded(), null, { timeout: 60_000 }).then(() => true, () => false);
   await page.waitForFunction(() => /Overview only/.test(document.getElementById('mapnotes')?.innerText ?? ''), null, { timeout: 5_000 }).catch(() => {});
   const seen = await page.evaluate(() => `map resting ${!window.__map?.isMoving()}, zoom ${window.__map?.getZoom().toFixed(1)}, notes hidden ${document.getElementById('mapnotes')?.hidden}, rest ${window.__areas?.restAbsent ?? '–'}, quiet ${window.__areas?.restQuiet ?? '–'}`).catch(() => 'page gone');
-  check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“; calm ${calm}; ${seen})`);
+  check(/Overview only/.test(await note(page)), `${what}: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“; calm ${calm}; ${seen})`);
+  if (tiles) {
+    await page.evaluate(() => window.__wait.overlay().finish('slowtiles'));
+    await page.waitForTimeout(1_000);
+    check(/Overview only/.test(await note(page)), `${what}: the line still stands when they are there`);
+  }
+  const wins = await page.evaluate(() => window.__wins);
+  check(!wins.length, `${what}: no map window over it (${JSON.stringify(wins)})`);
   await page.mouse.click(640, 420); await page.waitForTimeout(3000);
-  check(requests.length === 0 && !(await question(page)), `„Close“: nothing asked, the question stays away (${requests.length})`);
+  check(requests.length === 0 && !(await question(page)), `${what}: nothing asked, the question stays away (${requests.length})`);
   // the next visit in this browser (the map not moved by hand): no question, /near not even asked – once per browser, ever
   const before = asked.length;
   const again = await page.context().newPage();
   await again.goto(page.url()); await again.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await again.waitForTimeout(3000);
-  check(asked.length === before && !(await question(again)), `second visit after „Close“: no question, no /near asked (${asked.length - before})`);
+  check(asked.length === before && !(await question(again)), `second visit after ${what}: no question, no /near asked (${asked.length - before})`);
   await close();
 }
 // 4. no town from Cloudflare: the question without a name

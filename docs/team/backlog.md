@@ -54,6 +54,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[donald] A town's middle from the search as start reads red „① nicht erreichbar“** although the route is right (Pixel 7, Play 0.18.21 test 2026-12-13; already in 0.18.20): first a test, then the fix, parity line.
 - [ ] **[donald, later] One title in the load sign's window too** – the window behind the map-loading sign (MapBackgroundWindow) does not go through OneWait: left open while a build ends, its title still turns from „Detailkarten für diese Gegend“ to „Karte für deine Gegend“; rare, the same rule would be nice (captain 2026-12-13, fix/app-build-title-holds).
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[laptop] Planner: round-trip drag like the app** – a round trip with stops before its loop moves the loop's start and end together, as the app does (PlanPoints.movesWith); main.ts does it only for i === 0 (captain 2026-12-12, feat/drag-plan-point).

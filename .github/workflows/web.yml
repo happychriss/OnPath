@@ -712,7 +712,9 @@ jobs:
     needs: [web-build, jvm, smokes]
     # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch).
     # Always test: a call has no environment input (empty), a dispatch only reaches production through deploy-production.
-    if: inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == ''
+    # a status check of its own: "already green" (push only) is skipped on a dispatch or a call, and a skipped job up the
+    # chain skips every job below that has no status function – the deploy never ran (run 49035958190, 2026-12-12)
+    if: ${{ !cancelled() && needs.web-build.result == 'success' && needs.jvm.result == 'success' && needs.smokes.result == 'success' && inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -757,7 +759,8 @@ jobs:
   # ONPATH_MAP_KEY_PRODUCTION is missing, or when the production host is still the test planner's.
   deploy-production:
     needs: [web-build, jvm, smokes]
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production' && inputs.groups == ''
+    # its own status check, as the deploy job above (a skipped "already green" skipped it before)
+    if: ${{ !cancelled() && needs.web-build.result == 'success' && needs.jvm.result == 'success' && needs.smokes.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production # no url: an unset host must reach the action's clear message, not an invalid-url error

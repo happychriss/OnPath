@@ -288,7 +288,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="redo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button>
   </div>
   </div>
-  <!-- a wide screen: the search as its own pill beside the tool pill (sheetpanel.ts) -->
+  <!-- a wide screen with the panel slid out: the search as its own pill at the top left (sheetpanel.ts, Chriss 2026-12-13) -->
   <div id="searchPill" class="searchpill" hidden></div>
   </div>
   <div id="placecard" class="placecard" hidden></div>
@@ -374,7 +374,7 @@ saveEntry('empty'); // the header's Save: greyed until a route exists (renderSav
 /** A shared link's first route is loading on a phone: the peek shows the link's name, the wait is the load overlay. */
 let linkOpening = false;
 const sheetSteps = setupSheetSteps($('sheet'), $('handle'), $<HTMLButtonElement>('sheetStep'), $('summary'), () => {}, () => state.points.length);
-// wide screens: the search its own pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-11);
+// wide screens: the search on top of the panel, the tool pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-13);
 // slid in or out, the map shows the whole tour in the room it has now
 const sheetPanel = setupSheetPanel($('sheet'), $('searchbox'), $('topbar'), document.querySelector<HTMLElement>('#topbar .barsep')!, $('stage'),
   $('searchPill'), () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
@@ -701,8 +701,8 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
 /** The first visit's question stands: the wait window keeps quiet meanwhile (loadoverlay.ts question – the overlay is
  *  made further down, so the state waits here until it is wired). */
 let nearQuestionUp = false;
-let questionHook: ((up: boolean) => void) | null = null;
-const nearQuestion = (up: boolean) => { nearQuestionUp = up; questionHook?.(up); };
+let questionHook: ((up: boolean, declined: boolean) => void) | null = null;
+const nearQuestion = (up: boolean, declined = false) => { nearQuestionUp = up; questionHook?.(up, declined); };
 if (near && areas) void (async () => {
   if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
   areas.quietRest(true);
@@ -710,7 +710,7 @@ if (near && areas) void (async () => {
   post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
     title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
     buttons: [
-      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false); } },
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); nearQuestion(false, true); } },
       { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); nearQuestion(false); } },
     ] });
 })();
@@ -816,7 +816,7 @@ if (areas) {
   areas.onAsking = (on) => overlay.asking(on);
   areas.onAnswered = (on) => overlay.answered(on);
 }
-questionHook = (up) => overlay.question(up);
+questionHook = (up, declined) => overlay.question(up, declined);
 if (nearQuestionUp) overlay.question(true);
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
@@ -1863,7 +1863,7 @@ function askLinkMaps(points: LatLon[]) {
   void (async () => {
     const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
     if (!absent) { await a.release(true); return; }
-    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); void a.release(send); };
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); if (!send) overlay.question(false, true); void a.release(send); };
     a.quietRest(true);
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
@@ -3902,7 +3902,9 @@ function placeUndoPill() {
   // the panel (or its tab) and the tool pill – else under the tool pill's right end as before. It is placed from the tool
   // pill's box, so the row never moves when it comes or goes
   const tab = document.querySelector('.sheettab')?.getBoundingClientRect();
-  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0);
+  // the panel slid out (Chriss 2026-12-13, D2): the search pill at the top left counts as the panel's end
+  const sp = $('searchPill'), spr = sp.hidden ? null : sp.getBoundingClientRect();
+  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0, spr && spr.width > 0 ? spr.right : 0);
   const left = document.body.classList.contains('pills-mid') && bar.left - panelEnd >= ($('undoPill').offsetWidth || 80) + 16 + 8; // the pill, its 16 px gap, 8 px air
   document.body.classList.toggle('undo-left', left);
 }

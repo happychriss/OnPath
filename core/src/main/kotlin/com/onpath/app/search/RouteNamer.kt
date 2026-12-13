@@ -13,7 +13,8 @@ import com.onpath.strings.*
  *  2. a hut / peak / pass / castle / waterfall within [LANDMARK_M],
  *  3. an inn or café (often an Alm) within [INN_M] when no village or town is within 1 km,
  *  4. a town / village / hamlet / farm close by (radius by class, nearest relative to its radius wins),
- *  5. "near X": the nearest town or village within [NEAR_M].
+ *  5. "near X" / „bei X“: the nearest town or village within [NEAR_M]. A name of one such place reads "Near X" /
+ *     „In der Nähe von X“, never "In near X" (the German app, chain run 2026-12-13).
  * Returns null when nothing fits – the caller then keeps its old default name.
  */
 object RouteNamer {
@@ -62,8 +63,12 @@ object RouteNamer {
         if (line.size < 2) return null
         val start = line.first(); val end = line.last()
         val near = candidates(line, places)
-        val s = startName?.trim()?.takeIf { it.isNotEmpty() } ?: label(start, near)
-        val e = endName?.trim()?.takeIf { it.isNotEmpty() } ?: label(end, near)
+        val sAt = startName?.trim()?.takeIf { it.isNotEmpty() } ?: placeAt(start, near)
+        val eAt = endName?.trim()?.takeIf { it.isNotEmpty() } ?: placeAt(end, near)
+        val sNear = if (sAt == null) nearest(start, near) else null
+        val eNear = if (eAt == null) nearest(end, near) else null
+        val s = sAt ?: sNear?.let(::nearText)
+        val e = eAt ?: eNear?.let(::nearText)
         val via = viaNames.map { it.trim() }.firstOrNull { it.isNotEmpty() && it != s && it != e }
         val gap = Geo.distance(start, end)
         val far = line.maxOf { Geo.distance(start, it) }
@@ -74,15 +79,18 @@ object RouteNamer {
             if (!loop && top != null) "$s – $top – $s".takeIf { it.length <= MAX_LEN }?.let { return it }
             // start and end in the same place but no loop (owner's Pixel 2026-11-06: a 554 m ride across Hilden was
             // "Rundtour ab Hilden"): a round trip only when it went out and came back – else "In Hilden"
-            if (loop || far >= maxOf(2 * OUT_M, 2 * gap)) return fit(Txt.s(Res.string.search_route_round_from, s))
-            return fit(Txt.s(Res.string.search_route_in, s))
+            if (loop || far >= maxOf(2 * OUT_M, 2 * gap)) return fit(
+                if (sNear != null) Txt.s(Res.string.search_route_round_near, sNear) else Txt.s(Res.string.search_route_round_from, s))
+            return fit(if (sNear != null) Txt.s(Res.string.search_route_near, sNear) else Txt.s(Res.string.search_route_in, s))
         }
         return when {
             s != null && e != null -> {
                 val base = "$s → $e"
                 via?.let { Txt.s(Res.string.search_route_via, base, it) }?.takeIf { it.length <= MAX_LEN } ?: fit(base)
             }
+            sNear != null -> fit(Txt.s(Res.string.search_route_near, sNear))
             s != null -> fit(Txt.s(Res.string.search_route_from, s))
+            eNear != null -> fit(Txt.s(Res.string.search_route_near, eNear))
             e != null -> fit(Txt.s(Res.string.search_route_to, e))
             else -> null
         }
@@ -98,12 +106,22 @@ object RouteNamer {
         }
     }
 
-    /** Label of one end point (rules 2–5 above), or null. */
-    fun label(p: GeoPoint, places: List<Place>): String? {
+    /** Label of one end point (rules 2–5 above) in the app's language, or null. */
+    fun label(p: GeoPoint, places: List<Place>): String? = placeAt(p, places) ?: nearest(p, places)?.let(::nearText)
+
+    private fun nearText(town: String): String = Txt.s(Res.string.maps_name_near, town)
+
+    /** Rule 5's town or village, its bare name. */
+    private fun nearest(p: GeoPoint, places: List<Place>): String? =
+        places.filter { it.kind == "place" && it.sub in NEAR_CLASSES && !it.name.isNullOrBlank() }
+            .map { it to Geo.distance(p.lat, p.lon, it.lat, it.lon) }
+            .filter { it.second <= NEAR_M }.minByOrNull { it.second }?.first?.name
+
+    /** The place right at an end point (rules 2–4), or null – never a "near X". */
+    fun placeAt(p: GeoPoint, places: List<Place>): String? {
         var landmark: Place? = null; var landmarkD = LANDMARK_M
         var place: Place? = null; var placeScore = 1.0
         var inn: Place? = null; var innD = INN_M
-        var nearest: Place? = null; var nearestD = NEAR_M
         var villageWithin1km = false
         for (c in places) {
             if (c.name.isNullOrBlank()) continue
@@ -115,14 +133,11 @@ object RouteNamer {
                 c.kind == "place" -> {
                     val r = PLACE_RADIUS[c.sub] ?: continue
                     if (d / r <= placeScore) { place = c; placeScore = d / r }
-                    if (c.sub in NEAR_CLASSES) {
-                        if (d <= 1000.0) villageWithin1km = true
-                        if (d <= nearestD) { nearest = c; nearestD = d }
-                    }
+                    if (c.sub in NEAR_CLASSES && d <= 1000.0) villageWithin1km = true
                 }
             }
         }
-        return landmark?.name ?: inn?.takeIf { !villageWithin1km }?.name ?: place?.name ?: nearest?.name?.let { "near $it" }
+        return landmark?.name ?: inn?.takeIf { !villageWithin1km }?.name ?: place?.name
     }
 
     /** Hut / peak / pass near the point of the line farthest from its start (the "top" of a round trip). */

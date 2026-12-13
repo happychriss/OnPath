@@ -183,7 +183,7 @@ object WebDays {
         fun placeName(g: GeoPoint): String? {
             val dLat = Geo.degLat(5000.0); val dLon = Geo.degLon(5000.0, g.lat.coerceIn(-80.0, 80.0))
             val near = places.filter { it.lat in g.lat - dLat..g.lat + dLat && it.lon in g.lon - dLon..g.lon + dLon }
-            return RouteNamer.label(g, near)?.takeIf { !it.startsWith("near ") }
+            return RouteNamer.placeAt(g, near)
         }
         val last = p.points.lastIndex
         val ends = td.days.mapNotNull { it.end }
