@@ -375,7 +375,7 @@ jobs:
   # ~13 min with 654 s of smokes). sheet-smoke (~480 s) and phonelink-smoke (~350 s, its four "routing data fails" cases
   # each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md) are the long single smokes.
   # link: phonelink, onboarding · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
-  # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live, first-visit · cells-edit: cells,
+  # robust: nowebgl, robust, legcache, quiet, perf · areas: areas, parity · ui-live: ui, live, first-visit · cells-edit: cells,
   # edit, version, follow, zuletzt · gpx: import, multiday, share, track-stays, gpx-second · lang: tabs, first-point-area,
   # sort, overview, start-view, lang, routes, unreached, levels, center, rubberband (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
@@ -569,6 +569,11 @@ jobs:
         if: matrix.group == 'robust'
         working-directory: web/app
         run: node test/legcache-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Meine Touren fills in a phone's plans on routing data already here – nothing downloaded for a far one (Chriss 2026-12-13)
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/quiet-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Meine Touren → Zuletzt = the app's one-plan rule
         if: matrix.group == 'cells-edit'
