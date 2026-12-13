@@ -313,8 +313,11 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
     // … and the window's title in that same moment: the row lasts only until the doorman's first status, then the window is
     // the build window (MapWaitRules newBuild: „Detailed maps for this area“) – read later, the title is that one (the
     // flake of 48694601044 / 48747917399)
+    // … and every number the window shows: a slow page's last number (100) can stand shorter than one 25 ms sample (6×
+    // slow mode: „100 at the end (39)“ – the 100 came and went between two samples)
     const seen = () => { const r = document.querySelector('#waitwin .wwsteps li'); if (r?.className === 'now' && r.textContent === 'being prepared' && !window.__b2.prepared) {
-      window.__b2.prepared = true; window.__b2.preparedTitle = document.querySelector('#waitwin .wwtitle')?.textContent; } };
+      window.__b2.prepared = true; window.__b2.preparedTitle = document.querySelector('#waitwin .wwtitle')?.textContent; }
+      const w = document.getElementById('waitwin'); if (w && w === window.__b2.el && w.dataset.pct != null && window.__b2.pcts.at(-1) !== +w.dataset.pct) window.__b2.pcts.push(+w.dataset.pct); };
     window.__b2o = new MutationObserver(seen); window.__b2o.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   });
   const before = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
