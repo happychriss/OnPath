@@ -4055,14 +4055,25 @@ function escapeHtml(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&am
 function localStorageGet(k: string): string | null { try { return localStorage.getItem('onpath.' + k); } catch { return null; } } // expected: storage blocked
 function localStorageSet(k: string, v: string) { try { localStorage.setItem('onpath.' + k, v); } catch { /* expected: storage blocked */ } }
 
-/** White chevron ">" pointing along the line (the app's MapController.arrowBitmap: 16 px, drawn at 2× here). */
+/**
+ * White chevron ">" pointing along the line (the app's MapController.arrowBitmap: 16 px, drawn at 2× here). Built from its
+ * pixels – a stroke of width 0.16 s with round caps along (0.32, 0.2) → (0.72, 0.5) → (0.32, 0.8), its edge smoothed over a
+ * pixel – never drawn on a canvas and read back: getImageData waits for the GPU canvas and held the page 0.4 s (2.3 s on
+ * a busy machine) at the map's load, right after a first visit's „Load maps“ (onboarding-smoke B1b, 2026-12-13).
+ */
 function arrowImage(): ImageData {
-  const s = 32, c = document.createElement('canvas');
-  c.width = c.height = s;
-  const g = c.getContext('2d')!;
-  g.strokeStyle = '#fff'; g.lineWidth = s * 0.16; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(s * 0.32, s * 0.2); g.lineTo(s * 0.72, s * 0.5); g.lineTo(s * 0.32, s * 0.8); g.stroke();
-  return g.getImageData(0, 0, s, s);
+  const s = 32, half = s * 0.08, data = new Uint8ClampedArray(s * s * 4);
+  const segs: [number, number, number, number][] = [[s * 0.32, s * 0.2, s * 0.72, s * 0.5], [s * 0.72, s * 0.5, s * 0.32, s * 0.8]];
+  const dist = (px: number, py: number, [ax, ay, bx, by]: [number, number, number, number]) => {
+    const dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(px - (ax + k * dx), py - (ay + k * dy));
+  };
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const d = Math.min(...segs.map((g) => dist(x + 0.5, y + 0.5, g)));
+    const a = Math.max(0, Math.min(1, half + 0.5 - d));
+    if (a > 0) data.set([255, 255, 255, Math.round(a * 255)], (y * s + x) * 4);
+  }
+  return new ImageData(data, s, s);
 }
 
 /** One full-page message instead of the planner (no WebGL2, browser too old) – never a blank page. */
