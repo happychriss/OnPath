@@ -1030,6 +1030,29 @@ const markers: maplibregl.Marker[] = [];
 let draggedAt = 0;
 /** The rubber band of a dragged point (rubberband.ts); there once the map's style has loaded. */
 let band: RubberBand | null = null;
+/**
+ * A drag let go off the map – over the side panel, a dialog or beside the window (captain 2026-12-13): MapLibre's marker
+ * waits for the map's own mouseup, which never comes there, so the point stayed held and its band with it. The page's
+ * mouseup ends the drag where the point last was on the map; a let-go on the map is ended by the map first, as ever.
+ */
+function letGoEnds(m: maplibregl.Marker) {
+  const events = ['mouseup', 'touchend', 'touchcancel'];
+  const up = () => {
+    events.forEach((t) => window.removeEventListener(t, up, true));
+    setTimeout(() => { // after the map's own mouseup: only a drag still held is ended here
+      const mk = m as unknown as { _state?: string; _onUp?: () => void };
+      if (mk._state !== 'active' && mk._state !== 'pending') return;
+      if (typeof mk._onUp !== 'function') {
+        console.warn('[Problems] WARN plan: a drag let go off the map could not be ended (MapLibre marker without _onUp)');
+        band?.clear();
+        return;
+      }
+      map.off('mouseup', mk._onUp); map.off('touchend', mk._onUp);
+      mk._onUp();
+    }, 0);
+  };
+  events.forEach((t) => window.addEventListener(t, up, true));
+}
 let hidden = false; // the eye is held
 /** The GPX field's switch „Geplanter Weg“ (field B): off hides the plan like the held eye, until it is on again. */
 let routeOff = false;
@@ -1077,7 +1100,7 @@ async function drawPoints() {
     // while it is dragged, the rubber band joins it to its neighbours (the app's PointDragLayer); a loop's start: both ends'
     const joined = () => bandNeighbours(n, i, state.roundTrip).map((j) => state.points[j]).filter((q) => !!q);
     const follow = () => { const p = m.getLngLat(); band?.show([p.lng, p.lat], joined()); };
-    m.on('dragstart', follow);
+    m.on('dragstart', () => { follow(); letGoEnds(m); });
     m.on('drag', follow);
     // a dragged point is a new place: no longer pinned or named (as in the app); a loop's start moves its end too
     m.on('dragend', () => {

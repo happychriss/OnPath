@@ -68,6 +68,7 @@ check(!!during && same(during[0], pts[0]) && same(during[1], pts[2]),
   `held: the band goes to the point before and the point after (${JSON.stringify(during)})`);
 const drawn = await waitTrue(page, () => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length >= 2, null, 20_000).then(() => true, () => false);
 check(drawn, `held: the band is drawn on the map (${await bandDrawn()} pieces)`);
+await page.screenshot({ path: path.join(here, '../../engine/build/rubberband-drag.png') }).catch(() => {}); // the band with the route
 await page.mouse.up();
 const gone = await waitTrue(page, () => window.__dragBand?.().length === 0, null, 20_000).then(() => true, () => false);
 check(gone, `dropped: no band (${JSON.stringify(await band())})`);
@@ -77,6 +78,44 @@ await routed();
 check(await page.evaluate(() => window.__state.plan?.legs?.length === 2), 'dropped: the plan is routed again (two legs)');
 await waitTrue(page, () => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length === 0, null, 20_000).catch(() => {});
 check(await bandDrawn() === 0, 'dropped: nothing of the band left on the map');
+
+// 1b · let go over the side panel (old finding, captain 2026-12-13): the drag ends there – the point stays where it last
+// was on the map, the band goes, and the mouse moved on afterwards (button up) takes the point no further
+{
+  const before = await page.evaluate(() => window.__state.points.map((p) => [...p]));
+  await hold(1, 60, 30);
+  await waitTrue(page, () => window.__dragBand?.().length === 2, null, 20_000).catch(() => {});
+  const sheet = await page.locator('#sheet').boundingBox();
+  const pin = await page.locator('.pin').nth(1).boundingBox();
+  const sx = sheet.x + sheet.width / 2, sy = Math.min(sheet.y + sheet.height / 2, pin.y + pin.height / 2);
+  await page.mouse.move(sx, sy, { steps: 15 });
+  await page.mouse.up();
+  const bandOff = await waitTrue(page, () => window.__dragBand?.().length === 0, null, 10_000).then(() => true, () => false);
+  check(bandOff, `let go over the side panel: no band (${JSON.stringify(await band())})`);
+  const moved1b = await waitTrue(page, (was) => { const p = window.__state.points[1]; return p && (p[0] !== was[0] || p[1] !== was[1]); },
+    before[1], 15_000).then(() => true, () => false);
+  check(moved1b, 'let go over the side panel: the drag ended, the point has a new place');
+  await routed();
+  const at = await page.evaluate(() => [...window.__state.points[1]]);
+  const px = await page.evaluate(([lat, lon]) => window.__map.project([lon, lat]).x, at);
+  const edge = sheet.x + sheet.width;
+  check(px > edge && px < edge + 80, `let go over the side panel: the point stays where it last was on the map, at the panel's edge (x ${Math.round(px)}, edge ${Math.round(edge)})`);
+  // the button is up: moving the mouse over the map again must not take the point along
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.3, { steps: 10 });
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.6, { steps: 10 });
+  await page.waitForTimeout(500);
+  const still = await page.evaluate(() => [...window.__state.points[1]]);
+  const pinNow = await page.evaluate(() => { const r = document.querySelectorAll('.pin')[1]?.getBoundingClientRect(); return r ? [r.x, r.y] : null; });
+  await page.waitForTimeout(300);
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.7, { steps: 10 });
+  await page.waitForTimeout(300);
+  const pinLater = await page.evaluate(() => { const r = document.querySelectorAll('.pin')[1]?.getBoundingClientRect(); return r ? [r.x, r.y] : null; });
+  check(same(still, at) && !!pinNow && !!pinLater && Math.abs(pinNow[0] - pinLater[0]) < 1 && Math.abs(pinNow[1] - pinLater[1]) < 1,
+    `after the let-go the point no longer follows the mouse (pin ${JSON.stringify(pinNow)} → ${JSON.stringify(pinLater)})`);
+  check(await page.evaluate(() => window.__dragBand?.().length === 0), 'after the let-go: still no band');
+  await routed();
+}
 
 // 2 · a round trip: its start held – the band goes to the second and the second to last point (the end moves with it)
 await page.click('#roundTrip');
