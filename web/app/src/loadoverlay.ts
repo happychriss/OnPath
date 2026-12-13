@@ -381,7 +381,10 @@ export class LoadOverlay {
     for (const [id, j] of this.jobs) if (j.done >= j.total) this.jobs.delete(id);
     if (!this.visible || this.carry) return;
     if (finished && (r.full || this.ui)) {
-      this.ui = r.full ?? { ...this.ui!, percent: 100, line: null, late: false };
+      // the engine's last picture has its own title, not the one shown (the held build title, a place's): the full bar keeps
+      // the title the window had – it never turns at its last moment (onboarding-smoke B1b on a slow machine, 2026-12-12)
+      const shown = this.ui?.title;
+      this.ui = r.full ? { ...r.full, title: shown ?? r.full.title } : { ...this.ui!, percent: 100, line: null, late: false };
       this.draw();
       this.hideTimer = window.setTimeout(() => this.hide(), 350);
     } else this.hide();
