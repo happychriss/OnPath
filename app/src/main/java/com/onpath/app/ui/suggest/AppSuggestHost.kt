@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The app's [SuggestHost]: the runner and the fetch of `suggest/app/AppSuggest`, the routing data of the map flow
- * ([routing]); the camera and „Übernehmen“ come from the view model ([fit], [take]).
+ * ([routing]); the camera and „Im Plan öffnen“ come from the view model ([fit], [take]).
  */
 class AppSuggestHost(
     private val app: Application,

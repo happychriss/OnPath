@@ -22,7 +22,9 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -127,8 +129,8 @@ private fun HoldLabel(icon: ImageVector?, text: String?, color: Color, compact: 
  * "⏸ Anhalten" | blue "✎ Planen" (56 dp, equally wide; owner 2026-11-07: "Anhalten" says both – pause and end).
  * Stopped (owner 2026-11-07, variant 3 of the "Anhalten" sketch): no band of its own – the status card says
  * "⏸ Angehalten seit 14:32" ([StoppedText]) – and two buttons with icons (owner 2026-11-26: no Planen in the pause):
- * green "▶ Weiter" (the wider) and dark green "■ Tour beenden" (asks first: the end sheet; never red – red is only for
- * delete); side by side, a large font stacks them – never a cut word. One rule everywhere (owner 2026-11-08): **pale = hold, strong = tap**. Locked ([hold], owner 2026-11-06
+ * green "▶ Weiter" (the wider) and "■ Tour beenden" white with a neutral edge (owner 2026-12-13; asks first: the end
+ * sheet; never red – red is only for delete); side by side, a large font stacks them – never a cut word. One rule everywhere (owner 2026-11-08): **pale = hold, strong = tap**. Locked ([hold], owner 2026-11-06
  * 22:20, variant A of the lock sketch): every button pale, each fires only when held
  * ~1 s ([HoldButton]; the band fills in its strong colour); inside the unlock window ([windowOpen]) and with the lock off
  * every button strong on a plain tap.
@@ -212,9 +214,20 @@ private fun TourBottomBarRow(paused: Boolean, onPause: (Boolean) -> Unit, onEnd:
             }
             val resume = @Composable { m: Modifier -> one(resumeWord, Icons.Filled.PlayArrow, OnPathColors.ActionGo, TourActions.GoTonal,
                 TourActions.OnGoTonal, held(UnlockWindow.BarButton.RESUME), { onPause(false) }, m) }
-            // ■ the square "stop" of every recorder – the flag is the route's destination everywhere in OnPath
-            val end = @Composable { m: Modifier -> one(endWord, Icons.Filled.Stop, TourActions.EndStrong, TourActions.GoTonal,
-                TourActions.OnGoTonal, held(UnlockWindow.BarButton.END), onEnd, m) }
+            // ■ the square "stop" of every recorder – the flag is the route's destination everywhere in OnPath.
+            // Tester feedback (owner 2026-12-13, punkt 11): white with an edge, neutral – Weiter (green, filled) is the common
+            // way. Strong (a tap): a solid edge; pale (hold): a dashed edge, the band fills dark grey with white words
+            val endHeld = held(UnlockWindow.BarButton.END)
+            val end = @Composable { m: Modifier ->
+                if (endHeld) HoldButton(endWord, TourActions.EndHeld, TourActions.EndGround, TourActions.EndInk, onEnd, hintOr,
+                    m.height(56.dp), outline = TourActions.EndEdge, dashed = true) { c -> HoldLabel(Icons.Filled.Stop, endWord, c, compact = true) }
+                else OutlinedButton(onClick = onEnd, colors = ButtonDefaults.outlinedButtonColors(containerColor = TourActions.EndGround,
+                    contentColor = TourActions.EndInk), border = BorderStroke(1.5.dp, TourActions.EndEdge),
+                    contentPadding = PaddingValues(horizontal = 10.dp), modifier = m.heightIn(min = 56.dp)) {
+                    Icon(Icons.Filled.Stop, null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(6.dp))
+                    Text(endWord, style = style, maxLines = 1, softWrap = false)
+                }
+            }
             // owner 2026-11-26: the pause shows only ▶ Weiter (the wider) and ■ Tour beenden – Planen was the button before
             // the pause and comes back with Weiter; a large font stacks them
             if (density.fontScale >= 1.5f) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -244,8 +257,12 @@ object TourActions {
     /** Anhalten's light green and its dark green words (≥ 7:1). */
     val GoTonal = Color(0xFFD5EADF)
     val OnGoTonal = Color(0xFF0D3A27)
-    /** "Tour beenden"'s strong tone (a tap; owner 2026-11-08, variant 2): the dark green of its pale button's words. */
-    val EndStrong = OnGoTonal
+    /** "Tour beenden" (owner 2026-12-13, tester feedback punkt 11): white with a neutral edge and words – never green, never
+     *  red. Strong (a tap): solid edge; pale (hold): dashed edge; while held the band fills [EndHeld] with white words. */
+    val EndGround = OnPathColors.CardWhite
+    val EndInk = OnPathColors.InkMuted
+    val EndEdge = OnPathColors.Grey
+    val EndHeld = OnPathColors.InkMuted
     /** Planen's light blue while locked and its dark blue words (≥ 7:1; owner 2026-11-06, variant A of the hold lock). */
     val EditTonal = OnPathColors.EditTonal
     val OnEditTonal = OnPathColors.OnEditTonal

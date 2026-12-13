@@ -115,7 +115,7 @@
     <string name="suggest_ui_ascent_from">ab %1$s m</string>
     <string name="suggest_ui_ascent_any">egal</string>
     <string name="suggest_ui_change">Wunsch ändern</string>
-    <string name="suggest_ui_take">Übernehmen</string>
+    <string name="suggest_ui_take">Im Plan öffnen</string>
     <string name="suggest_ui_badge_signed">Ausgeschildert · %1$s</string>
     <string name="suggest_ui_badge_own">Vorschlag</string>
     <string name="suggest_ui_on_loop">davon %1$s km auf dem Rundweg</string>

@@ -31,11 +31,11 @@ import java.util.concurrent.TimeUnit
  * on the empty map → „Rundtour von hier“ (right under „Hier starten“) → the wish sheet → OK → the cards in the plan
  * sheet's place, side by side in one row (sketch 8) → a tap on the first card's text grows it, „weniger“ folds it (V1,
  * owner 2026-11-19) → a swipe to the second card folds it and draws its loop (the one suggestion line on the map) →
- * „Übernehmen“.
+ * „Im Plan öffnen“.
  *
  * The method itself is not run here: the test map (Meran) has no suggest file, so the run is a stand-in answer
- * ([SuggestHost.suggest] replaced, everything else – camera, „Übernehmen“ through TrackToPlan – is the app's own).
- * With real routing data (the workflow's E10_N45.rd5) „Übernehmen“ must give a plan; without it nothing may crash.
+ * ([SuggestHost.suggest] replaced, everything else – camera, „Im Plan öffnen“ through TrackToPlan – is the app's own).
+ * With real routing data (the workflow's E10_N45.rd5) „Im Plan öffnen“ must give a plan; without it nothing may crash.
  */
 @RunWith(AndroidJUnit4::class)
 class RoundTripSuggestE2ETest : E2EBase() {
@@ -93,7 +93,7 @@ class RoundTripSuggestE2ETest : E2EBase() {
 
         // the button may be recomposed under the finger's search (the camera fit moves the sheet): find it fresh, tap
         val take = Txt.s(Res.string.suggest_ui_take)
-        waitUntil("„Übernehmen“ tapped", 10_000) {
+        waitUntil("„Im Plan öffnen“ tapped", 10_000) {
             // every card has one (sketch 8): the chosen card's is the one shown whole, not the sliver of a card beside it
             runCatching {
                 findFresh(By.text(take), 2_000) // a fresh look at the screen (the cache cleared) …
@@ -107,7 +107,7 @@ class RoundTripSuggestE2ETest : E2EBase() {
             assertTrue("a round trip: it ends where it starts", read { it.isRoundTrip() })
         } else {
             // no routing data in this run: TrackToPlan cannot fit – the cards stay (or the plan is there), no crash
-            waitUntil("Übernehmen answered", 30_000) { !read { it.suggest.taking } }
+            waitUntil("Im Plan öffnen answered", 30_000) { !read { it.suggest.taking } }
             assertTrue(read { it.suggest.phase == SuggestPhase.CARDS || it.plan.points.size >= 2 })
         }
         shot("suggest-taken")
