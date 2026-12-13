@@ -56,7 +56,7 @@ async function run(name, type, args) {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' });
     await ctx.addInitScript(stub, false);
     let P = await open(ctx);
-    await P.waitForTimeout(3000);
+    await P.waitForTimeout(3000); // stays off: no storage question on opening
     let c = await counts(P);
     check(c.persist === 0, `${name}: opening a link asks nothing (persist ${c.persist}×)`);
     await save(P, 'Plan A');
