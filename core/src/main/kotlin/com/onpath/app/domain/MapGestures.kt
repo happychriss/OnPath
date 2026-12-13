@@ -15,11 +15,13 @@ import kotlin.math.min
  * | empty map / route line                   | 1×        | add point (smart insertion), no message |
  * | POI that is not a route point            | 1×        | POI menu ([PinMenuItems]) |
  * | route point (incl. a POI that is a stop) | 2×        | point menu ([pointMenu]) |
+ * | my position dot (no route point)         | 1×        | as on the empty map – never a POI beside it |
  *
  * The vibration comes at the moment the hold is recognised (ring full), never after the edit ([PlanHaptics]) – menu
  * buttons, set / delete and the Points list do not vibrate.
  *
- * The marker wins (within [MARKER_RADIUS_DP], nearest marker first), then a POI, then the line / map – no question in
+ * The marker wins (within [MARKER_RADIUS_DP], nearest marker first), then my position dot (within [POSITION_RADIUS_DP],
+ * owner 2026-12-13: a hold on my own position must not catch a POI next to it), then a POI, then the line / map – no question in
  * between (owner: setting a point is setting a point, deleting is deleting; a wrong guess is undone by holding again).
  * A quick tap on a POI always shows its details – also with a menu open and on a POI that is a route point (owner
  * 2026-11-15). With a menu open a tap elsewhere closes it; a hold on another marker / POI opens that one's menu, a hold on
@@ -32,6 +34,13 @@ object MapGestures {
      * meant "on the point" land well beyond the drawn marker.
      */
     const val MARKER_RADIUS_DP = 48f
+
+    /**
+     * Screen radius around my position dot that counts as "on my position" for a hold (owner 2026-12-13, tester: holding
+     * on my own position often caught a POI beside it). Smaller than [MARKER_RADIUS_DP]: the dot must not hide the POIs
+     * around it – only a finger on the dot itself.
+     */
+    const val POSITION_RADIUS_DP = 24f
 
     /** Diagnostics only: a hold this close to a point but outside [MARKER_RADIUS_DP] is logged as a near miss. */
     const val NEAR_RADIUS_DP = 80f
@@ -75,10 +84,24 @@ object MapGestures {
         editable && press == Press.TAP && action == Action.None && !poi && marker < 0 && !planEmpty
 
     /**
+     * Whether a press at ([x],[y]) is on my position dot at ([dotX],[dotY]) – within [radiusPx] (see [POSITION_RADIUS_DP]);
+     * false without a dot on the map (null).
+     */
+    fun onPosition(dotX: Float?, dotY: Float?, x: Float, y: Float, radiusPx: Float): Boolean {
+        if (dotX == null || dotY == null || dotX.isNaN() || dotY.isNaN()) return false
+        val dx = dotX - x; val dy = dotY - y
+        return dx * dx + dy * dy <= radiusPx * radiusPx
+    }
+
+    /**
      * @param marker index of the marker under the finger (see [nearestMarker]) or -1
      * @param poi a POI is under the finger
+     * @param onPosition the finger is on my position dot ([onPosition]): on a hold it wins over a POI (owner 2026-12-13),
+     *   the route point still wins over it; a quick tap on a POI keeps showing its details
      */
-    fun decide(editable: Boolean, press: Press, menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean): Action {
+    fun decide(editable: Boolean, press: Press, menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean,
+               onPosition: Boolean = false): Action {
+        @Suppress("NAME_SHADOWING") val poi = poi && !(press == Press.HOLD && onPosition)
         // read-only (Navigate, a shown track): a POI opens its details on a tap AND a hold – a hold did nothing there while
         // it opens the POI menu in Plan (owner's Pixel 2026-11-27 on a paused tour: "tippen, nichts passiert")
         if (!editable) return if (poi) Action.PoiDetails else Action.None
@@ -119,10 +142,10 @@ object MapGestures {
     fun offersStartHere(touring: Boolean): Boolean = !touring
 
     /** How the armed hold feels (decided at finger-down, same targets as [decide]); [Buzz.NONE] = no ring either. */
-    fun buzz(editable: Boolean, menuOpen: Boolean, marker: Int, poi: Boolean): Buzz = when {
+    fun buzz(editable: Boolean, menuOpen: Boolean, marker: Int, poi: Boolean, onPosition: Boolean = false): Buzz = when {
         !editable -> Buzz.NONE
         marker >= 0 -> Buzz.TWO
-        poi -> Buzz.ONE
+        poi && !onPosition -> Buzz.ONE
         menuOpen -> Buzz.NONE
         else -> Buzz.ONE
     }

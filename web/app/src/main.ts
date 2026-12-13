@@ -1288,8 +1288,10 @@ async function press(at: maplibregl.LngLat, marker: number, pt?: maplibregl.Poin
   if (terrain3d.on) { closeMenu(); return; } // 3D is for looking (the note on the map says so); planning is on the flat map
   if (pt) pt = await settledPoint(at);
   if (marker < 0 && pt) marker = markerNear(pt);
-  const poi = pt && marker < 0 ? poiForPress(pt) : null;
-  const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0);
+  // a click on my position dot is my position's, never a POI's beside it (the app's MapGestures.decide, owner 2026-12-13)
+  const onDot = marker < 0 && pt != null && position.onDot(pt, matchMedia('(pointer: coarse)').matches);
+  const poi = pt && marker < 0 && !onDot ? poiForPress(pt) : null;
+  const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0, onDot);
   // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
   if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
   else if (action === 'PoiMenu' && poi) await poiMenu(poi);

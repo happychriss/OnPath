@@ -48,6 +48,18 @@ export class Position {
     });
   }
 
+  /**
+   * The click at [pt] (map pixels) is on my position dot (the app's MapGestures.onPosition, owner 2026-12-13): within
+   * 24 px for a finger ([coarse], the app's POSITION_RADIUS_DP), 12 px for a mouse (the dot is 22 px wide); false while no
+   * dot is shown.
+   */
+  onDot(pt: { x: number; y: number }, coarse: boolean): boolean {
+    if (!this.fix || !this.dot) return false;
+    const s = this.map.project([this.fix[1], this.fix[0]]);
+    const r = coarse ? 24 : 12;
+    return (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2 <= r * r;
+  }
+
   private start() {
     if (this.watch != null || !('geolocation' in navigator)) return;
     this.status = 'SEARCHING';
@@ -84,3 +96,4 @@ export class Position {
     } else this.dot.setLngLat([this.fix[1], this.fix[0]]);
   }
 }
+

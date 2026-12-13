@@ -53,7 +53,7 @@ interface WasmEngine {
   historyState(): string;
   historyExport(): string;
   historyImport(text: string): void;
-  gesture(menuOpen: boolean, marker: number, poi: boolean, planEmpty: boolean): string;
+  gesture(menuOpen: boolean, marker: number, poi: boolean, planEmpty: boolean, onPosition: boolean): string;
   pointMenu(index: number, count: number, isPlace: boolean, roundTrip: boolean, points: string, keep: boolean): string;
   fromMeBlocked(status: string, hasFix: boolean): string;
   googleMaps(name: string, lat: number, lon: number, label: string): string;
