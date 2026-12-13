@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -38,7 +39,8 @@ const CARDS = [1, 2, 3, 4, 5].map((n) => ({ id: n, name: `Runde ${n}`, badge: nu
   line: 'über Feld und Wald', pills: [], coords: loop(0.004 + n * 0.0015, 0.008 + n * 0.002) }));
 
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// scrollbars as a user has them (headless Chromium hides them by default): the cards' bar is checked below
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ignoreDefaultArgs: ['--hide-scrollbars'] });
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 
@@ -73,6 +75,15 @@ const look = (page) => page.evaluate(() => ({
   time: document.getElementById('sgTimeVal')?.textContent ?? null,
   points: window.__state.points.length, searches: window.__searches,
 }));
+/** The plan at rest: no route run, and its points the same for a whole second (the router's snap is in). */
+async function settled(page) {
+  await waitTrue(page, async () => {
+    if (document.body.dataset.planning === '1') return false;
+    const a = JSON.stringify(window.__state.points);
+    await new Promise((r) => setTimeout(r, 1000));
+    return document.body.dataset.planning !== '1' && JSON.stringify(window.__state.points) === a;
+  }, null, 60_000, 100).catch(() => {}); // expected: never at rest – the check after it says so
+}
 async function esc(page) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
 /** „Übernehmen“ on card [i]: the plan made of it, the cards gone. */
 async function take(page, i) {
@@ -188,8 +199,7 @@ try {
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
     await take(page, 0);
-    await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 60_000 });
-    await page.waitForTimeout(1500); // the route and its snap are in: the points compared below are the plan's own
+    await settled(page); // the route and its snap are in: the points compared below are the plan's own (CI 2026-12-13: 1.5 s was not enough)
     await esc(page);
     // set-up: the plan under the cards no longer the one taken, the cards still up – its T level changed behind them (no
     // user path shows the cards over a changed plan; the question's Abbrechen must keep them all the same)
@@ -208,6 +218,90 @@ try {
     await esc(page);
     check((await look(page)).wish, '… and Esc on them opens the wish (it stayed too)');
     check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
+    await ctx.close();
+  }
+  // ---- the cards over the taken plan: the big profile steps aside; the row scrolls with the mouse (Chriss 2026-12-13) ----
+  {
+    const { ctx, page, errors } = await open();
+    await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
+    await take(page, 1);
+    await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 60_000 });
+    const shown = () => page.evaluate(() => { const b = document.getElementById('bigProfile'); return !!b && !b.hidden && b.getClientRects().length > 0; });
+    // wide screens: the big profile lies along the map's bottom edge for good once the route is in (main.ts pinProfile)
+    const profileBefore = await waitTrue(page, () => { const b = document.getElementById('bigProfile'); return !!b && !b.hidden && b.getClientRects().length > 0; }, null, 30_000, 100).then(() => true, () => false);
+    await esc(page);
+    await page.waitForSelector('#suggestStrip .sgcard');
+    const over = await page.evaluate(() => {
+      const b = document.getElementById('bigProfile'), s = document.getElementById('suggestStrip').getBoundingClientRect();
+      if (!b || b.hidden || !b.getClientRects().length) return false;
+      const r = b.getBoundingClientRect(); return r.bottom > s.top && r.top < s.bottom && r.right > s.left && r.left < s.right;
+    });
+    check(profileBefore && !(await shown()) && !over, `the cards over the plan: the big profile steps aside (it stood before: ${profileBefore}, now: ${await shown()})`);
+    if (process.argv[3]) await page.screenshot({ path: path.join(process.argv[3], 'strip-1280-de.png') });
+    // the mouse wheel over the row: it goes sideways
+    const row = () => page.evaluate(() => { const r = document.querySelector('#suggestStrip .sgcards'); return { x: Math.round(r.scrollLeft), max: r.scrollWidth - r.clientWidth }; });
+    const box = await page.locator('#suggestStrip .sgcards').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(1_200); // the smooth scroll and the snap to a card have come to rest
+    const wheeled = await page.evaluate(() => document.querySelector('#suggestStrip .sgcards').scrollLeft > 0);
+    check(wheeled, `the mouse wheel scrolls the cards sideways (${JSON.stringify(await row())})`);
+    // a scrollbar under the cards to drag with the mouse (Chriss 2026-12-13 21:53)
+    await page.evaluate(() => { document.querySelector('#suggestStrip .sgcards').scrollLeft = 0; });
+    await page.waitForTimeout(400);
+    const bar = await page.evaluate(() => { const r = document.querySelector('#suggestStrip .sgcards'); return r.offsetHeight - r.clientHeight; });
+    const rb = await page.locator('#suggestStrip .sgcards').boundingBox();
+    await page.mouse.move(rb.x + 30, rb.y + rb.height - bar / 2);
+    await page.mouse.down();
+    await page.mouse.move(rb.x + 30 + rb.width / 3, rb.y + rb.height - bar / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(800);
+    const dragged = await row();
+    check(bar >= 6 && dragged.x > 0, `a scrollbar under the cards (${bar} px), dragged with the mouse (${JSON.stringify(dragged)})`);
+    // the round ‹ › at the row's ends, only where more cards lie that way
+    await page.evaluate(() => { document.querySelector('#suggestStrip .sgcards').scrollLeft = 0; });
+    await page.waitForTimeout(400);
+    const nav = () => page.evaluate(() => [...document.querySelectorAll('#suggestStrip .sgnav')].map((b) => ({ d: b.dataset.d, on: b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden' && !b.hidden })));
+    const n0 = await nav();
+    check(JSON.stringify(n0) === JSON.stringify([{ d: '-1', on: false }, { d: '1', on: true }]), `at the start: › only (${JSON.stringify(n0)})`);
+    for (let i = 0; i < 6 && (await row()).x < (await row()).max - 2; i++) { await page.click('#suggestStrip .sgnav[data-d="1"]', { timeout: 3_000 }).catch(() => {}); await page.waitForTimeout(500); } // expected: no › on the old code
+    const r1 = await row(), n1 = await nav();
+    check(r1.x >= r1.max - 2 && JSON.stringify(n1) === JSON.stringify([{ d: '-1', on: true }, { d: '1', on: false }]), `› to the end: ‹ only (${JSON.stringify(r1)} ${JSON.stringify(n1)})`);
+    await page.click('#sgClose');
+    await page.waitForTimeout(400);
+    check(await shown(), 'the cards closed: the big profile is back');
+    check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
+    await ctx.close();
+  }
+  // ---- a phone: no ‹ › (the row is swiped, its dots say where) ----
+  {
+    const ctx = await browser.newContext({ viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await page.goto(`${url}index.html?lang=de`);
+    await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+    await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la], zoom: 14 }), HILDEN);
+    await page.evaluate((cards) => { window.__engine.suggest = async () => JSON.stringify({ cards, notes: [] }); }, CARDS);
+    await page.waitForTimeout(500);
+    const p = await page.evaluate(([la, lo]) => { const q = window.__map.project([lo, la]), r = window.__map.getCanvas().getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, HILDEN);
+    await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {});
+    // a tap on the map; once more when the first came before the map took taps (slow mode)
+    const row = page.locator('.pointmenu button', { hasText: word('suggest_ui_from_here') }).first();
+    for (let i = 0; i < 4 && !(await row.isVisible()); i++) {
+      await page.mouse.click(p[0], p[1]);
+      await row.waitFor({ timeout: 15_000 }).catch(() => {}); // expected: tried again, the click below says it
+    }
+    await row.click();
+    await page.waitForSelector('#suggestPanel #sgOk');
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
+    const navs = await page.evaluate(() => [...document.querySelectorAll('#suggestStrip .sgnav')].filter((b) => b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden').length);
+    check(navs === 0, `phone: no ‹ › on the cards (${navs})`);
+    const pbar = await page.evaluate(() => { const r = document.querySelector('#suggestStrip .sgcards'); return r.offsetHeight - r.clientHeight; });
+    check(pbar === 0, `phone: no scrollbar, it is swiped (${pbar} px)`);
     await ctx.close();
   }
 } finally {

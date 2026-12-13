@@ -377,4 +377,7 @@
     <string name="web_multiday_word">Multi-day tour</string>
     <string name="web_import_gpx_title">Choose a GPX file, or drag it onto the map</string>
     <string name="web_empty_plan_hint">Click the map to start, or drag a GPX file onto the map.</string>
+    <!-- the round-trip cards' ‹ › with a mouse on a wide screen (suggest.ts, Chriss 2026-12-13) -->
+    <string name="web_suggest_prev">Earlier round trips</string>
+    <string name="web_suggest_next">More round trips</string>
 </resources>

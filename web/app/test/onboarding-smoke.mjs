@@ -59,6 +59,13 @@ async function visit({ near, hash = '', pkg = false, answerMs = 0 }) {
   // the wait window's titles as they come and go (B1b): one line per change, '' = no window
   // B1b's times are the page's own: the tap's click event and the first moment a window stands (a slow runner's click
   // and polling add seconds of their own that the user never waits)
+  // a canvas read back on the page (getImageData) – the route arrow's 32 px chevron stalled the page 0.4–2.3 s at the map's
+  // load, right after „Load maps“ (B1b, 2026-12-13): built from pixels now, never read back
+  await page.addInitScript(() => {
+    window.__readback = [];
+    const get = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...a) { window.__readback.push(`${a[2]}x${a[3]}`); return get.apply(this, a); };
+  });
   await page.addInitScript(() => { window.__titles = []; let last = null; window.__tapAt = null; window.__winAt = null;
     document.addEventListener('click', () => { window.__tapAt ??= performance.now(); }, true);
     new MutationObserver(() => { const k = document.querySelector('#waitwin .wwtitle')?.textContent ?? '';
@@ -152,12 +159,25 @@ async function clickPoint(page, lon, lat, count) {
 // later than that gets the window with its first title on time – one change of title then, never a gap =====
 // [tiles]: map tiles still load when the server says „ready“ (a slow line or machine): the window stands on for them and its
 // last pictures, the full bar too, keep the build title – it turned into „Map for your area“ there (slow mode, 2026-12-12)
+/** The window's hold for the server's answer (loadoverlay.ts ANSWER_WAIT_MS). */
+const ANSWER_WAIT_MS = 3_000;
 for (const [answerMs, tiles] of [[1500, false], [2500, false], [5000, false], [1500, true]]) {
   const late = answerMs > 3000;
   const v = await visit({ near: MUNICH, pkg: true, answerMs });
   const { page, polls } = v;
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
-  await page.evaluate(() => { window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; window.__tapAt = null; window.__winAt = null; }); // from the tap on
+  await page.evaluate(() => {
+    window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; window.__tapAt = null; window.__winAt = null; // from the tap on
+    // when the server's answer reached the window, on its own hold clock (loadoverlay.ts holdFrom, from the tap): [answerMs]
+    // is the fake server's delay – on a loaded runner the page sees it later (CI 2026-12-13: 2.5 s arrived 3.4 s after the
+    // tap), and an answer after the 3 s hold is a late one by the window's rule, whatever the server's delay was
+    window.__answer = null;
+    const o = window.__wait.overlay(), areas = o.areas.bind(o);
+    o.areas = (list, here) => {
+      if (!window.__answer && list.some((a) => a.state !== 'requested')) window.__answer = { at: performance.now(), hold: o.holdFrom || window.__tapAt };
+      return areas(list, here);
+    };
+  });
   await tap(page, 'Load maps');
   await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 30_000 }).catch(() => {});
   const { tapAt, shownAt } = await page.evaluate(() => ({ tapAt: window.__tapAt, shownAt: window.__winAt }));
@@ -174,12 +194,17 @@ for (const [answerMs, tiles] of [[1500, false], [2500, false], [5000, false], [1
   const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
   const waited = shownAt == null || tapAt == null ? null : Math.round(shownAt - tapAt);
   const engine = await page.evaluate(() => `wait engine ready ${window.__wait.ready()}, loaded in ${Math.round(window.__wait.loadMs() ?? -1)} ms`);
-  if (!late) {
+  const answered = await page.evaluate(() => window.__answer && window.__answer.hold ? Math.round(window.__answer.at - window.__answer.hold) : null);
+  const reads = await page.evaluate(() => ({ back: window.__readback, arrow: window.__map.hasImage('route-arrow') }));
+  check(reads.arrow && !reads.back.includes('32x32'), `B1b the route arrow is there, built without reading a canvas back (${JSON.stringify(reads)})`);
+  check(answered != null, `B1b ${answerMs / 1000} s server: its answer reached the window (${answered} ms into the hold)`);
+  if (!late && answered != null && answered <= ANSWER_WAIT_MS) {
     check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
       `B1b the map server answers after ${answerMs / 1000} s${tiles ? ', tiles load on after the build' : ''}: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
   } else {
+    // a late answer: by the server's delay, or on a loaded machine by when it reached the window (after the 3 s hold)
     check(waited != null && waited <= 4500 && !during.includes('') && during.length <= 2 && /Detailed maps for this area/.test(during.at(-1) ?? ''),
-      `B1b the map server answers after ${answerMs / 1000} s: the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)}; ${engine})`);
+      `B1b the map server answers after ${answerMs / 1000} s (at the window ${answered} ms into the hold): the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)}; ${engine})`);
   }
   await idle(page); // the built area's files are read now: the server stays until they are
   await v.close();

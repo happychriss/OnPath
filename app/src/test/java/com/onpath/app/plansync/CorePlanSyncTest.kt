@@ -453,15 +453,14 @@ class CorePlanSyncTest {
         assertEquals("Android", PlanSync.deviceName({ null }, " "))
     }
 
-    @Test fun nothingComesInDuringARecording() {
-        browser.save(id(1), plan(listOf(a, b)), "After the tour", clock, web); browserSync()
+    /** My routes / the ⟳ during a tour (Chriss 2026-12-13): the browser's tour comes in, nothing waits. */
+    @Test fun aPassDuringARecordingBringsTheBrowsersTour() {
+        browser.save(id(1), plan(listOf(a, b)), "Planned meanwhile", clock, web); browserSync()
         recording = true
         val r = phoneSync()
-        assertTrue(r.skippedForRecording)
-        assertTrue(store.list.isEmpty())
-        recording = false
-        phoneSync()
-        assertEquals("After the tour", store.list.single().name)
+        assertFalse(r.skippedForRecording)
+        assertTrue(r.toursChanged)
+        assertEquals("Planned meanwhile", store.list.single().name)
     }
 
     /**

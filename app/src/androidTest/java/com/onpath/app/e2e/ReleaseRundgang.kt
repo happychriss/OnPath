@@ -64,6 +64,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.FixMethodOrder
@@ -503,8 +504,8 @@ class ReleaseRundgang : E2EBase() {
     /**
      * 13 · Pair during a tour (field bug 2026-10-31: "the phone says paired and the planner says nothing"): the browser
      * shows its code (its hello waits in the mailbox), the phone scans it while a tour records → the phone's hello reaches
-     * the browser at once, the phone sees the browser (connected), no route goes up; Browser sync says "Routes sync after
-     * the tour". In-memory mailbox as in flow 8.
+     * the browser at once, the phone sees the browser (connected); with Browser sync open the sync runs during the tour
+     * too (Chriss 2026-12-13) – nothing says „after the tour“ any more, the recording goes on. In-memory mailbox as in flow 8.
      */
     @Test fun flow13_pairDuringATourTheBrowserSeesThePhone() {
         val mailbox = RundgangMailbox()
@@ -533,15 +534,17 @@ class ReleaseRundgang : E2EBase() {
             waitUntil("the phone sees the browser", 20_000) {
                 read { it.sync.state.value.browser } == com.onpath.app.plansync.BrowserLink.CONNECTED
             }
-            assertTrue("the routes wait for the tour end", read { it.sync.state.value.afterTour })
-            // the browser's next look: the phone's hello is there, no route of the phone
+            // the browser's next look: the phone's hello is there
             assertTrue(browserRound(browser) is SyncRound.Outcome.Done)
             assertEquals("Phone hello in the browser", 1, browser.devices(web).count { it.role == com.onpath.app.sync.SyncItem.ROLE_PHONE })
-            assertTrue("no route sent during the tour", browser.plans().isEmpty())
             assertNotNull("still recording", com.onpath.app.recording.RecordingService.state.value)
             scenario.onActivity { vm(it).settingsSlice.openSettings(com.onpath.app.ui.SettingsPage.SYNC) }
-            assertNotNull("\"Routes sync after the tour\"", findFresh(By.text(Txt.s(Res.string.sync_during_tour)), 10_000))
-            shot("2-routes-after-the-tour")
+            waitUntil("the poll on this page syncs during the tour", 30_000) {
+                read { vm -> vm.sync.state.value.let { !it.afterTour && it.lastOkMs > 0 } }
+            }
+            assertNull("no \"Routes sync after the tour\"", device.findObject(By.text(Txt.s(Res.string.sync_during_tour))))
+            assertNotNull("still recording", com.onpath.app.recording.RecordingService.state.value)
+            shot("2-synced-during-the-tour")
         } finally {
             if (launched) {
                 scenario.onActivity { vm(it).settingsSlice.showSettings = false }

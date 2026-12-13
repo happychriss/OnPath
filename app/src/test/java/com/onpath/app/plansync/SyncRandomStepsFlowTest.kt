@@ -46,8 +46,9 @@ import kotlin.random.Random
  *
  * Each day draws steps: the phone saves a new route, saves an edited one (new points, routed), renames, stars, moves one to
  * the recycle bin, restores it, empties it, imports a GPX track, starts / ends a recording; the browser saves a new plan,
- * edits, renames, stars, deletes; both change the same route before a round (conflict); a sync pass on the phone (skipped
- * during a recording, as PlanSync does – once a tour starts in the middle of a pass), a round in the browser; one side
+ * edits, renames, stars, deletes; both change the same route before a round (conflict); a sync pass on the phone (during a
+ * recording too, My routes open: everything comes in but a change of the route being followed – once a tour starts in the
+ * middle of a pass), a round in the browser; one side
  * offline for a few steps; the mailbox busy (429 / 500 / 503), full (507); a write stored but its answer lost; the mailbox
  * row lost (its history gone – both sides start over); the phone's database full during a pass; the phone app restarted
  * (tables, sync files, pairing read again), the browser reloaded; and „settle“ – faults off, the tour ended, both sides sync
@@ -247,6 +248,8 @@ class SyncRandomStepsFlowTest {
     private val p get() = phone!!
     private var recording = false
     private var recordingId = -1L
+    /** The saved route the recording follows (the app's plan.linkId), -1 = none. */
+    private var followedId = -1L
     private val recordingNames = HashSet<String>()
 
     private val web = SyncFormat.newDevice(ByteArray(8) { 9 })
@@ -360,7 +363,7 @@ class SyncRandomStepsFlowTest {
         clock = 1_793_000_000_000L
         bytes = Random(seed * 7919 + 1)
         phoneOffUntil = -1; browserOffUntil = -1; cutNext = false
-        recording = false; recordingId = -1L; recordingNames.clear()
+        recording = false; recordingId = -1L; followedId = -1L; recordingNames.clear()
         versions.clear(); counter = 0; done.clear(); rows.clear(); emptied.clear(); dbFault = false; settles = 0
         SyncFiles(File(dir, "sync")).savePairing(secret, clock)
         phone = PhoneApp()
@@ -449,10 +452,11 @@ class SyncRandomStepsFlowTest {
             Op.PHONE_EMPTY_BIN -> pick(binned(), a)?.let { p.db.deleteTour(it.id); emptied += it.id; deleted(keyOf(it), "phone") }
             Op.PHONE_IMPORT -> phoneImport()
             Op.PHONE_RECORD -> if (recording) endRecording() else startRecording()
-            Op.PHONE_SYNC -> if (!recording) phonePass()
+            Op.PHONE_SYNC -> phonePass()
             Op.PHONE_SYNC_TOUR_STARTS -> if (!recording) {
-                // a tour starts while the pass runs: the round is done, the import waits for the tour's end
-                phonePass { true }
+                // a tour starts while the pass runs: the round is done, a change of the route it follows waits for its end
+                followedId = -1L
+                phonePass(followed = { live().firstOrNull(::waits)?.id?.also { followedId = it } ?: -1L }) { true }
                 startRecording()
             }
             Op.BROWSER_NEW -> browserNew()
@@ -548,13 +552,15 @@ class SyncRandomStepsFlowTest {
         val lat = 48.0 + counter * 0.001
         listOf(0, 1, 2).forEach { p.db.appendPoint(recordingId, it, 0, TrackPoint(lat + it * 0.001, 9.0, null, clock + it)) }
         p.db.updateStats(recordingId, 220.0, 0.0, 0.0, 300.0, "done")
-        recording = false
+        recording = false; followedId = -1L
     }
 
     /** One pass of the phone ([PlanSync.run]: the full pass, then the routing of what it brought). */
-    private fun phonePass(route: Boolean = true, touring: () -> Boolean = { recording }): SyncPassResult {
-        val r = p.pass.run(touring) ?: throw AssertionError("4: the pairing is gone (the phone is no longer paired)")
+    private fun phonePass(route: Boolean = true, followed: () -> Long = { followedId }, touring: () -> Boolean = { recording }): SyncPassResult {
+        val rows = p.db.listTours().associateBy { it.id }
+        val r = p.pass.run(followed, touring) ?: throw AssertionError("4: the pairing is gone (the phone is no longer paired)")
         if (route) r.toRoute.forEach(::routeOnPhone)
+        if (touring() && followedId >= 0) check(p.db.listTours().first { it.id == followedId } == rows[followedId]) { "the route being followed changed during the tour:\n  before ${rows[followedId]}\n  after  ${p.db.getTour(followedId)}" }
         if (route && r.failed == 0 && p.files.links().pending.isEmpty()) dbFault = false
         return r
     }

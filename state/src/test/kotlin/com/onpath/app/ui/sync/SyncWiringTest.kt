@@ -70,7 +70,7 @@ class SyncWiringTest {
             "override fun poll(why: String) = sync.poll(why)",
         )) assertTrue("engine: $line", driverEngine.contains(line))
         assertEquals(9, Regex("override ").findAll(driverEngine).count())
-        assertTrue(vm.contains("recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })"))
+        assertTrue(vm.contains("recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) }, followed = { plan.linkId })"))
         assertTrue(vm.contains("recording = recState.map { it != null }, isRecording = { recState.value != null },"))
         assertTrue(vm.contains("scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })"))
     }

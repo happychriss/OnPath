@@ -98,8 +98,8 @@ class SyncDriver(
 
     /**
      * My routes → Planned pulled down or the browser row's ⟳ tapped (owner 2026-11-13, Chriss 2026-12-06; only offered
-     * when paired): a pass now, the spinner until it ends. During a tour the half pass (send + fetch, the tours after the
-     * tour). While the server asked for quiet nothing is asked and the spinner stops at once ([SyncPoll.pullStarts]).
+     * when paired): a pass now, the spinner until it ends. During a tour too (the followed route waits for its
+     * end). While the server asked for quiet nothing is asked and the spinner stops at once ([SyncPoll.pullStarts]).
      */
     fun pull() {
         if (!SyncPoll.pullStarts(engine.state.value.paired, quiet = engine.quiet())) return
@@ -181,7 +181,7 @@ class SyncDriver(
             var was = isRecording()
             recording.collect { now -> if (was && !now) engine.request("tour ended"); was = now }
         }
-        // on screen, paired, no tour: a pass about every 15 s on My routes / Browser sync, every 30 s elsewhere (SyncPoll.everyMs)
+        // on screen, paired: a pass about every 15 s on My routes / Browser sync, every 30 s elsewhere – there none during a tour (SyncPoll.everyMs)
         scope.launchSafe("app", "start-up work") {
             combine(host.screen, recording, engine.state) { (visible, routesScreen), rec, st ->
                 SyncPoll.everyMs(visible, st.paired, recording = rec, routesScreen)
@@ -197,16 +197,17 @@ class SyncDriver(
                 }
             }
         }
-        // My routes / its Planned tab / Settings → Browser sync opened: pull right away (owner 2026-10-30), debounced
+        // My routes / its Planned tab / Settings → Browser sync opened: pull right away (owner 2026-10-30), debounced;
+        // during a tour too (Chriss 2026-12-13) – as the poll's pass, the one that may run then
         scope.launchSafe("app", "start-up work") {
             var before = SyncPoll.Shown.OTHER
             host.shown.collect { now ->
                 val why = SyncPoll.opened(before, now)
                 before = now
                 val t = clock()
-                if (why != null && poll.openDue(t, engine.state.value.paired, recording = isRecording(), busy = engine.busy())) {
+                if (why != null && poll.openDue(t, engine.state.value.paired, busy = engine.busy())) {
                     poll.requested(t)
-                    engine.request(why)
+                    if (isRecording()) engine.poll(why) else engine.request(why)
                 }
             }
         }
