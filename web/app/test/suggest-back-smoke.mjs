@@ -88,7 +88,7 @@ try {
     const { ctx, page, errors } = await open();
     await wish(page);
     const preset = (await look(page)).time;
-    for (let i = 0; i < 4; i++) await page.click('#sgTime .sgpm[data-d="1"]'); // the time four steps up: a value of its own
+    for (let i = 0; i < 4; i++) await page.click('#sgTime .sgpm[data-d="1"]'); // „egal“ → etwa 2 h and three steps up: a value of its own
     const asked = (await look(page)).time;
     check(asked != null && asked !== preset, `the wish: + moves the time (${preset} → ${asked})`);
     await page.click('#sgOk');
@@ -110,12 +110,13 @@ try {
   {
     const { ctx, page, errors } = await open();
     await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]'); // a time (all „egal“ at first – OK asks for a length or a time)
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
     const planned = await take(page, 1);
     const n = (await look(page)).points;
     check(planned, `„Übernehmen“ → a plan (${n} points)`);
-    await page.waitForTimeout(1500); // the route and its snap are in (a snap is no change of the plan)
+    // Esc at once, while the route may still be worked out (CI 2026-12-13: Esc in that time did nothing) – a later snap is no change
     await esc(page);
     let s = await look(page);
     check(s.cards === 5 && s.chosen === 1 && s.searches === 1, `plan → Esc: the five cards again, the taken one chosen, no new search (${s.cards} cards, chosen ${s.chosen}, ${s.searches} search)`);
@@ -135,6 +136,7 @@ try {
   {
     const { ctx, page, errors } = await open();
     await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]'); // a time (all „egal“ at first – OK asks for a length or a time)
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
     await take(page, 0);

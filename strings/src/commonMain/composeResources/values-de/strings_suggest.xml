@@ -3,8 +3,10 @@
     <string name="suggest_note_map_updating">Die Karte wird hier gerade aktualisiert – für einen Teil der Umgebung fehlen die Daten für Vorschläge noch.</string>
     <string name="suggest_note_start_moved">Der Startpunkt lag auf einem Weg ohne Anschluss – die Runden beginnen %1$s m weiter am nächsten Weg.</string>
     <string name="suggest_note_steep">Unter %1$s Höhenmetern gibt es von hier in dieser Zeit keine Runde – gezeigt sind die flachsten (ab etwa %2$s m).</string>
+    <string name="suggest_note_steep_length">Unter %1$s Höhenmetern gibt es von hier in dieser Länge keine Runde – gezeigt sind die flachsten (ab etwa %2$s m).</string>
     <string name="suggest_note_none">Von hier ließ sich keine passende Runde finden.</string>
     <string name="suggest_note_less_ascent">So viele Höhenmeter sind in dieser Zeit von hier aus nicht zu finden – die Vorschläge haben weniger.</string>
+    <string name="suggest_note_less_ascent_length">So viele Höhenmeter sind in dieser Länge von hier aus nicht zu finden – die Vorschläge haben weniger.</string>
     <string name="suggest_out_road">langes Stück an einer Straße mit Autos</string>
     <string name="suggest_hint_ascent_over">↑ %1$s m – mehr als geplant (%2$s m)</string>
     <string name="suggest_hint_shorter">etwas kürzer als geplant</string>
@@ -33,6 +35,8 @@
     <string name="suggest_pill_ascent_under">↑ %1$s m – weniger als geplant</string>
     <string name="suggest_pill_longer">%1$s min länger als geplant</string>
     <string name="suggest_pill_shorter">%1$s min kürzer als geplant</string>
+    <string name="suggest_pill_longer_km">%1$s km länger als geplant</string>
+    <string name="suggest_pill_shorter_km">%1$s km kürzer als geplant</string>
     <string name="suggest_pill_road">%1$s m an der Straße</string>
     <string name="suggest_pill_town">%1$s % im Ort</string>
     <string name="suggest_pill_doubled">Stück doppelt</string>
@@ -95,6 +99,7 @@
     <string name="suggest_axis_besonderes">Besonderes</string>
     <string name="suggest_axis_form">Form</string>
     <string name="suggest_form_time">Zeit</string>
+    <string name="suggest_form_length">Länge</string>
     <string name="suggest_form_ascent">Höhenmeter</string>
     <string name="suggest_form_doubled">doppelt</string>
     <string name="suggest_form_crosses">kreuzt sich</string>
@@ -102,6 +107,7 @@
     <string name="suggest_ui_from_here">Rundtouren vorschlagen</string>
     <string name="suggest_ui_activity">Aktivität</string>
     <string name="suggest_ui_time">Zeit</string>
+    <string name="suggest_ui_length">Länge</string>
     <string name="suggest_ui_ascent">Höhenmeter</string>
     <string name="suggest_ui_ziel">Ziel</string>
     <string name="suggest_ziel_gipfel">Gipfel</string>
@@ -110,12 +116,16 @@
     <string name="suggest_ziel_einkehr">Einkehr</string>
     <string name="suggest_ziel_kultur">Kultur</string>
     <string name="suggest_ui_about_hours">etwa %1$s h</string>
+    <string name="suggest_ui_about_km">etwa %1$s km</string>
     <string name="suggest_ui_about_ascent">etwa %1$s m</string>
     <string name="suggest_ui_time_less">Kürzer</string>
     <string name="suggest_ui_time_more">Länger</string>
+    <string name="suggest_ui_length_less">Weniger Kilometer</string>
+    <string name="suggest_ui_length_more">Mehr Kilometer</string>
     <string name="suggest_ui_up_less">Weniger Höhenmeter</string>
     <string name="suggest_ui_up_more">Mehr Höhenmeter</string>
     <string name="suggest_ui_ascent_any">egal</string>
+    <string name="suggest_ui_size_missing">Länge oder Zeit festlegen</string>
     <string name="suggest_ui_change">Wunsch ändern</string>
     <string name="suggest_ui_take">Im Plan öffnen</string>
     <string name="suggest_ui_badge_signed">Ausgeschildert · %1$s</string>

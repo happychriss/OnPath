@@ -470,11 +470,16 @@ The owner decides when (2026-11-14: "wir warten noch, bis wir das auf den Planer
   the wish sheet (sketch first – the wish changed since sketch 4), the cards per sketch 4, the calm map, behind a switch
   that is off; hint / reason texts into the strings module (DE/EN); (d) the owner tests (NRW, Fränkische Schweiz),
   deploy on his word. The app (stage 4) after his acceptance of the planner.
-- **Wish sheet (owner 2026-11-17, sketch 5 B; time and ascent owner 2026-12-13, tester feedback, variant A)** – time
-  and ascent one value each with − / + (48 dp): „etwa 2 h“ in ½-h steps, „etwa 400 m“ in 50-m steps, „egal“ at the
-  bottom; a tap steps once, holding counts on. The span the search uses around a value is one shared rule,
-  `core/…/suggest/SuggestAbout.kt` (a quarter either way, at least ¼ h / 50 m), app and planner alike. Activity, Ziel
-  chips and Abbrechen · OK as sketched; **no icons or gimmicks** on the activity (plain labels as the planner has them).
+- **Wish sheet (owner 2026-11-17, sketch 5 B; − / + and the length owner 2026-12-13, F-PLAN-35)** – time, length and
+  ascent one value each with − / + (48 dp), all „egal“ (the scale's bottom) when it opens: „etwa 2 h“ in ½-h steps, „etwa
+  8 km“ in 1-km steps on foot and 5-km steps on wheels, „etwa 400 m“ in 50-m steps; a tap steps once, holding counts on.
+  The first + on time / length gives the usual value (2 h; 8 km, bikes 35 km, MTB 25 km); one of the two makes the other
+  „egal“; OK with neither keeps the sheet with a red edge and „Länge oder Zeit festlegen“. The span the search uses
+  around a value is one shared rule, `core/…/suggest/SuggestAbout.kt` (a quarter either way, at least ¼ h / 1 km / 50 m),
+  app and planner alike. **In the search** a wish has one measure (`Character.range` / `size` / `sizeOf`): hours, or km
+  measured on the loop itself – 8 km uphill are 8 km, however long they take; „egal“ ascent lifts the cap
+  (`Character.upCap`), where the POC caps at what is usual. Activity, Ziel chips and Abbrechen · OK as sketched; **no
+  icons or gimmicks** on the activity (plain labels as the planner has them).
 - **Map with the cards (owner 2026-11-17, replaces "the others as a breath"):** only the chosen card's loop is on the
   map; no faint other loops – one looks at the cards one after the other, that is faster.
 - **The five values on a card (owner 2026-11-17, sketch 6 variant B,

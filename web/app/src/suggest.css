@@ -25,6 +25,9 @@
 #suggestPanel .sgpm { flex: none; width: 48px; height: 48px; border: none; border-radius: 50%; background: var(--plan-light); color: var(--plan); font: inherit; font-size: 24px; font-weight: 600; line-height: 1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 #suggestPanel .sgpm:hover:not(:disabled) { background: var(--plan-edge); }
 #suggestPanel .sgpm:disabled { opacity: .38; cursor: default; }
+/* OK without a length or a time (owner 2026-12-13, the app's SuggestSheet sizeMissing): both rows red, the hint under them */
+#suggestPanel .sgstep.missing { border: 2px solid var(--error); padding: 2px; }
+#suggestPanel .sgmissing { color: var(--error); font-size: 14px; margin: -2px 0 6px; }
 /* the wait */
 #suggestPanel .sgnote { font-size: 13px; background: var(--warn-bg); color: var(--warn); border-radius: var(--r-small); padding: 8px 10px; }
 /* the cards (sketch 4 A, pills of sketch 7) side by side in one row along the map's bottom edge (sketch 8): the side
