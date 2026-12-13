@@ -20,9 +20,9 @@ invocation_logs = false # but no per-request invocation logs
 name = "onpath-planner-test"
 workers_dev = false
 preview_urls = false
-# plan-test.onpath.earth is the test planner's second custom domain (owner 2026-12-11) – listed here so a deploy keeps it;
-# when PLANNER_HOST_TEST is switched to plan-test for the Play start, the second entry goes
-routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }, { pattern = "plan-test.onpath.earth", custom_domain = true }]
+# the test planner's address (PLANNER_HOST_TEST, else plan-test.onpath.earth – the workflows' fallback): every TEST ship;
+# plan.onpath.earth is the production planner below (captain 2026-12-12, Play test on production)
+routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }]
 
 [[env.test.r2_buckets]]
 binding = "MAPS"
@@ -109,9 +109,9 @@ SYNC_NEW_PER_IP_DAY = "50"
 LIVE_NEW_PER_IP_DAY = "30"
 
 # ------------------------------------------------------------------------------------------------ production
-# Prepared, not active (cloud, owner 2026-12-05): production gets plan.onpath.earth only at the Play launch – then the
-# test planner moves to plan-test.onpath.earth (PLANNER_HOST_TEST). No sync / live data is migrated (a fresh D1
-# database); limits and quotas as test. Deployed only by hand: web.yml → Run workflow → deploy + environment
+# plan.onpath.earth (captain 2026-12-12: the Play test moves to production – the production map server and its bucket, the
+# planner on plan.onpath.earth, the test planner on plan-test.onpath.earth). No sync / live data is migrated (a fresh D1
+# database onpath-sync-production: phone and browser pair once again); limits and quotas below. Deployed only by hand: web.yml → Run workflow → deploy + environment
 # "production", and only when PLANNER_HOST_PRODUCTION, SYNC_D1_ID_PRODUCTION and the secret ONPATH_MAP_KEY_PRODUCTION
 # exist (.github/actions/deploy-planner checks them before wrangler runs). Steps: web-planner.md §9 "Planner production".
 [env.production]
@@ -177,8 +177,9 @@ simple = { limit = 30, period = 60 }
 # "off" until the launch day (owner 2026-12-05) – "on" is the one switch for search engines (see env.test)
 INDEXING = "off"
 # quotas as test (owner 2026-12-05)
-MAPS_QUOTA_BROWSER_DAY = "15"
-MAPS_QUOTA_BROWSER_MONTH = "60"
+# as test (Chriss 2026-12-05 „limits and quotas as test“; captain 2026-12-12): 40 a day, 120 a month per browser
+MAPS_QUOTA_BROWSER_DAY = "40"
+MAPS_QUOTA_BROWSER_MONTH = "120"
 # 120 per IP and day (Chriss 05.12. 15:51, card in the captain thread: „Auf 120 anheben und ausrollen“ – whole trips of
 # 10–13 new areas used up 40 a day on one connection)
 MAPS_QUOTA_IP_DAY = "120"

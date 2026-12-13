@@ -205,7 +205,7 @@ check(s.drafts.length === 1 && s.place?.kind === 'draft' && sec.recent.length ==
   `restored from the bin: the changed plan is the one draft under Recent (${JSON.stringify({ s, recent: sec.recent })})`);
 // every plan ever kept is still somewhere: under Recent, in the bin or saved
 const all = await page.evaluate(async () => [...JSON.parse(localStorage.getItem('onpath.recent')).map((r) => r.title), ...(await window.__sync.list()).map((p) => p.title)]);
-// („Old Lana“ was restored and saved: it is „My Waalweg“ now; the discarded link plan waits in the bin under its date name)
+// („Old Lana“ was restored and saved: it is „My Waalweg“ now; the discarded link plan waits in the bin under its place name)
 check(['Old Leiteralm', 'Old Waalweg', 'My Waalweg'].every((n) => all.includes(n)) && all.length >= 5, `nothing lost: every plan is still under Recent, in the bin or saved (${JSON.stringify(all)})`);
 
 // the twin case (owner 2026-11-15, the app's keepDraft): the changed draft reversed back has exactly the points of

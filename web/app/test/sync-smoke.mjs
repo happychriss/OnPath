@@ -25,6 +25,14 @@ import { replacing } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
+// the page's own English words from their source (web/strings/values/strings_web.xml – the CI smoke job has the
+// checkout and the built page, not the generated src/gen/texts.ts): a wording change stays in one place
+const stringsXml = fs.readFileSync(path.resolve(here, '../../strings/values/strings_web.xml'), 'utf8');
+const word = (k) => {
+  const m = new RegExp(`<string name="${k}">([^<]*)</string>`).exec(stringsXml);
+  if (!m) throw new Error(`strings_web.xml has no ${k}`);
+  return m[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+};
 const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
@@ -626,7 +634,7 @@ const unpairWin = () => L.evaluate(() => { const u = document.getElementById('un
 });
 const ub = await unpairWin();
 check(ub.open && ub.shown && ub.onTop && ub.phoneOpen && !ub.phoneShown && ub.title === 'Disconnect phone'
-  && ub.text === 'The sync stops. Your planned tours stay here and on the phone.' && !ub.wipe && ub.label === 'Also delete from this browser'
+  && ub.text === word('web_unpair_text') && !ub.wipe && ub.label === 'Also delete from this browser'
   && ub.hint.startsWith('For a shared computer:') && ub.buttons === 'unpairCancel:Cancel|unpairGo:Disconnect' && ub.focused === 'unpairCancel'
   && ub.goRed && ub.oneRow && ub.right && ub.unsent,
   `Unpair: its own window on top (the Phone window waits behind, unseen), the sentence, „Also delete from this browser“ off with its hint, exactly Cancel | red Disconnect right-aligned in one row, Cancel focused (${JSON.stringify(ub)})`);

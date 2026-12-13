@@ -51,11 +51,12 @@ work gets a short branch from the last Play tag (today `v0.18.20`) with that fix
 
 One run like a user, end to end: an area nobody built yet, plan a tour on the phone, sync to the browser, change the
 tour there, back to the phone, navigate, save, the tour shows under "My tours". Automated as `ChainE2ETest` +
-`tools/ci/chain.sh`, `CHAIN_TARGET=test|production`.
+`tools/ci/chain.sh`, `CHAIN_TARGET=test|production`, on the branch `test/chain-e2e` (not on `main`); donald starts it
+on the emulator, there is no workflow for it.
 
-- Against **test**: nightly and before a release.
-- Against **production**: this is the owner's "test before production" (18:15). It runs automatically, but only after
-  his approval (workflow_dispatch + the GitHub environment `production`). Never without him.
+- Against **test**: before a release.
+- Against **production**: this is the owner's "test before production". donald starts it only after the owner's word
+  (`CHAIN_PRODUCTION_OK`); the area it builds there is real and stays. Never without him.
 
 ## The newcomer run
 
