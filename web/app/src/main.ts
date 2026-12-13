@@ -2971,7 +2971,6 @@ function renderFabs() {
   c.title = what; c.setAttribute('aria-label', what);
   // the eye: the plan's line, or a round-trip suggestion's loop on the map (also with an empty plan, owner 2026-11-20)
   $<HTMLButtonElement>('eye').disabled = !(state.plan && state.points.length >= 2) && !suggestUi?.loopShown();
-  if (state.plan && state.points.length >= 2) eyeHint();
   if (routeOff) eyeLook();
   $<HTMLButtonElement>('undo').disabled = !state.canUndo;
   $<HTMLButtonElement>('redo').disabled = !state.canRedo;
@@ -3127,17 +3126,6 @@ document.addEventListener('pointerdown', (e) => { // a press beside the menu clo
   const m = document.getElementById('eyeMenu');
   if (m && !m.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('#eye')) m.remove();
 });
-/** Once, at the first plan with two points: a small note at the eye what it does (gone at the next press, never again
- *  in this browser – Chriss / captain 2026-12-12). */
-function eyeHint() {
-  if (document.getElementById('eyeHint')) return;
-  try { if (localStorage.getItem('onpath.eyeHint')) return; localStorage.setItem('onpath.eyeHint', '1'); } catch { /* expected: storage blocked – the note comes once on this page */ }
-  const h = document.createElement('div');
-  h.id = 'eyeHint'; h.className = 'eyehint'; h.setAttribute('role', 'note'); h.textContent = t('web_eye_hint');
-  $('stage').append(h);
-  placeAtEye(h);
-  document.addEventListener('pointerdown', () => h.remove(), { once: true });
-}
 /** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
 function routeVisibility() {
   const on = hidden || routeOff;
