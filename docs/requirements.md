@@ -16,7 +16,7 @@ Each requirement has an ID and a priority: **Must** (v1 is not shippable without
 | --- | --- | --- |
 | F-MAP-01 | Show a topographic vector map with hillshading, contour lines, trails, paths, roads, water, forests, peaks, huts and place names. | Must |
 | F-MAP-02 | Pan, pinch-zoom and rotate smoothly (60 fps target); double-tap to zoom; two-finger tilt optional. | Must |
-| F-MAP-03 | Zoom levels 0 to 16 from offline data, overzoom to 18 without blur (vector rendering). | Must |
+| F-MAP-03 | Map tiles up to zoom 14 from offline data, overzoomed to 18 without blur (vector rendering). | Must |
 | F-MAP-04 | Highlight trails by type: hiking paths, mountain paths by difficulty (SAC T1–T5), cycleways, MTB trails, marked route networks. | Must |
 | F-MAP-05 | Scale bar and compass button (tap: north-up / heading-up). | Must |
 | F-MAP-06 | Map style follows activity: hiking emphasises footpaths, biking emphasises cycleways and surface. | Should |
@@ -50,7 +50,7 @@ Each requirement has an ID and a priority: **Must** (v1 is not shippable without
 | F-PLAN-09 | Per segment option "straight line" for off-trail sections (e.g. across a meadow). **Not planned (2026-11-28, function verdict)**. | Should |
 | F-PLAN-10 | Save route with name; edit saved route later. | Must |
 | F-PLAN-11 | Warn about route problems: very steep sections, pushing the bike, ferry, terrain above the chosen T level, private or closed paths. | Should |
-| F-PLAN-12 | Smart place search with one search box, hybrid: (a) offline index in each region package, from OSM: towns, addresses, hotels and huts, bus stops, train stations, parking, peaks, passes, viewpoints; tolerant of typos and partial words, ranked by distance to the map view; (b) when online, also an online search provider (e.g. Google Places API, or an open option such as Photon / Pelias) for richer results like hotel names and addresses. Online results are cached on the phone; the search box always works offline, online only improves results. Provider sits behind one interface so it can be swapped (cost decision later). | Must |
+| F-PLAN-12 | Smart place search with one search box, hybrid: (a) offline index in each region package, from OSM: towns, addresses, hotels and huts, bus stops, train stations, parking, peaks, passes, viewpoints; tolerant of typos and partial words, ranked by distance to the map view; (b) when online, also an online search provider (Photon; no Google Places) for richer results like hotel names and addresses. Online results are cached on the phone; the search box always works offline, online only improves results. Provider sits behind one interface so it can be swapped. | Must |
 | F-PLAN-14 | Kept places (owner 2026-11-15, „Orte merken“; F-PLAN-13 is used in the code for the smart insertion): a held place's menu offers „☆ Merken“ / „★ Gemerkt“ (one tap sets / removes) and „⌂ Als Zuhause festlegen“ / „⌂ Zuhause entfernen“ (one home). The empty search shows „⌂ Zuhause“ on top (absent while none is set), „★ Favoriten“ (five, then „Alle Favoriten ›“), then „Zuletzt gesucht“ (20, without the places shown above) – one-line rows of 48 dp, the grey part cut first. Favourites never fall out. On the phone only: in Android's backup (`onpath-places.xml`) and in the backup folder as `OnPath Orte.gpx` (waypoints for other apps, restored by OnPath and joined with the phone's places). Synced with the paired browser planner (owner 2026-11-15 „Ja, mit Abgleich“; `docs/design/web-sync.md`): keep / unkeep / Zuhause set and cleared go both ways, one Zuhause per pairing (a newer one replaces it; two set at once – the other stays a favourite), the same place kept on both sides is one place. No „Nach Hause“ button during a tour (owner). | Should |
 | F-PLAN-15 | A hold on the empty map with 2+ points (owner 2026-11-15, planning on his Pixel; field cases the same night). While planning (owner 2026-11-17 21:40, replacing way 3 and the band of the same day: „die echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“; `PlaceAddMenu.planningHold`): within ~24 dp of the line → inserted at once (F-PLAN-13); otherwise the detours are measured on the **real paths** of the offline router (owner 2026-11-17 „Always real paths“, field case Hilden Feldstraße: straight lines about equal, on the paths inserting ≈ 2× appending): appending = route(goal → spot), inserting = route(a → spot) + route(spot → b) − the leg, for the last leg and the 3 legs with the smallest straight-line detour (`PlaceAddMenu.pathDetours`, legs from and into the leg cache), off the main thread with the routing ring on the spot (`HoldPaths`); after ~1.5 s or on any failure (no routing data, engine error, a spot on an island) the straight-line numbers decide (logged); a new hold, Undo, a plan change or leaving Plan stops the measure and its result is never applied. Then, on these numbers: the shorter wins at once – appending → the new goal (appended), inserting → a stop (never behind the goal); only when the longer is at most 1.2 × the shorter (`SIMILAR`, within 20 %) a small menu „Einfügen“ / „Neues Ziel“, the cheaper first and tinted, no title, beside the spot with a ring on it – never over the spot, clear of the right control column when it fits. **A held place's menu** (POI on the map, the found pin; owner 2026-11-17, replacing „both rows always“ of 2026-11-15: „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu werden“) takes the same rule and measure (`PlaceAddMenu.planningRows`, `PlaceMenuMeasure`): a place on the line or inserting clearly shorter → only „Einfügen“, appending clearly shorter → only „Neues Ziel“, within 20 % → both, the cheaper first and tinted; the ring turns on the place while measured, the menu opens with its rows (nothing jumps); a tap (details) stays instant. On a tour or a round trip the zone decides (`asksOnHold`: STOP_FIRST / GOAL_FIRST ask; a held place's menu there keeps both rows, the likelier first). Back / a tap elsewhere adds nothing. | Must |
 | F-PLAN-16 | MD-0 Multi-day tours, the split: the browser planner edits the whole trip (days, one day re-planned, back to the multi-day view, the nights); the phone guides through it – one day of the trip into the Plan sheet, changes only to that day, then go; never the whole plan on the phone. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
@@ -80,20 +80,20 @@ Routing uses OSM tags (highway type, surface, smoothness, tracktype, sac\_scale,
 
 | Profile | Prefers | Avoids | Speed model | Priority |
 | --- | --- | --- | --- | --- |
-| Bike – touring | Paved cycleways, quiet asphalt roads, cycle network routes | Unpaved tracks, steps, busy roads, very steep climbs | Power-based, about 20 km/h on flat | Must |
-| Bike – trekking | Mix of quiet roads, good gravel and forest tracks, cycle network routes | Rough trails, steps, busy roads, climbs over 12% | Power-based with luggage, about 16 km/h on flat | Must |
-| Bike – e-bike | Same as trekking; accepts steeper climbs and longer days | Rough trails, steps, busy roads | Pedelec assist up to 25 km/h; climbs cost less time | Must |
+| Bike | Paved cycleways, quiet asphalt roads, cycle network routes | Unpaved tracks, steps, busy roads, very steep climbs | Power-based, about 20 km/h on flat | Must |
+| Gravelbike | Mix of quiet roads, good gravel and forest tracks, cycle network routes | Rough trails, steps, busy roads, climbs over 12% | Power-based with luggage, about 16 km/h on flat | Must |
+| E-bike | Same ways as Bike; accepts steeper climbs and longer days | Rough trails, steps, busy roads | Pedelec assist up to 25 km/h; climbs cost less time | Must |
 | MTB | Tracks and singletrails up to MTB scale S2 (option S3+) | Main roads, steps, no-bike paths | Terrain-dependent | Should |
-| MTB – e-bike | Same trails as MTB; steep uphill tracks acceptable | Main roads, steps, no-bike paths | Terrain-dependent, assisted climbs | Should |
+| E-MTB | Same trails as MTB; steep uphill tracks acceptable | Main roads, steps, no-bike paths | Terrain-dependent, assisted climbs | Should |
 | Hike (T1–T5) | Footpaths, marked hiking routes, tracks; mountain paths up to the chosen Swiss SAC level (T1 easy hiking to T5 very demanding alpine; default T2, chosen in the activity picker, last choice remembered) | Main roads, long asphalt stretches, paths above the chosen T level, glaciers | 4 km/h on flat, plus 1 h per 300 m up and 1 h per 500 m down (DIN 33466 style) | Must |
 
-These six profiles aim to cover about 70% of use cases. Road bike and gravel are left out of v1 and can be added later as extra profiles.
+The activities are exactly these six (names, profiles: `.claude/rules/routing.md`).
 
 - F-ROUTE-01 (Must): routing respects legal access (bicycle=no, foot=no, private, closed).
 - F-ROUTE-02 (Must): routing uses elevation; steep climbs cost time and effort, not only distance.
-- F-ROUTE-03 (Should): one pace choice per hiking and cycling (Relaxed / Normal / Fit, ×1.25 / ×1 / ×0.8) adjusts time
-  estimates only, never the route; OnPath also learns the pace on the trip and across tours (Reset in Settings); no other
-  tuning in v1. Model and learning: docs/plan-time-estimate.md.
+- F-ROUTE-03 (Should): one pace choice per hiking and cycling (five levels, Relaxed to Very fit) adjusts time
+  estimates only, never the route; OnPath also learns the pace during a tour, for that tour only; no other
+  tuning. Model and learning: docs/plan-time-estimate.md.
 - F-ROUTE-04 (Could): advanced users can load their own profile file.
 
 ### 3.5 Navigation and recording
@@ -137,7 +137,7 @@ These six profiles aim to cover about 70% of use cases. Road bike and gravel are
 | F-OFF-03 | Show size before download; downloads pause and resume over unstable connections; Wi-Fi only option. | Must |
 | F-OFF-04 | Monthly map updates, optional; old data keeps working until the new package is fully verified. | Must |
 | F-OFF-05 | List of regions with size, date and delete button; total storage used. | Must |
-| F-OFF-06 | App updates from the phone: each version is published as a GitHub Release (built automatically by GitHub Actions). Settings → "Check for updates" (plus a quiet daily check when online) shows release notes and installs the new APK in place with one tap; tours and data are kept. Never installs without asking; offline it stays silent. | Must |
+| F-OFF-06 | App updates from the phone, only in "OnPath Test" (the developer build; the Play app is updated by Google Play): each version is published as a GitHub Release (built automatically by GitHub Actions). Settings → "Check for updates" (plus a quiet daily check when online) shows release notes and installs the new APK in place with one tap; tours and data are kept. Never installs without asking; offline it stays silent. | Must |
 | F-OFF-07 | A new version of a downloaded map area loads only the files that changed (owner 2026-11-17): what the installed version already has – same name and sha256 in the manifest – is taken from the phone after a check (a damaged file is downloaded); the area is still replaced as a whole, never half (`docs/design/map-cells.md`; `CellReuseTest`, `CellStoreReuseTest`). | Must |
 
 ## 4. Robustness requirements
@@ -185,7 +185,7 @@ All map material comes from open, worldwide sources: OpenStreetMap for content a
 
 ### 5.2 Package format (prepared on our build server, used offline on the phone)
 
-- **Vector tiles** in a single-file archive per region (PMTiles or MBTiles), zoom 0 to 14, overzoomed on the phone. Built from OSM with an open tile generator (e.g. Planetiler) using our own outdoor schema that keeps trail tags: sac\_scale, mtb:scale, surface, smoothness, tracktype, trail\_visibility, access.
+- **Vector tiles** in a single-file archive per region (PMTiles or MBTiles), up to zoom 14, overzoomed on the phone (F-MAP-03). Built from OSM with an open tile generator (e.g. Planetiler) using our own outdoor schema that keeps trail tags: sac\_scale, mtb:scale, surface, smoothness, tracktype, trail\_visibility, access.
 - **Hillshade** as raster tiles (WebP) or terrain-RGB tiles from the DEM, so the phone can render shading at any angle.
 - **Contour lines** as vector tiles (10 m / 20 m / 50 m / 100 m by zoom), generated from the DEM.
 - **Routing data** for the routing engine, per region (see section 6).

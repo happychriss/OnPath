@@ -6,51 +6,45 @@ Zoom tiers / priority: `tools/make_style.py` (`POI_TIERS`).
 
 ## Kinds
 
-"Icon from" = the zoom where the icon first appears; "Label from" = the zoom its name appeared until 2026-11-17 –
-since then every POI name shows from z17 (owner, "Style layers" below).
-Within a tier, the order in the table is the placement priority (collision is on, so higher rows win).
+Every icon shows from z13 (train stations from z10) and every POI name from z17 ("Style layers" below). The tier and, within a tier, the order
+in the table are the placement priority (collision is on, so higher rows win).
 Named POIs win over unnamed ones of the same kind. Place and peak labels always win over POIs.
 
-| Kind | Group | EN / DE | Icon from | Label from | Default |
-| --- | --- | --- | --- | --- | --- |
-| `hut` | hut | Mountain hut / Schutzhütte | z12 (dot), z13 badge | z14 | on |
-| `bivouac` | hut | Bivouac / Biwak | z12 (dot), z13 badge | z14 | on |
-| `viewpoint` | sight | Viewpoint / Aussichtspunkt | z12 (dot), z13 badge | z14 | on |
-| `spring` | water | Spring / Quelle | z12 (dot), z13 badge | z14 | on |
-| `waterfall` | water | Waterfall / Wasserfall | z12 (dot), z13 badge | z14 | on |
-| `lift` | transport | Cable car / lift station | z12 (dot), z13 badge | z14 | on |
-| `train` | transport | Train station / Bahnhof | z12 (dot), z13 badge | z14 | on |
-| `castle` | sight | Castle / Burg | z12 (dot), z13 badge | z14 | on |
-| `water` | water | Drinking water / Trinkwasser | z14 | z15 | on |
-| `restaurant` | food | Restaurant / Gasthaus | z14 | z15 | on |
-| `cafe` | food | Café | z14 | z15 | on |
-| `shelter` | hut | Shelter / Unterstand | z14 | z15 | on |
-| `camping` | hut | Campsite / Campingplatz | z14 | z15 | on |
-| `hotel` | hut | Hotel (OSM tourism=hotel, motel) | z14 | z15 | off |
-| `guest_house` | hut | Guest house / Pension (tourism=guest_house) | z14 | z15 | off |
-| `hostel` | hut | Hostel (tourism=hostel) | z14 | z15 | off |
-| `church` | sight | Church / Kirche | z14 | z15 | on |
-| `ruins` | sight | Ruins / Ruine | z14 | z15 | on |
-| `cave` | sight | Cave / Höhle | z14 | z15 | on |
-| `museum` | sight | Museum | z14 | z15 | on |
-| `chapel` | sight | Chapel / Kapelle | z14 | z15 | on |
-| `picnic` | facility | Picnic site / Rastplatz | z15 | z16 | on |
-| `toilets` | facility | Toilets / Toiletten | z15 | z16 | on |
-| `info` | facility | Tourist information | z15 | z16 | on |
-| `bar` | food | Bar / Kneipe | z15 | z16 | on |
-| `fast_food` | food | Snack bar / Imbiss | z15 | z16 | on |
-| `bike_shop` | facility | Bike shop / repair | z15 | z16 | on |
-| `charging` | facility | E-bike charging | z15 | z16 | **off** |
-| `shop` | food | Food shop / Lebensmittel | z15 | z16 | **off** |
-| `parking` | transport | Parking / Parkplatz | z15 | z16 | on |
-| `bus` | transport | Bus stop / Bushaltestelle | z15 | z16 | on |
+| Kind | Group | EN / DE | Tier | Default |
+| --- | --- | --- | --- | --- |
+| `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
+| `bivouac` | hut | Bivouac / Biwak | 1 | on |
+| `shelter` | hut | Shelter / Unterstand | 1 | on |
+| `restaurant` | food | Restaurant / Gasthaus | 1 | on |
+| `cafe` | food | Café | 1 | on |
+| `viewpoint` | sight | Viewpoint / Aussichtspunkt | 1 | on |
+| `spring` | water | Spring / Quelle | 1 | on |
+| `waterfall` | water | Waterfall / Wasserfall | 1 | on |
+| `lift` | transport | Cable car / lift station | 1 | on |
+| `castle` | sight | Castle / Burg | 1 | on |
+| `water` | water | Drinking water / Trinkwasser | 2 | on |
+| `bar` | food | Bar / Kneipe | 2 | on |
+| `fast_food` | food | Snack bar / Imbiss | 2 | on |
+| `camping` | hut | Campsite / Campingplatz | 2 | on |
+| `hotel` | hut | Hotel (OSM tourism=hotel, motel) | 2 | off |
+| `guest_house` | hut | Guest house / Pension (tourism=guest_house) | 2 | off |
+| `hostel` | hut | Hostel (tourism=hostel) | 2 | off |
+| `church` | sight | Church / Kirche | 2 | on |
+| `ruins` | sight | Ruins / Ruine | 2 | on |
+| `cave` | sight | Cave / Höhle | 2 | on |
+| `museum` | sight | Museum | 2 | on |
+| `chapel` | sight | Chapel / Kapelle | 2 | on |
+| `picnic` | facility | Picnic site / Rastplatz | 3 | off |
+| `toilets` | facility | Toilets / Toiletten | 3 | off |
+| `info` | facility | Tourist information | 3 | off |
+| `bike_shop` | facility | Bike shop / repair | 3 | off |
+| `charging` | facility | E-bike charging | 3 | off |
+| `shop` | food | Food shop / Lebensmittel | 3 | off |
+| `parking` | transport | Parking / Parkplatz | 3 | off |
+| `train` | transport | Train station / Bahnhof | own layers | on |
+| `bus` | transport | Bus stop / Bushaltestelle | own layers | on |
 
-The "Default" column is the map agent's suggestion (everything on except `shop` and `charging`; the
-zoom tiers and collision already keep the map calm). The app currently uses a stricter set in
-`PoiKinds.defaultHidden` (bar, fast_food, shop, bus, parking, toilets, picnic, info, bike_shop, charging,
-church, chapel); that is the source of truth, both work with the style. `charging` could be switched on
-automatically for the e-bike activities. A setting UI grouped by `PoiGroup` (Food & drink, Huts &
-camping, Water, Sights, Transport, Facilities) with one switch per kind works well.
+"Default" = shown without the user turning it on; the hidden set is `PoiKinds.defaultHidden` (the source of truth).
 
 Counts in the test region (bbox 10.85,46.35,11.60,46.85; 11,390 POIs): parking 2471, bus 2128
 (after merging), restaurant 1394, water 1143, church 537, viewpoint 481, shop 478, cafe 459, bar 371,
