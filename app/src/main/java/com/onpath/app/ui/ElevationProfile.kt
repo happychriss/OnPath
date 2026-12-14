@@ -96,6 +96,18 @@ fun ElevationProfile(
     val paper = MaterialTheme.colorScheme.surface
     val markStyle = remember(fs) { TextStyle(fontSize = (9f / fs).sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
 
+    // the axis' room follows the labels (captain 2026-12-13, largest font: „341 m“ lay on the line, „6.0 km“ was cut)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val (left, under) = remember(data, density, labelStyle, measurer) {
+        val sizes = listOf(data.max, data.min).map { measurer.measure("${it.toInt()} m", labelStyle).size }
+        with(density) {
+            ProfileAxis.left(sizes.maxOf { it.width }.toFloat(), 4.dp.toPx(), 40.dp.toPx()) to
+                ProfileAxis.bottom(sizes.maxOf { it.height }.toFloat(), 1.dp.toPx(), 16.dp.toPx())
+        }
+    }
+    // the gestures outlive a new route: they read the room of the labels shown now
+    val leftNow by androidx.compose.runtime.rememberUpdatedState(left)
+
     fun indexAt(x: Float, width: Float, left: Float): Int {
         val d = cur
         val target = ((x - left) / (width - left)).coerceIn(0f, 1f) * d.total
@@ -112,15 +124,15 @@ fun ElevationProfile(
             .graphicsLayer()
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
-                    onDragStart = { o -> show(indexAt(o.x, size.width.toFloat(), 40.dp.toPx())) },
+                    onDragStart = { o -> show(indexAt(o.x, size.width.toFloat(), leftNow)) },
                     onDragEnd = { cursor = null; release() },
                     onDragCancel = { cursor = null; release() },
-                    onHorizontalDrag = { change, _ -> change.consume(); show(indexAt(change.position.x, size.width.toFloat(), 40.dp.toPx())) },
+                    onHorizontalDrag = { change, _ -> change.consume(); show(indexAt(change.position.x, size.width.toFloat(), leftNow)) },
                 )
             }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = { o ->
-                    show(indexAt(o.x, size.width.toFloat(), 40.dp.toPx()))
+                    show(indexAt(o.x, size.width.toFloat(), leftNow))
                     tryAwaitRelease()
                     cursor = null
                     release()
@@ -128,8 +140,7 @@ fun ElevationProfile(
             }
     ) {
         RecomposeProbe.hit("profile-draw")
-        val left = 40.dp.toPx()
-        val bottom = size.height - 16.dp.toPx()
+        val bottom = size.height - under
         val top = 6.dp.toPx()
         // While the sheet opens / closes the profile is briefly only a few pixels high or narrow: draw nothing then
         // (a label range "0 .. negative" throws in coerceIn).

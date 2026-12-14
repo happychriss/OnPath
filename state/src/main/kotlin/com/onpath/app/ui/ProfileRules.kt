@@ -31,6 +31,12 @@ object ProfileAxis {
      */
     fun labels(min: Double, max: Double, yMin: Float, yMax: Float, textH: Float): List<Double> =
         if (min.toInt() != max.toInt() && kotlin.math.abs(yMin - yMax) >= textH * 1.2f) listOf(min, max) else listOf(max)
+
+    /** The room left of the line for a height label [labelW] wide: the normal font's [min], more where the label needs it. */
+    fun left(labelW: Float, gap: Float, min: Float): Float = maxOf(min, labelW + gap)
+
+    /** The room under the line for the distance labels [labelH] high: the normal font's [min], more where they need it. */
+    fun bottom(labelH: Float, gap: Float, min: Float): Float = maxOf(min, labelH + gap)
 }
 
 /**

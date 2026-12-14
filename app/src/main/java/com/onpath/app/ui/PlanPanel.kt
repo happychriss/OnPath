@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -473,11 +472,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
             if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
             // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
             else {
-                Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
-                    style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
-                    modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 40.dp).clip(MaterialTheme.shapes.small)
-                        .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = cb.onTimeDetails)
-                        .wrapContentHeight(Alignment.CenterVertically).calculating(ui.routing))
+                PlanTimeText(route.durationS, cb.onTimeDetails, Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
                 Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
