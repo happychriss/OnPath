@@ -1317,6 +1317,16 @@ object Engine {
      * The point menu's entries ([MapGestures.pointMenu]) as JSON names in their groups (owner 2026-11-26): MAKE_START,
      * LOOP_START · KEEP (Merken – [keep]: the page can keep this place), GOOGLE · DELETE.
      */
+    /**
+     * Which plan points move together when one is dragged ([PlanPoints.movesWith]): for every index its set, as JSON
+     * `[[0],[1,4],…]` – a round trip's start and closing point are one spot, also behind stops on the way
+     * ([PlanEdits.loopStart]; captain 2026-12-14: the planner drags them as the app does).
+     */
+    fun planMovesWith(points: String): String {
+        val plan = if (points.isBlank()) emptyList() else parsePoints(points)
+        return plan.indices.joinToString(",", "[", "]") { i -> PlanPoints.movesWith(plan, i).sorted().joinToString(",", "[", "]") }
+    }
+
     fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String = "", keep: Boolean = false): String {
         // the loop's first point ([PlanEdits.loopStart]): with stops on the way before a round trip, ① of the loop reads
         // "Start here" (drops the stops) and the later loop points "Start & finish here" – the app's MapOverlays call
@@ -1556,6 +1566,8 @@ external fun planProgress(text: String)
 
 @JSExport fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean, onPosition: Boolean): String =
     Engine.gesture(menuOpen, marker, poi, planEmpty, onPosition)
+
+@JSExport fun planMovesWith(points: String): String = Engine.planMovesWith(points)
 
 @JSExport fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String, keep: Boolean): String =
     Engine.pointMenu(index, count, isPlace, roundTrip, points, keep)

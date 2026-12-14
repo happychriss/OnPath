@@ -11,12 +11,11 @@ const SRC = 'drag-band';
 const empty = (): FeatureCollection => ({ type: 'FeatureCollection', features: [] });
 
 /**
- * The points the moved one is joined to (the app's PointDrag.neighbours over PlanPoints.movesWith): a round trip's start
- * moves its end too (main.ts drags both), so its neighbours are the second and the second to last point.
+ * The points the moved one is joined to (the app's PointDrag.neighbours over PlanPoints.movesWith): [own] = the points that
+ * move with it (the engine's planMovesWith – a round trip's start and its end, also behind stops on the way), their
+ * neighbours that do not move.
  */
-export function bandNeighbours(count: number, index: number, roundTrip: boolean): number[] {
-  if (index < 0 || index >= count) return [];
-  const own = roundTrip && count >= 3 && (index === 0 || index === count - 1) ? [0, count - 1] : [index];
+export function bandNeighbours(count: number, own: number[]): number[] {
   const n = own.flatMap((i) => [i - 1, i + 1]).filter((i) => i >= 0 && i < count && !own.includes(i));
   return [...new Set(n)].sort((a, b) => a - b);
 }
