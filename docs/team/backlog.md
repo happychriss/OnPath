@@ -54,6 +54,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„nicht erreichbar“ only when the router answered** (rest of „Reachability check waits 35 s“; the busy router itself is fixed since 026052e22), branch fix/reach-only-when-answered: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change) – since 2026-12-14
 - [donald] **held map areas: the reason on the pill + the notification**, branch fix/held-areas-say-why: MapBackground.kt (holding), MapBackgroundUi, TripMaps, MapLoadService, web areas.ts + WebWait.kt. Parity: the planner's sign says it too; open for [captain]: a route's areas held there show nothing at all – since 2026-12-14
+- [donald] **Wait window at the largest font: the text scrolls, the buttons are never cut** (captain 2026-12-14), fix/wait-window-large-font: WaitWindow.kt, FadeAtEdges.kt, SuggestSheet.kt (its fade moved out), WaitWindowLargestFontTest; parity: app only → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
@@ -102,7 +103,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Planner: no word about a failed area while another…** → [detail](items/2026-12-05-planner-no-word-about-a-failed-area-whil.md)
 - **Production map server was never deployed – testers…** → [detail](items/2026-12-05-production-map-server-was-never-deployed.md)
 - **Planner: the map jerks 22 px when an existing pin's…** → [detail](items/2026-12-05-planner-the-map-jerks-22-px-when-an-exis.md)
-- **Map wait window at font scale 2.0 (donald 05.12.)** → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - **Day window keeps the old build note** → [detail](items/2026-12-05-day-window-keeps-the-old-build-note.md)
 - **Planner: "straight line for now" under a finished…** → [detail](items/2026-12-05-planner-straight-line-for-now-under-a-fi.md)
 - **noway-smoke flickers (05.12.)** → [detail](items/2026-12-05-noway-smoke-flickers-05-12.md)
@@ -126,7 +126,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Main thread, the two left** → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - **[donald] Samsung steps on the phone, no website link** → [detail](items/2026-12-04-samsung-steps-on-the-phone-no-website-li.md)
 - **[after 0.18.19] Map append (step 2)** → [detail](items/2026-12-04-map-append-step-2.md)
-- **[after 0.18.19] Addresses after a failed finish step** → [detail](items/2026-12-05-addresses-after-a-failed-finish-step.md)
 - **[after 0.18.19, high] Main thread free** → [detail](items/2026-12-04-main-thread-free.md)
 - **[after 0.18.19] Map JOIN rewrites the whole store** → [detail](items/2026-12-04-map-join-rewrites-the-whole-store.md)
 - **[donald] Device test…** → [detail](items/2026-12-04-device-test-los-geht-s-while-map-areas-a.md)
