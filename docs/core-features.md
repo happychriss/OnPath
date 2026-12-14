@@ -1,6 +1,6 @@
 # Core features – must never break (owner)
 
-Rule: **every core feature has JVM regression tests; every field bug in a core feature first gets a failing test that reproduces it, then the fix.** Run `./gradlew testDebugUnitTest` before every release (the release workflow does).
+Rule: a field bug in a core feature first gets a test that reproduces it, then the fix; how tests are chosen and written: `docs/team/testing.md`.
 One file per feature in `docs/core-features/` (full text: what must hold, field bugs guarded against, regression tests). General notes (end-to-end run, Demo location): [README](core-features/README.md).
 
 | # | Core feature | In one sentence |
