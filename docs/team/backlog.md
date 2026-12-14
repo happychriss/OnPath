@@ -49,6 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **one title in the load sign's window too** (captain 2026-12-13), branch fix/load-sign-one-title: BuildTitle.kt (the rule out of OneWait.kt), MapBackgroundUi.kt. Parity: the planner does it already (its sign opens the one wait window, loadoverlay.ts buildTitle) – since 2026-12-14
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
@@ -66,7 +67,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **[donald, later] One title in the load sign's window too** – the window behind the map-loading sign (MapBackgroundWindow) does not go through OneWait: left open while a build ends, its title still turns from „Detailkarten für diese Gegend“ to „Karte für deine Gegend“; rare, the same rule would be nice (captain 2026-12-13, fix/app-build-title-holds).
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[laptop] Planner: round-trip drag like the app** – a round trip with stops before its loop moves the loop's start and end together, as the app does (PlanPoints.movesWith); main.ts does it only for i === 0 (captain 2026-12-12, feat/drag-plan-point).
 - [ ] **[donald] pre-bash.sh stamp in an own clone** – tools/hooks/pre-bash.sh reads the gate stamp of the wrong folder in an own clone (donald 2026-12-12).
