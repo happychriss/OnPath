@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33; planner 2026-12-04, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · 2026-12-04 nav-sign window + OfflineStateLoop: app only (Navigate)",
+      "what": "the background map sign's look (F-PLAN-33; planner 2026-12-04, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · 2026-12-04 nav-sign window + OfflineStateLoop: app only (Navigate) · 2026-12-14 (fix/held-areas-say-why): nothing runs although areas are asked for (the server's day limit / builds off, no network) → „Karte wartet auf Server“ / „… auf Netz“, not turning (MapBackground.holding) – the planner the same for maps sent to the background (areas.ts „queued day“ → WebBgSign, WebWaitTest); app only: the route's pill, the trip's line, the notification (the planner loads a route's areas quietly, no sign)",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "46e2a4c30c8a27de441508843c53461d51990ae4"
+      "blob": "e41b4601f11fe9c98773bd29887794b709f38ca8"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -3960,10 +3960,12 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": {
-      "blob": "db5b925f0571a4f143ab9c116c82996592260496",
+      "blob": "26a9a4b6bcd2e12fd43de2d09e9f5346f328d0cd",
       "perf": [
         "const val GREEN_MS = 10_000L",
-        "fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS"
+        "fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS",
+        "* Why nothing runs although areas of [states] are asked for (Karasjok 2026-12-05: 13 areas held by the server's day limit,",
+        "* the pill said „Offline: lädt …“): [Sign.SERVER] = the map server builds none now ([MapLoadUi.holds]: its day limit, builds"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt": {

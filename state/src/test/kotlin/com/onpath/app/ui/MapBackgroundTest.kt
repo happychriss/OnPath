@@ -38,6 +38,30 @@ class MapBackgroundTest {
         assertEquals(Sign.FAILED, sign(a to CellState.Failed("x"), b to CellState.Ready("1")))
     }
 
+    /**
+     * Karasjok 2026-12-05 (Pixel 7, 13 areas of a route held by the doorman's day limit; no network the same evening): the pill said
+     * „Offline: lädt …“ and turned although nothing ran. Now it says what it waits for; a tap still opens the window.
+     */
+    @Test fun heldByTheServerOrWithoutANetworkItSaysSoAndDoesNotTurn() {
+        val day = CellState.Queued(1, null, wait = "day", retryAtMs = 1L)
+        val off = CellState.Queued(1, null, wait = "off")
+        val noNet = CellState.Offline("x")
+        for (s in listOf(day, off)) assertEquals("$s", Sign.SERVER, MapBackground.holding(listOf(s, day)))
+        assertEquals("without a network the server's limit is not what it waits for", Sign.OFFLINE, MapBackground.holding(listOf(day, noNet, CellState.Requested)))
+        for (runs in listOf(CellState.Downloading(1, 9), CellState.Installing, CellState.Requested, CellState.Building("base", .2, null),
+            CellState.Queued(1, 300), CellState.Queued(1, 300, wait = "hour"))) assertNull("$runs runs", MapBackground.holding(listOf(day, runs)))
+        assertNull("what is on its way still comes", MapBackground.holding(listOf(noNet, CellState.Downloading(1, 9))))
+        assertNull(MapBackground.holding(emptyList()))
+        assertNull("other waits have their own sign", MapBackground.holding(listOf(CellState.WaitingForWifi(1), CellState.Failed("x"))))
+        assertEquals(Sign.SERVER, sign(a to day, b to CellState.Ready("1")))
+        assertEquals(Sign.OFFLINE, sign(a to day, b to noNet))
+
+        fun route(held: Sign?) = MapBackground.label(OfflineReady.State.LOADING, null, trip = false, notice = false, held = held)!!
+        assertEquals(listOf("Karte wartet auf Server", false, true, Look.ORANGE), route(Sign.SERVER).let { listOf(it.text, it.turning, it.opens, it.look) })
+        assertEquals("Karte wartet auf Netz", route(Sign.OFFLINE).text)
+        assertEquals("Offline: lädt …", route(null).text)
+    }
+
     @Test fun doneOnlyWhenAllIsThere_andDroppedAreasAreNoLonger() {
         assertEquals(Sign.DONE, sign(a to CellState.Ready("1"), phone = setOf(b)))
         assertEquals("dropped (None) does not count", Sign.DONE, sign(a to CellState.Ready("1")))

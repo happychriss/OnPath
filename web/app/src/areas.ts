@@ -453,7 +453,8 @@ export class MapAreas {
       // all of them are there
       const ids = [...new Set([...this.background, ...(job ? job.ids : [])])];
       const states = ids.map((id) => { const x = this.states.get(id);
-        return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server') : x.s; });
+        return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server')
+          : x.s === 'queued' && x.wait ? `queued ${x.wait}` : x.s; });
       this.onBackground?.(states.join('\n'), !!n && !busy);
     } else this.onBackground?.('', false);
   }
