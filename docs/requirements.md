@@ -1,28 +1,10 @@
 # OnPath — Requirements Specification
 
-Oct 17, 2026 · Requirements maintained in Claude Docs
+Requirements with stable IDs; new IDs go to the end of a section. The section numbers stay as they are (other files name them).
 
 ## 1. Vision and guiding principles
 
-The project vision is [`VISION.md`](../VISION.md) (owner 2026-11-26). It replaces the vision and principles that stood here
-since 2026-10-17. Where a requirement below differs from it, the vision wins and the requirement is out of date.
-
-## 2. Scope
-
-Version 1 is a single-user, offline tool for Android, with iOS as a second step. Social features and cloud services are deliberately out.
-
-| In scope (v1) | Out of scope (v1, maybe later) | Never (keeps the app simple) |
-| --- | --- | --- |
-| Komoot-like topographic map, offline | Points of interest guides, photos, reviews | Social feed, followers, likes |
-| Own position, heading, accuracy | Cloud sync between devices | Mandatory account or login |
-| Route planning: start, end, via points, hold to change, hold and slide to move a point | Live tracking / sharing position with others | Ads, tracking, analytics without opt-in |
-| Smart routing per activity type, fully offline | Weather, sunset times | Paid map regions |
-| Elevation profile, distance, ascent, time estimate | Heart rate / sensor pairing (Bluetooth) |  |
-| Follow a route with off-route warning | Full voice turn-by-turn in all languages |  |
-| Record a trip (track) in the background | Smartwatch app |  |
-| GPX import and export (route and track) | KML, FIT, TCX import |  |
-| Offline map regions: download, update, delete | Complete offline address search for every house number worldwide (v1: offline POIs and streets, online search for the rest) |  |
-| Light settings: units, language, battery mode | Tablet layout |  |
+The project vision is [`VISION.md`](../VISION.md). Where a requirement below differs from it, the vision wins and the requirement is out of date.
 
 ## 3. Functional requirements
 
@@ -222,34 +204,6 @@ We build our own MapLibre style, inspired by the Komoot look but not copied (the
 - **Activity emphasis**: hiking style highlights footpaths and hiking routes; bike style highlights cycleways, surface and cycle networks.
 - **Quality bar**: side-by-side screenshots against Komoot at zoom 10, 13, 15 and 17 in five test areas (Alps, low mountain range, city, coast, flat farmland) are reviewed before release.
 
-## 6. Architecture and tech stack
-
-The phone does all the work; the only server is a monthly build pipeline that turns open data into downloadable region packages on static file hosting. There is no backend to run, no user accounts and no API that can go down during a hike.
-
-### 6.1 Recommended stack (all open source)
-
-| Part | Choice | Why | Alternative |
-| --- | --- | --- | --- |
-| App platform | Android first, Kotlin + Jetpack Compose | Best control over background GPS, foreground services and battery behaviour, which drive robustness | Flutter (one codebase, but GPS background handling is less direct) |
-| Shared logic | Kotlin Multiplatform modules (GPX, track processing, storage, statistics) | Reuse for the iOS app later | Plain Kotlin, port later |
-| Map rendering | MapLibre Native (BSD) | GPU vector rendering, offline tile archives, style spec, hillshade layers, used widely | Mapsforge (older, raster-like rendering) |
-| Routing engine | BRouter (MIT), embedded on the phone | Built for offline bike and hiking routing, elevation-aware, compact worldwide routing files, scriptable profiles; proven in OsmAnd and Locus | GraphHopper (Apache 2.0, Java) or Valhalla (MIT, C++, also runs on iOS) |
-| Database | SQLite with WAL (via Room or SQLDelight) | Crash-safe, single file, easy backup | — |
-| Offline search | SQLite full-text search (FTS5) per region, plus optional online provider (Google Places or Photon / Pelias) when connected | Small, fast, no extra engine | — |
-| Elevation | DEM tiles in the region package, read on the phone | Profiles, GPX enrichment, altitude correction | — |
-| Voice hints | System text-to-speech with offline voices | No network | — |
-| Location | Android fused/GNSS location in a foreground service; barometer when present | Accuracy and survival in background | — |
-| Map data pipeline | Planetiler (Apache 2.0) + GDAL for hillshade and contours + BRouter map creator | Open, fast, reproducible | OpenMapTiles tools |
-| Hosting | Static files on a CDN or object storage | Cheap, no server logic | Mirror on community hosts |
-
-### 6.2 Main components on the phone
-
-The diagram below shows how the parts connect. Arrows show who uses whom; every arrow stays on the phone except the dashed download link.
-
-&#91;embedded content: app architecture · on-device components and the monthly data build\]
-
-Only the download manager touches the network; once a region is on the phone, map, routing, recording and GPX never need it.
-
 ## 7. UX and screens
 
 The app has one main screen (the map) and four secondary screens. Every action is reachable in at most two taps from the map.
@@ -295,37 +249,3 @@ Targets are measured on a reference mid-range phone (about 3 years old, 4 GB RAM
 | Maintainability | Map packages rebuilt automatically every month; app builds reproducible | Required |
 
 **Testing for robustness**: an automated test suite replays recorded GPS logs (including signal loss, jumps and tunnels), kills the app mid-tour, toggles airplane mode and GPS, fills storage, and imports a library of 200+ real-world broken GPX files. Field tests run in the Alps, a forest, a city and on long bike tours before each release.
-
-## 9. Roadmap, risks and open questions
-
-The build order puts the map style and robustness first, because those are what make or break the app. Each milestone ends with a usable app.
-
-### 9.1 Milestones
-
-1. **M1 – Map proof.** Data pipeline for one test region (Bozen / Meran / Algund area, South Tyrol), Komoot-like style v1, offline map with position on Android. Exit: style review passes against Komoot screenshots; package size measured.
-2. **M2 – Robust recording.** Foreground recording, crash and reboot recovery, GPS loss handling, GPX export. Exit: zero lost tracks in the kill/reboot/airplane test suite.
-3. **M3 – Offline routing.** BRouter embedded, six activity profiles, planning UI with via points, elevation profile, undo. Exit: routing targets in section 8 met; field test of 20 planned routes.
-4. **M4 – GPX and navigation.** Tolerant GPX import, follow route, off-route alert and offline reroute. Exit: 200-file GPX test library imports without crash.
-5. **M5 – Worldwide regions.** Monthly automated build for all regions, download manager with resume and rollback. Exit: public beta.
-6. **M6 – iOS.** Port with shared Kotlin core and the chosen iOS routing engine.
-
-### 9.2 Risks
-
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| Map style does not reach Komoot quality | Users stay with Komoot | Dedicated cartography work in M1, side-by-side reviews, reuse ideas from open outdoor styles (OpenTopoMap, Waymarked Trails, Protomaps) |
-| Region packages too large for phones | Users cannot store their areas | Tune zoom levels and layers, compress hillshade, offer route-corridor downloads |
-| Android OEM battery killers stop recording | Lost tracks, broken trust | Foreground service, in-app guide per manufacturer, throttling detection, field tests on Samsung and Xiaomi |
-| BRouter is Java-only, not available on iOS | iOS delayed | Decide in M3 whether to switch both platforms to Valhalla, or use a different engine on iOS |
-| OSM data gaps (missing surface or sac\_scale tags) | Wrong routing in some areas | Conservative defaults per road type; show "surface unknown" in summary |
-| Hosting cost for worldwide packages | Ongoing cost | Static files only; community mirrors; per-region downloads |
-
-### 9.3 Open questions
-
-- [x] Platform: Android first; iOS later.
-- [x] Licence: Apache-2.0.
-- [x] Voice: changed 2026-10-31 (owner) – voice hints are planned with Android's text-to-speech (F-NAV-05), names spoken by the same voice.
-- [x] Komoot GPX: reading GPX exported from Komoot is a Should (F-GPX-08).
-- [x] First test region: Bozen / Meran / Algund (South Tyrol).
-- [x] App name: OnPath. Code: github.com/happychriss/OnPath.
-- [x] Distribution: Google Play test plus GitHub releases with the in-app updater (test builds sideloaded as APK).
