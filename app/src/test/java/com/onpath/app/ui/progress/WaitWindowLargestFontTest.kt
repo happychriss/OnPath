@@ -1,5 +1,6 @@
 package com.onpath.app.ui.progress
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,7 +24,7 @@ import java.util.Locale
 
 /**
  * The fullest map window at the largest font on a Samsung S10 (360 dp): taller than the screen, „Im Hintergrund laden“ was cut
- * off or gone (donald 2026-12-05). What it says scrolls, every button stands whole under it – upright and on its side.
+ * off or gone (donald 2026-12-05). What it says scrolls – a fade at the lower edge while more follows –, every button stands whole under it – upright and on its side.
  */
 abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val heightPx: Int) {
     @get:Rule
@@ -42,15 +43,17 @@ abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val 
 
     /** The server's day limit on mobile data: its sentence, the hint and „Einstellung ändern“ above one button. */
     @Test fun dayLimit() = shot(full.copy(serverWait = "off"))
+    /** The same scrolled to its end: the last lines, the fade at the lower edge gone. */
+    @Test fun dayLimitAtTheEnd() = shot(full.copy(serverWait = "off"), ScrollState(Int.MAX_VALUE))
     /** Waiting for Wi-Fi: two long buttons. */
     @Test fun wifiTwoButtons() = shot(full.copy(kind = MapLoadUi.Kind.WIFI))
 
-    private fun shot(m: MapLoadUi) = paparazzi.snapshot {
+    private fun shot(m: MapLoadUi, scroll: ScrollState = ScrollState(0)) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
-                    WaitWindowView(m.window, mapLoadButtons(m, MapLoadCallbacks()))
+                    WaitWindowView(m.window, mapLoadButtons(m, MapLoadCallbacks()), scroll = scroll)
                 }
             }
         }

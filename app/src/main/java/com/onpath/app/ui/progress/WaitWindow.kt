@@ -1,6 +1,7 @@
 package com.onpath.app.ui.progress
 
 import com.onpath.strings.*
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import com.onpath.app.domain.WaitSteps
 import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.OnPathShapes
+import com.onpath.app.ui.fadeAtEdges
 import com.onpath.app.ui.warmShadow
 
 /** At this font scale and above the line gets its own row and the step rows take their short labels. */
@@ -59,15 +61,16 @@ private const val LONG_BUTTON = 15
 /** The window's content (also drawn by the screenshot tests, which cannot show a Dialog window). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {}) {
+fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {},
+    scroll: ScrollState = rememberScrollState()) {
     val large = LocalDensity.current.fontScale >= WAIT_WINDOW_LARGE_FONT
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper,
         modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
         // at the largest font the window is taller than the screen (S10 2026-12-05: „Im Hintergrund laden“ cut off): what it says
-        // scrolls, the buttons stand under it and are never cut
+        // scrolls, a fade at its lower edge while more follows (captain 2026-12-14); the buttons stand under it and are never cut
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 6.dp)) {
             val lineBeside = !(large || buttons.size > 1 || ui.line != null && buttons.any { it.label.length > LONG_BUTTON })
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.Paper, above = false).verticalScroll(scroll)) {
                 Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val (icon, tint) = when (ui.sign) {
                         WaitSign.MAP -> Icons.Outlined.CloudDownload to OnPathColors.Green

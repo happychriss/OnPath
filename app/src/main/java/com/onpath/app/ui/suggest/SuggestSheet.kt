@@ -11,16 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.drop
@@ -95,6 +90,7 @@ import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestPill
 import com.onpath.app.ui.ActionButtons
+import com.onpath.app.ui.fadeAtEdges
 import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.warmShadow
@@ -573,7 +569,7 @@ private fun MoreMark(name: String, probe: CardProbe?) {
 @Composable
 private fun ColumnScope.GrownText(c: SuggestCard, onLess: () -> Unit, pills: (@Composable () -> Unit)?) {
     val scroll = rememberScrollState()
-    Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll).verticalScroll(scroll).padding(end = 4.dp),
+    Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.CardPaper).verticalScroll(scroll).padding(end = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(c.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(statsText(c), style = MaterialTheme.typography.bodyMedium)
@@ -588,21 +584,6 @@ private fun ColumnScope.GrownText(c: SuggestCard, onLess: () -> Unit, pills: (@C
             Text(str(Res.string.suggest_ui_less), maxLines = 1)
         }
     }
-}
-
-/** How deep the fade at a scrolling text's edge is: clearly more than a line. */
-private val FADE = 40.dp
-
-/** A fade to the card's paper at the lower edge while more text is below, at the upper edge while some is above. */
-private fun Modifier.fadeAtEdges(scroll: ScrollState) = drawWithContent {
-    drawContent()
-    val h = FADE.toPx().coerceAtMost(size.height / 2)
-    val paper = OnPathColors.CardPaper
-    if (scroll.value < scroll.maxValue)
-        drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), startY = size.height - h, endY = size.height),
-            topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
-    if (scroll.value > 0)
-        drawRect(Brush.verticalGradient(listOf(paper, paper.copy(alpha = 0f)), startY = 0f, endY = h), size = Size(size.width, h))
 }
 
 /** „Im Plan öffnen“ in the card's top row: filled on the chosen card, outlined on the others (sketch 8). */
