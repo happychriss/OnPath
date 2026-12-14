@@ -131,7 +131,32 @@ await page.mouse.up();
 check(await waitTrue(page, () => window.__dragBand?.().length === 0, null, 20_000).then(() => true, () => false), 'round trip dropped: no band');
 await routed();
 const after = await page.evaluate(() => window.__state.points.map((p) => [...p]));
-check(after.length === 4 && same(after[0], after[3]) && !same(after[0], loop[0]), 'round trip dropped: start and end moved together');
+check(after.length === 4 && same(after[0], after[3]) && !same(after[0], loop[0]), `round trip dropped: start and end moved together (${JSON.stringify(after)} from ${JSON.stringify(loop)})`);
+
+// 3 · a round trip behind a stop on the way (PlanEdits.loopStart = 1, the app's PlanPoints.movesWith – captain 2026-12-14):
+// the loop's start held moves its end too, and the band goes to the stop before it and to the loop's second and last stop
+{
+  const near = (p, q) => Math.abs(p[0] - q[0]) < 1e-5 && Math.abs(p[1] - q[1]) < 1e-5; // one spot (snapped to 6 decimals; PlanEdits.loopStart: 15 m)
+  const code3 = await page.evaluate(() => window.__engine.encode({ points: [[46.6550, 11.1450], [46.6700, 11.1600], [46.6850, 11.1900], [46.6700, 11.2150], [46.6700, 11.1600]],
+    activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+  await gotoLink(page, url + 'index.html#p=' + code3);
+  await routed();
+  await waitTrue(page, () => window.__state.points.length === 5 && document.querySelectorAll('.pin').length === 4, null, 30_000).catch(() => {});
+  await steady(); // the snap is in: the points read below are the plan's own (slow mode read them before it)
+  const way = await page.evaluate(() => window.__state.points.map((p) => [...p]));
+  check(way.length === 5 && near(way[1], way[4]) && !same(way[0], way[4]), `a stop, then a round trip: its end on the loop's start (${JSON.stringify(way)})`);
+  await hold(1, 60, 50);
+  const b3 = await waitTrue(page, () => { const b = window.__dragBand?.(); return b && b.length === 3 ? b : null; }, null, 20_000).catch(() => null);
+  check(!!b3 && same(b3[0], way[0]) && same(b3[1], way[2]) && same(b3[2], way[3]),
+    `the loop's start held: the band goes to the stop before it and to the loop's second and last stop (${JSON.stringify(b3 ?? (await band()))})`);
+  await page.mouse.up();
+  await waitTrue(page, () => window.__dragBand?.().length === 0, null, 20_000).catch(() => {});
+  await waitTrue(page, (was) => { const p = window.__state.points[1]; return p && (p[0] !== was[0] || p[1] !== was[1]); }, way[1], 30_000).catch(() => {});
+  await routed();
+  const moved3 = await page.evaluate(() => window.__state.points.map((p) => [...p]));
+  check(moved3.length === 5 && near(moved3[1], moved3[4]) && !same(moved3[1], way[1]) && same(moved3[0], way[0]),
+    `dropped: the loop's start and end moved together, the stop before stayed (${JSON.stringify([moved3[1], moved3[4]])})`);
+}
 
 await page.screenshot({ path: path.join(here, '../../engine/build/rubberband.png') }).catch(() => {});
 // missing map files (404, no map data in CI) and the app's own info lines are no errors (as ui-smoke / edit-smoke)

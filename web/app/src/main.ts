@@ -1080,6 +1080,8 @@ const stopColor = (i: number, count: number) => (i === 0 ? COLORS.start : i === 
 async function drawPoints() {
   // no points: nothing to ask the engine (it may still be busy with a plan that was just cleared)
   const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] };
+  // which points move together on a drag (the app's PlanPoints.movesWith): a round trip's start and end, also behind stops
+  const moves: number[][] = state.points.length ? JSON.parse(await engine.call('planMovesWith', enc(state.points))) : [];
   state.roundTrip = r.roundTrip;
   markers.splice(0).forEach((m) => m.remove());
   band?.clear(); // a marker taken away mid-drag ends no drag: its band goes with it
@@ -1106,7 +1108,7 @@ async function drawPoints() {
     el.style.visibility = hidden || routeOff ? 'hidden' : '';
     const m = new maplibregl.Marker({ element: el, draggable: !terrain3d.on }).setLngLat([lon, lat]).addTo(map); // 3D: view only
     // while it is dragged, the rubber band joins it to its neighbours (the app's PointDragLayer); a loop's start: both ends'
-    const joined = () => bandNeighbours(n, i, state.roundTrip).map((j) => state.points[j]).filter((q) => !!q);
+    const joined = () => bandNeighbours(n, moves[i] ?? [i]).map((j) => state.points[j]).filter((q) => !!q);
     const follow = () => { const p = m.getLngLat(); band?.show([p.lng, p.lat], joined()); };
     m.on('dragstart', () => { follow(); letGoEnds(m); });
     m.on('drag', follow);
@@ -1115,16 +1117,18 @@ async function drawPoints() {
       draggedAt = Date.now();
       band?.clear();
       const p = m.getLngLat();
-      const was = key([lat, lon]), loop = state.roundTrip && i === 0;
+      const was = key([lat, lon]);
       queueEdit(async () => {
         // by value: an edit queued before this drag may have moved the point to another index
         const k = state.points[i] && key(state.points[i]) === was ? i : state.points.findIndex((q) => key(q) === was);
         if (k < 0) return null; // the point went meanwhile (undo, delete) – nothing to move
         // a blue Übernachtung along its route: cut again, not routed (moveNight); else the plain drag below
         if (night === 'OVERNIGHT' && multiDay?.nightOf(k) === 'OVERNIGHT') { const moved = await moveNight(k, p); if (moved) return moved; }
-        const pts = state.points.slice(), meta = state.meta.slice(), end = pts.length - 1;
-        pts[k] = [p.lat, p.lng]; meta[k] = { pinned: false };
-        if (loop && k === 0 && key(pts[end]) === was) { pts[end] = [p.lat, p.lng]; meta[end] = { pinned: false }; }
+        // the points that move with it (the app's PlanPoints.relocate over movesWith): a round trip's start and its end are
+        // one spot – also a loop behind stops on the way (captain 2026-12-14; before only a loop from point 1)
+        const own: number[] = k === i && moves[i] ? moves[i] : JSON.parse(await engine.call('planMovesWith', enc(state.points)))[k] ?? [k];
+        const pts = state.points.slice(), meta = state.meta.slice();
+        for (const j of own) { pts[j] = [p.lat, p.lng]; meta[j] = { pinned: false }; }
         return { planned: commit(pts, meta) };
       });
     });

@@ -230,6 +230,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Later
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
+- [ ] **[laptop] Planner: areas.ts tells „no network“ by its text** – an area's offline state is recognised by `message === maps_err_no_connection` (heldBy, the background sign, the strip); an own field in the state (e.g. `net: false`) would not hang on a wording (captain 2026-12-14)
 - [ ] **[laptop] Planner: Save grey for a few seconds after a reload under load** – after a reload the page knows the saved route only once `restoreDraft` gets the engine's encode (`draftsRestored`); until then Save stands „empty“ (safe, never a duplicate), on a busy machine 5–10 s (gpx smoke, train 2026-12-14 run 49273030428). Shorter: read the draft's saved state before the plan is routed, or compare without the engine (captain 2026-12-14)
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
 - **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
