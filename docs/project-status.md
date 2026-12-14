@@ -6,7 +6,7 @@ release's notes) and the git history – this file keeps only the current state 
 
 ## Where things are
 <!-- Kept short on purpose (cleanup 2026-12-06): the live state is on the board, not here. -->
-- **Last release:** see GitHub Releases (`v0.18.19`, 2026-12-04, at the time of this cleanup). Pre-releases `test-<hash>`
+- **Last release:** see GitHub Releases. Pre-releases `test-<hash>`
   for the owner's dev app: `docs/team/release-cycle.md`.
 - **Current work, who does what:** `docs/team/board.md` and `docs/team/backlog.md`.
 - **Go-live (two apps, test and production servers, order):** `docs/team/go-live.md`.

@@ -1,7 +1,7 @@
 # Release-Rundgang (release walkthrough)
 
 Owner 2026-10-31: a fixed list of real user flows played automatically in the emulator with the demo ride – about
-6 minutes on donald (14 flows), no human. Pushing a build to the phone needs no extra test (as before).
+6 minutes on donald (the flows below), no human. Pushing a build to the phone needs no extra test (as before).
 
 **Rule: the Rundgang is OPTIONAL** (owner 2026-10-31 evening, "it takes too long"; replaces "mit donald = Rundgang")
 - A **normal release** = the unit + screenshot gate (`tools/ci/gate.sh` – skips itself on a CI-green base) + GitHub's smoke test.
