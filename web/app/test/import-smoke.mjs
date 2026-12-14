@@ -449,6 +449,11 @@ check(!!(await page.$('#trackUnder')), 'after Save the track still lies under th
   await page.reload();
   await page.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 }).catch(() => {});
   await planned().catch(() => {});
+  // the page knows again which saved route it shows once the folder's draft is read (main.ts restoreDraft → draftsRestored):
+  // until then the header's Save stands grey („empty“, never a duplicate) – on a slow runner that took longer than the
+  // fixed 1.5 s after the route (CI train 2026-12-14, run 49273030428: Save still „empty“, savedId not yet in). Waited for
+  // here; a Save that stays grey is red below
+  await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state !== 'empty', null, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1500); // the settling and the draft after the route
   const r = await page.evaluate(async () => ({ save: document.getElementById('menuSavePlan').dataset.state, title: window.__state.title,
     saved: !!window.__state.savedId, tours: (await window.__sync.list()).length }));
