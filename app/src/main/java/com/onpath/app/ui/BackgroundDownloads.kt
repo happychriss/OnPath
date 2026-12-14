@@ -130,6 +130,10 @@ object BackgroundAction {
     val shared = ActionPercent()
     /** The areas the server prepares: their progress by its time left – the same for the sign and the notification. */
     val prepare = PrepareProgress()
+
+    /** The map areas as the notification and Settings count them (done, all). */
+    fun areas(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean, action: ActionPercent = shared): Pair<Int, Int> =
+        action.areas()
 }
 
 /**
