@@ -49,6 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **My routes: the search keyboard goes when a row opens** (captain 2026-12-14), fix/keyboard-over-overview: Screens.kt, DayPickLayer.kt, KeyboardAway.kt, OverviewSwipeE2ETest; parity: app only → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
 - [donald] **A useless or broken map package never stops the areas** (captain 2026-12-14), fix/useless-map-package: core RegionBounds.kt, CellStore.regionFiles, DataImporter.kt, E2EBase placeholder; parity: app only (no import in the planner) → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
 - [donald] **one title in the load sign's window too** (captain 2026-12-13), branch fix/load-sign-one-title: BuildTitle.kt (the rule out of OneWait.kt), MapBackgroundUi.kt. Parity: the planner does it already (its sign opens the one wait window, loadoverlay.ts buildTitle) – since 2026-12-14
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
@@ -221,7 +222,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Rests of the off-route / ride-question reviews…** → [detail](items/2026-11-21-review-rests-off-route-ride-question.md)
 - **[umbau] A fresh device and the editing device can show a slightly different line, also without detours…** → [detail](items/2026-11-21-fresh-device-vs-editing-device.md)
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
-- **[donald] After the release: the keyboard stays open…** → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
 
 ## Waiting for the owner
 - **[donald] Words when an update does not install** – `msg_update_download_failed` says „Download … fehlgeschlagen – prüfe die Internetverbindung“ also when the file was damaged or Android's installer did not open → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
