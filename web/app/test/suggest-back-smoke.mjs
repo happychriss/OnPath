@@ -191,6 +191,33 @@ try {
     check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }
+  // ---- another card over the taken loop: its numbers go at once – never the old route's while the new one routes
+  //      (never someone else's numbers, items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md) ----
+  {
+    const { ctx, page, errors } = await open();
+    await wish(page);
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 60_000 });
+    await take(page, 1);
+    await settled(page);
+    const old = await page.evaluate(() => document.querySelector('#summary .big.dist')?.textContent ?? null);
+    await esc(page);
+    // every number the sheet shows from here, with the points it stood beside
+    await page.evaluate(() => { window.__dist = []; const look = () => { const d = document.querySelector('#summary .big.dist')?.textContent ?? null;
+      const k = JSON.stringify(window.__state.points); const l = window.__dist.at(-1); if (!l || l.d !== d || l.k !== k) window.__dist.push({ d, k }); };
+      window.__distObs = new MutationObserver(look); window.__distObs.observe(document.getElementById('summary'), { childList: true, subtree: true, characterData: true });
+      window.__distTimer = setInterval(look, 20); });
+    const oldPts = await page.evaluate(() => JSON.stringify(window.__state.points));
+    await take(page, 3);
+    await settled(page);
+    const seen = await page.evaluate(() => { clearInterval(window.__distTimer); window.__distObs.disconnect(); return window.__dist; });
+    const stale = seen.filter((x) => x.k !== oldPts && x.d === old);
+    check(!!old && stale.length === 0 && seen.at(-1)?.d && seen.at(-1).d !== old,
+      `another card over the loop: never the old route's numbers beside the new points (old ${old}, seen ${JSON.stringify(seen.map((x) => x.d))})`);
+    check(errors.length === 0, `no page errors (${errors.slice(0, 2).join(' | ')})`);
+    await ctx.close();
+  }
   // ---- the question comes after all (the plan is no longer the untouched suggestion) → Abbrechen keeps the cards and the wish ----
   {
     const { ctx, page, errors } = await open();
