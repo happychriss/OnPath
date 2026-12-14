@@ -1,0 +1,236 @@
+# Google Play: after a release, builds the Play bundle from the released commit, uploads it to the INTERNAL test, then
+# waits for the owner's approval (GitHub environment "play-closed") before it puts the same version on the closed test.
+# docs/play-build.md "Automatic upload"; owner's setup steps: onpath.private auftraege/play-upload-automatisch.md.
+#
+# Trigger: the Release workflow (release.yml, unchanged) finished green on main – only when it published a new release
+#   for that very commit (tag vX.Y.Z = the run's head sha). By hand: Actions → Google Play → Run workflow
+#   (check = sign in and list the tracks; upload = bundle + internal test of a released version; promote = only the
+#   approval step, for a version already on the internal test).
+# Switch: repository variable PLAY_UPLOAD_MODE – unset/"off": the release trigger does nothing; "dry-run": everything up
+#   to Play's validate, then the edit is deleted (Play shows nothing); "live": upload + release on the track.
+#   A run by hand has its own dry-run box (default on).
+# Secrets (environment secrets, never repository secrets; both environments limited to the branch main):
+#   play-internal: PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_KEYSTORE_PASSWORD, PLAY_UPLOAD_KEY_ALIAS, PLAY_UPLOAD_KEY_PASSWORD,
+#                  ONPATH_MAP_KEY_PRODUCTION, PLAY_SERVICE_ACCOUNT_JSON
+#   play-closed (required reviewer: the owner): PLAY_SERVICE_ACCOUNT_JSON
+#   repository variable PLAY_CLOSED_TRACK = the closed test's track id as `play_publish.py check` lists it.
+# Upload key on the runner: written only after every third-party setup step, in $RUNNER_TEMP, removed at the job's end.
+# The Play API calls are tools/release/play_publish.py (standard library + openssl) – no third-party action sees a secret.
+name: Google Play
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "check = list tracks · upload = bundle + internal test (+ approval for closed) · promote = approval for closed only"
+        type: choice
+        options: [check, upload, promote]
+        default: check
+      version:
+        description: "Released version, e.g. 0.18.23 (upload / promote; empty = the version on main)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: validate on Play, then delete the edit"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-play
+  cancel-in-progress: false
+
+jobs:
+  # No secrets: which commit and version, and should anything run at all?
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && vars.PLAY_UPLOAD_MODE != '' && vars.PLAY_UPLOAD_MODE != 'off')
+    outputs:
+      run: ${{ steps.p.outputs.run }}
+      sha: ${{ steps.p.outputs.sha }}
+      version: ${{ steps.p.outputs.version }}
+      code: ${{ steps.p.outputs.code }}
+      dry: ${{ steps.p.outputs.dry }}
+      action: ${{ steps.p.outputs.action }}
+    steps:
+      - name: Version, commit, mode
+        id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          IN_ACTION: ${{ inputs.action }}
+          IN_VERSION: ${{ inputs.version }}
+          IN_DRY: ${{ inputs.dry_run }}
+          MODE: ${{ vars.PLAY_UPLOAD_MODE }}
+        run: |
+          set -euo pipefail
+          R="$GITHUB_REPOSITORY"
+          if [ "$EVENT" = workflow_run ]; then
+            ACTION=upload; DRY=$([ "$MODE" = live ] && echo false || echo true); SHA="$RUN_SHA"
+            VERSION=$(gh api "repos/$R/contents/app/build.gradle.kts?ref=$SHA" --jq .content | base64 -d \
+              | sed -n 's/.*?: "\([0-9][0-9.]*\)".*/\1/p' | head -1)
+          else
+            ACTION="$IN_ACTION"; DRY="$IN_DRY"
+            VERSION="$IN_VERSION"
+            [ -n "$VERSION" ] || VERSION=$(gh api "repos/$R/contents/app/build.gradle.kts?ref=main" --jq .content | base64 -d \
+              | sed -n 's/.*?: "\([0-9][0-9.]*\)".*/\1/p' | head -1)
+            SHA=$(gh api "repos/$R/commits/v$VERSION" --jq .sha 2>/dev/null || true)
+          fi
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::no release version ($VERSION)"; exit 1; }
+          IFS=. read -r MAJ MIN PAT <<<"$VERSION"
+          CODE=$(( MAJ * 10000 + MIN * 100 + PAT ))
+          TAG_SHA=$(gh api "repos/$R/commits/v$VERSION" --jq .sha 2>/dev/null || true)
+          RUN=true
+          if [ "$ACTION" != check ] && [ -z "$TAG_SHA" ]; then
+            echo "::error::v$VERSION is not released on GitHub – Play gets only released versions"; exit 1
+          fi
+          if [ "$EVENT" = workflow_run ] && [ "$TAG_SHA" != "$SHA" ]; then
+            echo "The release run published nothing new for $SHA (v$VERSION is $TAG_SHA) – nothing for Play."; RUN=false
+          fi
+          echo "action=$ACTION version=$VERSION versionCode=$CODE sha=${SHA:-–} dry_run=$DRY run=$RUN"
+          { echo "run=$RUN"; echo "sha=$SHA"; echo "version=$VERSION"; echo "code=$CODE"; echo "dry=$DRY"; echo "action=$ACTION"; } >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.action == 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: play-internal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sign in and list the tracks
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: python3 tools/release/play_publish.py check
+
+  bundle:
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && needs.plan.outputs.action == 'upload'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: play-internal
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      # Same overview map as the release APK (release.yml "Overview map"); the play bundle checks warn without it.
+      - name: Overview map
+        env:
+          OVERVIEW_URL: ${{ vars.ONPATH_OVERVIEW_URL }}
+        run: |
+          if [ -z "$OVERVIEW_URL" ]; then
+            echo "::warning::ONPATH_OVERVIEW_URL not set – this bundle ships without the overview map"; exit 0
+          fi
+          DIR="$RUNNER_TEMP/overview-assets/overview"
+          mkdir -p "$DIR"
+          for f in SHA256SUMS base.pmtiles hillshade.pmtiles; do
+            curl -fsSL --retry 5 --retry-delay 5 -o "$DIR/$f" "${OVERVIEW_URL%/}/$f"
+          done
+          (cd "$DIR" && grep -E ' \*?(base|hillshade)\.pmtiles$' SHA256SUMS | sha256sum -c -) && rm "$DIR/SHA256SUMS"
+          echo "ONPATH_OVERVIEW_ASSETS=$RUNNER_TEMP/overview-assets" >> "$GITHUB_ENV"
+
+      # From here on only first-party steps and the repository's own scripts.
+      - name: Upload key (temporary)
+        env:
+          KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::environment play-internal: secret for $v is missing"; exit 1; }
+          done
+          S="$RUNNER_TEMP/play-secrets"
+          (umask 077; mkdir -p "$S"
+           printf '%s' "$KEYSTORE_B64" | base64 -d > "$S/upload-keystore.jks"
+           printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+             "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$S/upload-keystore.properties")
+          echo "ONPATH_SECRETS=$S" >> "$GITHUB_ENV"
+
+      - name: Build the play bundle
+        env:
+          ONPATH_MAP_KEY_PRODUCTION: ${{ secrets.ONPATH_MAP_KEY_PRODUCTION }}
+        run: ./gradlew --no-daemon :app:bundlePlay :app:packagePlayUniversalApk -PappVersion="$VERSION"
+
+      # The owner's checks (signed with the upload key, not debuggable, version, targetSdk, assets, production map key).
+      - name: Check the bundle
+        run: SKIP_BUILD=1 tools/dev/play_bundle.sh
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/play-secrets"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-bundle
+          path: dist/onpath-${{ needs.plan.outputs.version }}.aab
+          retention-days: 3
+
+  internal:
+    needs: [plan, bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: play-internal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: play-bundle
+          path: dist
+      - name: Upload to the internal test
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          CODE: ${{ needs.plan.outputs.code }}
+          DRY: ${{ needs.plan.outputs.dry }}
+        run: |
+          python3 tools/release/play_publish.py upload --aab "dist/onpath-$VERSION.aab" --track internal \
+            --version-code "$CODE" --name "$VERSION" $([ "$DRY" = true ] && echo --dry-run)
+
+  # Waits for the owner's approval (environment play-closed, required reviewer) – approve in the desktop browser.
+  # After an upload it starts by itself; "promote" by hand starts here for a version already on the internal test.
+  closed:
+    needs: [plan, internal]
+    if: >-
+      !cancelled() && needs.plan.outputs.run == 'true' &&
+      (needs.internal.result == 'success' || (needs.plan.outputs.action == 'promote' && needs.internal.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: play-closed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Internal → closed test
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ vars.PLAY_CLOSED_TRACK }}
+          CODE: ${{ needs.plan.outputs.code }}
+          DRY: ${{ needs.plan.outputs.dry }}
+        run: |
+          [ -n "$TRACK" ] || { echo "::error::repository variable PLAY_CLOSED_TRACK is not set (track id from 'check')"; exit 1; }
+          python3 tools/release/play_publish.py promote --version-code "$CODE" --from internal --to "$TRACK" \
+            $([ "$DRY" = true ] && echo --dry-run)

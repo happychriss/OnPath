@@ -5,7 +5,7 @@ The Play build is build type `play` in `app/build.gradle.kts`: the same app as t
 GitHub row in Settings → Privacy, `src/play/AndroidManifest.xml` drops `REQUEST_INSTALL_PACKAGES`), **not
 debuggable**, **unminified** (R8 could strip what MapLibre / BRouter reach by reflection; shrinking is a later step
 with its own test), signed with the **upload key**. All debug task names (`assembleDebug`, `installDebug`, …) are
-unchanged. `PlayBuildTest` guards it. Built on the owner's machine and uploaded by hand – not in `release.yml`.
+unchanged. `PlayBuildTest` guards it. Built on the owner's machine and uploaded by hand, or by `play.yml` after a release (below) – not in `release.yml`.
 
 ## Make a bundle
 ```bash
@@ -34,6 +34,18 @@ support (slow) – back up the two files somewhere that is not this disk.
 3. *App content* declarations before the first rollout: privacy policy https://onpath.earth/privacy/, data safety,
    app access (pairing with the browser needs no login), ads: none, content rating questionnaire, target audience.
    *Monetize → App pricing*: free.
+
+## Automatic upload (`play.yml`, off until set up)
+`.github/workflows/play.yml` runs after a green Release run on main that published a new version for its commit:
+it builds the play bundle on GitHub with the upload key (environment `play-internal`), runs `play_bundle.sh`'s checks,
+uploads it to the **internal test**, then waits for the owner's approval (environment `play-closed`, required
+reviewer, approve in the desktop browser) and puts the same versionCode on the closed test (repository variable
+`PLAY_CLOSED_TRACK`). Repository variable `PLAY_UPLOAD_MODE`: unset/`off` = nothing on a release, `dry-run` = up to
+Play's validate, then the edit is deleted, `live` = upload and release. By hand: Actions → Google Play → Run workflow
+(`check` lists the tracks, `upload`, `promote`; dry run on by default). Secrets and the owner's setup steps: the header
+of `play.yml`. The API calls: `tools/release/play_publish.py` (standard library + openssl; also runs on the owner's
+machine with `PLAY_SERVICE_ACCOUNT_FILE=<json>`), tests `tools/release/test_play_publish.py`. The upload by hand
+above stays valid as the fallback.
 
 **A phone with a GitHub / debug build cannot update to the Play build** (same `com.onpath.app`, other signature):
 uninstall first – that deletes the phone's tours and maps, so back up (Settings → Backup) before. Later Play builds
