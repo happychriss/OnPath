@@ -102,15 +102,15 @@ The activities are exactly these six (names, profiles: `.claude/rules/routing.md
 - F-ROUTE-01 (Must): routing respects legal access (bicycle=no, foot=no, private, closed).
 - F-ROUTE-02 (Must): routing uses elevation; steep climbs cost time and effort, not only distance.
 - F-ROUTE-03 (Should): one pace choice per hiking and cycling (five levels, Relaxed to Very fit) adjusts time
-  estimates only, never the route; OnPath also learns the pace during a tour, for that tour only; no other
-  tuning. Model and learning: docs/plan-time-estimate.md.
+  estimates only, never the route; during a tour OnPath learns the pace on that tour only, nothing is carried to the
+  next one; no other tuning. Model and learning: docs/design/time-estimate.md.
 - F-ROUTE-04 (Could): advanced users can load their own profile file.
 
 ### 3.5 Navigation and recording
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| F-NAV-01 | "Start" on a route: map follows position, route shown, remaining distance, ascent and time shown (moving time, learned on the trip, calm) plus an arrival clock that adds a break allowance. | Must |
+| F-NAV-01 | "Start" on a route: map follows position, route shown, remaining distance, ascent and time shown (moving time, learned on the trip, calm) plus an arrival clock that adds a break allowance (docs/design/time-estimate.md). | Must |
 | F-NAV-02 | Off-route detection (more than 40 m for 15 s while moving, configurable): vibration and sound, then – offline – a way back onto the route ahead is computed and offered as a question that stays until answered: "Take new route" / "Keep original" (also in the notification). Never re-routes silently; passed stops are skipped; the original stays visible as a grey line. No way found: arrow and distance to the route. | Must |
 | F-NAV-03 | Record track at the same time as navigating; also record without a route ("free tour"). | Must |
 | F-NAV-04 | Works with screen off and app in background; persistent notification shows distance and status; pause / resume / stop. | Must |
