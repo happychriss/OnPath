@@ -239,8 +239,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
                 else if (kind != MapLoadUi.Kind.FAILED) null else if (!map) RoutingLoads.FAILED_TEXT
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
-            // an area counts once downloaded – a join of 38 s showed „0 von 5“ (S10, Chriss 2026-12-04)
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.count { c -> st(c).let { ready(it) || it == CellState.Installing || it == CellState.Downloaded } }, failed = busy.count { it is CellState.Failed },
+            // counted as the notification does ([CountedAreas])
+            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = CountedAreas.of(focus, states, sizes.keys).first, failed = busy.count { it is CellState.Failed },
             at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
