@@ -27,6 +27,10 @@ also offers pre-releases `test-<hash>`; off = exactly the old `/releases/latest`
 
 A bug fix takes the same way, only narrower: a test that shows the bug, the fix, the flows, the chain, his word.
 
+**Collected releases** (owner 2026-12-14): app and production planner go out together as one collected version, when
+some good points or users' notes have come together. A fix ready for production waits for that version; only a really
+bad bug (the owner's word) goes out alone. The test planner (`plan-test`) follows `main` as before.
+
 **Test builds through the updater** (Developer tools → „Interne Updates“, default off; captain 2026-12-05,
 `app/…/update/UpdateChoice.kt`): with the switch on, the app also offers a `test-<hash>` pre-release.
 - Every pre-release (`test-<hash>`) must carry the line `base: <versionName> (<versionCode>)` in its release text, for
