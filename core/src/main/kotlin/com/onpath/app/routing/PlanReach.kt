@@ -45,6 +45,11 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
          * on foot T1..T5. Reached = the router matched the point within [PlanGaps.FAR_M]. Null: nothing to search (a
          * skipped stop – it lies on a way) or [cancelled] (the plan changed).
          *
+         * A near gap (a named or pinned point 30–150 m beside the way, [PlanGaps.of]): every profile ends within FAR_M of it, most
+         * on the very spot the route already has. Reached = within [WaypointSnap.ON_WAY_M]; nothing gets there → null, the sheet
+         * says the missing metres ([PlanGaps.text]) – the route is right, „① nicht erreichbar“ / „nur mit Gravelbike“ was not
+         * (a town's middle as the start, Play test 2026-12-13).
+         *
          * Background work (rule 1, [RouterGate]; S10 field case 0.18.19: 7 tries × 5 s waited for a busy router, then
          * "② nicht erreichbar"): every try is [RouteLimits.background] with its own cancel, so it never waits for the router
          * and a user route takes the router from it at once. When it gives way, the remaining tries stop at once and it
@@ -54,6 +59,8 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
                  cancelled: () -> Boolean = { cancel?.isCancelled == true }): PlanReach? {
             if (gap.skipped || cancelled()) return null
             val ask = listOf(gap.routeEnd, gap.point)
+            val near = gap.distanceM < PlanGaps.FAR_M
+            val reachedM = if (near) WaypointSnap.ON_WAY_M else PlanGaps.FAR_M
             var stopped = false
             fun reaching(a: Activity, level: Int): List<GeoPoint>? {
                 if (stopped || cancelled()) { stopped = true; return null }
@@ -73,7 +80,7 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
                     return null
                 }
                 val at = r.matched.getOrNull(1) ?: r.points.lastOrNull() ?: return null
-                return r.points.takeIf { Geo.distance(at, gap.point) < PlanGaps.FAR_M && it.size >= 2 }
+                return r.points.takeIf { Geo.distance(at, gap.point) < reachedM && it.size >= 2 }
             }
             val walk = activity == Activity.HIKE
             var fix: Fix = Fix.None
@@ -84,7 +91,7 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
                 for (b in rougher(activity)) { way = reaching(b, sac); if (way != null) { fix = Fix.Bike(b); break } }
                 if (way == null) for (t in 1..5) { way = reaching(Activity.HIKE, t); if (way != null) { fix = Fix.OnFoot(t); break } }
             }
-            if (stopped) return null
+            if (stopped || (near && way == null)) return null
             return PlanReach(gap.index, fix, way ?: ask)
         }
     }

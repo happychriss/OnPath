@@ -665,7 +665,7 @@ open class PlanRecalcState(
             return try {
                 com.onpath.app.routing.PlanReach.find(engine(), g, act, level, cancel).also { r ->
                     Problems.trace("routing", "Point ${g.index + 1} not reached at ${act.name} T$level: " +
-                        "${r?.fix ?: "search cancelled / not done"} after ${elapsedMs() - t0} ms")
+                        "${r?.fix ?: "nothing gets closer to a point beside the way, or the search was cancelled"} after ${elapsedMs() - t0} ms")
                 }
             } catch (e: com.onpath.app.routing.RoutingException) {
                 if (e.kind == com.onpath.app.routing.RoutingException.Kind.BUSY) {
