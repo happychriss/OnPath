@@ -88,9 +88,13 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 **Waiting and progress**
 31. One progress design in two forms, in doubt the first: **A – must wait**: one window over the map, the same frame
     always – sign, title, one bar over the whole action with its number, at most three step rows with ticks, the time
-    left once it can be estimated, Cancel. **B – can go on**: a small sign with one percent over the whole action
-    beside ☰, Navigate's status card or Offline maps; a tap opens its details as a bottom sheet. A turns into B by
-    itself when waiting is no longer needed.
+    left once it can be estimated, Cancel. **B – can go on**, in two places (the one description of the loading
+    signs; other files point here): a map the user sent to the background with „Im Hintergrund laden“ has one sign
+    top right in Plan, at the place of the route's offline state – orange while it loads, green for 10 s when it is
+    done, then grey; a tap opens the same window again (F-PLAN-33). Loads nobody waits for – a route's margin, the map
+    ahead on a tour, newer versions, routing data – have no sign over the Plan map: Settings → Offline maps shows them,
+    once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
+    with one line per load and „Alle abbrechen“, and the notification says the same.
 32. The same three words everywhere: preparing, loading N %, almost done.
 33. A percent never goes back and never stands still: each step owns a learned share of the bar, measures itself and
     creeps on by time between measurements; 100 only at the end.
