@@ -230,6 +230,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Later
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
+- [ ] **[laptop] Planner: Save grey for a few seconds after a reload under load** – after a reload the page knows the saved route only once `restoreDraft` gets the engine's encode (`draftsRestored`); until then Save stands „empty“ (safe, never a duplicate), on a busy machine 5–10 s (gpx smoke, train 2026-12-14 run 49273030428). Shorter: read the draft's saved state before the plan is routed, or compare without the engine (captain 2026-12-14)
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
 - **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
 - **Plain words: „Routing-Daten“ → „Karte und Wege“, explain the SAC scale, tidy error texts (owner 2026-11-26: later; colours, dark mode, English diagnostics stay for now)…** → [detail](items/2026-11-26-plain-words-cleanup.md)
