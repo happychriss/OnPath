@@ -305,7 +305,8 @@ server. Map areas a user asks for are still built on demand by the map server (`
    `python3 -I tools/dev/upload_maps_to_production.py <DIR> --env-file <F>` lists what would go up (dry run);
    add `--write --i-am-chriss-copying-to-production` to upload. Only new areas: one that production already has is
    left as it is. Every file is checked against its manifest and `current.json` goes up last, so a broken upload never
-   shows half an area.
+   shows half an area. It uploads every finished area below `<DIR>/cells/f2/`, z10 cells and z7 region packages
+   alike (`build_package.sh` writes to `cells/f2/7/X/Y/`).
 
 A region package for a new bbox (development only): pick a bbox (`minlon,minlat,maxlon,maxlat`) and an extract that
 covers it, run `tools/build_region.sh <name> <bbox> <osm-url>`, check the log and `out/<name>/manifest.json`. Keep it
@@ -326,42 +327,6 @@ bbox touches).
    `out/<region>/styles/` and, with `--with-styles`, puts them into the zip.
 4. New POI kinds or icons: also `tools/make_sprite.py` (`--sprite` in the script) – the sprite is an APK
    asset, so this needs an app build; add the kind to `poi/PoiKinds.kt` too.
-
-## 9. Region builds on a server
-
-For whole-region zips (`build_region.sh`) on a Linux server; map areas for users come from section 7 and the map
-server.
-
-**Machine:** for regional packages 4 vCPU, 8–16 GB RAM and 80+ GB disk (test region ≈ 20 min). For whole countries:
-8+ cores, 32–64 GB RAM, NVMe 250 GB+, `JAVA_XMX=24g`; the Python overlay/POI passes keep node locations in memory,
-so RAM matters more than cores.
-
-**Setup (Ubuntu 24.04):**
-```bash
-apt update && apt install -y openjdk-21-jre-headless python3 python3-venv curl unzip git libcairo2
-useradd -m onpath && su - onpath
-git clone https://github.com/happychriss/onpath.git
-python3 -m venv ~/venv && ~/venv/bin/pip install osmium shapely pmtiles numpy pillow contourpy mapbox-vector-tile cairosvg
-echo 'export PATH=$HOME/venv/bin:$PATH' >> ~/.profile
-mkdir -p ~/work /srv/onpath
-```
-
-**Run (one region):**
-```bash
-cd ~/onpath && git pull --ff-only
-WORK=~/work tools/build_region.sh south-tyrol --out /srv/onpath/south-tyrol
-```
-
-**Monthly cron** (`crontab -e` as user `onpath`; first Sunday 03:17, one region after another):
-```cron
-17 3 1-7 * 0  cd $HOME/onpath && git pull -q --ff-only && . $HOME/.profile && \
-  for r in "south-tyrol" ; do WORK=$HOME/work tools/build_region.sh "$r" --out /srv/onpath/$r || echo "FAILED $r"; done \
-  >> $HOME/work/cron.log 2>&1
-```
-The OSM extract is re-downloaded only when older than `OSM_MAX_AGE_DAYS` (6) and changed on the server; rd5 tiles
-after `SEGMENTS_MAX_AGE_DAYS` (30); Planetiler's 1.4 GB side data is kept in `work/planetiler-sources`. The zip is
-replaced atomically (written as `.tmp`, then renamed). Verify with `cd /srv/onpath/<region> && sha256sum -c SHA256SUMS`.
-The app's importer does not check the checksums.
 
 ## 9b. Overview map (in the APK, optional)
 
