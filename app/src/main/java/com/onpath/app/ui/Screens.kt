@@ -521,7 +521,7 @@ fun RoutesScreen(
     // drawn in place over the list, not in a dialog window (a full-screen Dialog got no navigation-bar inset: its
     // buttons lay under the gesture bar on the emulator 2026-11-07, as EndTourDialog's once did); Back closes it
     overview?.let { start ->
-        androidx.activity.compose.BackHandler { overview = null }
+        androidx.activity.compose.BackHandler { overview = null }; com.onpath.app.ui.routes.KeyboardAway()
         // swipe through the list as shown (owner 2026-11-15): frozen when the overview opens, starting at the tapped tour;
         // the pages next to the shown one are composed too (their pictures ready from the stored files) – at most three
         val pages = remember(start.id) { com.onpath.app.domain.routes.OverviewPages.around(pageSource[0].orEmpty(), start) }

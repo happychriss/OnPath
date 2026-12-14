@@ -20,6 +20,7 @@ fun DayPickLayer(vm: AppViewModel, snapshot: OverviewSnapshot?) {
     val ui = pick.ui ?: return
     var rename by remember(ui.tour.id) { mutableStateOf(false) }
     BackHandler { pick.close() }
+    KeyboardAway()
     val t = ui.tour
     DayPickSheet(ui, pick.canRide, snapshot, onRide = { pick.ride(it) }, onClose = { pick.close() }) {
         com.onpath.app.ui.TourItemMenu(t, onRename = { rename = true }, onExport = { vm.importExport.exportTour(t) },

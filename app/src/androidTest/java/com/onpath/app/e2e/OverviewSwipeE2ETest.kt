@@ -9,9 +9,11 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.plan_bar_go
 import com.onpath.strings.routes_overview_position
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,7 +57,6 @@ class OverviewSwipeE2ETest : E2EBase() {
         waitUntil("the first overview's picture stored", 60_000) { file!!.isFile && file!!.length() > 0 }
         // the key file is written only when a picture is made (a stored one read marks just the picture as used)
         val keyFile = java.io.File(file!!.parentFile, "${uuids[2]}.key")
-        val made = keyFile.lastModified()
         shot("overview-1")
         // swipe left: the next tour
         val (w, h) = device.displayWidth to device.displayHeight
@@ -67,11 +68,60 @@ class OverviewSwipeE2ETest : E2EBase() {
         device.pressBack()
         val again = findFresh(By.text("Swipe 3"), 10_000)
         assertNotNull("the list again", again)
-        pause(1_100, "a new picture would have a later file time")
+        // once any overview was opened the background makes these pictures too, beside the opened overview's own: the later of
+        // the two writes last (2.4 s apart on GitHub, 2026-12-14) – so the time is read when no write came for a while
+        waitUntil("no picture of the first tour on its way any more", 60_000) { System.currentTimeMillis() - keyFile.lastModified() > 6_000 }
+        val made = keyFile.lastModified()
         again!!.click()
         assertNotNull(findFresh(By.text(position(1)), 10_000))
         pause(3_000, "the map picture")
         shot("overview-1-again")
         assertEquals("the stored picture is shown again, not drawn anew", made, keyFile.lastModified())
+    }
+
+    /**
+     * The search's keyboard goes when a row opens its overview or its day sheet (emulator round 0.18.18, 2026-12-04): it stayed
+     * over the foot, „Let’s go“ took no tap before Back had closed it. The words typed stay for the list behind.
+     */
+    @Test fun theSearchKeyboardGoesWhenARowOpens() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        // the emulator has a hardware keyboard: Android shows its own one only when asked to
+        val before = device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
+        device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
+        try {
+            val line = (0..40).map { i -> TrackPoint(MERAN_LAT + 0.0002 * i, MERAN_LON + 0.0003 * i, 400.0 + i) }
+            TourDb.get(ctx).insertTour(TourKind.PLANNED, "Keyboardtour", "HIKE", 2, 1_200.0, 40.0, 0.0, 1200.0, listOf(line),
+                listOf(GpxWaypoint(line.first().lat, line.first().lon, null), GpxWaypoint(line.last().lat, line.last().lon, null)))
+            scenario.onActivity { vm(it).routesGo.openRoutes() }
+            val field = findFresh(By.clazz("android.widget.EditText"), 15_000)
+            assertNotNull("the search box", field)
+            field!!.click()
+            waitUntil("the keyboard is up", 15_000) { keyboardUp() }
+            device.executeShellCommand("input text Keyboardt")
+            waitUntil("the words typed", 5_000) { read { it.routes.query } == "Keyboardt" }
+            val row = findFresh(By.text("Keyboardtour"), 10_000)
+            assertNotNull("the row found", row)
+            row!!.click()
+            pause(2_000, "the overview is drawn, the keyboard had the time to go")
+            shot("keyboard-overview")
+            assertTrue("the keyboard goes when the overview opens", !keyboardUp())
+            assertEquals("the words typed stay", "Keyboardt", read { it.routes.query })
+            clickText(Txt.s(Res.string.plan_bar_go))
+            waitUntil("„Let’s go“ takes the first tap", 10_000) { read { !it.routes.open } }
+        } finally {
+            device.executeShellCommand(if (before == "null") "settings delete secure show_ime_with_hard_keyboard"
+                else "settings put secure show_ime_with_hard_keyboard $before")
+        }
+    }
+
+    private fun <T> read(f: (com.onpath.app.ui.AppViewModel) -> T): T { var r: T? = null; scenario.onActivity { r = f(vm(it)) }; @Suppress("UNCHECKED_CAST") return r as T }
+
+    private fun keyboardUp(): Boolean {
+        var up = false
+        scenario.onActivity { a ->
+            up = androidx.core.view.ViewCompat.getRootWindowInsets(a.window.decorView)
+                ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+        }
+        return up
     }
 }
