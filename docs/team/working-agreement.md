@@ -72,7 +72,7 @@ If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` i
   `adb logcat -d | grep -i onpath`. Map data: `adb push onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/`
   (fix permissions afterwards). Findings from the phone go into `docs/team/backlog.md`.
 - **Cloud session** (no emulator, no KVM): `tools/cloud/session_setup.sh` once, then `tools/ci/gate.sh`, headless map
-  renders (`docs/map-pipeline.md`, `docs/map-style-notes.md`), JVM routing tests (`tools/routing/jvm-test`), E2E on
+  renders (`docs/map-pipeline.md`, `docs/design/map-style.md`), JVM routing tests (`tools/routing/jvm-test`), E2E on
   GitHub.
 
 ## 5. Roles and channels
@@ -84,7 +84,7 @@ to the other side in the backlog, and a release / planner deploy that touches it
 The tested platform facts behind this: `docs/team/roles/multi-agent-lernen.md` §2.
 
 Where things live: product decisions that still apply → `docs/project-status.md`; who works on what → `docs/team/board.md`; to-dos, claims, requests → `docs/team/backlog.md`;
-requirements (IDs like F-PLAN-04) → `docs/requirements.md`; map look and pipeline → `docs/map-style-notes.md`,
+requirements (IDs like F-PLAN-04) → `docs/requirements.md`; map look and pipeline → `docs/design/map-style.md`,
 `docs/map-pipeline.md`; why something was done → commit messages (say *why*); private material (marketing, ideas, Google
 Play texts) → `happychriss/onpath.private`, never copied into a public repo.
 
