@@ -135,7 +135,10 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
 
+      # read-only: this job's build holds the production map key (BuildConfig) – nothing of it goes into the shared cache
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-read-only: true
 
       # Same overview map as the release APK (release.yml "Overview map"); the play bundle checks warn without it.
       - name: Overview map
@@ -153,7 +156,7 @@ jobs:
           (cd "$DIR" && grep -E ' \*?(base|hillshade)\.pmtiles$' SHA256SUMS | sha256sum -c -) && rm "$DIR/SHA256SUMS"
           echo "ONPATH_OVERVIEW_ASSETS=$RUNNER_TEMP/overview-assets" >> "$GITHUB_ENV"
 
-      # From here on only first-party steps and the repository's own scripts.
+      # From here on no third-party action step; the Gradle build itself (with setup-gradle's init script) sees the secrets.
       - name: Upload key (temporary)
         env:
           KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}
@@ -175,7 +178,7 @@ jobs:
       - name: Build the play bundle
         env:
           ONPATH_MAP_KEY_PRODUCTION: ${{ secrets.ONPATH_MAP_KEY_PRODUCTION }}
-        run: ./gradlew --no-daemon :app:bundlePlay :app:packagePlayUniversalApk -PappVersion="$VERSION"
+        run: ./gradlew --no-daemon --no-build-cache :app:bundlePlay :app:packagePlayUniversalApk -PappVersion="$VERSION"
 
       # The owner's checks (signed with the upload key, not debuggable, version, targetSdk, assets, production map key).
       - name: Check the bundle
@@ -213,12 +216,13 @@ jobs:
             --version-code "$CODE" --name "$VERSION" $([ "$DRY" = true ] && echo --dry-run)
 
   # Waits for the owner's approval (environment play-closed, required reviewer) – approve in the desktop browser.
-  # After an upload it starts by itself; "promote" by hand starts here for a version already on the internal test.
+  # After a live upload it starts by itself (a dry run leaves nothing on internal, so no approval is asked); "promote" by hand starts here for a version already on the internal test.
   closed:
     needs: [plan, internal]
     if: >-
       !cancelled() && needs.plan.outputs.run == 'true' &&
-      (needs.internal.result == 'success' || (needs.plan.outputs.action == 'promote' && needs.internal.result == 'skipped'))
+      ((needs.internal.result == 'success' && needs.plan.outputs.dry != 'true') ||
+       (needs.plan.outputs.action == 'promote' && needs.internal.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: play-closed
