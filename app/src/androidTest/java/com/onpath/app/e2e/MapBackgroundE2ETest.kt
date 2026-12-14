@@ -17,6 +17,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.common_ok
+import com.onpath.strings.maps_bg_areas_count
 import com.onpath.strings.maps_sign_loading
 import com.onpath.strings.maps_to_background
 import kotlinx.coroutines.CoroutineScope
@@ -113,6 +114,17 @@ class MapBackgroundE2ETest : E2EBase() {
         val ok = device.wait(Until.findObject(By.text(Txt.s(Res.string.common_ok))), 5_000)
         shot("progress")
         assertNotNull("the window with where it stands", ok)
+        // the notification counts the window's areas (Pixel 7, 2026-12-05: „0 of 13“ there, „4 of 17“ here)
+        var window = ""; var note = ""
+        waitUntil("the notification says the window's count", 10_000, { "window „$window“, notification „$note“" }) {
+            scenario.onActivity { a -> window = vm(a).mapData.background.let { b -> b.windowUi(vm(a).cells.states.value, SystemClock.uptimeMillis())?.let { "${it.regionsDone}/${it.regions - it.failed}" } ?: "" } }
+            note = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.app.NotificationManager::class.java)
+                .activeNotifications.firstOrNull { it.id == com.onpath.app.cells.MapLoadService.NOTE_ID }?.notification?.extras
+                ?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
+            val (d, a) = window.split('/').takeIf { it.size == 2 } ?: return@waitUntil false
+            note == Txt.s(com.onpath.strings.Res.string.maps_bg_areas_count, d.toInt(), a.toInt())
+        }
+        android.util.Log.i("ONPATH_COUNT", "window $window, notification $note")
         ok.click()
         assertTrue("OK closes it", device.wait(Until.gone(By.text(Txt.s(Res.string.common_ok))), 5_000))
         assertNotNull("the sign stays", device.wait(Until.findObject(By.text(sign)), 5_000))

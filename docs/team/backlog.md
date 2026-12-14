@@ -50,6 +50,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [donald] **My routes: the search keyboard goes when a row opens** (captain 2026-12-14), fix/keyboard-over-overview: Screens.kt, DayPickLayer.kt, KeyboardAway.kt, OverviewSwipeE2ETest; parity: app only → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
+- [donald] **Notification and window count the same map areas** (captain 2026-12-14), fix/same-area-count: state CountedAreas.kt (new), BackgroundDownloads.kt, MapBackgroundState.kt, MapLoad.kt, MapDataFlow.kt, MapLoadService.kt, OfflineMapsSection.kt; parity: app only → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
 - [donald] **A useless or broken map package never stops the areas** (captain 2026-12-14), fix/useless-map-package: core RegionBounds.kt, CellStore.regionFiles, DataImporter.kt, E2EBase placeholder; parity: app only (no import in the planner) → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
 - [donald] **one title in the load sign's window too** (captain 2026-12-13), branch fix/load-sign-one-title: BuildTitle.kt (the rule out of OneWait.kt), MapBackgroundUi.kt. Parity: the planner does it already (its sign opens the one wait window, loadoverlay.ts buildTitle) – since 2026-12-14
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
@@ -86,7 +87,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[laptop, pre-prod] Sync host: mailbox use counted on every request** → [detail](items/2026-12-06-mailbox-counters.md)
 - [ ] **[later, captain's go] Sync: mailbox restart unnoticed (bug B)** → [detail](items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md)
 - [ ] **[later] Test runs use the testers' daily limit** → [detail](items/2026-12-05-test-runs-count-against-the-daily-limit.md)
-- [ ] **[donald, later] Notification and window count the same map areas** – while a route's maps load the notification said 0 of 13, the window 4 of 17 (Pixel 7, 2026-12-05); both must say the same numbers. Cause not looked into (captain 2026-12-14).
 - [ ] **[laptop] ui-shots stops at My routes** → [detail](items/2026-12-06-ui-shots-stops-at-my-routes-more.md)
 - [ ] **[donald, after release] Second chain: multi-day…** → [detail](items/2026-12-06-second-chain-multi-day-als-ubernachtung.md)
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)

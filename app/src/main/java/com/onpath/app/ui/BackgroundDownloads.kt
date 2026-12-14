@@ -130,6 +130,14 @@ object BackgroundAction {
     val shared = ActionPercent()
     /** The areas the server prepares: their progress by its time left – the same for the sign and the notification. */
     val prepare = PrepareProgress()
+
+    /** The map areas „x von y“ counts – the same for the windows, the notification and Settings. */
+    val counted = CountedAreas()
+
+    /** (done, all) for the notification and Settings: what the window says; only newer versions of areas on the phone load (no window then) – those. */
+    fun areas(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean,
+              action: ActionPercent = shared, counted: CountedAreas = this.counted): Pair<Int, Int> =
+        counted.count(states, installed, held, routing).takeIf { it.second > 0 } ?: action.areas()
 }
 
 /**

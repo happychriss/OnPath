@@ -30,13 +30,17 @@ class MapBackgroundState(
     val done = MapBackground.Done()
     private val waits = MapWaits(shares, learn = {})
     private var focus = emptySet<CellId>()
+    private val counted get() = BackgroundAction.counted
 
-    fun hide(ids: Collection<CellId>) { areas = areas + ids }
+    fun hide(ids: Collection<CellId>) { areas = areas + ids; counted.ask(areas) }
     /** The hidden window's run goes on in the sign's window. */
     fun takeOver(window: MapWaits) = window.handOver(waits, KEY)
     /** Nothing loads any more: the next window measures its own run. */
-    fun rest() { waits.drop(); focus = emptySet() }
-    fun clear() { areas = emptySet(); open = false }
+    fun rest() {
+        waits.drop(); focus = emptySet()
+        counted.background(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routing = false)
+    }
+    fun clear() { areas = emptySet(); counted.ask(areas); open = false }
     /** The sign tapped in [where] (Plan / Navigate): the window opens. */
     fun tapped(where: String) { Problems.trace("cells", "Map sign tapped in $where: the loading window opens"); open = true }
     /** Plan ⇄ Navigate: a window tapped open in the other mode never pops up here (Chriss 2026-12-04, Samsung). */
@@ -47,12 +51,11 @@ class MapBackgroundState(
     /** The sign's window ([MapBackgroundWindow]): everything that loads for the user now – never an installed area's newer version; null = all there. */
     fun windowUi(states: Map<CellId, CellState>, now: Long): MapLoadUi? {
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
-        fun st(c: CellId) = states[c] ?: CellState.None
         val pending = MapBackground.loading(states, sizes.keys, cells.holdUpdates)
         val r = routingData().status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
         if (!MapBackground.hasWork(pending, r != null)) { rest(); return null }
-        // what is there meanwhile stays in it ("3 of 9"), what was dropped leaves it
-        focus = MapBackground.kept(focus + areas + pending, ::st) { it in sizes }
+        // what is there meanwhile stays in it ("3 of 9"), what was dropped leaves it – the notification counts the same
+        focus = counted.background(states, sizes.keys, cells.holdUpdates, r != null)
         return waits.tick(KEY, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L, held = cells.holdUpdates) }
             ?.copy(here = here(), mobile = !cells.unmetered(), route = focus.count(ofRoute) * 2 > focus.size)
     }
