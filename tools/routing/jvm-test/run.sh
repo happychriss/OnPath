@@ -25,6 +25,8 @@
 #      every turn's own "now" heard ≥ 2 s before it (closer turns named as "danach"), none swallowed (needs E5_N50.rd5,
 #      DUMP=1 every sentence, CASE=<name prefix>, SPEEDS=15,20), pass/fail;
 #      ItterPathTest.kt = bike routes stay on a compacted foot / cycle path (Hilden Itter, needs E5_N50.rd5), pass/fail;
+#      TownMiddleJvmTest.kt = a named start beside the way (a town's middle): never „① not reachable“, „only by …“ only when
+#      that really gets there (needs E5_N50.rd5), pass/fail;
 #      FerryTest.kt = no route over a ferry that does not take bikes / people on foot (RAW_TAP=1, FERRY_CASES=<file>);
 #      FerryHintTest.kt = routes over a Rhine ferry show the amber ferry hint (needs E5_N50.rd5), pass/fail;
 #      LongFerryTest.kt = the 22.6 km IJsselmeer ferry Enkhuizen ⇄ Stavoren is taken, no 109 km ride around (RAW_TAP=1,
