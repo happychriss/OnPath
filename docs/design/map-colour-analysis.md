@@ -15,7 +15,7 @@ The map is read outdoors, in sunlight, at a glance. So:
 
 The mountains and forests look right; towns and dense cycle networks are made quiet so the ways that matter stand out.
 Zoomed out, the signed route network comes first. The map's "good way for this activity" marks come from the router's
-own profiles: the router decides, the map shows it (`docs/map-style-notes.md` "Router classes").
+own profiles: the router decides, the map shows it (`docs/design/map-style.md` §40–44).
 
 The tuned values live in `tools/themes/classic.json` and `tools/make_style.py`; the contrast numbers can be reproduced
 with `experiments/style_analysis/route_green.py`.
