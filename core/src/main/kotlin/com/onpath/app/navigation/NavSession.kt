@@ -1,6 +1,7 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.data.AtomicFiles
+import com.onpath.app.data.SyncLater
 import com.onpath.app.routing.Activity
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
@@ -150,15 +151,29 @@ data class NavSession(
     val needsLead: Boolean get() = lead && !reached && !rerouted && kind == NavKind.PLAN
 }
 
-/** JSON file for [NavSession]; never throws (a broken file = no session). */
-class NavSessionStore(private val file: File) {
+/**
+ * JSON file for [NavSession]; never throws (a broken file = no session). Written and renamed at once, synced a moment later
+ * ([later]): both writers are on the main thread, and one fsync took seconds while map files were written (S10 2026-12-04,
+ * Pixel 7 2026-12-14). [later] null = never synced (a hand-over file, gone when it is taken).
+ */
+class NavSessionStore(private val file: File, private val later: SyncLater? = SyncLater.shared) {
 
     /** One lock per file for every store of it in the process (the guard of [saveIfMine]). */
     private val lock = lockOf(file)
 
+    /** Whose session the file held after this process last wrote it, and how the file looked then; under [lock]. */
+    private class Lock { var token: Long? = null; var length = -1L; var changed = -1L }
+
+    private fun remember(token: Long?) { lock.token = token; lock.length = file.length(); lock.changed = file.lastModified() }
+
     fun save(s: NavSession?) = synchronized(lock) {
         try {
-            if (s == null) file.delete() else AtomicFiles.writeText(file, toJson(s).toString())
+            lock.token = null
+            if (s == null) file.delete() else {
+                AtomicFiles.writeText(file, toJson(s).toString(), sync = false)
+                remember(s.token)
+                later?.later(file)
+            }
         } catch (e: Exception) {
             Problems.error("navigation", "Navigation session file could not be saved; a restart may lose the route", e)
         }
@@ -181,8 +196,13 @@ class NavSessionStore(private val file: File) {
     /**
      * The file's token for [NavSession.mayOverwrite]: null = no file (the app deleted it, or there never was one); a
      * file that is there but unreadable counts as [mine] – nobody's newer session, the writer's complete one replaces it.
+     * Known without reading the whole line again while the file is as this process left it.
      */
-    fun tokenOnDisk(mine: Long): Long? = if (!file.isFile) null else load()?.token ?: mine
+    fun tokenOnDisk(mine: Long): Long? = synchronized(lock) {
+        if (!file.isFile) null
+        else lock.token?.takeIf { lock.length == file.length() && lock.changed == file.lastModified() }
+            ?: load()?.token?.also { remember(it) } ?: mine
+    }
 
     /**
      * The service's write of its (re-routed / changed) session: only while the file still holds that session
@@ -200,8 +220,8 @@ class NavSessionStore(private val file: File) {
     }
 
     companion object {
-        private val locks = ConcurrentHashMap<String, Any>()
-        private fun lockOf(file: File): Any = locks.getOrPut(file.absoluteFile.normalize().path) { Any() }
+        private val locks = ConcurrentHashMap<String, Lock>()
+        private fun lockOf(file: File): Lock = locks.getOrPut(file.absoluteFile.normalize().path) { Lock() }
 
         fun toJson(s: NavSession): JSONObject = JSONObject()
             .put("v", 1)

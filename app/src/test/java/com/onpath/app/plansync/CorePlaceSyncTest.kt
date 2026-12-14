@@ -22,7 +22,7 @@ import org.junit.rules.TemporaryFolder
 import kotlin.random.Random
 
 /**
- * CORE FEATURE C16 + F-PLAN-14 (owner 2026-11-15 „Ja, mit Abgleich“, docs/design/web-sync.md §5.4): the kept places
+ * CORE FEATURE C16 + F-PLAN-14 (owner 2026-11-15 „Ja, mit Abgleich“, docs/design/web-sync.md): the kept places
  * sync between the phone and the paired browser: keep / unkeep both ways. „Zuhause“ is the planner's only (the app has
  * none since 2026-11-28): its home item is read and left alone by the phone – never sent, cleared or taken in. A pairing with places on both sides merges them (the same place once),
  * a failed or skipped import is tried again and never turns into a delete, an older reader loses nothing. The browser

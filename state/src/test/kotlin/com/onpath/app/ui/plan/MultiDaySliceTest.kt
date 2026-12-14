@@ -76,7 +76,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.math.sin
 
 /**
- * CORE FEATURE "multi-day tours on the phone" (docs/design/multi-day-tours.md §0, MD-0 … MD-11, [MultiDaySlice], phase 2 piece
+ * CORE FEATURE "multi-day tours on the phone" (docs/design/multi-day-tours.md, MD-0 … MD-11, [MultiDaySlice], phase 2 piece
  * 20) as flows of the REAL slice: a 3-day tour is stored in the real tables ([JdbcTours]) and one day of it is opened as the plan
  * as My routes' day sheet does it ([App.rideDay]); the plan is the real
  * [PlanDocument], its edits go through the real [PlanEditSlice], Save is the real [SaveSlice] ([RoutesState] / [RecentPlans]),

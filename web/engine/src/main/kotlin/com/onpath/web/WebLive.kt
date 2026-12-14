@@ -13,7 +13,7 @@ import com.onpath.app.live.LiveStatusLine
 import com.onpath.app.routing.GeoPoint
 
 /**
- * Live tracking for the viewer page (docs/design/live-tracking.md §3, §5.1, §14.5): the app's own code
+ * Live tracking for the viewer page (docs/design/live-tracking.md): the app's own code
  * (com.onpath.app.live) behind small string calls – the link's keys, opening a sealed item, which status line wins and
  * when the page asks the server again. Stateless: the page keeps the link's code in memory and passes it in.
  * No rule is written again in TypeScript. The exports (liveKeys, …) sit in WebApi.kt.

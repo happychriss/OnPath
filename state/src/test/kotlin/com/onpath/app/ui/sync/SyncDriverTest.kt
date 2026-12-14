@@ -47,7 +47,8 @@ class SyncDriverTest {
     }
 
     private class FakeHost : SyncHost {
-        override val screen = MutableStateFlow(true to false)
+        /** Not on screen yet while the view model is made. */
+        override val screen = MutableStateFlow(false to false)
         override val shown = MutableStateFlow(SyncPoll.Shown.OTHER)
         val log = ArrayList<String>()
         override fun ended() { log += "ended" }
@@ -159,13 +160,102 @@ class SyncDriverTest {
         assertFalse(driver.pulling)
     }
 
+    // ---------------- just paired: quick passes wherever the app landed (Chriss' first install 2026-12-13) ----------------
+
+    /** Passes asked for while [ms] go by; each ends as [report] says. */
+    private fun follow(ms: Long, report: () -> SyncReport): Int {
+        val before = engine.asked.size
+        var t = 0L
+        while (t < ms && waits.isNotEmpty()) {
+            val n = engine.asked.size
+            t += wake()
+            if (engine.asked.size > n) driver.onReport(report())
+        }
+        return engine.asked.size - before
+    }
+
+    /** Landed on the Plan map (a link, the scanner without Meine Touren), where the poll is slow: the browser's tour still comes. */
+    @Test fun pairedOnThePlanMapTheBrowsersTourComesWithinSeconds() {
+        driver.awaitFirst()
+        driver.onReport(done(manual = true)) // the pairing's own pass: the browser has not seen the phone yet
+        assertEquals("a pass every few seconds", 2, follow(2 * SyncDriver.FIRST_MS) { done() })
+        wake(); driver.onReport(brought())
+        assertEquals(listOf("tours []"), host.log)
+        follow(60_000) { done() }
+        assertTrue("here and nothing more comes: only the Plan map's own poll goes on", waits.isEmpty())
+    }
+
+    /** The browser asks its user first, or is slow: the ring ends after its time, the passes go on – two minutes at most. */
+    @Test fun aLateBrowserIsStillFollowedAfterTheRingEnded() {
+        engine.state.value = SyncState(paired = true, browser = com.onpath.app.plansync.BrowserLink.CONNECTED)
+        driver.awaitFirst()
+        follow(SyncDriver.PULL_SPIN_MAX_MS) { done() }
+        assertFalse("no ring that promises tours for two minutes", driver.pulling || driver.awaitingTours)
+        assertEquals("still asking, slower", 3, follow(3 * SyncDriver.FIRST_SLOW_MS) { done() })
+        follow(10 * SyncDriver.FOLLOW_MAX_MS) { done() }
+        assertTrue("never without end", waits.isEmpty())
+        assertEquals("the most one pairing ever asks for (Chriss 2026-12-13: no flood of requests)", 18, engine.asked.size)
+    }
+
+    /** One pass without network ends the ring, not the following. */
+    @Test fun aPassWithoutNetworkDoesNotEndTheFollowing() {
+        driver.awaitFirst()
+        driver.onReport(SyncReport(false, SyncPassResult(SyncRound.Outcome.Offline)))
+        assertFalse(driver.pulling)
+        wake()
+        assertEquals(listOf("first tours"), engine.asked)
+    }
+
+    /** A browser with many tours sends them in batches a minute apart: a full batch is not the end. */
+    @Test fun afterAFullBatchTheNextOneIsAwaited() {
+        driver.awaitFirst()
+        wake()
+        driver.onReport(SyncReport(false, SyncPassResult(SyncRound.Outcome.Done(pulled = SyncRound.WRITES_PER_ROUND - 1, pushed = 0, unreadable = 0), toursChanged = true)))
+        follow(SyncRound.NEXT_BATCH_MS) { done() }
+        assertTrue("the second batch is still awaited", waits.isNotEmpty())
+    }
+
+    /** Unpaired, or a tour starts: the passes stop; while the server asks for quiet none is asked for. */
+    @Test fun unpairedATourOrAQuietServerStopsTheFollowing() {
+        driver.awaitFirst()
+        engine.quietNow = true
+        wake()
+        assertTrue("quiet", engine.asked.isEmpty())
+        engine.quietNow = false
+        recording.value = true
+        wake()
+        assertTrue("a tour records", engine.asked.isEmpty() && waits.isEmpty())
+        recording.value = false
+        driver.awaitFirst()
+        engine.state.value = SyncState(paired = false)
+        wake()
+        assertTrue("unpaired", engine.asked.isEmpty() && waits.isEmpty())
+    }
+
     // ---------------- triggers ----------------
 
-    @Test fun atStartTheSyncStartsAndOnThePlanMapNothingPolls() {
+    @Test fun atStartTheSyncStarts() {
         driver.start()
         assertEquals(1, engine.started); assertEquals(1, engine.marksLoaded)
-        assertTrue("the Plan map asks for nothing by itself", engine.asked.isEmpty())
-        assertTrue(waits.isEmpty())
+        assertTrue("not on screen yet: nothing is asked", engine.asked.isEmpty() && waits.isEmpty())
+    }
+
+    /** Chriss 2026-12-13: a tour saved in the browser comes while the app shows the Plan map – every 30 s, not only with Meine Touren. */
+    @Test fun onThePlanMapItPollsEvery30Seconds() {
+        driver.start()
+        driver.onReport(done()) // the pass at the start
+        host.show(SyncPoll.Shown.OTHER)
+        assertEquals(listOf(SyncPoll.OTHER_MS), waits)
+        wake()
+        assertEquals(listOf("poll"), engine.asked)
+        driver.onReport(brought())
+        assertEquals(listOf("tours []"), host.log)
+        assertEquals(listOf(SyncPoll.OTHER_MS), waits)
+        host.screen.value = false to false
+        assertTrue("the app left: nothing", waits.isEmpty())
+        host.show(SyncPoll.Shown.OTHER)
+        recording.value = true
+        assertTrue("a tour records: nothing", waits.isEmpty())
     }
 
     /** Owner 2026-10-30 / 2026-11-13: a pass right away when My routes opens, then about every 15 s while it is shown. */
@@ -181,12 +271,12 @@ class SyncDriverTest {
         assertEquals(3, engine.asked.size)
     }
 
-    @Test fun leavingMyRoutesStopsThePoll() {
+    @Test fun leavingMyRoutesSlowsThePoll() {
         driver.start()
         host.show(SyncPoll.Shown.ROUTES_DONE)
         assertEquals(1, waits.size)
         host.show(SyncPoll.Shown.OTHER)
-        assertTrue("nobody waits for the next poll", waits.isEmpty())
+        assertEquals("the Plan map's pace from the last pass on", listOf(SyncPoll.OTHER_MS), waits)
         assertEquals(listOf("my routes opened"), engine.asked)
     }
 
@@ -227,14 +317,29 @@ class SyncDriverTest {
     }
 
     /**
-     * During a recording no poll and no pass on open (battery); only the ⟳ / pull asks – its half pass (Chriss 2026-12-06,
-     * captain's go on C). What waited comes when the tour ends.
+     * Chriss 2026-12-13 („wenn ich meine Touren öffne, dann checkt das Handy immer“): a tour runs (or is paused – it still
+     * records), My routes is opened → a pass at once and then every 15 s while it stays open; back to the map → nothing more.
      */
-    @Test fun duringATourOnlyTheManualSyncIsAskedAndItsEndAsksOnce() {
+    @Test fun duringATourMyRoutesPullsAtOnceAndEvery15SecondsAndNothingElseDoes() {
+        recording.value = true
+        driver.start()
+        host.show(SyncPoll.Shown.OTHER)
+        assertTrue("navigating: no poll, nothing waits for one", engine.asked.isEmpty() && waits.isEmpty())
+        host.show(SyncPoll.Shown.ROUTES_PLANNED)
+        assertEquals(listOf("my routes opened"), engine.asked)
+        driver.onReport(done())
+        assertEquals(SyncPoll.BASE_MS, wake())
+        assertEquals(listOf("my routes opened", "poll"), engine.asked)
+        host.show(SyncPoll.Shown.OTHER)
+        assertTrue("My routes closed: nothing more during the tour", waits.isEmpty())
+    }
+
+    /** On the way only the ⟳ / pull and My routes ask (Chriss 2026-12-06, 2026-12-13); what waited comes when the tour ends. */
+    @Test fun duringATourTheManualSyncIsAskedAndItsEndAsksOnce() {
         recording.value = true
         driver.start()
         host.show(SyncPoll.Shown.ROUTES_PLANNED)
-        assertTrue("no pass on open, no poll", engine.asked.isEmpty()); assertTrue(waits.isEmpty())
+        engine.asked.clear()
         driver.pull()
         assertTrue("the ⟳ during a tour: the spinner until its pass ends", driver.pulling)
         assertEquals(listOf("pulled (manual)"), engine.asked)
@@ -244,6 +349,17 @@ class SyncDriverTest {
         recording.value = false
         assertEquals("tour ended", engine.asked.first())
         assertEquals("…and the poll takes up while My routes is shown", 1, waits.size)
+    }
+
+    /** A tour spent on the other screens, nothing synced and nothing known to wait: its end asks all the same (captain 2026-12-13). */
+    @Test fun aTourWithoutAnySyncStillAsksAtItsEnd() {
+        recording.value = true
+        driver.start()
+        host.show(SyncPoll.Shown.OTHER)
+        assertTrue(engine.asked.isEmpty())
+        assertFalse(engine.state.value.afterTour)
+        recording.value = false
+        assertEquals("tour ended", engine.asked.first())
     }
 
     @Test fun unpairedNothingIsAsked() {

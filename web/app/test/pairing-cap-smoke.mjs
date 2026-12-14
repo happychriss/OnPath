@@ -147,7 +147,7 @@ class Phone {
   }
   /**
    * One pass. A phone with kept places ([kept] = {home, favourites}, the app's SearchStore lines) does what the app's
-   * PlanSyncPass does (web-sync.md §5.4): export before the round, import what the round changed after it.
+   * PlanSyncPass does (web-sync.md): export before the round, import what the round changed after it.
    */
   async round() {
     if (!this.kept) return this.roundOnly();
@@ -185,7 +185,7 @@ class Phone {
   }
   async list() { return JSON.parse(await call('syncList', this.ledger, this.device)); }
   async titles() { return (await this.list()).map((x) => x.title).sort(); }
-  /** [routing] / [routingData] = sync fields 7 / 8 as the phone writes them (web-sync.md §5.2), '' = an older app. */
+  /** [routing] / [routingData] = sync fields 7 / 8 as the phone writes them (web-sync.md), '' = an older app. */
   async save(title, plan = CODE, routing = '', routingData = '') {
     const id = await call('syncNewId', rnd(16));
     this.ledger = await call('syncSave', this.ledger, id, plan, title, Date.now(), this.device, routing, routingData);
@@ -193,7 +193,7 @@ class Phone {
   }
   async rename(id, title) { this.ledger = await call('syncRename', this.ledger, id, title, Date.now(), this.device); }
   async remove(id) { this.ledger = await call('syncDelete', this.ledger, id, Date.now(), this.device); }
-  /** ☆ on the phone (the app's AppViewModel.setFavourite → SyncLedger.setFavourite, web-sync.md §5.3). */
+  /** ☆ on the phone (the app's AppViewModel.setFavourite → SyncLedger.setFavourite, web-sync.md). */
   async star(id, on) { this.ledger = await call('syncSetFavourite', this.ledger, id, on ? 1 : 0, Date.now(), this.device); }
   idOf = async (title) => (await this.list()).find((x) => x.title === title)?.id;
   /** "Unpair?" on the phone: the mailbox ends for every browser. */

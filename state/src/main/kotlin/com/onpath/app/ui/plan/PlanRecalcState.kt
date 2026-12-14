@@ -607,7 +607,7 @@ open class PlanRecalcState(
         if (routed.size != snapped.size) return
         val moved = (0 until routed.size - 1).filter { snapped[it] != routed[it] || snapped[it + 1] != routed[it + 1] }
         if (moved.isEmpty()) return
-        if (run.anchors.isNotEmpty()) { // the legs are those of the expanded lists, old and new (detour-stitch.md §8.2)
+        if (run.anchors.isNotEmpty()) { // the legs are those of the expanded lists, old and new (detour-stitch.md)
             val old = com.onpath.app.routing.PlanAnchors.expand(routed, run.anchors, run.pins)
             val new = com.onpath.app.routing.PlanAnchors.expand(snapped, run.anchors, run.pins)
             background.run("aliasSnappedLegs", { ports.legCacheOf(run.trails).aliasExpanded(old, new, act, level) }) { n ->
@@ -665,7 +665,7 @@ open class PlanRecalcState(
             return try {
                 com.onpath.app.routing.PlanReach.find(engine(), g, act, level, cancel).also { r ->
                     Problems.trace("routing", "Point ${g.index + 1} not reached at ${act.name} T$level: " +
-                        "${r?.fix ?: "search cancelled / not done"} after ${elapsedMs() - t0} ms")
+                        "${r?.fix ?: "nothing gets closer to a point beside the way, or the search was cancelled"} after ${elapsedMs() - t0} ms")
                 }
             } catch (e: com.onpath.app.routing.RoutingException) {
                 if (e.kind == com.onpath.app.routing.RoutingException.Kind.BUSY) {

@@ -5,7 +5,7 @@ import com.onpath.app.search.Place
 import com.onpath.app.search.SavedPlaces
 
 /**
- * Kept places ⇄ the sync ledger (owner 2026-11-15 „Ja, mit Abgleich“; docs/design/web-sync.md §5.4) – the same two
+ * Kept places ⇄ the sync ledger (owner 2026-11-15 „Ja, mit Abgleich“; docs/design/web-sync.md) – the same two
  * steps on the phone (plansync/PlanSyncPass) and in the planner (web engine): [export] before the round, [import] after
  * it. Pure, shared by app and web planner. [encode] / [decode] = the device's place line codec (the app's SearchStore,
  * the planner's WebKept – the same line format).

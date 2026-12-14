@@ -9,6 +9,13 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [laptop] (donald 2026-12-14, fix/largest-font-sheet): parity reason (1) app only – Android's font size; the planner writes the heights above its profile. Nothing to do.
+- → [laptop] (donald 2026-12-13, fix/overview-route-only): parity reason (1) other side has it – „ganze Route zeigen“ never framed the position in the planner. Nothing to do.
+- → [laptop] (donald 2026-12-13, feat/sync-on-tour-state): parity reason (1) app only – sync during a tour while „Meine Touren“ is open; the planner records no tours.
+- → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point still wins (core MapGestures.decide onPosition, app MapHost.onPositionDot 24 dp, planner position.ts onDot 24 px finger / 12 px mouse → engine gesture). Device check on the pre-release: donald.
+- → [donald] (cloud 2026-12-13, claude/project-thread-raci47, Chriss „ja“): parity reason (4) the planner now does what the app does – a plan from the phone gets its line and numbers in Meine Touren without being opened (the app routes synced plans itself); the planner only on routing data already in the page, a far one keeps the kind's sign (the app's DOTTED look stays planner-open). Recorded tracks too: line and numbers (km · ↑ · time) from the track itself, wherever it is; its map picture only where the page has the data already. Nothing to do on the phone.
+- → [laptop] (donald 2026-12-13, feat/pair-qr-scanner, Chriss „ein Weg für alle Handys“): parity reason (1) app only – „Kamera öffnen“ in the pairing window opens OnPath's own QR scanner (`ui/scan/`); the planner only shows the code, nothing to do there.
+- → [donald] (cloud 2026-12-12, chore/public-repo-cleanup): parity reason (1) other side has it – the planner's About dialog now links „Lizenzen“ to the licence texts of MapLibre GL JS, PMTiles and qrcode-generator (`web/app/src/licences/third-party.txt`); the app already shows its Licences page (A-020). Nothing to do.
 - → [laptop] (cloud 2026-12-10, fix/search-national-parks, Chriss 22:02): parity reason (3) shared code – the online search keeps OSM national parks / protected areas (kind „park“, label „Park“), drops only other boundaries (PhotonParser.skipped, also Nominatim); the planner gets it through WebSearch as is. Live check „Torres del Paine“ against Photon on HP.
 - → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
 - → [all] (Chriss 2026-12-06 13:21): the tour cap is **500**, hard, phone + browser together (was 250); the browser refuses a pairing above it → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)
@@ -39,20 +46,30 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- The captain's word to computer-bound roles: - → [donald|laptop] what to do – captain YYYY-MM-DD. The role deletes the line when taken. -->
 
 ## For the captain
-- ← [laptop] (2026-11-06) **One branch – what app sessions see:** an app push that changes a file the planner mirrors… → [detail](items/2026-11-06-one-branch-what-app-sessions-see.md)
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
-- ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
+- [donald] **Saving the navigation never waits for the storage; a lost file is noticed** (captain 2026-12-14), fix/nav-save-no-wait: SyncLater, FollowMemory, FollowStore, NavSession, FollowFile, RecordingService, TourDb.savedLine, FollowLostE2ETest; parity: app only (tours run on the phone) → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
+- [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
+- [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
+- [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
+- [donald] **planner: My routes pictures and numbers for phone plans and tracks** (Chriss 2026-12-13), branch claude/project-thread-raci47: plans.ts quiet fill, main.ts quietLine, WebApi.planIdle; tracks from their own line – since 2026-12-13
+- [donald] **own QR scanner for pairing** (Chriss 2026-12-13), branch feat/pair-qr-scanner: ui/scan/, SyncSettings' camera app as the stand-in, manifest, Licences.kt, strings_sync – since 2026-12-13
+- [donald] **after pairing the phone follows quickly wherever the app lands; 30 s poll on every screen** (Chriss 2026-12-13), branch fix/pair-landing-follows: SyncDriver, SyncPoll, PairingFlow, BrowserRow – since 2026-12-13
 - [cloud] **search finds national parks** (Chriss 2026-12-10, thread „Suche nach Torres del Paine prüfen“), branch fix/search-national-parks, files core/…/search/OnlineSearch.kt, Nominatim.kt, Place.kt, strings_search.xml – since 2026-12-10
 - [donald] **night 2026-12-04 (Chriss 22:43)**: `fix/router-user-first` (SyncedRoutingSlice, AppViewModel ~480, PlanReach, PlanRecalcState) and `feat/wait-one-box` (MapWaitRules, WaitProgress, MapScreen, MapLoad, RouteRun, RouteWait – hot files, claim) – branches only, no main.
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
+- [cloud] **Meine Touren: pictures + numbers for the phone's plans** (Chriss 2026-12-13, thread „Vorschaubilder für Handy-Touren im Planer“), branch `claude/project-thread-raci47`: web/app/src plans.ts, main.ts (quietLine), engine/client.ts + worker.ts + types.ts, web/engine WebApi.kt (planIdle); test quiet-smoke.mjs (web.yml group robust) – since 2026-12-13
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
+- [ ] **[laptop] Planner: round-trip drag like the app** – a round trip with stops before its loop moves the loop's start and end together, as the app does (PlanPoints.movesWith); main.ts does it only for i === 0 (captain 2026-12-12, feat/drag-plan-point).
+- [ ] **[donald] pre-bash.sh stamp in an own clone** – tools/hooks/pre-bash.sh reads the gate stamp of the wrong folder in an own clone (donald 2026-12-12).
 - [ ] **[laptop] search-spinner-smoke is red locally and…** → [detail](items/2026-12-11-search-spinner-smoke-is-red-locally-and.md)
 - [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
 - [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
@@ -60,13 +77,10 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
-- [ ] **[donald, later] E2E: mixed list runs Newcomer keyless** → [detail](items/2026-12-05-newcomer-e2e-mixed-list-runs-keyless.md)
 - [ ] **[ask Chriss after 0.18.19] After Clear, one shared point relinks the old route** → [detail](items/2026-12-05-after-clear-one-shared-point-relinks-the-old-route.md)
-- [ ] **[after 0.18.19] Held background areas: reason on pill + notification** → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
 - [ ] **[laptop, pre-prod] Sync host: mailbox use counted on every request** → [detail](items/2026-12-06-mailbox-counters.md)
 - [ ] **[later, captain's go] Sync: mailbox restart unnoticed (bug B)** → [detail](items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md)
 - [ ] **[later] Test runs use the testers' daily limit** → [detail](items/2026-12-05-test-runs-count-against-the-daily-limit.md)
-- [ ] **[donald] In-app update: log trail, hint text, Back** → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - [ ] **[laptop] ui-shots stops at My routes** → [detail](items/2026-12-06-ui-shots-stops-at-my-routes-more.md)
 - [ ] **[donald, after release] Second chain: multi-day…** → [detail](items/2026-12-06-second-chain-multi-day-als-ubernachtung.md)
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
@@ -84,7 +98,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Planner: no word about a failed area while another…** → [detail](items/2026-12-05-planner-no-word-about-a-failed-area-whil.md)
 - **Production map server was never deployed – testers…** → [detail](items/2026-12-05-production-map-server-was-never-deployed.md)
 - **Planner: the map jerks 22 px when an existing pin's…** → [detail](items/2026-12-05-planner-the-map-jerks-22-px-when-an-exis.md)
-- **Map wait window at font scale 2.0 (donald 05.12.)** → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - **Day window keeps the old build note** → [detail](items/2026-12-05-day-window-keeps-the-old-build-note.md)
 - **Planner: "straight line for now" under a finished…** → [detail](items/2026-12-05-planner-straight-line-for-now-under-a-fi.md)
 - **noway-smoke flickers (05.12.)** → [detail](items/2026-12-05-noway-smoke-flickers-05-12.md)
@@ -103,13 +116,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[laptop + donald] Elevation profile: a gap instead…** → [detail](items/2026-12-05-elevation-profile-a-gap-instead-of-a-lin.md)
 - **Long legs, measured…** → [detail](items/2026-12-05-long-legs-measured-hp-2026-12-05-chromiu.md)
 - **[donald] After rule 1 (router: user first), two…** → [detail](items/2026-12-04-after-rule-1-router-user-first-two-lefto.md)
-- **[donald, high] Reachability check waits 35 s on a…** → [detail](items/2026-12-04-reachability-check-waits-35-s-on-a-busy.md)
 - **[donald + laptop] Why "② nicht erreichbar" /…** → [detail](items/2026-12-04-why-2-nicht-erreichbar-punkt-1-2-kein-we.md)
 - **[laptop] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
-- **[donald] Main thread, the two left** → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- **[donald] Speech loads on the main thread (1 s)** → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - **[donald] Samsung steps on the phone, no website link** → [detail](items/2026-12-04-samsung-steps-on-the-phone-no-website-li.md)
 - **[after 0.18.19] Map append (step 2)** → [detail](items/2026-12-04-map-append-step-2.md)
-- **[after 0.18.19] Addresses after a failed finish step** → [detail](items/2026-12-05-addresses-after-a-failed-finish-step.md)
 - **[after 0.18.19, high] Main thread free** → [detail](items/2026-12-04-main-thread-free.md)
 - **[after 0.18.19] Map JOIN rewrites the whole store** → [detail](items/2026-12-04-map-join-rewrites-the-whole-store.md)
 - **[donald] Device test…** → [detail](items/2026-12-04-device-test-los-geht-s-while-map-areas-a.md)
@@ -204,36 +215,22 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Rests of the off-route / ride-question reviews…** → [detail](items/2026-11-21-review-rests-off-route-ride-question.md)
 - **[umbau] A fresh device and the editing device can show a slightly different line, also without detours…** → [detail](items/2026-11-21-fresh-device-vs-editing-device.md)
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
-- **[donald] After the release: the keyboard stays open…** → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
 
 ## Waiting for the owner
+- **[donald] Words when an update does not install** – `msg_update_download_failed` says „Download … fehlgeschlagen – prüfe die Internetverbindung“ also when the file was damaged or Android's installer did not open → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
+- [ ] **[laptop] Planner: areas.ts tells „no network“ by its text** – an area's offline state is recognised by `message === maps_err_no_connection` (heldBy, the background sign, the strip); an own field in the state (e.g. `net: false`) would not hang on a wording (captain 2026-12-14)
+- [ ] **[laptop] Planner: Save grey for a few seconds after a reload under load** – after a reload the page knows the saved route only once `restoreDraft` gets the engine's encode (`draftsRestored`); until then Save stands „empty“ (safe, never a duplicate), on a busy machine 5–10 s (gpx smoke, train 2026-12-14 run 49273030428). Shorter: read the draft's saved state before the plan is routed, or compare without the engine (captain 2026-12-14)
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
-- [ ] **[routing, after go-live] Crossings from the router** → [detail](items/2026-12-10-crossings-from-the-router.md)
-- [ ] **[routing, after go-live] Push the bike where…** → [detail](items/2026-12-09-push-the-bike-where-komoot-does-profile.md)
-- [ ] **[routing] „Furten meiden“: first teach…** → [detail](items/2026-12-08-furten-meiden-first-teach-touring-brf-tr.md)
-- [ ] **[app] Imported GPX track grey under the plan on…** → [detail](items/2026-12-08-imported-gpx-track-grey-under-the-plan-o.md)
-- [ ] **[app] Settings button in Navigate held like Stop…** → [detail](items/2026-12-07-settings-button-in-navigate-held-like-st.md)
-- [ ] **[app] Automatic re-route as a setting, default off** → [detail](items/2026-12-07-automatic-re-route-as-a-setting-default.md)
-- [ ] **[app, voice] Junction announcement on the bike** → [detail](items/2026-12-07-junction-announcement-on-the-bike.md)
-- **GPX round trip keeps only points, pins, activity, T** → [detail](items/2026-12-04-gpx-round-trip-keeps-only-points-pins-ac.md)
 - **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
-- **[donald + laptop] Send a finished recorded tour…** → [detail](items/2026-11-28-send-a-finished-recorded-tour-its-gpx-tr.md)
 - **Plain words: „Routing-Daten“ → „Karte und Wege“, explain the SAC scale, tidy error texts (owner 2026-11-26: later; colours, dark mode, English diagnostics stay for now)…** → [detail](items/2026-11-26-plain-words-cleanup.md)
 - **Multi-day tours – built in stages 1–4; current concept MD-0 … MD-11 in `docs/design/multi-day-tours.md` §0 (owner 2026-11-28)** → history: [detail](items/2026-11-17-multi-day-tours-concept-complete-nothing.md)
 - **Plan sheet "a third lower"** – reached only ~23 % (d2885035); more needs touch targets smaller than 48 dp, owner
   said no (2026-10-31).
 - **(optional) Gradle shared remote build cache** (e.g. a GCS bucket) for donald + CI + cloud sessions.
 - **(low prio) Online place search depends on…** → [detail](items/2026-10-30-low-prio-online-place-search-depends-on.md)
-- **iPhone version** – direction and order in `docs/design/multiplatform.md`; core logic free of Android
-  (`SharedCoreRuleTest`).
-- **Open source + self-hosted map servers…** → [detail](items/2026-11-18-open-source-self-hosted-map-servers-conc.md)
-- **Replace the tour's route by a saved route during a tour** → [detail](items/2026-10-31-replace-the-tour-s-route-by-a-saved-rout.md)
-- **Tour suggestions — feedback captured, not…** → [detail](items/2026-11-08-tour-suggestions-feedback-captured-not-s.md)
-- **Ideas:** outdoor mode, way back on own track, hut info, first-start intro / help page.
-- **Map wishes (only when the owner says so):** → [detail](items/2026-11-18-map-wishes-only-when-the-owner-says-so.md)
-- **Unverified paths (owner: keep):** → [detail](items/2026-11-18-unverified-paths-owner-keep.md)
 - Tune the difficulty thresholds (Easy / Moderate / Difficult) with real tours.

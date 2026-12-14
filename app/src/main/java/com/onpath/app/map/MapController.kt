@@ -154,6 +154,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     private var wasNavigating = false
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var reemitJob: Runnable? = null
+    private val followMoves = FollowMoves(map)
 
     /**
      * "Where I face" arrow drawn by the app (heading-up following only): while MapLibre tracks, the dot stays at the
@@ -476,16 +477,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * The session's one orientation is north up ([com.onpath.app.domain.map.Orientation.NORTH]): every app camera move
-     * (fit, fly, centre) ends north up and flat. With the walking direction it keeps the current bearing (owner
-     * 2026-11-07: the map never turns by itself). MapScreen sets it with [setCamera]'s headingUp.
+     * The shown orientation is north up ([com.onpath.app.domain.map.Orientation.NORTH]): every app camera move (fit, fly,
+     * centre) ends north up and flat. With the walking direction it keeps the current bearing (the map never turns by
+     * itself). MapScreen sets it with [setCamera]'s headingUp (MapViewSlice.headingUp: Plan's own, or Navigate's).
      */
     var northLocked = false
 
     /**
-     * Camera and puck for both modes. Following: the camera tracks the position by the session's one orientation
-     * ([com.onpath.app.domain.map.MapOrientation.follow], owner 2026-11-07): walking direction up ([headingUp], map
-     * turns with [HeadingEngine]) or north up – the same in Plan and Navigate.
+     * Camera and puck for both modes. Following: the camera tracks the position by the shown orientation
+     * ([com.onpath.app.domain.map.MapOrientation.follow]): walking direction up ([headingUp], map turns with
+     * [HeadingEngine]) or north up; Navigate starts in the setting's each time (Chriss 2026-12-12).
      * MapLibre ends following when the user pans ([onDismissed]); "centre on me" calls this again.
      * The puck is always the small dot with a direction triangle ([PUCK_MODE]); the compass sensor runs while
      * the map is visible (MapLibre releases it when the map stops).
@@ -524,8 +525,8 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 // MapLibre ignores paddingWhileTracking while the camera moves into tracking:
                 // set it again when the transition ends, so the dot always sits at the same place
                 lc.setCameraMode(mode, 750L, zoom, bearing, tilt, object : org.maplibre.android.location.OnLocationCameraTransitionListener {
-                    override fun onLocationCameraTransitionFinished(cameraMode: Int) { pad(top); showFacing(headingUp); ensureStartZoom(startZoom) }
-                    override fun onLocationCameraTransitionCanceled(cameraMode: Int) { pad(top); showFacing(headingUp); ensureStartZoom(startZoom) }
+                    override fun onLocationCameraTransitionFinished(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
+                    override fun onLocationCameraTransitionCanceled(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
                 })
                 // the camera takes the walking direction at once, after the transition and a north-up animation
                 // that may still run (Plan → Navigate); it must not wait for the next change of direction
@@ -553,29 +554,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             Problems.warn("map", "Map camera mode not changed (follow / heading-up)", e)
         }
         return zoomed
-    }
-
-    /**
-     * Navigate's start zoom, made sure (field A-019: after "Continue" the map kept Plan's 1 km zoom). MapLibre zooms in
-     * setCameraMode only when tracking starts from none: from Plan's own following (same or another tracking mode) it
-     * does not zoom at all, and a transition can be cancelled. So when the transition ends and the map still follows,
-     * the missing zoom is animated while tracking ([com.onpath.app.domain.AppMode.zoomStill]).
-     */
-    private fun ensureStartZoom(wanted: Double?) {
-        try {
-            val lc = map.locationComponent
-            if (lc.cameraMode == CameraMode.NONE) return // a gesture or a fit ended following: the user's / app's view stays
-            val z = com.onpath.app.domain.AppMode.zoomStill(map.cameraPosition.zoom, wanted) ?: return
-            lc.zoomWhileTracking(z, 600L)
-        } catch (e: Exception) {
-            Problems.warn("map", "Navigate start zoom not set", e)
-        }
-    }
-
-    private fun pad(top: Double) {
-        try { map.locationComponent.paddingWhileTracking(doubleArrayOf(0.0, top, 0.0, 0.0), 450L) } catch (e: Exception) {
-            Problems.warn("map", "Map padding while following not set", e)
-        }
     }
 
     private var routeOverlaysVisible = true
@@ -613,6 +591,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /** Back in Plan: north up, flat, no tracking padding (editing on a turned map is confusing). */
     private fun resetNorth() {
+        if (locationReady) followMoves.end()
         val cp = map.cameraPosition
         if (cp.bearing == 0.0 && cp.tilt == 0.0 && (cp.padding?.all { it == 0.0 } != false)) return
         map.animateCamera(CameraUpdateFactory.newCameraPosition(
@@ -1000,6 +979,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      * behind the plan sheet, field A-019). Following must be off before (CLAUDE.md "Map camera"). Never throws.
      */
     fun flyTo(p: GeoPoint, zoom: Double, pad: com.onpath.app.ui.FitPadding) = runCatching {
+        if (locationReady) followMoves.end()
         map.animateCamera(CameraUpdateFactory.newCameraPosition(centred(p, zoom, pad)), 700)
     }.onFailure { Problems.warn("map", "Map did not fly to the search result", it) }
 
@@ -1016,6 +996,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      */
     fun fitTo(points: List<GeoPoint>, room: com.onpath.app.ui.FitPadding) {
         if (points.isEmpty()) return
+        if (locationReady) followMoves.end()
         try {
             if (points.size == 1) {
                 // one place (search result): close enough to see the POI icon and the paths around it
@@ -1115,7 +1096,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      * A numbered route point; [hollow] = white inside, ring and number in [color] (a point the route does not reach);
      * [flag] = the goal: a white flag instead of the number (owner 2026-11-06, polish 7 – no ring, as decided 2026-11-01).
      */
-    private fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false): Bitmap {
+    internal fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false, density: Float = this.density): Bitmap {
         val sizeDp = 30
         val px = (sizeDp * density).toInt()
         val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)

@@ -1,4 +1,4 @@
-// Where the time goes when the browser plans (docs/design/web-planner.md §11.2): page → engine ready, first plan
+// Where the time goes when the browser plans (docs/design/web-planner.md): page → engine ready, first plan
 // (routing data download + storing it + BRouter), a second plan with one more point, a switch of activity, and the
 // worker round trip of a small call. Prints one table; nothing is checked (numbers for the doc).
 // Usage:

@@ -263,16 +263,17 @@ object PmTiles {
 
     /**
      * Writes an archive from tiles in memory ("z/x/y" → stored bytes): small archives for tests and fixtures. Identical
-     * byte arrays (same instance) are stored once.
+     * byte arrays (same instance) are stored once. [runs]: a tile that stands for this many tiles in a row.
      */
     fun write(tiles: Map<Triple<Int, Int, Int>, ByteArray>, out: File, tileType: Int = TYPE_MVT,
-              tileCompression: Int = COMPRESSION_GZIP, metadataJson: String = "{}") {
+              tileCompression: Int = COMPRESSION_GZIP, metadataJson: String = "{}",
+              runs: Map<Triple<Int, Int, Int>, Long> = emptyMap()) {
         val tmp = File(out.path + ".src")
         val data = ByteArrayOutputStream()
         val offsets = java.util.IdentityHashMap<ByteArray, Long>()
-        val entries = tiles.entries.map { (k, v) -> zxyToTileId(k.first, k.second, k.third) to v }.sortedBy { it.first }.map { (id, v) ->
+        val entries = tiles.entries.map { (k, v) -> Triple(zxyToTileId(k.first, k.second, k.third), v, runs[k] ?: 1L) }.sortedBy { it.first }.map { (id, v, run) ->
             val off = offsets.getOrPut(v) { data.size().toLong().also { data.write(v) } }
-            Entry(id, off, v.size.toLong(), 1)
+            Entry(id, off, v.size.toLong(), run)
         }
         val (root, leaves) = buildDirectories(entries)
         val meta = gzip(metadataJson.toByteArray(Charsets.UTF_8))
@@ -280,7 +281,7 @@ object PmTiles {
         val h = Header(HEADER_SIZE.toLong(), root.size.toLong(), HEADER_SIZE.toLong() + root.size, meta.size.toLong(),
             HEADER_SIZE.toLong() + root.size + meta.size, leaves.size.toLong(),
             HEADER_SIZE.toLong() + root.size + meta.size + leaves.size, data.size().toLong(),
-            entries.size.toLong(), entries.size.toLong(), offsets.size.toLong(), true, COMPRESSION_GZIP, tileCompression, tileType,
+            entries.sumOf { it.runLength }, entries.size.toLong(), offsets.size.toLong(), true, COMPRESSION_GZIP, tileCompression, tileType,
             zs.minOrNull() ?: 0, zs.maxOrNull() ?: 0, -1800000000, -850511287, 1800000000, 850511287, 0, 0, 0)
         FileOutputStream(tmp).use { it.write(h.bytes()); it.write(root); it.write(meta); it.write(leaves); it.write(data.toByteArray()) }
         AtomicFiles.replace(tmp, out) // throws (IOException) when it fails; the old archive stays

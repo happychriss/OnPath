@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** "Ganz neu berechnen" in the session (docs/design/detour-stitch.md §2): one undoable step, same points, no anchors. */
+/** "Ganz neu berechnen" in the session (docs/design/detour-stitch.md): one undoable step, same points, no anchors. */
 class PlanSessionClearAnchorsTest {
     private fun g(lat: Double) = GeoPoint(lat, 11.0)
     private val a = g(46.10); private val x = g(46.15); private val p = g(46.20); private val y = g(46.25); private val c = g(46.30)

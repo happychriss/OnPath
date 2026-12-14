@@ -10,7 +10,7 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * The local cell store (docs/design/map-cells.md §19): all installed cells – plus a format-2 region package, if one is
+ * The local cell store (docs/design/map-cells.md): all installed cells – plus a format-2 region package, if one is
  * in the data folder – joined into ONE set of map files that MapLibre draws with the unchanged format-2 style:
  *
  * ```
@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Ownership decides where every tile / POI comes from: a tile at zoom ≥ 10 inside an installed cell, and a POI inside
  * it (half-open rule), come only from that cell; everything else from the region package. So cells override the
  * region package where both exist, and the region package fills the rest (and z0–9).
- * Region packages (z7 tiles, [CellId.isPackage], map-cells.md §20) are joined the same way: a package owns the tiles
+ * Region packages (z7 tiles, [CellId.isPackage], map-cells.md) are joined the same way: a package owns the tiles
  * z7–9 under it (base, overlays "routes", hillshade). With any package installed, the region package's tiles below z10
  * are left out – the map then draws z7–9 from the detailed sources (map/Overview.kt), and a region package outside the
  * packages would double the overview there.
@@ -63,7 +63,7 @@ class CellStore(
     val storeDir = File(root, "store")
     val downloadDir = File(root, "download")
     val addressesDir = File(dataDir, "addresses")
-    /** The cells' suggest files (`suggest.bin` of a schema-9 cell, docs/design/tour-suggestions.md §4a), one per cell. */
+    /** The cells' suggest files (`suggest.bin` of a schema-9 cell, docs/design/tour-suggestions.md), one per cell. */
     val suggestDir = File(dataDir, "suggest")
 
     data class InstalledCell(
@@ -217,12 +217,16 @@ class CellStore(
     /**
      * The region package files that can be joined with cells: only a format-2 package (overlays.pmtiles present),
      * name → "size:mtime". A format-1 package is not joined (GeoJSON overlays, other terrain encoding): once a cell is
-     * installed the map shows cells only (format 1 is being phased out, map-cells.md Q9/Q11).
+     * installed the map shows cells only (format 1 is being phased out, map-cells.md Q9/Q11). A map layer that does not open is
+     * left out, said once per file version: joined in, it would fail every join – no downloaded area would ever arrive.
      */
     fun regionFiles(): Map<String, String> {
         if (!File(dataDir, "overlays.pmtiles").isFile) return emptyMap()
-        return (LAYERS + POIS).mapNotNull { n -> File(dataDir, n).takeIf { it.isFile && it.length() > 0 }?.let { n to "${it.length()}:${it.lastModified()}" } }.toMap()
+        return (LAYERS + POIS).mapNotNull { n -> File(dataDir, n).takeIf { it.isFile && it.length() > 0 }?.let { it to "${it.length()}:${it.lastModified()}" } }
+            .filter { (f, version) -> f.name == POIS || regionLayers.opens(f, version) }.associate { (f, version) -> f.name to version }
     }
+
+    private val regionLayers = RegionLayers()
 
     /** True when the current generation holds cells and the region package changed since it was written. */
     fun regionChanged(): Boolean = current()?.takeIf { it.cells.isNotEmpty() }?.let { it.region != regionFiles() } ?: false
@@ -704,7 +708,7 @@ class CellStore(
         const val POIS = "pois.geojson"
         /**
          * Tile layers of a format-2 map (style sources base, overlays, terrain, contours; region-shade = the region
-         * packages' pre-rendered relief z7–9, map-cells.md §20).
+         * packages' pre-rendered relief z7–9, map-cells.md).
          */
         /** A cell's suggest file in its manifest (cell layer `suggest`, schema 9). */
         const val SUGGEST = "suggest.bin"

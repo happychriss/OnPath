@@ -4,7 +4,7 @@
 // code, run in the engine – WebKept.kt); this module only keeps what they return.
 //
 // Kept in this browser (localStorage) and, while a phone is paired, synced with it (owner 2026-11-15 „Ja, mit Abgleich“,
-// web-sync.md §5.4): the UI goes through the small KeptStore interface below (list / keep / unkeep / setHome / clearHome
+// web-sync.md): the UI goes through the small KeptStore interface below (list / keep / unkeep / setHome / clearHome
 // / onChange), the sync (sync.ts) through KeptSync (forExport / needsRestore / merge). A place is kept as ONE opaque
 // line, the app's SearchStore line (id, name, kind, … tab-separated) – exactly what the phone stores and the sync carries.
 //
@@ -44,7 +44,7 @@ export interface KeptStore {
 }
 
 /**
- * The sync's side of the kept places (sync.ts, web-sync.md §5.4): before a round it exports what [forExport] gives,
+ * The sync's side of the kept places (sync.ts, web-sync.md): before a round it exports what [forExport] gives,
  * after it [merge]s the round's changes in.
  */
 export interface KeptSync {

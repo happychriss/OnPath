@@ -1,4 +1,4 @@
-// The engine's texts follow the page's language (docs/design/web-planner.md §18): one Wasm, both tables of the app's
+// The engine's texts follow the page's language (docs/design/web-planner.md): one Wasm, both tables of the app's
 // strings (values/ + values-de/), numbers as in the app (data/Format: "12,5 km" in German).
 // Usage: node test/lang-engine.mjs <segmentsDir>
 // (Node does not exit after loading the TeaVM Wasm GC module: the checks run in a child process, see sync-engine.mjs.)

@@ -1,9 +1,9 @@
-// The world overview below the cells (docs/design/web-planner.md §16; the app: map/Overview.kt, map-cells.md §7):
+// The world overview below the cells (docs/design/web-planner.md; the app: map/Overview.kt, map-cells.md):
 // the APK's overview files (Natural Earth base z0–5, pre-rendered hill shade z0–7) drawn where there are no cells, so
 // the map is never blank. The style is the app's own Overview.merge, run at build time (web/engine task
 // overviewStyle); here only its asset:// URLs are pointed at the page's overview/ folder, and the cover (detail-cover:
 // "hide the overview where the detailed map is") gets the cells found so far – the app uses its installed cells.
-// Region packages (z7–9, map-cells.md §20): the build also writes the style merged for packages
+// Region packages (z7–9, map-cells.md): the build also writes the style merged for packages
 // (onpath-overview-packages.json, Overview.merge with a placeholder box); the page prefers it and puts the boxes of the
 // packages it finds into the `within` filter of the overview labels from z7 (followPackages) – the app reloads its
 // style with the installed packages' boxes. Without any package that style draws like the plain overview one.

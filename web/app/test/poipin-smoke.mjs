@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -140,7 +141,7 @@ const seen = await findPoi(dp);
 // closer, on a POI of the view: names are drawn from z17 only
 await dp.evaluate(([lo, la]) => window.__map.jumpTo({ center: [lo, la], zoom: 17.5 }), [seen.lon, seen.lat]);
 await dp.waitForFunction(() => window.__map.loaded() && !window.__map.isMoving(), null, { timeout: 30_000 }).catch(() => {});
-await dp.waitForTimeout(1000);
+await waitUntil(async () => await dp.evaluate(() => window.__map.getStyle().layers.some((l) => l.id.startsWith('poi-') && l.id.endsWith('-named'))));
 const named = await dp.evaluate(() => window.__map.getStyle().layers.filter((l) => l.id.startsWith('poi-') && l.id.endsWith('-named')).length);
 check(named > 0, `(d) the planner's style has the app's POI layers with names from z17 („-named“: ${named})`);
 /** A pixel on a POI's drawn name with no POI icon in a click's reach: { name, x, y, dx, dy } or null. */
@@ -177,7 +178,7 @@ check(!!bare, '(d) a POI name drawn beside its icon at z17+ found in the view');
 if (bare) {
   const cb = await dp.locator('#map canvas').first().boundingBox();
   await dp.mouse.move(cb.x + bare.x, cb.y + bare.y, { steps: 3 });
-  await dp.waitForTimeout(300);
+  await dp.waitForTimeout(300); // stays off: the pointer stays no hand
   const cursor = await dp.evaluate(() => window.__map.getCanvas().style.cursor);
   check(cursor !== 'pointer', `(d) the pointer over the name „${bare.name}“ is no hand (${JSON.stringify(cursor)})`);
   const m = await clickName(bare);

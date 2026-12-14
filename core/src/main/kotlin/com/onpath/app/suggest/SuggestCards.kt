@@ -6,7 +6,7 @@ import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * What app and planner hand to the screen from one wish (docs/design/tour-suggestions.md §7, stage 3 / 4): light cards
+ * What app and planner hand to the screen from one wish (docs/design/tour-suggestions.md, stage 3 / 4): light cards
  * – the loop line, km, h, ascent, title, text line, badge, the sketch-7 pills – and the run's notes. Built from a
  * [SuggestResult] by [of]; nothing here points back into the result, so the network and the place (tens of MB) can go
  * as soon as the cards are made. Shared with the web planner (`WebSuggest` writes these cards as JSON).
@@ -85,21 +85,38 @@ class SuggestPill(val text: String, val strength: Boolean, val level: Int) {
 }
 
 /**
- * A wish as app and planner ask it (the wish sheet, sketch 5 B): where, the activity as the app names it, the T level,
- * time from–to, metres up from–to (either end open), the Ziel kinds. [wish] turns it into the method's [Wish].
+ * A wish as app and planner ask it: where, the activity as the app names it, the T level, time or length from–to, metres
+ * up from–to (either end open), the Ziel kinds – the sheets set one value each, [about] makes the span. [wish] turns it into
+ * the method's [Wish].
  */
 class SuggestAsk(
     val lat: Double,
     val lon: Double,
     val activity: Activity,
     val sac: Int = 2,
-    val hours: DoubleArray = doubleArrayOf(2.0, 3.0),
+    /** null = a length is wished ([km]) */
+    val hours: DoubleArray? = doubleArrayOf(2.0, 3.0),
+    /** null = „egal“: no limit to the metres up */
     val ascent: Array<Double?>? = null,
     val ziel: List<String> = emptyList(),
+    /** km from–to, measured on the loop itself; it counts instead of [hours] */
+    val km: DoubleArray? = null,
 ) {
-    fun wish(S: SuggestSettings): Wish = Wish.of(S, lon, lat, methodActivity(activity), sac.coerceIn(1, 5), hours, ascent = ascent, ziel = ziel)
+    init { require(hours != null || km != null) { "a round-trip wish needs a time or a length" } }
+
+    fun wish(S: SuggestSettings): Wish = Wish.of(S, lon, lat, methodActivity(activity), sac.coerceIn(1, 5),
+        hours ?: doubleArrayOf(SuggestAbout.HOURS_START), ascent = ascent, ziel = ziel, km = km, anyUp = ascent == null)
 
     companion object {
+        /**
+         * The wish as the sheets set it: one time or one length, one ascent ([SuggestAbout] gives the span; ≤ 0 = „egal“).
+         * A length counts before a time; with neither there is no question to ask ([SuggestAbout.valid]).
+         */
+        fun about(lat: Double, lon: Double, activity: Activity, sac: Int, hours: Double, km: Double, ascent: Double?,
+                  ziel: List<String> = emptyList()): SuggestAsk =
+            SuggestAsk(lat, lon, activity, sac, if (km <= 0.0 && hours > 0.0) SuggestAbout.hours(hours) else null,
+                SuggestAbout.ascent(ascent), ziel, if (km > 0.0) SuggestAbout.km(km, activity) else null)
+
         /** The app's activity → the method's (settings.json activities): hike, bike, gravel, mtb. */
         fun methodActivity(a: Activity): String = when (a) {
             Activity.HIKE -> "hike"
@@ -171,12 +188,16 @@ object SuggestPills {
         val n = c.numbers
         val up = n.ascent; val h = n.hours
         val (lo, hi) = ch.hours[0] to ch.hours[1]
-        val upMin = ch.up[0]; val upMax = ch.up[1]
+        val upMin = ch.up[0]; val upMax = ch.upCap
         fun lvl3(x: Double, a: Double, b: Double) = if (x < a) 1 else if (x < b) 2 else 3
         if (up > upMax) out.add(0 to Rated(0.0, lvl3(up - upMax, 50.0, 150.0), Txt.s(Res.string.suggest_pill_ascent_over, up.toString())))
         if (up < upMin) out.add(0 to Rated(0.0, lvl3(upMin - up, 50.0, 150.0), Txt.s(Res.string.suggest_pill_ascent_under, up.toString())))
-        if (h > hi + 1.0 / 120) { val m = Math.round((h - hi) * 60).toInt(); out.add(1 to Rated(0.0, if (m <= 10) 1 else if (m <= 30) 2 else 3, Txt.s(Res.string.suggest_pill_longer, m.toString()))) }
-        if (h < lo - 1.0 / 120) { val m = Math.round((lo - h) * 60).toInt(); out.add(1 to Rated(0.0, if (m <= 10) 1 else if (m <= 30) 2 else 3, Txt.s(Res.string.suggest_pill_shorter, m.toString()))) }
+        if (ch.byKm) { // a wished length: what is missing or over in km (a tenth is rounding)
+            val off = if (n.km > ch.range[1]) n.km - ch.range[1] else if (n.km < ch.range[0]) ch.range[0] - n.km else 0.0
+            if (off >= 0.1) out.add(1 to Rated(0.0, if (off <= 1.0) 1 else if (off <= 3.0) 2 else 3,
+                Txt.s(if (n.km > ch.range[1]) Res.string.suggest_pill_longer_km else Res.string.suggest_pill_shorter_km, SuggestText.num(SuggestGeo.pyRound(off, 1)))))
+        } else if (h > hi + 1.0 / 120) { val m = Math.round((h - hi) * 60).toInt(); out.add(1 to Rated(0.0, if (m <= 10) 1 else if (m <= 30) 2 else 3, Txt.s(Res.string.suggest_pill_longer, m.toString()))) }
+        else if (h < lo - 1.0 / 120) { val m = Math.round((lo - h) * 60).toInt(); out.add(1 to Rated(0.0, if (m <= 10) 1 else if (m <= 30) 2 else 3, Txt.s(Res.string.suggest_pill_shorter, m.toString()))) }
         if (n.roadLongestM >= 200) out.add(2 to Rated(0.0, lvl3(n.roadLongestM.toDouble(), 300.0, 700.0), Txt.s(Res.string.suggest_pill_road, n.roadLongestM.toString())))
         if (n.townPct >= 30) out.add(3 to Rated(0.0, lvl3(n.townPct.toDouble(), 15.0, 30.0), Txt.s(Res.string.suggest_pill_town, n.townPct.toString())))
         if (n.selfCross != 0) out.add(4 to Rated(0.0, 1, Txt.s(Res.string.suggest_pill_crosses)))

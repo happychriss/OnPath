@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,7 +28,7 @@ try {
     tour: { days: 2, limits: { timeMin: null, ascentM: null }, nights: {} } }), PTS);
   await gotoLink(p, url + 'index.html?lang=en#p=' + code);
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan && window.__days?.lastView, null, { timeout: 240_000 });
-  await p.waitForTimeout(1500);
+  await waitUntil(async () => /Point 1 → 2: no path found/.test(await p.evaluate(() => document.getElementById('notice')?.textContent ?? '')));
   const s = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight), notice: document.getElementById('notice')?.textContent ?? '' }));
   check(JSON.stringify(s.legs) === '[true,false]' && /Point 1 → 2: no path found/.test(s.notice), `set-up: leg 1 has no way, said in the sheet (${JSON.stringify(s)})`);
 
@@ -122,7 +123,7 @@ try {
     const c3 = await p.evaluate(() => window.__engine.encode({ points: [[53.315, 5.64], [53.32, 5.673]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
     await gotoLink(p, url + 'index.html?lang=en&x=reach#p=' + c3);
     await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state?.plan, null, { timeout: 240_000 });
-    await p.waitForTimeout(1500);
+    await waitUntil(async () => /not reachable/.test(await p.evaluate(() => document.getElementById('notice')?.textContent ?? '')));
     const n = await p.evaluate(() => { const e = document.getElementById('notice'); return { shown: !e.hidden, text: e.textContent.trim(), error: e.classList.contains('error'), gaps: window.__state.plan.gaps.gaps.length }; });
     check(n.shown && /not reachable/.test(n.text) && n.gaps > 0, `a point on the foreland: „… not reachable“ with its gap (${JSON.stringify(n)})`);
     check(n.error, `„… not reachable“ in the error colour, as the app's red line (${JSON.stringify(n)})`);

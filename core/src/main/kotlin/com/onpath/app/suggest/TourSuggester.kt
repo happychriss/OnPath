@@ -36,7 +36,7 @@ class SuggestResult(
 }
 
 /**
- * Tour suggestions – a wish in, a few loops out, each with its reasons (docs/design/tour-suggestions.md §3; the POC's
+ * Tour suggestions – a wish in, a few loops out, each with its reasons (docs/design/tour-suggestions.md; the POC's
  * `suggest.py`, frozen 2026-11-16, the batch of 2026-11-17 ported: official loops from the start, the Ziel and aims,
  * quality-trail measures). Pure Kotlin, no Android, shared with the web planner; nothing calls it yet.
  *
@@ -76,7 +76,7 @@ object TourSuggester {
         // (owner 2026-11-19: „Sowas brauchen wir nicht anzeigen. Das verwirrt den Nutzer nur und nimmt Platz weg“)
         lap("place")
         var cands = Generate(P, S).pool()
-        if (cands.isEmpty() && P.steep.isNotEmpty() && ch.up[1] < ch.usualUp) {  // nothing below the wished ascent: flatter ways
+        if (cands.isEmpty() && P.steep.isNotEmpty() && ch.upCap < ch.usualUp) {  // nothing below the wished ascent: flatter ways
             val steep = ArrayList(P.steep)
             P = Place(net, F, ch, S, start, land, search, climb = true)
             cands = Generate(P, S).pool()
@@ -89,8 +89,8 @@ object TourSuggester {
         Score.judge(P, S, all, sights)
         for ((i, c) in all.withIndex()) c.id = i + 1
         val form = S["form"]
-        fun inTime(c: Candidate) = (1 - form["short_zero"].d) * ch.hours[0] <= c.hours && c.hours <= (1 + form["long_zero"].d) * ch.hours[1]
-        var shown = Score.choose(P, S, cands + others.filter { it.show && inTime(it) && it.up <= ch.up[1] })
+        fun inTime(c: Candidate) = (1 - form["short_zero"].d) * ch.range[0] <= ch.sizeOf(c) && ch.sizeOf(c) <= (1 + form["long_zero"].d) * ch.range[1]
+        var shown = Score.choose(P, S, cands + others.filter { it.show && inTime(it) && it.up <= ch.upCap })
         var steep: List<Candidate> = emptyList()
         if (shown.isEmpty()) {  // nothing stays below the wished ascent: the flattest few, each with a clear hint
             val over = P.steep + others.filter { it.show && inTime(it) }
@@ -101,7 +101,7 @@ object TourSuggester {
                 Score.judge(P, S, steep, sights)
                 for ((i, c) in steep.withIndex()) c.id = all.size + i + 1
                 shown = Score.choose(P, S, over.filter { it.up <= form["steep_share"].d * least }).take(form["steep_cards"].i)
-                notes.add(SuggestText.noteSteep(ch.up[1].toInt(), SuggestGeo.pyRound(least, -1).toInt()))
+                notes.add(SuggestText.noteSteep(ch.up[1].toInt(), SuggestGeo.pyRound(least, -1).toInt(), ch.byKm))
             }
         }
         val every = all + steep
@@ -117,7 +117,7 @@ object TourSuggester {
             }
         }
         if (shown.isEmpty()) notes.add(SuggestText.noteNone())
-        else if (shown.maxOf { it.up } < ch.up[0]) notes.add(SuggestText.noteLessAscent())
+        else if (shown.maxOf { it.up } < ch.up[0]) notes.add(SuggestText.noteLessAscent(ch.byKm))
         lap("judging")
         search.release()  // the result keeps the network and the place, not the searches' work arrays
         val rest = every.filter { !it.chosen }.sortedBy { -it.score }

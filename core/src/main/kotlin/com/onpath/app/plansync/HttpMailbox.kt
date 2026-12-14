@@ -11,7 +11,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * The mailbox over HTTPS (web/host/src/sync.js on plan.onpath.earth, docs/design/web-sync.md §8): HttpURLConnection,
+ * The mailbox over HTTPS (web/host/src/sync.js on plan.onpath.earth, docs/design/web-sync.md): HttpURLConnection,
  * [TIMEOUT_MS] for connect and read, the token as `Authorization: Bearer`. Never throws: no answer is
  * [Mailbox.Reply.OFFLINE], a non-2xx answer its status (with the server's short reason). Blocking – background only.
  */

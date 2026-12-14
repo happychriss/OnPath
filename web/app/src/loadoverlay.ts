@@ -264,11 +264,23 @@ export class LoadOverlay {
     if (this.questionUp) return false; // the first visit's „Karten laden?“ is the one message while it stands (captain 2026-12-12)
     return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
   }
+  /** Nothing but maps is waited for: no route, no routing data. */
+  private mapsOnly() { return !this.planIn && !this.openJobs().some((j) => j.opens && j.kind !== 'map'); }
+  /** The map server's answer to the user's ask stands on the map (areas.ts onAnswered: a limit, not reachable, failed). */
+  private answerUp = false;
+  answered(on: boolean) {
+    this.answerUp = on;
+    if (on && this.visible && this.mapsOnly()) this.hide(); // nothing came: no window, no full bar over the answer
+  }
   /** The first visit's question „Karten laden?“ stands (true): it is the one message – the first map's window waits
    *  (captain 2026-12-12: never a „Map for your area“ window beside the question that then turns into the build window). */
   private questionUp = false;
-  question(up: boolean) {
+  /** „Karten laden?“ was answered with „Schließen“: the tiles still loading are the overview's – no „Map for your area“
+   *  window for them over the line „Overview only – …“, the way on. A map asked for later has its window as ever. */
+  private declined = false;
+  question(up: boolean, declined = false) {
     this.questionUp = up;
+    if (declined) this.declined = true;
     if (up && this.visible && !this.askingNow) this.hide();
     if (!up && this.active) this.update();
   }
@@ -276,6 +288,7 @@ export class LoadOverlay {
   private askingNow = false;
   asking(on: boolean, timedOut = false) {
     this.askingNow = on;
+    if (on) this.declined = false; // the user asks for a map after all
     clearTimeout(this.askingTimer); this.askingTimer = 0;
     if (on) {
       if (!this.holdFrom) this.holdFrom = performance.now();
@@ -373,7 +386,10 @@ export class LoadOverlay {
     for (const [id, j] of this.jobs) if (j.done >= j.total) this.jobs.delete(id);
     if (!this.visible || this.carry) return;
     if (finished && (r.full || this.ui)) {
-      this.ui = r.full ?? { ...this.ui!, percent: 100, line: null, late: false };
+      // the engine's last picture has its own title, not the one shown (the held build title, a place's): the full bar keeps
+      // the title the window had – it never turns at its last moment (onboarding-smoke B1b on a slow machine, 2026-12-12)
+      const shown = this.ui?.title;
+      this.ui = r.full ? { ...r.full, title: shown ?? r.full.title } : { ...this.ui!, percent: 100, line: null, late: false };
       this.draw();
       this.hideTimer = window.setTimeout(() => this.hide(), 350);
     } else this.hide();
@@ -433,6 +449,8 @@ export class LoadOverlay {
 
   private show() {
     if (this.visible || !this.active || this.dismissed) return;
+    if (this.declined && !this.areasOpen() && this.mapsOnly()) return;
+    if (this.answerUp && this.mapsOnly()) return; // the line says why the asked map does not come: tiles loading beside it never cover it
     // the window's engine is still loading (a first visit): a moment more – its rows and words, not a bare bar first
     if (!waitEngineSettled() && performance.now() - this.since < ENGINE_WAIT_MS) { this.showTimer = window.setTimeout(() => { this.showTimer = 0; this.show(); }, 150); return; }
     this.tick(); // fresh: the engine may have come since the last tick

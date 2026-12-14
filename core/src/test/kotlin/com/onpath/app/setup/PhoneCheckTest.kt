@@ -106,10 +106,7 @@ class PhoneCheckTest {
             assertEquals("$v: load it at home", listOf(CheckId.VOICE), PhoneCheck.steps(Purpose.FIRST_SETUP, good.copy(voice = v), voiceOn = true))
             assertEquals("$v: never at „Los geht's“", emptyList<CheckId>(), PhoneCheck.steps(Purpose.BEFORE_TOUR, good.copy(voice = v), voiceOn = true))
         }
-        // the guide passes the step once an offline voice is there – the test sentence is not required
-        val g = SetupGuide.of(Purpose.FIRST_SETUP, good.copy(voice = VoiceStatus.MISSING), voiceOn = true)!!
-        assertTrue(g.refresh(good.copy(voice = VoiceStatus.READY), voiceOn = true).finished)
-        assertEquals(SetupGuide.End.ALL_SET, g.refresh(good.copy(voice = VoiceStatus.READY), voiceOn = true).end(good.copy(voice = VoiceStatus.READY)))
+        // a voice loaded on that page: the guide goes on once its sentence was heard – FirstStartVoiceTest
         // a voice that is ready needs no confirmed test sentence, in Settings neither (Chriss 2026-11-29); „nicht gehört“ stays open
         assertFalse(CheckId.VOICE in PhoneCheck.steps(Purpose.SETTINGS, good.copy(voice = VoiceStatus.READY), voiceOn = true))
         assertTrue(CheckId.VOICE in PhoneCheck.steps(Purpose.SETTINGS, good.copy(voice = VoiceStatus.READY, voiceHeard = Felt.NO), voiceOn = true))

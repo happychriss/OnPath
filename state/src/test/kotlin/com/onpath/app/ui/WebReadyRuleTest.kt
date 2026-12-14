@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * The files named in `state/web-ready.txt` are the ones the planner (TeaVM, no coroutines, no Compose runtime jar) may take
- * as they are, with a stand-in for the five Compose runtime names (docs/design/umbau-phase-2.md §2.2, rules 1 + 2; what the
+ * as they are, with a stand-in for the five Compose runtime names (docs/design/umbau-phase-2.md, rules 1 + 2; what the
  * planner's owner needs: docs/team/items/2026-11-19-how-we-split-web.md). Checks on every listed file:
  *  1. imports: only `com.onpath.app.*`, `com.onpath.strings.*`, `java.*` / `kotlin.*`, `org.json.*`, the two text-resource
  *     classes the engine has a stand-in for, and the five Compose runtime names; 2. no coroutine, no `suspend`, no thread /
@@ -52,7 +52,7 @@ class WebReadyRuleTest {
                 if ("kotlinx.coroutines" in code || ("androidx." in code && !code.startsWith("import androidx.compose.runtime."))) bad += "$f:${i + 1} $code"
             }
         }
-        assertEquals("not web-ready (docs/design/umbau-phase-2.md §2.2): $bad", emptyList<String>(), bad)
+        assertEquals("not web-ready (docs/design/umbau-phase-2.md): $bad", emptyList<String>(), bad)
     }
 
     // ---- bans ------------------------------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ class WebReadyRuleTest {
         for (f in listed()) code(File("src/main/kotlin/com/onpath/app/$f")).forEach { (n, line) ->
             for ((re, why) in bans) if (re.containsMatchIn(line)) bad += "$f:$n ${line.trim()}  <- $why"
         }
-        assertEquals("a listed file may not use these (docs/design/umbau-phase-2.md §2.2):\n" + bad.joinToString("\n"), emptyList<String>(), bad)
+        assertEquals("a listed file may not use these (docs/design/umbau-phase-2.md):\n" + bad.joinToString("\n"), emptyList<String>(), bad)
     }
 
     // ---- the closure -----------------------------------------------------------------------------------------------

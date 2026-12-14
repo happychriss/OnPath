@@ -1,4 +1,4 @@
-// The plan sync mailbox (docs/design/web-sync.md §8): phone and browser leave encrypted blobs here for each other.
+// The plan sync mailbox (docs/design/web-sync.md): phone and browser leave encrypted blobs here for each other.
 // The server sees a random mailbox id, opaque blobs with random item ids, revision numbers, sizes and times – no
 // plan, no name, no e-mail, no key. A mailbox is claimed by its first writer: the server keeps only SHA-256 of the
 // mailbox token (derived from the pairing secret on the devices) and refuses every other token.
@@ -12,7 +12,9 @@
 // "Phone last synced" (owner 2026-10-30): POST / GET answers carry appSeen = when the phone app last used this
 // mailbox (ms, to the minute; null = not yet). The app needs no change: a request is the app's unless it comes from
 // the web planner (header x-onpath-client: web, or a browser user agent "Mozilla/…"). Stored as mailbox.app_seen,
-// written at most once a minute; no IP, no device id.
+// written at most once a minute; no IP, no device id. appRev = the highest revision a GET of the app handed out (the
+// phone has read every item up to it; null = not yet): the browser's „not on the phone yet“ compares its own write's
+// revision with it – exact, where the minute of appSeen is not. Stored as mailbox.app_rev, written only when it grows.
 //
 // Auth: "Authorization: Bearer <token>". Cloudflare Access must let /sync/* through (bypass policy) – the phone app
 // cannot pass Access; the token is the lock here. Storage: D1 (binding SYNC), blobs as Base64url text.
@@ -100,7 +102,7 @@ async function mailbox(request, env, now) {
   if (!TOKEN.test(token)) return fail(401, "missing token");
   const hash = await sha256(token);
   const db = env.SYNC;
-  const row = await db.prepare("SELECT token_hash, rev, deleted, seen, app_seen FROM mailbox WHERE id = ?1").bind(box).first();
+  const row = await db.prepare("SELECT token_hash, rev, deleted, seen, app_seen, app_rev FROM mailbox WHERE id = ?1").bind(box).first();
   if (row?.deleted) return fail(410, "this pairing was ended");
 
   if (request.method === "POST" && !item) {
@@ -119,13 +121,13 @@ async function mailbox(request, env, now) {
         await db.prepare("INSERT INTO map_quota (k, period, n) VALUES (?1, ?2, 1) ON CONFLICT(k, period) DO UPDATE SET n = n + 1")
           .bind(k, day).run();
       }
-      const again = await db.prepare("SELECT token_hash, rev, app_seen FROM mailbox WHERE id = ?1").bind(box).first();
+      const again = await db.prepare("SELECT token_hash, rev, app_seen, app_rev FROM mailbox WHERE id = ?1").bind(box).first();
       if (!again || !sameText(again.token_hash, hash)) return fail(403, "wrong token");
-      return json(201, { rev: again.rev, appSeen: await appSeen(db, box, now, again, request) });
+      return json(201, { rev: again.rev, appSeen: await appSeen(db, box, now, again, request), appRev: again.app_rev ?? null });
     }
     if (!sameText(row.token_hash, hash)) return fail(403, "wrong token");
     await touch(db, box, now, row);
-    return json(200, { rev: row.rev, appSeen: await appSeen(db, box, now, row, request) });
+    return json(200, { rev: row.rev, appSeen: await appSeen(db, box, now, row, request), appRev: row.app_rev ?? null });
   }
   if (!row) return fail(404, "no such mailbox");
   if (!sameText(row.token_hash, hash)) return fail(403, "wrong token");
@@ -139,7 +141,8 @@ async function mailbox(request, env, now) {
     await touch(db, box, now, row);
     // the mailbox's use (all items incl. tombstones, bytes) – shown as a hint beside the tours count; old clients ignore it
     const use = await db.prepare("SELECT COUNT(*) AS items, COALESCE(SUM(length(blob)), 0) AS bytes FROM item WHERE mailbox = ?1").bind(box).first();
-    return json(200, { rev: more ? items[items.length - 1].rev : row.rev, more, items, appSeen: await appSeen(db, box, now, row, request),
+    const upTo = more ? items[items.length - 1].rev : row.rev;
+    return json(200, { rev: upTo, more, items, appSeen: await appSeen(db, box, now, row, request), appRev: await appRev(db, box, upTo, row, request),
       use: { items: use.items, bytes: use.bytes, maxItems: LIMITS.items } });
   }
 
@@ -197,6 +200,15 @@ async function appSeen(db, box, now, row, request) {
   if (row.app_seen !== minute) await db.prepare("UPDATE mailbox SET app_seen = ?2 WHERE id = ?1").bind(box, minute).run();
   row.app_seen = minute;
   return minute;
+}
+
+/** How far the phone app has read: a GET of the app raises it to [upTo] (written only when it grows); null = not yet. */
+async function appRev(db, box, upTo, row, request) {
+  if (!fromWeb(request) && upTo > (row.app_rev ?? 0)) {
+    await db.prepare("UPDATE mailbox SET app_rev = ?2 WHERE id = ?1 AND (app_rev IS NULL OR app_rev < ?2)").bind(box, upTo).run();
+    row.app_rev = upTo;
+  }
+  return row.app_rev ?? null;
 }
 
 /** Last use, at most once a day per mailbox (fewer writes). */

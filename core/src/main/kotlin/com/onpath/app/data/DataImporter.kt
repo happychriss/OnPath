@@ -15,7 +15,8 @@ import java.util.zip.ZipInputStream
  * - only known file types land in known places; anything else (or "../" tricks) is skipped;
  * - each file is written to a temp file first and renamed only when complete, so a broken or cancelled
  *   import never leaves a half-written map file behind – existing data keeps working;
- * - free space is checked before writing each file.
+ * - free space is checked before writing each file;
+ * - a map file (.pmtiles) that does not open never replaces the old one.
  */
 object DataImporter {
 
@@ -110,6 +111,8 @@ object DataImporter {
                 out.fd.sync()
             }
             if (tmp.length() == 0L) throw ImportException(Txt.s(Res.string.maps_import_empty, dest.name))
+            // a broken map file would take the place of a good one (and stop the downloaded areas from joining): thrown before the move
+            if (dest.name.endsWith(".pmtiles")) com.onpath.app.cells.PmTiles.Reader(tmp).use { it.entries() }
             // one atomic move over the old file: the existing data is never gone without the new one in place
             try { AtomicFiles.replace(tmp, dest) } catch (e: IOException) {
                 Problems.warn("data", "Imported ${dest.name} could not replace the old file", e)

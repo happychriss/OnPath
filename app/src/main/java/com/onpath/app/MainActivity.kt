@@ -61,6 +61,9 @@ class MainActivity : ComponentActivity() {
     private var phoneRead = false
     private var takenChecked = false
 
+    /** „Kamera öffnen“ in the pairing window: the scanner, else the phone's camera app. */
+    private val pairCamera = com.onpath.app.ui.scan.PairCamera(this) { vm }
+
     /** Location (fine + coarse together) – asked from the phone setup guide only, after its explanation. */
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         vm.tracker.start()
@@ -80,7 +83,6 @@ class MainActivity : ComponentActivity() {
     private val settingsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         readUnusedReset()
     }
-
 
     /** Map data / style import from the phone itself (no adb). */
     private val openData = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -324,7 +326,7 @@ class MainActivity : ComponentActivity() {
                                 val states by vm.cells.states.collectAsState()
                                 vm.recState.collectAsState().value // Clear all is blocked while a tour runs
                                 LaunchedEffect(installed) { vm.mapData.loadAreaNames() }
-                                vm.mapData.offlineMapsUi(states, installed).copy(action = loads?.percent)
+                                vm.mapData.offlineMapsUi(states, installed).copy(action = loads?.percent, actionAreas = loads?.let { it.areasDone to it.areasTotal } ?: (0 to 0))
                             },
                             offlineMapsCb = com.onpath.app.ui.OfflineMapsCallbacks(
                                 onDelete = vm.mapData::deleteMapArea,
@@ -358,7 +360,7 @@ class MainActivity : ComponentActivity() {
                             sync = com.onpath.app.ui.SyncUi.of(vm.sync.state.collectAsState().value,
                                 vm.pairing.pairAsk?.let { com.onpath.app.sync.SyncKeys(it).check }, vm.pairing.pairJoining),
                             syncCb = com.onpath.app.ui.SyncCallbacks(
-                                onOpenCamera = { vm.openPairCamera(::startPairCamera) },
+                                onOpenCamera = pairCamera::open,
                                 onPair = vm.pairing::confirmPair,
                                 onCancelPair = vm.pairing::cancelPair,
                                 onUnpair = vm.pairing::unpair,
@@ -653,13 +655,6 @@ class MainActivity : ComponentActivity() {
         null
     }
 
-    /**
-     * My routes → the browser row / Settings → Browser sync → Open camera: the phone's camera app (it reads QR codes) – the
-     * pairing link it opens comes back to OnPath through the plan-link filter (PlanLinks, `#pair=`). Throws without a
-     * camera app: [com.onpath.app.ui.PairEntry] falls back.
-     */
-    private fun startPairCamera(action: String) = startActivity(Intent(action))
-
     private fun launchImport() {
         try {
             openGpx.launch(arrayOf("application/gpx+xml", "application/octet-stream", "text/xml", "application/xml", "*/*"))
@@ -778,8 +773,7 @@ class MainActivity : ComponentActivity() {
         onTtsSettings = ::openTtsSettings,
         onGoogleSpeech = ::openGoogleSpeech,
         onSoundSettings = { open(Intent(Settings.ACTION_SOUND_SETTINGS), "sound settings") },
-        onAppSettings = ::openAppSettings,
-        // owner 2026-11-08: the detailed brand help is on onpath.earth, in the app language (failures → Problems.warn)
+        onBrandPage = { com.onpath.app.ui.setup.BrandPage.open(this, vm.setup.phone.brand) },
         onMoreHelp = { _ -> com.onpath.app.ui.OnPathLinks.open(this, com.onpath.app.ui.OnPathLinks.phoneSetupHelp()) },
         onBrandDone = vm.setup::setupBrandDone,
         onClose = vm.setup::closeSetup,
@@ -838,6 +832,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     com.onpath.app.recording.Speaker.remember(vm.prefs, s)
                     vm.setup.setupVoiceStatus(com.onpath.app.recording.Speaker.status(st, s.online), s.result?.let(com.onpath.app.setup.VoiceSetup::fix))
+                    if (vm.setup.voiceSampleDue()) testVoice()
                 }
             }
         }

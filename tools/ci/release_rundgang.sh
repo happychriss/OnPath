@@ -8,7 +8,7 @@
 #   - builds app + test APK with -Ponpath.e2e=true inside the machine's Gradle lock, --max-workers=2
 #   - pushes the real routing data (E10_N45.rd5) to /data/local/tmp, runs only com.onpath.app.e2e.ReleaseRundgang
 #   - screenshots into ~/onpath-cells-work/rundgang/<date-time>/, prints a pass / fail table; exit 1 when a flow failed
-# Env: SERIAL=<adb serial> (else the running emulator), AVD=<name> (default Rundgang, created when missing),
+# Env: SERIAL=<adb serial> (else the running emulator), AVD=<name> (default Rundgang, under `device.sh emulator2` Rundgang2; created when missing),
 #      RD5=<path to E10_N45.rd5> (default ~/onpath-routing/segments/E10_N45.rd5, else downloaded from brouter.de),
 #      JAVA_HOME (default Android Studio's JBR). Never runs on a real phone: only emulator-* serials are taken.
 #      FLOWS=<class or class#method,…> runs only these (debugging one flow).
@@ -23,9 +23,10 @@ export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$WORK/avd}
 export ANDROID_TMP=${ANDROID_TMP:-$WORK/emu-tmp}
 export TMPDIR=$ANDROID_TMP
-AVD=${AVD:-Rundgang}
+AVD=${AVD:-${ONPATH_EMU_AVD:-Rundgang}}
 SUITE=${FLOWS:-com.onpath.app.e2e.ReleaseRundgang}
 OUT="$WORK/rundgang/$(date +%Y-%m-%d_%H%M)"
+[ "${ONPATH_DEVICE_HELD:-}" = emulator2 ] && OUT="$OUT-emulator2" # both may start in the same minute
 mkdir -p "$OUT" "$ANDROID_AVD_HOME" "$ANDROID_TMP"
 BUILD=1; [ "${1:-}" = "--no-build" ] && BUILD=0
 T0=$(date +%s)
@@ -34,8 +35,9 @@ T0=$(date +%s)
 # so a parallel agent never shares (or kills) this emulator. Released when the script ends (fd 7).
 # Started through `tools/dev/device.sh emulator -- …` the lock is already ours (ONPATH_DEVICE_HELD) – taking it again
 # would wait for the parent forever (donald 2026-11-02).
-if [ "${ONPATH_DEVICE_HELD:-}" = emulator ]; then
-  echo "release_rundgang: emulator lock held by device.sh"
+OWN_LOCK=0
+if [ "${ONPATH_DEVICE_HELD:-}" = emulator ] || [ "${ONPATH_DEVICE_HELD:-}" = emulator2 ]; then
+  echo "release_rundgang: $ONPATH_DEVICE_HELD lock held by device.sh"
 elif command -v flock >/dev/null; then
   # the adb server outlives this script: start it before the lock is open, or it inherits fd 7 and holds the emulator
   # lock for good (donald 2026-11-02: "emulator: busy" with nobody running)
@@ -46,25 +48,28 @@ elif command -v flock >/dev/null; then
     flock 7
   fi
   echo "release_rundgang ($(basename "$ROOT")@$(git -C "$ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)) since $(date '+%H:%M:%S')" > "$WORK/emulator.lock.info"
+  OWN_LOCK=1
   trap ': > "$WORK/emulator.lock.info"' EXIT
 fi
 
-# ---- the emulator: a running one, else our own (exactly one on the machine) ----
+# ---- the emulator: a running one, else our own (at most two on the machine, each under its own device.sh target) ----
 STARTED=""
-SERIAL=${SERIAL:-$("$ADB" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')}
+# two emulators may run side by side: under `device.sh emulator2` ours is 5592, else any but that one
+WANT=""; [ "${ONPATH_DEVICE_HELD:-}" = emulator2 ] && WANT=emulator-$ONPATH_EMU_PORT
+SERIAL=${SERIAL:-$("$ADB" devices | awk -v want="$WANT" '$1 ~ /^emulator-/ && $2 == "device" && (want == "" ? $1 != "emulator-5592" : $1 == want) {print $1; exit}')}
 if [ -z "$SERIAL" ]; then
   if [ ! -d "$ANDROID_AVD_HOME/$AVD.avd" ]; then
     IMG="system-images;android-35;google_apis_playstore;x86_64"
     echo "Creating AVD $AVD ($IMG)"
     echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n "$AVD" -k "$IMG" -d pixel_6 >/dev/null
   fi
-  PORT=5590
+  PORT=${ONPATH_EMU_PORT:-5590}
   SERIAL="emulator-$PORT"
   echo "Starting emulator $AVD ($SERIAL, headless, 4 GB)"
   "$SDK/emulator/emulator" -avd "$AVD" -port $PORT -memory 4096 -no-window -no-snapshot -no-boot-anim \
     -gpu swiftshader_indirect -no-audio -camera-back none > "$OUT/emulator.log" 2>&1 &
   STARTED=$SERIAL
-  trap '"$ADB" -s "$STARTED" emu kill >/dev/null 2>&1 || true; : > "$WORK/emulator.lock.info" 2>/dev/null || true' EXIT
+  trap '"$ADB" -s "$STARTED" emu kill >/dev/null 2>&1 || true; [ $OWN_LOCK = 0 ] || : > "$WORK/emulator.lock.info" 2>/dev/null || true' EXIT
 fi
 case "$SERIAL" in emulator-*) ;; *) echo "Not an emulator: $SERIAL – the Rundgang never runs on a phone"; exit 2 ;; esac
 A=("$ADB" -s "$SERIAL")

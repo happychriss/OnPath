@@ -70,7 +70,7 @@ class SyncWiringTest {
             "override fun poll(why: String) = sync.poll(why)",
         )) assertTrue("engine: $line", driverEngine.contains(line))
         assertEquals(9, Regex("override ").findAll(driverEngine).count())
-        assertTrue(vm.contains("recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })"))
+        assertTrue(vm.contains("recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) }, followed = { plan.linkId })"))
         assertTrue(vm.contains("recording = recState.map { it != null }, isRecording = { recState.value != null },"))
         assertTrue(vm.contains("scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })"))
     }
@@ -118,6 +118,14 @@ class SyncWiringTest {
         assertTrue(main.contains("LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen("))
         assertTrue(sourceFile("ui/BrowserRow.kt").readText().contains("onOpen = vm.pairing::openFromRoutes"))
         assertFalse(sourceFile("ui/MapScreen.kt").readText().contains("pairing.startPairing"))
+    }
+
+    /** Just paired: one follow-up for every way (link, scanner, Meine Touren), started where the pairing ends – not by the page it lands on. */
+    @Test fun everyPairingStartsTheSameFollowUpWhereverItLands() {
+        assertTrue(vm.contains("PairingFlow(sync, helperScope, { this@AppViewModel.syncDriver.awaitFirst() }, object : PairingFlow.Screens {"))
+        val ended = sourceFile("ui/PairingFlow.kt").readText().substringAfter("private fun pairEnded(").substringBefore("\n    }\n")
+        assertTrue(ended.contains("if (s.note == SyncNote.PAIRED) onPaired()"))
+        assertFalse("not a second start from the row", sourceFile("ui/BrowserRow.kt").readText().contains("awaitFirst"))
     }
 
     /** The slice file still carries the thread of the routing: the background dispatcher, then the interactive stores' io. */

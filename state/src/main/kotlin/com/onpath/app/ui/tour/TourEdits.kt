@@ -328,7 +328,7 @@ class TourEdits(
         val act = activity; val level = sac; val f = planRoute.planFactors(act)
         val off = if (pos != null) 1 else 0
         val pins = ahead.indices.filter { ahead[it] in pinned }.map { it + off }.toSet()
-        // the plan's detour points ahead, without those of the first point: the rider may be past them (detour-stitch.md §8.3)
+        // the plan's detour points ahead, without those of the first point: the rider may be past them (detour-stitch.md)
         val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, com.onpath.app.routing.PlanAnchors.forAhead(waypoints.toList(), plan.anchorsFor(act, level), ahead, off), pins)
         val name = savedName ?: host.newRouteName(Txt.s(Res.string.msg_name_route))
         val firstAhead = waypoints.indexOf(ahead.first()) + 1

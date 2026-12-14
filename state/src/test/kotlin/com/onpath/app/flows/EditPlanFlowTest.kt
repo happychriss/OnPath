@@ -435,7 +435,6 @@ class EditPlanFlowTest {
                     override val mode: AppMode get() = AppMode.PLAN
                     override val activity: Activity get() = planRoute.activity
                     override val headingUp: Boolean get() = false
-                    override fun setHeadingUp(on: Boolean) = Unit
                     override var navStartZoom: Double? = null
                     override val routePoints: List<GeoPoint>? get() = routeNow?.points
                     override val waypoints: List<GeoPoint> get() = plan.points

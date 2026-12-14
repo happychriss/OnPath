@@ -103,7 +103,7 @@ interface Recent {
  * save at "Los geht's" ([atTourStart]). The plan, My routes and Zuletzt are the other slices, the database is [store], the
  * rest of the app is [host]; the blocking calls run through [background] (the app: on the view model's scope, the database
  * on the io dispatcher; the planner: at once), the place name comes from [names]. The web-ready cut of `SaveSlice`
- * (docs/design/web-ready-status.md §7.1): `SaveSlice` is this class with the coroutines.
+ * (docs/design/web-ready-status.md): `SaveSlice` is this class with the coroutines.
  */
 open class SaveState(
     private val plan: PlanDocument,

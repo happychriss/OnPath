@@ -338,10 +338,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The routing fingerprint with the engines' „Markierten Wegen folgen“ level (EngineProvider). */
     private val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())
 
-    /** Round trips („Rundtour von hier“, tour-suggestions.md §7 stage 4) – ui/suggest/SuggestSlice; Übernehmen → [planFromLine]. */
+    /** Round trips („Rundtour von hier“, tour-suggestions.md stage 4) – ui/suggest/SuggestSlice; Übernehmen → [planFromLine]; planMark = the plan's own edits + profile (Back after a take goes to the cards only while both are as taken). */
     val suggest = com.onpath.app.ui.suggest.SuggestSlice(viewModelScope, com.onpath.app.ui.suggest.AppSuggestHost(app, prefs, { mapData.routingData },
         fit = { map.followMe = false; map.freeLookAt = null; events += UiEvent.Fit(it) }, take = { pts, a, l, done -> val own = routesFlow.leavingNow(); if (a != planRoute.activity) planRoute.selectActivity(a); planRoute.selectSac(l)
-            routesFlow.planFromLine(pts, com.onpath.app.data.RoutingTiles.forLine(pts, 1_000.0), a, l, own, done) }), prefs.suggestTest) { prefs.suggestTest = it }
+            routesFlow.planFromLine(pts, com.onpath.app.data.RoutingTiles.forLine(pts, 1_000.0), a, l, own, done) }, planMark = { plan.edits to planRoute.profile() }), prefs.suggestTest) { prefs.suggestTest = it }
 
     // --- Navigate orientation + next turn (see NavigateScreen, MapController.setCamera) ---
 
@@ -355,9 +355,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         override val mode: AppMode get() = this@AppViewModel.tourSession.mode
         override val activity: com.onpath.app.routing.Activity get() = this@AppViewModel.planRoute.activity
         override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp
-        override fun setHeadingUp(on: Boolean) {
-            if (settingsSlice.settings.navHeadingUp != on) { settingsSlice.put(settingsSlice.settings.copy(navHeadingUp = on)) }
-        }
         override var navStartZoom: Double?
             get() = this@AppViewModel.tourSession.navStartZoom
             set(v) { this@AppViewModel.tourSession.navStartZoom = v }
@@ -381,9 +378,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         { tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) } }, mapHost, viewModelScope,
         uptimeMs = { android.os.SystemClock.uptimeMillis() }, elapsedMs = { android.os.SystemClock.elapsedRealtime() })
 
-    // ---------------- map cells (docs/design/map-cells.md §9, §19) ----------------
+    // ---------------- map cells (docs/design/map-cells.md) ----------------
 
-    /** Downloaded map cells: requests, states, installed list (UI: card, Settings list – see map-cells.md §19). */
+    /** Downloaded map cells: requests, states, installed list (UI: card, Settings list – see map-cells.md). */
     val cells: com.onpath.app.cells.MapCells by lazy { com.onpath.app.cells.AppCells.get(getApplication()) }
 
     // ---------------- demo location (Developer tools → Demo, recording/DemoLocation) ----------------
@@ -618,7 +615,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         plan = plan, planRun = planRun, runCauses = planRoute.runCauses,
         host = object : com.onpath.app.ui.plan.PlanEditHost {
             override fun cancelHoldMeasure(why: String) = placeAdd.cancelHoldMeasure(why)
-            override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && settingsSlice.settings.navHeadingUp && map.followMe) map.followMe = false }
+            override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && map.headingUp && map.followMe) map.followMe = false }
             override fun closePointMenu(why: String) = placeMenus.closePointMenu(why)
             override fun clearFirstPointMenu() { placeAdd.firstPointMenu = null }
             override fun clearHoldAddMenu() { placeAdd.holdAddMenu = null }
@@ -1053,7 +1050,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override var shown: ShownTrack?
                 get() = this@AppViewModel.routesFlow.shown
                 set(v) { this@AppViewModel.routesFlow.shown = v }
-            override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp
             override val hasGpsFix: Boolean get() = tracker.location.value != null
             override fun clearHints() { tapHoldHint = false; offlineInfo = false }
             override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu("mode change to Navigate"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure("mode change to Navigate"); highlight = null }
@@ -1640,11 +1636,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Saved routes and imported tracks ⇄ the paired browser. Runs in the background (plansync/PlanSync): at start,
-     * back in the app, after a change here, when the network is back, about every 15 s while the app stays open on
-     * My routes / Browser sync ([syncDriver]), on pull to refresh in My routes → Planned ([pullSync]) and right away when one of them opens – never during a recording (after the tour).
+     * back in the app, after a change here, when the network is back, while the app is on screen, when My routes /
+     * Browser sync opens ([syncDriver]; during a recording only there, the followed route waits) and on pull ([pullSync]).
      */
     val sync = com.onpath.app.plansync.PlanSync(app, com.onpath.app.plansync.DbTourStore(app, db) { a -> planRoute.planFactors(a) },
-        recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })
+        recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) }, followed = { plan.linkId })
 
     /** When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver]): triggers, pull to refresh, the marks, the report. */
     val syncDriver: com.onpath.app.ui.sync.SyncDriver = com.onpath.app.ui.sync.SyncDriver(
@@ -1685,7 +1681,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pairing with a browser: [PairingFlow] (the pairing half of the sync), forwarded member by member. */
     val pairing: PairingFlow by lazy {
-        PairingFlow(sync, helperScope, object : PairingFlow.Screens {
+        PairingFlow(sync, helperScope, { this@AppViewModel.syncDriver.awaitFirst() }, object : PairingFlow.Screens {
             override var showSettings: Boolean
                 get() = this@AppViewModel.settingsSlice.showSettings
                 set(v) { this@AppViewModel.settingsSlice.showSettings = v }
@@ -1854,7 +1850,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launchSafe("app", "start-up work") {
             cells.generation.drop(1).collectLatest { delay(5_000); search.prepare() }
         }
-        // map cells (map-cells.md §9): Wi-Fi setting, relevance, cells still loading from the last run, T3 on fixes
+        // map cells (map-cells.md): Wi-Fi setting, relevance, cells still loading from the last run, T3 on fixes
         mapData.start(); multiDay.start() // multi-day tours: kept map areas, a followed day's write-back
         // a tour started indoors (owner): the fused position until its first GPS fix – off with that fix, a pause, the end
         viewModelScope.launchSafe("app", "start-up work") {

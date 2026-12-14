@@ -1,4 +1,4 @@
-// The viewer's side of the live box (docs/design/live-tracking.md §5.1, §6; the server: web/host/src/live.js): asks
+// The viewer's side of the live box (docs/design/live-tracking.md; the server: web/host/src/live.js): asks
 // `GET /live/v1/<box>?since=N` with the link's read token – only when something new can be there. When to ask again is
 // the shared rule LivePolicy.viewerNext (engine.liveNext), never a fixed tick: shortly after the phone's next planned
 // upload, slower and slower without news, at once when the tab comes back (or the network), nothing while hidden,

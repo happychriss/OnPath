@@ -66,7 +66,7 @@ object CellFixtures {
                 .put("properties", JSONObject().put("id", "$tag-$i").put("kind", "restaurant").put("name", "$tag $i"))
         })).toString()
 
-    /** Files of a region package (map-cells.md §20): base + overlays (MVT, gzip), the pre-rendered relief (WebP). */
+    /** Files of a region package (map-cells.md): base + overlays (MVT, gzip), the pre-rendered relief (WebP). */
     val PACKAGE_LAYERS = mapOf("base.pmtiles" to (1 to 2), "overlays.pmtiles" to (1 to 2), "hillshade.pmtiles" to (4 to 1))
 
     /** Tiles z7–9 of region package [p]. */

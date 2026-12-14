@@ -294,7 +294,7 @@ class TourWiringTest {
         // the state collector of piece 19 is the session's: it reads / writes the follow slice directly
         val session = sourceFile("ui/tour/TourSession.kt").readText()
         assertTrue(session.contains("val n = st?.nav ?: run { follow.navActivitySeen = null; syncRetries = 0; return@collect }"))
-        assertTrue(session.contains("if (n.version != follow.navVersion) { follow.navVersion = n.version; if (followLine != n.line) follow.followLine = n.line }"))
+        assertTrue(session.contains("if (n.version != follow.navVersion) { follow.navVersion = n.version; if (followLine != n.line) follow.lineFromService(n) }"))
         assertTrue(session.contains("follow.syncNavActivity(n.session)"))
         // what is left of the old block in the view model is nothing but forwards: no file write, no plan copy, no token
         assertEquals("the files are written by the slice only", 0, count(vm, "followStore.appFollows") + count(vm, "followStore.appEnds"))
@@ -503,7 +503,6 @@ class TourWiringTest {
             "override val errorCard: String? get() = this@AppViewModel.notices.errorCard",
             "override val route: PlannedRoute? get() = this@AppViewModel.route",
             "override var shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown set(v) { this@AppViewModel.routesFlow.shown = v }",
-            "override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp",
             "override val hasGpsFix: Boolean get() = tracker.location.value != null",
             "override fun clearHints() { tapHoldHint = false; offlineInfo = false }",
             "override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu(\"mode change to Navigate\"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); highlight = null }",

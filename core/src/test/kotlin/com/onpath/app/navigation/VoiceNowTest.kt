@@ -11,7 +11,7 @@ import org.junit.Test
  * Owner field ride 2026-11-07 (bike, tour 217, events + GPS points from the Pixel): "Jetzt abbiegen" came too late, a due
  * turn must never be swallowed, and the arrival should say where the goal is. The "now" is timed by when its turn word is
  * *heard* – the fix's age, one fix a second, the speech engine's start and the word before it counted
- * (`docs/design/voice-guidance.md` §9).
+ * (`docs/design/voice-guidance.md`).
  */
 class VoiceNowTest {
     private val north = 0.0000089932 // degrees of latitude per metre

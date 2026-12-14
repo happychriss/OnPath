@@ -3,10 +3,10 @@ package com.onpath.app.data
 import com.onpath.app.BuildConfig
 
 /**
- * Where the map cells come from (docs/design/map-hosting.md, API: docs/design/map-cells.md §8).
+ * Where the map cells come from (docs/design/map-hosting.md, API: docs/design/map-cells.md).
  * Fixed per build type: debug → test doorman, release → production. The app key comes from a Gradle property at
  * build time (never committed); without it the server answers 401 – shown in Settings → Diagnostics.
- * Downloads: cells/CellApi + cells/MapCells (map-cells.md §19), created in cells/AppCells.
+ * Downloads: cells/CellApi + cells/MapCells (map-cells.md), created in cells/AppCells.
  */
 object MapServer {
     val environment: String get() = BuildConfig.MAP_SERVER_ENV

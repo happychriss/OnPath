@@ -1012,7 +1012,7 @@ class CoreFieldE2ETest : E2EBase() {
 
 
     /**
-     * Owner 2026-11-07: one map orientation for the session ("bleibt immer in der eingestellten Richtung"). North up:
+     * The map's orientation (MapOrientation): Plan opens north up and keeps after Navigate what Navigate showed. North up:
      * whole route, Navigate, back in Plan and locate all end north up, also after a hand rotation. Walking direction:
      * the map is never snapped north by a fit or by leaving Navigate.
      */
@@ -1105,6 +1105,86 @@ class CoreFieldE2ETest : E2EBase() {
         }
     }
 
+    /**
+     * The same with me ON the plan and moving, the walking direction up (Pixel 7, 2026-12-12: the map stayed close up on
+     * the position): the whole route comes into view, at any moment of the follow camera's own moves.
+     */
+    @Test fun backInPlanWhileMovingWithWalkingDirectionUpTheWholeRouteIsShown() {
+        val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        // about 3 km to the north-east, ridden from its start
+        val ends = listOf(GpxWaypoint(lat, lon, "E2E near start"), GpxWaypoint(lat + 0.02, lon + 0.03, "E2E near goal"))
+        val line = (0..40).map { com.onpath.app.routing.GeoPoint(lat + 0.02 * it / 40, lon + 0.03 * it / 40) }
+        val id = db.insertTour(TourKind.PLANNED, "E2E near plan ${System.currentTimeMillis() % 100_000}", Activity.HIKE.name, 2, 3_000.0, 0.0, 0.0,
+            3600.0, listOf(line.map { TrackPoint(it.lat, it.lon) }), ends)
+        // the emulator runs switch animations off; on a phone MapLibre's own follow animations run, and the fit has to win over them
+        val scale = device.executeShellCommand("settings get global animator_duration_scale").trim()
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        try {
+            scenario.onActivity { vm(it).routesFlow.refreshTours(); vm(it).openTour(db.getTour(id)!!) }
+            waitUntil("the plan is on the map", 10_000) { waypointCount() == 2 }
+            com.onpath.app.recording.DemoLocation.startRide(com.onpath.app.recording.DemoPath.timed(line, Activity.HIKE, com.onpath.app.time.Factors())!!, "E2E")
+            scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
+            waitUntil("Navigate", 20_000) { mode() == AppMode.NAVIGATE }
+            for (round in 1..4) {
+                if (round > 1) scenario.onActivity { vm(it).tourSession.enter(AppMode.NAVIGATE) }
+                scenario.onActivity { if (!vm(it).map.headingUp) vm(it).map.onCompass(false) }
+                pause(3_000L + 130L * round, "Navigate's camera move; the walker goes on")
+                scenario.onActivity { vm(it).tourSession.switchToPlan() }
+                if (round > 2) {
+                    // a finger on the map and „show whole route“ right away: in the middle of the follow camera's own move
+                    Thread.sleep(150)
+                    scenario.onActivity { vm(it).map.lastMapTouchMs = android.os.SystemClock.uptimeMillis(); vm(it).map.showWholeRoute() }
+                }
+                waitUntil("back in Plan", 10_000) { mode() == AppMode.PLAN }
+                pause(4_000, "settle + fit animation")
+                var seen: List<Boolean> = emptyList()
+                var zoom = 0.0
+                onMap { m ->
+                    val r = android.graphics.RectF(0f, 0f, m.width, m.height)
+                    seen = ends.map { val p = m.projection.toScreenLocation(org.maplibre.android.geometry.LatLng(it.lat, it.lon)); r.contains(p.x, p.y) }
+                    zoom = m.cameraPosition.zoom
+                }
+                assertEquals("round $round: start and goal are both in view (zoom $zoom)", listOf(true, true), seen)
+            }
+        } finally {
+            if (scale == "null") device.executeShellCommand("settings delete global animator_duration_scale")
+            else device.executeShellCommand("settings put global animator_duration_scale $scale")
+            com.onpath.app.recording.DemoLocation.stop()
+            scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() }
+            db.deleteTour(id)
+        }
+    }
+
+    /**
+     * Chriss 2026-12-13 ("wenn der Standort in Hilden ist und die Route ganz weit weg … dann will man die Route sehen, nicht
+     * seinen Standort und die Route"): „Show whole route“ while navigating a route 25 km away shows the route alone.
+     */
+    @Test fun wholeRouteInNavigateShowsTheRouteNotAFarAwayPosition() {
+        val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        val far = listOf(GpxWaypoint(lat + 0.22, lon - 0.01, "E2E far start"), GpxWaypoint(lat + 0.24, lon + 0.02, "E2E far goal"))
+        val id = db.insertTour(TourKind.PLANNED, "E2E far whole ${System.currentTimeMillis() % 100_000}", Activity.HIKE.name, 2, 3_000.0, 0.0, 0.0,
+            3600.0, listOf(far.map { TrackPoint(it.lat, it.lon) }), far)
+        try {
+            scenario.onActivity { vm(it).routesFlow.refreshTours(); vm(it).openTour(db.getTour(id)!!) }
+            waitUntil("the far plan is on the map", 10_000) { waypointCount() == 2 }
+            routeSettled()
+            scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
+            waitUntil("Navigate", 20_000) { mode() == AppMode.NAVIGATE }
+            waitUntil("the route is followed", 20_000) { var on = false; scenario.onActivity { a -> on = vm(a).tourFollow.followLine != null }; on }
+            pause(2_500, "Navigate's camera move")
+            scenario.onActivity { vm(it).map.showWholeRoute() }
+            pause(2_500, "the whole-route camera move")
+            shot("whole-route-far")
+            var bounds: org.maplibre.android.geometry.LatLngBounds? = null
+            onMap { m -> bounds = m.projection.visibleRegion.latLngBounds }
+            for (p in far) assertTrue("${p.name} is in view", bounds!!.contains(org.maplibre.android.geometry.LatLng(p.lat, p.lon)))
+            assertFalse("my position, 25 km away, is not", bounds!!.contains(org.maplibre.android.geometry.LatLng(lat, lon)))
+        } finally {
+            scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() }
+            db.deleteTour(id)
+        }
+    }
+
     private fun planInFrontAfterNavigate(walkingDirectionUp: Boolean) {
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
         // a saved plan about 25 km north of the walker
@@ -1119,10 +1199,9 @@ class CoreFieldE2ETest : E2EBase() {
             // Navigate follows the own position
             scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
             waitUntil("Navigate", 20_000) { mode() == AppMode.NAVIGATE }
-            if (walkingDirectionUp) {
-                scenario.onActivity { if (!vm(it).settingsSlice.settings.navHeadingUp) vm(it).map.onCompass(false) }
-                waitUntil("walking direction up", 5_000) { var h = false; scenario.onActivity { a -> h = vm(a).settingsSlice.settings.navHeadingUp }; h }
-            }
+            // Navigate starts in the setting's orientation: its compass gives the one this case is about
+            scenario.onActivity { if (vm(it).map.headingUp != walkingDirectionUp) vm(it).map.onCompass(false) }
+            waitUntil("the orientation of this case", 5_000) { var h = !walkingDirectionUp; scenario.onActivity { a -> h = vm(a).map.headingUp }; h == walkingDirectionUp }
             pause(2_500, "Navigate's camera move")
             scenario.onActivity { vm(it).tourSession.switchToPlan() }
             waitUntil("back in Plan", 10_000) { mode() == AppMode.PLAN }
@@ -1136,7 +1215,6 @@ class CoreFieldE2ETest : E2EBase() {
             assertTrue("the map shows the plan (${toPlan.toInt()} m from it), not the position (${toMe.toInt()} m)", toPlan < toMe && toPlan < 5_000)
         } finally {
             scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() }
-            if (walkingDirectionUp) scenario.onActivity { if (vm(it).settingsSlice.settings.navHeadingUp) vm(it).map.onCompass(true) }
             db.deleteTour(id)
         }
     }
@@ -1506,6 +1584,7 @@ class CoreFieldE2ETest : E2EBase() {
             waitUntil("off the route confirmed", 150_000) { com.onpath.app.navigation.OffRouteSteps.card(navState()?.prompt) }
             // step 1: the amber card and the voice sentence
             assertNotNull("step 1: the \"$offRoute\" card on Navigate", findFresh(card, 10_000))
+            // (a voice whose engine stayed silent for 3 s on this tour is none either: "voice FAILED", Speaker.silent – GitHub 2026-12-14)
             // told either – or: said with a voice, vibrated without one (GitHub's emulator has no voice – 2d06b5e6: a
             // voiceless tour vibrates; E2E 2026-11-07 waited for a sentence that is never said there)
             // the sentence is the plain one or carries the side and the metres ("… Die Route liegt rechts, 40 Meter."):

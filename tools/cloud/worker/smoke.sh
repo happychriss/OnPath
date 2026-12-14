@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of the doorman API (docs/design/map-hosting.md §First deploy and smoke test).
+# Smoke test of the doorman API (docs/design/map-hosting.md).
 #
 #   tools/cloud/worker/smoke.sh                       local: wrangler dev (local D1 + R2 simulation, builds off)
 #   ONPATH_APP_KEY=… tools/cloud/worker/smoke.sh https://maps-test.free-your-pictures.org

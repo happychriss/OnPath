@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the suggest file of one map cell (`suggest.bin`, format: tools/suggest_file.py, design:
-docs/design/tour-suggestions.md §4a) – everything the tour suggestions need from the map, computed once per cell:
+docs/design/tour-suggestions.md) – everything the tour suggestions need from the map, computed once per cell:
 
   python3 tools/build_suggest.py OUT/suggest.bin --cell 10/531/342 --from DIR [--osm cell.osm.pbf [--ids IDX_DIR]]
   python3 tools/build_suggest.py --sizes FILE …          the sections of built files with their sizes

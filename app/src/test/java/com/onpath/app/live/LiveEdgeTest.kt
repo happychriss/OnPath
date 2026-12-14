@@ -24,7 +24,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /**
- * The live sharing's small Android-side parts, each on the JVM (docs/design/live-tracking.md §14.3): the track reader
+ * The live sharing's small Android-side parts, each on the JVM (docs/design/live-tracking.md): the track reader
  * over the tour tables, the state file, the HTTP box. The risks: a wrong or incomplete way on the family's page, a
  * share that is lost or doubled by a kill, a request problem that throws into the lane – and, pinned on the sources,
  * that the recording service's part of it stays a handful of hand-overs.

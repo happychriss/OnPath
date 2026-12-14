@@ -55,7 +55,7 @@ object LegSplit {
     const val MAX_SPAN = 40
 
     /**
-     * [seed] for an [ExpandedPlan] (docs/design/detour-stitch.md §8): the legs of a stitch's chain are cut out of a
+     * [seed] for an [ExpandedPlan] (docs/design/detour-stitch.md): the legs of a stitch's chain are cut out of a
      * known longer leg – `prev → a` and `b → next` of `[prev, a, P, b, next]` from the old `prev → next` (or, for a second
      * stitch, from the cut leg `b1 → next`). Parents are the legs (i, j) of the expanded list with 2..[MAX_SPAN] legs
      * between their ends, the smallest first, read from MEMORY only (a cold load must not do thousands of file lookups);

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * "The router decides, the map shows it" (docs/design/map-vs-router-audit.md, owner decisions (3) / (4)):
+ * "The router decides, the map shows it" (docs/design/map-colour-analysis.md, docs/map-style-notes.md "Router classes"):
  * evaluates OnPath's own BRouter profiles per way tag set with BRouter's expression engine (no routing, no segments)
  * and writes one class per profile group. tools/extract_overlays.py --wayclass runs this and puts the classes on the
  * overlay tile layers "paths" and "streets" (and blocked barrier nodes on "barriers").

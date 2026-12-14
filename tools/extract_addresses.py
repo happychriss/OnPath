@@ -5,7 +5,7 @@ Output: OUT_FILE (normally addresses.sqlite), read by the app's offline search (
 Missing file = no offline addresses; the app works as before.
 
 Usage: python3 extract_addresses.py input.osm.pbf OUT_FILE minlon minlat maxlon maxlat [--owner]
-  --owner  map cell build (docs/design/map-cells.md §2): the bbox is a cell, the input its buffered cut; streets and
+  --owner  map cell build (docs/design/map-cells.md): the bbox is a cell, the input its buffered cut; streets and
            places are kept by the half-open owner rule (west <= lon < east, south < lat <= north), so a point on a
            cell border lands in exactly one cell. Without it the bbox edges are inclusive.
 

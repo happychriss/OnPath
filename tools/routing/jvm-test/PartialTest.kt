@@ -1,7 +1,7 @@
 import com.onpath.app.routing.*
 import java.io.File
 
-// Routing on a partial rd5 (only some 1° parts present, the others empty – docs/design/map-data-size.md §6).
+// Routing on a partial rd5 (only some 1° parts present, the others empty – docs/design/map-data-size.md).
 // Run: KTTEST=tools/routing/jvm-test/PartialTest.kt tools/routing/jvm-test/run.sh <dir with a (partial) E10_N45.rd5>
 // Parts of E10_N45: index = (lon-10)*5 + (lat-45); Bozen/Meran = 6 (11°E 46°N), Ultental west of 11°E = 1.
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.CellState
 import com.onpath.app.domain.OfflineReady
+import com.onpath.app.ui.progress.BuildTitle
 import com.onpath.app.ui.progress.WaitButton
 import com.onpath.app.ui.progress.WaitMotion
 import com.onpath.app.ui.progress.WaitWindowDialog
@@ -66,7 +67,12 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
         val here = i.mapTo(HashSet()) { it.id }
         MapBackground.sign(data.background.areas, { s[it] ?: CellState.None }, { it in here })
     }
-    val loading = route == OfflineReady.State.LOADING || sign == MapBackground.Sign.LOADING
+    // all that is asked for (what the window behind the sign shows): held by the server or without a connection, nothing runs
+    val holding by rememberDerived(vm.cells.states, vm.cells.installed) { s, i ->
+        MapBackground.holding(MapBackground.loading(s, i.mapTo(HashSet()) { it.id }, vm.cells.holdUpdates).mapNotNull { s[it] })
+    }
+    val held = holding.takeIf { !data.routingLoading }
+    val loading = route == OfflineReady.State.LOADING && held == null || sign == MapBackground.Sign.LOADING
     val done = !loading && (route == OfflineReady.State.READY || route == null && sign == MapBackground.Sign.DONE)
     var green by remember { mutableStateOf(false) }
     LaunchedEffect(loading, done) {
@@ -78,7 +84,7 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
     }
     // the box before „Los geht’s“ shows the loading itself (Chriss 2026-12-03, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
-    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green) ?: return null
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held) ?: return null
     return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 
@@ -108,8 +114,9 @@ internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
             kotlinx.coroutines.delay(1000)
         }
     }
+    val title = remember { BuildTitle() } // as long as the window is open: one window, one title
     val shown = ui ?: return
-    WaitWindowDialog(shown.window, backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
+    WaitWindowDialog(shown.window.copy(title = title.of(shown)), backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
         onLoadOnMobile = data.background::onMobile), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
 }
 

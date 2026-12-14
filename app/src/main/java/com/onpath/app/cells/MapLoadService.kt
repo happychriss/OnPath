@@ -21,6 +21,8 @@ import com.onpath.app.data.progressMemoryOf
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.ui.BackgroundAction
 import com.onpath.app.ui.BackgroundProgress
+import com.onpath.app.ui.MapBackground
+import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.debug.Problems
 import com.onpath.app.recording.RecordingService
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +76,7 @@ class MapLoadService : Service() {
                 if (RecordingService.state.value != null) break // the tour keeps the app alive now
                 if (!busy) { if (idleSince == 0L) idleSince = now; if (now - idleSince >= IDLE_STOP_MS) break } else idleSince = 0L
                 if (now > until) { Problems.info("cells", "Map loading in the background stopped after ${MAX_MS / 60_000} min"); break }
-                try { nm().notify(NOTE_ID, note(actionPercent(cells)?.let { BackgroundAction.shared.areas() })) } catch (e: Exception) { Problems.warn("cells", "Map loading notification not updated", e) }
+                try { nm().notify(NOTE_ID, note(actionPercent(cells)?.let { areas(cells) }, if (routingLoading()) null else held(states))) } catch (e: Exception) { Problems.warn("cells", "Map loading notification not updated", e) }
                 delay(TICK_MS)
             }
             stopSelf()
@@ -118,19 +120,24 @@ class MapLoadService : Service() {
         Problems.warn("cells", "Loading notification's number unknown; the bar runs", e); null
     }
 
+    /** The areas as the window counts them ([BackgroundAction.areas]). */
+    private fun areas(cells: MapCells): Pair<Int, Int> =
+        BackgroundAction.areas(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routingLoading())
+
     private fun nm() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    /** [areas] = the action's map areas counted (done, all); null = nothing measurable yet. */
-    private fun note(areas: Pair<Int, Int>?): Notification {
+    /** [areas] = the map areas counted as the window does (done, all); null = nothing measurable yet. [held]: nothing runs – title and reason ([held]), no bar. */
+    private fun note(areas: Pair<Int, Int>?, held: Pair<String, String>? = null): Notification {
         if (Build.VERSION.SDK_INT >= 26) nm().createNotificationChannel(
             NotificationChannel(CHANNEL, Txt.s(Res.string.maps_notif_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(Txt.s(Res.string.maps_load_loading))
-            .setContentText(text(areas))
-            .setProgress(areas?.second ?: 0, areas?.first ?: 0, areas == null || areas.second <= 0)
+            .setContentTitle(held?.first ?: Txt.s(Res.string.maps_load_loading))
+            .setContentText(held?.second ?: text(areas))
+            .setStyle(held?.let { NotificationCompat.BigTextStyle().bigText(it.second) }) // the reason is a whole sentence
+            .setProgress(if (held != null) 0 else areas?.second ?: 0, areas?.first ?: 0, held == null && (areas == null || areas.second <= 0))
             .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
             .setContentIntent(open)
             .build()
@@ -154,6 +161,18 @@ class MapLoadService : Service() {
          */
         fun text(areas: Pair<Int, Int>?): String = areas?.takeIf { it.second > 0 }
             ?.let { (d, a) -> Txt.s(Res.string.maps_bg_areas_count, d.coerceIn(0, a), a) } ?: Txt.s(Res.string.maps_notif_preparing)
+
+        /**
+         * Why nothing runs ([MapBackground.holding]): the sign's words and the window's sentence („… weiter ab 9:14 Uhr …“); null =
+         * something loads.
+         */
+        fun held(states: Collection<CellState>): Pair<String, String>? {
+            val sign = MapBackground.holding(states) ?: return null
+            val (wait, at) = MapLoadUi.serverWaitOf(states.filterIsInstance<CellState.Queued>().mapNotNull { q -> q.wait?.let { it to q.retryAtMs } })
+            val zone = at?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0
+            val why = (if (sign == MapBackground.Sign.SERVER) MapLoadUi.serverHoldOf(wait, at, zone) else MapLoadUi.OFFLINE_TEXT) ?: return null
+            return MapBackground.waitWord(sign) to why
+        }
 
         /**
          * Start it when map areas start loading (called from the app while it is on screen – Android does not allow

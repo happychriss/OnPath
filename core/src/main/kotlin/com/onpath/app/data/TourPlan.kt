@@ -35,7 +35,7 @@ data class TourPlan(
     val sourceUuid: String? = null,
     /** When this version was taken (ms). */
     val updatedMs: Long = 0L,
-    /** The plan's hidden via points by index of [waypoints] (docs/design/detour-stitch.md §3); empty = none. */
+    /** The plan's hidden via points by index of [waypoints] (docs/design/detour-stitch.md); empty = none. */
     val anchors: Map<Int, Anchors> = emptyMap(),
     /**
      * The day (1-based) of the multi-day route [sourceUuid] this plan was – a day picked in My routes' day sheet or with

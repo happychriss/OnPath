@@ -26,7 +26,7 @@ import org.json.JSONObject
 import com.onpath.strings.*
 
 /**
- * The multi-day trip on the phone (docs/design/multi-day-tours.md §0, owner 2026-11-28: the phone guides ONE day of the trip,
+ * The multi-day trip on the phone (docs/design/multi-day-tours.md, owner 2026-11-28: the phone guides ONE day of the trip,
  * never the whole plan): the day picked in My routes' day sheet and followed as the plan. The plan itself stays the view
  * model's (points, pins, names by value); this keeps beside it
  * - [tour]: which saved trip the day belongs to and its days (N, limits, description);
@@ -49,7 +49,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
     data class DayContext(val tour: TourRef, val whole: SharedPlan, val part: DayPart, val wholeOpened: List<GeoPoint>?,
                           val startAt: GeoPoint, val endAt: GeoPoint,
                           /**
-                           * The profile the tour's detour points ([whole]'s anchors) lie on (docs/design/detour-stitch.md §8.16). It is not
+                           * The profile the tour's detour points ([whole]'s anchors) lie on (docs/design/detour-stitch.md). It is not
                            * [whole]'s activity / T level: a day picked under another profile still holds the tour's points for their own, and
                            * they count again when the plan is back on it. Null = none.
                            */

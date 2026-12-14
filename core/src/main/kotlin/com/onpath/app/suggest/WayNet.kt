@@ -4,7 +4,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 
 /**
- * The way network around a start for the tour suggestions (docs/design/tour-suggestions.md §3 step 2, §7 "option 1"):
+ * The way network around a start for the tour suggestions (docs/design/tour-suggestions.md step 2, §7 "option 1"):
  * BRouter's graph nodes and links as plain arrays – no object per node or link, so a bike network of 250 000 nodes
  * takes ~20 MB. Built by [NetReader] from the rd5 files (or by [Builder] in tests); read-only afterwards.
  *

@@ -22,7 +22,7 @@ import org.junit.Test
 
 /**
  * Map loading as the user sees it (converted from BackgroundDownloadsTest, CellCardsTest, LoadNamesTest, MapLoadCancelTest,
- * MapLoadWaitTest, MapNoticeTest, MapUpdatesTest, OfflineResultTest – test-audit G10; C6 / C10 / C13): the one number of
+ * MapLoadWaitTest, MapNoticeTest, MapUpdatesTest, OfflineResultTest – test audit G10, in git history; C6 / C10 / C13): the one number of
  * the background sign, card / chip / notification texts by state, Cancel = stop and nothing half-written, a newer map is no
  * mix of two versions, routing data is never named, the one plain line after Clean up. The loading notification is in
  * MapLoadServiceTest, the "Ohne Netz" pill in core's OfflineReadyTest, the routing-data checks in :state's
@@ -157,7 +157,7 @@ class MapLoadFlowTest {
     }
 
     // ---- from CellCardsTest.kt ----
-    // Card texts per state (map-cells.md §9).
+    // Card texts per state (map-cells.md).
     private val own = CellId(543, 361)
     private val east = CellId(544, 361)
     private val north = CellId(543, 360)

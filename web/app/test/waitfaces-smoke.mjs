@@ -1,6 +1,6 @@
 // The three faces of waiting (Chriss 2026-11-29, F-PLAN-32 – the app's WaitForm through the engine, waitfaces.ts): a wait
 // under 0.4 s shows nothing, one between 0.4 and 5 s only the white pill (in the words of the box that would follow), a
-// longer one only the box; a map the user waits for its box at 0.4 s without the pill (Chriss 2026-11-30) – never two signs at once; the run bar, the ring at a held spot and the sign beside the map are
+// longer one only the box; a map the user waits for nothing up to 1 s, then its box without the pill (WaitForm.MAP_MS, Chriss 2026-12-11) – never two signs at once; the run bar, the ring at a held spot and the sign beside the map are
 // gone. The page runs without ?waitMs (the faces decide); a map wait is started by hand (the overlay's job, as areas-smoke).
 // Usage: node test/waitfaces-smoke.mjs [segmentsDir] [shotsDir]
 import fs from 'node:fs';
@@ -52,12 +52,12 @@ try {
     await p.evaluate(() => window.__wait.overlay().job('quick', 30, 100, 'map', true));
     await p.waitForTimeout(250);
     await p.evaluate(() => window.__wait.overlay().finish('quick'));
-    await p.waitForTimeout(800);
+    await p.waitForTimeout(800); // stays off: a short wait shows nothing
     let s = await p.evaluate(() => { clearInterval(window.__facesTimer); return window.__faces; });
     check(s.every((x) => !x.pill && !x.box), `${lang}: a wait of 0.25 s shows nothing (${s.length} looks: ${[...new Set(s.map((x) => `${x.pill}|${x.box}`))].join(', ')})`);
 
-    // 2. a map the user waits for (the window's map, the app's MapLoadUi.asked – Chriss 2026-11-30 21:43): nothing under
-    // 0.4 s, then the box at once, no pill before it (WaitForm.of(…, map = true)); its button „Im Hintergrund laden“ (the
+    // 2. a map the user waits for (the window's map, the app's MapLoadUi.asked – WaitForm.MAP_MS): nothing up to
+    // 1 s, then the box at once, no pill before it (WaitForm.of(…, map = true)); its button „Im Hintergrund laden“ (the
     // window goes, the map loads on – F-PLAN-33)
     await p.evaluate(sampler);
     await p.evaluate(() => window.__wait.overlay().job('held', 30, 100, 'map', true));
@@ -68,9 +68,9 @@ try {
     s = await p.evaluate(() => { clearInterval(window.__facesTimer); return window.__faces; });
     await p.evaluate(() => window.__wait.overlay().finish('held'));
     const mapBox = s.find((x) => x.box)?.ms ?? -1;
-    check(s.filter((x) => x.ms < 350).every((x) => !x.pill && !x.box), `${lang}: a map – under 0.4 s nothing`);
+    check(s.filter((x) => x.ms < 950).every((x) => !x.pill && !x.box), `${lang}: a map – up to 1 s nothing`);
     check(s.every((x) => !x.pill), `${lang}: a map – no pill before its box (${[...new Set(s.map((x) => x.pill))].join(', ')})`);
-    check(mapBox >= 350 && mapBox <= 900, `${lang}: a map – the box at 0.4 s (at ${mapBox} ms)`);
+    check(mapBox >= 950 && mapBox <= 1_500, `${lang}: a map – the box at 1 s (at ${mapBox} ms)`);
     check(s.filter((x) => x.box).every((x) => x.title === mapWords), `${lang}: a map – the box's words „${mapWords}“`);
     check(button === (lang === 'de' ? 'Im Hintergrund laden' : 'Load in the background'), `${lang}: a map – the button „Im Hintergrund laden“ („${button}“)`);
     check(s.every((x) => x.old.length === 0), `${lang}: none of the old signs (run bar, ring, sign beside, wait line, spinners) – ${[...new Set(s.flatMap((x) => x.old))].join(', ') || 'none'}`);
@@ -98,7 +98,7 @@ try {
     check(firstPill >= 350 && firstPill <= 650 && boxAt >= 4_950 && boxAt <= 5_500, `${lang}: the limits are the app's (pill at ${firstPill} ms, box at ${Math.round(boxAt)} ms)`);
     await p.waitForTimeout(300);
 
-    // 4. a map area the server cannot be reached for (offline, paused): a map too – the box at 0.4 s, no pill (the map
+    // 4. a map area the server cannot be reached for (offline, paused): a map too – the box at 1 s, no pill (the map
     // rule comes before PAUSE_MS in WaitForm.of)
     await p.evaluate(sampler);
     await p.evaluate(() => window.__wait.overlay().areas([{ id: 'paused-area', state: 'offline', progress: 0, message: 'offline' }]));
@@ -107,9 +107,9 @@ try {
     s = await p.evaluate(() => { clearInterval(window.__facesTimer); return window.__faces; });
     await p.evaluate(() => window.__wait.overlay().areas([]));
     const pBox = s.find((x) => x.box)?.ms ?? -1;
-    check(s.filter((x) => x.ms < 350).every((x) => !x.pill && !x.box), `${lang}: paused – under 0.4 s nothing`);
+    check(s.filter((x) => x.ms < 950).every((x) => !x.pill && !x.box), `${lang}: paused – up to 1 s nothing`);
     check(s.every((x) => !x.pill), `${lang}: paused – no pill`);
-    check(pBox >= 350 && pBox <= 900, `${lang}: paused – the box at 0.4 s (at ${pBox} ms)`);
+    check(pBox >= 950 && pBox <= 1_500, `${lang}: paused – the box at 1 s (at ${pBox} ms)`);
     // 5. a map sent to the background („Im Hintergrund laden“): the app's MapBackground sign top right on the map – orange
     // and turning while it loads, green „Karte geladen“ once there, nothing over the search card or a note (Chriss 2026-12-02,
     // captain 2026-12-04); a note that says it already: no sign; a tap while it loads brings the window back

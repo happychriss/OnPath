@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Diagnostics rules of the app, small (converted from DiagnosticsTest, FrameStatsTest, HealthLineTest, MapFpsTrialTest –
- * test-audit G17): pmtiles header reader, fps-trial parse, frame stats, health line. They guard diagnostics, not features.
+ * test audit G17, in git history): pmtiles header reader, fps-trial parse, frame stats, health line. They guard diagnostics, not features.
  * The :core rules (stall classification, jank tally, MapLibre log level, screen lifecycle) are in core's DiagnosticsRulesTest.
  */
 class DiagnosticsSmallTest {

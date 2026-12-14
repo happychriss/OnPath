@@ -9,7 +9,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.RouteNamer
 
 /**
- * Small UI rules of the web page (docs/design/web-planner.md §13) – the app's own code: the route name proposed when a
+ * Small UI rules of the web page (docs/design/web-planner.md) – the app's own code: the route name proposed when a
  * plan is saved (search/RouteNamer, as the app's AppViewModel.suggestName) and the POI kind filters of Map content
  * (poi/PoiKinds + poi/PoiFilter, as the app's map/LayerSettings).
  */

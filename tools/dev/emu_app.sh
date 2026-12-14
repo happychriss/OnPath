@@ -8,7 +8,7 @@
 #   emu_boot_install    waits for the boot, animations off, installs both APKs, `pm clear`, pushes the routing data
 #   emu_instrument <class> [am instrument args…]   runs one androidTest class, prints failures; its rc
 #   emu_tap <text>      taps the first node whose text / content description contains <text> (uiautomator dump); rc 1 = not shown
-# Env: SERIAL, AVD (default Rundgang), RD5 (default ~/onpath-routing/segments/E10_N45.rd5), WORK, JAVA_HOME, BUILD,
+# Env: SERIAL, AVD (default Rundgang; under `device.sh emulator2` Rundgang2, port 5592), RD5 (default ~/onpath-routing/segments/E10_N45.rd5), WORK, JAVA_HOME, BUILD,
 #      KEEP_DATA=1 (no pm clear: the app's data as left).
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 WORK=${WORK:-$HOME/onpath-cells-work}
@@ -18,7 +18,7 @@ export JAVA_HOME=${JAVA_HOME:-$HOME/.local/share/JetBrains/Toolbox/apps/android-
 export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$WORK/avd}
 export ANDROID_TMP=${ANDROID_TMP:-$WORK/emu-tmp}
-AVD=${AVD:-Rundgang}
+AVD=${AVD:-${ONPATH_EMU_AVD:-Rundgang}}
 # the debug build „OnPath Test“; ONPATH_PKG=com.onpath.app for the Play app
 PKG=${ONPATH_PKG:-com.onpath.app.test}
 EMU_STARTED=""
@@ -32,7 +32,7 @@ emu_cleanup() {
 emu_lock() {
   mkdir -p "$WORK" "$ANDROID_TMP"
   trap emu_cleanup EXIT
-  [ "${ONPATH_DEVICE_HELD:-}" = emulator ] && return 0
+  case "${ONPATH_DEVICE_HELD:-}" in emulator|emulator2) return 0 ;; esac
   command -v flock >/dev/null || return 0
   # the adb server outlives this script: start it before the lock is open, or it inherits the fd and keeps the lock
   "$ADB" start-server >/dev/null 2>&1
@@ -46,12 +46,14 @@ emu_lock() {
 }
 
 emu_up() {
-  SERIAL=${SERIAL:-$("$ADB" devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1; exit}')}
+  # two emulators may run side by side: under `device.sh emulator2` ours is 5592, else any but that one
+  WANT=""; [ "${ONPATH_DEVICE_HELD:-}" = emulator2 ] && WANT=emulator-$ONPATH_EMU_PORT
+  SERIAL=${SERIAL:-$("$ADB" devices | awk -v want="$WANT" '$1 ~ /^emulator-/ && $2 == "device" && (want == "" ? $1 != "emulator-5592" : $1 == want) {print $1; exit}')}
   if [ -z "$SERIAL" ]; then
     [ -d "$ANDROID_AVD_HOME/$AVD.avd" ] || { echo "no AVD $AVD in $ANDROID_AVD_HOME – tools/ci/release_rundgang.sh creates it"; exit 2; }
-    SERIAL=emulator-5590
+    SERIAL=emulator-${ONPATH_EMU_PORT:-5590}
     echo "Starting emulator $AVD ($SERIAL, headless, 4 GB)"
-    TMPDIR=$ANDROID_TMP "$SDK/emulator/emulator" -avd "$AVD" -port 5590 -memory 4096 -no-window -no-snapshot -no-boot-anim \
+    TMPDIR=$ANDROID_TMP "$SDK/emulator/emulator" -avd "$AVD" -port "${SERIAL#emulator-}" -memory 4096 -no-window -no-snapshot -no-boot-anim \
       -gpu swiftshader_indirect -no-audio -camera-back none > "${OUT:-$ANDROID_TMP}/emulator.log" 2>&1 &
     EMU_STARTED=$SERIAL
   fi

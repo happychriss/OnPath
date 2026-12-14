@@ -4,6 +4,7 @@ import com.onpath.app.domain.MapGestures
 import com.onpath.app.domain.MapHostView
 import com.onpath.app.domain.OwnedRef
 import com.onpath.app.domain.PlaceAddMenu
+import com.onpath.app.domain.PointDrag
 import kotlinx.coroutines.launch
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.Animatable
@@ -79,6 +80,9 @@ fun MapHost(
     val hold = remember { HoldTracker() }
     // a hold that vibrated is never lost (MapGestures.ArmedHold, owner 2026-11-26)
     val armedHold = remember { MapGestures.ArmedHold() }
+    // a held plan point slides with the finger (PointDrag): the press, and the point in the air
+    val pointPress = remember { PointDrag.Press() }
+    val pointAir = remember { PointInAir(vm) }
     val touchSlopPx = remember(context) { android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat() }
     val holdAt = remember { mutableStateOf<Offset?>(null) }
     val holdBuzz = remember { mutableStateOf(MapGestures.Buzz.NONE) }
@@ -223,10 +227,19 @@ fun MapHost(
                 override fun onScale(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
                 override fun onScaleEnd(detector: org.maplibre.android.gestures.StandardScaleGestureDetector) {}
             })
-            // One rule table for every press (MapGestures, hold only): marker > POI > route line / empty map.
+            // One rule table for every press (MapGestures, hold only): marker > my position > POI > route line / empty map.
             // The route point under the finger, decided at finger-down (what the user aimed at, before anything can
             // move the map – else holding a point can add a new one instead of opening its menu).
             var downMarker = -1
+            // A press on my position dot (MapGestures.onPosition, owner 2026-12-13): false while the dot is not on the map.
+            fun onPositionDot(at: PointF): Boolean {
+                val c = myCtrl[0] ?: return false
+                val loc = try {
+                    map.locationComponent.takeIf { it.isLocationComponentActivated && it.isLocationComponentEnabled }?.lastKnownLocation
+                } catch (e: Exception) { Problems.warn("map", "Position dot unknown for a hold – decided without it", e); null } ?: return false
+                val dot = c.toScreen(GeoPoint(loc.latitude, loc.longitude)) ?: return false
+                return MapGestures.onPosition(dot.x, dot.y, at.x, at.y, c.dpToPx(MapGestures.POSITION_RADIUS_DP))
+            }
             fun handlePress(ll: LatLng, press: MapGestures.Press, note: com.onpath.app.poi.PoiHit.PressNote, down: Int): Boolean {
                 val c = myCtrl[0]
                 val screen = try { map.projection.toScreenLocation(ll) } catch (e: Exception) {
@@ -289,13 +302,16 @@ fun MapHost(
                     }
                 }
                 val menuAtPress = vm.placeMenus.mapOverlayOpen
-                fun decideOn(hit: Boolean, planEmpty: Boolean) = MapGestures.decide(edit, press, menuAtPress, marker, hit, planEmpty)
+                // the finger on my position dot: a hold there is my position's, never a POI's beside it (owner 2026-12-13)
+                val atDot = press == MapGestures.Press.HOLD && onPositionDot(screen)
+                fun decideOn(hit: Boolean, planEmpty: Boolean) = MapGestures.decide(edit, press, menuAtPress, marker, hit, planEmpty, atDot)
                 fun decide(hit: Boolean) = decideOn(hit, vm.plan.points.isEmpty())
                 fun word(a: MapGestures.Action) = a.toString().substringBefore('(')
                 fun runNoted(a: MapGestures.Action, poi: com.onpath.app.poi.Poi?, end: String): Boolean =
                     run(a, poi).also { count(a); shownPois.pressEnded(note, end, word(a)) }
                 // a hold on a route point is the point's (its menu); a tap on a POI that is a route point shows the POI
                 if (marker >= 0 && press == MapGestures.Press.HOLD) return runNoted(decide(false), null, "routePoint")
+                if (atDot) return runNoted(decide(false), null, "ownPosition")
                 (mark?.toPoi() ?: shownPois.at(map, screen.x, screen.y))?.let { return runNoted(decide(true), it, "listAtPress") }
                 // The list has no POI here. Where a POI would change what the press does, it waits for the map's next drawn
                 // frame and asks the map right after it (never inside the press), bounded: a stale list must not lose a drawn
@@ -338,7 +354,7 @@ fun MapHost(
             }
             map.addOnMapLongClickListener { ll ->
                 if (!armedHold.mapEvent()) return@addOnMapLongClickListener true
-                // A longer press is just a hold (no dragging).
+                // a longer press is a hold – a held plan point that may move never gets here ([pointPress] has the press)
                 holdAt.value = null
                 handle(ll, MapGestures.Press.HOLD)
             }
@@ -347,6 +363,22 @@ fun MapHost(
             @Suppress("ClickableViewAccessibility")
             mapView.setOnTouchListener { _, ev ->
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) { vm.map.onMapTouch(); holdPill.hide() }
+                // a held plan point has the press: it moves with the finger, the map gets nothing of it (PointDrag)
+                if (ev.actionMasked != MotionEvent.ACTION_DOWN && pointPress.owns) {
+                    hold.track(ev, slopPx = touchSlopPx)
+                    if (!hold.pressing) holdAt.value = null
+                    val event = when (ev.actionMasked) {
+                        MotionEvent.ACTION_MOVE -> pointPress.move(hypot(ev.x - hold.downX, ev.y - hold.downY) / context.resources.displayMetrics.density)
+                        MotionEvent.ACTION_UP -> pointPress.up()
+                        MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> pointPress.cancel()
+                        else -> PointDrag.Press.Event.NONE
+                    }
+                    pointAir.on(event, pointPress.point, Offset(ev.x, ev.y), myCtrl[0])
+                    if (event == PointDrag.Press.Event.MENU) downLatLng?.let { ll ->
+                        mapView.post { if (!host.isGone) handle(ll, MapGestures.Press.HOLD) }
+                    }
+                    return@setOnTouchListener true
+                }
                 val wasPressing = hold.pressing
                 // the same slop as MapLibre's tap / long-press detector: a press that stays a hold here is one there too
                 hold.track(ev, slopPx = touchSlopPx)
@@ -370,9 +402,11 @@ fun MapHost(
                     val edit = vm.canEditMap && !vm.routePeek
                     val marker = if (edit) myCtrl[0]?.waypointAt(at, vm.plan.points.toList()) ?: -1 else -1
                     downMarker = marker
+                    pointPress.down(if (pointAir.mayLift(marker)) marker else -1)
                     // only where the buzz depends on a POI (MapGestures.buzzNeedsPoi); from the shown POIs, never waits
                     val poi = MapGestures.buzzNeedsPoi(edit, vm.placeMenus.mapOverlayOpen, marker) && shownPois.at(map, at.x, at.y) != null
-                    holdBuzz.value = MapGestures.buzz(edit, vm.placeMenus.mapOverlayOpen, marker, poi)
+                    val dot = edit && marker < 0 && onPositionDot(at)
+                    holdBuzz.value = MapGestures.buzz(edit, vm.placeMenus.mapOverlayOpen, marker, poi, dot)
                     holdAt.value = if (holdBuzz.value != MapGestures.Buzz.NONE) Offset(hold.downX, hold.downY) else null
                 }
                 false
@@ -400,6 +434,7 @@ fun MapHost(
             host.disposed()
             ctrlRef.clear(host)
             gestureFrames?.cancel()
+            pointAir.end()
         }
     }
 
@@ -430,7 +465,16 @@ fun MapHost(
 
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        HoldRing(holdAt.value, onArmed = { armedHold.armed(); Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate) })
+        HoldRing(holdAt.value, onArmed = {
+            armedHold.armed()
+            pointPress.armed()
+            if (pointPress.owns) { // the map lets go of this press: no pan, no long click of its own
+                val t = android.os.SystemClock.uptimeMillis()
+                MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0f, 0f, 0).let { mapView.onTouchEvent(it); it.recycle() }
+            }
+            Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate)
+        })
+        PointDragLayer(pointAir, myCtrl[0])
     }
 }
 

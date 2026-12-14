@@ -4,7 +4,7 @@
 
     <!-- Only for optional downloads (routing data); the app works fully offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Map cells: Wi-Fi vs mobile data (download rule, docs/design/map-cells.md §9); no user prompt. -->
+    <!-- Map cells: Wi-Fi vs mobile data (download rule, docs/design/map-cells.md); no user prompt. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- In-app updates from GitHub Releases: lets OnPath hand a downloaded APK to the system installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -24,6 +24,12 @@
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- The pairing scanner only (ui/scan), asked when the user taps „Kamera öffnen“; phones without a camera stay welcome -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Spoken directions: see the phone's speech engines (Android 11+ package visibility) – to list them, use Google's
          directly when the phone's own has no voice (recording/Speaker, setup/VoiceSetup) and name them in the voice step. -->
     <queries>
@@ -35,6 +41,10 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
+        </intent>
+        <!-- Samsung's list of apps that never sleep: the brand page's button asks whether the phone has it (BrandPage) -->
+        <intent>
+            <action android:name="com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY" />
         </intent>
     </queries>
 
@@ -143,6 +153,10 @@
             android:name=".cells.MapLoadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <activity
+            android:name=".ui.scan.PairScanActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

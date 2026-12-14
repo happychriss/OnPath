@@ -39,7 +39,7 @@ for (const [k, v] of Object.entries(en)) if (!k.startsWith('web_')) fail(`'${k}'
 // "saved routes" / "My routes" / "gespeicherte Routen" / "Meine Routen" / "koppeln" (confirmed 2026-11-25)
 const notAppWords = { values: /\b(my|saved|synced) routes\b/i, 'values-de': /Meine Routen|gespeicherten? Routen|abgeglichene Routen|[Kk]oppel|[Kk]opplung/ };
 for (const [d, re] of Object.entries(notAppWords)) {
-  for (const [k, v] of Object.entries(read(path.join(root, d)))) if (re.test(v)) fail(`${d}: '${k}' uses a word the app does not ("${v.match(re)[0]}") – use the app's (docs/design/web-planner.md §18)`);
+  for (const [k, v] of Object.entries(read(path.join(root, d)))) if (re.test(v)) fail(`${d}: '${k}' uses a word the app does not ("${v.match(re)[0]}") – use the app's (docs/design/web-planner.md)`);
 }
 
 // ---- 2. no texts in the TypeScript ----

@@ -11,6 +11,7 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.PlanCamera
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.RouteFit
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,10 +21,8 @@ import kotlinx.coroutines.delay
 interface MapViewHost {
     val mode: AppMode
     val activity: Activity
-    /** The session's one orientation: walking direction up (true) or north up. */
+    /** The setting „Kartenausrichtung“ (Navigate's start orientation): walking direction up (true) or north up. */
     val headingUp: Boolean
-    /** Stores the orientation in the settings (no change when it is already so). */
-    fun setHeadingUp(on: Boolean)
     /** Zoom the map takes when Navigate starts / locate is tapped in Navigate; null once taken. */
     var navStartZoom: Double?
     /** The planned route's line (null = no route). */
@@ -110,9 +109,30 @@ class MapViewSlice(
         planGpsNote = note; planGpsNoteTick++
     }
 
+    /**
+     * The map's orientation (Chriss 2026-12-12, [com.onpath.app.domain.map.MapOrientation]): Plan opens north up (the
+     * map's bearing is not stored) and changes with its compass; Navigate starts in the setting each time it is entered. On
+     * leaving Navigate Plan takes the orientation Navigate showed last: the map stays as it looked. The setting „Kartenausrichtung“ itself is changed only on the settings page.
+     */
+    private var planHeadingUp by mutableStateOf(false)
+    private var navHeadingUp by mutableStateOf<Boolean?>(null)
+    /** The orientation the map shows now: walking direction up (true) or north up. */
+    val headingUp: Boolean get() = if (mode == AppMode.NAVIGATE) navShown else planHeadingUp
+    private val navShown: Boolean get() = navHeadingUp ?: host.headingUp
+
+    /** Navigate entered (Los geht's, back from Plan during a tour): the setting's orientation, following the position. */
+    fun navigateEntered() {
+        navHeadingUp = null
+        followMe = true
+        Problems.trace("map", "Navigate entered: orientation from the setting (${com.onpath.app.domain.map.MapOrientation.of(host.headingUp)}), following")
+    }
+
+    /** Navigate left: Plan goes on in the orientation Navigate showed; its compass choice ends for the next entry. */
+    fun navigateLeft() { planHeadingUp = navShown; navHeadingUp = null }
+
     fun onCompass(mapTurned: Boolean) {
-        // one orientation for the session (owner 2026-11-07, MapOrientation): only this tap changes it
-        val o = com.onpath.app.domain.map.MapOrientation.of(host.headingUp)
+        // Plan's and Navigate's own orientation (Chriss 2026-12-12): this tap changes the shown one, never the setting
+        val o = com.onpath.app.domain.map.MapOrientation.of(headingUp)
         val hasFix = position.here() != null
         val tap = com.onpath.app.domain.map.MapOrientation.tap(o, mapTurned, followMe, hasFix)
         Problems.trace("map", "Compass tap: $o → ${tap.orientation}" + (if (mapTurned) " (map was turned)" else ""))
@@ -122,7 +142,8 @@ class MapViewSlice(
                 ?: notices.sayError(Txt.s(Res.string.msg_no_position_turn), NoticePlace.MAP)
             return
         }
-        host.setHeadingUp(tap.orientation == com.onpath.app.domain.map.Orientation.TRAVEL)
+        val up = tap.orientation == com.onpath.app.domain.map.Orientation.TRAVEL
+        if (mode == AppMode.NAVIGATE) navHeadingUp = up else planHeadingUp = up
         // following north up turns the map to north itself; an extra camera move from the app would make MapLibre drop
         // the tracking (it ends tracking on every app camera move) – so either follow again or turn north, never both
         if (tap.follow == true) { followMe = true; recentreTick++ }
@@ -162,7 +183,7 @@ class MapViewSlice(
 
     /**
      * The app left the screen. Map areas still on their way keep loading through MapLoadService (owner),
-     * started when they began; otherwise nothing is polled in the background (map-cells.md §8).
+     * started when they began; otherwise nothing is polled in the background (map-cells.md).
      */
     fun onLeaveApp() { appOnScreen = false; host.appLeft() }
 
@@ -188,7 +209,7 @@ class MapViewSlice(
      */
     fun onMapTouch() {
         lastMapTouchMs = uptimeMs()
-        if (mode == AppMode.PLAN && followMe && host.headingUp) followMe = false
+        if (mode == AppMode.PLAN && followMe && headingUp) followMe = false
     }
 
     /**
@@ -252,7 +273,8 @@ class MapViewSlice(
 
     /**
      * "Show whole route" (map button, owner 2026-10-31): following stops first (also free look – it would follow
-     * again by itself), then the map shows the whole line and its points north up; in Navigate also where you are.
+     * again by itself), then the map shows the whole line and its points north up; in Navigate also where you are – when
+     * that is near the route ([RouteFit.nearRoute], Chriss 2026-12-13), else the route alone.
      * Following comes back with the locate button only.
      */
     fun showWholeRoute() {
@@ -262,7 +284,9 @@ class MapViewSlice(
             WholeRoute.Source.SHOWN -> host.shown?.let { t -> WholeRoute.bounds(t.segments, t.waypoints.map { GeoPoint(it.lat, it.lon) }, null) }
             WholeRoute.Source.PLANNED -> host.routePoints?.let { r -> WholeRoute.bounds(listOf(r), host.waypoints.toList(), null) }
             // with the original while a new route is followed (drawn thin grey)
-            WholeRoute.Source.FOLLOWED -> WholeRoute.bounds(listOfNotNull(host.followLine, host.navOriginal), emptyList(), here)
+            WholeRoute.Source.FOLLOWED -> listOfNotNull(host.followLine, host.navOriginal).let { lines ->
+                WholeRoute.bounds(lines, emptyList(), here?.takeIf { RouteFit.nearRoute(lines.flatten(), it) })
+            }
         } ?: return
         followMe = false
         freeLookAt = null

@@ -24,7 +24,7 @@ import java.io.File
 import java.security.SecureRandom
 
 /**
- * The live sharing's Android side put together (docs/design/live-tracking.md §14.3): one [LiveLane] per process, made
+ * The live sharing's Android side put together (docs/design/live-tracking.md): one [LiveLane] per process, made
  * when the process starts (OnPathApp) – so a process the system restarted for a running tour goes on with the stored
  * share, and a tour's last "ended" upload or a "stop sharing" can still go out when the recording service is gone.
  * The recording service itself is not touched and does not know any of this.

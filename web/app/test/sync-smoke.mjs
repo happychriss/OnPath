@@ -1,4 +1,4 @@
-// Plan sync with folders (owner order A-017, docs/design/web-sync.md §14; what the page shows: §14.6) end to end: two
+// Plan sync with folders (owner order A-017, docs/design/web-sync.md; what the page shows: §14.6) end to end: two
 // browser contexts (A = desktop, L = laptop) and fake phones against the host's real mailbox code (web/host/src/sync.js)
 // on a fake D1 (Node's SQLite). A fake phone is the app's own shared sync code (com.onpath.app.sync in the Wasm engine
 // of a third, idle page) driven from Node with the real crypto: its hello says role 1, it writes routes, renames,
@@ -18,12 +18,31 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { handleSync, LIMITS } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
+// the page's own English words from their source (web/strings/values/strings_web.xml – the CI smoke job has the
+// checkout and the built page, not the generated src/gen/texts.ts): a wording change stays in one place
+const stringsXml = fs.readFileSync(path.resolve(here, '../../strings/values/strings_web.xml'), 'utf8');
+const word = (k) => {
+  const m = new RegExp(`<string name="${k}">([^<]*)</string>`).exec(stringsXml);
+  if (!m) throw new Error(`strings_web.xml has no ${k}`);
+  return m[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+};
+/** A plural of strings_web.xml ([q] = one / other), its %1$d not filled in. */
+const plural = (k, q) => {
+  const m = new RegExp(`<plurals name="${k}">[\\s\\S]*?<item quantity="${q}">([^<]*)</item>`).exec(stringsXml);
+  if (!m) throw new Error(`strings_web.xml has no ${k} ${q}`);
+  return m[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); // as word()
+};
+/** The pill's second line in any of its states (Chriss 2026-12-13, variant A): ✓ all there, „in about a minute“, „next time
+ *  OnPath opens“, or saved here and not sent yet. */
+const PILL = { test: (x) => x === word('web_pill_all_on_phone') || ['web_pill_soon', 'web_pill_next_open', 'web_sync_not_on_phone'].some((k) =>
+  ['one', 'other'].some((q) => new RegExp('^' + plural(k, q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('%1\\$d', '\\d+') + '$').test(x))) };
 const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
@@ -154,7 +173,7 @@ class Phone {
   }
   /**
    * One pass. A phone with kept places ([kept] = {home, favourites}, the app's SearchStore lines) does what the app's
-   * PlanSyncPass does (web-sync.md §5.4): export before the round, import what the round changed after it.
+   * PlanSyncPass does (web-sync.md): export before the round, import what the round changed after it.
    */
   async round() {
     if (!this.kept) return this.roundOnly();
@@ -192,7 +211,7 @@ class Phone {
   }
   async list() { return JSON.parse(await call('syncList', this.ledger, this.device)); }
   async titles() { return (await this.list()).map((x) => x.title).sort(); }
-  /** [routing] / [routingData] = sync fields 7 / 8 as the phone writes them (web-sync.md §5.2), '' = an older app. */
+  /** [routing] / [routingData] = sync fields 7 / 8 as the phone writes them (web-sync.md), '' = an older app. */
   async save(title, plan = CODE, routing = '', routingData = '') {
     const id = await call('syncNewId', rnd(16));
     this.ledger = await call('syncSave', this.ledger, id, plan, title, Date.now(), this.device, routing, routingData);
@@ -200,7 +219,7 @@ class Phone {
   }
   async rename(id, title) { this.ledger = await call('syncRename', this.ledger, id, title, Date.now(), this.device); }
   async remove(id) { this.ledger = await call('syncDelete', this.ledger, id, Date.now(), this.device); }
-  /** ☆ on the phone (the app's AppViewModel.setFavourite → SyncLedger.setFavourite, web-sync.md §5.3). */
+  /** ☆ on the phone (the app's AppViewModel.setFavourite → SyncLedger.setFavourite, web-sync.md). */
   async star(id, on) { this.ledger = await call('syncSetFavourite', this.ledger, id, on ? 1 : 0, Date.now(), this.device); }
   idOf = async (title) => (await this.list()).find((x) => x.title === title)?.id;
   /** "Unpair?" on the phone: the mailbox ends for every browser. */
@@ -225,7 +244,7 @@ await A.waitForSelector('dialog.savename[open] #saveTitle');
 const rf = await A.evaluate(() => { const i = document.getElementById('saveTitle'); return { value: i.value, selected: i.selectionEnd - i.selectionStart === i.value.length }; });
 check(rf.value === 'Waalweg' && rf.selected, `Save: the name dialog proposes the link's title, selected (${JSON.stringify(rf)})`);
 await A.click('#saveCancel');
-await A.waitForTimeout(300);
+await A.waitForTimeout(300); // stays off: Cancel saves nothing
 check((await titles(A)).length === 0, 'Cancel saves nothing');
 await A.click('#menuSavePlan');
 await answerSave(A, null);
@@ -296,7 +315,7 @@ check(sb2.phone && sb2.title === 'Everything is on Pixel 8', `paired: Save carri
 sb = sb2;
 e = await entry(A);
 // the pill's second line is a state, not a time (Chriss 2026-12-06 19:08): „Phone connected“ or how many tours the phone has not fetched
-check(e.shown && !e.more && e.phone === 'Pixel 8' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && !e.mini,
+check(e.shown && !e.more && e.phone === 'Pixel 8' && PILL.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && !e.mini,
   `paired: To phone is the phone's status "📱 Pixel 8 🟢 / <state>", no ⟳ beside it (Chriss 2026-12-11), no ▾ (${JSON.stringify(e)})`);
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
@@ -349,9 +368,9 @@ const keysP = await phone.keys();
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 2 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
-check(e.kind === 'fresh' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub), `phone away 2 days: still green, the state – no time in the pill (${JSON.stringify(e)})`);
+check(e.kind === 'fresh' && PILL.test(e.sub), `phone away 2 days: still green, the state – no time in the pill (${JSON.stringify(e)})`);
 let said = await byHand(A);
-check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `the Phone window opened with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
+check(PILL.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `the Phone window opened with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 4 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
@@ -381,7 +400,7 @@ await phone.round();
 await syncNow(A);
 check((await entry(A)).kind === 'fresh', 'the phone syncs again → green');
 said = await byHand(A);
-check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said), `the Phone window opened with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
+check(PILL.test(said), `the Phone window opened with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
 
 // ---- 4. an unsaved change (⋮ Rename) stays over a reload and is NOT sent; Save sends it at once (no field) ----
 await menu(A, '#menuPlans');
@@ -418,15 +437,15 @@ await A.waitForFunction(() => !document.getElementById('menuSavePlan').classList
 sb = await saveBtn(A);
 check(!sb.unsaved && sb.state === 'done', `Save: the button is light again (${JSON.stringify(sb)})`);
 const stillWaits = (await entry(A)).sub;
-check(/^(1 tour is|\d+ tours are) not on the phone yet\.$/.test(stillWaits), `sent, the phone not here since: still not on the phone (${JSON.stringify(stillWaits)})`);
+check([plural('web_pill_soon', 'one'), plural('web_pill_next_open', 'one')].map((x) => x.replace('%1$d', '1')).includes(stillWaits), `sent, the phone not here since: it comes in about a minute / next time OnPath opens (${JSON.stringify(stillWaits)})`);
 await phone.round();
 check((await phone.titles()).includes('Waalweg'), 'Save sent it: the phone has "Waalweg"');
 // the phone's visit counts from the minute after our write (appSeen is the minute): its next visit a minute on
 { const kp = await phone.keys(); await box('GET', kp.mailbox, kp.token, { since: 0 }, Date.now() + 61_000); }
 await syncNow(A);
 const fetchedNow = (await entry(A)).sub;
-check(fetchedNow === 'Phone connected', `the phone came after it: „Phone connected“ (${JSON.stringify(fetchedNow)})`);
-// sync fields 7 / 8 (web-sync.md §5.2): the browser's Save writes its routing fingerprint and the rd5 day it routed with
+check(fetchedNow === word('web_pill_all_on_phone'), `the phone came after it: ✓ all tours on the phone (${JSON.stringify(fetchedNow)})`);
+// sync fields 7 / 8 (web-sync.md): the browser's Save writes its routing fingerprint and the rd5 day it routed with
 const waal = (await phone.list()).find((x) => x.title === 'Waalweg');
 const ownFp = (await A.evaluate(() => window.__diag())).match(/routing: (r1-[0-9a-f]{12})/)?.[1];
 check(/^r1-[0-9a-f]{12}$/.test(waal?.routing ?? '') && waal.routing === ownFp && /^E10_N45:\d{5}$/.test(waal?.routingData ?? ''),
@@ -625,7 +644,7 @@ const unpairWin = () => L.evaluate(() => { const u = document.getElementById('un
 });
 const ub = await unpairWin();
 check(ub.open && ub.shown && ub.onTop && ub.phoneOpen && !ub.phoneShown && ub.title === 'Disconnect phone'
-  && ub.text === 'The sync stops. Your planned tours stay here and on the phone.' && !ub.wipe && ub.label === 'Also delete from this browser'
+  && ub.text === word('web_unpair_text') && !ub.wipe && ub.label === 'Also delete from this browser'
   && ub.hint.startsWith('For a shared computer:') && ub.buttons === 'unpairCancel:Cancel|unpairGo:Disconnect' && ub.focused === 'unpairCancel'
   && ub.goRed && ub.oneRow && ub.right && ub.unsent,
   `Unpair: its own window on top (the Phone window waits behind, unseen), the sentence, „Also delete from this browser“ off with its hint, exactly Cancel | red Disconnect right-aligned in one row, Cancel focused (${JSON.stringify(ub)})`);
@@ -810,7 +829,7 @@ await R.evaluate((c) => window.__sync.save(c, 'Noch nicht gesendet'), CODE);
 const PLACE7 = 'addr:7\tHauptstraße 7\taddress\t\t46.671200\t11.150000\t\t\tPOI\t\tAlgund\t';
 await R.evaluate(async (pc) => { await window.__sync.places.merge(async () => ({ home: pc, favourites: [pc] }));
   localStorage.setItem('onpath.searchRecent', JSON.stringify([pc])); }, PLACE7);
-// the phone holds kept places too (the app's PlanSyncPass, web-sync.md §5.4): one round each way, both sides have them
+// the phone holds kept places too (the app's PlanSyncPass, web-sync.md): one round each way, both sides have them
 restPhone.kept = { home: null, favourites: [] };
 await R.evaluate(() => window.__sync.syncNow()); await restPhone.round(); await R.evaluate(() => window.__sync.syncNow()); await restPhone.round();
 check(restPhone.kept.home === PLACE7 && restPhone.kept.favourites.includes(PLACE7), 'set-up: the phone has the home and the favourite too');
@@ -1096,7 +1115,7 @@ await ownerPhone.round();
 check(JSON.stringify((await ownerPhone.titles()).filter((x) => /Runde/.test(x))) === '["Andere Runde","Meine Runde"]' && (await O.textContent('#savedLine')).includes('Andere Runde'),
   'Save as: "Andere Runde" next to "Meine Runde" (both on the phone), the new one is open');
 
-// ---- 16b. the star both ways (owner 2026-11-13: „auch beim Planer unterstützt und mit synchronisiert“, web-sync.md §5.3):
+// ---- 16b. the star both ways (owner 2026-11-13: „auch beim Planer unterstützt und mit synchronisiert“, web-sync.md):
 // starred on the phone → starred here (★ on the row); starred here → with Save on the phone; a star never makes a copy –
 // also when the phone renamed the route meanwhile ----
 const favOf = async (P, name) => (await P.evaluate(async () => window.__sync.list())).filter((p) => p.title === name).map((p) => !!p.favourite);
@@ -1182,7 +1201,7 @@ check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete 
   && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);
 // a good sync round right after the refusal keeps the line (train 2026-12-08: a round's say('') cleared it, the tooltip was empty)
 await O.evaluate(() => window.__sync.syncNow());
-await O.waitForTimeout(300);
+await waitUntil(async () => (await saveBtn(O)).state === 'full');
 sb = await saveBtn(O);
 check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.`, `a sync round after the refusal keeps Save amber with its line (${JSON.stringify(sb)})`);
 await ownerPhone.remove(await ownerPhone.idOf('Seed 1'));
@@ -1196,7 +1215,7 @@ await O.waitForFunction((n) => window.__sync.status.tours === n, CAP, { timeout:
 check((await status(O)).tours === CAP, `the ${CAP}th tour may be saved`);
 await ctxO.close();
 
-// ---- 18. kept places (owner 2026-11-15 „Ja, mit Abgleich“, web-sync.md §5.4): a place kept in the browser before the
+// ---- 18. kept places (owner 2026-11-15 „Ja, mit Abgleich“, web-sync.md): a place kept in the browser before the
 // pairing joins the phone, the phone's Zuhause comes here; ★ here → the phone with the next round (no Save); unkeep both
 // ways; two homes at once (the first stays Zuhause, the other a favourite everywhere); an unreadable store here never
 // deletes the phone's places – they come back. The page's kept store is reached through the sync (window.__sync.places).
@@ -1264,6 +1283,141 @@ check(JSON.stringify(pNames()) === phoneBefore && (await placesPhone.placeItems(
 const stored = await K.evaluate(() => { try { return JSON.parse(localStorage.getItem('onpath.keptPlaces')); } catch { return null; } });
 check(stored && !stored.restore && stored.home === HOME2, `the store is written again, restored (${JSON.stringify(stored)})`);
 await ctxK.close();
+
+// ---- 15. Chriss's first install (2026-12-13): a route saved on the phone and one in the browser before the first pairing;
+//      the phone's hello comes up before its route and the browser reads in between. The phone's route still comes within
+//      seconds (not the minute's tick), and the browser's route the phone fetched in the same minute is not counted as
+//      missing on the phone (the host's appRev, exact – not the minute of appSeen) ----
+{
+  const ctxF = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const F = await open(ctxF);
+  await F.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  await ph.save('Handyroute');
+  const pf = await showCode(F);
+  // the app's first pass, cut after its hello (with its tour count, field 14): the rest follows below
+  ph.pair = pf.code; ph.ledger = await call('syncRebase', ph.ledger, 0);
+  ph.ledger = await call('syncHelloTours', ph.ledger, ph.device, ph.name, Date.now(), 1, 1);
+  const kf = await ph.keys();
+  const r0 = await box('GET', kf.mailbox, kf.token, { since: 0 });
+  const out0 = await call('syncApply', ph.ledger, ph.pair, r0.json.items.map((i) => `${i.id} ${i.rev} ${i.blob}`).join('\n'), r0.json.rev);
+  ph.ledger = out0.slice(0, out0.lastIndexOf('#bad '));
+  for (const line of (await call('syncOutboxOf', ph.ledger, ph.pair, rnd(12 * 4), await call('syncHelloId', ph.device))).split('\n').filter(Boolean)) {
+    const [id, base, blob, sentBytes] = line.split(' ');
+    const w = await box('PUT', kf.mailbox, kf.token, { path: '/' + id, body: Buffer.from(blob, 'base64url'), base });
+    ph.ledger = await call('syncAcked', ph.ledger, sentBytes, w.json.rev);
+  }
+  await F.waitForFunction(() => window.__sync.status.paired && window.__sync.status.phone === 'Pixel 9', null, { timeout: 30_000 }).catch(() => {});
+  await F.click('#closePair').catch(() => {});
+  await F.waitForFunction(() => window.__sync.status.pending === 0, null, { timeout: 30_000 }).catch(() => {});
+  check(JSON.stringify(await titles(F)) === '["Browserroute"]', `the browser read the phone's hello before its route (${JSON.stringify(await titles(F))})`);
+  await ph.round(); // the rest of the phone's first pass: its route up, the browser's route down
+  check(JSON.stringify(await ph.titles()) === '["Browserroute","Handyroute"]', `the phone has both routes (${JSON.stringify(await ph.titles())})`);
+  const t0 = Date.now();
+  const came = await until(F, async () => (await window.__sync.list()).some((x) => x.title === 'Handyroute'), null, { timeout: 15_000 });
+  check(came, `the phone's route reaches the browser within seconds, not only with the minute's tick (${Math.round((Date.now() - t0) / 1000)} s)`);
+  await syncNow(F);
+  const fe = await entry(F);
+  check((await status(F)).notOnPhone === 0 && fe.sub === word('web_pill_all_on_phone'),
+    `the phone fetched the browser's route in the same minute: the pill says it is connected, no tour counted as missing (${JSON.stringify(fe.sub)})`);
+  await ctxF.close();
+}
+
+// ---- 16. The same first install, the phone's route up before the browser looks: nothing of the phone is awaited any more when
+//      the folder opens – the browser's own route still is, on the phone. Once the phone fetched it the pill goes within
+//      seconds by itself (found while checking the phone's follow-up, 2026-12-13: it stayed until the minute's tick) ----
+{
+  const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const G = await open(ctxG);
+  await G.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  await ph.save('Handyroute');
+  const pg = await showCode(G);
+  await ph.pairDirect(pg.code); // hello and route in one pass
+  await G.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+  await G.click('#closePair').catch(() => {});
+  await G.waitForFunction(() => window.__sync.status.pending === 0, null, { timeout: 30_000 }).catch(() => {});
+  await G.waitForTimeout(4_000); // stays off: the phone's next pass is seconds away, the browser's rounds right after the pairing are over
+  check((await status(G)).notOnPhone === 1, `the browser's route is up, the phone has not fetched it yet (${(await status(G)).notOnPhone})`);
+  await ph.round(); // the phone's follow-up pass
+  check((await ph.titles()).includes('Browserroute'), `the phone has it (${JSON.stringify(await ph.titles())})`);
+  const t0 = Date.now();
+  const gone = await until(G, () => window.__sync.status.notOnPhone === 0, null, { timeout: 15_000 });
+  check(gone, `the pill that a tour is missing there goes within seconds, not only with the minute's tick (${Math.round((Date.now() - t0) / 1000)} s)`);
+  const ge = await entry(G);
+  check(ge.sub === word('web_pill_all_on_phone'), `it says connected (${JSON.stringify(ge.sub)})`);
+  await ctxG.close();
+}
+
+// ---- 17. No flood of requests (Chriss 2026-12-13): the phone paired and went away. The quick rounds get slower and end after two
+//      minutes; from then on only the 30 s tick. The page's clock is moved, the host counts the browser's calls ----
+{
+  const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctxH.clock.install();
+  const H = await open(ctxH);
+  await H.evaluate((c) => window.__sync.save(c, 'Browserroute'), CODE);
+  const ph = await new Phone('Pixel 9').init();
+  const p17 = await showCode(H);
+  await ph.pairDirect(p17.code);
+  await H.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+  await H.click('#closePair').catch(() => {});
+  let calls = 0;
+  H.on('request', (r) => { if (r.url().includes('/sync/v1/')) calls++; });
+  /** [s] seconds of the page's clock, a second at a time; every round that starts is over before the next second. */
+  const pass = async (s) => { for (let i = 0; i < s; i++) { await H.clock.fastForward(1000); await H.evaluate(() => navigator.locks.request('onpath-plans', async () => {})); } };
+  await pass(125);
+  const first = calls;
+  check(first >= 10 && first <= 30, `the phone stays away: the browser follows it for two minutes with at most 30 calls (${first})`);
+  calls = 0;
+  await pass(300);
+  // the 30 s tick (captain 2026-12-13), plus the pill's „in about a minute“ rounds every 15 s up to 3 min after they began
+  // (the page's clock is moved, the host's is not: the phone counts as here a moment ago)
+  check(calls >= 5 && calls <= 20, `then only the 30 s tick (and the 15 s of „in about a minute“ until its 3 minutes are over): five minutes, ${calls} calls`);
+  check((await status(H)).notOnPhone === 1, 'the pill still says what is missing on the phone');
+  await ctxH.close();
+}
+
+// ---- 19. the pill says when a tour reaches the phone (Chriss 2026-12-13, variant A, /mnt/project-files/sync-pille-ux):
+//      (a) the phone was here within 2 minutes → „N tours reach the phone in about a minute“ with a quiet wait ring, the
+//      browser asks every 15 s; the phone reads → (c) „All tours on the phone“ within ~15 s, no click; (b) the phone away
+//      long → „N tours arrive next time OnPath opens“ ----
+{
+  const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const G = await open(ctxG);
+  const ph = await new Phone('Pixel 10').init();
+  const pg = await showCode(G);
+  await ph.pairDirect(pg.code);
+  await G.waitForFunction(() => window.__sync.status.paired && window.__sync.status.phone === 'Pixel 10', null, { timeout: 30_000 }).catch(() => {});
+  await G.click('#closePair').catch(() => {});
+  await ph.round();
+  await syncNow(G);
+  const pill = () => G.evaluate(() => { const sub = document.querySelector('#syncBadge .sub');
+    const ring = getComputedStyle(sub, '::before');
+    return { text: sub.textContent, state: sub.dataset.state ?? '', anim: ring.animationName, dur: parseFloat(ring.animationDuration) || 0 }; });
+  let pl = await pill();
+  check(pl.state === 'done' && pl.text === word('web_pill_all_on_phone'), `nothing waits: (c) „all tours on the phone“ (${JSON.stringify(pl)})`);
+  // (a): the phone was just here; a route saved and sent
+  await G.evaluate((c) => window.__sync.save(c, 'Bald'), CODE);
+  await G.evaluate(() => window.__sync.sendAll());
+  pl = await pill();
+  const soon1 = plural('web_pill_soon', 'one').replace('%1$d', '1');
+  check(pl.state === 'soon' && pl.text === soon1, `the phone was here a moment ago: (a) „${soon1}“ (${JSON.stringify(pl)})`);
+  check(pl.anim !== 'none' && pl.dur >= 1, `(a): a quiet wait ring – turning slowly, no blink (${JSON.stringify(pl)})`);
+  // the phone reads (its once-a-minute fetch): the pill turns to (c) by itself – the browser asks every 15 s in (a)
+  await ph.round();
+  const t0 = Date.now();
+  const done = await until(G, () => document.querySelector('#syncBadge .sub')?.dataset.state === 'done', null, { timeout: 25_000 });
+  check(done && Date.now() - t0 <= 20_000, `the phone read it: (c) by itself within ~15 s, no click (${Math.round((Date.now() - t0) / 1000)} s, ${JSON.stringify(await pill())})`);
+  // (b): the phone away for long (its last visit 10 minutes ago); another route sent
+  { const kp = await ph.keys(); await box('GET', kp.mailbox, kp.token, { since: 0 }, Date.now() - 10 * 60_000); }
+  await syncNow(G);
+  await G.evaluate((c) => window.__sync.save(c, 'Später'), CODE);
+  await G.evaluate(() => window.__sync.sendAll());
+  pl = await pill();
+  const later1 = plural('web_pill_next_open', 'one').replace('%1$d', '1');
+  check(pl.state === 'later' && pl.text === later1, `the phone away for long: (b) „${later1}“ (${JSON.stringify(pl)})`);
+  await ctxG.close();
+}
 
 // a made-up pairing link on a freshly loaded engine (its own process: a small stack, Wasm's slow tier)
 check(spawnSync(process.execPath, [path.join(here, 'pairlink-engine.mjs')], { stdio: 'inherit' }).status === 0, 'a long made-up pairing link is plainly no code');

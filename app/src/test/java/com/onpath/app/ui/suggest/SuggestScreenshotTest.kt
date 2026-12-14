@@ -20,15 +20,19 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The round-trip suggestions on the phone (tour-suggestions.md §7 stage 4): the wish sheet of sketch 5 B (Material 3
- * dialog, activity as plain labels, two range sliders, Ziel chips, Abbrechen · OK), the wait and the cards of sketch 4 A
+ * The round-trip suggestions on the phone (tour-suggestions.md stage 4): the wish sheet of sketch 5 B (Material 3
+ * dialog, activity as plain labels, time or length and ascent with − / +, „egal“ at first (owner 2026-12-13), Ziel chips, Abbrechen · OK), the wait and the cards of sketch 4 A
  * with the pills of sketch 7 side by side in one row to swipe (sketch 8) in the plan sheet's place. English, German, German at a larger font.
  */
 object SuggestShots {
     private val at = GeoPoint(51.168, 6.9395)
     private val line = doubleArrayOf(6.9395, 51.168, 6.95, 51.17, 6.9395, 51.168)
 
-    fun wish(activity: Activity = Activity.HIKE) = SuggestWish.of(at, activity, 2).copy(ascent = 0f..450f, ziel = setOf("wasser"))
+    fun wish() = SuggestWish.of(at, Activity.HIKE, 2).copy(hours = 2.5, ascent = 400.0, ziel = setOf("wasser"))
+    /** A length instead of a time: the activity's usual one, as the first + gives it. */
+    fun length(activity: Activity = Activity.HIKE) = SuggestWish.of(at, activity, 2).copy(ascent = 150.0).stepKm(+1)
+    /** The sheet as it opens: all „egal“. */
+    fun egal() = SuggestWish.of(at, Activity.HIKE, 2)
 
     private fun cards() = listOf(
         SuggestCard(1, "Rund um den Elbsee", null, null, 9.4, 2.4, 60,
@@ -43,10 +47,10 @@ object SuggestShots {
             listOf(SuggestPill(Txt.s(Res.string.suggest_pill_town, "25"), false, 1)), line),
     )
 
-    fun dialog(paparazzi: Paparazzi, activity: Activity = Activity.HIKE) = paparazzi.snapshot {
+    fun dialog(paparazzi: Paparazzi, wish: SuggestWish = wish(), sizeMissing: Boolean = false) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) { MapPlaceholder(Modifier.fillMaxSize()) }
-            SuggestWishDialog(wish(activity), {}, {}, {})
+            SuggestWishDialog(wish, {}, {}, {}, sizeMissing = sizeMissing)
         }
     }
 
@@ -129,7 +133,13 @@ open class SuggestScreenshotTest {
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, showSystemUi = false)
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
-    @Test fun wishSheetBike() = SuggestShots.dialog(paparazzi, Activity.BIKE_TREKKING)
+    /** As it opens: time, length and ascent „egal“ (owner 2026-12-13). */
+    @Test fun wishSheetEgal() = SuggestShots.dialog(paparazzi, SuggestShots.egal())
+    /** OK without time and length: both rows red, „Länge oder Zeit festlegen“. */
+    @Test fun wishSheetMissing() = SuggestShots.dialog(paparazzi, SuggestShots.egal(), sizeMissing = true)
+    @Test fun wishSheetLength() = SuggestShots.dialog(paparazzi, SuggestShots.length())
+    @Test fun wishSheetBike() = SuggestShots.dialog(paparazzi, SuggestShots.length(Activity.BIKE_TOURING))
+    @Test fun wishSheetMtb() = SuggestShots.dialog(paparazzi, SuggestShots.length(Activity.MTB))
     @Test fun waiting() = SuggestShots.panel(paparazzi, SuggestPhase.WAIT)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
     /** Swiped to the second card (sketch 8): it is in front, chosen; the first is off to the left, the third looks in. */
@@ -159,8 +169,24 @@ class SuggestLargeFontGermanTest {
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
-    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Übernehmen“ and „▴ weniger“ stay. */
+    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Im Plan öffnen“ and „▴ weniger“ stay. */
     @Test fun cardGrown() = SuggestShots.grown(paparazzi)
     /** Folded at a large font: „⌄ mehr“ whole at the line's end. */
     @Test fun cardClosed() = SuggestShots.closed(paparazzi)
+}
+
+/**
+ * German at the largest system font (2.0): the wish's − / + (owner 2026-12-13) keep their 48 dp, the value between them
+ * stays whole (two lines at most), the red hint (OK without time and length) is in sight.
+ */
+class SuggestLargestFontGermanTest {
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 2.0f), showSystemUi = false)
+
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
+    @Test fun wishSheetMissing() = SuggestShots.dialog(paparazzi, SuggestShots.egal(), sizeMissing = true)
 }

@@ -5,8 +5,10 @@
     <string name="suggest_note_map_updating">The map is being updated here – part of the surroundings has no data for suggestions yet.</string>
     <string name="suggest_note_start_moved">The start was on a path that connects to no other – the loops start %1$s m away on the nearest path.</string>
     <string name="suggest_note_steep">No loop from here fits this time with less than %1$s m of ascent – these are the flattest (from about %2$s m).</string>
+    <string name="suggest_note_steep_length">No loop of this length from here has less than %1$s m of ascent – these are the flattest (from about %2$s m).</string>
     <string name="suggest_note_none">No suitable loop could be found from here.</string>
     <string name="suggest_note_less_ascent">No loop from here has that much ascent in this time – these suggestions have less.</string>
+    <string name="suggest_note_less_ascent_length">No loop of this length from here has that much ascent – these suggestions have less.</string>
     <string name="suggest_out_road">long stretch along a road with cars</string>
     <string name="suggest_hint_ascent_over">↑ %1$s m – more than planned (%2$s m)</string>
     <string name="suggest_hint_shorter">a little shorter than planned</string>
@@ -35,6 +37,8 @@
     <string name="suggest_pill_ascent_under">↑ %1$s m – less than planned</string>
     <string name="suggest_pill_longer">%1$s min longer than planned</string>
     <string name="suggest_pill_shorter">%1$s min shorter than planned</string>
+    <string name="suggest_pill_longer_km">%1$s km longer than planned</string>
+    <string name="suggest_pill_shorter_km">%1$s km shorter than planned</string>
     <string name="suggest_pill_road">%1$s m on a road</string>
     <string name="suggest_pill_town">%1$s% in town</string>
     <string name="suggest_pill_doubled">partly covered twice</string>
@@ -97,13 +101,15 @@
     <string name="suggest_axis_besonderes">highlights</string>
     <string name="suggest_axis_form">shape</string>
     <string name="suggest_form_time">time</string>
+    <string name="suggest_form_length">length</string>
     <string name="suggest_form_ascent">ascent</string>
     <string name="suggest_form_doubled">same way twice</string>
     <string name="suggest_form_crosses">crosses itself</string>
-    <!-- the planner's round-trip panel (web/app/src/suggest.ts, docs/design/tour-suggestions.md §7 stage 3) -->
+    <!-- the planner's round-trip panel (web/app/src/suggest.ts, docs/design/tour-suggestions.md stage 3) -->
     <string name="suggest_ui_from_here">Suggest round trips</string>
     <string name="suggest_ui_activity">Activity</string>
     <string name="suggest_ui_time">Time</string>
+    <string name="suggest_ui_length">Length</string>
     <string name="suggest_ui_ascent">Ascent</string>
     <string name="suggest_ui_ziel">Goal</string>
     <string name="suggest_ziel_gipfel">Summit</string>
@@ -111,13 +117,19 @@
     <string name="suggest_ziel_aussicht">View</string>
     <string name="suggest_ziel_einkehr">Food stop</string>
     <string name="suggest_ziel_kultur">Culture</string>
-    <string name="suggest_ui_hours">%1$s–%2$s h</string>
-    <string name="suggest_ui_ascent_upto">up to %1$s m</string>
-    <string name="suggest_ui_ascent_range">%1$s–%2$s m</string>
-    <string name="suggest_ui_ascent_from">from %1$s m</string>
+    <string name="suggest_ui_about_hours">about %1$s h</string>
+    <string name="suggest_ui_about_km">about %1$s km</string>
+    <string name="suggest_ui_about_ascent">about %1$s m</string>
+    <string name="suggest_ui_time_less">Shorter</string>
+    <string name="suggest_ui_time_more">Longer</string>
+    <string name="suggest_ui_length_less">Fewer kilometers</string>
+    <string name="suggest_ui_length_more">More kilometers</string>
+    <string name="suggest_ui_up_less">Less ascent</string>
+    <string name="suggest_ui_up_more">More ascent</string>
     <string name="suggest_ui_ascent_any">any</string>
+    <string name="suggest_ui_size_missing">Set a length or a time</string>
     <string name="suggest_ui_change">Change preferences</string>
-    <string name="suggest_ui_take">Use this</string>
+    <string name="suggest_ui_take">Open in Plan</string>
     <string name="suggest_ui_badge_signed">Signposted · %1$s</string>
     <string name="suggest_ui_badge_own">Suggestion</string>
     <string name="suggest_ui_on_loop">%1$s km of it on the signed loop</string>

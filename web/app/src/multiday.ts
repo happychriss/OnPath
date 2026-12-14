@@ -1,4 +1,4 @@
-// Multi-day tours in the planner (docs/design/multi-day-tours.md §3, stages 2 + 3; owner 2026-11-17, sketches round 2 + 3):
+// Multi-day tours in the planner (docs/design/multi-day-tours.md, stages 2 + 3; owner 2026-11-17, sketches round 2 + 3):
 // the guide panel (☰ → Mehrtagestour planen: 1 · Route, 2 · Tage), the days box, the overview in the plan sheet, the
 // day-end symbols on the map (grey dashed moon = night not decided, blue moon = Übernachtung, green bed = Hotel), the
 // night menus and the hotel dialog. Every rule is the engine's (WebDays.kt → the app's shared PlanDays); this file only

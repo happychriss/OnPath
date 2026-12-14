@@ -38,7 +38,7 @@ dann `docs/design/live-tracking.md` (Design, Entscheidungen §12, Bauplan §14 m
 
 ## Waiting for the owner
 - His remarks on the viewer page's look (he answered „Passt, aber Kleinigkeiten“ **before he could see the pictures** –
-  not a yes). Cloud doc with links: https://claude.ai/artifact/PbX86VASovbaNPWDXY2FYn (complete: gallery link, the three sign proposals, the Settings pictures).
+  not a yes). A private cloud doc held the links (complete: gallery link, the three sign proposals, the Settings pictures).
 - Pull request 17.
 
 ## Still to do (design §10 / §14.7)
@@ -118,7 +118,7 @@ show ≤ 3 pictures (gallery, public repo) before building. Open question to ask
   `settingsClosed()` closes the name question; slice kept by the view model (`ViewModel.addCloseable`, made in
   `MainActivity.onCreate`), TalkBack: the turn card's cleared semantics cover only the instruction. Words: „Standort
   teilen“ / „● Standort“ / „Verfolge meine Tour: …“ / page title „OnPath – geteilter Standort“. A / B removed; gallery
-  `docs/design/live-app-pictures.md` refreshed. `liveName` stays in the backed-up `onpath.xml` (the user's own setting;
+  `docs/design/live-app-pictures.md` refreshed (since merged into `live-tracking.md`). `liveName` stays in the backed-up `onpath.xml` (the user's own setting;
   the share secret is never backed up) – told to the owner.
 - **Owner 2026-11-20 (box): „Main, Update danach“.** On main c477ef74b, but `LiveShares.FOR_EVERYONE = false`: shown only
   with developer tools unlocked. Switch to true (+ line for donald „ready to ship“) only after: the privacy-text PR

@@ -1,5 +1,5 @@
 """Which OSM extracts a cell is cut from – chosen automatically from the Geofabrik index
-(https://download.geofabrik.de/index-v1.json; docs/design/map-hosting.md §Source data). Standard library only
+(https://download.geofabrik.de/index-v1.json; docs/design/map-hosting.md). Standard library only
 (the CI tests run with a plain python3; the polygons are small enough for pure-Python geometry).
 
 Rule for the bbox B = cell + buffer (5 km):

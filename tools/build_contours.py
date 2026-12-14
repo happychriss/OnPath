@@ -8,7 +8,7 @@ Usage: python3 build_contours.py SOURCE contours.pmtiles minlon minlat maxlon ma
   SOURCE = terrain.pmtiles (format 1: needs z12 + z13 tiles), or
   SOURCE = aws: the original AWS Terrarium PNGs z12 + z13 (downloaded, kept in --cache DIR – the same folder as
            build_terrain.py --cache). Format 2 ships terrain only up to z12, so its contours come from here and
-           keep exactly today's quality (docs/design/map-data-size.md §1).
+           keep exactly today's quality (docs/design/map-data-size.md).
 Tile ranges: bbox max edges exclusive (build_terrain.tile_bounds); one extra tile ring is read so lines run
 through to the neighbour.
 Needs: numpy, pillow, contourpy, shapely, mapbox-vector-tile, pmtiles.

@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Where a tap on a round-trip card lands (owner 2026-11-28 15:36, variant A): the whole text block (title, numbers,
- * text line) opens the card in front when something is cut, „⌄ mehr“ shows only then; „Übernehmen“ answers only its
+ * text line) opens the card in front when something is cut, „⌄ mehr“ shows only then; „Im Plan öffnen“ answers only its
  * own button; the peeking card is chosen by a tap anywhere. (The composable wires its text block through [CardTaps].)
  */
 class CardTapsTest {

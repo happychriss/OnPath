@@ -3,7 +3,9 @@ package com.onpath.web
 import com.onpath.app.suggest.Candidate
 import com.onpath.app.suggest.Character
 import com.onpath.app.suggest.Land
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestPills
+import com.onpath.app.routing.Activity
 import com.onpath.app.suggest.SuggestSettings
 import com.onpath.app.suggest.Wish
 import com.onpath.strings.Txt
@@ -28,9 +30,39 @@ class WebSuggestTest {
     private val home = System.getProperty("user.home")
     private val segments = File(System.getenv("ONPATH_SEGMENTS") ?: "$home/onpath-routing/segments")
     private val cells = File(System.getenv("SUGGEST_FILES") ?: "$home/onpath-suggest-poc/suggest-file/cells-c2")
-    private val hilden = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":[2,3],"ascent":[null,400],"ziel":[]}"""
+    private val hilden = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":2,"ascent":400,"ziel":[]}"""
 
     @After fun tidy() { root.deleteRecursively(); Txt.setLanguage("en") }
+
+    /**
+     * The planner's − / + scales (web/app/src/suggest.ts, written out there) are the shared SuggestAbout's: the limits, the
+     * steps and the first + on „egal“, per activity (owner 2026-12-13: time, length and ascent the same in app and planner).
+     */
+    @Test fun thePlannersScalesAreTheSharedOnes() {
+        val ts = repo.resolve("web/app/src/suggest.ts").readText()
+        fun num(name: String): Double = Regex("""\b$name = ([0-9.]+)""").find(ts)?.groupValues?.get(1)?.toDouble()
+            ?: throw AssertionError("suggest.ts has no $name")
+        assertEquals(SuggestAbout.H_MIN, num("H_MIN"), 0.0)
+        assertEquals(SuggestAbout.H_MAX, num("H_MAX"), 0.0)
+        assertEquals(SuggestAbout.H_STEP, num("H_STEP"), 0.0)
+        assertEquals(SuggestAbout.HOURS_START, num("HOURS_START"), 0.0)
+        assertEquals(SuggestAbout.UP_MAX, num("UP_MAX"), 0.0)
+        assertEquals(SuggestAbout.UP_STEP, num("UP_STEP"), 0.0)
+        // kmStart = (a: Activity) => isHike(a) ? 8 : a === 'MTB' || a === 'EMTB' ? 25 : 35 – the others: isHike(a) ? foot : wheels
+        val start = Regex("""kmStart = \(a: Activity\) => isHike\(a\) \? ([0-9.]+) : a === 'MTB' \|\| a === 'EMTB' \? ([0-9.]+) : ([0-9.]+);""")
+            .find(ts)?.groupValues?.drop(1)?.map { it.toDouble() } ?: throw AssertionError("suggest.ts: kmStart not in its known form")
+        fun footWheels(name: String): List<Double> = Regex("""$name = \(a: Activity\) => isHike\(a\) \? ([0-9.]+) : ([0-9.]+);""")
+            .find(ts)?.groupValues?.drop(1)?.map { it.toDouble() } ?: throw AssertionError("suggest.ts: $name not in its known form")
+        val (step, least, most) = listOf("kmStep", "kmMin", "kmMax").map(::footWheels)
+        for (a in Activity.entries) {
+            val foot = a == Activity.HIKE
+            val mtb = a == Activity.MTB || a == Activity.EMTB
+            assertEquals("kmStart $a", SuggestAbout.kmStart(a), if (foot) start[0] else if (mtb) start[1] else start[2], 0.0)
+            assertEquals("kmStep $a", SuggestAbout.kmStep(a), if (foot) step[0] else step[1], 0.0)
+            assertEquals("kmMin $a", SuggestAbout.kmMin(a), if (foot) least[0] else least[1], 0.0)
+            assertEquals("kmMax $a", SuggestAbout.kmMax(a), if (foot) most[0] else most[1], 0.0)
+        }
+    }
 
     private fun withSettings() {
         Engine.init(root.path)
@@ -56,17 +88,29 @@ class WebSuggestTest {
         assertTrue(json.endsWith("\"settings\":true}"))
     }
 
-    @Test fun theWishReadsThePlannersActivityAndTheRanges() {
+    @Test fun theWishReadsThePlannersActivityAndTheOneValues() {
         withSettings()
         val S = SuggestSettings.parse(File(root, WebSuggest.SETTINGS).readText())
-        val a = WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"BIKE_TREKKING","sac":3,"hours":[2.5,4],"ascent":null,"ziel":["wasser","gipfel","nix"]}""")
+        val a = WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"BIKE_TREKKING","sac":3,"hours":3,"ascent":0,"ziel":["wasser","gipfel","nix"]}""")
         assertEquals("gravel", a.wish.activity)
-        assertEquals(2.5, a.wish.hours[0], 0.0); assertEquals(4.0, a.wish.hours[1], 0.0)
-        assertEquals(null, a.wish.ascent)
+        // „etwa 3 h“: the shared span (SuggestAbout, as the app's SuggestWish.ask)
+        assertEquals(2.25, a.wish.hours[0], 0.0); assertEquals(3.75, a.wish.hours[1], 0.0)
+        assertEquals("„egal“", null, a.wish.ascent)
         assertEquals(listOf("gipfel", "wasser"), a.wish.ziel) // the settings' order, unknown kinds left out
         val h = WebSuggest.parseWish(S, hilden)
         assertEquals("hike", h.wish.activity); assertEquals(2, h.wish.tLevel)
-        assertEquals(400.0, h.wish.ascentHi!!, 0.0)
+        assertEquals(1.5, h.wish.hours[0], 0.0); assertEquals(2.5, h.wish.hours[1], 0.0)
+        assertEquals(500.0, h.wish.ascentHi!!, 0.0) // „etwa 400 m“ = 300–500 m
+        assertEquals(null, WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":2,"ascent":null,"ziel":[]}""").wish.ascent)
+        assertEquals("„egal“: no ascent limit", true, a.wish.anyUp)
+        // a length instead of a time („etwa 8 km“): the shared span, measured in km
+        val l = WebSuggest.parseWish(S, """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":0,"km":8,"ascent":0,"ziel":[]}""")
+        assertEquals(listOf(6.0, 10.0), l.wish.km!!.toList())
+        assertTrue(Character(l.wish, S).byKm)
+        assertEquals("without km: a time", null, h.wish.km)
+        // neither: no search, an error the page can show
+        val neither = """{"lat":51.1,"lon":6.8,"activity":"HIKE","sac":2,"hours":0,"km":0,"ascent":0,"ziel":[]}"""
+        assertTrue(WebSuggest.call("run", neither).startsWith("{\"error\":"))
         assertEquals("mtb", WebSuggest.methodActivity(com.onpath.app.routing.Activity.EMTB))
         assertEquals("bike", WebSuggest.methodActivity(com.onpath.app.routing.Activity.EBIKE))
     }

@@ -69,6 +69,10 @@ on:
         type: choice
         options: [test, production]
         default: test
+      slow:
+        description: "Slow mode: every smoke page's CPU this many times slower (e.g. 4; web/app/test/slow.mjs) – finds smokes that read at a fixed moment; empty = normal speed"
+        required: false
+        default: ""
       groups:
         description: 'Only these smoke groups, as JSON (e.g. ["link","lang"]) – a partial run of a train (tools/ci/pick_checks.py): no jvm job, never a deploy; empty = everything'
         required: false
@@ -366,12 +370,14 @@ jobs:
             web/engine/build/*.json
             web/engine/build/*.png
 
-  # The browser smokes on 9 machines, balanced by their measured times (medians of 8 green runs, 2026-12-06): each group
-  # ~330–360 s of smokes + ~90 s setup and the wait for the build, so ~7–8 min a job – except `link` (phonelink-smoke alone,
-  # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
-  # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
-  # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
-  # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, first-point-area, sort, overview, first-visit, start-view, onboarding, lang, routes (the light group: a new smoke goes here) ·
+  # The browser smokes on 11 machines, balanced by their measured times (medians of 5 green main / train runs, 2026-12-13):
+  # each group ~380–540 s of smokes + ~40 s setup, the wait for the build on top, so no job far over ~10 min (lang was
+  # ~13 min with 654 s of smokes). sheet-smoke (~480 s) and phonelink-smoke (~350 s, its four "routing data fails" cases
+  # each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md) are the long single smokes.
+  # link: phonelink, onboarding · sheet: sheet, sync-rate, stop + lowmem (need the Ruhr), snap · sync: sync, deep, activity-look, waitfaces ·
+  # robust: nowebgl, robust, legcache, quiet, perf · areas: areas, parity · ui-live: ui, live, first-visit · cells-edit: cells,
+  # edit, version, follow, zuletzt · gpx: import, multiday, share, track-stays, gpx-second · lang: tabs, first-point-area,
+  # sort, overview, start-view, lang, routes, unreached, levels, center, rubberband, pairphone, restore (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -385,6 +391,8 @@ jobs:
       matrix:
         group: ${{ fromJSON(inputs.groups != '' && inputs.groups || '["link","sheet","sync","robust","areas","ui-live","cells-edit","gpx","lang","maps","kept"]') }}
     name: smokes (${{ matrix.group }})
+    env:
+      SMOKE_CPU_SLOW: ${{ inputs.slow }} # slow mode on a dispatch only (web/app/test/slow.mjs); empty = normal speed
     steps:
       - uses: actions/checkout@v4
 
@@ -498,7 +506,7 @@ jobs:
         run: node test/parity-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Every dialog sits in the middle (1280×800, 1920×1080, 412×839; a QR code in the middle of its dialog)
-        if: matrix.group == 'gpx'
+        if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/center-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -547,13 +555,28 @@ jobs:
         working-directory: web/app
         run: node test/sync-rate-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Round trips' Back is one step – cards → wish → closed, the plan just taken → its cards, no new search (Chriss 2026-12-13; E5_N50)
+        if: matrix.group == 'sheet'
+        working-directory: web/app
+        run: node test/suggest-back-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Round trips' wish with − / + – one value each for time and ascent, „egal“ at the bottom, hold counts on (Chriss 2026-12-13)
+        if: matrix.group == 'sheet'
+        working-directory: web/app
+        run: node test/suggest-wish-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Finished legs kept in the browser (IndexedDB) – a plan opened again routes nothing
         if: matrix.group == 'robust'
         working-directory: web/app
         run: node test/legcache-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Meine Touren fills in a phone's plans on routing data already here – nothing downloaded for a far one (Chriss 2026-12-13)
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/quiet-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Meine Touren → Zuletzt = the app's one-plan rule
-        if: matrix.group == 'lang'
+        if: matrix.group == 'cells-edit'
         working-directory: web/app
         run: node test/zuletzt-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -612,13 +635,18 @@ jobs:
         working-directory: web/app
         run: node test/activity-look-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: The three faces of waiting (nothing, the pill from 0.4 s, the window – a map's after 1 s; the background sign)
+        if: matrix.group == 'sync'
+        working-directory: web/app
+        run: node test/waitfaces-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: World overview below the cells (the app's Overview.merge; zoom 5 / 8 never blank)
         if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/overview-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: First visit at a spot without a detailed map – the question „Load maps?“, nothing built without a tap (owner 2026-12-06)
-        if: matrix.group == 'lang'
+        if: matrix.group == 'ui-live'
         working-directory: web/app
         run: node test/first-visit-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -628,7 +656,7 @@ jobs:
         run: node test/start-view-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: The newcomer's first minutes (first visit, build, zoom levels, first route; a shared link asks before it builds)
-        if: matrix.group == 'lang'
+        if: matrix.group == 'link'
         working-directory: web/app
         run: node test/onboarding-smoke.mjs $GITHUB_WORKSPACE/segments
 
@@ -642,10 +670,30 @@ jobs:
         working-directory: web/app
         run: node test/levels-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: A dragged plan point pulls a rubber band to its neighbours (two segments while held, none after the drop; let go over the side panel ends it; a round trip's start)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/rubberband-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: My routes list (filter, ×, sort, open) – without a cell store here, so the picture asks for the line only
         if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/routes-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/no-cell-store
+
+      - name: A pair link in a phone's browser opens the app, a computer's browser joins
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/pairphone-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A plan replaced – the saved route stays, a discarded one is in the recycle bin under its own name
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/restore-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Too little memory – the long leg is refused, the tab lives, a short plan still routes
+        if: matrix.group == 'sheet'
+        working-directory: web/app
+        run: node test/lowmem-smoke.mjs $GITHUB_WORKSPACE/segments
 
       # The map cell store of the maps and kept groups: OSM data built by the laptop, a pre-release asset (never an app build: the
       # app offers only test-<hash> releases). A new store = a new tag + its sha256 here. A wrong sum is red, never a skip.
@@ -710,7 +758,9 @@ jobs:
     needs: [web-build, jvm, smokes]
     # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch).
     # Always test: a call has no environment input (empty), a dispatch only reaches production through deploy-production.
-    if: inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == ''
+    # a status check of its own: "already green" (push only) is skipped on a dispatch or a call, and a skipped job up the
+    # chain skips every job below that has no status function – the deploy never ran (run 49035958190, 2026-12-12)
+    if: ${{ !cancelled() && needs.web-build.result == 'success' && needs.jvm.result == 'success' && needs.smokes.result == 'success' && inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -720,7 +770,7 @@ jobs:
           environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -740,7 +790,7 @@ jobs:
           environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -755,7 +805,8 @@ jobs:
   # ONPATH_MAP_KEY_PRODUCTION is missing, or when the production host is still the test planner's.
   deploy-production:
     needs: [web-build, jvm, smokes]
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production' && inputs.groups == ''
+    # its own status check, as the deploy job above (a skipped "already green" skipped it before)
+    if: ${{ !cancelled() && needs.web-build.result == 'success' && needs.jvm.result == 'success' && needs.smokes.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production # no url: an unset host must reach the action's clear message, not an invalid-url error
@@ -768,7 +819,7 @@ jobs:
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           host: ${{ vars.PLANNER_HOST_PRODUCTION }}
-          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           test-sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           test-map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           sync-d1: ${{ vars.SYNC_D1_ID_PRODUCTION }}

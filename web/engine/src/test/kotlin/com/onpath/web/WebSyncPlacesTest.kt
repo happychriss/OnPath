@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Kept places ⇄ the sync in the planner (web-sync.md §5.4, web-planner.md §32): the page's calls over the shared
+ * Kept places ⇄ the sync in the planner (web-sync.md, web-planner.md): the page's calls over the shared
  * PlaceSync with WebKept's line codec – the same lines and item ids as the app, export before the round, import after.
  */
 class WebSyncPlacesTest {

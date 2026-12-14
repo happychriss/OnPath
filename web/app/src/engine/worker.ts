@@ -23,6 +23,7 @@ interface WasmEngine {
   route(points: string, activity: string, sac: number): string;
   plan(points: string, activity: string, sac: number, pinned: string, names: string, rounds: number): string;
   planKept(points: string, activity: string, sac: number, pinned: string, names: string): string;
+  planIdle(points: string, activity: string, sac: number, pinned: string, anchors: string): string;
   historySnap(routed: string, snapped: string): void;
   planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string, anchors: string, trails: number): string;
   anchorsNow(): string;
@@ -53,8 +54,9 @@ interface WasmEngine {
   historyState(): string;
   historyExport(): string;
   historyImport(text: string): void;
-  gesture(menuOpen: boolean, marker: number, poi: boolean, planEmpty: boolean): string;
+  gesture(menuOpen: boolean, marker: number, poi: boolean, planEmpty: boolean, onPosition: boolean): string;
   pointMenu(index: number, count: number, isPlace: boolean, roundTrip: boolean, points: string, keep: boolean): string;
+  planMovesWith(points: string): string;
   fromMeBlocked(status: string, hasFix: boolean): string;
   googleMaps(name: string, lat: number, lon: number, label: string): string;
   poiMenu(kind: string, name: string, ele: string, lat: number, lon: number): string;
@@ -94,7 +96,7 @@ interface WasmEngine {
 }
 
 /** Small synchronous calls the page may make by name (the app's pure UI rules – see client.ts). */
-const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'historyRecord', 'historySnap', 'historyStep', 'historyState', 'historyImport', 'gesture', 'pointMenu', 'placeMenu', 'placeEdit', 'holdOnMap', 'placeBeside', 'locateLabel', 'fromMeBlocked', 'googleMaps', 'poiMenu', 'gpx', 'activities',
+const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'historyRecord', 'historySnap', 'historyStep', 'historyState', 'historyImport', 'gesture', 'pointMenu', 'planMovesWith', 'placeMenu', 'placeEdit', 'holdOnMap', 'placeBeside', 'locateLabel', 'fromMeBlocked', 'googleMaps', 'poiMenu', 'gpx', 'activities',
   // web UI rules (WebUi.kt): route name proposal (Save), POI kind filters (Map content)
   'routeName', 'poiKinds', 'poiFilter',
   // the most points a plan code holds (PlanCode.MAX_POINTS): over it the page saves, shares and keeps nothing
@@ -120,13 +122,13 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // plan sync (WebSync.kt – the app's com.onpath.app.sync)
   'syncPairNew', 'syncPairParse', 'syncKeys', 'syncNewId', 'syncNewDevice', 'syncList', 'syncDevices', 'syncState', 'syncLimits', 'syncSave',
   'syncRename', 'syncDelete', 'syncHello', 'syncForget', 'syncApply', 'syncOutbox', 'syncAcked',
-  // A-017 folders (web-sync.md §5.1): JOIN, role, tracks, push only on Save
-  'syncOutboxOf', 'syncHelloAs', 'syncHelloTours', 'syncPeek', 'syncJoinBlob', 'syncHelloId', 'syncRebase', 'syncSaveTrack', 'syncTrackFit', 'syncTrackGpx',
+  // A-017 folders (web-sync.md): JOIN, role, tracks, push only on Save
+  'syncOutboxOf', 'syncHelloAs', 'syncHelloTours', 'syncPeek', 'syncJoinBlob', 'syncHelloId', 'syncRebase', 'syncSaveTrack', 'syncTrackFit', 'syncTrackGpx', 'syncTrackLine',
   // moving tours between folders is not an edit (owner 2026-11-12): never stamped newer
   'syncTake',
   // My routes (owner 2026-11-13): the star (field 9) and a Zuletzt draft's activity line
   'syncSetFavourite', 'syncPlanFacts',
-  // sync fields 7 / 8 (web-sync.md §5.2): Save with this engine's routing; the diagnostics line
+  // sync fields 7 / 8 (web-sync.md): Save with this engine's routing; the diagnostics line
   'syncSaveRouted', 'syncItemDerived', 'routingInfo', 'planRetryAsked',
   // Share: QR code only up to the app's PlanLinks.QR_MAX_POINTS (share.ts)
   'shareQrMax',
@@ -136,7 +138,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'searchCategories', 'searchReset',
   // kept places and „Zuletzt gesucht“ (WebKept.kt – the app's SavedPlaces / SearchStore.addRecent, owner 2026-11-15)
   'keptState', 'routePointCode', 'keptApply', 'keptStart', 'keptStarTapped', 'recentAdd',
-  // kept places ⇄ the sync (web-sync.md §5.4: the shared PlaceSync)
+  // kept places ⇄ the sync (web-sync.md: the shared PlaceSync)
   'syncPlacesExport', 'syncPlacesImport', 'syncPlacesChanged', 'syncPlaceItems', 'syncPlacesForget',
   // the phone unpaired itself (its hello deleted – the app's guard)
   'syncPhoneGone',
@@ -658,6 +660,17 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
         problems: JSON.parse(e.problems()) });
       return;
     }
+    if (req.type === 'planIdle') {
+      // Meine Touren's quiet route (plans.ts idle fill, Chriss 2026-12-13): no download at all – the engine answers
+      // {missing} when a part of the corridor is not here; the legs it routes go to the browser's store like a plan's
+      await legsIn(e, req.points, req.activity, req.sac);
+      if (dropped.delete(req.id)) { reply({ id: req.id, ok: false, error: 'dropped', cancelled: true }); return; }
+      reply({ id: req.id, ok: true, progress: { phase: 'route' } }); // from here it can be stopped (client.ts dropPlans)
+      const json = e.planIdle(req.points, req.activity, req.sac, req.pinned, req.anchors);
+      reply({ id: req.id, ok: true, plan: JSON.parse(json), problems: JSON.parse(e.problems()) });
+      legsOut(e);
+      return;
+    }
     if (req.type === 'plan' && req.kept) {
       // only the legs routed already (the leg store – a stopped run's legs were given to it), the rest straight: nothing
       // downloaded, nothing routed (Abbrechen / a crashed run, owner 2026-11-29 12:52). Only the files' small layouts: a
@@ -747,7 +760,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
   }
 };
 
-// ---- round-trip suggestions (WebSuggest.kt, docs/design/tour-suggestions.md §7 stage 3) ----
+// ---- round-trip suggestions (WebSuggest.kt, docs/design/tour-suggestions.md stage 3) ----
 const suggestFiles = new Map<string, Promise<void>>();
 let suggestSettings: Promise<void> | null = null;
 

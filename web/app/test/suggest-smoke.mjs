@@ -1,8 +1,8 @@
-// Round-trip suggestions in the planner (suggest.ts, WebSuggest.kt; docs/design/tour-suggestions.md §7 stage 3): on by
+// Round-trip suggestions in the planner (suggest.ts, WebSuggest.kt; docs/design/tour-suggestions.md stage 3): on by
 // default since 2026-11-18 (owner); with the ?debug off-switch nothing changes (no „Rundtour von hier“). On: the first
-// tap's menu has the row right below „Hier starten“ → the wish (activity, two range sliders, five Ziel chips,
+// tap's menu has the row right below „Hier starten“ → the wish (activity, time and ascent with − / +, five Ziel chips,
 // Abbrechen · OK) → the wait → cards (badge, km · h · ↑, at most 2 green + 2 yellow pills) side by side in one row along
-// the map's bottom edge (sketch 8: the side panel stays the plan) with only the chosen loop on the map → „Übernehmen“ =
+// the map's bottom edge (sketch 8: the side panel stays the plan) with only the chosen loop on the map → „Im Plan öffnen“ =
 // a normal round-trip plan. On a phone width: one card in front, the next looking in, a swipe chooses the card it rests
 // on. German and English words. Needs E5_N50.rd5 (Hilden) and the cells' suggest files (<dir>/10-x-y/suggest.bin,
 // content 2) – skipped without them (says so).
@@ -35,6 +35,10 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+/** „etwa 2 h“ / „etwa 400 m“ as the German page shows them (the shared strings_suggest.xml). */
+const de = fs.readFileSync(path.resolve(here, '../../../strings/src/commonMain/composeResources/values-de/strings_suggest.xml'), 'utf8');
+const egal = new RegExp('<string name="suggest_ui_ascent_any">([^<]*)</string>').exec(de)[1];
+const about = (what, v) => new RegExp(`<string name="suggest_ui_about_${what}">([^<]*)</string>`).exec(de)[1].replace('%1$s', v);
 
 async function open(lang, on, viewport = { width: 1280, height: 860 }) {
   const ctx = await browser.newContext({ viewport });
@@ -80,22 +84,24 @@ try {
     const wish = await page.evaluate(() => ({
       head: document.querySelector('#suggestPanel .sghead')?.textContent?.trim(),
       labels: [...document.querySelectorAll('#suggestPanel .sglbl')].map((x) => x.textContent),
-      ranges: document.querySelectorAll('#suggestPanel .sgrange input[type=range]').length,
+      steps: document.querySelectorAll('#suggestPanel .sgstep .sgpm').length,
       chips: [...document.querySelectorAll('#suggestPanel .sgz')].map((x) => x.textContent),
       time: document.getElementById('sgTimeVal')?.textContent, up: document.getElementById('sgUpVal')?.textContent,
       buttons: [...document.querySelectorAll('#suggestPanel .sgfoot button')].map((x) => x.textContent),
       icons: document.querySelectorAll('#suggestPanel .sgrow svg').length,
     }));
     check(wish.head === 'Rundtouren vorschlagen', `wish: title (${wish.head})`);
-    check(JSON.stringify(wish.labels) === JSON.stringify(['Aktivität', 'Zeit', 'Höhenmeter', 'Ziel']), `wish: rows ${wish.labels.join(' · ')}`);
-    check(wish.ranges === 4, 'wish: time and ascent as two-handle range sliders');
+    check(JSON.stringify(wish.labels) === JSON.stringify(['Aktivität', 'Zeit', 'Länge', 'Höhenmeter', 'Ziel']), `wish: rows ${wish.labels.join(' · ')}`);
+    check(wish.steps === 6, 'wish: time, length and ascent each with − / +');
     check(JSON.stringify(wish.chips) === JSON.stringify(['Gipfel', 'Wasser', 'Aussicht', 'Einkehr', 'Kultur']), `wish: Ziel chips ${wish.chips.join(' · ')}`);
-    check(wish.time === '2–3 h' && wish.up === 'bis 400 m', `wish: pre-set from the activity (${wish.time}, ${wish.up})`);
+    check(wish.time === egal && wish.up === egal, `wish: time and ascent „egal“ at first (${wish.time}, ${wish.up})`);
     check(JSON.stringify(wish.buttons) === JSON.stringify(['Abbrechen', 'OK']) && wish.icons === 0, `wish: ${wish.buttons.join(' · ')}, no icons`);
-    // a slider moves its value
-    await page.$eval('#sgTime .hi', (el) => { el.value = '4'; el.dispatchEvent(new Event('input')); });
-    check(await page.textContent('#sgTimeVal') === '2–4 h', 'wish: the upper time handle moves the range');
-    await page.$eval('#sgTime .hi', (el) => { el.value = '3'; el.dispatchEvent(new Event('input')); });
+    // + and − step the value (all of it: suggest-wish-smoke)
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    check(await page.textContent('#sgTimeVal') === about('hours', '2'), 'wish: the first + on the time = etwa 2 h');
+    await page.click('#sgTime .sgpm[data-d="1"]');
+    check(await page.textContent('#sgTimeVal') === about('hours', '2,5'), 'wish: + on the time = half an hour more');
+    await page.click('#sgTime .sgpm[data-d="-1"]');
     // the three faces of waiting (Chriss 2026-11-29): the map takes no press while it computes, the pill „Rundtouren werden
     // gesucht“ from 0.4 s, the box with Cancel from 5 s – never both, no spinner line in the panel (was .sgwait). The real
     // search runs; its answer is held back by the test until 6.5 s after the call (the search here takes ~1 s), so every
@@ -140,7 +146,7 @@ try {
         takes: row.querySelectorAll('.sgtake').length, head: document.querySelector('#suggestStrip .sghead')?.textContent?.replace(/\s+/g, ' ').trim() };
     });
     check(lay.plan && lay.rightOfSheet && lay.bottomGap >= 0 && lay.bottomGap < 60, `the row along the map's bottom edge, the side panel stays the plan (${lay.bottomGap} px)`);
-    check(lay.oneRow && /x/.test(lay.snap) && lay.takes === cards.length, `cards side by side, scroll-snap (${lay.snap}), „Übernehmen“ on each`);
+    check(lay.oneRow && /x/.test(lay.snap) && lay.takes === cards.length, `cards side by side, scroll-snap (${lay.snap}), „Im Plan öffnen“ on each`);
     check(/^\d Rundtouren .*Wunsch ändern ✕$/.test(lay.head ?? ''), `small head (${lay.head})`);
     if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: process.env.SHOTS + '/suggest-wide.png' }); } // SHOTS=<dir>: pictures to look at
     const lines = () => page.evaluate(async () => ((await window.__map.getSource('suggest-loop')?.getData())?.features ?? [])
@@ -169,13 +175,13 @@ try {
       check(held.every((v) => v === 'none') && cardsHeld, `Space held: the loop hidden, the cards stay (${held.join(', ')})`);
       check(back.every((v) => v === 'visible'), `Space let go: the loop back (${back.join(', ')})`);
     }
-    // „Übernehmen“ → a normal plan, round trip
+    // „Im Plan öffnen“ → a normal plan, round trip
     await page.click('#suggestStrip .sgcard.on .sgtake');
     const planned = await page.waitForFunction(() => !document.getElementById('suggestStrip') && document.querySelector('#summary .big')
       && document.body.dataset.planning !== '1' && window.__state.points.length >= 3, null, { timeout: 120_000 }).then(() => true, () => false);
     const st = await page.evaluate(() => ({ n: window.__state.points.length, round: window.__state.roundTrip,
       first: window.__state.points[0], last: window.__state.points[window.__state.points.length - 1] }));
-    check(planned && st.round, `„Übernehmen“ → a normal round-trip plan (${st.n} points, round trip ${st.round})`);
+    check(planned && st.round, `„Im Plan öffnen“ → a normal round-trip plan (${st.n} points, round trip ${st.round})`);
     // the plan has points now: „Rundtour von hier“ never again (owner 2026-11-18: only for the very first point)
     {
       const p = await page.evaluate(([la, lo]) => { const q = window.__map.project([lo + 0.01, la + 0.006]), r = window.__map.getCanvas().getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, HILDEN);
@@ -198,6 +204,7 @@ try {
     // second row set a goal and no panel came (the smoke stopped here on main, 2026-11-30)
     await page.locator('.pointmenu button', { hasText: 'Rundtouren vorschlagen' }).click();
     await page.waitForSelector('#suggestPanel #sgOk');
+    await page.click('#sgTime .sgpm[data-d="1"]'); // etwa 2 h (all „egal“ at first – OK asks for a length or a time)
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
     const ph = await page.evaluate(() => {
@@ -210,7 +217,7 @@ try {
     check(ph.left === 0 && ph.right === 0 && ph.bottom === 0 && ph.sheet === 'none' && ph.h < 844 * 0.45,
       `phone: a low strip at the bottom in the sheet's place (${Math.round(ph.h)} px high)`);
     // the text block like the app's cards (F-PLAN-29): a cut line shows „⌄ mehr“; a click on the chosen card's text opens
-    // it whole with „⌃ weniger“, a second click closes it; „Übernehmen“ untouched
+    // it whole with „⌃ weniger“, a second click closes it; „Im Plan öffnen“ untouched
     {
       await page.waitForTimeout(300);
       const st0 = await page.evaluate(() => {
@@ -250,6 +257,16 @@ try {
       if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/suggest-phone.png' });
       check(st.on[1] && st.on.filter(Boolean).length === 1 && st.dot === 1 && l2.length === 1 && l2[0] !== l1[0], 'phone: a swipe to the second card shows its loop, alone');
     }
+    // „Wunsch ändern“ to a length (owner 2026-12-13): a real search, the cards about 8 km long (6–10 km, a little over at
+    // most) whatever time they take – the app's SuggestServiceTest runs the same wish on the same data
+    await page.click('#suggestStrip #sgChange');
+    await page.waitForSelector('#suggestPanel #sgOk');
+    await page.click('#sgKm .sgpm[data-d="1"]');
+    check(await page.textContent('#sgKmVal') === about('km', '8') && await page.textContent('#sgTimeVal') === egal, 'phone: the first + on the length = etwa 8 km, the time „egal“');
+    await page.click('#sgOk');
+    await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
+    const kms = await page.$$eval('#suggestStrip .sgstats', (els) => els.map((e) => Number(e.textContent.split(' km')[0].replace(',', '.'))));
+    check(kms.length > 0 && kms.every((k) => k >= 4.2 && k <= 11), `phone: a length gives loops of that length (${kms.join(' · ')} km)`);
     await page.click('#suggestStrip #sgClose');
     check(await page.evaluate(() => !document.getElementById('suggestStrip') && getComputedStyle(document.getElementById('sheet')).display !== 'none'),
       'phone: ✕ gives the sheet back');

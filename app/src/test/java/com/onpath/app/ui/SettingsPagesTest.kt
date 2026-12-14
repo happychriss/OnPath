@@ -58,7 +58,7 @@ import org.junit.Test
 
 /**
  * Settings pages (converted from ProblemFoldTest, SettingRowsTest, SettingsOnTheWayTest, SettingsSummaryTest,
- * SyncSettingsTest, SetupTextsTest – test-audit G12): row order, one-line summaries per topic, the sync status line and
+ * SyncSettingsTest, SetupTextsTest – test audit G12, in git history): row order, one-line summaries per topic, the sync status line and
  * landing, the phone-setup "why" texts that never contradict their state, the diagnostics fold. Every check of the old
  * files is kept; the source pins no JVM test can replace stay inside developerTools.
  */

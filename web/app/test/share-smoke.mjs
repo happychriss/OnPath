@@ -27,7 +27,7 @@ await page.waitForFunction(() => document.querySelector('#summary .big'), null, 
 check((await page.textContent('#points')).includes('Vellau'), 'point name from the code is shown');
 check((await page.textContent('#activityChip')).replace(/\s+/g, ' ').includes('Hike · T3'), 'activity Hike, T3');
 check(await page.evaluate(() => document.querySelectorAll('.pin').length) === 2, 'two points on the map');
-await page.waitForTimeout(500); // the history state comes back from the engine worker
+await page.waitForTimeout(500); // stays off: no undo pill comes – the history state comes back from the engine worker
 check(await page.isHidden('#undoPill'), 'a plan opened from a link has nothing to undo – no undo pill (owner 2026-11-13)');
 // the address holds the plan in the app's code; after routing the free start sits on the way the route uses (the app's
 // PlanResult snapping, as the phone stores it), the pinned + named Vellau keeps its place exactly
@@ -104,7 +104,7 @@ check((await page.textContent('#status')).includes("This plan link can't be read
 
 // 5. a long link on a freshly loaded engine (its own process: a small stack, Wasm's slow tier)
 check(spawnSync(process.execPath, [path.join(here, 'longlink-engine.mjs')], { stdio: 'inherit' }).status === 0, 'a long plan link opens on a fresh page');
-// 6. a plan with detour points (detour-stitch.md §6 step 3): read, routed through them, shared on with the same code
+// 6. a plan with detour points (detour-stitch.md step 3): read, routed through them, shared on with the same code
 await page.goto('about:blank');
 await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });

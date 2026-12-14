@@ -14,7 +14,7 @@ import org.junit.rules.TemporaryFolder
 import java.time.Instant
 
 /**
- * The doorman says why a queued area waits (2026-12-05, map-hosting.md §7f „Why a queued cell waits“): `wait` "hour" /
+ * The doorman says why a queued area waits (2026-12-05, map-hosting.md „Why a queued cell waits“): `wait` "hour" /
  * "day" / "off" and, where known, `retry_at`; at "day" / "off" no `eta_s`. The app only reads it and passes it on
  * ([CellState.Queued.wait] → MapLoadUi.serverWait) – nothing shown yet. Old status answers read as before.
  */

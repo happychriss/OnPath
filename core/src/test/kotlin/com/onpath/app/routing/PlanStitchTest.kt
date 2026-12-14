@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The writer side of the anchors (docs/design/detour-stitch.md §2): which edit makes which anchors, from which line. */
+/** The writer side of the anchors (docs/design/detour-stitch.md): which edit makes which anchors, from which line. */
 class PlanStitchTest {
     private val hike = AnchorProfile.of(Activity.HIKE, 2)
     private val bike = AnchorProfile.of(Activity.BIKE_TOURING, 0)

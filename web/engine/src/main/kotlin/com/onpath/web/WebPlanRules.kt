@@ -7,7 +7,7 @@ import com.onpath.app.domain.PlanStatus
 import com.onpath.strings.*
 
 /**
- * The app's plan rules the page asks before it routes (docs/design/web-planner.md §15): the long-route question
+ * The app's plan rules the page asks before it routes (docs/design/web-planner.md): the long-route question
  * ([LongRoute], AppViewModel.recalc / answerLongRoute) and what Cancel does ([PlanStatus.onCancel]).
  */
 object WebPlanRules {

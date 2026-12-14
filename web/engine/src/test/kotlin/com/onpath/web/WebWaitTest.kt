@@ -426,6 +426,10 @@ class WebWaitTest {
         assertEquals("", WebBgSign.label("failed", true, 14_000.0))
         assertEquals("", WebBgSign.label("", false, 15_000.0))
         assertTrue(WebBgSign.label("server", false, 16_000.0).isNotEmpty())
+        // held by the server's day limit (or builds off): it waits for the server, as the app's sign; „hour“ goes on by itself
+        val waits = WebBgSign.label("server", false, 17_000.0)
+        for (w in listOf("day", "off")) assertEquals(waits, WebBgSign.label("queued $w\nready", false, 18_000.0))
+        for (s in listOf("queued hour", "queued", "queued day\nbuilding")) assertEquals(s, "true", WebBgSign.label(s, false, 19_000.0).split('\t')[2])
     }
 
     @Test fun aMapTheUserWaitsForOpensTheBoxAt1sWithoutThePill() {
@@ -459,7 +463,7 @@ class WebWaitTest {
     }
 
     /**
-     * The doorman's reason a queued area waits (map-hosting.md §7f: `wait` hour / day / off + `retry_at`) reaches the
+     * The doorman's reason a queued area waits (map-hosting.md: `wait` hour / day / off + `retry_at`) reaches the
      * window's state as the app's MapLoadUi.serverWait / retryAtMs – passed on, nothing shown (no note, no line from it).
      */
     @Test fun theServersWaitReasonIsPassedOnNotShown() {

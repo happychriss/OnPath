@@ -6,7 +6,7 @@ import org.junit.Test
 import java.util.Locale
 import com.onpath.strings.*
 
-/** The spoken sentences (docs/design/voice-guidance.md §3) in English and German. */
+/** The spoken sentences (docs/design/voice-guidance.md) in English and German. */
 class VoiceTextTest {
     private val saved = Locale.getDefault()
     @After fun back() = Locale.setDefault(saved)

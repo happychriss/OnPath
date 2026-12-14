@@ -2,6 +2,7 @@ package com.onpath.app.ui.plan
 
 import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.PlanStatus
+import com.onpath.app.domain.PointDrag
 import com.onpath.app.domain.TakenPin
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RunCause
@@ -218,6 +219,54 @@ class PlanEditFlowTest {
         app.slice.undoStep()
         assertEquals("abc", app.stored())
         assertFalse(app.plan.canUndo)
+    }
+
+    @Test fun aPointMovedOnTheMapIsOneStoredStepAndUndoBringsItBack() {
+        val app = App(listOf(a, b, c))
+        app.slice.movePointOnMap(1, b, d)
+        assertEquals("adc", app.stored())
+        assertEquals("the route is computed again, once", 1, app.log.count { it.startsWith("recalc") })
+        app.slice.undoStep()
+        assertEquals("abc", app.stored())
+        assertFalse("one step only", app.plan.canUndo)
+    }
+
+    /** As the map host does it (ui/MapHost, ui/PointDragLayer), on a plain app: no setting is asked (Chriss 2026-12-13: for everybody). */
+    @Test fun heldAndSlidAPointMovesWithoutAnySettingHeldOnlyItOpensItsMenu() {
+        val app = App(listOf(a, b, c))
+        fun press(index: Int, slideDp: Float): PointDrag.Press.Event {
+            val press = PointDrag.Press()
+            press.down(if (PointDrag.liftable(app.plan.points.toList(), index, emptySet())) index else -1)
+            press.armed()
+            val lifted = press.move(slideDp) == PointDrag.Press.Event.LIFT
+            return press.up().also { if (lifted && it == PointDrag.Press.Event.DROP) app.slice.movePointOnMap(press.point, b, d) }
+        }
+        assertEquals("held, a slip", PointDrag.Press.Event.MENU, press(1, 11f))
+        assertEquals("nothing moved", emptyList<String>(), app.log)
+        assertEquals("held and slid", PointDrag.Press.Event.DROP, press(1, 40f))
+        assertEquals("adc", app.stored())
+    }
+
+    @Test fun startAndEndOfARoundTripMovedOnTheMapAreOneStep() {
+        val app = App(listOf(a, b, c, a))
+        app.slice.movePointOnMap(3, a, d)
+        assertEquals("dbcd", app.stored())
+        app.slice.undoStep()
+        assertEquals("abca", app.stored())
+        assertFalse(app.plan.canUndo)
+    }
+
+    /** The plan changed while the point was in the air (the browser's plan came in): the point is found by its place, never by a stale number. */
+    @Test fun aPlanChangedDuringTheMoveNeverMovesAnotherPoint() {
+        val app = App(listOf(a, b, c))
+        app.slice.deletePointFromList(0)
+        app.slice.movePointOnMap(1, b, d)
+        assertEquals("the same point, now first", "dc", app.stored())
+        app.log.clear()
+        app.slice.movePointOnMap(1, b, a)
+        assertEquals("it went meanwhile: nothing moves", "dc", app.stored())
+        app.slice.movePointOnMap(0, d, d)
+        assertEquals("put back where it was: no step, no route run", emptyList<String>(), app.log)
     }
 
     @Test fun aRowDroppedOnItselfOrAStaleRowChangesNothing() {
@@ -746,7 +795,7 @@ class PlanEditFlowTest {
     }
 
     /**
-     * The same rule with hidden detour points (anchors, detour-stitch §8): the Planner routes the expanded list, so the plan
+     * The same rule with hidden detour points (anchors, detour-stitch): the Planner routes the expanded list, so the plan
      * has more legs than visible point pairs. Here a → b has an anchor (x) and b → c had one (y) that the Planner dropped
      * when no route went through it (§8.5) – the leg is still straight: its row shows no km, a → b keeps its km.
      */

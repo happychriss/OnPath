@@ -1,64 +1,40 @@
-# Picture list – every screen of OnPath as flows (website, help, store, film, other uses)
+# Pictures of OnPath: one list for every use
 
-**One list for every use** (owner 2026-11-07): the pictures are sorted into **flows** – short stories in Meran, step
-by step, the way a person uses OnPath. Taken in order, each flow is easy to reproduce and easy to understand; the same
-pictures serve the website, the help, Google Play, the film and anything later. Steps the website does not use yet are
-in the list on purpose (marked "–" under "Used on"): they are important moments of the app.
+## Idea
+Every picture of OnPath – website, help, Google Play, film and anything later – comes from one list. The pictures are
+sorted into **flows**: short stories in one place (Meran), step by step, the way a person uses OnPath. Taken in order,
+each flow is easy to reproduce and easy to understand, and the same picture serves every use. Steps no page uses yet
+stay in the list on purpose: they are important moments of the app.
 
-**File names say what the picture shows:** `<flow><step>-<what you see>-de.png` / `-en.png`, e.g.
-`D05-handy-route-fertig-los-gehts-de.png`. The letter + number keep the order; never reuse a name for another content.
-"Key" is the short name the website uses (`help_shots.py` in `happychriss/onpath.earth` maps key → file).
+Each step knows which screen it shows, so after an app change only the pictures of the changed screens are taken
+again, never the whole set.
 
-**After a UI change** only the steps of the changed screens are taken again – see "Refresh after an app change" below
-(the "Snapshot (Paparazzi)" column finds them, the right-hand column is the fallback). New PNGs go to
-`onpath.private/marketing/bilder/aktuell/`, one line each in its `liste.md` (file · app / planner version · date).
-The whole picture flow for every helper (also without git): `onpath.private/marketing/bilder/ABLAUF.md`.
+## Requirements
+**The list**
+1. Every picture is a step of a flow; a file name says the flow, the step and what the picture shows, in German and
+   English (`<flow><step>-<what you see>-de.png` / `-en.png`); a name is never reused for another content.
+2. Each step names the website key it is used under, the screenshot tests that show its screen and, for a step
+   without one, the source file whose change makes a new picture; the picture tools read these columns, so they stay
+   in the table form below.
+3. Google Play pictures and the film are made from the flow pictures, not from extra shots.
+4. Texts the planner shows come from the app's shared strings, so a change there also means new planner pictures.
 
-## Refresh after an app change
+**Taking pictures**
+5. Only the steps whose screens changed since the pictures on the site are taken again.
+6. All pictures use the same Meran scenario: the same hike, the same inn on the way, the same bike route and
+   multi-day tour, plausible numbers, German then English, flight mode for everything on the way.
+7. No test or demo marks, no simulator chip, never the owner's real position; secrets (pairing codes, share links)
+   are blurred and never in git or a picture.
+8. Each picture is checked by the words on its screen before it is taken, not by looking.
+9. A picture shows only what the app really shows; what a picture cannot show (spoken street names) the website says
+   in words.
+10. The website never presents the phone as the place to plan a multi-day tour; that is the browser planner's job
+    (see `multi-day-tours.md`).
+11. New pictures go to the private picture folder with one line each (file, version, date); videos never go into a
+    repository.
 
-1. `tools/dev/pictures_affected.sh v0.17.5` (the last release whose pictures are on the site; or `A..B`) – prints the
-   affected steps with their two files, DE + EN. A step counts when one of its snapshots in
-   `app/src/test/snapshots/images/` changed (column "Snapshot (Paparazzi)": a bare name like `navigatePausedLocked`
-   matches that test in every class – German, English, large font; `Class_method` only that class), or, for a step
-   with "–" there, when a file of its last column changed (bare names like `main.ts` = planner files under `web/`).
-   B, C01, C02, C06 are planner pictures: the laptop takes them (`web/app/test/flows-shots.mjs`), not donald.
-2. Retake only those, in the Meran scenario, with `tools/dev/website_shot.sh` (start → setup de → plan → … shot →
-   setup en → … → stop).
-3. Check each picture by its screen text, not by looking: `adb -s emulator-5600 shell uiautomator dump` and grep the
-   words the step shows ("Angehalten seit", "Planen" …) before `shot`.
-4. Copy the PNGs into `onpath.private/marketing/bilder/aktuell/` (same names), one line per file in `liste.md`, commit
-   "Erneuert nach 0.17.6: E01, E04, E06 (DE + EN)".
-4b. `tools/dev/pictures_diff.sh <folder>` – each new PNG through the website's own steps, compared pixel by pixel with
-   the picture on onpath.earth: gleich / geändert / neu / fehlt; look only at the changed ones (`--out` copies them).
-5. `tools/dev/website_publish.sh <onpath.earth checkout> <png…>` – WebP with the site's own names and sizes
-   (help pictures through the site's `scripts/help_shots.py`, home pictures in `assets/app/` replaced in place); then
-   in onpath.earth `python3 build.py`, `python3 scripts/check_site.py`, `node --check assets/app.js`, commit, push.
-   The page texts need no change.
-
-Keep the column right: a new snapshot test for a screen of a step → add its name; `tools/dev/pictures_affected.sh
---check` lists names that match no PNG any more (a renamed or deleted test).
-
-## The Meran scenario (the same for every flow)
-
-- **App:** emulator AVD `OnPath_Play36` (1080 × 2400, density 356, Android 16), `tools/dev/website_shot.sh`, status bar
-  demo mode (09:30, Wi-Fi, full battery), DE then EN. Map areas of Meran, Algund and Vellau on the phone. Flight
-  mode on for everything "on the way" (✈ visible). No „Test“ pill (`setup` hides it), no DEMO mark, no Sim chip, never the owner's real position.
-- **Planner:** 1440 × 900 (film 2560 × 1440), `web/app/test/flows-shots.mjs` (pairing: `pair-shots.mjs`), DE then EN; pairing codes blurred.
-- **The hike (Wandern T2), fixed (owner 2026-11-07): Vellau (Korblift-Talstation) → Leiteralm**, above Algund / Meran –
-  the A-019 plan link (`onpath.private/marketing/bilder/a019/Ergebnis.md`, "Plan-Link"); maps already on the emulator.
-  Check first that 0.17 routes it well (A-019 found a detour east and over the Gamplweg instead of the way along the
-  Korblift) – if not, say so in `liste.md` before taking pictures.
-- **The inn on the way:** Gasthof Hochmuth on the Meraner Höhenweg, found offline and added "Als Zwischenstopp" (F).
-- **The lift (H03):** the Korblift / chairlift Algund → Vellau before the start, so the ride check shows a real ride.
-- **The bike route (E-Bike):** Meran → Etschradweg → Algund / Naturns.
-- **The 3D pictures B09 / B10:** Partschins → Partschinser Wasserfall → Tablander Alm (Wandern T2).
-- **The multi-day tour (B11–B14):** the Meraner Höhenweg as a ring from Gasthof Hochmuth (Leiteralm, Hochganghaus,
-  Giggelberg, Hochforch, Unterstell, Katharinaberg, Eishof, Stettiner Hütte, Pfelders, Ulfas; Wandern T3, ~94 km, title
-  „Meraner Höhenweg“), 5 days at most 8 h; nights Unterstell, Eishof (its hotel), Pfelders, one left open. mehrtage's
-  München–Venedig lies outside the local map store (the pictures need the map cells around Meran).
-- **Plausible numbers** (no 19-minute tour with 710 hm). Every picture DE + EN.
-
-## A – First start and setup (app)
+## Picture list
+### A – First start and setup (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -67,7 +43,7 @@ Keep the column right: a new snapshot test for a screen of a step → add its na
 | A03 | `A03-sprachansagen-testen` | setup step voice: "Stimme testen" | – (voice help later) | `testStayedSilent` `onlineVoiceOnly` | `ui/setup/SetupGuideScreen.kt` |
 | A04 | `A04-offline-karten` | Einstellungen → Offline-Karten: Meran area ready | – (help offline) | `settingsOfflineMaps` | `ui/SettingsScreen.kt` (Offline-Karten) |
 
-## B – At home: plan in the browser (planner)
+### B – At home: plan in the browser (planner)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Planner file |
 | --- | --- | --- | --- | --- | --- |
@@ -86,7 +62,7 @@ Keep the column right: a new snapshot test for a screen of a step → add its na
 | B14 | `B14-web-mehrtagestour-uebersicht` | the overview: Meraner Höhenweg · 5 Tage, one row per day; on the map blue moons (Unterstell, Pfelders), the green bed (Hotel: Eishof), a grey moon (night not decided); day borders in the profile | web-mehrtage-uebersicht · home, route-planen (mehrtägig) | – | `multiday.ts`, `main.ts`, `profile.ts` |
 | B17 | `B17-web-gpx-abweichungen` | „GPX“: a walked track under the plan – the bar „Der geplante Weg folgt dem Track auf N %“, the deviation list (km · m abseits · bis m entfernt), the track's parts away from the plan red (captain 2026-12-11; B12 „Als Mehrtagestour planen“ is gone – the header button says it) | web-gpx-abweichungen · route-planen (GPX) | – | `gpximport.ts`, `gpxfield.ts` |
 
-## C – Pair browser and phone (planner + app)
+### C – Pair browser and phone (planner + app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | File |
 | --- | --- | --- | --- | --- | --- |
@@ -99,10 +75,7 @@ Keep the column right: a new snapshot test for a screen of a step → add its na
 | C07 | `C07-handy-plan-aus-browser` | Meine Touren with the plan from the browser, "Neu" (top part) | app-routen · route-planen (koppeln) | `toursFromBrowser` | `ui/Screens.kt`, `ui/RouteTag.kt` |
 | C08 | `C08-handy-trennen` | Einstellungen → Browser-Abgleich paired, "Trennen" (top part) | app-trennen · route-planen (koppeln) | `settingsSyncPaired` | `ui/SyncSettings.kt` |
 
-C04, C05, C07, C08 may stay Paparazzi snapshots (`GermanScreenshotTest_settingsSyncAsk`, `PlanMessagesGalleryGermanTest_planPairedNoteAndUnpairedNote` (the box) + `GermanScreenshotTest_planUnpairedOfflineNote` (the plan around it),
-`_toursFromBrowser`, `_settingsSyncPaired`; English `ScreenshotTest_…`) – they need no real browser.
-
-## D – Plan the hike on the phone (app)
+### D – Plan the hike on the phone (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -120,12 +93,7 @@ C04, C05, C07, C08 may stay Paparazzi snapshots (`GermanScreenshotTest_settingsS
 | D12 | `D12-handy-ohne-netz-erklaert` | a tap on "Ohne Netz ✓": what is on the phone | ohne-netz · offline | `planOfflineReady` | `ui/PlanTopBar.kt` |
 | D13 | `D13-handy-rundtour-umkehren` | the light blue row: ✕ Neu planen · ⇅ Umkehren · ↻ Rundtour | – | `planRoundTripOn` | `ui/PlanPanel.kt` |
 
-## E – On the way: navigate (app, flight mode)
-
-**Street names** (on by default since 2026-12-10) are spoken only: the turn card (E01, E03), the rest view (K02) and the
-lock-screen line show the turn without the name – a picture cannot show them; the website says it in words. **E05:** the
-app shows itself over the lock screen during a tour, and the AVD has no lock screen of its own – set a PIN on the AVD
-first, then lock from Home to see the notification line.
+### E – On the way: navigate (app, flight mode)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -137,7 +105,7 @@ first, then lock from Home to see the notification line.
 | E06 | `E06-handy-pause` | stopped (0.17.5+): card head "⏸ Angehalten seit 12:04", ▶ Weiter · ■ Tour beenden · ✎ Planen | pause · navigation | `navigatePausedLocked` `navigatePausedOpen` | `ui/TourActionBar.kt` |
 | E07 | `E07-einstellungen-hinweise-stimme` | Einstellungen → Navigation, group „Hinweise entlang der Route“: "Hinweise an Abzweigungen" Aus · Vibration · Stimme, "Stimme testen", „Warnung abseits der Route“, „Abseits der Route automatisch neu planen“ (the auto-replan switch, default off – in this picture, no own step) | hinweise-stimme · navigation, store S3 | `settingsNavigation` | `ui/SettingsScreen.kt` (Navigation) |
 
-## F – On the way: a new idea – stop at the inn (app, flight mode)
+### F – On the way: a new idea – stop at the inn (app, flight mode)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -147,7 +115,7 @@ first, then lock from Home to see the notification line.
 | F04 | `F04-handy-neue-route-mit-einkehr` | the new route with the inn as stop, ✈, recording on | neue-route · unterwegs-aendern, offline, store S2 | `planTourNewPlan` | `ui/PlanPanel.kt` |
 | F05 | `F05-handy-weiter-gehts` | "Weiter geht's" – back in Navigate, new arrival | zurueck · unterwegs-aendern | `navigateNewPlan` | `ui/NavigateScreen.kt` |
 
-## G – Off the route (app)
+### G – Off the route (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -156,7 +124,7 @@ first, then lock from Home to see the notification line.
 | G03 | `G03-handy-alte-route-grau` | after "Neue Route": the original as thin grey line – **not possible in 0.17.3:** no grey original line is drawn (owner: the route stays blue) – take it if that comes | – | – | `ui/MapScreen.kt` |
 | G04 | `G04-handy-stopp-auslassen` | "Über ③" or "③ auslassen" – **not seen in 0.17.3:** with the inn as stop the question offered only "Original behalten \| Neue Route" – suspected bug, donald | – | `navigateRerouteSkipStop` `navigateRerouteSkipStopNamed` | `ui/NavigateScreen.kt` |
 
-## H – Arrive, end and keep the tour (app)
+### H – Arrive, end and keep the tour (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -165,7 +133,7 @@ first, then lock from Home to see the notification line.
 | H03 | `H03-handy-liftfahrt-erkannt` | the ride check after the cable car: what should count | fahrt · home, navigation | `endTourWithRides` `endTourLiftOnly` | `ui/RideSummary.kt` |
 | H04 | `H04-handy-gemacht-gerade-gespeichert` | Meine Touren → Gemacht, today's tour "✓ Gerade gespeichert" | gemacht · gpx | `toursDone` `savedTourBox` | `ui/Screens.kt` |
 
-## I – Meine Touren and GPX (app)
+### I – Meine Touren and GPX (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -175,7 +143,7 @@ first, then lock from Home to see the notification line.
 | I04 | `I04-handy-gpx-als-plan` | an imported GPX track opened: "Als Plan übernehmen" | gpx-plan · gpx | `track` | `ui/Panels.kt` |
 | I05 | `I05-handy-papierkorb` | Papierkorb with a deleted tour (30 days) | – (help akku-sicherung) | `recycleBin` | `ui/Screens.kt` |
 
-## J – A place from Google Maps (app)
+### J – A place from Google Maps (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -183,7 +151,7 @@ first, then lock from Home to see the notification line.
 | J02 | `J02-handy-ort-aus-google` | the shared place in OnPath | g-uebernommen · orte | `sharedPlaceMenu` | `map/CandidateMarker.kt`, `ui/MapOverlays.kt` |
 | J03 | `J03-handy-route-zum-ort` | after "Hierhin": the route there | g-route · orte | – | `ui/PlanPanel.kt` |
 
-## K – By bike (app, E-Bike)
+### K – By bike (app, E-Bike)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -191,7 +159,7 @@ first, then lock from Home to see the notification line.
 | K02 | `K02-handy-ruheanzeige` | rest view on the handlebar: arrow, distance, arrival | ruhe (help), ruheanzeige (home) · home, navigation | `RestViewScreenshotGermanTest_turn` | `ui/RestView.kt`, `ui/SmartScreen.kt` |
 | K03 | `K03-handy-rad-abzweigung` | the map back shortly before the turn | – | – | `ui/SmartScreen.kt` |
 
-## L – Safe: restart and backup (app)
+### L – Safe: restart and backup (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -200,17 +168,7 @@ first, then lock from Home to see the notification line.
 | L03 | `L03-einstellungen-sicherung` | Einstellungen → Sicherung: the backup folder | sicherung · akku-sicherung | `settingsBackup` `SettingsScreenshotTest_backup` | `ui/SettingsScreen.kt` |
 | L04 | `L04-einstellungen-datenschutz` | Einstellungen → Datenschutz: what leaves the phone | – | `settingsPrivacyFull` `SettingsScreenshotTest_privacy` | `ui/SettingsScreen.kt` |
 
-## M – A multi-day tour (app)
-
-The Meran scenario's multi-day tour (owner 2026-11-18): **Meraner Höhenweg, 3 days, Wandern T2** – Katharinaberg →
-Gasthaus Giggelberg (night 1: Hotel, green bed) → Hochganghaus → Leiteralm → Hochmuth (night 2: Übernachtung, blue
-moon) → Saltaus, 41,3 km. Planned in the browser as a rule; for the pictures the days went into the saved route as the
-sync stores them (`onpath.private` `liste.md`, Note M).
-
-**Changes with the multi-day rebuild (owner 2026-11-28, `docs/design/multi-day-tours.md` §0):** the phone no longer
-shows the whole trip in the plan sheet (MD-1) – M01 shows today's build and is replaced after the rebuild by the day list
-in Meine Touren (`DayPickGermanTest_daySheet`) and one day in the plan sheet; the site must not present the phone as the
-place to plan a multi-day tour. M02 and M03 (one day followed, its nights on the map) stay.
+### M – A multi-day tour (app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -218,12 +176,7 @@ place to plan a multi-day tour. M02 and M03 (one day followed, its nights on the
 | M02 | `M02-handy-tag-2-von-3-unterwegs` | Navigate on day 2 (flight mode): status card "Tag 2 von 3", next turn, arrival at the day's end | mehrtage-unterwegs · – (new) | `MultiDayGermanTest_dayFollowed` | `ui/NavigateScreen.kt`, `ui/MultiDayFlow.kt` |
 | M03 | `M03-handy-mehrtagestour-naechte-karte` | the plan on the map, day 2 picked: green bed at the hotel, blue moon at the Übernachtung | mehrtage-karte · – (new) | `MultiDayGermanTest_signs` | `ui/MapScreen.kt` (day ends on the map), `ui/plan/MultiDaySlice.kt` |
 
-## N – Round trip from here (planner + app)
-
-Real suggestions at Alken (Mosel), Wandern T2, 3,5–4,5 h, ↑ bis 800 m: the first card is the signposted Traumpfad
-Bleidenberger Ausblicke (`onpath.private` `liste.md`, Note N). Planner pictures need the map store's suggest files and
-rd5 (a local build against the live store, as `web/app/test/suggest-smoke.mjs` does); app pictures need the area's map
-downloaded by the app (real suggest file).
+### N – Round trip from here (planner + app)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -232,13 +185,7 @@ downloaded by the app (real suggest file).
 | N03 | `N03-handy-rundtour-von-hier` | phone: a place's menu, „Rundtouren vorschlagen“ under „Als Ziel“ · „Als Start“ (empty plan only) | rundtour-menue · – (new) | – | `domain/PinMenuPlace.kt`, `ui/MapOverlays.kt` |
 | N04 | `N04-handy-rundtour-kartenreihe` | phone: „5 Rundtouren“, one card in front, the next looking in, the chosen loop on the map | rundtour-karten · – (new) | `cards` | `ui/suggest/SuggestSheet.kt`, `ui/suggest/SuggestSlice.kt` |
 
-## O – Standort teilen (app + viewer page; flight mode only for O05)
-
-Live location sharing (on for everyone since 2026-11-24). Meran scenario: Wandern T2, Vellau → Leiteralm, simulated position
-near the Korblift valley station, name "Anna" (demo), the sharing started for real against the production live box and ended
-with "Teilen beenden" afterwards (O04 needs the real viewer page). The link holds a secret: never in git, logs or a picture –
-O02 shows the share sheet with the link text blurred. The Android share sheet follows the system language (English on the AVD),
-not the app language.
+### O – Standort teilen (app + viewer page; flight mode only for O05)
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -248,32 +195,3 @@ not the app language.
 | O04 | `O04-web-geteilter-standort` | the viewer page from the link, phone size (412 × 915 css px, ×2.625): "Unterwegs · gerade eben", the dot moved along the route, distance, time, battery, last place | – (new) | – | `web/app/src/live/` |
 | O05 | `O05-handy-wartet-auf-netz` | flight mode: the grey share button + the pill "Standort · wartet auf Netz" under the status card (the sign turns grey 12 min after the last good upload) | – (new) | `LiveSign*ScreenshotTest_plannedWaiting` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
 | O06 | `O06-handy-teilen-beendet` | ⚙ Navigate settings right after "Teilen beenden": the sharing card back to "Standort teilen" + "Name auf der Seite". The grey line "Das Teilen wurde beendet. Der Link gilt nicht mehr." shows only when the SERVER ended the sharing (`LiveShareScreenshotTest_endedByServer`), not after the user's own stop – so it is not in this picture | – (new) | `LiveShare*ScreenshotTest_entryWithName` (`_endedByServer` for the line) | `ui/LiveShareUi.kt` |
-
-## Store (Google Play) – made from the flows, no extra shots
-
-S1 "Plane in Ruhe – auch ohne Netz" → D05 · S2 "Unterwegs umplanen – ganz einfach" → F04 · S3 "Klare Ansagen an jeder
-Abzweigung" → E03 (+ E07) · S4 "Deine Daten bleiben bei dir" → I01 · S5 "Ohne Werbung. Ohne Konto. Ohne Tracking." → D06 ·
-S6 "Am PC planen, auf dem Handy losgehen" → B04 + D05. (Proposal from the privacy check, owner to decide: S4 / S5 say a
-little more than the code does – e.g. "Deine Touren auf deinem Handy" and "Ohne Werbung. Ohne Konto. Ohne Analyse.")
-
-## Film (about 48 s) – recordings along the flows
-
-Screen recordings (MP4; app 1080 × 2400, planner 2560 × 1440) – not into a repo (R2 / donald), only their place in
-`liste.md`. One still per scene comes from the flow pictures.
-
-| Scene | Recording | Flow steps |
-| --- | --- | --- |
-| 1 At home | `film-1-browser-planen`: plan link opens, route draws itself, 3D + Abfliegen 8–10 s | B02, B04, B05 |
-| 2 The same plan on the phone | `film-2-handy-los-gehts`: Meine Touren → overview → "▶ Los geht's" | I01, I02 |
-| 3 On the way | `film-3-unterwegs`: Navigate locked, a turn is said (voice on) | E01, E03 |
-| 4 A new idea | `film-4-einkehr`: hold Planen → search offline → pin card → Als Zwischenstopp → new route → Weiter geht's | F01–F05 |
-| 5 Arrive | `film-5-ankommen`: "Du bist angekommen." → Tour beenden → Tour speichern | H01, H02, H04 |
-
-## Old names (until the website is switched over)
-
-`meine-routen` → I01 (`meine-touren`) · `gespeichert` → H04 (`gemacht`) · `tourmenue` → gone (slider) · `app-pruefen` →
-C04 · `app-neu` → C07. Older sets stay in `onpath.private/marketing/bilder/` as history (`a019*` Vellau 0.13,
-`2026-11-01-donald`, `2026-11-03-donald`, `2026-11-02-hp`, `2026-11-03-hp`).
-
-Texts the planner shows (time, distance, notes, points …) come from the app's shared strings – a change in
-`strings/…/strings_plan.xml` that the planner shows also means new B pictures.

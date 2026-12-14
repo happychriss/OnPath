@@ -17,7 +17,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * The doorman's reason a queued area waits (map-hosting.md §7f, 2026-12-05: `wait` hour / day / off + `retry_at`) reaches
+ * The doorman's reason a queued area waits (map-hosting.md, 2026-12-05: `wait` hour / day / off + `retry_at`) reaches
  * the wait window's state ([MapLoadUi.serverWait], [MapLoadUi.retryAtMs]). Stage 2 (Chriss 2026-12-05 17:27–17:32): at
  * "hour" the known build window with the server's time; at "day" / "off" the paused window (grey bar) with his words –
  * the time of `retry_at` in the phone's local time („9:14 Uhr“).

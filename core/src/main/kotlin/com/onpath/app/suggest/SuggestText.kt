@@ -145,15 +145,15 @@ object SuggestText {
 
     /** score.py `explain` hints: what does not fit the wish quite, and what to know. */
     fun hints(c: Candidate, ch: Character): List<String> {
-        val n = c.numbers; val h = c.hours
+        val n = c.numbers; val h = ch.sizeOf(c)
         fun edge(v: Double, lo: Double, hi: Double): Double = if (hi > lo) (v - lo) / (hi - lo) else 0.0
         val out = ArrayList<String>()
-        if (c.up > ch.up[1]) out.add(Txt.s(Res.string.suggest_hint_ascent_over, c.up.toInt().toString(), ch.up[1].toInt().toString()))
-        if (h < ch.hours[0]) out.add(Txt.s(Res.string.suggest_hint_shorter))
-        else if (h > ch.hours[1]) out.add(Txt.s(Res.string.suggest_hint_longer))
-        else if (edge(h, ch.hours[0], ch.hours[1]) > 0.9) out.add(Txt.s(Res.string.suggest_hint_time_edge))
+        if (c.up > ch.upCap) out.add(Txt.s(Res.string.suggest_hint_ascent_over, c.up.toInt().toString(), ch.up[1].toInt().toString()))
+        if (h < ch.range[0]) out.add(Txt.s(Res.string.suggest_hint_shorter))
+        else if (h > ch.range[1]) out.add(Txt.s(Res.string.suggest_hint_longer))
+        else if (!ch.byKm && edge(h, ch.range[0], ch.range[1]) > 0.9) out.add(Txt.s(Res.string.suggest_hint_time_edge))
         if (c.up < ch.up[0]) out.add(Txt.s(Res.string.suggest_hint_less_ascent))
-        else { val e = edge(c.up, ch.up[0], ch.up[1]); if (0.9 < e && e <= 1.0) out.add(Txt.s(Res.string.suggest_hint_ascent_edge)) }
+        else if (ch.upCap < Double.POSITIVE_INFINITY) { val e = edge(c.up, ch.up[0], ch.up[1]); if (0.9 < e && e <= 1.0) out.add(Txt.s(Res.string.suggest_hint_ascent_edge)) }
         if (n.roadLongestM >= 200) out.add(Txt.s(Res.string.suggest_hint_road, n.roadLongestM.toString()))
         if (n.doubledPct >= 8) out.add(Txt.s(Res.string.suggest_hint_doubled, n.doubledPct.toString()))
         if (n.selfCross != 0) out.add(Txt.s(Res.string.suggest_hint_crosses))
@@ -166,7 +166,7 @@ object SuggestText {
 
     private val AXIS = arrayOf(Res.string.suggest_axis_natur, Res.string.suggest_axis_ruhe, Res.string.suggest_axis_weg,
         Res.string.suggest_axis_besonderes, Res.string.suggest_axis_form)
-    private val PART = mapOf(Score.ZEIT to Res.string.suggest_form_time, Score.HOEHE to Res.string.suggest_form_ascent,
+    private val PART = mapOf(Score.ZEIT to Res.string.suggest_form_time, Score.LAENGE to Res.string.suggest_form_length, Score.HOEHE to Res.string.suggest_form_ascent,
         Score.DOPPELT to Res.string.suggest_form_doubled, Score.KREUZT to Res.string.suggest_form_crosses)
 
     /** score.py `explain` why: "stark bei Natur und Ruhe · schwächer bei Form (Zeit)". */
@@ -186,7 +186,7 @@ object SuggestText {
     // --- the run's notes (suggest.py)
     fun noteMapUpdating() = Txt.s(Res.string.suggest_note_map_updating)
     fun noteStartMoved(metres: Int) = Txt.s(Res.string.suggest_note_start_moved, metres.toString())
-    fun noteSteep(upTo: Int, least: Int) = Txt.s(Res.string.suggest_note_steep, upTo.toString(), least.toString())
+    fun noteSteep(upTo: Int, least: Int, byKm: Boolean) = Txt.s(if (byKm) Res.string.suggest_note_steep_length else Res.string.suggest_note_steep, upTo.toString(), least.toString())
     fun noteNone() = Txt.s(Res.string.suggest_note_none)
-    fun noteLessAscent() = Txt.s(Res.string.suggest_note_less_ascent)
+    fun noteLessAscent(byKm: Boolean) = Txt.s(if (byKm) Res.string.suggest_note_less_ascent_length else Res.string.suggest_note_less_ascent)
 }

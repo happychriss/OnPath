@@ -14,7 +14,7 @@ Options:
   --maxzoom N      highest zoom (default 13, also format 2); the positional maxzoom does the same
   --webp           store tiles as WebP lossless (MapLibre Native Android decodes them with BitmapFactory)
   --round M        round heights to M metres (e.g. 0.25) – the Terrarium blue channel then compresses well
-  --cell Z/X/Y     tiles of one map cell (docs/design/map-cells.md §2): every tile z >= max(10, minzoom) inside it
+  --cell Z/X/Y     tiles of one map cell (docs/design/map-cells.md): every tile z >= max(10, minzoom) inside it
   --floor M        heights below M metres become M (e.g. 0: flat sea floor – the water fill covers it anyway, and
                    flat tiles compress far better; the world overview z0-4 uses it)
   --cache DIR      keep the downloaded AWS PNGs in DIR/z/x/y.png (build_contours.py --cache reads the same folder)

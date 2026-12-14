@@ -1,7 +1,7 @@
 package com.onpath.app.live
 
 /**
- * What the app may show of the live sharing (docs/design/live-tracking.md §2) – published by the live lane after every
+ * What the app may show of the live sharing (docs/design/live-tracking.md) – published by the live lane after every
  * action, read through [LiveShareClient.live]. A value, so the screen never touches the
  * uploader (which belongs to the lane's one thread).
  */

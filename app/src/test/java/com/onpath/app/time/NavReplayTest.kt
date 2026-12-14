@@ -36,7 +36,7 @@ class NavReplayTest {
     }
 
     @Test fun ownerTour3ForwardsOnAB() {
-        val d = dir("owner-2026-10-19-tour3")
+        val d = dir("owner-tour3")
         val r = NavReplay(line(File(d, "plan.gpx"))).run(track(File(d, "track.gpx")))
         println(report("tour 3, plan A-B", r))
         assertEquals(0, r.confirms)
@@ -51,7 +51,7 @@ class NavReplayTest {
 
     @Test fun ownerTour4BackOnTheRoundTripCountsDown() {
         // what the phone followed after "round trip" + Undo: A-B-A; the owner walked back from 3.7 km to A
-        val d = dir("owner-2026-10-19-tour4")
+        val d = dir("owner-tour4")
         val r = NavReplay(line(File(d, "plan.gpx"))).run(track(File(d, "track.gpx")))
         println(report("tour 4, round trip A-B-A", r))
         assertTrue(r.frozenMaxM() < 150)
@@ -66,7 +66,7 @@ class NavReplayTest {
     }
 
     @Test fun ownerTour4BackwardsOnABWarnsAfter200m() {
-        val d = dir("owner-2026-10-19-tour4")
+        val d = dir("owner-tour4")
         val r = NavReplay(line(File(d, "plan-ab.gpx"))).run(track(File(d, "track.gpx")))
         println(report("tour 4, plan A-B (walked backwards)", r))
         assertNotNull(r.firstPromptWalkedM)

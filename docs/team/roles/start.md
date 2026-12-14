@@ -19,7 +19,7 @@ und `docs/team/roles/start.md`.“
 - **Wake-up: off** (owner 2026-11-07, calm phase, saves tokens): the session works when the owner writes to it. Do not
   create a scheduled task or `/loop` yourself. The paused task (`create_trigger`, `persistent_session_id` = the session,
   prompt „Runde – docs/team/roles/start.md“) is switched on again only on the owner's word.
-- When the context reaches ~350,000 tokens (phase 0d of `docs/design/architecture-plan-2026-11.md`): handoff file
+- When the context reaches ~350,000 tokens: handoff file
   `docs/team/handoffs/handoff-<role>-<date>.md`, archive, start a new session with the same sentence – the repo is the memory.
 
 ## Who takes what (tags in `docs/team/backlog.md` "Next")

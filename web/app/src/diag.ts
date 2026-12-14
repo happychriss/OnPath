@@ -1,4 +1,4 @@
-// The page's problem log and diagnostics (docs/design/web-planner.md §17; the app: debug/Problems + Settings →
+// The page's problem log and diagnostics (docs/design/web-planner.md; the app: debug/Problems + Settings →
 // Diagnostics export). Every recovered failure goes here once (deduped by area + message, counted, first / last time),
 // also to the console once. Long main-thread blocks (> 1 s, Chrome's long-task timing) are logged too – a frozen
 // page leaves a trace. The owner sends it from the live page: `window.__diag()` in the console (copies the report to

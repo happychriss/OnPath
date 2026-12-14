@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Die eigenen Texte des Web-Planers auf Deutsch (docs/design/web-planner.md §18; Stil: docs/i18n.md – du, kurz,
+<!-- Die eigenen Texte des Web-Planers auf Deutsch (docs/design/web-planner.md; Stil: docs/i18n.md – du, kurz,
      sachlich, Nutzen zuerst; Begriffe aus tools/i18n/glossary.tsv). -->
 <resources>
     <string name="web_url_app">https://onpath.earth/de/</string>
@@ -143,12 +143,12 @@
     <string name="web_pair_try_app">Android-App testen →</string>
     <string name="web_pair_how">Scanne den Code mit OnPath: %1$s.</string>
     <string name="web_pair_check">Prüfe: %1$s – die App zeigt dieselben Ziffern.</string>
-    <string name="web_pair_privacy">Verschlüsselt: Deine geplanten Touren siehst nur du. Behalte den Code für dich.</string>
+    <string name="web_pair_privacy">Verschlüsselt: Deine geplanten Touren, importierten Tracks und gemerkten Orte siehst nur du. Behalte den Code für dich.</string>
     <string name="web_pair_link">Verbindungslink</string>
     <string name="web_pair_waiting">Warte auf das Handy…</string>
     <string name="web_pair_done">Verbunden mit %1$s.</string>
     <string name="web_unpair">Trennen</string>
-    <string name="web_unpair_text">Der Abgleich hört auf. Deine geplanten Touren bleiben hier und auf dem Handy.</string>
+    <string name="web_unpair_text">Der Abgleich hört auf. Deine geplanten Touren, importierten Tracks und gemerkten Orte bleiben hier und auf dem Handy.</string>
     <string name="web_unpair_wipe">Auch aus diesem Browser löschen</string>
     <string name="web_unpair_wipe_hint">Für einen fremden Computer: geplante Touren, Tracks, Favoriten, Zuhause, Zuletzt gesucht, der Entwurf und der Papierkorb gehen nur hier. Das Handy behält alles.</string>
     <plurals name="web_unpair_unsent">
@@ -203,8 +203,12 @@
     <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
     <string name="web_test_pill">Test</string>
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
-    <string name="web_eye_hint">Klicken: Route aus/an – halten: kurz ausblenden</string>
     <string name="web_route_hidden">Route ausgeblendet</string>
+    <!-- the live page's credit at the map (ODbL, OpenMapTiles CC-BY; the terrain's sources on the website – captain 2026-12-12) -->
+    <string name="web_live_credit_osm">© OpenStreetMap contributors</string>
+    <string name="web_live_credit_omt">© OpenMapTiles</string>
+    <string name="web_live_credit_elevation">Höhendaten</string>
+    <string name="web_url_elevation_credits">https://onpath.earth/de/projekt/#abschnitt-4</string>
     <string name="web_eye_hotkey">Klicken: Route aus/an – halten oder Leertaste: kurz ausblenden</string>
     <string name="web_name_share">OnPath-Plan</string>
     <string name="web_hide_loading">Ausblenden (die Karte lädt weiter)</string>
@@ -266,11 +270,19 @@
     <string name="web_phone_fill">%1$d von %2$d Touren</string>
     <string name="web_phone_fill_use">Postfach: %1$d von %2$d Einträgen (gelöschte zählen mit)</string>
     <string name="web_pair_other">Anderes Handy verbinden</string>
-    <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md §14.6) -->
+    <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md) -->
     <string name="web_saved_title_here">Alles ist in diesem Browser gespeichert</string>
     <string name="web_saved_title_phone">Alles ist auf %1$s gesichert</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
-    <string name="web_phone_connected">Handy verbunden</string>
+    <plurals name="web_pill_soon">
+        <item quantity="one">Auf dem Handy in &lt; 1 min</item>
+        <item quantity="other">Auf dem Handy in &lt; 1 min</item>
+    </plurals>
+    <plurals name="web_pill_next_open">
+        <item quantity="one">Meine Touren am Handy öffnen</item>
+        <item quantity="other">Meine Touren am Handy öffnen</item>
+    </plurals>
+    <string name="web_pill_all_on_phone">Alle Touren auf dem Handy</string>
     <plurals name="web_sync_not_on_phone">
         <item quantity="one">%1$d Tour ist noch nicht auf dem Handy.</item>
         <item quantity="other">%1$d Touren sind noch nicht auf dem Handy.</item>
@@ -288,7 +300,7 @@
     <string name="web_where_browser">In diesem Browser</string>
     <string name="web_where_phone">Auf dem Handy</string>
     <string name="web_phone_how_link">Wie funktioniert das?</string>
-    <!-- ein neuer Punkt weit weg vom Plan (docs/design/web-planner.md §15) -->
+    <!-- ein neuer Punkt weit weg vom Plan (docs/design/web-planner.md) -->
     <string name="web_far_title_named">%1$s ist ca. %2$s km weit weg</string>
     <string name="web_far_title_unnamed">Dein Punkt ist ca. %1$s km weit weg</string>
     <string name="web_far_calc">Berechnung %1$s.</string>
@@ -347,4 +359,7 @@
     <string name="web_multiday_word">Mehrtagestour</string>
     <string name="web_import_gpx_title">GPX-Datei wählen oder auf die Karte ziehen</string>
     <string name="web_empty_plan_hint">Klicke auf die Karte, um zu starten, oder ziehe eine GPX-Datei auf die Karte.</string>
+    <!-- the round-trip cards' ‹ › with a mouse on a wide screen (suggest.ts, Chriss 2026-12-13) -->
+    <string name="web_suggest_prev">Vorherige Rundtouren</string>
+    <string name="web_suggest_next">Weitere Rundtouren</string>
 </resources>

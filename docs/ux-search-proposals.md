@@ -2,7 +2,7 @@
 
 > Design background only. The app follows proposal C inside the two modes – current behaviour: `docs/ux-two-modes.md`.
 
-Visual mockups (8 phone screens): https://claude.ai/artifact/KNThqwa1Qj7ZYJK8Ca2gp1 (owner's canvas).
+Visual mockups (8 phone screens) were shown to the owner on a private picture page.
 
 ## Shared for all three
 - **Offline search** over the region package: POIs, place names, peaks/passes, stations, trail names

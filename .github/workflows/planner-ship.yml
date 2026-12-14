@@ -81,7 +81,7 @@ jobs:
           github-token: ${{ github.token }}
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}

@@ -56,6 +56,8 @@ object Licences {
     val TIMBER = Project("Timber (Jake Wharton)", Licence.APACHE_2, "https://github.com/JakeWharton/timber")
     val GSON = Project("Gson (Google)", Licence.APACHE_2, "https://github.com/google/gson")
     val GUAVA = Project("Guava (Google)", Licence.APACHE_2, "https://github.com/google/guava")
+    val ZXING = Project("ZXing", Licence.APACHE_2, "https://github.com/zxing/zxing")
+    val AUTO_VALUE = Project("AutoValue (Google)", Licence.APACHE_2, "https://github.com/google/auto")
     val JSPECIFY = Project("JSpecify", Licence.APACHE_2, "https://jspecify.dev")
 
     /** BRouter in app/libs (tools/routing/build_brouter_jars.sh) – not resolved by Gradle; LicencesTest checks the jars. */
@@ -92,6 +94,8 @@ object Licences {
         "com.jakewharton.timber" to TIMBER,
         "com.google.code.gson" to GSON,
         "com.google.guava" to GUAVA,
+        "com.google.zxing" to ZXING,
+        "com.google.auto.value" to AUTO_VALUE,
         "org.jspecify" to JSPECIFY,
     )
 

@@ -31,6 +31,34 @@ object ProfileAxis {
      */
     fun labels(min: Double, max: Double, yMin: Float, yMax: Float, textH: Float): List<Double> =
         if (min.toInt() != max.toInt() && kotlin.math.abs(yMin - yMax) >= textH * 1.2f) listOf(min, max) else listOf(max)
+
+    /** The room left of the line for a height label [labelW] wide: the normal font's [min], more where the label needs it. */
+    fun left(labelW: Float, gap: Float, min: Float): Float = maxOf(min, labelW + gap)
+
+    /**
+     * The drawing's top so that a label in the top right corner never lies on the line: [share] = how high the line gets
+     * under it (0 = [bottom], 1 = the top), [clear] = the label's lower edge. [min] while the line passes below it or
+     * there is no room to give (a sheet just opening).
+     */
+    fun top(share: Float, bottom: Float, clear: Float, min: Float): Float {
+        if (share <= 0f || clear <= min || clear >= bottom) return min
+        return maxOf(min, bottom - (bottom - clear) / share)
+    }
+
+    /** The highest point of the line from [fromM] metres to the end (between two points too). */
+    fun highestFrom(d: com.onpath.app.routing.ProfileData, fromM: Double): Double {
+        var best = d.ele.last()
+        for (i in d.dist.indices.reversed()) {
+            if (d.dist[i] >= fromM) { if (d.ele[i] > best) best = d.ele[i]; continue }
+            val next = d.dist[i + 1]
+            val at = d.ele[i] + (fromM - d.dist[i]) / (next - d.dist[i]).coerceAtLeast(1e-9) * (d.ele[i + 1] - d.ele[i])
+            return maxOf(best, at)
+        }
+        return best
+    }
+
+    /** The room under the line for the distance labels [labelH] high: the normal font's [min], more where they need it. */
+    fun bottom(labelH: Float, gap: Float, min: Float): Float = maxOf(min, labelH + gap)
 }
 
 /**

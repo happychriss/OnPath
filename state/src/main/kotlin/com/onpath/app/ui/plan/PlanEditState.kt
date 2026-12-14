@@ -165,7 +165,7 @@ open class PlanEditState(
     }
 
     /**
-     * "Ganz neu berechnen" (docs/design/detour-stitch.md §2): the plan's detours and cut points all go in one undoable step and
+     * "Ganz neu berechnen" (docs/design/detour-stitch.md): the plan's detours and cut points all go in one undoable step and
      * the visible points are routed again. [activity] / [sac] are the plan's current ones (only anchors on that profile count;
      * the caller – the menu row – knows them). No such anchors: nothing happens, no step, no run.
      *
@@ -251,6 +251,27 @@ open class PlanEditState(
         val after = com.onpath.app.routing.PlanPoints.move(waypoints.toList(), from, to) // a copy: move() hands the list itself back when nothing moves
         if (after == waypoints.toList()) return
         Problems.trace("plan", "Points list: point ${from + 1} moved to ${to + 1} (plan ${waypoints.size} points)")
+        set(after)
+    }
+
+    /** The plan point the finger moves on the map now ([com.onpath.app.domain.PointDrag]), by its index; null = none. */
+    var pointInAir by mutableStateOf<Int?>(null)
+
+    /** The points whose old place is empty while [pointInAir] is up (a round trip's start and end go together) – the map greys them. */
+    fun placesInAir(): Set<Int> = pointInAir?.let { com.onpath.app.routing.PlanPoints.movesWith(waypoints, it) }.orEmpty()
+
+    /**
+     * Map: plan point [index], at [was] when the finger lifted it, put down at [to] – one Undo step. The plan may have
+     * changed meanwhile (the browser's plan came in): the point is found by its place, and gone it moves nothing.
+     */
+    fun movePointOnMap(index: Int, was: GeoPoint, to: GeoPoint) {
+        val before = waypoints.toList()
+        val i = if (before.getOrNull(index) == was) index else before.indexOf(was)
+        val after = if (i < 0) before else com.onpath.app.routing.PlanPoints.relocate(before, i, to)
+        if (after == before) {
+            Problems.trace("plan", "Point ${index + 1} moved on the map: " + (if (i < 0) "no longer in the plan" else "put back") + ", nothing changed"); return
+        }
+        Problems.trace("plan", "Point ${i + 1} moved on the map by ${com.onpath.app.data.Geo.distance(was, to).toInt()} m (plan ${before.size} points)")
         set(after)
     }
 

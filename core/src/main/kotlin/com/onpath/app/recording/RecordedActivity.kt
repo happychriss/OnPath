@@ -5,7 +5,7 @@ import com.onpath.app.routing.Activity
 /**
  * The activity (and T level) the running recording is recorded as – the service's copy of the tour row's activity.
  * Set at the start / continue from the row, and changed by [switchTo] when the app says so
- * ([RecordingCommand.activityChanged]: the check sheet in a free recording, L5 of docs/design/umbau-phase-2-tour.md). The
+ * ([RecordingCommand.activityChanged]: the check sheet in a free recording, docs/design/umbau-phase-2-tour.md requirement 24). The
  * end of the tour (the ride detection of `RideApply.finish`), the time prior and a rescued row read it ([timeActivity]).
  */
 class RecordedActivity(var activity: Activity = Activity.HIKE, var sac: Int = 2) {

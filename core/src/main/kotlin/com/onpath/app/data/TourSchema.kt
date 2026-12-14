@@ -55,7 +55,7 @@ object TourSchema {
     /** 8 → 9 (multi-day tours, stage 4): a planned route's days ([Tour.days], JSON); existing tours null (a normal route). */
     const val ADD_DAYS = "ALTER TABLE tours ADD COLUMN days TEXT"
 
-    /** 9 → 10 (detour stitch, docs/design/detour-stitch.md §3): a planned route's hidden via points ([Tour.anchors], JSON); existing tours null. */
+    /** 9 → 10 (detour stitch, docs/design/detour-stitch.md): a planned route's hidden via points ([Tour.anchors], JSON); existing tours null. */
     const val ADD_ANCHORS = "ALTER TABLE tours ADD COLUMN anchors TEXT"
 
     /** 9 → 10: the same for the plan copy of a recorded tour ([TourPlan.anchors]). */

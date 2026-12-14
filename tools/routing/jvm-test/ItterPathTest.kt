@@ -8,7 +8,7 @@ import kotlin.system.exitProcess
 // (OSM ways 26650741 / 891696635: highway=path, bicycle=designated, foot=designated, surface=compacted; sign DE:240).
 // Costing a compacted surface like loose ground (5.15 per metre, Touring 11.15 – more than a primary road) sends the
 // route between points 3 and 4 over 700 m of residential / service streets; with compacted counted as firm
-// (trekking.brf / touring.brf, docs/design/bike-routing.md decision 11) the leg is ~460 m on the path. The whole plan (to Rosellen, 20 km) keeps only real pushing: an 18 m sidewalk at the start and a 161 m
+// (trekking.brf / touring.brf, docs/design/bike-routing.md requirement 6) the leg is ~460 m on the path. The whole plan (to Rosellen, 20 km) keeps only real pushing: an 18 m sidewalk at the start and a 161 m
 // footway without a bicycle tag at the destination.
 
 class FakeCtx(private val dir: File) : android.content.Context() {

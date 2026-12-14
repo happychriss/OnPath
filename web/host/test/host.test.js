@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
 
 const files = { "cells/f2/10/543/361/current.json": '{"version":"2026-10-23-s4"}', "cells/f2/10/543/361/2026-10-23-s4/base.pmtiles": "0123456789",
-  // a region package (z7 tile, map-cells.md §20): same layout as a cell
+  // a region package (z7 tile, map-cells.md): same layout as a cell
   "cells/f2/7/68/44/current.json": '{"version":"2026-10-28-s1"}', "cells/f2/7/68/44/2026-10-28-s1/hillshade.pmtiles": "abcdefghij" };
 const bucket = {
   async head(k) { return k in files ? obj(k) : null; },

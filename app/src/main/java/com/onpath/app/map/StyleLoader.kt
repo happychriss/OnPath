@@ -141,7 +141,7 @@ object StyleLoader {
 
     /**
      * Style JSON for [theme]. Style overrides come from [dataDir]/styles; the map files ({DATA_DIR}) from [mapDir] –
-     * the data folder, or the current generation of downloaded map cells (DataFiles.mapDir, map-cells.md §19).
+     * the data folder, or the current generation of downloaded map cells (DataFiles.mapDir, map-cells.md).
      */
     fun load(context: Context, dataDir: File, theme: String = DEFAULT_THEME, mapDir: File = dataDir,
              cover: List<DoubleArray> = emptyList(), devTools: Boolean = false,
@@ -199,7 +199,7 @@ object StyleLoader {
      * no region package: the overview draws the low zooms, and MapLibre never tries to open a file that is not there,
      * which it would report as "path not found").
      * [cover]: areas with the detailed map (Overview.merge hides the overview there from zoom 10); [packages]: the
-     * installed region packages (the detailed map from zoom 7 there, map-cells.md §20).
+     * installed region packages (the detailed map from zoom 7 there, map-cells.md).
      * Pure apart from file checks ([exists]); unit-tested.
      */
     fun withOverview(styleJson: String, overviewFiles: Set<String>, cover: List<DoubleArray> = emptyList(),

@@ -11,7 +11,7 @@ import org.junit.Test
 /**
  * Core feature C16, sync while the app stays open (owner 2026-10-30, "like WhatsApp Web"): every 15 s (owner 2026-11-13:
  * "a minute is blöd") while
- * the app is on screen, paired, no tour runs and My routes / Browser sync is shown (not the Plan map); back-off when the server is
+ * the app is on screen, paired, no tour runs and My routes / Browser sync is shown, every 30 s on the other screens (Chriss 2026-12-13); back-off when the server is
  * not reached, reset on success.
  */
 class SyncPollTest {
@@ -31,18 +31,39 @@ class SyncPollTest {
         assertFalse("the server asked for quiet: its back-off wins, the spinner stops", SyncPoll.pullStarts(paired = true, quiet = true))
     }
 
-    @Test fun pollsOnlyWhenVisiblePairedNoTourAndOnARoutesScreen() {
-        assertTrue(SyncPoll.wanted(visible = true, paired = true, recording = false, routesScreen = true))
-        assertFalse("app in the background: nothing", SyncPoll.wanted(visible = false, paired = true, recording = false, routesScreen = true))
-        assertFalse("not paired: never contacts the server", SyncPoll.wanted(visible = true, paired = false, recording = false, routesScreen = true))
-        assertFalse("never during a tour", SyncPoll.wanted(visible = true, paired = true, recording = true, routesScreen = true))
-        assertFalse("another screen", SyncPoll.wanted(visible = true, paired = true, recording = false, routesScreen = false))
+    /** Chriss 2026-12-13: what was saved in the browser comes on every screen of the open app, not only in My routes. */
+    @Test fun howOftenPerScreenNeverInTheBackgroundAndDuringATourOnlyWhereToursAreShown() {
+        fun every(visible: Boolean = true, paired: Boolean = true, recording: Boolean = false, routesScreen: Boolean = false) =
+            SyncPoll.everyMs(visible, paired, recording, routesScreen)
+        assertEquals("My routes / Browser sync", 15_000L, every(routesScreen = true))
+        assertEquals("the Plan map and every other screen", 30_000L, every())
+        for (routes in listOf(true, false)) {
+            assertEquals("app in the background: nothing", 0L, every(visible = false, routesScreen = routes))
+            assertEquals("not paired: never contacts the server", 0L, every(paired = false, routesScreen = routes))
+        }
+        // Chriss 2026-12-13: „solange meine Touren geöffnet ist, kann es ja ruhig … checken“ – during a tour too, nowhere else
+        assertEquals("a tour records, My routes is open", 15_000L, every(recording = true, routesScreen = true))
+        assertEquals("a tour records, any other screen: nothing (battery)", 0L, every(recording = true))
+        assertEquals("a tour records, the phone in the pocket: nothing", 0L, every(visible = false, recording = true, routesScreen = true))
+    }
+
+    /** The last pass counts on every screen; the back-off doubles the screen's own interval, the same ceiling. */
+    @Test fun thePlanMapCountsFromTheLastPassAndBacksOffToo() {
+        val p = SyncPoll()
+        p.passEnded(1_000_000, ok = true)
+        assertEquals(30_000L, p.waitMs(1_000_000, SyncPoll.OTHER_MS))
+        assertEquals(10_000L, p.waitMs(1_020_000, SyncPoll.OTHER_MS))
+        assertEquals("My routes opened meanwhile", 0L, p.waitMs(1_020_000))
+        p.passEnded(1_030_000, ok = false)
+        assertEquals(min, p.waitMs(1_030_000, SyncPoll.OTHER_MS))
+        repeat(9) { p.passEnded(1_030_000, ok = false) }
+        assertEquals(10 * min, p.waitMs(1_030_000, SyncPoll.OTHER_MS))
     }
 
     @Test fun routesScreens() {
         assertTrue("My routes", SyncPoll.routesScreen(routesOpen = true, settingsOpen = false, syncPage = false))
         assertTrue("Settings → Browser sync", SyncPoll.routesScreen(routesOpen = false, settingsOpen = true, syncPage = true))
-        assertFalse("the Plan map / Navigate: no poll (owner 2026-10-30, the pass on open covers it)",
+        assertFalse("the Plan map: the slower poll",
             SyncPoll.routesScreen(routesOpen = false, settingsOpen = false, syncPage = false))
         assertFalse("another Settings page", SyncPoll.routesScreen(routesOpen = false, settingsOpen = true, syncPage = false))
         assertFalse("another Settings page over My routes", SyncPoll.routesScreen(routesOpen = true, settingsOpen = true, syncPage = false))
@@ -67,11 +88,11 @@ class SyncPollTest {
         val p = SyncPoll()
         var t = 0L
         val seen = mutableListOf<Long>()
-        repeat(6) { t += 1_000; p.passEnded(t, ok = false); seen += p.intervalMs }
+        repeat(6) { t += 1_000; p.passEnded(t, ok = false); seen += p.intervalMs() }
         assertEquals(listOf(30_000L, min, 2 * min, 4 * min, 8 * min, 10 * min), seen)
         assertEquals(10 * min, p.waitMs(t))
         p.passEnded(t, ok = true)
-        assertEquals(base, p.intervalMs)
+        assertEquals(base, p.intervalMs())
         assertEquals(base, p.waitMs(t))
     }
 
@@ -79,7 +100,7 @@ class SyncPollTest {
         val p = SyncPoll()
         p.passEnded(100_000, ok = false)
         p.passEnded(500_000, ok = null) // not paired / during a tour: no answer from the server either way
-        assertEquals(2 * base, p.intervalMs)
+        assertEquals(2 * base, p.intervalMs())
         assertEquals(2 * base - 10_000, p.waitMs(110_000))
     }
 
@@ -116,19 +137,18 @@ class SyncPollTest {
         assertNull("no change", SyncPoll.opened(S.ROUTES_PLANNED, S.ROUTES_PLANNED))
     }
 
-    @Test fun passOnOpenIsDebouncedAndNeverDuringATour() {
+    @Test fun passOnOpenIsDebounced() {
         val p = SyncPoll()
-        assertTrue("nothing ran yet", p.openDue(1_000, paired = true, recording = false, busy = false))
-        assertFalse("not paired", p.openDue(1_000, paired = false, recording = false, busy = false))
-        assertFalse("never during a tour", p.openDue(1_000, paired = true, recording = true, busy = false))
-        assertFalse("a pass runs or waits", p.openDue(1_000, paired = true, recording = false, busy = true))
+        assertTrue("nothing ran yet", p.openDue(1_000, paired = true, busy = false))
+        assertFalse("not paired", p.openDue(1_000, paired = false, busy = false))
+        assertFalse("a pass runs or waits", p.openDue(1_000, paired = true, busy = true))
         p.requested(100_000) // e.g. the pass on open itself
-        assertFalse("asked for 5 s ago", p.openDue(105_000, paired = true, recording = false, busy = false))
+        assertFalse("asked for 5 s ago", p.openDue(105_000, paired = true, busy = false))
         p.passEnded(102_000, ok = true)
-        assertFalse("ended 9 s ago", p.openDue(111_000, paired = true, recording = false, busy = false))
-        assertTrue("ended 10 s ago", p.openDue(112_000, paired = true, recording = false, busy = false))
+        assertFalse("ended 9 s ago", p.openDue(111_000, paired = true, busy = false))
+        assertTrue("ended 10 s ago", p.openDue(112_000, paired = true, busy = false))
         p.passEnded(200_000, ok = false) // offline: the open still tries again after 10 s
-        assertTrue(p.openDue(210_000, paired = true, recording = false, busy = false))
+        assertTrue(p.openDue(210_000, paired = true, busy = false))
         // the pass on open counts for the poll: the next one 15 s later
         p.passEnded(300_000, ok = true)
         p.requested(400_000)

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitUntil } from './waittrue.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 
@@ -114,20 +115,20 @@ check(same(await names(P), [...NEWEST].reverse()) && (await chips(P))[1].dir == 
 // --- the search: every word, any case, accents and ß folded; the order stays the chosen one
 await tap(P, 'LENGTH');
 await P.fill('#planSearch', 'xyz');
-await P.waitForTimeout(150);
+await waitUntil(async () => /xyz/.test(await P.textContent('#planList')));
 check((await P.textContent('#planList')).trim() === 'Nothing called “xyz” here', 'nothing fits: the app\'s text (' + (await P.textContent('#planList')).trim() + ')');
 check(await P.isVisible('#planSort'), 'the chips stay while searching');
 await P.fill('#planSearch', 'KOLN');
-await P.waitForTimeout(150);
+await waitUntil(async () => same(await names(P), ['Waalweg Köln']));
 check(same(await names(P), ['Waalweg Köln']), '"KOLN" finds "Waalweg Köln"');
 await P.fill('#planSearch', 'strasse');
-await P.waitForTimeout(150);
+await waitUntil(async () => same(await names(P), ['Straße am Berg']));
 check(same(await names(P), ['Straße am Berg']), '"strasse" finds "Straße am Berg"');
 await P.fill('#planSearch', 'a');
-await P.waitForTimeout(150);
+await waitUntil(async () => (await names(P)).length === 4);
 check(same(await names(P), ['Waalweg Köln', 'Straße am Berg', 'Leiteralm', 'Algund Lana']), 'a search keeps the chosen order – ' + (await names(P)).join(', '));
 await P.fill('#planSearch', 'alm lei');
-await P.waitForTimeout(150);
+await waitUntil(async () => same(await names(P), ['Leiteralm']));
 check(same(await names(P), ['Leiteralm']), 'every word must be in the name ("alm lei")');
 await P.click('#planSearchClear');
 await P.waitForTimeout(150);
@@ -160,7 +161,7 @@ await tap(P, 'ASCENT');
 c = await chips(P);
 check(c[4].label === 'Sortiert: Anstieg, meiste zuerst. Tippen dreht die Reihenfolge um.', 'German spoken text: ' + c[4].label);
 await P.fill('#planSearch', 'xyz');
-await P.waitForTimeout(150);
+await waitUntil(async () => /xyz/.test(await P.textContent('#planList')));
 check((await P.textContent('#planList')).trim() === 'Nichts mit „xyz“ hier', 'German: nothing fits');
 await ctxDe.close();
 

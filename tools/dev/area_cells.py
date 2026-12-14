@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """z10 map cells (and their z7 region packages) that cover a country – for pre-building an area with
-tools/dev/publish_area.sh (docs/design/map-hosting.md §7h).
+tools/dev/publish_area.sh (docs/design/map-hosting.md).
 
     python3 -I tools/dev/area_cells.py <natural_earth_vector.sqlite> DEU [--buffer-km 2] [--packages]
 

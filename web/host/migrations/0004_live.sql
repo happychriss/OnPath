@@ -1,4 +1,4 @@
--- Live tracking boxes (web/host/src/live.js, docs/design/live-tracking.md §6). Opaque blobs only: no place, route,
+-- Live tracking boxes (web/host/src/live.js, docs/design/live-tracking.md). Opaque blobs only: no place, route,
 -- name or key is ever stored here. One box per shared tour; it lives for hours, never long (live.js purgeLive).
 CREATE TABLE IF NOT EXISTS live_box (
   id          TEXT PRIMARY KEY,           -- random box id (22 chars), derived from the link's secret on the devices

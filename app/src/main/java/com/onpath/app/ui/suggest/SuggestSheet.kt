@@ -11,16 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.drop
@@ -50,6 +45,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,8 +63,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +76,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -80,9 +86,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.Format
 import com.onpath.app.routing.Activity
+import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestPill
 import com.onpath.app.ui.ActionButtons
+import com.onpath.app.ui.fadeAtEdges
 import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.warmShadow
@@ -90,34 +98,30 @@ import com.onpath.strings.*
 import kotlin.math.roundToInt
 
 /*
- * The round-trip suggestions' screens (docs/design/tour-suggestions.md §7 stage 4; the planner's web/app/src/suggest.ts
+ * The round-trip suggestions' screens (docs/design/tour-suggestions.md stage 4; the planner's web/app/src/suggest.ts
  * is the model): the wish sheet of sketch 5 B as a Material 3 dialog – activity as plain labels (no icons, owner
- * 2026-11-17), time and ascent as two-handle range sliders, the Ziel chips, Abbrechen · OK – and the panel in the plan
+ * 2026-11-17), time and ascent as one value each with − / + (owner 2026-12-13, variant A), the Ziel chips, Abbrechen · OK
+ * – and the panel in the plan
  * sheet: the wait, then the cards of sketch 4 A with the pills of sketch 7 (≤ 2 green + ≤ 2 yellow, no bars), side by side
  * in one row to swipe (sketch 8, owner 2026-11-18).
  */
 
-/** Time text of the wish: „2–3 h“, halves with the language's mark („2,5–4 h“). */
-fun hoursText(h: ClosedFloatingPointRange<Float>): String {
-    fun one(v: Float) = if (v % 1f == 0f) v.toInt().toString() else Format.number(v.toDouble(), 1)
-    return Txt.s(Res.string.suggest_ui_hours, one(h.start), one(h.endInclusive))
-}
+/** Time text of the wish: „etwa 2 h“, halves with the language's mark („etwa 2,5 h“), at the bottom „egal“. */
+fun hoursText(h: Double): String =
+    if (h <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_hours, if (h % 1.0 == 0.0) h.toInt().toString() else Format.number(h, 1))
 
-/** Ascent text of the wish: „bis 400 m“, „300–600 m“, „ab 300 m“, „egal“ (an end at the scale's end is open). */
-fun ascentText(up: ClosedFloatingPointRange<Float>): String {
-    val lo = up.start.roundToInt(); val hi = up.endInclusive.roundToInt()
-    val open = hi >= SuggestWish.UP_MAX.roundToInt()
-    return when {
-        lo <= 0 && open -> Txt.s(Res.string.suggest_ui_ascent_any)
-        lo <= 0 -> Txt.s(Res.string.suggest_ui_ascent_upto, hi.toString())
-        open -> Txt.s(Res.string.suggest_ui_ascent_from, lo.toString())
-        else -> Txt.s(Res.string.suggest_ui_ascent_range, lo.toString(), hi.toString())
-    }
-}
+/** Length text of the wish: „etwa 8 km“, at the bottom „egal“. */
+fun kmText(km: Double): String =
+    if (km <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_km, km.roundToInt().toString())
 
-/** The wish in one line for the panel's head: „Wandern · T2 · 2–3 h · ↑ bis 400 m“. */
+/** Ascent text of the wish: „etwa 400 m“, at the bottom „egal“. */
+fun ascentText(up: Double): String =
+    if (up <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, up.roundToInt().toString())
+
+/** The wish in one line for the panel's head: „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“ – the time or the length; „egal“ says nothing. */
 fun wishSummary(w: SuggestWish): String =
-    listOfNotNull(w.activity.label, if (w.activity == Activity.HIKE) "T${w.sac}" else null, hoursText(w.hours), "↑ " + ascentText(w.ascent))
+    listOfNotNull(w.activity.label, if (w.activity == Activity.HIKE) "T${w.sac}" else null, if (w.km > 0.0) kmText(w.km) else if (w.hours > 0.0) hoursText(w.hours) else null,
+        if (w.ascent > 0.0) "↑ " + ascentText(w.ascent) else null)
         .joinToString(" · ") { it.replace(' ', '\u00A0') } // breaks only between the parts
 
 private fun zielText(z: String): String = Txt.s(when (z) {
@@ -128,49 +132,64 @@ private fun zielText(z: String): String = Txt.s(when (z) {
     else -> Res.string.suggest_ziel_kultur
 })
 
-/** A range slider's value snapped to [step] and kept inside its scale. */
-private fun snap(r: ClosedFloatingPointRange<Float>, step: Float, min: Float, max: Float): ClosedFloatingPointRange<Float> {
-    fun s(v: Float) = ((v / step).roundToInt() * step).coerceIn(min, max)
-    val a = s(r.start); val b = s(r.endInclusive)
-    return a..maxOf(a, b)
-}
-
 /** The wish sheet (sketch 5 B): a Material 3 dialog, Abbrechen · OK in one row at the bottom right. */
 @Composable
-fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCancel: () -> Unit, onOk: () -> Unit) {
+fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCancel: () -> Unit, onOk: () -> Unit, onBack: () -> Unit = onCancel,
+                      sizeMissing: Boolean = false) {
     AlertDialog(
-        onDismissRequest = onCancel,
+        onDismissRequest = onCancel, // a tap beside it: as Abbrechen
         title = { Text(str(Res.string.suggest_ui_from_here)) },
-        text = { WishFields(wish, onChange) },
+        // Back is its own step (owner 2026-12-13): the dialog's window hears it here, not as a dismiss
+        text = { androidx.activity.compose.BackHandler(onBack = onBack); WishFields(wish, sizeMissing, onChange) },
         confirmButton = {
             TextButton(colors = ActionButtons.editText(), onClick = onOk, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_ok)) }
         },
         dismissButton = {
             TextButton(colors = ActionButtons.editText(), onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
         },
+        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false),
     )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WishFields(wish: SuggestWish, onChange: (SuggestWish) -> Unit) {
+internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChange: (SuggestWish) -> Unit) {
+    // holding a button steps on from the newest wish, not from the one this composition saw
+    val wishNow = rememberUpdatedState(wish)
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // activity: plain labels, the plan's one pre-set; the T level beside it for a hike
         Column {
             FieldHead(str(Res.string.suggest_ui_activity), null)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Choice(wish.activity.label, Activity.entries.map { it.label }) { i -> onChange(wish.copy(activity = Activity.entries[i])) }
+                Choice(wish.activity.label, Activity.entries.map { it.label }) { i -> onChange(wish.withActivity(Activity.entries[i])) }
                 if (wish.activity == Activity.HIKE)
                     Choice("T${wish.sac}", (1..5).map { "T$it" }) { i -> onChange(wish.copy(sac = i + 1)) }
             }
         }
+        // one value each with − / + (owner 2026-12-13, variant A), „egal“ at the bottom, holding counts on; time and
+        // length exclude each other, OK without both marks both rows red (the hint under them, no toast)
+        val edge = if (sizeMissing) MaterialTheme.colorScheme.error else null
         Column {
-            FieldHead(str(Res.string.suggest_ui_time), hoursText(wish.hours))
-            Range(wish.hours, SuggestWish.H_MIN, SuggestWish.H_MAX, SuggestWish.H_STEP) { onChange(wish.copy(hours = it)) }
+            FieldHead(str(Res.string.suggest_ui_time), null)
+            Stepper(hoursText(wish.hours), "sgTime",
+                less = str(Res.string.suggest_ui_time_less), more = str(Res.string.suggest_ui_time_more),
+                canLess = wish.hours > 0.0, canMore = wish.hours < SuggestAbout.H_MAX, edge = edge,
+            ) { dir -> onChange(wishNow.value.stepHours(dir)) }
         }
         Column {
-            FieldHead(str(Res.string.suggest_ui_ascent), ascentText(wish.ascent))
-            Range(wish.ascent, 0f, SuggestWish.UP_MAX, SuggestWish.UP_STEP) { onChange(wish.copy(ascent = it)) }
+            FieldHead(str(Res.string.suggest_ui_length), null)
+            Stepper(kmText(wish.km), "sgKm",
+                less = str(Res.string.suggest_ui_length_less), more = str(Res.string.suggest_ui_length_more),
+                canLess = wish.km > 0.0, canMore = wish.km < SuggestAbout.kmMax(wish.activity), edge = edge,
+            ) { dir -> onChange(wishNow.value.stepKm(dir)) }
+            if (sizeMissing) SizeMissing()
+        }
+        Column {
+            FieldHead(str(Res.string.suggest_ui_ascent), null)
+            Stepper(ascentText(wish.ascent), "sgUp",
+                less = str(Res.string.suggest_ui_up_less), more = str(Res.string.suggest_ui_up_more),
+                canLess = wish.ascent > 0.0, canMore = wish.ascent < SuggestAbout.UP_MAX,
+            ) { dir -> onChange(wishNow.value.stepAscent(dir)) }
         }
         Column {
             FieldHead(str(Res.string.suggest_ui_ziel), null)
@@ -182,6 +201,20 @@ internal fun WishFields(wish: SuggestWish, onChange: (SuggestWish) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** „Länge oder Zeit festlegen“ under the two red rows (owner 2026-12-13); TalkBack reads it when it comes, and it is scrolled to. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SizeMissing() {
+    val view = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(Unit) { view.bringIntoView() }
+    Row(Modifier.padding(top = 6.dp, start = 4.dp).testTag("sgMissing").bringIntoViewRequester(view)
+        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+        Text(str(Res.string.suggest_ui_size_missing), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -207,13 +240,50 @@ private fun Choice(label: String, choices: List<String>, onPick: (Int) -> Unit) 
     }
 }
 
+/**
+ * One value with − / + (owner 2026-12-13, variant A, in the normal 48-dp size): the value in the middle, a tap steps once,
+ * holding steps on ([HOLD_FIRST_MS], then every [HOLD_EVERY_MS]). At the scale's end the button rests (disabled).
+ * [edge]: the row asks for a value (red).
+ */
 @Composable
-private fun Range(value: ClosedFloatingPointRange<Float>, min: Float, max: Float, step: Float, onChange: (ClosedFloatingPointRange<Float>) -> Unit) {
-    RangeSlider(value = value, onValueChange = { onChange(snap(it, step, min, max)) }, valueRange = min..max,
-        steps = ((max - min) / step).roundToInt() - 1,
-        colors = SliderDefaults.colors(thumbColor = OnPathColors.ActionEdit, activeTrackColor = OnPathColors.ActionEdit,
-            inactiveTrackColor = OnPathColors.EditTonal,
-            activeTickColor = Color.Transparent, inactiveTickColor = Color.Transparent))
+private fun Stepper(value: String, tag: String, less: String, more: String, canLess: Boolean, canMore: Boolean, edge: Color? = null,
+                    onStep: (Int) -> Unit) {
+    Surface(shape = RoundedCornerShape(28.dp), color = OnPathColors.CardPaper, border = BorderStroke(if (edge != null) 2.dp else 1.dp, edge ?: OnPathColors.Line),
+        modifier = Modifier.fillMaxWidth().testTag(tag)) {
+        Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            StepButton(Icons.Filled.Remove, less, canLess, "$tag-less") { onStep(-1) }
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("$tag-value"))
+            StepButton(Icons.Filled.Add, more, canMore, "$tag-more") { onStep(+1) }
+        }
+    }
+}
+
+/** Holding − / +: the first repeat after this long … */
+internal const val HOLD_FIRST_MS = 400L
+/** … then one step this often. */
+internal const val HOLD_EVERY_MS = 120L
+
+@Composable
+private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, tag: String, step: () -> Unit) {
+    val stepNow by rememberUpdatedState(step)
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    // a hold that stepped already: its release is no extra tap
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed, enabled) {
+        // held to the scale's end: the button rests under the finger and no click follows – the next tap is a tap again
+        if (!enabled) held = false
+        if (!pressed || !enabled) return@LaunchedEffect
+        held = false
+        delay(HOLD_FIRST_MS)
+        while (true) { held = true; stepNow(); delay(HOLD_EVERY_MS) }
+    }
+    FilledTonalIconButton(
+        onClick = { if (!held) stepNow(); held = false }, enabled = enabled, interactionSource = press,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = OnPathColors.EditTonal, contentColor = OnPathColors.ActionEdit),
+        modifier = Modifier.size(48.dp).testTag(tag),
+    ) { Icon(icon, contentDescription = label) }
 }
 
 /** What the panel shows ([SuggestSlice]'s state, plain for screenshots). */
@@ -249,7 +319,7 @@ class OpenCard(start: Int = -1) {
     fun settled(page: Int) { if (page != open) open = -1 }
 }
 
-/** Where a tap on a round-trip card lands: „Übernehmen“, the text block (title, numbers, text line), the rest. */
+/** Where a tap on a round-trip card lands: „Im Plan öffnen“, the text block (title, numbers, text line), the rest. */
 enum class CardPart { TAKE, TEXT, REST }
 
 /** What that tap does: take the loop, open the card's whole text, or choose the card (its loop on the map). */
@@ -258,7 +328,7 @@ enum class CardTap { TAKE, OPEN, CHOOSE }
 /**
  * The card's taps (owner 2026-11-28 15:36, variant A): on the card in front the whole text block opens the card when
  * something on it is cut – „⌄ mehr“ at the text line's end says so; nothing cut, or the peeking card: the text is part
- * of the card and chooses it. „Übernehmen“ answers only its own button.
+ * of the card and chooses it. „Im Plan öffnen“ answers only its own button.
  */
 object CardTaps {
     fun showsMore(cut: Boolean, open: Boolean): Boolean = cut && !open
@@ -400,7 +470,7 @@ fun cardStats(c: SuggestCard): String =
     "${Format.number(c.km, 1)} km · ${Format.durationShort(c.hours * 3600)} · ↑ ${c.ascent} m"
 
 /**
- * One compact card (sketch 8): badge and „Übernehmen“ on top (filled on the chosen card, outlined on the others), the
+ * One compact card (sketch 8): badge and „Im Plan öffnen“ on top (filled on the chosen card, outlined on the others), the
  * title, km · h · ↑ (and the part on the signed loop), the text in one line, the pills. Where something is cut, „⌄ mehr“
  * ends the text line and a tap on the text block grows the card in place ([open], owner 2026-11-19 V1, 2026-11-28
  * variant A): title, line and text in full, „⌃ weniger“ under them.
@@ -494,12 +564,12 @@ private fun MoreMark(name: String, probe: CardProbe?) {
 /**
  * The grown card's middle: title, line and the whole text in full. Where the panel's room ([GROWN_MAX]) is not enough
  * (a large font) they scroll inside the card, a fade at the edge where more is; „▴ weniger“ under them – like
- * „Übernehmen“ above – never scrolls away.
+ * „Im Plan öffnen“ above – never scrolls away.
  */
 @Composable
 private fun ColumnScope.GrownText(c: SuggestCard, onLess: () -> Unit, pills: (@Composable () -> Unit)?) {
     val scroll = rememberScrollState()
-    Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll).verticalScroll(scroll).padding(end = 4.dp),
+    Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.CardPaper).verticalScroll(scroll).padding(end = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(c.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(statsText(c), style = MaterialTheme.typography.bodyMedium)
@@ -516,22 +586,7 @@ private fun ColumnScope.GrownText(c: SuggestCard, onLess: () -> Unit, pills: (@C
     }
 }
 
-/** How deep the fade at a scrolling text's edge is: clearly more than a line. */
-private val FADE = 40.dp
-
-/** A fade to the card's paper at the lower edge while more text is below, at the upper edge while some is above. */
-private fun Modifier.fadeAtEdges(scroll: ScrollState) = drawWithContent {
-    drawContent()
-    val h = FADE.toPx().coerceAtMost(size.height / 2)
-    val paper = OnPathColors.CardPaper
-    if (scroll.value < scroll.maxValue)
-        drawRect(Brush.verticalGradient(listOf(paper.copy(alpha = 0f), paper), startY = size.height - h, endY = size.height),
-            topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
-    if (scroll.value > 0)
-        drawRect(Brush.verticalGradient(listOf(paper, paper.copy(alpha = 0f)), startY = 0f, endY = h), size = Size(size.width, h))
-}
-
-/** „Übernehmen“ in the card's top row: filled on the chosen card, outlined on the others (sketch 8). */
+/** „Im Plan öffnen“ in the card's top row: filled on the chosen card, outlined on the others (sketch 8). */
 @Composable
 private fun Take(chosen: Boolean, taking: Boolean, onTake: () -> Unit) {
     val pad = PaddingValues(horizontal = 14.dp)

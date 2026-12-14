@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Routing data of an installed area: newer on the server, and a route change noticed only when the way changed (from MapUpdatesTest – test-audit G10). */
+/** Routing data of an installed area: newer on the server, and a route change noticed only when the way changed (from MapUpdatesTest – test audit G10, in git history). */
 class RoutingDataCheckTest {
     @Test fun routingDataNewer() {
         assertTrue(RoutingDataCheck.isNewer(2000, 1000))

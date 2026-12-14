@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- live sharing of a running tour (docs/design/live-tracking.md §2); "Standort teilen" / "Teilen beenden" are the owner's words (2026-11-20: no "Live" as a word) -->
+    <!-- live sharing of a running tour (docs/design/live-tracking.md); "Standort teilen" / "Teilen beenden" are the owner's words (2026-11-20: no "Live" as a word) -->
     <string name="live_share">Standort teilen</string>
     <string name="live_share_again">Link nochmal teilen</string>
     <string name="live_stop">Teilen beenden</string>

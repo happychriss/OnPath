@@ -66,12 +66,13 @@ enum class PairStep {
  * [PlanSyncPass] – one background thread, the triggers and the state Settings shows.
  *
  * Triggers: after a change of a saved route / imported track ([changed], a short delay gathers several), at start
- * and when the app comes back ([request]), when the network comes back, about every 15 s while the app stays
- * open on My routes / Browser sync ([poll], rule in [SyncPoll]), right away when My routes or Browser sync
+ * and when the app comes back ([request]), when the network comes back, while the app is on screen about every
+ * 15 s on My routes / Browser sync and every 30 s elsewhere ([poll], rule in [SyncPoll]), right away when My routes or Browser sync
  * opens ([SyncPoll.opened], debounced) and on pull to refresh / the ⟳ in My routes → Planned ([SyncPoll.pullStarts]).
- * **During a recording only half** (Chriss 2026-12-06): a change on the phone and the manual ⟳ send the phone's changes
- * and fetch the browser's, but nothing comes into the tours until the tour has ended ([PassGate.Step.HALF]); the poll and
- * the other triggers do nothing then (battery), the tour's end runs the full pass ([request] from the view model). The
+ * **During a recording only what was asked for** ([PassGate.Step.HALF]; Chriss 2026-12-06, 2026-12-13): a change on the phone,
+ * the manual ⟳, My routes / Browser sync being open ([poll]). It sends, fetches and brings the browser's tours in – only the
+ * route being followed ([followed]) waits for the tour's end. The other triggers do nothing
+ * then (battery), the tour's end runs the full pass ([request] from the view model). The
  * pairing handshake right after a scan runs during a tour too (the phone's hello + one pull, once – field bug 2026-10-31).
  * No sync while the app is closed or in the background.
  */
@@ -81,12 +82,14 @@ class PlanSync(
     private val recording: () -> Boolean,
     /** Main thread: a pass ended ([SyncReport.manual] = the pass right after pairing). */
     private val onReport: (SyncReport) -> Unit,
+    /** The saved route the plan belongs to (tour id, -1 = none): while a tour records it stays as it is. */
+    private val followed: () -> Long = { -1L },
     private val server: String = SERVER,
     dir: File = File(context.filesDir, SyncFiles.DIR),
     /** This phone's routing (fingerprint + rd5 dates) for the plans it saves and the synced plans it opens. */
     private val routing: RoutingStamp = FileRoutingStamp({ n -> context.assets.open("brouter/$n").use { it.readBytes() } },
         { com.onpath.app.data.DataFiles(context.applicationContext).segmentsDir }),
-    /** The phone's kept places (Zuhause + favourites, owner 2026-11-15 „Ja, mit Abgleich“; web-sync.md §5.4). */
+    /** The phone's kept places (Zuhause + favourites, owner 2026-11-15 „Ja, mit Abgleich“; web-sync.md). */
     private val places: PlaceStore? = SearchPlaceStore(com.onpath.app.search.SearchStore(context.applicationContext)),
 ) {
     private val app = context.applicationContext
@@ -102,7 +105,7 @@ class PlanSync(
     @Volatile private var checkedMs = 0L
     /** A scan arms it once: the next run is the handshake even during a tour ([PlanSyncPass.handshake]), never a loop. */
     private val gate = PassGate()
-    /** Whether the last run during a tour left the routes for after it ([SyncState.afterTour]); only the worker writes it. */
+    /** Whether the last run during a tour left something for after it ([SyncState.afterTour]); only the worker writes it. */
     @Volatile private var afterTour = false
 
     /** Passes in a row that ended with routes still waiting to be sent. */
@@ -151,16 +154,19 @@ class PlanSync(
     /** The server said busy and its quiet time runs: a pass asked for now would wait for it ([quietUntilMs]). */
     fun quiet(): Boolean = quietUntilMs > System.currentTimeMillis()
 
-    /** The regular pass while the app stays open ([SyncPoll]): only when no pass runs or waits. True = asked for. */
+    /**
+     * The regular pass while the app stays open: only when no pass runs or waits. True = asked for. Where and when it may ask is
+     * [SyncPoll]'s rule – during a tour only My routes / Browser sync, so it runs then too ([PassGate.Step.HALF]).
+     */
     fun poll(why: String): Boolean {
         if (busy()) return false
-        request(why, quiet = true)
+        request(why, quiet = true, send = true)
         return true
     }
 
     /** Sync now ([manual]: right after pairing or pull to refresh – a pass that is skipped reports too, so the caller hears the end). */
-    /** [quiet]: a regular poll – it goes into the event log only when it moved something or failed (every 15 s). */
-    /** [send]: a change on the phone (or [manual]) – during a tour the half pass runs, else nothing ([PassGate]). */
+    /** [quiet]: a regular poll – it goes into the event log only when it moved something or failed (every 15 / 30 s). */
+    /** [send]: a change on the phone, My routes open ([poll]) or [manual] – during a tour the half pass runs, else nothing ([PassGate]). */
     fun request(why: String, manual: Boolean = false, delayMs: Long = 0, quiet: Boolean = false, send: Boolean = false) {
         if (manual) manualWaiting = true
         if (manual || send) sendWaiting = true
@@ -183,17 +189,15 @@ class PlanSync(
         val step = gate.next(recording(), send)
         val handshake = step == PassGate.Step.HANDSHAKE
         if (step == PassGate.Step.SKIP) {
-            if (!quiet) Problems.trace("sync", "Sync ($why) skipped: a tour is recording – after the tour")
-            if (!afterTour) { afterTour = true; _state.value = _state.value.copy(afterTour = true) }
+            if (!quiet) Problems.trace("sync", "Sync ($why) skipped: a tour is recording – when My routes opens, or after the tour")
             if (manual) report(SyncReport(true, null))
             return
         }
         _state.value = _state.value.copy(running = true)
         // during a tour only the pairing handshake right after a scan: the phone's hello + one pull, no routes
         if (handshake) Problems.info("sync", "Sync ($why) during a tour: the pairing handshake only – routes after the tour")
-        // during a tour, asked for by a change or by hand: send + fetch, the tours stay as they are (PlanSyncPass.run stops after the round)
-        if (step == PassGate.Step.HALF) Problems.trace("sync", "Sync ($why) during a tour: send and fetch – into the tours after the tour")
-        val r = try { if (handshake) pass().handshake() else pass().run(recording) } catch (e: Exception) {
+        if (step == PassGate.Step.HALF && !quiet) Problems.trace("sync", "Sync ($why) during a tour: the followed route as it is until the tour has ended")
+        val r = try { if (handshake) pass().handshake() else pass().run(followed, recording) } catch (e: Exception) {
             Problems.error("sync", "Sync files could not be written", e)
             checkedMs = System.currentTimeMillis()
             _state.value = _state.value.copy(running = false, problem = SyncProblem.Storage, checkedMs = checkedMs)
@@ -215,7 +219,7 @@ class PlanSync(
     }
 
     /**
-     * Pacing and back-off (field bug 2026-11-12, docs/design/web-sync.md §8): plans still waiting after a full batch →
+     * Pacing and back-off (field bug 2026-11-12, docs/design/web-sync.md): plans still waiting after a full batch →
      * the next pass [SyncRound.NEXT_BATCH_MS] later; the server busy (429 / 5xx) → quiet, the next pass after its
      * retry-after or the doubling back-off, and no trigger asks earlier ([quietUntilMs]). Worker thread.
      */
@@ -407,7 +411,7 @@ class PlanSync(
     }
 
     companion object {
-        /** The mailbox's host (docs/design/web-sync.md §8: the planner's host, no CORS) – the one constant. */
+        /** The mailbox's host (docs/design/web-sync.md: the planner's host, no CORS) – the one constant. */
         val SERVER: String get() = PlanLinks.BASE
 
         /**
@@ -464,7 +468,7 @@ class PlanSync(
             is SyncRound.Outcome.Done -> "read ${o.pulled}, sent ${o.pushed}, ${o.left} left, ${o.unreadable} unreadable; " +
                 "${r.added} new, ${r.updated} changed, ${r.binned} to the bin, ${r.failed} failed" +
                 (if (r.placesChanged) ", kept places changed" else "") +
-                (if (r.skippedForRecording) ", import after the tour" else "")
+                (if (r.skippedForRecording) ", some after the tour" else "")
             is SyncRound.Outcome.Offline -> "offline"
             is SyncRound.Outcome.Ended -> "pairing ended in the browser"
             is SyncRound.Outcome.Refused -> "server refused (${o.status}${o.error?.let { ": $it" } ?: ""})"

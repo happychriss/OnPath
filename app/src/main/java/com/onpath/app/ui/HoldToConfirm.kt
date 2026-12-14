@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -40,7 +41,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 
 /**
- * The lock as "hold to confirm" (owner 2026-11-06 22:20, variant A of https://claude.ai/artifact/3noAFaW5cjWVYBDHReLUrN,
+ * The lock as "hold to confirm" (owner 2026-11-06 22:20, variant A of the lock sketch,
  * replaces the slider): while Navigate is locked the bottom bar's buttons are light; a finger held on one fills it with
  * its full colour from the left in the chosen time ([LocalHoldMs], default [HoldRule.HOLD_MS]) – only when full it fires (+ a short buzz). Let go earlier: the band runs
  * back and nothing happens; "Gedrückt halten" shows for [HINT_MS] right above the tapped button, with a short tick, so a
@@ -111,7 +112,8 @@ val LocalOnHoldFired = androidx.compose.runtime.staticCompositionLocalOf<() -> U
 
 /**
  * One button of the locked bar: [light] ground with [onLight] words at rest; while held the band in [solid] grows from
- * the left and the words under it turn white. [outline] draws a border (the outlined "Beenden"). TalkBack: one action
+ * the left and the words under it turn white. [outline] draws a border (the outlined "Beenden"), [dashed] a dashed one
+ * (the pale „Tour beenden“, owner 2026-12-13). TalkBack: one action
  * "[label]" that fires at once – a screen reader user acts on purpose (double tap), holding is not needed there.
  */
 @Composable
@@ -126,6 +128,7 @@ fun HoldButton(
     modifier: Modifier = Modifier,
     shape: Shape = OnPathShapes.Pill,
     outline: Color? = null,
+    dashed: Boolean = false,
     content: @Composable (Color) -> Unit,
 ) {
     val band = remember { Animatable(0f) }
@@ -139,7 +142,8 @@ fun HoldButton(
     Box(
         modifier.onGloballyPositioned { centerX = it.boundsInWindow().center.x }.floatShadow(shape)
             .clip(shape).background(light)
-            .then(if (outline != null) Modifier.border(BorderStroke(1.5.dp, outline), shape) else Modifier)
+            .then(if (outline == null) Modifier else if (dashed) Modifier.dashedBorder(1.5.dp, outline, shape)
+                else Modifier.border(BorderStroke(1.5.dp, outline), shape))
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = label
@@ -176,3 +180,12 @@ fun HoldButton(
     }
 }
 
+/** A dashed edge along [shape] (the pale „Tour beenden“, owner 2026-12-13: white with a dashed edge while it wants a hold). */
+internal fun Modifier.dashedBorder(width: androidx.compose.ui.unit.Dp, color: Color, shape: Shape): Modifier = drawWithContent {
+    drawContent()
+    val w = width.toPx()
+    val outline = shape.createOutline(size.copy(width = size.width - w, height = size.height - w), layoutDirection, this)
+    val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline); translate(androidx.compose.ui.geometry.Offset(w / 2, w / 2)) }
+    drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w,
+        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+}

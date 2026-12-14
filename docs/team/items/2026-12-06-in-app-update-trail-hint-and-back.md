@@ -15,3 +15,11 @@
    `UpdatePermissionBackTest`).
 
 - **Pictures (project library):** `vorab725-6b1-hinweis-erneut-tippen.png`, `vorab725-6a-angebot.png`.
+
+## State (2026-12-14, checked on main 5c329673d)
+
+All three are built, on main and released since 0.18.20; the update tests are green. Only the words are left (Chriss): `msg_update_download_failed`
+stands for every failure of `AppUpdates.install` – no network, a damaged file (wrong sha256), no space, Android's installer not
+opened. Proposal: „Das Update hat nicht geklappt. Prüfe die Internetverbindung und tippe noch einmal auf „Installieren“. Deine
+aktuelle Version funktioniert weiter.“ / "The update did not work. Check the internet connection and tap Install again. Your
+current version keeps working."

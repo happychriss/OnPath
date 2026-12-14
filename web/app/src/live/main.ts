@@ -1,4 +1,4 @@
-// The live tour's viewer page (docs/design/live-tracking.md §3): the link's key comes after "#", is read once, taken out
+// The live tour's viewer page (docs/design/live-tracking.md): the link's key comes after "#", is read once, taken out
 // of the address bar and kept in memory only – a reload needs the link again. Everything shown is decided by the app's
 // shared code in the engine (which status line wins, when to ask the server again, the numbers' format); this file only
 // turns it into words and a map. Look (owner 2026-11-26, design „A“): the map fills the screen, a small pill on top, a
@@ -14,7 +14,7 @@ import { LiveMap } from './map';
 
 const base = new URL('../', location.href.split('#')[0].split('?')[0]).href;
 // the key: read, then out of the address bar (history, a screenshot of the bar, "share this page"). It stays in this
-// tab's session storage (docs/design/live-tracking.md §14.5's alternative, owner 2026-11-29: a pull-down on the phone
+// tab's session storage (docs/design/live-tracking.md's alternative, owner 2026-11-29: a pull-down on the phone
 // reloaded the page and it said „Dieser Link funktioniert nicht.“) – a reload keeps the tour, closing the tab forgets it,
 // another tab never sees it. Blocked storage (private mode): as before, a reload needs the link again.
 const KEY = 'onpath-live-link';
@@ -40,7 +40,8 @@ const OUT = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><pa
 const root = document.getElementById('live')!;
 root.innerHTML = `
   <div id="mapbox"><div id="map"></div><div id="mapWait" class="mapwait"></div><button id="toPos" class="topos" hidden></button>
-    <div id="count" hidden><span class="pdot"></span><span id="countText"></span></div></div>
+    <div id="count" hidden><span class="pdot"></span><span id="countText"></span></div>
+    <div id="liveCredit" class="livecredit"><a id="creditOsm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"></a><span aria-hidden="true"> · </span><span id="creditOmt"></span><span aria-hidden="true"> · </span><a id="creditEle" target="_blank" rel="noopener"></a></div></div>
   <section id="sheet">
     <a id="brand" class="brand" href="https://onpath.earth/" target="_blank" rel="noopener" aria-label="OnPath">${BRAND}<span>OnPath</span></a>
     <div id="who" class="who"><div id="avatar" class="avatar"><span id="initial"></span><i class="badge"></i></div>
@@ -61,6 +62,11 @@ document.title = t('web_live_page_title');
 $('title').textContent = t('web_live_title');
 $('line').textContent = t('web_live_loading');
 $('foot').textContent = t('web_live_no_rescue');
+// the map's credit (ODbL / OpenMapTiles, the terrain's sources on the website): always at the map, as in the planner
+$('creditOsm').textContent = t('web_live_credit_osm');
+$('creditOmt').textContent = t('web_live_credit_omt');
+$('creditEle').textContent = t('web_live_credit_elevation');
+($('creditEle') as HTMLAnchorElement).href = t('web_url_elevation_credits');
 $('toPos').textContent = t('web_live_to_position');
 $('mapWait').textContent = t('web_live_map_wait');
 $('copyText').textContent = t('web_live_copy');

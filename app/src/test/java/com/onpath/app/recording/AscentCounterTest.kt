@@ -26,7 +26,7 @@ class AscentCounterTest {
 
     @Test fun withoutTerrainItCountsGpsAltitudeAsBefore() {
         // the owner's tours: GPS altitude only (no terrain) = exactly the old 5 m hysteresis of the recording
-        for (f in listOf("owner-2026-10-19-tour3/track.gpx", "owner-2026-10-19-tour4/track.gpx", "owner-2026-10-22-taser/verdins-schenna.gpx")) {
+        for (f in listOf("owner-tour3/track.gpx", "owner-tour4/track.gpx", "owner-taser/verdins-schenna.gpx")) {
             val pts = GpxParser.parse(javaClass.classLoader!!.getResource("tracks/$f")!!.readText()).allSegments.flatten()
             val old = Geo.climb(pts.map { it.ele }, 5.0)
             val new = run(AscentCounter(), pts.map { Triple(null, it.ele, 4.0) })

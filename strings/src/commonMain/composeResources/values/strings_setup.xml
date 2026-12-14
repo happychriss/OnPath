@@ -48,7 +48,6 @@
     <string name="setup_bat_why">If your phone limits OnPath's battery use, it can stop OnPath on the way – part of your track goes missing and the buzzes stop.</string>
     <string name="setup_bat_do">Tap Continue → Battery and choose Unrestricted – not Restricted.</string>
     <string name="setup_brand_title">%1$s phones</string>
-    <string name="setup_open_app_settings">Open app settings</string>
     <string name="setup_brand_done">I did it</string>
     <string name="setup_saver_title">Battery saver is on</string>
     <string name="setup_saver_why">On this phone battery saver turns location off as soon as the screen goes off – then part of your track goes missing.</string>
@@ -79,6 +78,7 @@
     <string name="setup_voice_title">Spoken directions</string>
     <string name="setup_voice_why">On a tour OnPath tells you in good time where to turn – only where you could go wrong. Works without the internet.</string>
     <string name="setup_voice_do">Turn up the volume and tap Test.</string>
+    <string name="setup_voice_loaded">The voice is on your phone. OnPath just said a sentence.</string>
     <string name="setup_voice_question">Did you hear the sentence?</string>
     <string name="setup_voice_yes">Yes, I heard it</string>
     <string name="setup_voice_not_heard">Then the sound is too low. Press volume up while the test plays, then test again.</string>
@@ -98,7 +98,19 @@
     <string name="setup_voice_test_call">During a phone call the voice stays quiet. Test again after the call.</string>
     <string name="setup_voice_test_failed">The speech output did not play the sentence (error %1$s). Test again – if it stays quiet, choose another engine in the speech output settings.</string>
     <string name="setup_voice_test_silent">The speech output took the sentence but did not start speaking. Test again – if it stays quiet, choose another engine in the speech output settings.</string>
-    <string name="setup_brand_short">So that %1$s doesn’t stop your tour on the way, let OnPath run without battery restrictions in the app settings.</string>
+    <string name="setup_brand_why">Set once, and your recording keeps running with the phone locked, too.</string>
+    <string name="setup_brand_open">Open settings</string>
+    <string name="setup_brand_names_differ">Names can be a little different on your phone.</string>
+    <string name="setup_brand_samsung_1">Settings → Battery → Background usage limits → Never auto sleeping apps</string>
+    <string name="setup_brand_samsung_2">Tap + and add OnPath</string>
+    <string name="setup_brand_samsung_3">Settings → Apps → OnPath → Battery → Unrestricted</string>
+    <string name="setup_brand_xiaomi_1">Settings → Apps → OnPath → Autostart: on</string>
+    <string name="setup_brand_xiaomi_2">On the same page: Battery saver → No restrictions</string>
+    <string name="setup_brand_huawei_1">Settings → Battery → App launch → OnPath</string>
+    <string name="setup_brand_huawei_2">Manage automatically: off</string>
+    <string name="setup_brand_huawei_3">Switch on the three switches that appear</string>
+    <string name="setup_brand_oneplus_1">Settings → Apps → OnPath → Battery → Allow background activity</string>
+    <string name="setup_brand_lock">Open the recent apps, hold OnPath and tap the lock 🔒</string>
     <string name="setup_more_info">More info ›</string>
     <plurals name="settings_sum_phone_open">
         <item quantity="one">%1$d step open</item>

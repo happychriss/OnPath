@@ -24,6 +24,8 @@
     <string name="sync_card_on">Connected</string>
     <string name="sync_open_camera">Open camera</string>
     <string name="sync_no_camera">No camera app found – open the camera yourself and scan the code.</string>
+    <string name="sync_scan_hint">Point the camera at the code in the browser.</string>
+    <string name="sync_scan_foreign">This is not an OnPath code. Open the planner on your computer and scan the code there.</string>
     <string name="sync_ask_title">Connect to this browser?</string>
     <string name="sync_ask_check">Check: %1$s – the browser shows the same six digits.</string>
     <string name="sync_pair">Connect</string>

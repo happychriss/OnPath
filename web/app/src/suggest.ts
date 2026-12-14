@@ -1,7 +1,7 @@
-// Round-trip suggestions in the planner (docs/design/tour-suggestions.md §7 "Stage 3 – the ready brief"): „Rundtour von
-// hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as two-handle range
-// sliders, Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
-// the text line, at most 2 green + 2 yellow pills) → „Übernehmen“ = a normal plan (the planner's plan-from-track path,
+// Round-trip suggestions in the planner (docs/design/tour-suggestions.md "Stage 3 – the ready brief"): „Rundtour von
+// hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as one value each with
+// − / + (owner 2026-12-13, variant A; the app's wish sheet the same), Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
+// the text line, at most 2 green + 2 yellow pills) → „Im Plan öffnen“ = a normal plan (the planner's plan-from-track path,
 // round trip). On the map only the chosen card's loop (owner 2026-11-17). The cards (sketch 8, owner 2026-11-18 „Ja, so
 // bauen“): side by side in one row along the map's bottom edge, the side panel stays the plan; on a phone a low strip
 // with one card in front and the next looking in – swiping to a card or clicking it shows its loop. The method runs in
@@ -50,8 +50,16 @@ export interface SuggestHost {
   cells: string;
   activity(): { activity: Activity; sac: number };
   setActivity(a: Activity, sac: number): void;
-  /** the chosen loop as a plan (round trip) */
-  plan(points: LatLon[], title: string): Promise<void>;
+  /**
+   * the chosen loop as a plan (round trip) with its activity; false = not taken (the replace question was cancelled).
+   * [quiet]: the plan shown is the suggestion taken before, untouched – replaced without the question (the app's take)
+   */
+  plan(points: LatLon[], title: string, how: { activity: Activity; sac: number; quiet: boolean }): Promise<boolean>;
+  /**
+   * What makes the plan this plan now – its own changes and its activity, compared as text (the app's
+   * SuggestHost.planMark): Esc after „Übernehmen“ brings the cards back only while it is as just after the take.
+   */
+  planMark?(): string;
   fitPadding(): maplibregl.PaddingOptions;
   /** before the wish opens: menus closed, the plan empty or kept (the caller decides) */
   closeMenus(): void;
@@ -66,6 +74,8 @@ export interface SuggestHost {
 export const SUGGEST_LAYERS = ['suggest-loop-casing', 'suggest-loop', 'suggest-start'] as const;
 
 interface Pill { t: string; c: string }
+/** h = „etwa h Stunden“, km = „etwa km km“, up = „etwa up m“ – 0 = „egal“ each; a search needs h or km (owner 2026-12-13) */
+interface Wish { activity: Activity; sac: number; h: number; km: number; up: number; ziel: Set<string>; at: LatLon; name?: string }
 interface Card { id: number; name: string; badge: string | null; loopKm: number | null; km: number; hours: number; ascent: number;
   line: string; pills: Pill[]; coords: LatLon[] }
 interface Answer { cards?: Card[]; notes?: string[]; mapUpdating?: boolean; hours?: [number, number]; ascent?: [number, number]; error?: string }
@@ -74,12 +84,31 @@ const ZIEL = ['gipfel', 'wasser', 'aussicht', 'einkehr', 'kultur'] as const;
 /** the chips' words (literal keys: gen-strings takes only the keys written out) */
 const ZIEL_TEXT: Record<(typeof ZIEL)[number], string> = { gipfel: 'suggest_ziel_gipfel', wasser: 'suggest_ziel_wasser',
   aussicht: 'suggest_ziel_aussicht', einkehr: 'suggest_ziel_einkehr', kultur: 'suggest_ziel_kultur' };
-/** The ranges' scales: time ½–8 h in ½ h, ascent 0–1500 m in 50 m (the top = no upper end). */
-const H_MIN = 0.5, H_MAX = 8, H_STEP = 0.5, UP_MAX = 1500, UP_STEP = 50;
+/**
+ * The values' scales (the shared core's SuggestAbout – only the steps here, WebSuggestTest compares them; the span the
+ * search uses around a value is the engine's, WebSuggest → SuggestAbout, as in the app): „egal“ (0) at the bottom of
+ * each; time ½–8 h in ½ h, the first + „etwa 2 h“; length on foot 2–30 km in 1 km, the first + 8 km, on wheels 5–120 km in
+ * 5 km, the first + 35 km (MTB / E-MTB 25 km); ascent 50–1500 m in 50 m.
+ */
+export const H_MIN = 0.5, H_MAX = 8, H_STEP = 0.5, UP_MAX = 1500, UP_STEP = 50, HOURS_START = 2;
+/** Holding − / +: the first repeat after this long, then one step this often (the app's HOLD_FIRST_MS / HOLD_EVERY_MS). */
+const HOLD_FIRST_MS = 400, HOLD_EVERY_MS = 120;
 const isHike = (a: Activity) => a === 'HIKE';
-/** Pre-set from the activity (sketch 5: Wandern 2–3 h, ↑ bis 400 m). */
-const defaults = (a: Activity): { h: [number, number]; up: [number, number] } =>
-  isHike(a) ? { h: [2, 3], up: [0, 400] } : a === 'MTB' || a === 'EMTB' ? { h: [2, 3], up: [0, 800] } : { h: [2, 3], up: [0, 600] };
+/** The usual length, the first + on „egal“ (SuggestAbout.kmStart). */
+export const kmStart = (a: Activity) => isHike(a) ? 8 : a === 'MTB' || a === 'EMTB' ? 25 : 35;
+export const kmStep = (a: Activity) => isHike(a) ? 1 : 5;
+export const kmMin = (a: Activity) => isHike(a) ? 2 : 5;
+export const kmMax = (a: Activity) => isHike(a) ? 30 : 120;
+/** One tap on a scale with „egal“ (0) at the bottom: the first + jumps to [start], − below [least] is „egal“ (SuggestAbout.step). */
+const step = (v: number, dir: number, start: number, by: number, least: number, most: number) =>
+  v <= 0 ? (dir > 0 ? start : 0) : v + dir * by < least ? 0 : Math.min(most, v + dir * by);
+export const stepHours = (v: number, dir: number) => step(v, dir, HOURS_START, H_STEP, H_MIN, H_MAX);
+export const stepKm = (v: number, dir: number, a: Activity) => step(v, dir, kmStart(a), kmStep(a), kmMin(a), kmMax(a));
+export const stepAscent = (v: number, dir: number) => step(v, dir, UP_STEP, UP_STEP, UP_STEP, UP_MAX);
+/** The wished length when the activity changes: kept on the same scale (bike → MTB), else what is usual there (SuggestAbout.kmFor). */
+export const kmFor = (km: number, from: Activity, to: Activity) => km <= 0 || isHike(from) === isHike(to) ? km : kmStart(to);
+/** Enough for a search: a time or a length (SuggestAbout.valid – owner: „Länge oder Zeit festlegen“). */
+export const sizeValid = (h: number, km: number) => h > 0 || km > 0;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
@@ -89,10 +118,17 @@ export function setupSuggest(host: SuggestHost) {
   const { map } = host;
   let panel: HTMLElement | null = null;
   let stripSize: ResizeObserver | null = null;
-  let wish: { activity: Activity; sac: number; h: [number, number]; up: [number, number]; ziel: Set<string>; at: LatLon; name?: string } | null = null;
+  let wish: Wish | null = null;
   let cards: Card[] = [];
   let chosen = -1;
   let run = 0;
+  /** what the panel shows: the wish, the search's wait, the cards (or the failed line) – Esc's step back (back()) */
+  let shows: 'wish' | 'wait' | 'cards' | null = null;
+  /** the cards of the last „Übernehmen“ with the plan's mark just after it (the app's SuggestSlice kept) */
+  let kept: { cards: Card[]; chosen: number; notes: string[]; wish: Wish; mark: string } | null = null;
+  /** the cards came back over the taken plan: its mark – they close once the plan changes (planChanged) */
+  let over: string | null = null;
+  let notes: string[] = [];
   /** the planner's activities with their plain labels (the app's Activity.label – no icons, owner 2026-11-17) */
   let rows: ActivityRow[] = [];
   host.engine.call('activities').then((x) => { rows = JSON.parse(x) as ActivityRow[]; }).catch((e) => problem('suggest', 'activity names not loaded', e));
@@ -160,7 +196,8 @@ export function setupSuggest(host: SuggestHost) {
     run++;
     waited();
     unmount();
-    cards = []; chosen = -1;
+    shows = null; kept = null; over = null;
+    cards = []; chosen = -1; notes = [];
     (map.getSource('suggest-loop') as GeoJSONSource | undefined)?.setData(empty());
     host.loopChanged?.();
   }
@@ -182,56 +219,86 @@ export function setupSuggest(host: SuggestHost) {
     const row = rows.find((r) => r.key === a);
     return `${row?.label ?? a}${isHike(a) ? ' · T' + sac : ''}`;
   };
-  const hoursText = (h: [number, number]) => t('suggest_ui_hours', hText(h[0]), hText(h[1]));
-  const upText = (up: [number, number]) => up[0] <= 0 && up[1] >= UP_MAX ? t('suggest_ui_ascent_any')
-    : up[0] <= 0 ? t('suggest_ui_ascent_upto', up[1]) : up[1] >= UP_MAX ? t('suggest_ui_ascent_from', up[0]) : t('suggest_ui_ascent_range', up[0], up[1]);
+  const hoursText = (h: number) => h <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_hours', hText(h));
+  const kmText = (km: number) => km <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_km', String(Math.round(km)));
+  const upText = (up: number) => up <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', up);
 
-  /** Two-handle range: two range inputs over one track (the lower can't pass the upper). */
-  const range = (id: string, min: number, max: number, step: number, v: [number, number]) => {
-    const name = esc(t(id === 'sgTime' ? 'suggest_ui_time' : 'suggest_ui_ascent'));
-    return `<div class="sgrange" id="${id}"><div class="sgtrack"></div><div class="sgfill"></div>
-      <input type="range" class="lo" min="${min}" max="${max}" step="${step}" value="${v[0]}" aria-label="${name} min">
-      <input type="range" class="hi" min="${min}" max="${max}" step="${step}" value="${v[1]}" aria-label="${name} max"></div>`;
-  };
+  /** One value with − / + (owner 2026-12-13, variant A, 48 px buttons): a tap steps once, holding steps on. */
+  const stepper = (id: string, less: string, more: string) =>
+    `<div class="sgstep" id="${id}"><button type="button" class="sgpm" data-d="-1" aria-label="${esc(less)}">−</button>
+      <output class="sgval" id="${id}Val" aria-live="polite"></output>
+      <button type="button" class="sgpm" data-d="1" aria-label="${esc(more)}">+</button></div>`;
 
   function openWish(at: LatLon, name?: string) {
     host.closeMenus();
     const cur = host.activity();
     const keep = wish && wish.at[0] === at[0] && wish.at[1] === at[1] ? wish : null;
-    const d = defaults(cur.activity);
-    wish = keep ?? { activity: cur.activity, sac: cur.sac, h: d.h, up: d.up, ziel: new Set(), at, name };
+    // time, length and ascent all „egal“ at first (owner 2026-12-13); OK asks for a length or a time
+    wish = keep ?? { activity: cur.activity, sac: cur.sac, h: 0, km: 0, up: 0, ziel: new Set(), at, name };
     const w = wish;
     const acts = rows.length ? rows : [{ key: w.activity, label: w.activity, line: '', chip: '' } as ActivityRow];
     const p = mount(`<div class="sghead"><b>${esc(t('suggest_ui_from_here'))}</b></div>
       <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_activity'))}</span><span class="sgfield">
         <select id="sgActivity" class="sgselect">${acts.map((r) => `<option value="${r.key}"${r.key === w.activity ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
         <select id="sgSac" class="sgselect"${isHike(w.activity) ? '' : ' hidden'}>${[1, 2, 3, 4, 5].map((s) => `<option value="${s}"${s === w.sac ? ' selected' : ''}>T${s}</option>`).join('')}</select></span></div>
-      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_time'))}</span>${range('sgTime', H_MIN, H_MAX, H_STEP, w.h)}<span class="sgval" id="sgTimeVal"></span></div>
-      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_ascent'))}</span>${range('sgUp', 0, UP_MAX, UP_STEP, w.up)}<span class="sgval" id="sgUpVal"></span></div>
+      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_time'))}</span>${stepper('sgTime', t('suggest_ui_time_less'), t('suggest_ui_time_more'))}</div>
+      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_length'))}</span>${stepper('sgKm', t('suggest_ui_length_less'), t('suggest_ui_length_more'))}</div>
+      <div class="sgmissing" id="sgMissing" role="status" aria-live="polite" hidden>⚠ ${esc(t('suggest_ui_size_missing'))}</div>
+      <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_ascent'))}</span>${stepper('sgUp', t('suggest_ui_up_less'), t('suggest_ui_up_more'))}</div>
       <div class="sgrow top"><span class="sglbl">${esc(t('suggest_ui_ziel'))}</span><span class="sgchips">${ZIEL.map((z) =>
         `<button type="button" class="sgz${w.ziel.has(z) ? ' on' : ''}" data-z="${z}" aria-pressed="${w.ziel.has(z)}">${esc(t(ZIEL_TEXT[z]))}</button>`).join('')}</span></div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button>
         <button type="button" class="sgok" id="sgOk">${esc(t('common_ok'))}</button></div>`);
+    shows = 'wish';
     const q = <T extends HTMLElement>(s: string) => p.querySelector<T>(s)!;
-    const wire = (id: string, get: () => [number, number], set: (v: [number, number]) => void, label: () => string) => {
-      const box = q<HTMLDivElement>('#' + id), lo = box.querySelector<HTMLInputElement>('.lo')!, hi = box.querySelector<HTMLInputElement>('.hi')!;
-      const fill = box.querySelector<HTMLDivElement>('.sgfill')!, val = q<HTMLSpanElement>('#' + id + 'Val');
-      const min = Number(lo.min), max = Number(lo.max);
+    const redraw: (() => void)[] = [];
+    /** OK without a time or a length marks both rows red and says so (no search); a value set clears it (the app's sizeMissing). */
+    const missing = (on: boolean) => {
+      q<HTMLDivElement>('#sgMissing').hidden = !on;
+      for (const id of ['sgTime', 'sgKm']) q<HTMLDivElement>('#' + id).classList.toggle('missing', on);
+    };
+    const wire = (id: string, get: () => number, set: (v: number) => void, step: (v: number, dir: number) => number, label: () => string) => {
+      const box = q<HTMLDivElement>('#' + id), val = q<HTMLOutputElement>('#' + id + 'Val');
+      const [less, more] = [...box.querySelectorAll<HTMLButtonElement>('.sgpm')];
+      const held = new Map<HTMLButtonElement, boolean>();
+      const stops = new Map<HTMLButtonElement, () => void>();
       const show = () => {
-        const [a, b] = get();
-        fill.style.left = `calc(${((a - min) / (max - min)) * 100}% )`;
-        fill.style.width = `${((b - a) / (max - min)) * 100}%`;
         val.textContent = label();
+        for (const [b, dir] of [[less, -1], [more, 1]] as const) {
+          b.disabled = step(get(), dir) === get();
+          // held to the scale's end: the button rests under the finger and no click follows – the next tap is a tap again
+          if (b.disabled) { stops.get(b)?.(); held.set(b, false); }
+        }
       };
-      lo.oninput = () => { const v = Math.min(Number(lo.value), Number(hi.value)); lo.value = String(v); set([v, get()[1]]); show(); };
-      hi.oninput = () => { const v = Math.max(Number(hi.value), Number(lo.value)); hi.value = String(v); set([get()[0], v]); show(); };
+      for (const b of [less, more]) {
+        const dir = Number(b.dataset.d);
+        const go = () => { const v = step(get(), dir); if (v === get()) { stop(); return; } set(v); redraw.forEach((f) => f()); };
+        // a tap steps on its click; a hold steps on after HOLD_FIRST_MS – its release is then no extra tap
+        let first = 0, every = 0;
+        const stop = () => { clearTimeout(first); clearInterval(every); first = every = 0; };
+        stops.set(b, stop);
+        b.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          stop(); held.set(b, false);
+          first = window.setTimeout(() => { held.set(b, true); go(); every = window.setInterval(go, HOLD_EVERY_MS); }, HOLD_FIRST_MS);
+        });
+        for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur'] as const) b.addEventListener(ev, stop);
+        b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long touch is a hold, no menu
+        b.onclick = () => { if (held.get(b)) { held.set(b, false); return; } go(); };
+      }
+      redraw.push(show);
       show();
     };
-    wire('sgTime', () => w.h, (v) => { w.h = v; }, () => hoursText(w.h));
-    wire('sgUp', () => w.up, (v) => { w.up = v; }, () => upText(w.up));
+    // time and length exclude each other: setting one makes the other „egal“, quietly (the app's SuggestWish.stepHours / stepKm)
+    wire('sgTime', () => w.h, (v) => { w.h = v; if (v > 0) { w.km = 0; missing(false); } }, stepHours, () => hoursText(w.h));
+    wire('sgKm', () => w.km, (v) => { w.km = v; if (v > 0) { w.h = 0; missing(false); } }, (v, d) => stepKm(v, d, w.activity), () => kmText(w.km));
+    wire('sgUp', () => w.up, (v) => { w.up = v; }, stepAscent, () => upText(w.up));
     q<HTMLSelectElement>('#sgActivity').onchange = (e) => {
-      w.activity = (e.target as HTMLSelectElement).value as Activity;
+      const to = (e.target as HTMLSelectElement).value as Activity;
+      w.km = kmFor(w.km, w.activity, to); // on foot ↔ on wheels: the usual length of the other scale
+      w.activity = to;
       q<HTMLSelectElement>('#sgSac').hidden = !isHike(w.activity);
+      redraw.forEach((f) => f());
     };
     q<HTMLSelectElement>('#sgSac').onchange = (e) => { w.sac = Number((e.target as HTMLSelectElement).value); };
     p.querySelectorAll<HTMLButtonElement>('.sgz').forEach((b) => b.onclick = () => {
@@ -240,11 +307,16 @@ export function setupSuggest(host: SuggestHost) {
       b.classList.toggle('on', w.ziel.has(z)); b.setAttribute('aria-pressed', String(w.ziel.has(z)));
     });
     q<HTMLButtonElement>('#sgCancel').onclick = () => { close(); wish = null; };
-    q<HTMLButtonElement>('#sgOk').onclick = () => void find();
+    q<HTMLButtonElement>('#sgOk').onclick = () => {
+      if (!sizeValid(w.h, w.km)) { missing(true); console.info('[Problems] TRACE suggest: OK without time or length: the sheet asks for one'); return; }
+      void find();
+    };
     drawMap(false);
   }
 
-  const summary = () => wish ? [activityLabel(wish.activity, wish.sac), hoursText(wish.h), '↑ ' + upText(wish.up)].join(' · ') : '';
+  /** „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“ – the time or the length; „egal“ says nothing (the app's wishSummary). */
+  const summary = () => wish ? [activityLabel(wish.activity, wish.sac), wish.km > 0 ? kmText(wish.km) : wish.h > 0 ? hoursText(wish.h) : null,
+    wish.up > 0 ? '↑ ' + upText(wish.up) : null].filter((x) => x != null).join(' · ') : '';
 
   async function find() {
     if (!wish) return;
@@ -255,10 +327,11 @@ export function setupSuggest(host: SuggestHost) {
     const p = mount(`<div class="sgsum muted small">${esc(summary())}</div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button></div>`);
     p.querySelector<HTMLButtonElement>('#sgCancel')!.onclick = () => { close(); };
+    shows = 'wait';
     waiting(mine);
     const body = {
-      lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h,
-      ascent: w.up[0] <= 0 && w.up[1] >= UP_MAX ? null : [w.up[0] <= 0 ? null : w.up[0], w.up[1] >= UP_MAX ? null : w.up[1]],
+      // one value each; the engine makes the span around it (WebSuggest → SuggestAbout, the app's rule) – 0 = „egal“
+      lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h, km: w.km, ascent: w.up,
       ziel: ZIEL.filter((z) => w.ziel.has(z)),
     };
     let r: Answer;
@@ -272,6 +345,7 @@ export function setupSuggest(host: SuggestHost) {
     waited();
     if (r.error) { showError(); return; }
     cards = r.cards ?? [];
+    notes = r.notes ?? [];
     chosen = cards.length ? 0 : -1;
     showCards(r);
     drawMap(true);
@@ -282,6 +356,7 @@ export function setupSuggest(host: SuggestHost) {
         <button type="button" class="iconbtn" id="sgClose" aria-label="${esc(t('common_close'))}">✕</button></div>
       <div class="sgnote">${esc(t('suggest_ui_failed'))}</div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgChange">${esc(t('suggest_ui_change'))}</button></div>`);
+    shows = 'cards';
     p.querySelector<HTMLButtonElement>('#sgClose')!.onclick = () => close();
     p.querySelector<HTMLButtonElement>('#sgChange')!.onclick = () => wish && openWish(wish.at, wish.name);
   }
@@ -293,6 +368,7 @@ export function setupSuggest(host: SuggestHost) {
    */
   function showCards(r: Answer) {
     unmount();
+    shows = 'cards';
     const p = document.createElement('section');
     p.id = 'suggestStrip';
     p.setAttribute('aria-label', tp('suggest_ui_count', cards.length, cards.length));
@@ -301,7 +377,9 @@ export function setupSuggest(host: SuggestHost) {
         <button type="button" class="sgtext" id="sgChange">${esc(t('suggest_ui_change'))}</button>
         <button type="button" class="iconbtn" id="sgClose" aria-label="${esc(t('common_close'))}">✕</button></div>
       ${(r.notes ?? []).map((n) => `<div class="sgnote">${esc(n)}</div>`).join('')}
-      <div class="sgcards" role="list"></div>
+      <div class="sgrowbox"><div class="sgcards" role="list"></div>
+        <button type="button" class="sgnav" data-d="-1" aria-label="${esc(t('web_suggest_prev'))}" hidden>‹</button>
+        <button type="button" class="sgnav" data-d="1" aria-label="${esc(t('web_suggest_next'))}" hidden>›</button></div>
       <div class="sgdots" aria-hidden="true">${cards.length > 1 ? cards.map(() => '<i></i>').join('') : ''}</div>`;
     map.getContainer().parentElement!.append(p);
     document.body.classList.add('suggest-strip');
@@ -376,6 +454,26 @@ export function setupSuggest(host: SuggestHost) {
       pick(i);
       els[i].focus({ preventScroll: true });
     };
+    // a mouse (Chriss 2026-12-13, „wie kann ich die Rundtouren scrollen?“): the wheel over the row goes sideways, and the
+    // round ‹ › at its ends (wide screens, suggest.css) show while cards lie that way – a card's width a click
+    const navs = [...p.querySelectorAll<HTMLButtonElement>('.sgnav')];
+    const navNow = () => {
+      const end = row.scrollWidth - row.clientWidth;
+      navs[0].hidden = row.scrollLeft <= 2;
+      navs[1].hidden = row.scrollLeft >= end - 2;
+    };
+    for (const b of navs) b.onclick = () => {
+      const step = (els[0]?.offsetWidth ?? row.clientWidth / 3) + 8;
+      row.scrollBy({ left: Number(b.dataset.d) * step, behavior: 'smooth' });
+    };
+    row.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || row.scrollWidth <= row.clientWidth) return; // sideways already, or a zoom
+      e.preventDefault();
+      row.scrollBy({ left: e.deltaY, behavior: 'smooth' });
+    }, { passive: false });
+    row.addEventListener('scroll', navNow, { passive: true });
+    new ResizeObserver(navNow).observe(row);
+    requestAnimationFrame(navNow);
     // a swipe: where the row comes to rest is the card in front (only where one card is in front at a time)
     let rest = 0;
     row.addEventListener('scroll', () => {
@@ -394,7 +492,7 @@ export function setupSuggest(host: SuggestHost) {
     new ResizeObserver(() => more.measure()).observe(row);
   }
 
-  /** „Übernehmen“: the loop as a normal plan – the planner's plan-from-track path (TrackToPlan), closed as a round trip. */
+  /** „Im Plan öffnen“: the loop as a normal plan – the planner's plan-from-track path (TrackToPlan), closed as a round trip. */
   async function take(c: Card, btn: HTMLButtonElement) {
     if (!wish) return;
     const w = wish;
@@ -410,11 +508,54 @@ export function setupSuggest(host: SuggestHost) {
     // a round trip: it ends where it starts (the planner's round-trip toggle closes it the same way)
     const [a, b] = [pts[0], pts[pts.length - 1]];
     if (a[0] !== b[0] || a[1] !== b[1]) pts = [...pts, a];
-    const act = host.activity();
-    if (act.activity !== w.activity || act.sac !== w.sac) host.setActivity(w.activity, w.sac);
-    close();
-    wish = null;
-    await host.plan(pts, c.name);
+    const k = { cards, chosen: Math.max(0, cards.indexOf(c)), notes, wish: w };
+    // the cards came back over the suggestion taken before and it is untouched: this one replaces it without the question
+    // (donald on plan-test 2026-12-13: „Plan speichern?“ came there, and its Abbrechen lost the cards)
+    const quiet = over != null && !!host.planMark && host.planMark() === over;
+    // the cards and the wish stay until the plan is taken – the question's Abbrechen keeps them (the plan's change
+    // meanwhile closes nothing: [taking])
+    taking = true;
+    let taken = false;
+    try { taken = await host.plan(pts, c.name, { activity: w.activity, sac: w.sac, quiet }); }
+    finally { taking = false; }
+    if (!taken) {
+      if (mine === run) { btn.disabled = false; btn.classList.remove('busy'); btn.textContent = t('suggest_ui_take'); }
+      return;
+    }
+    if (mine === run) close();
+    if (wish === w) wish = null;
+    // Esc in the plan brings these cards back while the plan is the one taken (owner 2026-12-13)
+    if (host.planMark) kept = { ...k, mark: host.planMark() };
+  }
+  /** „Im Plan öffnen“ is setting the plan: its own change closes nothing ([planChanged]). */
+  let taking = false;
+
+  /**
+   * Esc (owner Chriss 2026-12-13, „Zurück geht immer genau einen Schritt zurück“ – the app's Back, SuggestSlice.back):
+   * on the cards (or the failed line) = „Wunsch ändern“, the wish with the values searched for; in the wish = all closes;
+   * the search's wait takes no Esc (Cancel is its way out); in the plan just after „Übernehmen“, while the plan is the one
+   * taken = the same cards again, no new search. true = Esc was used here.
+   */
+  function back(): boolean {
+    if (shows === 'wish') { close(); wish = null; return true; }
+    if (shows === 'wait') return true;
+    if (shows === 'cards' && wish) { openWish(wish.at, wish.name); return true; }
+    if (shows === 'cards') { close(); return true; }
+    if (!kept || !host.planMark || kept.mark !== host.planMark()) return false;
+    const k = kept;
+    kept = null;
+    wish = k.wish; cards = k.cards; notes = k.notes; chosen = k.chosen;
+    showCards({ notes });
+    over = k.mark;
+    drawMap(true);
+    console.info(`[Problems] TRACE suggest: Esc in the plan: the ${cards.length} cards again, no new search`);
+    return true;
+  }
+
+  /** The plan changed (main.ts setPoints): a plan begun meanwhile gives the sheet back; over the taken plan only a change of it. */
+  function planChanged(planned: boolean) {
+    if (!panel || taking) return;
+    if (over != null ? !host.planMark || host.planMark() !== over : planned) close();
   }
 
   /** „Rundtour ab hier“ – one row, the last of the route group wherever „Als Start“ is offered (owner 2026-11-26). */
@@ -428,7 +569,7 @@ export function setupSuggest(host: SuggestHost) {
     return [...items.slice(0, afterIndex + 1), menuRow(at, name), ...items.slice(afterIndex + 1)];
   }
 
-  return { menuRow, withRow, close, active: () => panel != null, openWish, loopShown: () => !!cards[chosen] };
+  return { menuRow, withRow, close, back, planChanged, active: () => panel != null, openWish, loopShown: () => !!cards[chosen] };
 }
 
 export type SuggestUi = ReturnType<typeof setupSuggest>;

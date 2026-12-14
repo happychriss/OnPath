@@ -1,4 +1,4 @@
-// A long plan never holds the planner (web-planner.md §26, the app's cancelRun): a plan Meran → Hilden routed with
+// A long plan never holds the planner (web-planner.md, the app's cancelRun): a plan Meran → Hilden routed with
 // "Plan anyway" keeps BRouter busy for minutes in the one engine worker; „+ Neu" drops it – the worker is stopped and a
 // fresh one started (client.ts dropPlans / restart) – and a short plan right after arrives within seconds; undo still works.
 // Needs the rd5 of both ends (E10_N45 Meran, E5_N50 NRW) – with only one of them the long plan fails at once and the

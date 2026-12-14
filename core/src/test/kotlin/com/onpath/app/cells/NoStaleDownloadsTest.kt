@@ -344,7 +344,7 @@ class NoStaleDownloadsTest {
     }
 
     /**
-     * Multi-day tours (docs/design/multi-day-tours.md §7, MD-11): the areas of the trip stay asked for when the plan's corridor
+     * Multi-day tours (docs/design/multi-day-tours.md, MD-11): the areas of the trip stay asked for when the plan's corridor
      * changes (a single day planned, another route) and load like any others – no Wi-Fi wait of their own since 2026-11-28.
      */
     @Test fun aMultiDayTourKeepsItsAreas() {

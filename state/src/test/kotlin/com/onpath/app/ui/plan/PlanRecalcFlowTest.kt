@@ -415,7 +415,6 @@ class PlanRecalcFlowTest {
                 override val mode: AppMode get() = modeNow
                 override val activity: Activity get() = planRoute.activity
                 override val headingUp: Boolean get() = false
-                override fun setHeadingUp(on: Boolean) = Unit
                 override var navStartZoom: Double? = null
                 override val routePoints: List<GeoPoint>? get() = routeNow?.points
                 override val waypoints: List<GeoPoint> get() = plan.points
@@ -1409,7 +1408,7 @@ class PlanRecalcFlowTest {
     }
 
     // ======================================================================================================================
-    // the idle settling of a plan with detour points (detour-stitch.md §8.15, piece W2)
+    // the idle settling of a plan with detour points (detour-stitch.md, piece W2)
     // ======================================================================================================================
 
     private val settleStart = GeoPoint(46.0, 11.0)

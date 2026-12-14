@@ -31,11 +31,17 @@ async function open(opts, lang) {
   return { ctx, P };
 }
 
-// the page's own words (web/app/src/gen/texts.ts, per language): a wording change stays in one place
-const textsTs = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
+// the page's own words from their sources (web/strings/values*/strings_web.xml and the shared strings/…/values*/*.xml, per
+// language – the CI smoke job has the checkout and the built page, not the generated src/gen/texts.ts): a wording change
+// stays in one place
+const xmlDirs = (lang) => [path.resolve(here, `../../strings/values${lang === 'de' ? '-de' : ''}`),
+  path.resolve(here, `../../../strings/src/commonMain/composeResources/values${lang === 'de' ? '-de' : ''}`)];
 const word = (k, lang) => {
-  const part = textsTs.slice(textsTs.indexOf(`\n "${lang}": {`));
-  return JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(part)[1]);
+  for (const dir of xmlDirs(lang)) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.xml'))) {
+    const m = new RegExp(`<string name="${k}">([^<]*)</string>`).exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    if (m) return m[1].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  }
+  throw new Error(`no string ${k} (${lang})`);
 };
 for (const lang of ['de', 'en']) {
   // the in-app way in the app's own menu names (Chriss 2026-12-12: My tours > Planned > Connect browser)
@@ -117,14 +123,14 @@ for (const lang of ['de', 'en']) {
     const ctx = await phoneCtx(); const P = await ctx.newPage();
     await gotoLink(P, `${url}index.html?openapp=none&lang=${lang}&x=${Math.random()}#p=${CODE}`);
     await P.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
-    await P.waitForTimeout(800);
+    await P.waitForTimeout(800); // stays off: no app card
     check(await P.locator('dialog.planapp[open]').count() === 0 && await P.evaluate(() => window.__state.points.length) >= 2,
       `${lang}: plan link ③ (no app) – no card, the plan stays open in the browser`);
     await ctx.close();
     const D = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await gotoLink(D, `${url}index.html?lang=${lang}&x=${Math.random()}#p=${CODE}`);
     await D.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
-    await D.waitForTimeout(800);
+    await D.waitForTimeout(800); // stays off: no app card
     check(await D.locator('dialog.planapp').count() === 0, `${lang}: plan link on a desktop – no card`);
     await D.context().close();
   }

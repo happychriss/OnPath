@@ -47,10 +47,12 @@ data class RecState(
     val arrived: Boolean = false,
     /**
      * When the pause began (wall clock, ms; null while recording): Navigate's pause band counts from here (owner
-     * 2026-11-07, variant C of https://claude.ai/artifact/24XVQ4goVZixT53fnQDn7H) – the service holds it, so the band
+     * 2026-11-07, variant C of the pause-band sketch) – the service holds it, so the band
      * keeps its time when the app is reopened.
      */
     val pausedSinceMs: Long? = null,
     /** The motion sensor says the phone lies still now (GPS or not): the dot stays on the last track point ([StillDot]). */
     val sensorStill: Boolean = false,
+    /** The route's file was lost when the phone went off and the route is not saved: recording goes on without it ([com.onpath.app.navigation.FollowMemory]). */
+    val routeLost: Boolean = false,
 )

@@ -14,7 +14,7 @@ import com.onpath.app.ui.plan.PlaceMenusPorts
 import com.onpath.app.ui.plan.PlaceMenusState
 
 /**
- * The app's PlaceAddState + PlaceMenusState (umbau's `XState` cut, docs/design/web-ready-status.md §6) for one question of
+ * The app's PlaceAddState + PlaceMenusState (umbau's `XState` cut, docs/design/web-ready-status.md) for one question of
  * the page – a hold on the map, a place menu's rows, an add from a menu or the place card – on the plan the page shows now
  * ([points], the routed line [route]): the shared code decides, the page commits the plan it hands back (one Undo step in
  * the engine's history, as every edit). A fresh chain per question ([WebPlanChain] on its own scratch history), so a

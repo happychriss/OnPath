@@ -41,7 +41,7 @@ interface TourStore {
 }
 
 /**
- * One sync pass of the phone (docs/design/web-sync.md §7 + §11.3):
+ * One sync pass of the phone (docs/design/web-sync.md + §11.3):
  * 1. **export** – the saved routes / imported tracks into the ledger (new → a new item, renamed, changed, moved to
  *    the recycle bin or deleted for good → a tombstone, restored → back);
  * 2. **round** – hello, pull + merge, push ([SyncRound]);
@@ -53,8 +53,9 @@ interface TourStore {
  *
  * The ledger and the links are written after the round, also when it failed, and before the import starts; an import
  * that fails stays [SyncLinks.pending] and is tried again next pass. Runs on a background thread. During a
- * recording (Chriss 2026-12-06: a change on the phone or the ⟳) [run] sends and fetches and stops before the import
- * ([recording] is asked before it), what came stays pending until the tour has ended; or the pairing [handshake].
+ * recording (Chriss 2026-12-06 a change on the phone or the ⟳, 2026-12-13 My routes open) [run] imports too, only the
+ * followed route and the kept places stay pending until the tour has ended; the recorded track is never read or written
+ * here; or the pairing [handshake].
  */
 class PlanSyncPass(
     private val files: SyncFiles,
@@ -86,8 +87,11 @@ class PlanSyncPass(
     /** The tour's name as the item keeps it (the local copy label back to [SyncMerge.COPY]). */
     private fun title(t: Tour): String? = RouteItems.title(t, copyLabel)
 
-    /** Runs one pass; null when not paired. Throws only when the sync files cannot be written (reported by the caller). */
-    fun run(recording: () -> Boolean): SyncPassResult? {
+    /**
+     * Runs one pass; null when not paired. [followed] = the saved route the plan belongs to (tour id): left alone while
+     * [recording]. Throws only when the sync files cannot be written (reported by the caller).
+     */
+    fun run(followed: () -> Long = { -1L }, recording: () -> Boolean): SyncPassResult? {
         days = null
         placesChanged = false
         val pairing = files.pairing() ?: return null
@@ -114,11 +118,8 @@ class PlanSyncPass(
         files.saveLedger(ledger)
         val peer = ledger.devices(device).firstOrNull()?.name
         if (outcome is SyncRound.Outcome.Ended) return SyncPassResult(outcome, peer, placesChanged = placesChanged)
-        if (recording()) {
-            Problems.info("sync", "Sync: ${links.pending.size} changes from the browser wait until the tour has ended")
-            return SyncPassResult(outcome, peer, skippedForRecording = true, placesChanged = placesChanged)
-        }
-        val r = import(ledger, links, before, now, device)
+        val touring = recording()
+        val r = import(ledger, links, before, now, device, if (touring) followed() else -1L)
         files.saveLinks(links)
         if (r.relinked > 0) {
             // the phone's own fresh items for routes the other side already had are tombstoned (import): send that now,
@@ -131,10 +132,11 @@ class PlanSyncPass(
             files.saveLinks(links)
             files.saveLedger(ledger)
         }
-        importPlaces(ledger, links, seen)
+        if (!touring) importPlaces(ledger, links, seen)
         files.saveLinks(links)
+        val waits = touring && links.pending.isNotEmpty()
         if (outcome is SyncRound.Outcome.Done) files.saveLastOk(now)
-        return r.copy(outcome = outcome, peer = peer, placesChanged = placesChanged,
+        return r.copy(outcome = outcome, peer = peer, placesChanged = placesChanged, skippedForRecording = waits,
             unreadable = r.unreadable + ((outcome as? SyncRound.Outcome.Done)?.unreadable ?: 0) +
             ledger.entries.values.count { !it.item.deleted && it.item.kind != SyncItem.DEVICE && it.item.kind != SyncItem.JOIN &&
                 it.item.kind != SyncItem.PLACE && !it.item.isUserItem })
@@ -235,8 +237,8 @@ class PlanSyncPass(
         }
     }
 
-    /** Ledger → local tours for every pending item. */
-    private fun import(ledger: SyncLedger, links: SyncLinks, before: Map<String, SyncItem>, now: Long, device: String): SyncPassResult {
+    /** Ledger → local tours for every pending item; the one of the tour [held] (followed while a tour records) stays pending. */
+    private fun import(ledger: SyncLedger, links: SyncLinks, before: Map<String, SyncItem>, now: Long, device: String, held: Long = -1L): SyncPassResult {
         if (links.pending.isEmpty()) return SyncPassResult(null)
         val tours = store.tours().filter(RouteItems::synced).associateBy { it.uuid }
         var added = 0; var updated = 0; var binned = 0; var failed = 0; var unreadable = 0; var relinked = 0
@@ -251,6 +253,7 @@ class PlanSyncPass(
             if (item?.kind == SyncItem.PLACE) continue // a kept place: importPlaces
             if (item == null || !item.isUserItem) { links.done(id); continue }
             val tour = links.tourOf(id)?.let { tours[it] }
+            if (tour != null && tour.id == held) continue
             try {
                 val name = SyncMerge.shownTitle(item.title, copyLabel) ?: untitled(item.kind)
                 when {

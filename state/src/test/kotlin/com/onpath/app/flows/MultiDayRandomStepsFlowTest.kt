@@ -597,7 +597,6 @@ class MultiDayRandomStepsFlowTest {
                 override val mode: AppMode get() = this@Phone.mode
                 override val activity: Activity get() = planRoute.activity
                 override val headingUp: Boolean get() = false
-                override fun setHeadingUp(on: Boolean) = Unit
                 override var navStartZoom: Double?
                     get() = this@Phone.navStartZoom
                     set(v) { this@Phone.navStartZoom = v }

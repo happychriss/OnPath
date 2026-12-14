@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -79,6 +78,7 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.PlanPointRow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 
 /** Everything the plan panel can ask for; defaults keep previews and tests short. */
@@ -252,7 +252,8 @@ fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null,
         bottomBar = { PlanBar() },
         // the Daumen-Karte (owner 2026-11-26): the sheet floats 12 dp over the bottom edge, PLANEN on its top edge
         floating = true,
-        handleStart = { PlanModeLabel(editing = ui.tourRunning, recElapsedS = ui.tour?.takeIf { !it.paused }?.elapsedS, onEnd = cb.onEndTour) },
+        // 8 dp air above the tab, left on one line with the content (owner 2026-12-13, tester feedback punkt 12)
+        handleStart = { Box(Modifier.padding(top = PlanSpacing.ABOVE_TAB)) { PlanModeLabel(editing = ui.tourRunning, recElapsedS = ui.tour?.takeIf { !it.paused }?.elapsedS, onEnd = cb.onEndTour) } },
         modifier = modifier.navigationBarsPadding()
             .padding(start = OnPathShapes.THUMB_EDGE_DP.dp, end = OnPathShapes.THUMB_EDGE_DP.dp, bottom = OnPathShapes.THUMB_EDGE_DP.dp),
     ) {
@@ -347,11 +348,13 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
                 val highlight = cb.onHighlight
                 // the gradient legend lives on Route details only
                 Box {
-                    ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true,
+                    val sign = remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+                    ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true, corner = remember { { sign.value } },
                         onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } })
+                    if (!ui.numbers) androidx.compose.runtime.SideEffect { sign.value = androidx.compose.ui.unit.IntSize.Zero }
                     // the difficulty sits on the profile's top right (the facts are in the card's top row)
                     if (ui.numbers) DifficultyBadge(rememberRating(route, ui.activity),
-                        Modifier.align(Alignment.TopEnd)
+                        Modifier.align(Alignment.TopEnd).onSizeChanged { sign.value = it }
                             .clickable(enabled = !ui.routing, role = Role.Button, onClickLabel = str(Res.string.plan_show_route_details), onClick = cb.onDetails))
                 }
             }
@@ -472,11 +475,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
             if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
             // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
             else {
-                Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
-                    style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
-                    modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 40.dp).clip(MaterialTheme.shapes.small)
-                        .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = cb.onTimeDetails)
-                        .wrapContentHeight(Alignment.CenterVertically).calculating(ui.routing))
+                PlanTimeText(route.durationS, cb.onTimeDetails, Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
                 Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))

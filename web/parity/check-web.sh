@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The planner's checks on this checkout (docs/design/web-planner.md §14), locally – the same build and tests as
+# The planner's checks on this checkout (docs/design/web-planner.md), locally – the same build and tests as
 # .github/workflows/web.yml, before pushing a web change or after an app change to a file the web compiles or mirrors.
 # Since the one-branch merge (2026-11-06) app and planner are both on main, so there is nothing to merge any more.
 #   web/parity/check-web.sh [segmentsDir] [cellStoreDir]
@@ -23,7 +23,7 @@ run tools/dev/gradle_slot.sh -- ./gradlew -q -p web/engine runJvm parityJvm -Pse
 run node web/app/test/plan-parity.mjs "$SEG"
 ( cd web/app && run npm run build )
 # robust-smoke runs as its own step (CI group "robust", 2026-12-06; it used to ride inside nowebgl-smoke)
-for t in browser-compare ui-smoke share-smoke legcache-smoke edit-smoke snap-smoke version-smoke activity-look-smoke parity-smoke nowebgl-smoke robust-smoke sync-smoke sync-rate-smoke live-smoke import-smoke overview-smoke onboarding-smoke first-visit-smoke start-view-smoke stop-smoke sort-smoke zuletzt-smoke tabs-smoke restore-smoke phonelink-smoke pairphone-smoke center-smoke multiday-smoke deep-smoke longleg-smoke keptlegs-smoke lowmem-smoke waitfaces-smoke; do
+for t in browser-compare ui-smoke share-smoke legcache-smoke edit-smoke snap-smoke version-smoke activity-look-smoke parity-smoke nowebgl-smoke robust-smoke sync-smoke sync-rate-smoke live-smoke import-smoke overview-smoke onboarding-smoke first-visit-smoke start-view-smoke stop-smoke sort-smoke zuletzt-smoke tabs-smoke restore-smoke phonelink-smoke pairphone-smoke center-smoke multiday-smoke deep-smoke longleg-smoke keptlegs-smoke lowmem-smoke waitfaces-smoke suggest-back-smoke suggest-wish-smoke rubberband-smoke; do
   ( cd web/app && run node "test/$t.mjs" "$SEG" )
 done
 ( cd web/app && run node test/search-smoke.mjs "$SEG" "$CELLS" )
@@ -31,6 +31,6 @@ done
 ( cd web/app && run node test/poipin-smoke.mjs "$SEG" "$CELLS" )
 ( cd web/app && run node test/routes-smoke.mjs "$SEG" "$CELLS" )
 ( cd web/host && run node --test )
-# the app leads (web-planner.md §14.2): adopt each change in the web, re-run this script, push – do not wait for a person
+# the app leads (web-planner.md): adopt each change in the web, re-run this script, push – do not wait for a person
 if [ "$PARITY" != 0 ]; then echo "mirrored app files changed – see $REPORT; adopt them in the web (the app leads), then node web/parity/check.mjs --update"; exit 4; fi
 echo "green"

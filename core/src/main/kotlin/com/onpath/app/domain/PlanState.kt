@@ -8,7 +8,7 @@ import com.onpath.app.routing.PlanAnchors
 /**
  * Undo / redo of the planned waypoints. Each entry is a full
  * snapshot of the point list, so a Clear is just one more step that Undo can revert. Each step keeps the plan's hidden
- * via points beside its points (docs/design/detour-stitch.md §2): Undo brings them back with them.
+ * via points beside its points (docs/design/detour-stitch.md): Undo brings them back with them.
  */
 class PlanHistory(private val limit: Int = 100) {
     private val undo = ArrayDeque<List<GeoPoint>>()
@@ -49,7 +49,7 @@ class PlanHistory(private val limit: Int = 100) {
      * Rewrites point values in every undo/redo snapshot ([moves]: old → new), without adding a step.
      * Used when routing snapped points onto the way, so undo/redo show the same (snapped) markers. [runProfile] = the profile of
      * the run that snapped (null = leave every step's detour points as they are): a step whose detour points lie on ANOTHER profile
-     * was not routed by that run, so a moved point loses them there (docs/design/detour-stitch.md §2, §8.16).
+     * was not routed by that run, so a moved point loses them there (docs/design/detour-stitch.md).
      */
     fun replacePoints(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) {
         if (moves.isEmpty()) return
@@ -69,7 +69,7 @@ class PlanHistory(private val limit: Int = 100) {
 
     /**
      * The snapshots as they are ([undo] oldest first, [redo] oldest first) – the browser planner hands them to a fresh
-     * engine worker after it stopped a long plan that blocked the old one (web-planner.md §26); the app never needs it.
+     * engine worker after it stopped a long plan that blocked the old one (web-planner.md); the app never needs it.
      */
     fun snapshot(): Pair<List<List<GeoPoint>>, List<List<GeoPoint>>> = undo.toList() to redo.toList()
 

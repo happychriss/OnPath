@@ -1,6 +1,6 @@
 package androidx.compose.runtime.snapshots
 
-// Web stand-in for Compose's SnapshotStateList (docs/design/web-ready-status.md §1: the one name between :state's
+// Web stand-in for Compose's SnapshotStateList (docs/design/web-ready-status.md: the one name between :state's
 // ui/plan/PlanDocument.kt and the planner) – a plain list over an ArrayList, no snapshots, like the other holders in
 // ../State.kt. As in Compose: equality is identity (two lists with the same points are two lists), toList() is a copy.
 

@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * MD-2 (docs/design/multi-day-tours.md §0): a plan link that carries days (the browser planner's multi-day tour) lands as
+ * MD-2 (docs/design/multi-day-tours.md): a plan link that carries days (the browser planner's multi-day tour) lands as
  * the whole tour in Meine Touren – saved with its days, its points as the line until it is routed, then its day sheet opens –
  * never as one long route loaded into the Plan. A plan link without days still opens as the plan (C15, unchanged).
  */

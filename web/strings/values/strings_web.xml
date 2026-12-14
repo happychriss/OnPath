@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The web planner's own texts (docs/design/web-planner.md §18) – only what the app has no text for; the page uses the
+<!-- The web planner's own texts (docs/design/web-planner.md) – only what the app has no text for; the page uses the
      app's strings/ for everything the app also shows. Same format as the app's Compose resources: values/ = English,
      values-<lang>/ = that language (a new language = one new folder). Placeholders %1$s / %1$d only. Keys start with web_. -->
 <resources>
@@ -157,12 +157,12 @@
     <string name="web_pair_try_app">Test the Android app →</string>
     <string name="web_pair_how">Scan the code with OnPath: %1$s.</string>
     <string name="web_pair_check">Check: %1$s – the app shows the same digits.</string>
-    <string name="web_pair_privacy">Encrypted: only you can see your planned tours. Keep the code to yourself.</string>
+    <string name="web_pair_privacy">Encrypted: only you can see your planned tours, imported tracks and kept places. Keep the code to yourself.</string>
     <string name="web_pair_link">Connection link</string>
     <string name="web_pair_waiting">Waiting for the phone…</string>
     <string name="web_pair_done">Connected to %1$s.</string>
     <string name="web_unpair">Disconnect</string>
-    <string name="web_unpair_text">The sync stops. Your planned tours stay here and on the phone.</string>
+    <string name="web_unpair_text">The sync stops. Your planned tours, imported tracks and kept places stay here and on the phone.</string>
     <string name="web_unpair_wipe">Also delete from this browser</string>
     <string name="web_unpair_wipe_hint">For a shared computer: planned tours, tracks, favorites, home, recent searches, the draft and the recycle bin are removed from this browser only. The phone keeps everything.</string>
     <plurals name="web_unpair_unsent">
@@ -217,8 +217,12 @@
     <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
     <string name="web_test_pill">Test</string>
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
-    <string name="web_eye_hint">Click: route off / on – hold: hide it briefly</string>
     <string name="web_route_hidden">Route hidden</string>
+    <!-- the live page's credit at the map (ODbL, OpenMapTiles CC-BY; the terrain's sources on the website – captain 2026-12-12) -->
+    <string name="web_live_credit_osm">© OpenStreetMap contributors</string>
+    <string name="web_live_credit_omt">© OpenMapTiles</string>
+    <string name="web_live_credit_elevation">Elevation data</string>
+    <string name="web_url_elevation_credits">https://onpath.earth/project/#section-4</string>
     <string name="web_eye_hotkey">Click: route off / on – hold or the Space bar: hide it briefly</string>
     <string name="web_name_share">OnPath plan</string>
     <string name="web_hide_loading">Hide (the map keeps loading)</string>
@@ -281,11 +285,19 @@
     <string name="web_phone_fill">%1$d of %2$d tours</string>
     <string name="web_phone_fill_use">Mailbox: %1$d of %2$d entries (deleted ones count too)</string>
     <string name="web_pair_other">Connect another phone</string>
-    <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md §14.6) -->
+    <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md) -->
     <string name="web_saved_title_here">Everything is saved in this browser</string>
     <string name="web_saved_title_phone">Everything is on %1$s</string>
     <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
-    <string name="web_phone_connected">Phone connected</string>
+    <plurals name="web_pill_soon">
+        <item quantity="one">On the phone in &lt; 1 min</item>
+        <item quantity="other">On the phone in &lt; 1 min</item>
+    </plurals>
+    <plurals name="web_pill_next_open">
+        <item quantity="one">Open My tours on the phone</item>
+        <item quantity="other">Open My tours on the phone</item>
+    </plurals>
+    <string name="web_pill_all_on_phone">All tours on the phone</string>
     <plurals name="web_sync_not_on_phone">
         <item quantity="one">%1$d tour is not on the phone yet.</item>
         <item quantity="other">%1$d tours are not on the phone yet.</item>
@@ -304,7 +316,7 @@
     <string name="web_where_phone">On the phone</string>
     <!-- a planned route's row in My routes ("Route · date"; the app's tab is "Routes" since main 10b6561e) -->
     <string name="web_phone_how_link">How does it work?</string>
-    <!-- a new point far from the plan (docs/design/web-planner.md §15): "Far from your route" -->
+    <!-- a new point far from the plan (docs/design/web-planner.md): "Far from your route" -->
     <string name="web_far_title_named">%1$s is about %2$s km away</string>
     <string name="web_far_title_unnamed">Your point is about %1$s km away</string>
     <string name="web_far_calc">Calculating takes %1$s.</string>
@@ -365,4 +377,7 @@
     <string name="web_multiday_word">Multi-day tour</string>
     <string name="web_import_gpx_title">Choose a GPX file, or drag it onto the map</string>
     <string name="web_empty_plan_hint">Click the map to start, or drag a GPX file onto the map.</string>
+    <!-- the round-trip cards' ‹ › with a mouse on a wide screen (suggest.ts, Chriss 2026-12-13) -->
+    <string name="web_suggest_prev">Earlier round trips</string>
+    <string name="web_suggest_next">More round trips</string>
 </resources>

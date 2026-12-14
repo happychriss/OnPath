@@ -1,4 +1,4 @@
-// Never a blank map, every wait said, map areas on demand (docs/design/web-planner.md §17).
+// Never a blank map, every wait said, map areas on demand (docs/design/web-planner.md).
 // A. No key on the host (owner step open): the owner's report reproduced – Locate jumps to a spot without cells. The
 //    overview (outside any region package: Natural Earth water at the Bodensee) and a region package's relief (fake
 //    package, solid magenta, Munich) stay visible at zoom 11–15; the strip says that the detailed map is not available
@@ -194,7 +194,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   }
   // the own area once (point); since 2026-12-06 the neighbours within 5 km may follow as one more request (near, never the own)
   const ownAsks = asked.filter((b) => b.reason === 'point'), nearAsks = asked.filter((b) => b.reason === 'near');
-  const pkAsks = asked.filter((b) => b.reason === 'refresh'); // the region packages under them (map-cells.md §20)
+  const pkAsks = asked.filter((b) => b.reason === 'refresh'); // the region packages under them (map-cells.md)
   check(ownAsks.length === 1 && ownAsks[0].cells.join() === CELL && asked.every((b) => b.formats.join() === '2') && asked.length === ownAsks.length + nearAsks.length + pkAsks.length
     && nearAsks.every((b) => !b.cells.includes(CELL)) && pkAsks.every((b) => b.cells.every((c) => c.startsWith('7-'))),
     `the own area through the proxy (point), its neighbours near, the region packages quietly (refresh): ${JSON.stringify(asked)}`);
@@ -223,7 +223,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   await idle(page);
   check(log.some((u) => u.includes(`/data/cells/f2/10/${cellX}/${cellY}/web-test-s7/`)), 'ready: the page reloads the cell sources and reads the new version in place');
   await page.evaluate(() => window.__map.jumpTo({ center: [11.6, 48.15], zoom: 14 })); // moves and rests inside the same area again
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(5000); // stays off: the area is not asked for a second time
   check(asked.filter((b) => b.cells.includes(CELL)).length === 1, `the area is asked for once (dedupe; ${asked.filter((b) => b.cells.includes(CELL)).length} requests for it)`);
   // a failed area: the map's note says it with „Try again“ (the app's CellCards.Failed card, common_try_again – captain
   // 2026-12-04: the same situation, the same button); a tap asks for the area again
@@ -313,8 +313,11 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
     // … and the window's title in that same moment: the row lasts only until the doorman's first status, then the window is
     // the build window (MapWaitRules newBuild: „Detailed maps for this area“) – read later, the title is that one (the
     // flake of 48694601044 / 48747917399)
+    // … and every number the window shows: a slow page's last number (100) can stand shorter than one 25 ms sample (6×
+    // slow mode: „100 at the end (39)“ – the 100 came and went between two samples)
     const seen = () => { const r = document.querySelector('#waitwin .wwsteps li'); if (r?.className === 'now' && r.textContent === 'being prepared' && !window.__b2.prepared) {
-      window.__b2.prepared = true; window.__b2.preparedTitle = document.querySelector('#waitwin .wwtitle')?.textContent; } };
+      window.__b2.prepared = true; window.__b2.preparedTitle = document.querySelector('#waitwin .wwtitle')?.textContent; }
+      const w = document.getElementById('waitwin'); if (w && w === window.__b2.el && w.dataset.pct != null && window.__b2.pcts.at(-1) !== +w.dataset.pct) window.__b2.pcts.push(+w.dataset.pct); };
     window.__b2o = new MutationObserver(seen); window.__b2o.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   });
   const before = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
@@ -371,7 +374,7 @@ for (const [name, place, cell, want] of [
   check(ok, `B3 ${name}: the server's limit in the window as the app's (${JSON.stringify(w)})`);
   if (w) {
     const pct = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
-    if (want.paused) { await page.waitForTimeout(3000); const later = await page.evaluate(() => +(document.getElementById('waitwin')?.dataset.pct ?? -1));
+    if (want.paused) { await page.waitForTimeout(3000); const later = await page.evaluate(() => +(document.getElementById('waitwin')?.dataset.pct ?? -1)); // stays off: the bar does not move while the server holds the area
       check(later === pct, `B3 ${name}: the bar stands while the server holds the area (${pct} → ${later})`); }
     await page.locator('#waitwin').screenshot({ path: path.join(here, `../../engine/build/serverwait-${name}.png`) }).catch(() => {});
   }
@@ -383,7 +386,7 @@ for (const [name, place, cell, want] of [
   let calls = 0;
   const { page, ctx, server } = await open({}, '11.16,46.67,12', { maps: (req) => { calls++; return handleMaps(req, {}); } });
   check(await waitStrip(page, 'Overview only – set a point here to load the detailed map', 15_000), `opened at zoom 12 without detailed map: "${(await strip(page)).split('\n')[0]}"`);
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(6000); // stays off: the resting map orders nothing
   check(calls === 0 && (await strip(page)).includes('Overview only'), `the map resting orders nothing (public page, A-011): ${calls} map-area calls`);
   await page.click('#locate');
   check(await waitStrip(page, 'Location is not allowed for this page', 10_000), `denied: "${(await strip(page)).replace(/\s+/g, ' ').slice(0, 90)}…"`);
@@ -409,7 +412,7 @@ for (const [name, place, cell, want] of [
   const firstRound = calls; // the own area and its neighbours within 5 km go out together (the app's pointSet)
   check(await page.evaluate(() => !document.querySelector('.mapnote.error') && (document.querySelector('.mapnote.info') != null || !!document.querySelector('#waitwin.paused'))),
     'quota is grey (a paused window or an INFO line), not an error');
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(6000); // stays off: no second round is asked
   check(firstRound >= 1 && firstRound <= 2 && calls === firstRound, `one round (own area + its neighbours at once), then nothing more is asked (${firstRound} then ${calls} calls)`);
   await ctx.close(); server.close();
 }
@@ -599,7 +602,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.waitForTimeout(5000);
   await page.click('#bgsign', { timeout: 5_000 }).catch(() => {});
   const again = await page.waitForSelector('#waitwin', { timeout: 5_000 }).then(() => true, () => false);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // stays off: the bar never goes back
   const after = await pct();
   check(again && after >= before, `the sign tapped: the window again, its bar where the loading stands – never back (${before} % → ${after} %)`);
   await ctx.close(); server.close();
@@ -653,6 +656,36 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   fs.rmSync(cutStore, { recursive: true, force: true });
 }
 
+// ===== A route's areas held (captain 2026-12-14, the app's fix/held-areas-say-why – VISION: nothing surprises): the server's
+// day limit holds them, or there is no network – the line says what it waits for as the app's pill („Map is waiting for the
+// server“ / „… for a connection“), never „… will follow“ as if they loaded, for a short route and a long one alike =====
+for (const [name, long, offline] of [['server, short', false, false], ['server, long', true, false], ['no network', false, true]]) {
+  const heldStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-held-'));
+  // the server holds them by its day limit; for „no network“ the areas are queued as usual, then the connection goes
+  const held = offline ? { id: '', state: 'queued', position: 1, eta_s: 300 } : { id: '', state: 'queued', position: 1, wait: 'day', retry_at: '2026-12-15T08:14:02.000Z' };
+  let asked = 0;
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    const ids = u.pathname === '/v1/cells/request' ? (asked++, (await req.json()).cells) : u.searchParams.get('ids').split(',');
+    return Response.json({ cells: ids.map((id) => ({ ...held, id })), poll_s: offline ? 2 : 30 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: heldStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  const line = Array.from({ length: long ? 200 : 20 }, (_, i) => [46.6, 10.2 + i * 0.03]);
+  await page.evaluate((l) => window.__areas.wantLine(l), line);
+  if (offline) { for (let i = 0; i < 50 && !asked; i++) await page.waitForTimeout(100); await ctx.setOffline(true); } // asked, then the connection goes
+  const want = offline ? 'Map is waiting for a connection' : 'Map is waiting for the server';
+  const said = await page.waitForFunction((w) => (document.getElementById('mapnotes')?.innerText ?? '').includes(w), want, { timeout: 20_000 }).then(() => true, () => false);
+  const text = (await strip(page)).replace(/\s+/g, ' ').slice(0, 140);
+  check(said && !/will follow|loading/i.test(text), `a route's areas held (${name}): the line „${want}“, nothing that sounds like loading ("${text}")`);
+  if (!offline) await page.screenshot({ path: path.join(here, `../../engine/build/held-route-${long ? 'long' : 'short'}.png`) }).catch(() => {});
+  await ctx.close(); server.close();
+  fs.rmSync(heldStore, { recursive: true, force: true });
+}
+
 // ===== A point near an area's edge (Chriss 2026-12-06 18:01 „Regionspaket und Nachbarn“, captain): as the app's
 // CellTriggers.pointSet – its own area (reason point) and the neighbours within 5 km (reason near), not only the one =====
 {
@@ -693,7 +726,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // the region packages under them, quietly (reason refresh, as the app's MapCells.ensurePackages + CellMath.packagesFor):
   // 10-543-361 and 10-544-361 lie in z7 tiles 67-45 and 68-45
   for (let i = 0; i < 50 && !asked.some((b) => b.reason === 'refresh'); i++) await page.waitForTimeout(100);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(500); // stays off: no third refresh request
   const pk = asked.filter((b) => b.reason === 'refresh').flatMap((b) => b.cells);
   check(pk.length === 2 && pk.includes('7-67-45') && pk.includes('7-68-45') && asked.filter((b) => b.reason !== 'refresh').every((b) => b.cells.every((c) => c.startsWith('10-'))),
     `the region packages under the areas asked for (refresh, each once): ${JSON.stringify(asked)}`);

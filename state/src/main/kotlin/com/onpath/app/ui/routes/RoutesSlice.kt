@@ -313,7 +313,7 @@ class RoutesSlice(
         val legs = planRoute.legCacheOf(t.trails)
         val found = withContext(io) {
             try {
-                // one list of legs: with detour points those of the expanded plan (detour-stitch.md §8.1)
+                // one list of legs: with detour points those of the expanded plan (detour-stitch.md)
                 val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, anchors, pins)
                 val fresh = com.onpath.app.routing.StoredLine.allFresh(expanded, act, level, legs)
                 fresh to if (fresh) null else if (expanded.hasAnchors) com.onpath.app.routing.StoredLine.preview(expanded, act, level, legs, line)

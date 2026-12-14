@@ -137,7 +137,7 @@ class PlanRecalcNoTourTest {
         assertEquals(RouteRun.Phase.Idle, planRun.routeRun.phase)
     }
 
-    // ---------------- the writer: a point put on a long leg is stitched (detour-stitch.md §2) ----------------
+    // ---------------- the writer: a point put on a long leg is stitched (detour-stitch.md) ----------------
     // The planner does NOT stitch yet, though it strings the run like this: it never calls `taken`, so it has no lines
     // (review of the writers, finding 3). These cases are the app's; the planner's wiring is the laptop's, before the writers ship.
 

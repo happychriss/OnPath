@@ -1,4 +1,4 @@
-// German first, multilingual base (A-011, docs/design/web-planner.md §18): a German browser gets the German page
+// German first, multilingual base (A-011, docs/design/web-planner.md): a German browser gets the German page
 // (header, sheet, engine texts with decimal comma), the website links point at the German pages, a shared link shows
 // the one calm line about the app in the sheet (never over the route; once per session, ✕), the QR dialog has it only
 // when it was not shown yet; the language switch is remembered and reloads in English with the plan kept; noindex meta.

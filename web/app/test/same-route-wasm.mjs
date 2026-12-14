@@ -1,4 +1,4 @@
-// SameRouteTest, the Wasm part (docs/design/detour-stitch.md §5, §8): every plan code of
+// SameRouteTest, the Wasm part (docs/design/detour-stitch.md): every plan code of
 // core/src/test/resources/same-route/*.sha, routed cold by the planner's engine, must give the JVM's RouteHash exactly
 // (sha256 of the line, tools/routing/jvm-test/SameRouteTest.kt) and its distance within 0.5 %. The whole 5° tile is
 // loaded, so the test compares the router and the plan code, not the download of the parts.

@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Trigger rules T1/T3/T4/T5/T6 (map-cells.md §9) against a fake [CellSource]. */
+/** Trigger rules T1/T3/T4/T5/T6 (map-cells.md) against a fake [CellSource]. */
 class CellTriggersTest {
 
     private class FakeCells(

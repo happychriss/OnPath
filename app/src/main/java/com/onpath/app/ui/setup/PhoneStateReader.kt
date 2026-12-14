@@ -46,7 +46,7 @@ object PhoneStateReader {
         val pm = ctx.getSystemService(PowerManager::class.java)
         return PhoneState(
             sdk = sdk,
-            manufacturer = Build.MANUFACTURER ?: "",
+            manufacturer = BrandPage.manufacturer(ctx),
             location = location(ctx),
             locationOn = guard(true, "location switch") {
                 val lm = ctx.getSystemService(LocationManager::class.java)

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The plan sheet's and Navigate card's gestures (converted from ExpandGestureTest and SheetRiseTest – test-audit G11):
+ * The plan sheet's and Navigate card's gestures (converted from ExpandGestureTest and SheetRiseTest – test audit G11, in git history):
  * tap and drag open / close, the first route raises the sheet once.
  */
 class SheetGestureTest {

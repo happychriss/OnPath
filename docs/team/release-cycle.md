@@ -27,6 +27,10 @@ also offers pre-releases `test-<hash>`; off = exactly the old `/releases/latest`
 
 A bug fix takes the same way, only narrower: a test that shows the bug, the fix, the flows, the chain, his word.
 
+**Collected releases** (owner 2026-12-14): app and production planner go out together as one collected version, when
+some good points or users' notes have come together. A fix ready for production waits for that version; only a really
+bad bug (the owner's word) goes out alone. The test planner (`plan-test`) follows `main` as before.
+
 **Test builds through the updater** (Developer tools → „Interne Updates“, default off; captain 2026-12-05,
 `app/…/update/UpdateChoice.kt`): with the switch on, the app also offers a `test-<hash>` pre-release.
 - Every pre-release (`test-<hash>`) must carry the line `base: <versionName> (<versionCode>)` in its release text, for
@@ -38,6 +42,16 @@ A bug fix takes the same way, only narrower: a test that shows the bug, the fix,
   Android's dialogs (Cancel, Play Protect „Nicht installieren“) is offered again at the next check.
 - Android may show Google Play Protect „App-Scan empfohlen“ for a test build. Its „Ohne Scan installieren“ takes no
   automated tap; the owner taps it himself. Never „App scannen“ (it uploads the APK to Google), never a way around it.
+
+## A release train (owner 2026-12-13: „das war jetzt über eine Stunde“)
+
+- The integration branch `integ/release-<version>` stands from the **first** go. Each branch is merged into it right after
+  its go; conflicts are solved then, not at the end (docs and `parity.json` by the merge thread, code by the branch's
+  machine, the captain reads `git show --cc`).
+- The full CI (unit + web) runs **once**, on the last head; a branch that is not ready by then waits for the next train.
+- Every order names its machine from the start: donald, then HP, the cloud last (owner 2026-12-13). App UI, screenshots
+  and planner work with routing never go to the cloud.
+- After landing, group 1 is short: the test ship of the same hash, and on the Pixel 7 only what the train changed.
 
 ## One main, a switch for what is not ready (owner 2026-12-12)
 
@@ -51,11 +65,12 @@ work gets a short branch from the last Play tag (today `v0.18.20`) with that fix
 
 One run like a user, end to end: an area nobody built yet, plan a tour on the phone, sync to the browser, change the
 tour there, back to the phone, navigate, save, the tour shows under "My tours". Automated as `ChainE2ETest` +
-`tools/ci/chain.sh`, `CHAIN_TARGET=test|production`.
+`tools/ci/chain.sh`, `CHAIN_TARGET=test|production`, on the branch `test/chain-e2e` (not on `main`); donald starts it
+on the emulator, there is no workflow for it.
 
-- Against **test**: nightly and before a release.
-- Against **production**: this is the owner's "test before production" (18:15). It runs automatically, but only after
-  his approval (workflow_dispatch + the GitHub environment `production`). Never without him.
+- Against **test**: before a release.
+- Against **production**: this is the owner's "test before production". donald starts it only after the owner's word
+  (`CHAIN_PRODUCTION_OK`); the area it builds there is real and stays. Never without him.
 
 ## The newcomer run
 

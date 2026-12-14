@@ -22,6 +22,7 @@ import com.onpath.app.cells.PmTiles
 import com.onpath.app.ui.AppViewModel
 import org.junit.After
 import org.junit.Assert.fail
+import org.junit.Before
 import org.junit.Rule
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
@@ -50,7 +51,7 @@ abstract class E2EBase {
     protected lateinit var scenario: ActivityScenario<MainActivity>
     /** The app was started in this test ([launch]). */
     protected val launched: Boolean get() = ::scenario.isInitialized
-    protected val dataDir: File get() = InstrumentationRegistry.getInstrumentation().targetContext.let { File(it.getExternalFilesDir(null) ?: it.filesDir, "onpath") }
+    protected open val dataDir: File get() = InstrumentationRegistry.getInstrumentation().targetContext.let { File(it.getExternalFilesDir(null) ?: it.filesDir, "onpath") }
 
     /**
      * Clean app state + the tiny map package; [extraData] adds files to it (e.g. pois.geojson); [beforeLaunch] runs
@@ -148,8 +149,15 @@ abstract class E2EBase {
      */
     protected open val keepTestGps: Boolean = false
 
+    /** The placeholder map stays after the run: only a tool that prepares the emulator for something else (CrashHuntSetup). */
+    protected open val keepTinyMap: Boolean = false
+
+    /** A run that was killed left its placeholder map: gone before anything reads it. */
+    @Before fun clearOldTinyMap() = clearTinyMapPackage(dataDir)
+
     @After fun closeApp() {
-        if (::scenario.isInitialized) scenario.close()
+        try { if (::scenario.isInitialized) scenario.close() }
+        finally { if (!keepTinyMap) clearTinyMapPackage(dataDir) } // also after a red test
         if (!keepTestGps) device.executeShellCommand("cmd location providers remove-test-provider gps")
         device.executeShellCommand("svc power stayon false") // the phone's normal screen timeout again
     }
@@ -625,7 +633,11 @@ abstract class E2EBase {
     /** The smallest map package the app accepts (format 1): see DataFiles.check. */
     protected fun writeTinyMapPackage(dir: File) {
         val emptyMvt = PmTiles.gzip(ByteArray(0))
-        PmTiles.write(mapOf(Triple(0, 0, 0) to emptyMvt), File(dir, "base.pmtiles"))
+        // detail tiles everywhere (one run over zoom 12): a package without them counts as no map (RegionBounds), and the tests
+        // would load areas. The zoom-14 tile keeps the search from walking the run (it reads the highest zoom)
+        val world = Triple(12, 0, 0)
+        PmTiles.write(mapOf(Triple(0, 0, 0) to emptyMvt, world to emptyMvt, Triple(14, 0, 0) to emptyMvt), File(dir, "base.pmtiles"),
+            runs = mapOf(world to (1L shl 24)))
         val flat = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(128, 0, 0)) } // terrarium 0 m
         val png = ByteArrayOutputStream().also { flat.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         PmTiles.write(mapOf(Triple(0, 0, 0) to png), File(dir, "terrain.pmtiles"), tileType = 2 /* PNG */,
@@ -643,6 +655,19 @@ abstract class E2EBase {
         }
         if (!rd5.isFile || rd5.length() < 1_000_000) rd5.writeBytes(ByteArray(1024))
         realRouting = rd5.length() > 1_000_000
+    }
+
+    /**
+     * Removes what [writeTinyMapPackage] (and a test's extraData) wrote. Its one tile covers the whole world: left behind,
+     * the app takes every place as covered and loads no map (Chriss' Pixel 7, 2026-12-13). Known by its size (about 200 bytes);
+     * a real base map and the downloaded areas (cells/) stay.
+     */
+    protected fun clearTinyMapPackage(dir: File) {
+        val base = File(dir, "base.pmtiles")
+        if (!base.isFile || base.length() > 1_024) return
+        // the base map last: it is what a later start knows the leftovers by, when this is interrupted
+        listOf("terrain.pmtiles", "routes.geojson", "trails.geojson", "pois.geojson", "segments/E10_N45.rd5").forEach { File(dir, it).delete() }
+        if (!base.delete()) android.util.Log.w(WAIT_TAG, "the placeholder map could not be removed: $base – this phone loads no maps until it is gone")
     }
 
     /**

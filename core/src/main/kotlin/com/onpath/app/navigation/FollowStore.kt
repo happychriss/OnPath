@@ -1,6 +1,7 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.data.FollowFile
+import com.onpath.app.data.SyncLater
 import com.onpath.app.routing.GeoPoint
 import java.io.File
 
@@ -25,11 +26,15 @@ import java.io.File
  * (one per file in the process), so a plain [NavSessionStore] on the same file waits as well. A reader that needs both
  * files takes them in one look ([load]) – never the line of one session with the stops of another.
  * Today both writers run on the main thread; the lock is what makes this hold when the recording gets its own thread.
+ *
+ * **No write waits for the storage** (captain 2026-12-14): the files are written and renamed at once, in that order, and
+ * synced a moment later on a thread of their own ([SyncLater]) – what a reader in this process or after a crash sees is as
+ * before. The phone going off within that moment can lose them; [FollowMemory] notices and builds the guidance again.
  */
-class FollowStore(dir: File) {
-    private val sessions = NavSessionStore(File(dir, NavSession.FILE))
-    private val line = FollowFile(File(dir, FollowFile.NAME))
-    private val proposal = NavSessionStore(File(dir, ActivityCheck.PROPOSAL_FILE))
+class FollowStore(dir: File, later: SyncLater = SyncLater.shared) {
+    private val sessions = NavSessionStore(File(dir, NavSession.FILE), later)
+    private val line = FollowFile(File(dir, FollowFile.NAME), later)
+    private val proposal = NavSessionStore(File(dir, ActivityCheck.PROPOSAL_FILE), later = null)
 
     /** Both files as they were at one moment. */
     data class Followed(val follow: Pair<String, List<GeoPoint>>?, val session: NavSession?)

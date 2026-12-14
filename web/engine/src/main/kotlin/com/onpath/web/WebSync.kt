@@ -46,7 +46,7 @@ object WebSync {
      * Saved plans and imported tracks, newest first: [{id, kind, title, plan, track, updatedAt, device, mine, dirty, onPhone,
      * favourite, activity, sac, roundTrip, days}]
      * ([kind] "plan" / "track", [mine] = last changed on this device, [device] = who changed it last, [dirty] = not in
-     * the mailbox in this version yet – what Save sends, [onPhone] = a version of it is in the mailbox: web-sync.md §14.6;
+     * the mailbox in this version yet – what Save sends, [onPhone] = a version of it is in the mailbox: web-sync.md;
      * [favourite] = sync field 9, not said = false (§5.3); [activity] / [sac] / [roundTrip] = [factsFields], for My routes' row).
      */
     fun list(ledger: String, device: String): String {
@@ -152,7 +152,7 @@ object WebSync {
 
     /**
      * The page's Save (Speichern) of the plan it shows – the route the user saw is this engine's: field 7 = its routing
-     * fingerprint, field 8 = the creation days of the rd5 it routed with under the plan's points (web-sync.md §5.2, as
+     * fingerprint, field 8 = the creation days of the rd5 it routed with under the plan's points (web-sync.md, as
      * the app writes them). Unknown stays unknown (no field), never a guess.
      */
     fun saveRouted(ledger: String, id: String, plan: String, title: String, now: Double, device: String): String {
@@ -208,6 +208,31 @@ object WebSync {
             t.segments.map { s -> s.map { com.onpath.app.gpx.TrackPoint(it.lat, it.lon, it.ele) } },
             waypoints = t.marks.map { com.onpath.app.gpx.GpxWaypoint(it.lat, it.lon, it.name) },
             type = com.onpath.app.gpx.SportType.typeOf(t.activity, t.sac))
+    }
+
+    /**
+     * A synced track's own line and numbers for its row in Meine Touren (Chriss 2026-12-13) – read from the track text alone:
+     * nothing routed, nothing downloaded. The numbers are the opened track's ([WebImport.read] over [trackGpx]: the one
+     * [com.onpath.app.time.TimeEstimate.trackStats]). JSON {m, up, down, s, here, segments}; here = the routing data along
+     * it is in this page already (the rule of the quiet plans, [Engine.planIdle]) – only then the page makes its map
+     * picture, which loads the map there. "" = no readable track or no line (TrackLine).
+     */
+    fun trackLine(track: String): String {
+        val t = TrackCode.of(track) ?: return ""
+        val segs = t.segments.map { s -> s.map { com.onpath.app.gpx.TrackPoint(it.lat, it.lon, it.ele) } }
+        val st = com.onpath.app.time.TimeEstimate.trackStats(segs, t.activity, WebPace.factors(t.activity))
+        if (!com.onpath.app.domain.tour.TrackLine.has(segs.sumOf { it.size }, st.distanceM)) return ""
+        val all = segs.flatten()
+        val step = maxOf(1, all.size / 200)
+        val along = all.filterIndexed { i, _ -> i % step == 0 || i == all.size - 1 }.joinToString(";") { "${it.lat},${it.lon}" }
+        return buildString {
+            append("{\"m\":").append(Engine.num(st.distanceM, 1)).append(",\"up\":").append(Engine.num(st.ascentM, 1))
+            append(",\"down\":").append(Engine.num(st.descentM, 1)).append(",\"s\":").append(Engine.num(st.durationS, 0))
+            append(",\"here\":").append(!Engine.dataMissing(along, t.activity.name))
+            append(",\"segments\":").append(segs.joinToString(",", "[", "]") { s ->
+                s.joinToString(",", "[", "]") { "[" + Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) + "]" }
+            }).append('}')
+        }
     }
 
     /** The id of [device]'s hello item (to delete this browser's own hello on Unpair, A-017 point 8). */
@@ -328,7 +353,7 @@ object WebSync {
         return SyncLedger.read(ledger).also { it.acked(item, rev.toLong()) }.write()
     }
 
-    // ---- kept places (Zuhause + favourites) ⇄ the open folder's ledger (web-sync.md §5.4, web-planner.md §32) ----
+    // ---- kept places (Zuhause + favourites) ⇄ the open folder's ledger (web-sync.md, web-planner.md) ----
     // The shared sync/PlaceSync with the planner's line codec (WebKept = the app's SearchStore line). Home = one line or "",
     // favourites = lines joined with "\n", ids = comma-separated item ids.
 
@@ -392,7 +417,7 @@ object WebSync {
     /**
      * [ledger] without its kept-place items, read again from the start (since = 0): a folder that opens (a pairing) takes
      * the phone's places fresh from its mailbox and exports this browser's again – the same line meets as one item, no
-     * old tombstone of a closed folder deletes what this browser keeps (web-sync.md §5.4 „Pairing“, like the phone's
+     * old tombstone of a closed folder deletes what this browser keeps (web-sync.md „Pairing“, like the phone's
      * forget). Every other line stays as it is.
      */
     fun placesForget(ledger: String): String {

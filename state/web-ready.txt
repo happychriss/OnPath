@@ -1,4 +1,4 @@
-# Files of :state the planner may take as they are (docs/design/umbau-phase-2.md §2.2): paths below
+# Files of :state the planner may take as they are (docs/design/umbau-phase-2.md): paths below
 # state/src/main/kotlin/com/onpath/app/, one per line. WebReadyRuleTest checks each: imports only com.onpath.app.*,
 # com.onpath.strings.*, java.* / kotlin.*, org.json.*, StringResource / PluralStringResource and the five Compose runtime
 # names (mutableStateOf, getValue, setValue, mutableStateListOf, mutableIntStateOf) + SnapshotStateList /

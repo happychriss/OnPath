@@ -14,7 +14,7 @@ import java.security.MessageDigest
 import java.util.Base64
 
 /**
- * The browser's side of A-017 (docs/design/web-sync.md §5.1 and §14 "Folders") on the JVM: the shared JOIN item and
+ * The browser's side of A-017 (docs/design/web-sync.md "Folders") on the JVM: the shared JOIN item and
  * hello role give exactly the bytes §5.1 writes, and the page's calls (peek, joinBlob, hello with role, outbox of one
  * item, rebase, tracks) do what the folders need.
  */
@@ -101,6 +101,23 @@ class WebSyncJoinTest {
         assertTrue(sentToo.entries[id]!!.dirty)
         assertEquals(0L, sentToo.entries[id]!!.rev)
         assertEquals(0L, sentToo.since)
+    }
+
+    /** A track's row in Meine Touren (Chriss 2026-12-13): the very numbers the opened track shows, for every activity. */
+    @Test fun trackLineHasTheOpenedTracksNumbers() {
+        val line = (0 until 80).joinToString(";") { "${46.67 + it * 0.0004},${11.16 + it * 0.0006},${300 + (if (it < 50) it else 100 - it) * 7}" } + "|46.71,11.22,650;46.712,11.221,640"
+        fun num(json: String, key: String) = Regex("\"$key\":(-?[0-9.]+)").find(json)!!.groupValues[1]
+        for (a in com.onpath.app.routing.Activity.entries) {
+            val t = WebSync.trackFit(line, "", a.name, 3)
+            val row = WebSync.trackLine(t)
+            val opened = WebImport.read(WebSync.trackGpx(t, "Runde").encodeToByteArray(), "Runde.gpx", "HIKE", 2)
+            for ((r, o) in listOf("m" to "distanceM", "up" to "ascentM", "down" to "descentM", "s" to "durationS"))
+                assertEquals("${a.name} $r", num(opened, o), num(row, r))
+            assertTrue("no routing data in this engine: not here", row.contains("\"here\":false"))
+            assertEquals("two segments", 2, row.substringAfter("\"segments\":[[").split("]],[[").size)
+        }
+        assertEquals("no line", "", WebSync.trackLine(WebSync.trackFit("46.67,11.16;46.67,11.16", "", "HIKE", 2)))
+        assertEquals("unreadable", "", WebSync.trackLine("x"))
     }
 
     @Test fun trackFitGpxAndList() {

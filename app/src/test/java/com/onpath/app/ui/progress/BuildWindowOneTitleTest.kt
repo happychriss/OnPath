@@ -52,6 +52,68 @@ class BuildWindowOneTitleTest {
             assertEquals("answer after $ms ms", listOf(ms to MapLoadUi.BUILD_TITLE), titles(20_000, state = builds(ms)))
     }
 
+    /** Built, then downloaded: the window that said the server builds the map keeps that title to its end (the planner's B1b). */
+    @Test fun theBuiltAreasDownloadKeepsTheBuildTitle() {
+        fun at(t: Long, download: (Long) -> CellState) = if (t < 2_000) CellState.Requested else if (t < 12_000) queued else if (t < 30_000) download(t) else CellState.Ready("1")
+        val loads = { t: Long -> CellState.Downloading((t - 12_000) * 400, 9_000_000) }
+        val seen = titles(40_000) { _, t -> at(t, loads) }
+        // … the last picture at 100 % too, then the window goes
+        assertEquals(listOf(MapLoadUi.BUILD_TITLE, ""), seen.map { it.second })
+        assertEquals(2_000L, seen.first().first)
+        assertTrue("open until everything is there: $seen", seen.last().first >= 30_000)
+        // the connection lost for a while: the same window, its line says why
+        val lost = titles(40_000) { _, t -> at(t) { if (it in 15_000..20_000) CellState.Offline("kein Netz") else loads(it) } }
+        assertEquals(listOf(MapLoadUi.BUILD_TITLE, ""), lost.map { it.second })
+    }
+
+    /** A limit of the server and a failure say themselves, and the next wait starts with its own title. */
+    @Test fun aHoldAFailureAndTheNextWaitHaveTheirOwnTitle() {
+        val owner = OneWait()
+        val ui = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, asked = true, building = true, buildingAreas = 1)
+        val loads = ui.copy(kind = MapLoadUi.Kind.LOADING, percent = 60, building = false)
+        fun title(m: MapLoadUi, t: Long) = owner.next(OneWait.In(map = m), t).window?.title
+        title(ui, 0)
+        assertEquals(MapLoadUi.BUILD_TITLE, title(ui, 1_000))
+        assertEquals(MapLoadUi.BUILD_TITLE, title(loads, 2_000))
+        val held = ui.copy(serverWait = "day")
+        assertEquals("a limit holds the areas: nothing is built", "Karte für deine Gegend", title(held, 2_500))
+        assertEquals(MapLoadUi.BUILD_TITLE, title(ui, 2_800))
+        val failed = loads.copy(kind = MapLoadUi.Kind.FAILED, reason = "x")
+        assertEquals(failed.title, title(failed, 3_000))
+        owner.stop()
+        title(loads, 10_000)
+        assertEquals("Karte für deine Gegend", title(loads, 11_000))
+    }
+
+    /**
+     * The window behind the map's load sign (MapBackgroundWindow: a picture every second, its title by [BuildTitle]), left open
+     * while a build ends: it keeps „Detailkarten für diese Gegend“ too; opened afterwards it has its own title.
+     */
+    @Test fun theLoadSignsWindowKeepsTheBuildTitle() {
+        fun at(t: Long) = if (t < 10_000) queued else if (t in 15_000..18_000) CellState.Offline("kein Netz") else CellState.Downloading((t - 10_000) * 200, 9_000_000)
+        val wait = MapWait(); val title = BuildTitle()
+        val pictures = (0L..30_000L step 1_000).map { t -> wait.update(listOf(a), mapOf(a to at(t)), emptyMap(), null, null, t)!! }
+        assertEquals("the pictures' own titles turn", listOf(MapLoadUi.BUILD_TITLE, "Karte für deine Gegend"), pictures.map { it.window.title }.distinct())
+        assertEquals(listOf(MapLoadUi.BUILD_TITLE), pictures.map(title::of).distinct())
+        assertEquals("Karte für deine Gegend", BuildTitle().of(pictures.last()))
+        val code = java.io.File("src/main/java/com/onpath/app/ui/MapBackgroundUi.kt").readText().substringAfter("fun MapBackgroundWindow(").substringBefore("/** OK; waiting")
+        assertTrue("the window asks the rule", code.contains("WaitWindowDialog(shown.window.copy(title = title.of(shown))"))
+        assertTrue("anew for each opening", code.indexOf("remember { BuildTitle() }") > code.indexOf("if (!data.background.open) return"))
+    }
+
+    /** The maps along a route, a limit of the server and a failure have words of their own there as well. */
+    @Test fun theLoadSignsWindowKeepsItsOtherWords() {
+        val title = BuildTitle()
+        val built = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 2, building = true, buildingAreas = 1)
+        val loads = built.copy(kind = MapLoadUi.Kind.LOADING, building = false)
+        assertEquals(MapLoadUi.BUILD_TITLE, title.of(built))
+        assertEquals("Karten entlang der Route", title.of(loads.copy(route = true)))
+        assertEquals(loads.copy(kind = MapLoadUi.Kind.FAILED).title, title.of(loads.copy(kind = MapLoadUi.Kind.FAILED)))
+        assertEquals(MapLoadUi.BUILD_TITLE, title.of(loads))
+        assertEquals("Karte für deine Gegend", title.of(built.copy(serverWait = "day")))
+        assertEquals("nothing was built: the title is free again", "Karte für deine Gegend", title.of(loads))
+    }
+
     /** Beside a route, or for a day of a trip, the box comes at once as before (Chriss 2026-12-06, captain 2026-12-12). */
     @Test fun aRouteAndADayWaitForNothing() {
         assertEquals(1_000L to "Karten entlang der Route", titles(20_000, listOf(a, b), route = true, state = builds(3_000)).first())

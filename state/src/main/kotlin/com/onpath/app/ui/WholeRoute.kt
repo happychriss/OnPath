@@ -40,7 +40,8 @@ object WholeRoute {
 
     /**
      * What the camera fits: every point of [lines], every [waypoints] point (a point the route does not reach lies off
-     * the line) and – Navigate – the [position], so you see where you are on the whole route.
+     * the line) and – Navigate, near the route ([com.onpath.app.routing.RouteFit.nearRoute]) – the [position], so you see
+     * where you are on the whole route.
      */
     fun bounds(lines: List<List<GeoPoint>>, waypoints: List<GeoPoint>, position: GeoPoint?): List<GeoPoint> =
         lines.flatten() + waypoints + listOfNotNull(position)

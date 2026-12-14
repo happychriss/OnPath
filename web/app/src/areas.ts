@@ -1,4 +1,4 @@
-// Map areas on demand (docs/design/web-planner.md §17; the app: map-cells.md §8/§9/§19.3, cells/CellTriggers + MapCells,
+// Map areas on demand (docs/design/web-planner.md; the app: map-cells.md, cells/CellTriggers + MapCells,
 // ui/CellCard.kt CellCards.build – mirrored, web/parity.json). Where a map area (a zoom-10 cell) is not built yet, the
 // page asks the doorman to build it – through the host's proxy (/maps/v1/cells/…, web/host/src/maps.js: the host adds
 // the app key, the browser never holds it), polls its status every poll_s while the page is visible, shows the app's
@@ -19,7 +19,7 @@ export type Why = 'here' | 'planned' | 'searched';
 type Reason = 'point' | 'near' | 'corridor';
 type State =
   // queued: wait / retryAt = the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) –
-  // passed on to the wait window (the engine's WebWait.Area), not shown (map-hosting.md §7f)
+  // passed on to the wait window (the engine's WebWait.Area), not shown (map-hosting.md)
   | { s: 'requested' } | { s: 'queued'; eta?: number; wait?: string; retryAt?: number } | { s: 'building'; progress: number; eta?: number }
   | { s: 'ready' } | { s: 'failed'; reason: string; retry: boolean } | { s: 'offline'; message: string };
 export type MapTexts = Record<string, string | { one: string | null; other: string }>;
@@ -74,7 +74,7 @@ export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
   return out;
 }
 
-/** Region packages (map-cells.md §20): z7 tiles, 8 × 8 areas each. */
+/** Region packages (map-cells.md): z7 tiles, 8 × 8 areas each. */
 const PACKAGE_SHIFT = CELL_Z - 7;
 /** The app's CellMath.packagesFor: the package of each area, then the packages of its eight neighbours (an area on a
  *  package's edge brings the one across it). */
@@ -235,7 +235,7 @@ export class MapAreas {
     if (!this.quota) await this.wantPackages(missing);
   }
 
-  // ---- region packages (map-cells.md §20): the z7 tiles under the areas asked for, quietly ----
+  // ---- region packages (map-cells.md): the z7 tiles under the areas asked for, quietly ----
   /** Packages asked for on this page: never asked twice, never in the strip or the wait window (the app: no card). */
   private packagesAsked = new Set<string>();
   private packageTimer = 0;
@@ -434,6 +434,8 @@ export class MapAreas {
     const busy = n?.kind === 'busy';
     this.notices.set('areas', busy ? null : n);
     const job = this.job;
+    // every area still open was refused or failed, and the line says why: it stays in sight (loadoverlay.ts answered)
+    this.onAnswered?.(!!n && !busy && !!job && !this.hidden && job.ids.some((id) => { const x = this.states.get(id)?.s; return x === 'offline' || x === 'failed'; }));
     const open = busy && job ? job.ids.filter((id) => !this.done(id) || this.states.get(id)?.s === 'ready') : [];
     const lines = open.map((id) => {
       const x = this.states.get(id)!;
@@ -451,7 +453,8 @@ export class MapAreas {
       // all of them are there
       const ids = [...new Set([...this.background, ...(job ? job.ids : [])])];
       const states = ids.map((id) => { const x = this.states.get(id);
-        return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server') : x.s; });
+        return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server')
+          : x.s === 'queued' && x.wait ? `queued ${x.wait}` : x.s; });
       this.onBackground?.(states.join('\n'), !!n && !busy);
     } else this.onBackground?.('', false);
   }
@@ -460,6 +463,8 @@ export class MapAreas {
   /** A look-up whether an asked area is built runs (true) or ended (false) – the wait window holds back meanwhile. */
   onAsking: ((on: boolean) => void) | null = null;
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string; wait?: string; retryAt?: number }[], here: boolean) => void) | null = null;
+  /** The line says why the asked areas do not come now (a limit, the server away, a failed build): true while it stands. */
+  onAnswered: ((on: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
   /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */
@@ -498,6 +503,11 @@ export class MapAreas {
     // over the quota while the user waits in the window: it stays, paused, with the quota's line (the app's Kind.SERVER)
     const waitsHere = (job.own != null || (this.centreAbsent && job.why !== 'here')) && !this.handedOver && !this.hidden;
     const quotaPause = !!this.quota && waitsHere && open.every((id) => st(id).s === 'offline' && (st(id) as { message: string }).message === this.quotaText);
+    // a route's areas nothing runs for (the app's MapBackground.holding, fix/held-areas-say-why, captain 2026-12-14): the
+    // server's day limit / builds off hold them, or there is no network – the line says what it waits for, as the app's
+    // pill, never „… folgen“ as if they loaded; the window the user waits in has its own words (loadoverlay.ts serverHold)
+    const held = !waitsHere && !job.own && job.why === 'planned' ? this.heldBy(open.map(st)) : null;
+    if (held) return { kind: 'info', title: this.s(held === 'offline' ? 'maps_sign_offline' : 'maps_sign_server'), close };
     if (!busy.length && !quotaPause) {
       const msg = (st(open[0]) as { message: string }).message;
       return { kind: 'info', title: msg === this.s('maps_err_no_connection') ? this.s('maps_card_offline') : msg, close };
@@ -519,6 +529,18 @@ export class MapAreas {
         : r > 0 ? this.p('maps_card_more_some_ready', rest.length, rest.length, r) : this.p('maps_card_more_waiting', rest.length, rest.length));
     }
     return { kind: 'busy', title, lines, close };
+  }
+
+  /**
+   * Why nothing of [xs] runs (the app's MapBackground.holding): 'offline' = no connection, 'server' = the map server builds
+   * none now (its day limit, builds off – MapLoadUi.holds; at „hour“ it goes on by itself, that is loading); null = some
+   * area is asked, queued or built on.
+   */
+  private heldBy(xs: State[]): 'offline' | 'server' | null {
+    const holds = (x: State) => x.s === 'queued' && (x.wait === 'day' || x.wait === 'off');
+    if (xs.some((x) => x.s === 'offline' && x.message === this.s('maps_err_no_connection'))) return 'offline';
+    if (xs.some((x) => x.s === 'requested' || x.s === 'building' || (x.s === 'queued' && !holds(x)))) return null;
+    return xs.some(holds) ? 'server' : null;
   }
 
   private rowState(x: State): string {
