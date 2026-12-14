@@ -158,6 +158,51 @@ class PlanReachTest {
         assertEquals(RoutingException.Kind.BUSY, (thrown as RoutingException).kind)
     }
 
+    /** Throws [what] at every try, each taking [tookMs] of [clock]. */
+    private class Unclear(val tookMs: Long = 0, val what: () -> Exception) : RoutingEngine {
+        var clock = 0L
+        val limits = mutableListOf<Long>()
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = error("only with limits")
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
+            this.limits += limits.timeoutMs; clock += tookMs
+            throw what()
+        }
+    }
+
+    /**
+     * Rule 2 of docs/team/items/2026-12-04-route-not-ready.md: „nicht erreichbar“ only when the router ran and said so. A try that
+     * ran into its time limit, has no routing data or failed says nothing about the point: the search ends (no 7 × 5 s), the
+     * sheet keeps the missing metres.
+     */
+    @Test fun aTryWithoutAnAnswerEndsTheSearchAndNeverSaysNotReachable() {
+        val cases = mapOf("time limit" to { RoutingException("took too long", timedOut = true) },
+            "no data" to { RoutingException("no data", kind = RoutingException.Kind.NO_DATA) },
+            "too complex" to { RoutingException("too complex", kind = RoutingException.Kind.TOO_COMPLEX) },
+            "no engine" to { RoutingException("no engine", kind = RoutingException.Kind.UNAVAILABLE) },
+            "a broken file" to { IllegalStateException("broken") })
+        for ((name, what) in cases) {
+            val e = Unclear(what = what)
+            assertNull(name, PlanReach.find(e, gap, Activity.BIKE_TOURING, 2))
+            assertEquals("$name: one try, not 7", 1, e.limits.size)
+        }
+        // a level that timed out may well have a way: the next one that reaches the point is not „erst ab T3“
+        val e = object : RoutingEngine by Engine({ _, t -> t >= 3 }) {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult =
+                if (sacLimit == 2) throw RoutingException("took too long", timedOut = true) else route(waypoints, activity, sacLimit)
+        }
+        assertNull(PlanReach.find(e, gap, Activity.HIKE, 1))
+    }
+
+    /** The route is on the map only after the search: all tries together have one time limit, not each its own. */
+    @Test fun allTriesTogetherHaveOneTimeLimit() {
+        val slow = Unclear(tookMs = 2_000) { RoutingException("No route found near this point") }
+        assertNull("out of time before every profile said no", PlanReach.find(slow, gap, Activity.BIKE_TOURING, 2, now = { slow.clock }))
+        assertEquals(listOf(5_000L, 3_000L, 1_000L), slow.limits)
+        val quick = Unclear(tookMs = 40) { RoutingException("No route found near this point") }
+        assertEquals(PlanReach.Fix.None, PlanReach.find(quick, gap, Activity.BIKE_TOURING, 2, now = { quick.clock })!!.fix)
+        assertEquals(7, quick.limits.size)
+    }
+
     @Test fun aSkippedStopIsNotSearched() {
         val e = Engine({ _, _ -> true })
         assertNull(PlanReach.find(e, gap.copy(skipped = true), Activity.HIKE, 1))

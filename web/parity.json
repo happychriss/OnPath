@@ -2569,10 +2569,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanReach.kt": {
-      "blob": "8054d9bc88300f01d0aaf217f01d411fde0a78dc",
+      "blob": "4c57357335b0a6b2329985e9921c687ed51187cb",
       "perf": [
-        "const val TRY_TIMEOUT_MS = 5_000L",
-        "eng.route(ask, a, level, RouteLimits(TRY_TIMEOUT_MS, own, background = true))"
+        "const val SEARCH_TIMEOUT_MS = 5_000L",
+        "* \"no way\" ([RoutingException.isNoRoute] – the time limit, missing data, a failure) ends the search with null, as does",
+        "* [SEARCH_TIMEOUT_MS]; the sheet says the missing metres. [now]: the clock in ms.",
+        "val end = now() + SEARCH_TIMEOUT_MS"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanResult.kt": {
