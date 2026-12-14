@@ -67,7 +67,7 @@ A phone that was offline for days syncs when it is back.
 26. The phone syncs while the app is open, never in the background. During a tour it syncs only while
     Meine Touren or Browser sync is open (at once, then every 15 s), on ⟳ / pull and after a change on the phone: the
     browser's tours come in, only a change of the tour being followed (and kept places) waits for the tour's end; the
-    recording is never touched (Chriss 2026-12-13).
+    recording is never touched (owner 2026-12-13).
 27. Both sides pace their writes so that a household on one internet address never hits the server's limit; a busy
     server is retried quietly, later and later, with no red line.
 28. Offline, changes wait and go with the next round; nothing is lost.

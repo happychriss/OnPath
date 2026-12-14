@@ -39,7 +39,7 @@ paths:
   `tools/i18n/i18n.py export|import`. Diagnostics, Developer tools and the problem log stay English.
 - **Activities** (the six, their names and profiles): `.claude/rules/routing.md`.
 
-- **Record only the screen you changed** (owner 2026-11-05 – full records made agents queue for minutes):
+- **Record only the screen you changed** (owner 2026-11-05):
   `tools/dev/gradle_slot.sh -- ./gradlew :app:recordPaparazziDebug --tests 'com.onpath.app.ui.<Class>'`; the full
   check runs once, in `tools/ci/gate.sh`, before the push.
 - Screenshot tests: `./gradlew :app:recordPaparazziDebug` / `verifyPaparazziDebug` (map replaced by a placeholder), images in `app/src/test/snapshots/images/` – the way to check layouts without a device. `gate.sh` runs the check when ui / texts / snapshots changed.

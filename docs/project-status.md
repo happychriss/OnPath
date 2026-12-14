@@ -31,7 +31,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | --- | --- |
 | Platform | Android first (Kotlin, Compose); iPhone later (`docs/design/multiplatform.md`, core logic free of Android) |
 | Licence / repo | Apache-2.0, public repo github.com/happychriss/OnPath |
-| Distribution | Google Play closed test since 2026-12-12 (0.18.20): anyone joins in two steps on onpath.earth/try (test group, then confirm and install); free download, purchases later in the app. GitHub Releases ship "OnPath Test" (`com.onpath.app.test`, public test key, own updater, installs next to the Play app) for developers only; not offered to the public (owner 2026-12-12) |
+| Distribution | Google Play closed test: anyone joins in two steps on onpath.earth/try (test group, then confirm and install); free download, purchases later in the app. GitHub Releases ship "OnPath Test" (`com.onpath.app.test`, public test key, own updater, installs next to the Play app) for developers only; not offered to the public (owner 2026-12-12) |
 | Website | onpath.earth (repo `happychriss/onpath.earth`, Cloudflare Pages): welcome, help, tester guide, privacy, imprint; contact info@onpath.earth. Planner plan.onpath.earth public (no login), "App holen" only after Share / on shared links |
 | App ⇄ planner | Same routes and plans: the planner compiles the app's shared files (`app/web-shared-files.txt`); the app leads, the web follows (`docs/design/web-planner.md`) |
 | Map | MapLibre Native 13.7.1, PMTiles, own style from `tools/make_style.py` (one style, `tools/themes/classic.json`) |
@@ -53,7 +53,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | Navigate | The followed line and, while the tour follows the plan, the plan's numbered points (passed ones grey); what Plan shows = what Navigate follows |
 | Deleting all points in a tour | Guidance ends, recording goes on, Undo restores |
 | Messages | `docs/design/ui-style.md`: FRAGE box (blue edge, two verbs) / HINWEIS box (one button; grey, amber ⚠, red ⚠) / ANZEIGE (no box); one box at a time, 12 dp under the top; no dark bar. **Nothing disappears by itself** – everything stays until answered or the situation is gone ("we are a hiking app – it can rain, stress…"); nothing may flash. Exception (owner 2026-11-26): a short info line **without a button** may go after a few seconds; anything with a button stays |
-| The owner's words | A UI text the owner picked stays (owner 2026-11-01, "Hierhin"): a review or polish pass never rewords it – it proposes the change as a question |
+| The owner's words | A UI text the owner picked stays (owner 2026-11-01): a review or polish pass never rewords it – it proposes the change as a question |
 | Core features | A field bug first gets a reproducing test, then the fix (`docs/core-features.md`) |
 | Public texts | README, pitch, store: factual and calm, like telling a friend or a magazine review – what happens, no slogans, no superlatives, no exclamation marks, no competitor bashing; Komoot only as dated, sourced facts with credit where it is stronger. Everyday usability first; internals are basic requirements. Drafts to the owner before anything goes public |
 | Private material | Marketing, the owner's GPX / Komoot data, orders, ideas: private repo `happychriss/onpath.private` – never in a public repo |
