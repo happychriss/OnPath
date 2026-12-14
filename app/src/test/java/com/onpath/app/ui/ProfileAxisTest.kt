@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.ProfileData
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,6 +26,20 @@ class ProfileAxisTest {
     @Test fun marginsGrowWithTheLabels() {
         assertEquals(72f, ProfileAxis.left(68f, 4f, 40f), 0f)
         assertEquals(31f, ProfileAxis.bottom(30f, 1f, 16f), 0f)
+    }
+
+    /** The badge in the top right corner („Schwer“) never lies on the line (captain 2026-12-14): the line starts lower, only as far as needed. */
+    @Test fun aLineBelowTheBadgeStaysWhereItIs() = assertEquals(6f, ProfileAxis.top(0.5f, 104f, 30f, 6f), 0f)
+    @Test fun aLineUnderTheBadgeMovesDownJustClearOfIt() {
+        val top = ProfileAxis.top(0.9f, 104f, 40f, 6f)
+        assertEquals("the line's height there = the badge's lower edge", 40f, 104f - 0.9f * (104f - top), 0.01f)
+    }
+    /** A sheet that opens is a few pixels high: no room to give, the profile keeps its own top. */
+    @Test fun noRoomForTheBadgeChangesNothing() = assertEquals(6f, ProfileAxis.top(0.9f, 30f, 40f, 6f), 0f)
+    @Test fun highestUnderTheBadge() {
+        val d = ProfileData.of(listOf(0.0, 100.0, 500.0, 200.0, 50.0).mapIndexed { i, e -> GeoPoint(47.0 + i * 0.01, 11.0, e) })!!
+        assertEquals("between two points too", 350.0, ProfileAxis.highestFrom(d, d.total * 0.625), 5.0)
+        assertEquals(50.0, ProfileAxis.highestFrom(d, d.total), 0.5)
     }
 
     /** A 700 m town ride: 46–47 m – one height on the axis, nothing on top of each other. */

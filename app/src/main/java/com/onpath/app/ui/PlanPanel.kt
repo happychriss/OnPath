@@ -78,6 +78,7 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.PlanPointRow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 
 /** Everything the plan panel can ask for; defaults keep previews and tests short. */
@@ -347,11 +348,13 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
                 val highlight = cb.onHighlight
                 // the gradient legend lives on Route details only
                 Box {
-                    ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true,
+                    val sign = remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+                    ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true, corner = remember { { sign.value } },
                         onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } })
+                    if (!ui.numbers) androidx.compose.runtime.SideEffect { sign.value = androidx.compose.ui.unit.IntSize.Zero }
                     // the difficulty sits on the profile's top right (the facts are in the card's top row)
                     if (ui.numbers) DifficultyBadge(rememberRating(route, ui.activity),
-                        Modifier.align(Alignment.TopEnd)
+                        Modifier.align(Alignment.TopEnd).onSizeChanged { sign.value = it }
                             .clickable(enabled = !ui.routing, role = Role.Button, onClickLabel = str(Res.string.plan_show_route_details), onClick = cb.onDetails))
                 }
             }

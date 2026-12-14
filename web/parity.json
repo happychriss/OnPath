@@ -130,7 +130,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "b90a63c1aac27a2d86a2736c348c189b90dd9e9b"
+      "blob": "236e5c5a5538ce318f27210c69fe9e0a191b6b50"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
@@ -138,7 +138,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "10c6aa72eba124935ccdacbe4a13a3f756c9c78a"
+      "blob": "7bc319cf24ca55fc9062dc80758ea5fa9fa875e8"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -3991,7 +3991,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {
-      "blob": "b90a63c1aac27a2d86a2736c348c189b90dd9e9b",
+      "blob": "236e5c5a5538ce318f27210c69fe9e0a191b6b50",
       "perf": [
         "* where the way is steep up to [MAX_EXTRA_ALPHA] more. The slope is taken over [WINDOW_M] around each point (so a DEM",
         "const val MAX_EXTRA_ALPHA = 0.22f",

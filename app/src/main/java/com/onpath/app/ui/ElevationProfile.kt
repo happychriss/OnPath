@@ -68,6 +68,8 @@ fun ElevationProfile(
      * part behind is pale, a line and the position dot stand there; null = no position (Plan's profile).
      */
     doneM: Double? = null,
+    /** The size of what lies over the top right corner (Plan: „Schwer“), read while drawing: the line keeps clear of it. */
+    corner: () -> androidx.compose.ui.unit.IntSize = { androidx.compose.ui.unit.IntSize.Zero },
 ) {
     RecomposeProbe.hit("profile")
     val data = remember(points) { ProfileData.of(points) }
@@ -141,7 +143,10 @@ fun ElevationProfile(
     ) {
         RecomposeProbe.hit("profile-draw")
         val bottom = size.height - under
-        val top = 6.dp.toPx()
+        val edge = 6.dp.toPx()
+        val sign = corner()
+        val top = if (sign.width == 0 || size.width - left - sign.width < 1f) edge else ProfileAxis.top(
+            cache.shareFrom(1.0 - (sign.width + 2.dp.toPx()) / (size.width - left)), bottom, sign.height + 2.dp.toPx(), edge)
         // While the sheet opens / closes the profile is briefly only a few pixels high or narrow: draw nothing then
         // (a label range "0 .. negative" throws in coerceIn).
         if (bottom - top < 12.dp.toPx() || size.width - left < 24.dp.toPx()) return@Canvas
@@ -209,8 +214,8 @@ fun ElevationProfile(
                 "↑ ${ProfileScrub.ascentTo(data, i).toInt()} m · ${ProfileScrub.gradeAt(data, i)} %"
             val t = measurer.measure(instrument(said, labelStyle), labelStyle)
             val tx = (cx - t.size.width / 2).coerceIn(left, (size.width - t.size.width).coerceAtLeast(left))
-            drawRect(Color(0xEEFFFFFF), Offset(tx - 4, top), androidx.compose.ui.geometry.Size(t.size.width + 8f, t.size.height.toFloat()))
-            drawText(t, topLeft = Offset(tx, top))
+            drawRect(Color(0xEEFFFFFF), Offset(tx - 4, edge), androidx.compose.ui.geometry.Size(t.size.width + 8f, t.size.height.toFloat()))
+            drawText(t, topLeft = Offset(tx, edge))
         }
     }
 }
@@ -237,14 +242,26 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
     var builds = 0
         private set
 
+    private val range = (data.max - data.min).coerceAtLeast(20.0)
+    private val minE = data.min - range * 0.08
+    private val maxE = data.max + range * 0.08
+    private var shareKey = Double.NaN
+    private var share = 0f
+
+    /** How high the line gets (0 = bottom, 1 = top of the drawing) from [part] of the way (0..1) to its end. */
+    fun shareFrom(part: Double): Float {
+        if (part != shareKey) {
+            share = ((ProfileAxis.highestFrom(data, part.coerceIn(0.0, 1.0) * data.total) - minE) / (maxE - minE)).toFloat()
+            shareKey = part
+        }
+        return share
+    }
+
     fun geometry(width: Float, left: Float, top: Float, bottom: Float, lineW: Float, steepW: Float): Geometry {
         val k = listOf(width, left, top, bottom, lineW, steepW)
         geometry?.let { if (k == key) return it }
         builds++
         val w = width - left
-        val range = (data.max - data.min).coerceAtLeast(20.0)
-        val minE = data.min - range * 0.08
-        val maxE = data.max + range * 0.08
         val x = { d: Double -> left + (d / data.total * w).toFloat() }
         val y = { e: Double -> (bottom - (e - minE) / (maxE - minE) * (bottom - top)).toFloat() }
         // about the pixel width: first / lowest / highest / last point per pixel column (a 250 km route would draw 10k+
