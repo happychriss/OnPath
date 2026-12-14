@@ -1,5 +1,7 @@
 package com.onpath.app.routing
 
+import com.onpath.app.data.Geo
+
 /**
  * Names of saved routes, shared with the web planner (it compiled its own copy before – `web/parity.json`): pure, no
  * app types. `ui/RouteRules` uses them.
@@ -38,4 +40,17 @@ object RouteFit {
      */
     fun fitAfterPlace(pointsBefore: List<GeoPoint>, pointsAfter: List<GeoPoint>): Boolean =
         pointsAfter.size >= 2 && pointsAfter != pointsBefore
+
+    /**
+     * "Show whole route" frames my position too only when it is near the route: inside the frame around [route] or at most
+     * [NEAR_M] beside it. Far away the route alone is shown (Chriss 2026-12-13: position in Hilden, the route far off).
+     */
+    fun nearRoute(route: List<GeoPoint>, me: GeoPoint): Boolean {
+        val (s, w, n, e) = Geo.bounds(route) ?: return false
+        val nearest = GeoPoint(me.lat.coerceIn(s, n), me.lon.coerceIn(w, e))
+        return Geo.distance(me, nearest) <= NEAR_M
+    }
+
+    /** How far beside the route's frame my position still belongs to the picture (m). */
+    const val NEAR_M = 2_000.0
 }

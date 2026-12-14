@@ -9,7 +9,8 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [laptop] (donald 2026-12-13, feat/sync-on-tour-state, Chriss): parity reason (1) app only – during a tour the phone syncs while „Meine Touren“ / „Mit Browser verbinden“ is open; the planner records no tours. The planner's line „Meine Touren am Handy öffnen“ (HP's) is true with this.
+- → [laptop] (donald 2026-12-13, fix/overview-route-only): parity reason (1) other side has it – „ganze Route zeigen“ never framed the position in the planner. Nothing to do.
+- → [laptop] (donald 2026-12-13, feat/sync-on-tour-state): parity reason (1) app only – sync during a tour while „Meine Touren“ is open; the planner records no tours.
 - → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point still wins (core MapGestures.decide onPosition, app MapHost.onPositionDot 24 dp, planner position.ts onDot 24 px finger / 12 px mouse → engine gesture). Device check on the pre-release: donald.
 - → [donald] (cloud 2026-12-13, claude/project-thread-raci47, Chriss „ja“): parity reason (4) the planner now does what the app does – a plan from the phone gets its line and numbers in Meine Touren without being opened (the app routes synced plans itself); the planner only on routing data already in the page, a far one keeps the kind's sign (the app's DOTTED look stays planner-open). Recorded tracks too: line and numbers (km · ↑ · time) from the track itself, wherever it is; its map picture only where the page has the data already. Nothing to do on the phone.
 - → [laptop] (donald 2026-12-13, feat/pair-qr-scanner, Chriss „ein Weg für alle Handys“): parity reason (1) app only – „Kamera öffnen“ in the pairing window opens OnPath's own QR scanner (`ui/scan/`); the planner only shows the code, nothing to do there.
@@ -47,6 +48,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **„Show whole route“ shows the route** (Chriss 2026-12-13, next release), fix/overview-route-only: core PlanNames.kt, MapViewSlice.kt
+- [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
 - [donald] **planner: My routes pictures and numbers for phone plans and tracks** (Chriss 2026-12-13), branch claude/project-thread-raci47: plans.ts quiet fill, main.ts quietLine, WebApi.planIdle; tracks from their own line – since 2026-12-13

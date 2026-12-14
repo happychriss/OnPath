@@ -11,6 +11,7 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.PlanCamera
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.RouteFit
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -272,7 +273,8 @@ class MapViewSlice(
 
     /**
      * "Show whole route" (map button, owner 2026-10-31): following stops first (also free look – it would follow
-     * again by itself), then the map shows the whole line and its points north up; in Navigate also where you are.
+     * again by itself), then the map shows the whole line and its points north up; in Navigate also where you are – when
+     * that is near the route ([RouteFit.nearRoute], Chriss 2026-12-13), else the route alone.
      * Following comes back with the locate button only.
      */
     fun showWholeRoute() {
@@ -282,7 +284,9 @@ class MapViewSlice(
             WholeRoute.Source.SHOWN -> host.shown?.let { t -> WholeRoute.bounds(t.segments, t.waypoints.map { GeoPoint(it.lat, it.lon) }, null) }
             WholeRoute.Source.PLANNED -> host.routePoints?.let { r -> WholeRoute.bounds(listOf(r), host.waypoints.toList(), null) }
             // with the original while a new route is followed (drawn thin grey)
-            WholeRoute.Source.FOLLOWED -> WholeRoute.bounds(listOfNotNull(host.followLine, host.navOriginal), emptyList(), here)
+            WholeRoute.Source.FOLLOWED -> listOfNotNull(host.followLine, host.navOriginal).let { lines ->
+                WholeRoute.bounds(lines, emptyList(), here?.takeIf { RouteFit.nearRoute(lines.flatten(), it) })
+            }
         } ?: return
         followMe = false
         freeLookAt = null

@@ -1155,6 +1155,36 @@ class CoreFieldE2ETest : E2EBase() {
         }
     }
 
+    /**
+     * Chriss 2026-12-13 ("wenn der Standort in Hilden ist und die Route ganz weit weg … dann will man die Route sehen, nicht
+     * seinen Standort und die Route"): „Show whole route“ while navigating a route 25 km away shows the route alone.
+     */
+    @Test fun wholeRouteInNavigateShowsTheRouteNotAFarAwayPosition() {
+        val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        val far = listOf(GpxWaypoint(lat + 0.22, lon - 0.01, "E2E far start"), GpxWaypoint(lat + 0.24, lon + 0.02, "E2E far goal"))
+        val id = db.insertTour(TourKind.PLANNED, "E2E far whole ${System.currentTimeMillis() % 100_000}", Activity.HIKE.name, 2, 3_000.0, 0.0, 0.0,
+            3600.0, listOf(far.map { TrackPoint(it.lat, it.lon) }), far)
+        try {
+            scenario.onActivity { vm(it).routesFlow.refreshTours(); vm(it).openTour(db.getTour(id)!!) }
+            waitUntil("the far plan is on the map", 10_000) { waypointCount() == 2 }
+            routeSettled()
+            scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
+            waitUntil("Navigate", 20_000) { mode() == AppMode.NAVIGATE }
+            waitUntil("the route is followed", 20_000) { var on = false; scenario.onActivity { a -> on = vm(a).tourFollow.followLine != null }; on }
+            pause(2_500, "Navigate's camera move")
+            scenario.onActivity { vm(it).map.showWholeRoute() }
+            pause(2_500, "the whole-route camera move")
+            shot("whole-route-far")
+            var bounds: org.maplibre.android.geometry.LatLngBounds? = null
+            onMap { m -> bounds = m.projection.visibleRegion.latLngBounds }
+            for (p in far) assertTrue("${p.name} is in view", bounds!!.contains(org.maplibre.android.geometry.LatLng(p.lat, p.lon)))
+            assertFalse("my position, 25 km away, is not", bounds!!.contains(org.maplibre.android.geometry.LatLng(lat, lon)))
+        } finally {
+            scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() }
+            db.deleteTour(id)
+        }
+    }
+
     private fun planInFrontAfterNavigate(walkingDirectionUp: Boolean) {
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
         // a saved plan about 25 km north of the walker
