@@ -25,8 +25,7 @@ Questions and ideas: the GitHub discussions and issues of this repository.
 
 OnPath is built by several Claude Code sessions working side by side for the owner. Their shared memory is in the
 repository, so it is public – but it is a workbench, not documentation. All of it is in one folder,
-[team/](team/README.md): the to-do list with its claims and messages (`backlog.md`, detail in `items/`), the hand-overs
-(`handoffs/`), who does what (`roles/`, `working-agreement.md`) and how the owner likes to work
+[team/](team/README.md): the to-do list with its claims and messages (`backlog.md`, detail in `items/`), who does what (`roles/`, `working-agreement.md`) and how the owner likes to work
 (`owner-preferences.md`). Beside it: [project-status.md](project-status.md) – where things stand and the product
 decisions that still apply.
 
