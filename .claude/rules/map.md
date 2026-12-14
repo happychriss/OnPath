@@ -22,7 +22,7 @@ paths:
 | --- | --- |
 | `  map/` | `MapController` (sources/layers the app adds, camera, location; applies `ActivityLayers`), `ActivityLayers` (pure, **shared with the web engine**: activity + T level → layer visibility and the hiking band filter – the map look per activity, identical in app and browser), `StyleLoader` ({DATA_DIR} substitution, format 1 / 2 style choice, fallback style), `LayerSettings` (Settings → POI filters, contour/hillshade visibility), `CandidateMarker` (a search result / shared place not yet in the route: route-blue pin, its tip on the place, the name chip under it is `ui/MapOverlays` `PinChip`; thin dashed preview line to where it would join – `WaypointInsertion.joinPoint`) |
 | `  poi/` | POIs: model, kinds (+ `defaultHidden`), `PoiFilter` (layer filter JSON), tap lookup, details sheet, Google Maps link-out |
-| `  cells/` | Map cells on the phone: `MapCells` (API for the UI), `CellStore` (one PMTiles per layer, rewritten as generations), `CellApi` (download client), `AppCells` (app-wide instance), `RouterClassCheck` (cells' router-class hash vs the app's profiles, `routing/RouterClassHash` → warning + quiet refresh) – see `docs/design/map-cells.md` §19 |
+| `  cells/` | Map cells on the phone: `MapCells` (API for the UI), `CellStore` (one PMTiles per layer, rewritten as generations), `CellApi` (download client), `AppCells` (app-wide instance), `RouterClassCheck` (cells' router-class hash vs the app's profiles, `routing/RouterClassHash` → warning + quiet refresh) – see `docs/design/map-cells.md` |
 | `app/src/main/assets/style/onpath.json` | Map style – **generated**, edit `tools/make_style.py` instead |
 | `app/src/main/assets/fonts/` | Glyph PBFs (Noto Sans), no sprite |
 
