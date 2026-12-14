@@ -15,7 +15,7 @@ to contribute, and they change every hour.
 | work on the map | [map-pipeline.md](map-pipeline.md) (from OSM to the files on the phone), [map-style-notes.md](map-style-notes.md), [poi-integration.md](poi-integration.md), [poi-categories.md](poi-categories.md), [design/map-hosting.md](design/map-hosting.md) (the map server, also self-hosted) |
 | work on routing and navigation | [plan-auto-reroute.md](plan-auto-reroute.md), [plan-time-estimate.md](plan-time-estimate.md), [design/bike-routing.md](design/bike-routing.md), [design/voice-guidance.md](design/voice-guidance.md) |
 | work on the browser planner | [design/web-planner.md](design/web-planner.md), [design/web-sync.md](design/web-sync.md) |
-| see why a feature is the way it is | [design/](design/) – one page per topic: the decision, what was measured, what was dropped |
+| see why a feature is the way it is | [design/](design/) – one page per topic: the idea and the requirements the code meets |
 | read what a release brought | [release-notes/](release-notes/) and the GitHub releases |
 
 A change that touches a core feature needs a test that shows it; a field bug first gets a test that reproduces it.

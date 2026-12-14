@@ -5,17 +5,12 @@ Current release: see "Where things are" below. Open work: `docs/team/backlog.md`
 release's notes) and the git history – this file keeps only the current state and the decisions that still apply.
 
 ## Where things are
-<!-- Kept short on purpose (cleanup 2026-12-06): the live state is on the board, not here. -->
-- **Last release:** see GitHub Releases (`v0.18.19`, 2026-12-04, at the time of this cleanup). Pre-releases `test-<hash>`
+- **Last release:** GitHub Releases. Pre-releases `test-<hash>`
   for the owner's dev app: `docs/team/release-cycle.md`.
 - **Current work, who does what:** `docs/team/board.md` and `docs/team/backlog.md`.
 - **Go-live (two apps, test and production servers, order):** `docs/team/go-live.md`.
 - **Google Play:** app `com.onpath.app`, Play App Signing, upload key only on donald; build and upload: `docs/play-build.md`.
   Every new upload needs a higher versionCode.
-
-## Last session
-Hand-overs live in `docs/team/handoffs/` (newest per role) and on the board. Older session notes were removed in the
-2026-12-06 cleanup; git history has them.
 
 ## Where we are
 - Android app, Kotlin + Compose + MapLibre, fully offline: map cells and routing data load per area from the map
@@ -37,12 +32,12 @@ How we work together: `docs/team/owner-preferences.md`.
 | Platform | Android first (Kotlin, Compose); iPhone later (`docs/design/multiplatform.md`, core logic free of Android) |
 | Licence / repo | Apache-2.0, public repo github.com/happychriss/OnPath |
 | Distribution | Google Play closed test since 2026-12-12 (0.18.20): anyone joins in two steps on onpath.earth/try (test group, then confirm and install); free download, purchases later in the app. GitHub Releases ship "OnPath Test" (`com.onpath.app.test`, public test key, own updater, installs next to the Play app) for developers only; not offered to the public (owner 2026-12-12) |
-| Website | onpath.earth (repo `happychriss/onpath.earth`, Cloudflare Pages): welcome, help, tester guide, privacy, imprint; `noindex` until the legal check; contact info@onpath.earth. Planner plan.onpath.earth public (no login), "App holen" only after Share / on shared links |
+| Website | onpath.earth (repo `happychriss/onpath.earth`, Cloudflare Pages): welcome, help, tester guide, privacy, imprint; contact info@onpath.earth. Planner plan.onpath.earth public (no login), "App holen" only after Share / on shared links |
 | App ⇄ planner | Same routes and plans: the planner compiles the app's shared files (`app/web-shared-files.txt`); the app leads, the web follows (`docs/design/web-planner.md`) |
 | Map | MapLibre Native 13.7.1, PMTiles, own style from `tools/make_style.py` (one style, `tools/themes/classic.json`) |
 | Routing | BRouter (MIT) embedded, offline, rd5 segments; profiles per activity (`.claude/rules/routing.md`) |
 | Activities | Exactly six: Bike, Gravelbike, E-bike, MTB, E-MTB, Hike T1–T5 |
-| Voice | Built (v0.14.0): Android text-to-speech, offline voices, only where we vibrate (`docs/design/voice-guidance.md`) |
+| Voice | Android text-to-speech, offline voices, only where we vibrate (`docs/design/voice-guidance.md`) |
 | Komoot GPX | Imports correctly; `<trk><type>` preselects the activity, export writes it |
 | Offline corridor | Map areas and routing data follow the plan (corridor 10 km hike / 20 km bike – `OfflineCorridor`, at most 30 areas) |
 | Search | Offline OSM index + Photon (rough position only, a 0.03° grid ~3 km); no Google Places |
@@ -71,7 +66,7 @@ How we work together: `docs/team/owner-preferences.md`.
 - No Android emulator in the cloud container (no KVM): rely on unit tests, Paparazzi screenshots, JVM routing tests
   (`tools/routing/jvm-test/run.sh`) and headless-browser map renders; E2E on GitHub (`tools/ci/e2e_github.sh`).
   Setup once: `tools/cloud/session_setup.sh`.
-- Reachable: download.openstreetmap.fr, brouter.de, AWS S3 terrain tiles, osmdata.openstreetmap.de, naciscdn.org,
+- Reachable: download.openstreetmap.fr, AWS S3 terrain tiles, osmdata.openstreetmap.de, naciscdn.org,
   raw.githubusercontent.com, maven.google.com, Maven Central (sometimes HTTP 429 – retry).
   Not reachable: download.geofabrik.de, overpass-api.de.
 - A test APK built in the cloud has no map key (`ONPATH_APP_KEYS` is a GitHub secret): it cannot download map areas;
@@ -81,8 +76,8 @@ How we work together: `docs/team/owner-preferences.md`.
 - A dispatched E2E run (`e2e_github.sh`) cancels the pending push E2E runs of the same ref; `e2e.yml` runs only the
   first class of a comma list – one class per run.
 
-## Lessons from past sessions
-- `tools/ci/gate.sh` misses androidTest and text-asserting tests in other packages: compile androidTest, run `--full`
-  after text changes.
+## Lessons
+- `tools/ci/gate.sh` runs no androidTest: a change to what a button or a page opens follows
+  `docs/team/working-agreement.md` §6.
 - Never install a build while a tour records (`adb shell dumpsys activity services com.onpath.app` → RecordingService).
 - Content that only lives in a chat is lost at the next restart – results go into the repo as a file.
