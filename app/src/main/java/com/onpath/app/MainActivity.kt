@@ -326,7 +326,7 @@ class MainActivity : ComponentActivity() {
                                 val states by vm.cells.states.collectAsState()
                                 vm.recState.collectAsState().value // Clear all is blocked while a tour runs
                                 LaunchedEffect(installed) { vm.mapData.loadAreaNames() }
-                                vm.mapData.offlineMapsUi(states, installed).copy(action = loads?.percent)
+                                vm.mapData.offlineMapsUi(states, installed).copy(action = loads?.percent, actionAreas = loads?.let { it.areasDone to it.areasTotal } ?: (0 to 0))
                             },
                             offlineMapsCb = com.onpath.app.ui.OfflineMapsCallbacks(
                                 onDelete = vm.mapData::deleteMapArea,

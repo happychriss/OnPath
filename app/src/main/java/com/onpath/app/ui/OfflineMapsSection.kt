@@ -56,6 +56,8 @@ data class OfflineMapsUi(
     val result: String? = null,
     /** Something loads: the action's ONE percent (the sign beside the map's number); null = nothing loads. */
     val action: Int? = null,
+    /** Its map areas (done, all) – the notification's and the window's count ([BackgroundAction.areas]). */
+    val actionAreas: Pair<Int, Int> = 0 to 0,
 )
 
 /** The result line of Clean up / Clear all: on the page, not a message box on the map. */
@@ -132,7 +134,7 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
             // what loads (owner 2026-11-19): the same sign and number as in Navigate, tap → its details
             ui.action?.let {
-                val (done, all) = BackgroundAction.shared.areas()
+                val (done, all) = ui.actionAreas
                 com.onpath.app.ui.progress.BesideSign(com.onpath.app.ui.progress.BesideCount.fraction(done, all),
                     com.onpath.app.ui.progress.BesideCount.line(done, all), cb.onLoads, Modifier.align(Alignment.End))
             }

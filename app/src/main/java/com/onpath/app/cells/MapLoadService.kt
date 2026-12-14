@@ -76,7 +76,7 @@ class MapLoadService : Service() {
                 if (RecordingService.state.value != null) break // the tour keeps the app alive now
                 if (!busy) { if (idleSince == 0L) idleSince = now; if (now - idleSince >= IDLE_STOP_MS) break } else idleSince = 0L
                 if (now > until) { Problems.info("cells", "Map loading in the background stopped after ${MAX_MS / 60_000} min"); break }
-                try { nm().notify(NOTE_ID, note(actionPercent(cells)?.let { BackgroundAction.shared.areas() }, if (routingLoading()) null else held(states))) } catch (e: Exception) { Problems.warn("cells", "Map loading notification not updated", e) }
+                try { nm().notify(NOTE_ID, note(actionPercent(cells)?.let { areas(cells) }, if (routingLoading()) null else held(states))) } catch (e: Exception) { Problems.warn("cells", "Map loading notification not updated", e) }
                 delay(TICK_MS)
             }
             stopSelf()
@@ -120,9 +120,13 @@ class MapLoadService : Service() {
         Problems.warn("cells", "Loading notification's number unknown; the bar runs", e); null
     }
 
+    /** The areas as the window counts them ([BackgroundAction.areas]). */
+    private fun areas(cells: MapCells): Pair<Int, Int> =
+        BackgroundAction.areas(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routingLoading())
+
     private fun nm() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    /** [areas] = the action's map areas counted (done, all); null = nothing measurable yet. [held]: nothing runs – title and reason ([held]), no bar. */
+    /** [areas] = the map areas counted as the window does (done, all); null = nothing measurable yet. [held]: nothing runs – title and reason ([held]), no bar. */
     private fun note(areas: Pair<Int, Int>?, held: Pair<String, String>? = null): Notification {
         if (Build.VERSION.SDK_INT >= 26) nm().createNotificationChannel(
             NotificationChannel(CHANNEL, Txt.s(Res.string.maps_notif_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })

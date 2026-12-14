@@ -3406,9 +3406,18 @@ async function newPlan() {
 /** The plan on the map is changed: replacing it asks first (askReplace). */
 const replaceAsks = () => state.points.length >= 2 && (!state.savedId || planUnsaved);
 // for the browser tests: a smoke that replaces the plan knows whether the question comes, and answers it (replaceask.mjs)
-(window as unknown as { __replaceAsks: () => boolean }).__replaceAsks = replaceAsks;
+(window as unknown as { __replaceAsks: () => Promise<boolean> }).__replaceAsks = () => replaceAsksNow();
+/**
+ * [replaceAsks] with a saved route's state asked afresh: planUnsaved follows the plan a moment later (renderSaved asks the
+ * engine, behind a route still being worked out) – a saved route reversed and replaced at once was taken as unchanged: no
+ * question, and the reversed plan kept nowhere (restore-smoke (2), train run 49294251937).
+ */
+async function replaceAsksNow(): Promise<boolean> {
+  if (replaceAsks()) return true;
+  return state.points.length >= 2 && !!state.savedId && await savedPlanChanged();
+}
 async function askReplace(): Promise<'keep' | 'bin' | null> {
-  if (!replaceAsks()) return 'keep';
+  if (!(await replaceAsksNow())) return 'keep';
   if (document.querySelector('dialog.replaceask')) return null; // one question at a time
   closeMenus();
   const choice = await new Promise<'save' | 'bin' | null>((done) => {
@@ -3474,7 +3483,8 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   if (state.points.length < 2) return; // one point is no plan
   // the plan itself unsaved (never saved, or changed since) – not Save's dark state, which also counts routes waiting for the phone
   // (read at once, like Save's state was: renderSaved keeps planUnsaved current; no await before the plan is read)
-  const savedId = state.savedId && !planUnsaved ? state.savedId : null, savedFolder = state.savedFolder;
+  let savedId = state.savedId && !planUnsaved ? state.savedId : null;
+  const savedFolder = state.savedFolder;
   const pts = enc(state.points), plan = { ...sharedPlan(), points: [...state.points], ...(prof ? { activity: prof.activity, sac: prof.sac } : {}) }, n = state.points.length;
   // its anchors as they count for these points, asked now: the worker answers behind every edit already sent, before any later one
   const anchorsKept = engine.anchors ? engine.call('anchorsCounting', pts, plan.activity, plan.sac).catch((e) => {
@@ -3483,6 +3493,11 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   // no name of its own: the place name is asked for THIS plan, read now – the next plan is on the map by the time the
   // background proposal runs (field bug 2026-11-29: a link's plan kept under the name of the link that replaced it)
   const nameOf = own ? null : nameInput();
+  // planUnsaved follows the plan a moment later (renderSaved asks the engine – behind a route still being worked out): an
+  // edit replaced at once (a saved route reversed, then a link opened) was taken for the saved route as it is and kept
+  // nowhere – the changed plan lost (restore-smoke (2), train run 49294251937). Asked afresh here, for the plan read above;
+  // the plan gone from the map meanwhile counts as changed (kept, never lost)
+  if (savedId && (enc(state.points) !== pts || await savedPlanChanged())) savedId = null;
   await slicesReady(); // the plan is read; the slice decides (loaded with the page – without it the plan is still kept)
   // what is kept is the app's RoutesState.keepDraft (recent.ts → the slice); this looks up what its store asks: the
   // saved route the plan is as it is – still there, in this browser's recycle bin, or gone (deleted here or on the
