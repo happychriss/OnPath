@@ -36,6 +36,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.navigation.NavKind
 import com.onpath.app.navigation.NavPrompt
 import com.onpath.app.navigation.NavSession
+import com.onpath.app.navigation.FollowMemory
 import com.onpath.app.navigation.FollowStore
 import com.onpath.app.navigation.NavState
 import com.onpath.app.navigation.NavText
@@ -242,6 +243,7 @@ class RecordingService : Service() {
     private val streetNames by lazy { StreetNamesFeed(this) } // „Straßennamen ansagen“ (Developer tools, default off)
     /** `nav-session.json` + `follow.json`: every write of the service goes through it ([FollowStore]). */
     private val followStore by lazy { FollowStore(filesDir) }
+    private var followMemory = FollowMemory(null) // kept in the trip file: a navigation file lost by a power cut is noticed
     private val routeExec = Executors.newSingleThreadExecutor()
     private val routeDispatcher = routeExec.asCoroutineDispatcher()
     private var engine: RoutingEngine? = null
@@ -422,6 +424,7 @@ class RecordingService : Service() {
         }
 
         try {
+            followMemory = FollowMemory(bootCount(this))
             if (existing != null) {
                 // its totals and points from the database, everything else fresh – also on an instance whose tour
                 // ended a moment ago (TourRun); the next point goes into a new piece, no straight jump
@@ -907,22 +910,13 @@ class RecordingService : Service() {
 
     private fun loadFollowUnguarded() {
         cancelReroute()
-        // the line and the session in one look (FollowStore): never the line of one session with the stops of another
-        val onDisk = followStore.load()
-        follow = onDisk.follow
-        val line = follow?.second?.takeIf { it.size >= 2 }
-        val stored = onDisk.session
-        val old = navigator
-        var session = when {
-            line == null -> null
-            stored != null && stored.active.size == line.size -> stored
-            else -> {
-                val prefs = Prefs(this)
-                // the file's token: this session replaces it (never "an older session" for mayOverwrite)
-                NavSession(NavKind.TRACK, follow?.first ?: Txt.s(Res.string.nav_route_fallback), prefs.activity, prefs.sac, line,
-                    token = stored?.token ?: 0L)
-            }
+        // the line and the session in one look: never the line of one session with the stops of another
+        val found = followMemory.take(followStore, { db.getTourPlan(tourId) }, db::savedLine) { name, line ->
+            Prefs(this).let { NavSession(NavKind.TRACK, name, it.activity, it.sac, line) }
         }
+        follow = found.follow
+        val old = navigator
+        var session = found.session
         // the plan edited mid-tour ("Continue navigation"): the rider has been on the route already – off the edited
         // line is off route as before, never "the route starts 3 km away" (a newly followed track starts afresh);
         // never reached but led there ("Guide me", Bug 02): the edited plan is led to again at once
@@ -937,6 +931,7 @@ class RecordingService : Service() {
         timeLine()
         // arrived belongs to one followed line: a re-route keeps the token, the app's new line clears it ("been away" stays)
         tourRun.followLoaded(navigator?.session?.token)
+        if (followMemory.follows(navigator?.session)) saveTrip()
         voice.lineFromApp() // a plan edited while off route: no false "back on the route" (review recording L1)
         alertKey = null; nm().cancel(ALERT_ID)
         navigator?.let { n ->
@@ -975,7 +970,7 @@ class RecordingService : Service() {
             GuidanceGate.OffRouteCue.SAY -> voiceQuestionAgain()
             GuidanceGate.OffRouteCue.VIBRATE -> {
                 val ok = vibrate()
-                Problems.trace("navigation", "${GuidanceGate.OFF_ROUTE_VIBRATED}: vibrated=$ok (voice ${speaker?.state ?: "not started"})")
+                Problems.trace("navigation", "${GuidanceGate.OFF_ROUTE_VIBRATED}: vibrated=$ok (voice ${if (speaker?.failed == true) "FAILED" else speaker?.state ?: "not started"})")
             }
             GuidanceGate.OffRouteCue.NONE -> Unit
         }
@@ -983,8 +978,8 @@ class RecordingService : Service() {
         step.job?.let { startReroute(it) }
         // the session is written before the new line is shown (crash recovery R-07) – unless the app chose a new line
         // meanwhile (its FOLLOW_CHANGED is on the way): then this result belongs to the old session. Look and write
-        // are one step, and with a changed line its follow.json too (FollowStore.serviceSaves – a guard: today both
-        // writers run on this main thread anyway).
+        // are one step, and with a changed line its follow.json too (FollowStore.serviceSaves – a guard:
+        // both writers are on this main thread).
         val lineName = follow?.first ?: nav.session.name
         if ((step.lineChanged || step.sessionChanged) &&
             !followStore.serviceSaves(nav.session, lineAs = if (step.lineChanged) lineName else null)) {
@@ -993,6 +988,7 @@ class RecordingService : Service() {
             publish(force = true)
             return
         }
+        if (step.sessionChanged && followMemory.follows(nav.session)) saveTrip()
         if (step.lineChanged) {
             follow = lineName to nav.session.active
             timeLine()
@@ -1415,6 +1411,7 @@ class RecordingService : Service() {
             navigator?.state, tripTime(), saveFailed, hadGpsFix = lastGoodFixElapsed > 0, gpsQuiet = gpsQuiet(),
             gpsStill = gpsLost() && noGpsLine() == NoGpsShow.Line.NONE,
             arrived = arrived, pausedSinceMs = pausedSinceMs, sensorStill = motion.still(SystemClock.elapsedRealtime()) == true,
+            routeLost = followMemory.lost,
         )
         // Battery: the clock runs by itself in the notification (chronometer); re-post only when what it says
         // changes (status, shown distance), at most every 5 s, and once a minute to keep the clock in step.
@@ -1506,6 +1503,7 @@ class RecordingService : Service() {
                 .put("voice", JSONObject()
                 .put("started", m.started).putOpt("offRoute", m.offRouteSaidMs).putOpt("noGps", m.noGpsSaidMs)
                 .putOpt("arrived", m.arrivedSaidMs))
+            followMemory.write(o)
             if (wait) tripWriter.writeAndWait(o.toString()) else tripWriter.write(o.toString())
             voiceSaved = m
         } catch (e: Exception) { Problems.error("time", "Trip pace file could not be saved (break time may be lost on restart)", e) }
@@ -1516,6 +1514,7 @@ class RecordingService : Service() {
         trip = try {
             val o = JSONObject(File(filesDir, TRIP_FILE).readText())
             if (o.optLong("tour", -1) == tourId) {
+                followMemory.read(o)
                 arrivedToken = if (o.has("arrivedToken")) o.optLong("arrivedToken") else null
                 arrivalGate.restoreAway(o.optBoolean("arrivalAway"))
                 o.optJSONObject("voice")?.let { v ->

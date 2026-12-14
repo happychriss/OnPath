@@ -8,9 +8,9 @@ import java.io.File
 
 /**
  * `follow.json`: the plain line being followed and its name (the service reloads it after a restart; the app shows it
- * at start); read and written through `navigation/FollowStore` only. Never throws: a broken file = nothing followed, a failed write is reported.
+ * at start); written at once, synced a moment later ([SyncLater] – the writers are on the main thread); read and written through `navigation/FollowStore` only. Never throws: a broken file = nothing followed, a failed write is reported.
  */
-class FollowFile(private val file: File) {
+class FollowFile(private val file: File, private val later: SyncLater = SyncLater.shared) {
 
     fun save(name: String, points: List<GeoPoint>?) {
         try {
@@ -19,7 +19,8 @@ class FollowFile(private val file: File) {
             val ele = JSONArray()
             points.forEach { arr.put(it.lat); arr.put(it.lon); ele.put(it.ele ?: JSONObject.NULL) }
             AtomicFiles.writeText(file, JSONObject().put("name", name).put("pts", arr).put("ele", ele).toString(),
-                File(file.path + ".tmp"))
+                File(file.path + ".tmp"), sync = false)
+            later.later(file)
         } catch (e: Exception) { Problems.error("data", "Followed line not saved – lost after a restart", e) }
     }
 

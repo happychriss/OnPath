@@ -270,6 +270,10 @@ event), and detection with a window is cheaper than today's whole-line scan, so 
 - "Start navigation" / "Continue navigation" (ViewModel) writes a **`nav-session.json`** (atomic tmp + rename, like
   `follow.json`; both through `navigation/FollowStore`) with the original line and the stops, and sends `ACTION_FOLLOW_CHANGED` (`RecordingClient.followChanged`). `follow.json` stays as
   the "current line" for backwards compatibility (old sessions load as TRACK without stops).
+- Neither write waits for the storage (2026-12-14): both files are written and renamed at once, the fsync follows on a
+  thread of its own (`data/SyncLater`). The phone going off in that moment can lose them: `navigation/FollowMemory` (kept in
+  the trip file) notices it when the tour goes on – guidance again from the saved plan / track, else recording on with
+  „Ohne Route weiter“ on the card.
 - On a re-route the service writes the new current line to `follow.json` + session, and publishes it in `RecState`
   (new fields: `navLine`, `navLineVersion`, `originalLine`, `reroute: RerouteUi?`). The ViewModel collects
   `RecordingService.state` and updates `followLine` when the version changes → `NavigateMode` recomputes

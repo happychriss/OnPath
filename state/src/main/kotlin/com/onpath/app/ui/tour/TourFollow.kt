@@ -167,6 +167,12 @@ class TourFollow(
         if (recState.value != null && followFromPlan && followLine != null && !followIsTrack) recopyFollowedPlan()
     }
 
+    /** The service navigates another line: a new route taken – or, with nothing followed here, the route it found again ([com.onpath.app.navigation.FollowMemory]). */
+    fun lineFromService(n: com.onpath.app.navigation.NavState) {
+        if (followLine == null) n.session?.let { followName = it.name; followOriginal = it.original }
+        followLine = n.line
+    }
+
     /** The service navigates another activity now (switch taken, also from the notification): the app follows. */
     fun syncNavActivity(s: NavSession?) {
         val a = s?.activity ?: return

@@ -358,7 +358,7 @@ class TourSession(
                     } else if (st?.saveFailed == false) saveFailedShown = false
                     tour.onArrived(st?.arrived == true)
                     val n = st?.nav ?: run { follow.navActivitySeen = null; syncRetries = 0; return@collect }
-                    if (n.version != follow.navVersion) { follow.navVersion = n.version; if (followLine != n.line) follow.followLine = n.line }
+                    if (n.version != follow.navVersion) { follow.navVersion = n.version; if (followLine != n.line) follow.lineFromService(n) }
                     follow.syncNavActivity(n.session)
                     syncRetries = 0
                 } catch (e: CancellationException) {

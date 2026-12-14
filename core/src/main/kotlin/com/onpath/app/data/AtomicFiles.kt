@@ -87,7 +87,7 @@ object AtomicFiles {
                 FileOutputStream(own).use { out ->
                     block(out)
                     out.flush()
-                    if (sync) out.fd.sync()
+                    if (sync) { noteSync(target); out.fd.sync() }
                 }
             } catch (e: Throwable) {
                 own.delete() // incomplete: of no use, frees the space
@@ -117,6 +117,10 @@ object AtomicFiles {
 
     /** Tests: the once-per-process note of [syncDir] can be said again. */
     internal fun resetSyncDirNote() = syncDirNoted.set(false)
+
+    /** Tests: told of every wait for the storage ([write] with sync, [SyncLater]) just before it, on the thread that waits. */
+    @Volatile internal var onSync: ((File) -> Unit)? = null
+    internal fun noteSync(target: File) { onSync?.invoke(target) }
 
     @Throws(IOException::class)
     fun writeText(target: File, text: String, tmp: File = tmpFor(target), sync: Boolean = true, quiet: Boolean = false) =

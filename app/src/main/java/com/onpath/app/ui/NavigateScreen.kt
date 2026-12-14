@@ -1063,7 +1063,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         arriveAt = arrive,
         movingS = rec?.time?.movingS, breakS = rec?.time?.breakS,
         paceNote = rec?.time?.learned?.let { paceNote(it) },
-        routeNote = rec?.time?.lineNote?.text(), autoLine = nav?.autoReplan?.let { it.version to com.onpath.app.navigation.AutoReplan.line(it.extraM) },
+        routeNote = if (rec?.routeLost == true) str(Res.string.nav_just_record) else rec?.time?.lineNote?.text(), autoLine = nav?.autoReplan?.let { it.version to com.onpath.app.navigation.AutoReplan.line(it.extraM) },
         stopNote = remaining?.let { r -> nav?.session?.let { NextStop.passedByNote(it, (total - r.distanceM).coerceAtLeast(0.0))?.text } },
         // what the service navigates is the truth; free recording: the app's activity
         activity = rec?.nav?.session?.activity ?: vm.planRoute.activity,

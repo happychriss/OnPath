@@ -49,14 +49,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **My routes: the search keyboard goes when a row opens** (captain 2026-12-14), fix/keyboard-over-overview: Screens.kt, DayPickLayer.kt, KeyboardAway.kt, OverviewSwipeE2ETest; parity: app only → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
-- [donald] **Notification and window count the same map areas** (captain 2026-12-14), fix/same-area-count: state CountedAreas.kt (new), BackgroundDownloads.kt, MapBackgroundState.kt, MapLoad.kt, MapDataFlow.kt, MapLoadService.kt, OfflineMapsSection.kt; parity: app only → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
-- [donald] **A useless or broken map package never stops the areas** (captain 2026-12-14), fix/useless-map-package: core RegionBounds.kt, CellStore.regionFiles, DataImporter.kt, E2EBase placeholder; parity: app only (no import in the planner) → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
-- [donald] **one title in the load sign's window too** (captain 2026-12-13), branch fix/load-sign-one-title: BuildTitle.kt (the rule out of OneWait.kt), MapBackgroundUi.kt. Parity: the planner does it already (its sign opens the one wait window, loadoverlay.ts buildTitle) – since 2026-12-14
+- [donald] **Saving the navigation never waits for the storage; a lost file is noticed** (captain 2026-12-14), fix/nav-save-no-wait: SyncLater, FollowMemory, FollowStore, NavSession, FollowFile, RecordingService, TourDb.savedLine, FollowLostE2ETest; parity: app only (tours run on the phone) → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
-- [donald] **„nicht erreichbar“ only when the router answered** (rest of „Reachability check waits 35 s“; the busy router itself is fixed since 026052e22), branch fix/reach-only-when-answered: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change) – since 2026-12-14
-- [donald] **held map areas: the reason on the pill + the notification**, branch fix/held-areas-say-why: MapBackground.kt (holding), MapBackgroundUi, TripMaps, MapLoadService, web areas.ts + WebWait.kt. Parity: the planner's sign says it too; open for [captain]: a route's areas held there show nothing at all – since 2026-12-14
-- [donald] **Wait window at the largest font: the text scrolls, the buttons are never cut** (captain 2026-12-14), fix/wait-window-large-font: WaitWindow.kt, FadeAtEdges.kt, SuggestSheet.kt (its fade moved out), WaitWindowLargestFontTest; parity: app only → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
@@ -124,7 +118,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] After rule 1 (router: user first), two…** → [detail](items/2026-12-04-after-rule-1-router-user-first-two-lefto.md)
 - **[donald + laptop] Why "② nicht erreichbar" /…** → [detail](items/2026-12-04-why-2-nicht-erreichbar-punkt-1-2-kein-we.md)
 - **[laptop] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
-- **[donald] Main thread, the two left** → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- **[donald] Speech loads on the main thread (1 s)** → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - **[donald] Samsung steps on the phone, no website link** → [detail](items/2026-12-04-samsung-steps-on-the-phone-no-website-li.md)
 - **[after 0.18.19] Map append (step 2)** → [detail](items/2026-12-04-map-append-step-2.md)
 - **[after 0.18.19, high] Main thread free** → [detail](items/2026-12-04-main-thread-free.md)

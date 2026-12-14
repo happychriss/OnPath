@@ -53,4 +53,6 @@ data class RecState(
     val pausedSinceMs: Long? = null,
     /** The motion sensor says the phone lies still now (GPS or not): the dot stays on the last track point ([StillDot]). */
     val sensorStill: Boolean = false,
+    /** The route's file was lost when the phone went off and the route is not saved: recording goes on without it ([com.onpath.app.navigation.FollowMemory]). */
+    val routeLost: Boolean = false,
 )
