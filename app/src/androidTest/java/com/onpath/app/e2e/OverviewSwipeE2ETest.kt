@@ -57,7 +57,6 @@ class OverviewSwipeE2ETest : E2EBase() {
         waitUntil("the first overview's picture stored", 60_000) { file!!.isFile && file!!.length() > 0 }
         // the key file is written only when a picture is made (a stored one read marks just the picture as used)
         val keyFile = java.io.File(file!!.parentFile, "${uuids[2]}.key")
-        val made = keyFile.lastModified()
         shot("overview-1")
         // swipe left: the next tour
         val (w, h) = device.displayWidth to device.displayHeight
@@ -69,7 +68,10 @@ class OverviewSwipeE2ETest : E2EBase() {
         device.pressBack()
         val again = findFresh(By.text("Swipe 3"), 10_000)
         assertNotNull("the list again", again)
-        pause(1_100, "a new picture would have a later file time")
+        // once any overview was opened the background makes these pictures too, beside the opened overview's own: the later of
+        // the two writes last (2.4 s apart on GitHub, 2026-12-14) – so the time is read when no write came for a while
+        waitUntil("no picture of the first tour on its way any more", 60_000) { System.currentTimeMillis() - keyFile.lastModified() > 6_000 }
+        val made = keyFile.lastModified()
         again!!.click()
         assertNotNull(findFresh(By.text(position(1)), 10_000))
         pause(3_000, "the map picture")
