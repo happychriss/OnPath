@@ -49,7 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **Saving the navigation never waits for the storage; a lost file is noticed** (captain 2026-12-14), fix/nav-save-no-wait: SyncLater, FollowMemory, FollowStore, NavSession, FollowFile, RecordingService, TourDb.savedLine, FollowLostE2ETest; parity: app only (tours run on the phone) → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- [donald] **The voice loads without holding the main thread** (captain 2026-12-14), fix/voice-off-main: Speaker.kt, SentenceWatch.kt, VoiceSetup.kt, SpeakerOffMainTest; parity: app only (the planner does not speak) → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
@@ -118,7 +118,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] After rule 1 (router: user first), two…** → [detail](items/2026-12-04-after-rule-1-router-user-first-two-lefto.md)
 - **[donald + laptop] Why "② nicht erreichbar" /…** → [detail](items/2026-12-04-why-2-nicht-erreichbar-punkt-1-2-kein-we.md)
 - **[laptop] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
-- **[donald] Speech loads on the main thread (1 s)** → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - **[donald] Samsung steps on the phone, no website link** → [detail](items/2026-12-04-samsung-steps-on-the-phone-no-website-li.md)
 - **[after 0.18.19] Map append (step 2)** → [detail](items/2026-12-04-map-append-step-2.md)
 - **[after 0.18.19, high] Main thread free** → [detail](items/2026-12-04-main-thread-free.md)
