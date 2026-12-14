@@ -137,9 +137,14 @@ class Builder:
     # ----------------------------------------------------------------------------------- prepare: code, images, state
     def prepare(self):
         a = self.a
-        r = bash_lib(f'cell_check_test_env "{ENVF}"')
-        if r.returncode:
-            self.die("credentials: " + (r.stderr.strip().splitlines() or ["?"])[-1])
+        if a.local:  # nothing is uploaded: no credentials are read or passed on
+            a.local = os.path.abspath(os.path.expanduser(a.local))
+            os.makedirs(a.local, exist_ok=True)
+            self.log(f"local store {a.local} – no upload")
+        else:
+            r = bash_lib(f'cell_check_test_env "{ENVF}"')
+            if r.returncode:
+                self.die("credentials: " + (r.stderr.strip().splitlines() or ["?"])[-1])
         subprocess.run(["git", "-C", REPO, "fetch", "-q", "origin", "main"], check=False)
         rev = sh(["git", "-C", REPO, "rev-parse", "--short", a.rev]).strip()
         src = os.path.join(CELL_WORK, f"main-{rev}")
@@ -186,6 +191,10 @@ class Builder:
         bad = [c for c in ids if not CELL_ID.match(c)]
         if bad:
             self.die(f"{area}: bad ids {bad[:3]}")
+        if self.a.local:
+            build = [c for c in ids if not os.path.exists(self.local_current(c))]
+            self.log(f"{os.path.basename(area)}: {len(ids) - len(build)} in the local store, {len(build)} to build")
+            return sorted(build, key=self.order)
         out = []
         for i in range(0, len(ids), 400):
             out += sh(["docker", "run", "--rm", "--network", "host", "--user", f"{os.getuid()}:{os.getgid()}",
@@ -209,10 +218,15 @@ class Builder:
                 build.append(c)
         self.log(f"{os.path.basename(area)}: {counts}")
 
-        def key(c):  # cells first, grouped by z7 block (shared extracts), then the packages
-            z, x, y = (int(v) for v in c.split("-"))
-            return (z == 7, x if z == 7 else x // 8, y if z == 7 else y // 8, x * 10000 + y)
-        return sorted(build, key=key)
+        return sorted(build, key=self.order)
+
+    @staticmethod
+    def order(c):  # cells first, grouped by z7 block (shared extracts), then the packages
+        z, x, y = (int(v) for v in c.split("-"))
+        return (z == 7, x if z == 7 else x // 8, y if z == 7 else y // 8, x * 10000 + y)
+
+    def local_current(self, c):
+        return os.path.join(self.a.local, "cells", "f2", *c.split("-"), "current.json")
 
     def has(self, pipe, since):
         """True when pipeline [pipe] contains commit [since]."""
@@ -247,7 +261,8 @@ class Builder:
                "-e", "WORK=/work", "-e", "DATA_ROOT=/store", "-e", "OMP_NUM_THREADS=1", "-e", "JAVA_XMX=2g",
                "-e", "HOME=/tmp", "-e", f"CLOUD_RUN_EXECUTION=donald-{slot}-{datetime.now():%Y%m%d%H%M%S}",
                "-v", f"{CELL_WORK}/src:/src", "-v", f"{work}:/work", "-v", f"{store}:/store",
-               "--env-file", ENVF, f"onpath-cell-job:{self.tag}"]
+               *(["-e", "R2_LOCAL_DIR=/r2", "-v", f"{self.a.local}:/r2"] if self.a.local else ["--env-file", ENVF]),
+               f"onpath-cell-job:{self.tag}"]
         proc = subprocess.Popen(cmd, stdout=open(blog, "w"), stderr=subprocess.STDOUT, start_new_session=True)
         self.running[slot] = {"proc": proc, "cells": cells, "log": blog, "t0": now(), "area": area,
                               "work": work, "store": store}
@@ -413,6 +428,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("areas", nargs="+", help="AREA[@REV] folders, built in this order")
     p.add_argument("--state-dir", default=os.path.join(CELL_WORK, "builder"))
+    p.add_argument("--local", metavar="DIR", help="no upload: write the bucket's keys into DIR (job_build.py R2_LOCAL_DIR); "
+                   "cells already in DIR are skipped, the TEST bucket is neither read nor written")
     p.add_argument("--rev", default="origin/main", help="the pipeline commit (default origin/main, pinned at the start)")
     p.add_argument("--batch", type=int, default=4, help="cells per container (each start copies 1.4 GB of sources)")
     p.add_argument("--start-free-gb", type=float, default=12)
