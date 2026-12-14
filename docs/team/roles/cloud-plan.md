@@ -17,7 +17,7 @@ map-cell part is under „History“ at the end.
 - Before a big build: claim it in the backlog.
 - **Every round:** `node web/parity/check.mjs` on the pulled `main` – an app push that touched a mirrored file turns
   "Web planner" red until you mirror it (phone-only → just `--update`); do it before anything else.
-- The web follows the app (`docs/design/web-planner.md` §14): when an app change touches a mirrored file
+- The web follows the app (`docs/design/web-planner.md`): when an app change touches a mirrored file
   (`web/parity.json`), adopt it in the web and `node web/parity/check.mjs --update`; `web/parity/check-web.sh` runs
   the planner's checks locally.
 - **Test phase (owner 2026-11-06: „erstmal veröffentlichen und GitHub weiterlaufen lassen – wir sind noch nicht im

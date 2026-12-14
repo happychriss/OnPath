@@ -50,7 +50,7 @@ Backlog tags = session names (`[donald]`, `[IR]`, `[mehrtage]`, `[umbau]`, `[umb
 - `tools/ci/gate.sh` before every push; other Gradle runs only in a slot: `tools/dev/gradle_slot.sh -- ./gradlew …`
   (`working-agreement.md` §4).
 - Emulator and Pixel only through `tools/dev/device.sh emulator|emulator2|pixel -- <command>` (at most two emulators); phone rules in
-  `owner-preferences.md` "The owner's phone".
+  `owner-preferences.md` "The phones".
 - Remote Control host of a computer: `tools/dev/unit.sh run <name>` (`roles/start.md`).
 - E2E: one test locally, big runs on GitHub with `tools/ci/e2e_github.sh` (`working-agreement.md` §6).
 - Release check: `tools/ci/release_check.sh` (`roles/captain.md` "Release"); app ⇄ planner: `--no-ci`.

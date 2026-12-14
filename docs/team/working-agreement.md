@@ -67,7 +67,7 @@ If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` i
   sessions' daemons).
 - **Dev builds** use the same fixed test key (`keystore/`) as releases, so dev and release builds update each other in
   place – no uninstall, tours are kept. A dev build carries the last released version number.
-- **Phones / emulator** only through `tools/dev/device.sh pixel|emulator -- <command>` or, for any other phone on USB,
+- **Phones / emulator** only through `tools/dev/device.sh pixel|emulator|emulator2 -- <command>` or, for any other phone on USB,
   `tools/dev/device.sh usb --serial <serial> -- <command>` (one agent per device, each serial its own lock). `pixel` is the test
   Pixel named in `~/.config/onpath/device-pixel.txt`; serials in `~/.config/onpath/device-never.txt` (the owner's own phone) are
   refused on every target; both files only on the computer, never in the repo. The target's serial is set as `ANDROID_SERIAL`
