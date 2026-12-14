@@ -19,6 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
 import java.time.Duration
 import java.util.Collections
 import java.util.Locale
@@ -32,6 +33,7 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
+@SQLiteMode(SQLiteMode.Mode.LEGACY) // else Robolectric loads its native library and breaks Paparazzi in the same JVM (run 49333271504)
 class SpeakerOffMainTest {
     private val context = RuntimeEnvironment.getApplication() as Context
     private val looper = shadowOf(Looper.getMainLooper())
