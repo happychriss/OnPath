@@ -42,7 +42,7 @@ paths:
   of a place the user shares from Google Maps (share sheet / link, `search/SharedPlace.kt`) may be used to place our own
   marker (the found-place pin, `map/CandidateMarker.kt`); nothing else from Google is drawn or stored beyond that point and the shared name /
   address. A short link is only followed through its redirects – the Google Maps page is never loaded or read (owner
-  2026-10-31, A-020); without a coordinate: our offline index → Photon → Android's `Geocoder` (on most phones a Google
+  2026-10-31); without a coordinate: our offline index → Photon → Android's `Geocoder` (on most phones a Google
   service), each hit checked against the shared town (`SharedPlaceResolve`, `SharedPlaceLookup`).
 
 - Map style on the phone in a minute: `tools/dev/push_style.sh [theme.json | style.json | --remove]` (make_style.py → `dev/style.json` in the data folder + app restart; used only with developer tools on – Diagnostics shows it, Remove / Reload map style; `docs/map-style-notes.md` "Test style on the phone").

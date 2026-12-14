@@ -10,7 +10,7 @@ devices, servers, lists or other „how“ (those go to `docs/team/`). Every new
 ## Working together
 - Several sessions work on this repo. Start: read `docs/team/captains-guide.md` (role threads: only §0; how we work), then `VISION.md` (role threads: the first paragraph + the last two lines), then
   your role sheet (project lead → `docs/team/roles/projektleiter.md`, donald → `docs/team/roles/start.md`, captain →
-  `docs/team/roles/captain.md`, laptop → `docs/team/roles/start.md` + `cloud-plan.md`, cloud-web → `docs/team/roles/cloud-web.md`), then
+  `docs/team/roles/captain.md`, HP → `docs/team/roles/start.md` + `cloud-plan.md`, cloud-web → `docs/team/roles/cloud-web.md`), then
   `docs/team/owner-preferences.md`. The OnPath project sheet: `docs/team/project.md`.
   Pull first, claim in `docs/team/backlog.md`, small green commits, a handoff at the end (`docs/team/working-agreement.md`).
 - Area rules load by themselves from `.claude/rules/` when you touch files there; read one on purpose when you plan work.

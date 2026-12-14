@@ -10,8 +10,10 @@ name or a place, and cannot change one unnoticed.
 The format of a synced plan is the plan link's own format, so a link, a QR code and the sync share one plan format.
 The shared sync code is the same Kotlin on phone and browser, so both sides decide everything the same way.
 
-Nothing the user kept is ever lost by sync. Conflicts follow the rules proven sync systems agree on
-(`sync-research-2026-11-12.md`): the version a device saw decides, never the clock, and a conflict keeps both versions.
+Nothing the user kept is ever lost by sync. Conflicts follow the rules proven sync systems agree on,
+instead of rules of our own: the version a device saw decides, never the clock; a device overwrites only what it saw,
+and a conflict keeps both versions. OnPath keeps its own simple format and mailbox and applies these rules in the
+shared sync code, the same on phone and browser; no sync library is used.
 A phone that was offline for days syncs when it is back.
 
 ## Requirements
@@ -53,6 +55,7 @@ A phone that was offline for days syncs when it is back.
     Zuhause and the other stays as a favourite.
 20. A tour deleted from outside goes to the phone's recycle bin, never gone for good.
 21. A reinstalled phone that brings back its own tours never gets them twice.
+    The conflict rules are tested automatically over many sequences, including a device that was offline for days.
 
 **A sync round**
 22. A round always reads before it sends.
@@ -64,7 +67,7 @@ A phone that was offline for days syncs when it is back.
 26. The phone syncs while the app is open, never in the background. During a tour it syncs only while
     Meine Touren or Browser sync is open (at once, then every 15 s), on ⟳ / pull and after a change on the phone: the
     browser's tours come in, only a change of the tour being followed (and kept places) waits for the tour's end; the
-    recording is never touched (Chriss 2026-12-13).
+    recording is never touched (owner 2026-12-13).
 27. Both sides pace their writes so that a household on one internet address never hits the server's limit; a busy
     server is retried quietly, later and later, with no red line.
 28. Offline, changes wait and go with the next round; nothing is lost.

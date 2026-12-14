@@ -59,9 +59,8 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 17. Without internet the same window says so and the bar pauses; a failure shows a plain reason with "Try again".
 18. When the server has reached a limit or builds are switched off, the window says so and when it goes on; finished
     maps keep loading.
-19. Route margin, on-tour areas and newer versions stay quiet, in the small card in the plan sheet.
-20. The card says why the map loads (planned, searched, asked for, you are here), stays until the user closes it and
-    never disappears by itself.
+19. Route margin, on-tour areas and newer versions load quietly: no sign over the map.
+20. Where loading in the background is shown: `ui-style.md` 31.
 21. On screen the areas are called regions; routing data is never named.
 22. A passing step shows only when it lasts a moment, and what shows stays long enough to be read; a question or a
     failure shows at once. No flash of short messages.

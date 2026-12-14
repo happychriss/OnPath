@@ -44,3 +44,8 @@ computed or edited – that stays the same as in the browser planner.
 **Shared with the planner**
 20. The split lives only in app code; the code the browser planner shares never knows about it, and the planner
     behaves exactly as without it.
+
+**What an edit does not touch**
+21. An edit that gives the same line again (for example Undo back to it) keeps the running guidance. A followed GPX
+    track and a recording without a route are not changed by plan edits; a plan with fewer than two points changes
+    nothing.
