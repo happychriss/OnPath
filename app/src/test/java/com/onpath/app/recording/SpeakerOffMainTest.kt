@@ -1,195 +1,202 @@
 package com.onpath.app.recording
 
-import android.app.Application
-import android.content.Context
-import android.media.AudioAttributes
-import android.os.Bundle
-import android.os.Looper
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
+import com.onpath.app.setup.VoiceSetup
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.SQLiteMode
-import java.time.Duration
 import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * The voice loads without holding the main thread (measured 2026-12-14: 0.1–0.5 s on a Pixel 7 with 474 voices, 1 s on
- * the S10, up to 1.8 s on a slow emulator – at the first sentence of a tour and again at each restart of the engine).
- * The engine here locks like Android's `TextToSpeech`: while its voices are read, `stop()` / `shutdown()` wait too.
+ * The voice loads without holding the main thread (measured 2026-12-14: 0.1–0.5 s on a Pixel 7 with 474 voices, up to
+ * 10.7 s there beside a busy processor, 1 s on the S10 – at the first sentence of a tour and at each restart of the engine).
+ * Plain JVM: the test thread is the main thread, [Phone] its queue and clock; the engines run on real threads. An engine
+ * locks like Android's `TextToSpeech`: while its voices are read, closing it waits too.
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
-@SQLiteMode(SQLiteMode.Mode.LEGACY) // else Robolectric loads its native library and breaks Paparazzi in the same JVM (run 49333271504)
 class SpeakerOffMainTest {
-    private val context = RuntimeEnvironment.getApplication() as Context
-    private val looper = shadowOf(Looper.getMainLooper())
     private val mainThread = Thread.currentThread()
-    private val engines = Collections.synchronizedList(mutableListOf<Engine>())
-    private var speaker: Speaker? = null
+    private val phone = Phone()
+    private val speaker = Speaker(phone)
 
-    /** [gate] closed = the reading of the voices hangs (at most 5 s, so that a red test ends). */
-    private inner class Engine(val gate: CountDownLatch, val voiceName: String, val onInit: TextToSpeech.OnInitListener) : TextToSpeech(context, null) {
-        val lock = Any()
+    private inner class Phone : SpeechPhone {
+        private val queue = LinkedBlockingQueue<() -> Unit>()
+        private val later = mutableListOf<Pair<Long, () -> Unit>>()
+        @Volatile private var now = 1_000L
+        val engines = mutableListOf<Engine>()
+        val gates = ArrayDeque<CountDownLatch>()
+        private val threads = mutableListOf<java.util.concurrent.ExecutorService>()
+
+        override fun post(f: () -> Unit) { queue.put(f) }
+        override fun postDelayed(ms: Long, f: () -> Unit) { later += (now + ms) to f }
+        override fun nowMs() = now
+        override fun connect(engine: String?, onInit: (Int) -> Unit) =
+            Engine(gates.removeFirstOrNull() ?: CountDownLatch(0), "voice-${engines.size + 1}", onInit).also { engines += it }
+        override fun engineThread(): Executor =
+            Executors.newSingleThreadExecutor { Thread(it, "test-engine").apply { isDaemon = true } }.also { threads += it }
+        override fun version(pkg: String) = "1"
+        override fun inCall() = false
+        override fun muted() = false
+        override fun takeFocus() {}
+        override fun releaseFocus() {}
+
+        /** What is posted runs, on the main thread. */
+        fun idle() { while (true) (queue.poll() ?: return)() }
+        /** The main thread runs on until [done]; posted work wakes it. */
+        fun until(what: String, done: () -> Boolean) {
+            while (!done()) (queue.poll(WAIT_S, TimeUnit.SECONDS) ?: throw AssertionError("never: $what (state ${speaker.state})"))()
+        }
+        /** Everything asked of the engines is answered and the answers are dealt with, until nobody has anything left. */
+        fun settle() {
+            do { idle(); threads.toList().forEach { it.submit {}.get(WAIT_S, TimeUnit.SECONDS) } } while (queue.isNotEmpty())
+        }
+        fun advance(ms: Long) {
+            now += ms
+            later.filter { it.first <= now }.also { later -= it.toSet() }.forEach { it.second() }
+            idle()
+        }
+        fun end() { threads.forEach { it.shutdownNow() } }
+    }
+
+    /** [gate] closed = the reading of the voices hangs. */
+    private inner class Engine(val gate: CountDownLatch, val voiceName: String, val onInit: (Int) -> Unit) : SpeechEngine {
+        private val lock = Any()
         val reading = CountDownLatch(1)
         val closed = CountDownLatch(1)
         val said = mutableListOf<String>()
-        val mainCalls: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+        val onMain: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
         @Volatile var used: String? = null
+        @Volatile var events: SentenceEvents? = null
+
         private fun <T> call(what: String, f: () -> T): T {
-            if (Thread.currentThread() === mainThread) mainCalls += what
+            if (Thread.currentThread() === mainThread) { onMain += what; throw AssertionError("$what asked on the main thread") }
             return synchronized(lock, f)
         }
-        override fun getEngines(): List<EngineInfo> = call("engines") { listOf(EngineInfo().apply { name = GOOGLE; label = "Google" }) }
-        override fun getDefaultEngine(): String = GOOGLE
-        override fun getVoices(): Set<Voice> = call("voices") {
+        override fun engines() = call("engines") { EngineList(listOf(GOOGLE), GOOGLE) }
+        override fun voices() = call("voices") {
             reading.countDown()
-            gate.await(5, TimeUnit.SECONDS)
-            setOf(
-                Voice("en", Locale.ENGLISH, 400, 200, false, emptySet()), Voice("de", Locale.GERMAN, 400, 200, false, emptySet()),
-                Voice(voiceName, Locale.forLanguageTag(Speaker.language()), 500, 100, false, emptySet()),
-            )
+            gate.await()
+            listOf(voice("en", Locale.ENGLISH, 400), voice("de", Locale.GERMAN, 400), voice(voiceName, Speaker.locale(), 500))
         }
-        override fun isLanguageAvailable(loc: Locale?): Int = call("language") { LANG_AVAILABLE }
-        override fun setVoice(voice: Voice?): Int = call("setVoice") { used = voice?.name; SUCCESS }
-        override fun setSpeechRate(rate: Float): Int = call("rate") { SUCCESS }
-        override fun setAudioAttributes(a: AudioAttributes?): Int = call("attributes") { SUCCESS }
-        override fun setOnUtteranceProgressListener(l: UtteranceProgressListener?): Int = SUCCESS
-        override fun speak(text: CharSequence?, mode: Int, params: Bundle?, id: String?): Int { said += text.toString(); return SUCCESS }
-        override fun stop(): Int = call("stop") { SUCCESS }
-        override fun shutdown() { call("shutdown") { closed.countDown() } }
+        override fun languageCode(locale: Locale) = call("language") { 0 }
+        override fun use(voice: EngineVoice?, locale: Locale, rate: Float, events: SentenceEvents) =
+            call("use") { used = voice?.name; this.events = events }
+        override fun speak(text: String, id: String): Int { said += text; return 0 }
+        override fun close() = call("close") { closed.countDown() }
+
+        /** The engine answered its start: the main thread goes on at once, its voices are being read. */
+        fun answers() { onInit(0); phone.idle(); assertTrue("the voices are asked for", reading.await(WAIT_S, TimeUnit.SECONDS)) }
     }
 
-    private fun speaker(vararg gates: CountDownLatch): Speaker {
-        val next = gates.iterator()
-        return Speaker(context) { onInit, _ ->
-            Engine(if (next.hasNext()) next.next() else open(), "voice-${engines.size + 1}", onInit).also { engines += it }
-        }.also { speaker = it }
-    }
+    private fun voice(name: String, locale: Locale, quality: Int) = EngineVoice(name, locale, offline = true, installed = true, quality, latency = 200)
+    /** The next engine's reading hangs until the gate opens. */
+    private fun hangs() = CountDownLatch(1).also { phone.gates += it }
+    private fun ready() = phone.until("ready") { speaker.state == Speaker.State.READY }
 
-    private fun open() = CountDownLatch(0)
-    private fun Engine.answers() { onInit.onInit(TextToSpeech.SUCCESS); looper.idle() }
-
-    /** The main thread goes on until [done] (at most 4 s: the work comes back from another thread). */
-    private fun until(what: String, done: () -> Boolean) {
-        val end = System.nanoTime() + 4_000_000_000L
-        while (!done()) { assertTrue("in time: $what", System.nanoTime() < end); looper.idle(); Thread.sleep(2) }
-    }
-
-    /** [f] on the main thread does not wait for the hanging engine (it would stand 5 s). */
-    private fun <T> quick(what: String, f: () -> T): T {
-        val t = System.nanoTime(); val r = f(); val ms = (System.nanoTime() - t) / 1_000_000
-        assertTrue("$what held the main thread for $ms ms", ms < 2_000)
-        return r
-    }
-
-    @After fun end() { speaker?.stop(); looper.idle() }
+    @After fun end() { speaker.stop(); phone.end(); assertEquals("no engine call on the main thread", emptySet<String>(), phone.engines.flatMap { it.onMain }.toSet()) }
 
     @Test fun theMainThreadGoesOnWhileTheVoicesAreRead() {
-        val gate = CountDownLatch(1)
-        val s = speaker(gate)
-        s.start()
-        quick("reading the voices") { engines[0].answers() }
-        assertEquals(Speaker.State.STARTING, s.state)
+        val gate = hangs()
+        speaker.start()
+        phone.engines[0].answers()
+        assertEquals(Speaker.State.STARTING, speaker.state)
         gate.countDown()
-        until("ready") { s.state == Speaker.State.READY }
-        assertEquals("the best voice of the app's language", "voice-1", engines[0].used)
-        assertEquals("nothing of the loading on the main thread", emptySet<String>(), engines[0].mainCalls)
+        ready()
+        assertEquals("the best voice of the app's language", "voice-1", phone.engines[0].used)
     }
 
     @Test fun aSentenceDuringTheLoadingIsSaidOnce() {
-        val gate = CountDownLatch(1)
-        val s = speaker(gate)
-        s.start()
-        s.say("before the answer")
-        quick("reading the voices") { engines[0].answers() }
-        s.say("turn left")
-        assertEquals(emptyList<String>(), engines[0].said)
+        val gate = hangs()
+        speaker.start()
+        speaker.say("before the answer")
+        phone.engines[0].answers()
+        speaker.say("turn left")
+        assertEquals(emptyList<String>(), phone.engines[0].said)
         gate.countDown()
-        until("ready") { s.state == Speaker.State.READY }
-        looper.idle()
-        assertEquals("the latest one, once", listOf("turn left"), engines[0].said)
+        ready()
+        phone.settle()
+        assertEquals("the latest one, once", listOf("turn left"), phone.engines[0].said)
     }
 
     @Test fun stopWhileTheVoicesAreReadDoesNotWait() {
-        val gate = CountDownLatch(1)
-        val s = speaker(gate)
+        val gate = hangs()
         val states = mutableListOf<Speaker.State>()
-        s.onState = { states += it }
-        s.start()
-        s.say("turn left")
-        quick("reading the voices") { engines[0].answers() }
-        assertTrue(engines[0].reading.await(2, TimeUnit.SECONDS))
-        quick("stop") { s.stop() }
+        speaker.onState = { states += it }
+        speaker.start()
+        speaker.say("turn left")
+        phone.engines[0].answers()
+        speaker.stop() // the gate is still closed: waiting here would never end
         gate.countDown()
-        assertTrue("the engine is closed all the same", engines[0].closed.await(4, TimeUnit.SECONDS))
-        repeat(20) { looper.idle(); Thread.sleep(5) }
+        phone.settle()
+        assertEquals("the engine is closed all the same", 0, phone.engines[0].closed.count)
         assertEquals("the late answer is dropped", emptyList<Speaker.State>(), states)
-        assertEquals(emptyList<String>(), engines[0].said)
+        assertEquals(emptyList<String>(), phone.engines[0].said)
     }
 
     @Test fun anOlderStartsAnswerIsDroppedAfterANewStart() {
-        val gate = CountDownLatch(1)
-        val s = speaker(gate)
-        s.start()
-        quick("reading the voices") { engines[0].answers() }
-        assertTrue(engines[0].reading.await(2, TimeUnit.SECONDS))
-        quick("stop and start") { s.stop(); s.start() }
-        s.say("turn right")
-        engines[1].answers()
-        until("ready with the new engine, the old one still hanging") { s.state == Speaker.State.READY }
+        val gate = hangs()
+        speaker.start()
+        phone.engines[0].answers()
+        speaker.stop(); speaker.start()
+        speaker.say("turn right")
+        phone.engines[1].answers()
+        ready() // the old one still hangs
         gate.countDown()
-        assertTrue(engines[0].closed.await(4, TimeUnit.SECONDS))
-        repeat(20) { looper.idle(); Thread.sleep(5) }
-        assertTrue(s.voiceInfo, "voice-2" in s.voiceInfo)
-        assertEquals(emptyList<String>(), engines[0].said)
-        assertEquals(listOf("turn right"), engines[1].said)
+        phone.settle()
+        assertEquals("the old engine is closed", 0, phone.engines[0].closed.count)
+        assertTrue(speaker.voiceInfo, "voice-2" in speaker.voiceInfo)
+        assertEquals(emptyList<String>(), phone.engines[0].said)
+        assertEquals(listOf("turn right"), phone.engines[1].said)
     }
 
     @Test fun aHangingReadingIsNoticed_vibrationAndANewStart() {
-        val gate = CountDownLatch(1)
-        val s = speaker(gate)
-        var failed = 0
-        s.onFailed = { failed++ }
-        s.start()
-        s.say("turn left")
-        quick("reading the voices") { engines[0].answers() }
-        assertTrue(engines[0].reading.await(2, TimeUnit.SECONDS))
-        assertFalse(s.failed)
-        quick("the watch") { looper.idleFor(Duration.ofMillis(SentenceWatch.VOICES_AFTER_MS)) }
-        assertTrue("the turn is vibrated", s.failed)
-        assertEquals(1, failed)
-        assertEquals("a new engine is asked", 2, engines.size)
-        engines[1].answers()
-        until("ready") { s.state == Speaker.State.READY }
-        looper.idle()
-        assertEquals("the sentence goes to the new engine, once", listOf("turn left"), engines[1].said)
-        assertNotEquals("turn left", engines[0].said.firstOrNull())
-        gate.countDown()
+        hangs()
+        var vibrated = 0
+        speaker.onFailed = { vibrated++ }
+        speaker.start()
+        speaker.say("turn left")
+        phone.engines[0].answers()
+        phone.advance(SentenceWatch.VOICES_AFTER_MS - 1)
+        assertFalse(speaker.failed)
+        phone.advance(1)
+        assertTrue("the turn is vibrated", speaker.failed)
+        assertEquals(1, vibrated)
+        assertEquals("a new engine is asked", 2, phone.engines.size)
+        phone.engines[1].answers()
+        ready()
+        assertEquals("the sentence goes to the new engine, once", listOf("turn left"), phone.engines[1].said)
+        assertEquals(emptyList<String>(), phone.engines[0].said)
     }
 
     @Test fun aReadVoiceIsNotReportedAsSilentLater() {
-        val s = speaker()
-        s.start()
-        engines[0].answers()
-        until("ready") { s.state == Speaker.State.READY }
-        looper.idleFor(Duration.ofMillis(3 * SentenceWatch.SILENT_AFTER_MS))
-        assertFalse(s.failed)
-        assertEquals(1, engines.size)
+        speaker.start()
+        phone.engines[0].answers()
+        ready()
+        phone.advance(3 * SentenceWatch.SILENT_AFTER_MS)
+        assertFalse(speaker.failed)
+        assertEquals(1, phone.engines.size)
     }
 
-    private companion object { const val GOOGLE = Speaker.GOOGLE_TTS }
+    @Test fun anEngineStoppedSinceReportsNoFailure() {
+        speaker.start()
+        phone.engines[0].answers()
+        ready()
+        val old = phone.engines[0].events!!
+        speaker.stop(); speaker.start()
+        old.error("cut", -1)
+        phone.idle()
+        assertFalse("the new tour's turns are not vibrated for it", speaker.failed)
+    }
+
+    private companion object {
+        val GOOGLE = VoiceSetup.Engine(Speaker.GOOGLE_TTS, "Google", google = true)
+        /** Only a broken test waits this long. */
+        const val WAIT_S = 20L
+    }
 }
