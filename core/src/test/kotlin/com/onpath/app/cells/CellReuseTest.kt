@@ -181,12 +181,14 @@ class CellReuseTest {
         assertMapIs0(first, "v1")
         stop(scope)
         val before = server.log.size
+        // 10 bytes came with each try: on a slow runner the app tried once more before it was closed (run 49314646785, 20 bytes there)
+        val have = 10 * server.log.count { "/v2/base.pmtiles" in it }
         server.cutAfter = null
         val (mc, _) = run(data)
         waitFor("v2 after the restart") { mc.state(a) == CellState.Ready("v2") }
         assertEquals(setOf("suggest.bin", "base.pmtiles"), fetched("v2"))
         val after = server.log.drop(before)
-        assertTrue("resumed with Range: $after", after.any { "/v2/base.pmtiles" in it && "Range:bytes=10-" in it })
+        assertTrue("resumed with Range from $have: $after", after.any { "/v2/base.pmtiles" in it && "Range:bytes=$have-" in it })
         assertMapIs(mc, "v2", base = "B2", suggest = "s2")
     }
 

@@ -21,7 +21,7 @@ fixed pauses, a timeout prints the state; class 1 only with a finding, never loo
 | app `TourInterruptedReceiverTest` (initializationError, tracking) | 46564337733 attempt 1, green on rerun | open, once – class setup, not a test step |
 
 ## Repaired on the test side (no red since)
-RealLifeTest:55 · PoiTilesRebuildTest:85 and :39 · CellReuseTest:181 · MapAreaNetworkLostFlowTest:133 ·
+RealLifeTest:55 · PoiTilesRebuildTest:85 and :39 · CellReuseTest:181 and :189 (class 1, finding: the app's own retry before it was closed, resumed right – 49314646785; counts the tries) · MapAreaNetworkLostFlowTest:133 ·
 NoStaleDownloadsTest (sentinel cell, 248e8fcd3) · AddressDbClosingTest (states, e62f8df81) · cells-smoke „E generation“ ·
 routes-smoke `pickAct` and ui-smoke :213/:218/:225 (wait for two frames, `test/drawing.mjs`) · kept-smoke `fill('')` ·
 poipin / search `goto` (domcontentloaded, 6f6800615) · phonelink Cancel in the overlay (waits for the route's Cancel) ·
