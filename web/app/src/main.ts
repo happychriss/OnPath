@@ -880,6 +880,11 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   const arriving = nextAnchors; nextAnchors = null;
   const plain = nextPlain; nextPlain = false;
   if (plain || !points.length) planTrails(null, true); // a plan from elsewhere or an empty one is new: this browser's setting
+  // a plan from elsewhere (a round trip taken, a track made a plan – loadShared does it for an opened plan): the old route's
+  // numbers go with it at once, none until this one is routed (never someone else's number, the route-not-ready rule;
+  // items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
+  const dropNumbers = plain && !!state.plan;
+  if (dropNumbers) state.plan = null;
   if (fresh) engine.anchors = arriving ?? ''; else if (plain) engine.anchors = '';
   // both posted now, in this order: the plan's run head and route come behind them in the one worker
   const recorded = fresh ? Promise.all([engine.call('historyImport', '#'), engine.call('planArrive', enc(points), arriving ?? '')]).then(([, a]) => a)
@@ -903,6 +908,7 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   engine.call('routeFirst', state.points.length, points.length).then(fit, (e) => problem('plan', 'route fit rule not asked', e));
   if (fromCard) engine.call('routeFitAfterPlace', enc(state.points), enc(points)).then(fit, (e) => problem('plan', 'route fit rule not asked', e));
   setPoints(points, meta);
+  if (dropNumbers) render();
   // a multi-day tour: night marks follow their points, a dragged night stays one (R6 – the engine's PlanDays.afterEdit)
   state.tour = wantTour !== undefined ? wantTour : tourBefore ? await followTour(pointsBefore, metaBefore, tourBefore, points) : null;
   await changed();
