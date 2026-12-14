@@ -15,7 +15,7 @@ release's notes) and the git history – this file keeps only the current state 
 ## Where we are
 - Android app, Kotlin + Compose + MapLibre, fully offline: map cells and routing data load per area from the map
   server (`docs/design/map-cells.md`, `docs/design/map-hosting.md`), offline BRouter routing, recording as a
-  foreground service, Plan ⇄ Navigate (`docs/ux-two-modes.md`), voice guidance (`docs/design/voice-guidance.md`), place
+  foreground service, Plan ⇄ Navigate (`docs/requirements.md` §7), voice guidance (`docs/design/voice-guidance.md`), place
   search (offline index + Photon), GPX in / out, plan sync with the browser planner (`docs/design/web-sync.md`),
   backups, in-app updates, UI in English and German (`docs/i18n.md`).
 - Browser planner plan.onpath.earth (`web/`, `docs/design/web-planner.md`) compiles the app's shared Kotlin – same
@@ -50,7 +50,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | Map ↔ route colours | Green = good, black = possible, red / dashed = forbidden; difficulty = grey line |
 | Gestures | Hold-only in Plan, no quick-tap actions; a held point slides with the finger (F-PLAN-04), the route line is not dragged |
 | Re-routing | Only after asking; skip passed stops; show the original route grey |
-| Navigate | Only the followed line (no numbered points); what Plan shows = what Navigate follows |
+| Navigate | The followed line and, while the tour follows the plan, the plan's numbered points (passed ones grey); what Plan shows = what Navigate follows |
 | Deleting all points in a tour | Guidance ends, recording goes on, Undo restores |
 | Messages | `docs/design/ui-style.md`: FRAGE box (blue edge, two verbs) / HINWEIS box (one button; grey, amber ⚠, red ⚠) / ANZEIGE (no box); one box at a time, 12 dp under the top; no dark bar. **Nothing disappears by itself** – everything stays until answered or the situation is gone ("we are a hiking app – it can rain, stress…"); nothing may flash. Exception (owner 2026-11-26): a short info line **without a button** may go after a few seconds; anything with a button stays |
 | The owner's words | A UI text the owner picked stays (owner 2026-11-01, "Hierhin"): a review or polish pass never rewords it – it proposes the change as a question |

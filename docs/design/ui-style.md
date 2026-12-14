@@ -107,7 +107,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 **The thumb card**
 38. Plan and Navigate put everything one presses into one floating card at the bottom; the map above stays free. Plan
     empty: search field + ☰, then activity and My routes. With a plan: the plan sheet. Navigate: the status card on top,
-    Anhalten · Planen in the card.
+    Anhalten · Planen in the card. A tap on the status card opens and closes the elevation profile; its activity
+    icon opens the activity change (F-NAV-15).
 39. "Overview map only – load detailed map" is a pill beside the activity button that covers nothing and opens the
     load question for the map centre.
 
