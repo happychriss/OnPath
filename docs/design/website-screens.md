@@ -156,8 +156,8 @@ again, never the whole set.
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
 | K01 | `K01-handy-plan-ebike` | the bike route by E-Bike: surface, push section | ebike (help), plan-ebike (home) · home, route-planen | `planSummaryBike` `planProfileBike` | `ui/PlanPanel.kt`, `domain/RouteWarnings.kt` |
-| K02 | `K02-handy-ruheanzeige` | rest view on the handlebar: arrow, distance, arrival | ruhe (help), ruheanzeige (home) · home, navigation | `RestViewScreenshotGermanTest_turn` | `ui/RestView.kt`, `ui/SmartScreen.kt` |
-| K03 | `K03-handy-rad-abzweigung` | the map back shortly before the turn | – | – | `ui/SmartScreen.kt` |
+| K02 | `K02-handy-ruheanzeige` | rest view on the handlebar: arrow, distance, arrival | ruhe (help), ruheanzeige (home) · home, navigation | `RestViewScreenshotGermanTest_turn` | `ui/RestView.kt`, `domain/tour/SmartScreen.kt` |
+| K03 | `K03-handy-rad-abzweigung` | the map back shortly before the turn | – | – | `domain/tour/SmartScreen.kt` |
 
 ### L – Safe: restart and backup (app)
 

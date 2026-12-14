@@ -1,17 +1,16 @@
 # OnPath – architecture contract
 
-The shared interface is `app/src/main/java/com/onpath/app/routing/RoutingContract.kt` (plus this file) – change it with
+The shared interface is `core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt` (plus this file) – change it with
 care, every engine and fake implements it.
 
 ## Package and SDK
 - applicationId / package: `com.onpath.app`, minSdk 26, target/compileSdk 36 (Google Play minimum since 2026-08-31), Kotlin, Jetpack Compose (Material 3).
-- Map: MapLibre Native Android `org.maplibre.gl:android-sdk:13.7.1` (supports `pmtiles://` sources).
-- Android SDK: `/home/user/android-sdk`.
+- Map: MapLibre Native Android `org.maplibre.gl:android-sdk-opengl:13.7.1` (supports `pmtiles://` sources).
 
 ## Data on the phone
 Big files are not in the APK. They live in
 `/sdcard/Android/data/com.onpath.app/files/onpath/` (= `context.getExternalFilesDir(null)/onpath`); the file list and
-what builds each file are in `CLAUDE.md` ("Map data") and `docs/map-pipeline.md`.
+what builds each file are in `.claude/rules/data-pipeline.md` ("Map data") and `docs/map-pipeline.md`.
 
 ## Map style
 - Asset `app/src/main/assets/style/onpath.json` (format 2: `assets/style/f2/`). The app reads it, replaces every `{DATA_DIR}` with the absolute data directory path, and loads it with `Style.Builder().fromJson(...)`.
@@ -40,7 +39,7 @@ what builds each file are in `CLAUDE.md` ("Map data") and `docs/map-pipeline.md`
 - `RoutingException(message, timedOut = false)`: `timedOut` = the search budget ran out or the router stayed
   busy; `Planner` then shows straight lines at once instead of retrying leg by leg. BRouter's own search limit per
   request comes from `routing/RouteTimeLimit` (by straight-line km and profile, 15 s … 45 s hike / 90 s bike / 120 s MTB).
-  `isNoRoute` = a real „no route here“ (not a timeout, not missing data, memory or an engine fault): only then does `Planner` drop a leg's detour anchors (`docs/design/detour-stitch.md` §8.5).
+  `isNoRoute` = a real „no route here“ (not a timeout, not missing data, memory or an engine fault): only then does `Planner` drop a leg's detour anchors (`docs/design/detour-stitch.md`).
 
 ## Way attributes on the route line (time estimate P4)
 - `GeoPoint.way: WayAttrs?` (default null): what the way from this point to the next is like (way type / surface keys
@@ -58,6 +57,6 @@ what builds each file are in `CLAUDE.md` ("Map data") and `docs/map-pipeline.md`
   optional `originalWays` / `currentWays` run lists; old files load without them). Saved routes (`TourDb`) store no
   attributes; their list time comes from `time/PlanTimesStore` written at save, else from the bare points.
 - Consumers: `time/RouteTimes` (per 50 m piece) and `time/TimeBreakdown` ("By way" table). Unknown → the plain times without way attributes.
-  `ui/RouteWarnings` (amber line in the plan sheet): ferry (wayType "ferry") / construction / pushing / steps / above T
+  `domain/RouteWarnings` (amber line in the plan sheet): ferry (wayType "ferry") / construction / pushing / steps / above T
   level / ford / barrier (bikes) / steep; `bicycle` = yes / designated / permissive on a footway or path → rideable,
   `dismount` → pushing.
