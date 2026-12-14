@@ -43,6 +43,15 @@ class SentenceWatchTest {
         assertFalse(w.engineSilent(10 * limit))
     }
 
+    @Test fun theVoicesHaveTheirOwnTimeAfterTheStart() {
+        val w = SentenceWatch(limit)
+        w.engineAsked(0)
+        w.engineAsked(2_900, withinMs = 2_500) // the start was answered late: the voices are asked for
+        assertFalse("the start's own check comes too early now", w.engineSilent(limit))
+        assertFalse(w.engineSilent(5_399))
+        assertTrue(w.engineSilent(5_400))
+    }
+
     @Test fun aDirectionCutByTheNextOneIsNotReported() {
         val w = SentenceWatch(limit)
         w.asked("cue-1", 0)
@@ -53,6 +62,7 @@ class SentenceWatchTest {
 
     @Test fun theMeasuredLimitLeavesTheTurnTimeToBeVibrated() {
         assertTrue("worst start seen 1.5 s (field), 2× that", SentenceWatch.SILENT_AFTER_MS >= 3_000)
-        assertTrue("VoiceOutage vibrates the turn within 6 s", SentenceWatch.SILENT_AFTER_MS < 6_000)
+        assertTrue("slowest reading of the voices seen 1.8 s", SentenceWatch.VOICES_AFTER_MS > 1_800)
+        assertTrue("VoiceOutage vibrates the turn within 6 s", SentenceWatch.SILENT_AFTER_MS + SentenceWatch.VOICES_AFTER_MS < 6_000)
     }
 }
