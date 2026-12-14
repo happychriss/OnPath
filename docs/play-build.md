@@ -1,4 +1,4 @@
-# Google Play build (A-003)
+# Google Play build
 
 The Play build is build type `play` in `app/build.gradle.kts`: the same app as the GitHub APK (same
 `com.onpath.app`, same version), with two differences: it talks to the **production** map server (the GitHub APK stays on
