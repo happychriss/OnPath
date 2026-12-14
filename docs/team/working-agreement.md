@@ -3,31 +3,27 @@
 **Read first: `docs/team/captains-guide.md`** (roles, loop, board). This file is the OnPath mechanics: claim, branches,
 hot spots, builds, E2E. Project sheet: [`project.md`](project.md).
 
-OnPath is built by several Claude Code sessions: **donald** (desktop, Pixel + emulator), **laptop** (planner,
-`[laptop]` / `[cloud-plan]`; map builds run on donald), the **captain** (cloud, overview) and **cloud-web** (website, marketing) – who
-works where: `docs/team/project.md`. **GitHub `main` is the single source of truth**; anything that must last goes
+OnPath is built by several Claude Code sessions – who works where: `docs/team/project.md`. **GitHub `main` is the single source of truth**; anything that must last goes
 through the repository, never through another session's chat. The channel is the repo (§5).
 
-Home of other rules (not repeated here): push / pull-request policy → `CLAUDE.md`; questions to the owner →
+Home of other rules (not repeated here): how code reaches `main`, pull requests and standing approvals → `CLAUDE.md`;
+how we test → `docs/team/testing.md`; questions to the owner →
 `docs/team/owner-preferences.md`; release flow → `.claude/rules/release.md`; a session's round → `docs/team/roles/start.md`.
 
 ## 1. Claim and handoff (the home of these rules)
 
-1. **Start fresh:** `git pull --rebase origin main` before touching anything. Read "Where things are" and "Last
-   session" in `docs/project-status.md` and `docs/team/backlog.md`.
+1. **Start fresh:** `git pull --rebase origin main` before touching anything. Read `docs/team/backlog.md`.
 2. **Claim before you work:** one line under "In progress" in `docs/team/backlog.md` with your tag
-   (`- [donald] plan panel drag – thread „…“, branch feat/x, files PlanPanel.kt – since 2026-11-07`; thread, branch and
-   main files let the captain see double tasks and file conflicts, `docs/team/board.md`; tags `[donald]`, `[laptop]` / `[cloud-plan]`, `[captain]`,
-   `[cloud-web]`), push it at once, remove it when done. Role / claim lines up to 400 bytes,
+   (`- [donald] plan panel drag – thread „…“, branch feat/x, files PlanPanel.kt`; thread, branch and
+   main files let the captain see double tasks and file conflicts, `docs/team/board.md`; tags: `docs/team/project.md`), push it at once, remove it when done. Role / claim lines up to 400 bytes,
    every other item one short title line, detail in `docs/team/items/<date>-<slug>.md` (`tools/dev/backlog_slim.py`; the gate
-   caps the file, target 20 KB). An area another session claimed is not edited – pick something else or write your
+   caps the file). An area another session claimed is not edited – pick something else or write your
    request into the backlog.
-3. **Small, green, pushed:** small commits; before every push `git pull --rebase origin main`, then `tools/ci/gate.sh`
-   (the tests the change can break; `--full` = everything). Push right away – never keep unpushed work longer than
-   ~30 minutes. `main` is always buildable and installable; risky or long work goes to a pushed `feat/<topic>` branch
-   and is rebased into `main` when green.
-4. **Hand off:** at the end, one entry at the top of "Last session" in `docs/project-status.md` (who, date, what
-   changed, what is half done, what is next; keep the newest 2–3 entries), remove your claim, push, `git status` clean.
+3. **Small, green, pushed:** work on a branch; small commits; before every push `tools/ci/gate.sh` (the tests the
+   change can break; `--full` = everything). Push the branch right away – never keep unpushed work longer than
+   ~30 minutes. The branch reaches `main` only after the captain's go, through the merge thread (`CLAUDE.md` „Git“).
+4. **Hand off:** at the end, the done report in your thread (what changed, what is half done, what is next, which
+   hash), remove your claim, push, `git status` clean.
    Before switching a computer off: half-done work on a `wip/<name>-<date>-<topic>` branch.
 5. **Branches:** never force-push, never rewrite or delete a shared branch (a GitHub ruleset blocks it on `main`; the
    frozen `web-spike` too). Old branches go only through `tools/dev/prune_branches.sh` after the owner's yes to the list
@@ -38,9 +34,9 @@ Home of other rules (not repeated here): push / pull-request policy → `CLAUDE.
 | Area | Default owner |
 | --- | --- |
 | App UI, on-device feel, map style fine-tuning (`tools/themes/*.json`, `tools/make_style.py`), Pixel / emulator work | **donald** |
-| Browser planner `web/`, data pipeline (`tools/build_*`, `tools/extract_*`), map cells and server (`tools/cells/`, `tools/cloud/`) | **laptop** (`docs/team/roles/cloud-plan.md`); map builds (cells) run on donald (`project.md` „Map build“) |
-| Releases (version, `docs/release-notes/`) | a unit after the owner's word and the captain's GO (`.claude/rules/release.md`) |
-| `.github/workflows/`, signing, secrets | the owner – a pull request only |
+| Browser planner `web/`, data pipeline (`tools/build_*`, `tools/extract_*`), map cells and server (`tools/cells/`, `tools/cloud/`) | **HP** (`docs/team/roles/cloud-plan.md`); map builds (cells) run on donald (`project.md` „Map build“) |
+| Releases (version, `docs/release-notes/`) | after the owner's word (`.claude/rules/release.md`) |
+| `.github/workflows/`, signing, secrets | a pull request (`CLAUDE.md` „Git“, „Standing approvals“); secrets and signing keys only the owner |
 | Website onpath.earth, marketing (`happychriss/onpath.earth`, `onpath.private`) | **cloud-web** |
 | Routing engine (`routing/BRouter*`, `app/libs`, `assets/brouter`), shared code (`:core` as a whole + the short `app/web-shared-files.txt`) | whoever claims it; a change is announced to the other side in the backlog |
 | New features, bug fixes | whoever claims them in the backlog |
@@ -54,8 +50,8 @@ Home of other rules (not repeated here): push / pull-request policy → `CLAUDE.
 | `app/src/test/snapshots/images/*.png` | **Generated.** On conflict: `tools/dev/gradle_slot.sh -- ./gradlew :app:recordPaparazziDebug`, look at the changed images, commit. |
 | `app/src/main/assets/sprites/*` | Generated by `tools/make_sprite.py`; regenerate on conflict. |
 | `app/build.gradle.kts` version line | Only changed in a release commit. |
-| `web/parity.json` | After adopting a mirrored app change in the web: `node web/parity/check.mjs --update <app file>`. Without the owner's „ok parity“ for the four reasons in `owner-preferences.md` „Parity entries without asking“ (owner 2026-12-04); the reason goes into the line and the commit message. |
-| `docs/project-status.md`, `docs/team/backlog.md` | Append-only style edits; on conflict keep both sides' lines. |
+| `web/parity.json` | After adopting a mirrored app change in the web: `node web/parity/check.mjs --update <app file>`. When it needs no question to the owner: `owner-preferences.md` „Parity entries without asking“. |
+| `docs/team/backlog.md` | On conflict keep both sides' lines. |
 | Kotlin / Python code | Normal rebase; re-run tests after resolving. |
 
 If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` instead, and note it in the backlog.
@@ -63,52 +59,45 @@ If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` i
 ## 4. Builds and device testing
 
 - **Gradle** only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh -- ./gradlew …`: builds side by side by RAM
-  (one per 12 GB: donald 5, HP 2), one less while the emulator runs (2026-12-08); `gate.sh` uses `--max-workers=2`. Never `./gradlew --stop` (kills other
+  (the script counts one per 12 GB, one less while the emulator runs); `gate.sh` uses `--max-workers=2`. Never `./gradlew --stop` (kills other
   sessions' daemons).
-- **Dev builds** use the same fixed test key (`keystore/`) as releases, so dev and release builds update each other in
+- **Dev builds** use the same fixed test key (`keystore/`) as the GitHub releases of „OnPath Test“, so they update each other in
   place – no uninstall, tours are kept. A dev build carries the last released version number.
 - **Phones / emulator** only through `tools/dev/device.sh pixel|emulator|emulator2 -- <command>` or, for any other phone on USB,
   `tools/dev/device.sh usb --serial <serial> -- <command>` (one agent per device, each serial its own lock). `pixel` is the test
   Pixel named in `~/.config/onpath/device-pixel.txt`; serials in `~/.config/onpath/device-never.txt` (the owner's own phone) are
   refused on every target; both files only on the computer, never in the repo. The target's serial is set as `ANDROID_SERIAL`
-  for the command, and an install is refused when that phone records a tour or cannot be asked. Phone rules (no wipe, no
-  install during a recording, no driving the phone while the owner uses it): `docs/team/owner-preferences.md`.
+  for the command. What is allowed on which phone: `docs/team/owner-preferences.md` „The phones“.
   Install: `tools/dev/device.sh pixel -- adb install -r app/build/outputs/apk/debug/app-debug.apk`. Logs:
   `adb logcat -d | grep -i onpath`. Map data: `adb push onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/`
   (fix permissions afterwards). Findings from the phone go into `docs/team/backlog.md`.
 - **Cloud session** (no emulator, no KVM): `tools/cloud/session_setup.sh` once, then `tools/ci/gate.sh`, headless map
   renders (`docs/map-pipeline.md`, `docs/map-style-notes.md`), JVM routing tests (`tools/routing/jvm-test`), E2E on
-  GitHub. A cloud session cannot push tags or create releases – always the push-to-`main` flow.
+  GitHub.
 
 ## 5. Roles and channels
 Who works where: `docs/team/project.md`. Channel: the repo (backlog, handoffs, code). Questions to the owner go in
 the session's own chat; open ones under "Waiting for the owner" in the backlog; the owner's word to all is a line under
-"For the roles" (owner 2026-11-07: no more issues for this). A role's word to the captain goes under "For the captain" in the backlog, the captain's word
+"For the roles". A role's word to the captain goes under "For the captain" in the backlog, the captain's word
 to a role under "For the roles". Shared code between app and planner (`core/src/main/kotlin` as a whole + the few app files in `app/web-shared-files.txt`): a change is announced
 to the other side in the backlog, and a release / planner deploy that touches it needs `tools/ci/release_check.sh` GO.
 The tested platform facts behind this: `docs/team/roles/multi-agent-lernen.md` §2.
 
-Where things live: current state + last session → `docs/project-status.md`; to-dos, claims, requests → `docs/team/backlog.md`;
+Where things live: product decisions that still apply → `docs/project-status.md`; who works on what → `docs/team/board.md`; to-dos, claims, requests → `docs/team/backlog.md`;
 requirements (IDs like F-PLAN-04) → `docs/requirements.md`; map look and pipeline → `docs/map-style-notes.md`,
 `docs/map-pipeline.md`; why something was done → commit messages (say *why*); private material (marketing, ideas, Google
 Play texts) → `happychriss/onpath.private`, never copied into a public repo.
 
-## 6. E2E: local probe, big runs on GitHub (owner 2026-11-06, "mehr rausholen")
+## 6. E2E: local probe, big runs on GitHub
 
-donald runs two emulators side by side (owner 2026-12-12); agents queue per emulator (`device.sh emulator` / `emulator2`). Since 2026-11-06: **agents run only the test(s) their change is
-about** on the local emulator (`FLOWS=Class#method tools/dev/device.sh emulator -- tools/ci/release_rundgang.sh`, the
-red-before / green-after proof of a field bug). **The big runs** (whole E2E classes, the Release-Rundgang) run on
-GitHub's free runners: the merging session pushes the combined state to a short-lived branch `ci/<unit>-<topic>`,
-runs `tools/ci/e2e_github.sh --ref ci/<unit>-<topic> --tests … --wait` in the background (one queue per ref, so
-several refs run in parallel) and meanwhile installs the test APK on the Pixel; it pushes to `main` when the run is
-green and removes the `ci/` branch with `tools/dev/prune_branches.sh` (no owner question needed for `ci/` branches the
-session created itself – they are in `main` by then). The Release-Rundgang itself is **optional**
-(`.claude/rules/release.md`: only on the owner's request or for navigation / recording core changes).
+donald runs two emulators side by side; agents queue per emulator (`device.sh emulator` / `emulator2`). **Agents run
+only the test(s) their change is about** on the local emulator (`FLOWS=Class#method tools/dev/device.sh emulator --
+tools/ci/release_rundgang.sh`, the red-before / green-after proof of a field bug). **Whole E2E classes** run on GitHub:
+`tools/ci/e2e_github.sh --ref <branch> --tests … --wait` in the background (one queue per ref, so several refs run in
+parallel). Which runs a release needs: `docs/team/testing.md`.
 
-**A change to what a button or a page opens** (lesson of 0.18.13, 2026-11-29: the share page left a stale E2E that
-only the release run found): search the button's and the page's texts in `app/src/androidTest`, adapt the hits and run
-each hit on GitHub before the merge – `gate.sh` runs no E2E.
+**A change to what a button or a page opens:** search the button's and the page's texts in `app/src/androidTest`, adapt
+the hits and run each hit on GitHub before the merge – `gate.sh` runs no E2E.
 
-**A new shared file under `core/` or `state/`** (lesson of 0.18.14, 2026-11-29: the release commit was red only for
-`web/parity.json`): name it to the laptop role in the done report of the merge, so parity is entered before the release
-commit, not at it.
+**A new shared file under `core/` or `state/`:** name it to the planner side in the done report, so parity is entered
+before a release commit, not at it.

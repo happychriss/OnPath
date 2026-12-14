@@ -1,21 +1,13 @@
 # Go-live structure: who gets which app from where
 
-One page for the whole picture (owner 2026-12-06: "not only in our heads"). Details stay in the linked files; where they
-differ from this page, this page holds the newer decision and the other file is to be corrected.
+One page for the whole picture. Details stay in the linked files; where they differ from this page, this page holds and
+the other file is to be corrected.
 
-## The order
+## Where we are
 
-1. **Go-live release 0.18.20** (versionCode 1820, main 23a643432): on Google Play in the closed test, available to
-   testers since 2026-12-12 (6 countries); the GitHub release v0.18.20 is „OnPath Test“.
-2. **Now: the Play test moves to production** (owner 2026-12-12 „wir sollten das jetzt machen“): release 0.18.21 =
-   0.18.20 + PR 35 (build type `play` → production map server and `plan.onpath.earth`) + the version, from the branch
-   `release/0.18.21` (owner: „klein“). Order: production map server → copy Germany → production planner → Play internal
-   test → promote to the closed test. Testers pair phone and browser once more. Plan: `/mnt/project-files/release-0.18.21/`.
-3. Later, its own step: **public start** on Play.
+The Play app is in the **closed test**, on the production servers. Next, as its own step: the **public start** on Play.
 
-## Two apps side by side (owner 2026-12-06 19:24 / 19:25 UTC)
-
-In place since release 0.18.20.
+## Two apps side by side (owner 2026-12-06)
 
 | | OnPath (official) | OnPath Test (dev) |
 | --- | --- | --- |
@@ -32,48 +24,45 @@ Both can be installed on one phone. The test app is for the owner and the develo
 
 | | Test | Production |
 | --- | --- | --- |
-| map server | rolled out by every push on `main` (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`); OnPath Test | deployed again 2026-12-12, only by the owner's dispatch; the Play app from 0.18.21 |
-| planner | `plan-test.onpath.earth`: every TEST ship (OnPath Test), own sync mailbox store | `plan.onpath.earth` (PR 58, env `production`, D1 `onpath-sync-production`): the Play app's planner, new only with a release on the owner's word |
-| maps | only what development needs; no new areas (owner 2026-12-14: saves storage) | new areas are built on donald and uploaded straight to production, never through test; built on demand there as well |
+| map server | rolled out by every push on `main` (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`); OnPath Test | only by the owner's dispatch; the Play app |
+| planner | `plan-test.onpath.earth`: every TEST ship (OnPath Test), own sync mailbox store | `plan.onpath.earth` (env `production`, D1 `onpath-sync-production`): the Play app's planner, new only with a release on the owner's word |
+| maps | what is there; no new areas (saves storage) | new areas are built on donald and loaded straight to production, never through test; built on demand there as well (owner 2026-12-14) |
 
-The closed test runs on production from 0.18.21: a change of the map server or the planner reaches the testers only with a
+The closed test runs on production: a change of the map server or the planner reaches the testers only with a
 release on the owner's word.
 
 ## Who does what
 
 - **Owner only:** the Play Console (data safety, foreground services, testers), the first upload by hand, the upload
   key, every secret, every production deploy, the word "release".
-- **donald:** the Play bundle (`tools/dev/play_bundle.sh`, needs a higher version number), the videos for the
-  foreground-service declaration, the pre-releases.
+- **donald:** the Play bundle by hand when needed (`tools/dev/play_bundle.sh`, needs a higher version number), the
+  device checks.
 - **HP:** the planner deploys.
+- **GitHub:** the Play upload after a release (`play.yml`, `docs/play-build.md`).
 - **Captain:** reads every branch, shows the list and the release notes, asks one last time.
 
-## Testers who change from the GitHub app to the Play app
+## A phone that changes from a GitHub build of `com.onpath.app` to the Play app
 
-The internal testers pause; the closed group is not open yet. A phone with the GitHub build of `com.onpath.app` cannot
-update to the Play build (other signature): back up („Jetzt alles sichern“), uninstall, install from Play,
-„Wiederherstellen“, pair again. Walk this way once before any tester is told; never name "uninstall" before it is in
-the tester note. Details: `items/2026-12-05-production-map-server-first-rollout.md`, last section.
+It cannot update to the Play build (other signature): back up („Jetzt alles sichern“), uninstall, install from Play,
+„Wiederherstellen“, pair again. Never name "uninstall" to a tester before it is in the tester note.
 
-## Routing profiles frozen (captain 2026-12-09)
+## Routing profiles are frozen
 
-From main 4f1e5fba0 until go-live the routing profiles are frozen: `lookups.dat`, the four `.brf` in
-`app/src/main/assets/brouter/` and WayClass `VERSION` / `GOOD`. Their fingerprint is **`2-470dd5e2c5d29ad9`**
-(`RouterClassHash.FROZEN`). Why: every map cell carries the fingerprint of the profiles its allowed / forbidden ways were
-made with; an app with another one asks for the cell again (`RouterClassCheck`), so a profile change after the
-pre-build makes every phone load its maps a second time.
+The routing profiles are frozen: `lookups.dat`, the four `.brf` in `app/src/main/assets/brouter/` and WayClass
+`VERSION` / `GOOD`; their fingerprint is `RouterClassHash.FROZEN`. Why: every map cell carries the fingerprint of the
+profiles its allowed / forbidden ways were made with; an app with another one asks for the cell again
+(`RouterClassCheck`), so a profile change makes every phone load its maps a second time.
 
-- Maps are pre-built with exactly this fingerprint; the go-live app comes from a state with exactly this fingerprint.
 - `RouterClassHashTest.shippedProfilesHaveTheFrozenFingerprint` turns red on any profile change that moves the hash
   (comments and blank lines do not count). `tools/dev/publish_area.sh` refuses a pipeline with another fingerprint and
   rebuilds a published cell whose manifest names another one (`other-wayclass`).
-- A later profile change needs the captain's go with its cost (cells × MB loaded again); then `FROZEN` moves with it on
-  purpose. Before go-live: none.
+- A profile change needs the captain's go with its cost (cells × MB loaded again); then `FROZEN` moves with it on
+  purpose.
 
 ## Where the details are
 
 - The Play build, the bundle script, the upload: `docs/play-build.md`
-- The cycle (chain, newcomer run, pre-releases, two approvals later): `docs/team/release-cycle.md`
+- The cycle (chain, newcomer run, pre-releases): `docs/team/release-cycle.md`
 - How we test (risk classes, the order of a change, the rules): `docs/team/testing.md`
 - Production: what a first rollout needs and the owner's decisions: `items/2026-12-05-production-map-server-first-rollout.md`
 - Step-by-step instructions for the owner: private repo, `auftraege/go-live-produktion.md`
