@@ -136,11 +136,19 @@ await page.waitForFunction((id) => window.__state.savedId === id, saved[0].id, {
 await planned();
 await noQuestion('(2) a saved route opened over a new plan');
 const before = await page.evaluate(() => JSON.stringify(window.__state.points));
+// the one engine worker busy (a long route before it): the page's look whether the plan still is the saved one waits 3 s
+await page.evaluate(() => { const e = window.__engine, slow = (f) => async (...a) => { await new Promise((r) => setTimeout(r, 3000)); return f(...a); };
+  window.__fast = { parse: e.parse, encode: e.encode }; e.parse = slow(e.parse.bind(e)); e.encode = slow(e.encode.bind(e)); });
 await page.click('#reverse');
 await page.waitForFunction((b) => JSON.stringify(window.__state.points) !== b, before, { timeout: 10_000 }); // the reverse is on the map before the next link
-await planned();
+// the link at once, while the reversed route is still worked out (train run 49294251937: on a slow runner the link came
+// before the page had marked the reverse as unsaved – the changed plan was taken for the saved route and kept nowhere)
 await openLink(C, C_PTS);
 await noQuestion('(2) a changed saved route, replaced');
+await page.evaluate(() => { Object.assign(window.__engine, window.__fast); });
+// the keep of the replaced plan written (main.ts keepAsRecent: body.dataset.keeping '0'): with the worker busy it asks the
+// engine whether the plan is still the saved route, which takes a moment
+await page.waitForFunction(() => document.body.dataset.keeping === '0', null, { timeout: 30_000 }).catch(() => {}); // expected: checked below
 const d2 = await binned(), z2 = await drafts();
 const reversed = aPts.split(';').reverse().join(';');
 check(d2[0]?.points === reversed && d2[0].points !== aPts, `(2) the changed plan is the newest in the recycle bin (${JSON.stringify(d2)})`);
