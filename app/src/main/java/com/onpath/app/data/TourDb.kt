@@ -369,6 +369,12 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         return out
     }
 
+    /** The line of the saved tour called [name] with exactly [points] points (a followed track, found again); null = none. */
+    fun savedLine(name: String, points: Int): List<GeoPoint>? = readableDatabase.rawQuery("SELECT id FROM tours t WHERE name=? " +
+        "AND deleted_at IS NULL AND IFNULL(state,'')<>'active' AND (SELECT COUNT(*) FROM points WHERE tour_id=t.id)=CAST(? AS INTEGER) ORDER BY created DESC LIMIT 1",
+        arrayOf(name, points.toString())
+    ).use { c -> if (c.moveToFirst()) loadSegments(c.getLong(0)).flatten().map { it.toGeo() } else null }
+
     // ---- the plan a recorded tour followed (schema 6) ----
 
     /**
