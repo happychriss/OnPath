@@ -36,7 +36,7 @@ const look = async (points) => {
   await page.waitForFunction((n) => document.body.dataset.engine === 'ready' && document.body.dataset.planning !== '1'
     && window.__state?.plan && window.__state.points.length === n, points, { timeout: 240_000 });
   await page.waitForTimeout(1500);
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const s = window.__state, line = s.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo]));
     const m = (a, b) => { const k = Math.PI / 180; return Math.hypot((b[1] - a[1]) * k * Math.cos(((a[0] + b[0]) / 2) * k), (b[0] - a[0]) * k) * 6371000; };
     const toLine = (q) => { let best = Infinity; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i];
@@ -44,7 +44,7 @@ const look = async (points) => {
     const pts = s.points.map((q) => [q.lat ?? q[0], q.lng ?? q.lon ?? q[1]]);
     const n = document.getElementById('notice');
     return { sac: s.sac, points: pts, off: pts.map(toLine), gaps: s.plan.gaps.gaps.map((g) => g.index), straight: s.plan.legs.some((l) => l.straight),
-      red: n && !n.hidden ? n.textContent.trim() : '', unsaved: window.__replaceAsks(), savedId: s.savedId ?? null };
+      red: n && !n.hidden ? n.textContent.trim() : '', unsaved: await window.__replaceAsks(), savedId: s.savedId ?? null };
   });
 };
 /** The red line names point ② and that T2 reaches it (the reach probe may come a moment after the route). */
@@ -85,7 +85,7 @@ check(said, `T1: the red line says ② and T2 – the route goes round the T2 pi
 await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
 await page.fill('#saveTitle', 'T1 mit T2-Weg'); await page.click('#saveOk');
-await waitTrue(page, () => !!window.__state.savedId && !window.__replaceAsks(), null, 15_000).catch(() => {});
+await waitTrue(page, async () => !!window.__state.savedId && !(await window.__replaceAsks()), null, 15_000).catch(() => {}); // __replaceAsks asks afresh (a promise)
 const s1 = await look(3);
 check(!!s1.savedId && !s1.unsaved, `saved (${JSON.stringify({ id: s1.savedId, unsaved: s1.unsaved })})`);
 await page.reload();
