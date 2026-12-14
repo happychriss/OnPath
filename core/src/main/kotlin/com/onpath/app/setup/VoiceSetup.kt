@@ -76,7 +76,17 @@ object VoiceSetup {
         return iso3(a).equals(iso3(b), ignoreCase = true)
     }
 
-    private fun same(p: Probe, language: String) = if (!p.started) emptyList() else p.voices.filter { sameLanguage(it.language, language) }
+    /** [sameLanguage] for a list of voices: every language is compared once (an engine lists some 500 voices in 60 languages). */
+    fun speaks(language: String): (String) -> Boolean {
+        val known = HashMap<String, Boolean>()
+        return { l -> known.getOrPut(l) { sameLanguage(l, language) } }
+    }
+
+    private fun same(p: Probe, language: String): List<VoiceInfo> {
+        if (!p.started) return emptyList()
+        val speaks = speaks(language)
+        return p.voices.filter { speaks(it.language) }
+    }
 
     /** Installed voices for [language] that need no network. */
     fun offlineVoices(p: Probe, language: String): List<VoiceInfo> = same(p, language).filter { it.offline && it.installed }

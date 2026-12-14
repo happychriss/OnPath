@@ -20,6 +20,10 @@ import com.onpath.app.setup.VoiceStatus
 import com.onpath.strings.Txt
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * The one place OnPath speaks (voice guidance, `docs/design/voice-guidance.md`): the phone's own text-to-speech –
@@ -30,8 +34,17 @@ import java.util.concurrent.ConcurrentHashMap
  * first, Google's directly when the default has no offline voice (field report 2026-11-07, Samsung S10), an offline voice
  * before one that needs the internet. What it found is in [result] / [detail] (voice step, diagnostics).
  * Navigation-guidance audio that lets music duck; quiet during a phone call. Never throws; problems go to [Problems].
+ *
+ * The state lives on the main thread; what asks the engine while it loads (its voices, setting one, closing it) runs on a
+ * thread of its own per engine ([offMain]): measured 0.1–0.5 s on a Pixel 7, 1 s on the S10, at a tour's first sentence
+ * and at every new start of a silent engine.
  */
-class Speaker(private val context: Context) {
+class Speaker(
+    private val context: Context,
+    /** Binds an engine (null = the phone's default); another one only in a test. */
+    private val connect: (TextToSpeech.OnInitListener, String?) -> TextToSpeech =
+        { onInit, engine -> TextToSpeech(context.applicationContext, onInit, engine) },
+) {
     enum class State { STARTING, READY, NO_VOICE, NO_LANGUAGE, NO_ENGINE }
 
     @Volatile var state = State.STARTING
@@ -84,10 +97,14 @@ class Speaker(private val context: Context) {
     /** Engines bound anew after a silence on this speaker (at most [MAX_REBINDS]: a dead engine is not woken forever). */
     private var rebinds = 0
     /** Bumped by [start] / [stop]: an engine's late answer for an older check is dropped. */
-    private var generation = 0
+    @Volatile private var generation = 0
+    /** The thread that asks the engine in [tts]; a hung one keeps only its own thread. */
+    private var engineThread: Executor? = null
     private val probes = mutableListOf<VoiceSetup.Probe>()
-    private var installed: List<VoiceSetup.Engine> = emptyList()
-    private var default: VoiceSetup.Engine? = null
+    /** The phone's engines, read once with the first one's answer. */
+    private var phone = Phone()
+    private val installed get() = phone.installed
+    private val default get() = phone.default
     /** Bound only to speak with the voice [VoiceSetup.decide] chose (an online voice in another engine). */
     private var want: VoiceSetup.Result? = null
 
@@ -104,24 +121,42 @@ class Speaker(private val context: Context) {
         bind(null)
     }
 
-    /** The engine's start is watched: no answer within [SentenceWatch.SILENT_AFTER_MS] → [silent]. */
-    private fun watchEngine() {
+    /** The engine is watched until it is ready: no answer to [what] within [withinMs] → [silent]. */
+    private fun watchEngine(what: String, withinMs: Long) {
         val gen = generation
-        watch.engineAsked(SystemClock.elapsedRealtime())
+        watch.engineAsked(SystemClock.elapsedRealtime(), withinMs)
         main.postDelayed({
             if (gen == generation && state == State.STARTING && watch.engineSilent(SystemClock.elapsedRealtime()))
-                silent("the speech engine did not answer its start")
-        }, SentenceWatch.SILENT_AFTER_MS)
+                silent("the speech engine did not answer $what", withinMs)
+        }, withinMs)
+    }
+
+    /**
+     * [work] on the engine's own thread, [then] with its result on the main thread – dropped when the speaker was stopped
+     * or started again meanwhile.
+     */
+    private fun <T> offMain(work: () -> T, then: (T) -> Unit) {
+        val gen = generation
+        (engineThread ?: return).execute {
+            val r = runCatching(work)
+            main.post {
+                if (gen != generation) return@post
+                r.mapCatching(then).onFailure {
+                    Problems.warn("voice", "Voice could not be set up; directions by vibration and screen only", it)
+                    failed(State.NO_VOICE)
+                }
+            }
+        }
     }
 
     /**
      * The engine stayed silent ([why]): the turn is given by vibration as when a sentence fails ([sentenceFailed]), and the
      * engine is bound anew (stop + start) – a frozen or hung engine is not waited for.
      */
-    private fun silent(why: String) {
+    private fun silent(why: String, afterMs: Long = SentenceWatch.SILENT_AFTER_MS) {
         val pkg = result?.engine?.pkg ?: "?"
         val again = rebinds < MAX_REBINDS
-        Problems.warn("voice", "Voice silent: $why ($pkg, ${SentenceWatch.SILENT_AFTER_MS} ms): turns are vibrated" +
+        Problems.warn("voice", "Voice silent: $why ($pkg, $afterMs ms): turns are vibrated" +
             if (again) "; the speech engine is started again" else "; not started again (${MAX_REBINDS}× already)")
         sentenceFailed()
         if (!again) return
@@ -134,10 +169,11 @@ class Speaker(private val context: Context) {
 
     private fun bind(engine: String?) {
         val gen = generation
-        watchEngine()
+        watchEngine("its start", SentenceWatch.SILENT_AFTER_MS)
+        engineThread = engineThread()
         try {
             // the answer can come inside the constructor (no engine): handled on the main thread once `tts` is set
-            tts = TextToSpeech(context.applicationContext, { status -> main.post { if (gen == generation) inited(engine, status) } }, engine)
+            tts = connect({ status -> main.post { if (gen == generation) inited(engine, status) } }, engine)
         } catch (e: Exception) {
             Problems.warn("voice", "Text-to-speech (${engine ?: "the phone's engine"}) could not be started", e)
             tts = null
@@ -145,37 +181,42 @@ class Speaker(private val context: Context) {
         }
     }
 
+    /** The engine answered its start: what it says is read on its own thread, [answered] goes on with it. */
     private fun inited(engine: String?, status: Int) {
-        watch.engineAnswered()
-        try {
-            val t = tts
-            if (installed.isEmpty() && t != null) readEngines(t)
-            val pkg = engine ?: default?.pkg ?: "default engine"
-            val eng = installed.firstOrNull { it.pkg == pkg } ?: engine(pkg)
-            want?.let { w -> return speakWith(t, status, w) }
-            if (status != TextToSpeech.SUCCESS || t == null) {
-                probes += VoiceSetup.Probe(eng, started = false, version = version(pkg), code = status)
-                return next()
-            }
-            val voices = voices(t)
-            val lang = try { VoiceSetup.lang(t.isLanguageAvailable(locale())) } catch (e: Exception) {
-                Problems.warn("voice", "Text-to-speech $pkg did not say whether it speaks ${locale().toLanguageTag()}", e); VoiceSetup.Lang.UNKNOWN
-            }
-            val probe = VoiceSetup.Probe(eng, true, lang, voices.map(::info), version(pkg))
-            probes += probe
-            if (VoiceSetup.usable(probe, language())) {
+        watchEngine("for its voices", SentenceWatch.VOICES_AFTER_MS)
+        val t = tts; val known = phone
+        offMain({ read(t, engine, status, known) }) { a ->
+            phone = a.phone
+            want?.let { w -> return@offMain speakWith(t, a, w) }
+            probes += a.probe
+            if (t != null && VoiceSetup.usable(a.probe, language())) {
                 checked(VoiceSetup.decide(language(), default, installed, probes))
-                return ready(t, best(voices, offline = true), online = false)
-            }
-            next()
-        } catch (e: Exception) {
-            Problems.warn("voice", "Voice could not be set up; directions by vibration and screen only", e)
-            failed(State.NO_VOICE)
+                ready(t, best(a.voices, offline = true), online = false)
+            } else next(a)
         }
     }
 
+    /** The phone's engines and its default one. */
+    private class Phone(val installed: List<VoiceSetup.Engine> = emptyList(), val default: VoiceSetup.Engine? = null)
+    /** What an engine said after its start. */
+    private class Answer(val phone: Phone, val probe: VoiceSetup.Probe, val voices: List<Voice>)
+
+    /** Asks the engine (its own thread; touches no state). */
+    private fun read(t: TextToSpeech?, engine: String?, status: Int, known: Phone): Answer {
+        val phone = if (known.installed.isEmpty() && t != null) readEngines(t) else known
+        val pkg = engine ?: phone.default?.pkg ?: "default engine"
+        val eng = phone.installed.firstOrNull { it.pkg == pkg } ?: engine(pkg)
+        if (status != TextToSpeech.SUCCESS || t == null)
+            return Answer(phone, VoiceSetup.Probe(eng, started = false, version = version(pkg), code = status), emptyList())
+        val voices = voices(t)
+        val lang = try { VoiceSetup.lang(t.isLanguageAvailable(locale())) } catch (e: Exception) {
+            Problems.warn("voice", "Text-to-speech $pkg did not say whether it speaks ${locale().toLanguageTag()}", e); VoiceSetup.Lang.UNKNOWN
+        }
+        return Answer(phone, VoiceSetup.Probe(eng, true, lang, voices.map(::info), version(pkg)), voices)
+    }
+
     /** No offline voice in this engine: Google's next, or the decision. */
-    private fun next() {
+    private fun next(a: Answer) {
         VoiceSetup.nextEngine(language(), installed, probes)?.let { g ->
             Problems.trace("voice", "No offline voice in ${probes.lastOrNull()?.engine?.pkg}: trying $g")
             shutDown(); bind(g); return
@@ -184,8 +225,7 @@ class Speaker(private val context: Context) {
         checked(r)
         when (r.kind) {
             VoiceSetup.Kind.ONLINE -> {
-                val last = probes.lastOrNull()
-                if (last?.started == true && r.engine?.pkg == last.engine.pkg && tts != null) speakWith(tts, TextToSpeech.SUCCESS, r)
+                if (a.probe.started && r.engine?.pkg == a.probe.engine.pkg && tts != null) speakWith(tts, a, r)
                 else { want = r; shutDown(); bind(r.engine?.pkg) }
             }
             VoiceSetup.Kind.READY -> { want = r; shutDown(); bind(r.engine?.pkg) } // the usable engine was an earlier one
@@ -196,15 +236,14 @@ class Speaker(private val context: Context) {
     }
 
     /** Bound to the engine [r] chose: speak with its best voice (offline first, else the online one). */
-    private fun speakWith(t: TextToSpeech?, status: Int, r: VoiceSetup.Result) {
+    private fun speakWith(t: TextToSpeech?, a: Answer, r: VoiceSetup.Result) {
         want = null
-        if (status != TextToSpeech.SUCCESS || t == null) {
-            Problems.warn("voice", "Text-to-speech ${r.engine?.pkg} did not start again (status $status)")
+        if (!a.probe.started || t == null) {
+            Problems.warn("voice", "Text-to-speech ${r.engine?.pkg} did not start again (status ${a.probe.code})")
             return failed(State.NO_VOICE)
         }
-        val voices = voices(t)
-        val offline = best(voices, offline = true)
-        ready(t, offline ?: best(voices, offline = false), online = offline == null && r.kind == VoiceSetup.Kind.ONLINE)
+        val offline = best(a.voices, offline = true)
+        ready(t, offline ?: best(a.voices, offline = false), online = offline == null && r.kind == VoiceSetup.Kind.ONLINE)
     }
 
     private fun checked(r: VoiceSetup.Result) {
@@ -213,33 +252,41 @@ class Speaker(private val context: Context) {
         if (r.kind == VoiceSetup.Kind.READY) Problems.info("voice", detail) else Problems.warn("voice", detail)
     }
 
+    /** [voice] is set on the engine's thread; then the speaker is READY and says what waited. */
     private fun ready(t: TextToSpeech, voice: Voice?, online: Boolean) {
-        t.setAudioAttributes(attrs)
-        t.setSpeechRate(SPEECH_RATE)
         val engine = result?.engine?.pkg ?: "?"
-        if (voice != null) {
-            t.voice = voice
-            voiceInfo = "$engine: ${voice.name} (${voice.locale.toLanguageTag()}, ${if (online) "needs the internet" else "offline"}, quality ${voice.quality})"
-        } else {
-            t.language = locale() // an engine that lists no voices but says it speaks the language
-            voiceInfo = "$engine: language ${locale().toLanguageTag()} (no voice list)"
+        val listener = listener(generation)
+        offMain({
+            t.setAudioAttributes(attrs)
+            t.setSpeechRate(SPEECH_RATE)
+            if (voice != null) t.voice = voice
+            else t.language = locale() // an engine that lists no voices but says it speaks the language
+            t.setOnUtteranceProgressListener(listener)
+        }) {
+            watch.engineAnswered()
+            voiceInfo = if (voice != null)
+                "$engine: ${voice.name} (${voice.locale.toLanguageTag()}, ${if (online) "needs the internet" else "offline"}, quality ${voice.quality})"
+            else "$engine: language ${locale().toLanguageTag()} (no voice list)"
+            this.online = online
+            state = State.READY
+            Problems.info("voice", "Voice ready: $voiceInfo")
+            onState?.invoke(state)
+            pending?.let { pending = null; say(it, test) }
         }
-        t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) { started(id) }
-            override fun onDone(id: String?) { id?.let { asked.remove(it) }; main.post { watch.answered(id) }; release() }
-            // cut by the next sentence (QUEUE_FLUSH) – the next one takes the focus over
-            override fun onStop(id: String?, interrupted: Boolean) { id?.let { asked.remove(it) }; main.post { watch.answered(id) } }
-            override fun onError(id: String?, errorCode: Int) { error(id, errorCode) }
-            @Deprecated("Deprecated in Java") override fun onError(id: String?) { error(id, null) }
-        })
-        this.online = online
-        state = State.READY
-        Problems.info("voice", "Voice ready: $voiceInfo")
-        onState?.invoke(state)
-        pending?.let { pending = null; say(it, test) }
+    }
+
+    /** What the engine says about a sentence; an engine stopped since ([gen]) reports no failure any more. */
+    private fun listener(gen: Int) = object : UtteranceProgressListener() {
+        override fun onStart(id: String?) { started(id) }
+        override fun onDone(id: String?) { id?.let { asked.remove(it) }; main.post { watch.answered(id) }; release() }
+        // cut by the next sentence (QUEUE_FLUSH) – the next one takes the focus over
+        override fun onStop(id: String?, interrupted: Boolean) { id?.let { asked.remove(it) }; main.post { watch.answered(id) } }
+        override fun onError(id: String?, errorCode: Int) { if (gen == generation) error(id, errorCode) }
+        @Deprecated("Deprecated in Java") override fun onError(id: String?) { if (gen == generation) error(id, null) }
     }
 
     private fun failed(s: State) {
+        watch.engineAnswered()
         state = s; online = false
         voiceInfo = "no voice for ${locale().toLanguageTag()} (${result?.kind ?: s})"
         pending = null
@@ -361,18 +408,20 @@ class Speaker(private val context: Context) {
         state = State.STARTING; release()
     }
 
+    /** Closes the engine on its own thread: Android lets `stop()` wait while the voices are still being read. */
     private fun shutDown() {
-        try { tts?.stop(); tts?.shutdown() } catch (e: Exception) { Problems.warn("voice", "Text-to-speech did not shut down cleanly", e) }
+        val t = tts ?: return
         tts = null
+        engineThread?.execute {
+            try { t.stop(); t.shutdown() } catch (e: Exception) { Problems.warn("voice", "Text-to-speech did not shut down cleanly", e) }
+        }
     }
 
-    private fun readEngines(t: TextToSpeech) {
-        try {
-            installed = t.engines.orEmpty().map { engine(it.name, it.label.orEmpty()) }
-            default = t.defaultEngine?.let { d -> installed.firstOrNull { it.pkg == d } ?: engine(d) }
-        } catch (e: Exception) {
-            Problems.warn("voice", "The phone's speech engines could not be listed", e)
-        }
+    private fun readEngines(t: TextToSpeech): Phone = try {
+        val all = t.engines.orEmpty().map { engine(it.name, it.label.orEmpty()) }
+        Phone(all, t.defaultEngine?.let { d -> all.firstOrNull { it.pkg == d } ?: engine(d) })
+    } catch (e: Exception) {
+        Problems.warn("voice", "The phone's speech engines could not be listed", e); Phone()
     }
 
     private fun voices(t: TextToSpeech): List<Voice> = try { t.voices.orEmpty().toList() } catch (e: Exception) {
@@ -383,8 +432,8 @@ class Speaker(private val context: Context) {
         TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in v.features.orEmpty())
 
     /** The best installed voice for the app language, [offline] or needing the internet; null = none. */
-    private fun best(voices: List<Voice>, offline: Boolean): Voice? = voices
-        .filter { VoiceSetup.sameLanguage(it.locale.language, language()) && !it.isNetworkConnectionRequired == offline }
+    private fun best(voices: List<Voice>, offline: Boolean, speaks: (String) -> Boolean = VoiceSetup.speaks(language())): Voice? = voices
+        .filter { speaks(it.locale.language) && !it.isNetworkConnectionRequired == offline }
         .filter { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
         .sortedWith(compareByDescending<Voice> { it.locale.country == Locale.getDefault().country }
             .thenByDescending { it.quality }.thenBy { it.latency })
@@ -416,6 +465,11 @@ class Speaker(private val context: Context) {
     }
 
     companion object {
+        /** One thread that ends by itself when nothing is left to ask. */
+        private fun engineThread(): Executor =
+            ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, LinkedBlockingQueue()) { r -> Thread(r, "speech-engine").apply { isDaemon = true } }
+                .apply { allowCoreThreadTimeOut(true) }
+
         /** The media volume is 0: nothing spoken would be heard. */
         fun muted(context: Context): Boolean = try {
             (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).getStreamVolume(AudioManager.STREAM_MUSIC) == 0
