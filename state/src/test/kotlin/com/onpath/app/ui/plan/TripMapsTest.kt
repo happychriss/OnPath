@@ -38,6 +38,16 @@ class TripMapsTest {
         assertEquals("Day 1: maps loaded", off.text)
     }
 
+    @Test fun heldByTheServerItWaitsAndDoesNotTurn() {
+        val day = CellState.Queued(1, null, wait = "day", retryAtMs = 1L)
+        val some = ui(setOf(c[0], c[1]), (2..5).associate { c[it] to day })!!
+        assertFalse(some.loading)
+        assertEquals("Day 1: maps loaded · waiting", some.text)
+        val none = ui(emptySet(), c.associateWith { day })!!
+        assertEquals("Map is waiting for the server", none.text)
+        assertTrue("one area comes", ui(setOf(c[0], c[1]), mapOf(c[2] to day, c[3] to CellState.Downloading(1, 9)))!!.loading)
+    }
+
     @Test fun keptForARestartAndABadEntryIsNoTrip() {
         val kept = TripMaps.encode("u1", days)
         assertEquals("u1" to days, TripMaps.decode(kept))

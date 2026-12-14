@@ -53,6 +53,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **one title in the load sign's window too** (captain 2026-12-13), branch fix/load-sign-one-title: BuildTitle.kt (the rule out of OneWait.kt), MapBackgroundUi.kt. Parity: the planner does it already (its sign opens the one wait window, loadoverlay.ts buildTitle) – since 2026-12-14
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„nicht erreichbar“ only when the router answered** (rest of „Reachability check waits 35 s“; the busy router itself is fixed since 026052e22), branch fix/reach-only-when-answered: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change) – since 2026-12-14
+- [donald] **held map areas: the reason on the pill + the notification**, branch fix/held-areas-say-why: MapBackground.kt (holding), MapBackgroundUi, TripMaps, MapLoadService, web areas.ts + WebWait.kt. Parity: the planner's sign says it too; open for [captain]: a route's areas held there show nothing at all – since 2026-12-14
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
@@ -81,7 +82,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
 - [ ] **[donald, later] E2E: mixed list runs Newcomer keyless** → [detail](items/2026-12-05-newcomer-e2e-mixed-list-runs-keyless.md)
 - [ ] **[ask Chriss after 0.18.19] After Clear, one shared point relinks the old route** → [detail](items/2026-12-05-after-clear-one-shared-point-relinks-the-old-route.md)
-- [ ] **[after 0.18.19] Held background areas: reason on pill + notification** → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
 - [ ] **[laptop, pre-prod] Sync host: mailbox use counted on every request** → [detail](items/2026-12-06-mailbox-counters.md)
 - [ ] **[later, captain's go] Sync: mailbox restart unnoticed (bug B)** → [detail](items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md)
 - [ ] **[later] Test runs use the testers' daily limit** → [detail](items/2026-12-05-test-runs-count-against-the-daily-limit.md)

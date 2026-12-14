@@ -539,7 +539,8 @@ object WebBgSign {
 
     /**
      * [areas]: one state per line of the areas the user sent to the background (areas.ts: requested, queued, building,
-     * ready, failed, offline = no network, server = the server not reached); [notice]: the map's notice says it already;
+     * ready, failed, offline = no network, server = the server not reached; „queued day“ = queued with the doorman's reason
+     * it waits – a day limit or builds off hold it: „Karte wartet auf Server“, as MapBackground.holding); [notice]: the map's notice says it already;
      * [now]: ms. "text\tLOOK\tturning\topens"; "" = no sign.
      */
     fun label(areas: String, notice: Boolean, now: Double): String {
@@ -553,7 +554,9 @@ object WebBgSign {
     /** The areas together, as MapBackground.sign does for the phone's cells. */
     internal fun signOf(states: List<String>): com.onpath.app.ui.MapBackground.Sign? {
         if (states.isEmpty()) return null
-        val open = states.filter { it != "ready" }
+        // held by the server's limit (the app's MapLoadUi.holds): nothing is built, the server is what it waits for
+        val open = states.filter { it != "ready" }.map { s ->
+            if (s.startsWith("queued ")) { if (com.onpath.app.ui.MapLoadUi.holds(s.substringAfter(' '))) "server" else "queued" } else s }
         return when {
             open.isEmpty() -> com.onpath.app.ui.MapBackground.Sign.DONE
             open.any { it == "requested" || it == "queued" || it == "building" } -> com.onpath.app.ui.MapBackground.Sign.LOADING

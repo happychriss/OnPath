@@ -53,6 +53,24 @@ object MapBackground {
     /** The sign's window has something to show: [pending] areas ([loading]), or routing data loading. */
     fun hasWork(pending: Set<CellId>, routingLoading: Boolean): Boolean = pending.isNotEmpty() || routingLoading
 
+    /**
+     * Why nothing runs although areas of [states] are asked for (Karasjok 2026-12-05: 13 areas held by the server's day limit,
+     * the pill said „Offline: lädt …“): [Sign.SERVER] = the map server builds none now ([MapLoadUi.holds]: its day limit, builds
+     * off – at „hour“ it goes on by itself, that is loading), [Sign.OFFLINE] = no connection. Null = something runs, or none is
+     * open. The same answer for the pill and the notification; the window has its own words for it ([MapLoadUi.serverHold]).
+     */
+    fun holding(states: Collection<CellState>): Sign? {
+        fun byServer(s: CellState) = s is CellState.Queued && MapLoadUi.holds(s.wait)
+        return when {
+            states.any { it is CellState.Downloading || it == CellState.Installing } -> null
+            // without a connection nothing is asked for or built on for the phone, whatever the areas' last word was
+            states.any { it is CellState.Offline && !it.serverSide } -> Sign.OFFLINE
+            states.any { it == CellState.Requested || it is CellState.Building || it is CellState.Queued && !byServer(it) } -> null
+            states.any(::byServer) -> Sign.SERVER
+            else -> null
+        }
+    }
+
     /** What [areas] do together; null = nothing to say. */
     fun sign(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Sign? {
         val all = kept(areas, state, onPhone)
@@ -60,6 +78,7 @@ object MapBackground {
         val open = all.filterNot { there(it, state, onPhone) }.map(state)
         return when {
             open.isEmpty() -> Sign.DONE
+            holding(open) != null -> holding(open)
             open.any { it == CellState.Requested || it is CellState.Queued || it is CellState.Building || it is CellState.Downloading || it == CellState.Installing } -> Sign.LOADING
             open.any { it is CellState.WaitingForWifi } -> Sign.WIFI
             open.any { it is CellState.Offline && !it.serverSide } -> Sign.OFFLINE
@@ -71,9 +90,11 @@ object MapBackground {
     /**
      * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
      * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
+     * [held]: why nothing of all that is asked for runs ([holding]) – a route that „loads“ says that instead, it does not turn.
      */
-    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false): Label? = when {
+    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false, held: Sign? = null): Label? = when {
         trip -> null
+        route == OfflineReady.State.LOADING && held != null -> Label(waitWord(held), Look.ORANGE, opens = true)
         // an incomplete route while maps load in the background: „Offline: lädt …“, a tap opens the window (captain 2026-12-06,
         // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
         route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING)
@@ -84,12 +105,14 @@ object MapBackground {
         route != null || sign == null -> null
         sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), if (green) Look.GREEN else Look.GREY)
         notice -> null
-        else -> Label(Txt.s(when (sign) {
-            Sign.WIFI -> Res.string.maps_sign_wifi
-            Sign.OFFLINE -> Res.string.maps_sign_offline
-            Sign.SERVER -> Res.string.maps_sign_server
-            else -> Res.string.maps_sign_failed
-        }), Look.ORANGE, opens = true)
+        else -> Label(waitWord(sign), Look.ORANGE, opens = true)
     }
 
+    /** „Karte wartet auf Server“ … – the sign's words while nothing runs; the notification's title says the same. */
+    fun waitWord(sign: Sign): String = Txt.s(when (sign) {
+        Sign.WIFI -> Res.string.maps_sign_wifi
+        Sign.OFFLINE -> Res.string.maps_sign_offline
+        Sign.SERVER -> Res.string.maps_sign_server
+        else -> Res.string.maps_sign_failed
+    })
 }
