@@ -970,7 +970,7 @@ class RecordingService : Service() {
             GuidanceGate.OffRouteCue.SAY -> voiceQuestionAgain()
             GuidanceGate.OffRouteCue.VIBRATE -> {
                 val ok = vibrate()
-                Problems.trace("navigation", "${GuidanceGate.OFF_ROUTE_VIBRATED}: vibrated=$ok (voice ${speaker?.state ?: "not started"})")
+                Problems.trace("navigation", "${GuidanceGate.OFF_ROUTE_VIBRATED}: vibrated=$ok (voice ${if (speaker?.failed == true) "FAILED" else speaker?.state ?: "not started"})")
             }
             GuidanceGate.OffRouteCue.NONE -> Unit
         }

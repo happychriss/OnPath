@@ -1584,6 +1584,7 @@ class CoreFieldE2ETest : E2EBase() {
             waitUntil("off the route confirmed", 150_000) { com.onpath.app.navigation.OffRouteSteps.card(navState()?.prompt) }
             // step 1: the amber card and the voice sentence
             assertNotNull("step 1: the \"$offRoute\" card on Navigate", findFresh(card, 10_000))
+            // (a voice whose engine stayed silent for 3 s on this tour is none either: "voice FAILED", Speaker.silent – GitHub 2026-12-14)
             // told either – or: said with a voice, vibrated without one (GitHub's emulator has no voice – 2d06b5e6: a
             // voiceless tour vibrates; E2E 2026-11-07 waited for a sentence that is never said there)
             // the sentence is the plain one or carries the side and the metres ("… Die Route liegt rechts, 40 Meter."):
