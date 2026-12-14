@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33; planner 2026-12-04, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · 2026-12-04 nav-sign window + OfflineStateLoop: app only (Navigate)",
+      "what": "the background map sign's look (F-PLAN-33; planner 2026-12-04, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · 2026-12-04 nav-sign window + OfflineStateLoop: app only (Navigate) · 2026-12-14 (fix/load-sign-one-title, captain 2026-12-13): the window behind the map's load sign keeps „Detailkarten für diese Gegend“ while it is open, as OneWait's box (one rule, BuildTitle.kt) – the planner the same already: its sign (.bgsign → areas.reopen) opens the one wait window, which holds the title (loadoverlay.ts buildTitle)",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "46e2a4c30c8a27de441508843c53461d51990ae4"
+      "blob": "30148b4d905c60dabeef3755f7166944c84c2751"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -725,8 +725,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
-      "why": "2026-12-05 feat/wait-two-steps (Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; its own wait window (WebWait.kt + loadoverlay.ts) keeps its rows „vorbereitet · lädt Karte · einfügen“ + legs + „prüfen“ (not changed here – the captain decides whether it follows) · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the build window as everywhere (BUILD_TITLE, buildText, no rows, no line, no count), „Tag N wird vorbereitet“ with its two rows again once nothing is built – the app now as the planner (its build window is the same; it has no day box)",
-      "blob": "ff89b3cabb6894fee604745f2e4fa316c0d1a711"
+      "why": "2026-12-05 feat/wait-two-steps (Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; its own wait window (WebWait.kt + loadoverlay.ts) keeps its rows „vorbereitet · lädt Karte · einfügen“ + legs + „prüfen“ (not changed here – the captain decides whether it follows) · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the build window as everywhere (BUILD_TITLE, buildText, no rows, no line, no count), „Tag N wird vorbereitet“ with its two rows again once nothing is built – the app now as the planner (its build window is the same; it has no day box) · 2026-12-14 (fix/load-sign-one-title, captain 2026-12-13): the window behind the map's load sign keeps „Detailkarten für diese Gegend“ while it is open, as OneWait's box (one rule, BuildTitle.kt) – the planner the same already: its sign (.bgsign → areas.reopen) opens the one wait window, which holds the title (loadoverlay.ts buildTitle)",
+      "blob": "8bba354634cfb6ad331b1f996c48e66824f92d9c"
     }
   ],
   "shared": {

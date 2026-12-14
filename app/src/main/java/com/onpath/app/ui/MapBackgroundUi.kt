@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.CellState
 import com.onpath.app.domain.OfflineReady
+import com.onpath.app.ui.progress.BuildTitle
 import com.onpath.app.ui.progress.WaitButton
 import com.onpath.app.ui.progress.WaitMotion
 import com.onpath.app.ui.progress.WaitWindowDialog
@@ -108,8 +109,9 @@ internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
             kotlinx.coroutines.delay(1000)
         }
     }
+    val title = remember { BuildTitle() } // as long as the window is open: one window, one title
     val shown = ui ?: return
-    WaitWindowDialog(shown.window, backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
+    WaitWindowDialog(shown.window.copy(title = title.of(shown)), backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
         onLoadOnMobile = data.background::onMobile), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
 }
 

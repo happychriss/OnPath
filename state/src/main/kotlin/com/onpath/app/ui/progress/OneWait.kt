@@ -20,7 +20,7 @@ import com.onpath.strings.*
  * waits, [ANSWER_MS] at most – it never opens as „Karte für deine Gegend“ and turns into the build window (Chriss / captain
  * 2026-12-11; the planner's loadoverlay.ts ANSWER_WAIT_MS); not beside a route or a day: its box comes at once (Chriss
  * 2026-12-06); a map's box that said the server builds keeps that title to its end, also while the built area downloads
- * (captain 2026-12-13, the planner's loadoverlay.ts buildTitle) – a day's box has its own words again
+ * ([BuildTitle], captain 2026-12-13) – a day's box has its own words again
  * then. The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
@@ -83,7 +83,7 @@ class OneWait {
     /** Since when no area waited for has the server's answer (rule 6); -1 = not so now. */
     private var askedAt = -1L
     /** The map's box said the server builds an area: it keeps that title to the end of this wait (rule 6). */
-    private var buildTitle = false
+    private val buildTitle = BuildTitle()
 
     /** A wait is on (or its last picture still stands): the caller keeps ticking. */
     val busy: Boolean get() = start >= 0 || shown.sign != Sign.NONE
@@ -169,7 +169,7 @@ class OneWait {
 
     private fun end() {
         start = -1L; lastOn = -1L; sawMap = false; sawRoute = false; multiDay = false; day = null; hidden = false; boxed = false; flow = false
-        phase = 0; pct = 0; lastMap = null; lastRoute = null; lastContent = null; askedAt = -1L; buildTitle = false
+        phase = 0; pct = 0; lastMap = null; lastRoute = null; lastContent = null; askedAt = -1L; buildTitle.end()
     }
 
     private fun pillText(map: MapLoadUi?, day: Int?): String = when {
@@ -231,13 +231,11 @@ class OneWait {
      */
     private fun mapWindow(m: MapLoadUi): WaitWindowUi {
         val w = m.window
-        if (m.kind == MapLoadUi.Kind.FAILED) return w
+        val title = buildTitle.of(m)
         // the server builds the area: title, one text, the bar – no step rows (Chriss 2026-12-05, nachher2)
-        if (m.newBuild) { buildTitle = true; return w }
-        // a limit of the server holds the areas: nothing is built, its window has its own title (as the planner's)
-        if (m.serverHold != null) buildTitle = false
+        if (m.kind == MapLoadUi.Kind.FAILED || m.newBuild) return w
         val rows = twoRows().take(if (sawRoute) 2 else 1)
-        return w.copy(title = if (buildTitle) MapLoadUi.BUILD_TITLE else w.title,
+        return w.copy(title = title,
             steps = rows.mapIndexed { i, label -> WaitStep(label, if (i == 0) WaitStepState.NOW else WaitStepState.LATER) })
     }
 
