@@ -91,6 +91,11 @@ if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
     for s in tools/ci/*.sh; do bash -n "$s" || rc=1; done
   fi
 fi
+# the Play upload script (tools/release/play_publish.py): its own tests when it changed
+if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^tools/release/'; then
+  echo "gate: tools/release → python3 -m unittest test_play_publish"
+  if [ "$DRY" = 0 ]; then (cd tools/release && python3 -m unittest -q test_play_publish) || rc=1; fi
+fi
 # the phone guard (device.sh, the hooks): its own tests when they changed (captain 2026-12-04)
 if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^(tools/dev/(device|gradle_slot)\.sh|tools/dev/test_device_sh\.py|tools/hooks/)'; then
   echo "gate: tools/dev/device.sh → python3 tools/dev/test_device_sh.py"
