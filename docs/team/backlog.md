@@ -52,6 +52,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **A useless or broken map package never stops the areas** (captain 2026-12-14), fix/useless-map-package: core RegionBounds.kt, CellStore.regionFiles, DataImporter.kt, E2EBase placeholder; parity: app only (no import in the planner) → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
 - [donald] **one title in the load sign's window too** (captain 2026-12-13), branch fix/load-sign-one-title: BuildTitle.kt (the rule out of OneWait.kt), MapBackgroundUi.kt. Parity: the planner does it already (its sign opens the one wait window, loadoverlay.ts buildTitle) – since 2026-12-14
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
+- [donald] **„nicht erreichbar“ only when the router answered** (rest of „Reachability check waits 35 s“; the busy router itself is fixed since 026052e22), branch fix/reach-only-when-answered: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change) – since 2026-12-14
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
@@ -121,7 +122,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[laptop + donald] Elevation profile: a gap instead…** → [detail](items/2026-12-05-elevation-profile-a-gap-instead-of-a-lin.md)
 - **Long legs, measured…** → [detail](items/2026-12-05-long-legs-measured-hp-2026-12-05-chromiu.md)
 - **[donald] After rule 1 (router: user first), two…** → [detail](items/2026-12-04-after-rule-1-router-user-first-two-lefto.md)
-- **[donald, high] Reachability check waits 35 s on a…** → [detail](items/2026-12-04-reachability-check-waits-35-s-on-a-busy.md)
 - **[donald + laptop] Why "② nicht erreichbar" /…** → [detail](items/2026-12-04-why-2-nicht-erreichbar-punkt-1-2-kein-we.md)
 - **[laptop] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
 - **[donald] Main thread, the two left** → [detail](items/2026-12-04-main-thread-the-two-left.md)
