@@ -42,30 +42,43 @@ class DataImporterTest {
         val dir = tmp.newFolder("bomb")
         val bos = ByteArrayOutputStream()
         ZipOutputStream(bos).use { z ->
-            z.putNextEntry(ZipEntry("onpath-data/base.pmtiles"))
+            z.putNextEntry(ZipEntry("onpath-data/pois.geojson"))
             val chunk = ByteArray(1 shl 20)
             repeat(120) { z.write(chunk) }
             z.closeEntry()
         }
         assertTrue("the zip itself is small", bos.size() < 1_000_000)
         val r = DataImporter.import(ByteArrayInputStream(bos.toByteArray()), "bomb.zip", dir)
-        assertEquals(listOf("base.pmtiles"), r.imported)
-        assertEquals(120L * (1 shl 20), File(dir, "base.pmtiles").length())
-        assertEquals(listOf("base.pmtiles"), dir.list()!!.toList()) // no ".importing" temp left
+        assertEquals(listOf("pois.geojson"), r.imported)
+        assertEquals(120L * (1 shl 20), File(dir, "pois.geojson").length())
+        assertEquals(listOf("pois.geojson"), dir.list()!!.toList()) // no ".importing" temp left
     }
 
     @Test fun importsZipIntoDataDir() {
         val dir = tmp.newFolder("onpath")
         val r = DataImporter.import(ByteArrayInputStream(zip(
-            "onpath-data/base.pmtiles" to "tiles",
+            "onpath-data/pois.geojson" to "tiles",
             "onpath-data/segments/E10_N45.rd5" to "rd5",
             "onpath-data/notes.txt" to "skip me",
         )), "onpath-data-southtyrol.zip", dir)
-        assertEquals(listOf("base.pmtiles", "segments/E10_N45.rd5"), r.imported)
+        assertEquals(listOf("pois.geojson", "segments/E10_N45.rd5"), r.imported)
         assertEquals(listOf("notes.txt"), r.skipped)
-        assertEquals("tiles", File(dir, "base.pmtiles").readText())
+        assertEquals("tiles", File(dir, "pois.geojson").readText())
         assertEquals("rd5", File(dir, "segments/E10_N45.rd5").readText())
         assertFalse(dir.walk().any { it.name.endsWith(".importing") })
+    }
+
+    /** A broken map file (half a download) never takes the place of the good one (2026-12-14). */
+    @Test fun aBrokenMapFileKeepsTheOldOne() {
+        val dir = tmp.newFolder("onpath"); val f = File(dir, "terrain.pmtiles")
+        com.onpath.app.cells.PmTiles.write(mapOf(Triple(0, 0, 0) to ByteArray(5_000) { it.toByte() }), f)
+        val good = f.readBytes()
+        for (bad in listOf("no map at all".toByteArray(), good.copyOf(good.size / 2))) {
+            try { DataImporter.import(ByteArrayInputStream(bad), "terrain.pmtiles", dir); fail() } catch (e: java.io.IOException) { /* expected: ImportExport says „maybe damaged“ */ }
+            assertTrue(good.contentEquals(f.readBytes()))
+        }
+        assertEquals(listOf("terrain.pmtiles"), dir.list()!!.toList())
+        assertEquals(listOf("terrain.pmtiles"), DataImporter.import(ByteArrayInputStream(good), "terrain.pmtiles", dir).imported)
     }
 
     @Test fun replacesExistingFile() {

@@ -217,12 +217,16 @@ class CellStore(
     /**
      * The region package files that can be joined with cells: only a format-2 package (overlays.pmtiles present),
      * name → "size:mtime". A format-1 package is not joined (GeoJSON overlays, other terrain encoding): once a cell is
-     * installed the map shows cells only (format 1 is being phased out, map-cells.md Q9/Q11).
+     * installed the map shows cells only (format 1 is being phased out, map-cells.md Q9/Q11). A map layer that does not open is
+     * left out, said once per file version: joined in, it would fail every join – no downloaded area would ever arrive.
      */
     fun regionFiles(): Map<String, String> {
         if (!File(dataDir, "overlays.pmtiles").isFile) return emptyMap()
-        return (LAYERS + POIS).mapNotNull { n -> File(dataDir, n).takeIf { it.isFile && it.length() > 0 }?.let { n to "${it.length()}:${it.lastModified()}" } }.toMap()
+        return (LAYERS + POIS).mapNotNull { n -> File(dataDir, n).takeIf { it.isFile && it.length() > 0 }?.let { it to "${it.length()}:${it.lastModified()}" } }
+            .filter { (f, version) -> f.name == POIS || regionLayers.opens(f, version) }.associate { (f, version) -> f.name to version }
     }
+
+    private val regionLayers = RegionLayers()
 
     /** True when the current generation holds cells and the region package changed since it was written. */
     fun regionChanged(): Boolean = current()?.takeIf { it.cells.isNotEmpty() }?.let { it.region != regionFiles() } ?: false

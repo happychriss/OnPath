@@ -49,6 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **A useless or broken map package never stops the areas** (captain 2026-12-14), fix/useless-map-package: core RegionBounds.kt, CellStore.regionFiles, DataImporter.kt, E2EBase placeholder; parity: app only (no import in the planner) → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
 - [donald] **Largest font: plan time and elevation labels** (captain 2026-12-14), fix/largest-font-sheet: PlanTime.kt, PlanPanel.kt, ElevationProfile.kt, ProfileRules.kt
 - [donald] **„Show whole route“ shows the route** (Chriss 2026-12-13, next release), fix/overview-route-only: core PlanNames.kt, MapViewSlice.kt
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
@@ -80,7 +81,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
-- [ ] **[assess first] A useless map package: app loads nothing, silently** → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
 - [ ] **[donald, later] E2E: mixed list runs Newcomer keyless** → [detail](items/2026-12-05-newcomer-e2e-mixed-list-runs-keyless.md)
 - [ ] **[ask Chriss after 0.18.19] After Clear, one shared point relinks the old route** → [detail](items/2026-12-05-after-clear-one-shared-point-relinks-the-old-route.md)
 - [ ] **[after 0.18.19] Held background areas: reason on pill + notification** → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)

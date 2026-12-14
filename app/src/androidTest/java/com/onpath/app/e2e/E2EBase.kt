@@ -633,7 +633,11 @@ abstract class E2EBase {
     /** The smallest map package the app accepts (format 1): see DataFiles.check. */
     protected fun writeTinyMapPackage(dir: File) {
         val emptyMvt = PmTiles.gzip(ByteArray(0))
-        PmTiles.write(mapOf(Triple(0, 0, 0) to emptyMvt), File(dir, "base.pmtiles"))
+        // detail tiles everywhere (one run over zoom 12): a package without them counts as no map (RegionBounds), and the tests
+        // would load areas. The zoom-14 tile keeps the search from walking the run (it reads the highest zoom)
+        val world = Triple(12, 0, 0)
+        PmTiles.write(mapOf(Triple(0, 0, 0) to emptyMvt, world to emptyMvt, Triple(14, 0, 0) to emptyMvt), File(dir, "base.pmtiles"),
+            runs = mapOf(world to (1L shl 24)))
         val flat = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(128, 0, 0)) } // terrarium 0 m
         val png = ByteArrayOutputStream().also { flat.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         PmTiles.write(mapOf(Triple(0, 0, 0) to png), File(dir, "terrain.pmtiles"), tileType = 2 /* PNG */,
@@ -655,7 +659,7 @@ abstract class E2EBase {
 
     /**
      * Removes what [writeTinyMapPackage] (and a test's extraData) wrote. Its one tile covers the whole world: left behind,
-     * the app takes every place as covered and loads no map (Chriss' Pixel 7, 2026-12-13). Known by its size (194 bytes);
+     * the app takes every place as covered and loads no map (Chriss' Pixel 7, 2026-12-13). Known by its size (about 200 bytes);
      * a real base map and the downloaded areas (cells/) stay.
      */
     protected fun clearTinyMapPackage(dir: File) {

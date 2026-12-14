@@ -246,6 +246,20 @@ class CellStoreTest {
         assertTrue(store.storeDir.listFiles()!!.none { it.name.endsWith(".tmp") })
     }
 
+    /** A broken layer of an imported package is left out: before, every join failed on it and no area ever arrived (2026-12-14). */
+    @Test fun aBrokenRegionLayerNeverStopsTheAreas() {
+        val data = tmp.newFolder("data")
+        CellFixtures.region(data)
+        File(data, "terrain.pmtiles").writeText("half a download")
+        File(data, "contours.pmtiles").let { f -> f.writeBytes(f.readBytes().copyOf(f.length().toInt() / 2)) }
+        val store = CellStore(data)
+        val g = store.apply(add = listOf(download(store, a, "v1")))
+        assertEquals(listOf(a), store.installed().map { it.id })
+        assertEquals("$a@v1:terrain.pmtiles:11/${a.x * 2}/${a.y * 2}", tileOf(g.dir, "terrain.pmtiles", 11, a.x * 2, a.y * 2))
+        assertEquals("region:base.pmtiles:11/${a.x * 2}/${a.y * 2 + 2}", tileOf(g.dir, "base.pmtiles", 11, a.x * 2, a.y * 2 + 2))
+        assertFalse("not joined again and again", store.regionChanged())
+    }
+
     /** Cells override a format-2 region package where both exist; the package fills the rest and z < 10. */
     @Test fun regionPackageAndCellsJoin() {
         val data = tmp.newFolder("data")

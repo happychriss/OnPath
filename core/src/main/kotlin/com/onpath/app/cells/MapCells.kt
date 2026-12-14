@@ -249,7 +249,7 @@ class MapCells(
     override fun hasDetailedMap(p: GeoPoint): Boolean {
         val c = CellId.at(p) ?: return false
         if (_installed.value.any { it.id == c }) return true
-        return regionBounds()?.let { b -> p.lon >= b[0] && p.lat >= b[1] && p.lon <= b[2] && p.lat <= b[3] } ?: false
+        return region.covers(p)
     }
 
     /**
