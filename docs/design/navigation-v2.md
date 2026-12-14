@@ -13,7 +13,8 @@ ahead.
 Plan is quiet. While the user works in Plan, or after they stopped the navigation, the phone says and vibrates nothing
 about the route – the user is thinking, not walking a route.
 
-What is said, and when, is in `voice-guidance.md`; vibration and screen in `navigation-cues.md`.
+Noticing that the user left the route, the new route and a far start are in `reroute.md`; what is said, and when, is
+in `voice-guidance.md`; vibration and screen in `navigation-cues.md`.
 
 ## Requirements
 **Points**

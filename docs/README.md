@@ -13,7 +13,7 @@ to contribute, and they change every hour.
 | build and test | the root [README](../README.md) (build from source), [CLAUDE.md](../CLAUDE.md) (`tools/ci/gate.sh` before a push), [release-rundgang.md](release-rundgang.md), [play-build.md](play-build.md) |
 | change the screens or texts | [ux-two-modes.md](ux-two-modes.md), [design/ui-style.md](design/ui-style.md), [i18n.md](i18n.md) (English + German) |
 | work on the map | [map-pipeline.md](map-pipeline.md) (from OSM to the files on the phone), [map-style-notes.md](map-style-notes.md), [poi-integration.md](poi-integration.md), [poi-categories.md](poi-categories.md), [design/map-hosting.md](design/map-hosting.md) (the map server, also self-hosted) |
-| work on routing and navigation | [plan-auto-reroute.md](plan-auto-reroute.md), [plan-time-estimate.md](plan-time-estimate.md), [design/bike-routing.md](design/bike-routing.md), [design/voice-guidance.md](design/voice-guidance.md) |
+| work on routing and navigation | [design/reroute.md](design/reroute.md), [plan-time-estimate.md](plan-time-estimate.md), [design/bike-routing.md](design/bike-routing.md), [design/voice-guidance.md](design/voice-guidance.md) |
 | work on the browser planner | [design/web-planner.md](design/web-planner.md), [design/web-sync.md](design/web-sync.md) |
 | see why a feature is the way it is | [design/](design/) – one page per topic: the decision, what was measured, what was dropped |
 | read what a release brought | [release-notes/](release-notes/) and the GitHub releases |
