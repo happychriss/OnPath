@@ -132,6 +132,14 @@ class VoiceSetupTest {
     }
 
     /** Some engines name voices with ISO 639-2 codes ("deu"): the same language. */
+    @Test fun comparedOnceIsTheSameAsComparedEachTime() {
+        for (app in listOf("de", "en", "deu")) {
+            val speaks = VoiceSetup.speaks(app)
+            for (l in listOf("de", "deu", "DE", "en", "eng", "xx", "", "de", "deu", "en"))
+                assertEquals("$l for $app", VoiceSetup.sameLanguage(l, app), speaks(l))
+        }
+    }
+
     @Test fun iso3VoiceLanguageCounts() {
         assertTrue(VoiceSetup.sameLanguage("deu", "de"))
         assertTrue(VoiceSetup.sameLanguage("de", "DE"))
