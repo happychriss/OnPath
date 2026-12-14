@@ -49,7 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **A useless or broken map package never stops the areas** (captain 2026-12-14), fix/useless-map-package: core RegionBounds.kt, CellStore.regionFiles, DataImporter.kt, E2EBase placeholder; parity: app only (no import in the planner) → [detail](items/2026-12-13-useless-map-package-loads-nothing.md)
+- [donald] **Wait window at the largest font: the text scrolls, the buttons are never cut** (captain 2026-12-14), fix/wait-window-large-font: WaitWindow.kt, WaitWindowLargestFontTest; parity: app only → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
 - [cloud] **tester small UI 3/5/6** (Chriss 2026-12-13, captain): branch fix/tester-small-ui – suggest_ui_take „Im Plan öffnen“/„Open in Plan“, TourActionBar „Tour beenden“ white with edge, HoldToConfirm dashed edge, PlanPanel/PlanSpacing 8 dp above PLANEN; snapshots need donald – since 2026-12-13
@@ -101,7 +101,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Planner: no word about a failed area while another…** → [detail](items/2026-12-05-planner-no-word-about-a-failed-area-whil.md)
 - **Production map server was never deployed – testers…** → [detail](items/2026-12-05-production-map-server-was-never-deployed.md)
 - **Planner: the map jerks 22 px when an existing pin's…** → [detail](items/2026-12-05-planner-the-map-jerks-22-px-when-an-exis.md)
-- **Map wait window at font scale 2.0 (donald 05.12.)** → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - **Day window keeps the old build note** → [detail](items/2026-12-05-day-window-keeps-the-old-build-note.md)
 - **Planner: "straight line for now" under a finished…** → [detail](items/2026-12-05-planner-straight-line-for-now-under-a-fi.md)
 - **noway-smoke flickers (05.12.)** → [detail](items/2026-12-05-noway-smoke-flickers-05-12.md)
