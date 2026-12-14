@@ -656,6 +656,36 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   fs.rmSync(cutStore, { recursive: true, force: true });
 }
 
+// ===== A route's areas held (captain 2026-12-14, the app's fix/held-areas-say-why – VISION: nothing surprises): the server's
+// day limit holds them, or there is no network – the line says what it waits for as the app's pill („Map is waiting for the
+// server“ / „… for a connection“), never „… will follow“ as if they loaded, for a short route and a long one alike =====
+for (const [name, long, offline] of [['server, short', false, false], ['server, long', true, false], ['no network', false, true]]) {
+  const heldStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-held-'));
+  // the server holds them by its day limit; for „no network“ the areas are queued as usual, then the connection goes
+  const held = offline ? { id: '', state: 'queued', position: 1, eta_s: 300 } : { id: '', state: 'queued', position: 1, wait: 'day', retry_at: '2026-12-15T08:14:02.000Z' };
+  let asked = 0;
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    const ids = u.pathname === '/v1/cells/request' ? (asked++, (await req.json()).cells) : u.searchParams.get('ids').split(',');
+    return Response.json({ cells: ids.map((id) => ({ ...held, id })), poll_s: offline ? 2 : 30 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: heldStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  const line = Array.from({ length: long ? 200 : 20 }, (_, i) => [46.6, 10.2 + i * 0.03]);
+  await page.evaluate((l) => window.__areas.wantLine(l), line);
+  if (offline) { for (let i = 0; i < 50 && !asked; i++) await page.waitForTimeout(100); await ctx.setOffline(true); } // asked, then the connection goes
+  const want = offline ? 'Map is waiting for a connection' : 'Map is waiting for the server';
+  const said = await page.waitForFunction((w) => (document.getElementById('mapnotes')?.innerText ?? '').includes(w), want, { timeout: 20_000 }).then(() => true, () => false);
+  const text = (await strip(page)).replace(/\s+/g, ' ').slice(0, 140);
+  check(said && !/will follow|loading/i.test(text), `a route's areas held (${name}): the line „${want}“, nothing that sounds like loading ("${text}")`);
+  if (!offline) await page.screenshot({ path: path.join(here, `../../engine/build/held-route-${long ? 'long' : 'short'}.png`) }).catch(() => {});
+  await ctx.close(); server.close();
+  fs.rmSync(heldStore, { recursive: true, force: true });
+}
+
 // ===== A point near an area's edge (Chriss 2026-12-06 18:01 „Regionspaket und Nachbarn“, captain): as the app's
 // CellTriggers.pointSet – its own area (reason point) and the neighbours within 5 km (reason near), not only the one =====
 {

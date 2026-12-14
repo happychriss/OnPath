@@ -503,6 +503,11 @@ export class MapAreas {
     // over the quota while the user waits in the window: it stays, paused, with the quota's line (the app's Kind.SERVER)
     const waitsHere = (job.own != null || (this.centreAbsent && job.why !== 'here')) && !this.handedOver && !this.hidden;
     const quotaPause = !!this.quota && waitsHere && open.every((id) => st(id).s === 'offline' && (st(id) as { message: string }).message === this.quotaText);
+    // a route's areas nothing runs for (the app's MapBackground.holding, fix/held-areas-say-why, captain 2026-12-14): the
+    // server's day limit / builds off hold them, or there is no network – the line says what it waits for, as the app's
+    // pill, never „… folgen“ as if they loaded; the window the user waits in has its own words (loadoverlay.ts serverHold)
+    const held = !waitsHere && !job.own && job.why === 'planned' ? this.heldBy(open.map(st)) : null;
+    if (held) return { kind: 'info', title: this.s(held === 'offline' ? 'maps_sign_offline' : 'maps_sign_server'), close };
     if (!busy.length && !quotaPause) {
       const msg = (st(open[0]) as { message: string }).message;
       return { kind: 'info', title: msg === this.s('maps_err_no_connection') ? this.s('maps_card_offline') : msg, close };
@@ -524,6 +529,18 @@ export class MapAreas {
         : r > 0 ? this.p('maps_card_more_some_ready', rest.length, rest.length, r) : this.p('maps_card_more_waiting', rest.length, rest.length));
     }
     return { kind: 'busy', title, lines, close };
+  }
+
+  /**
+   * Why nothing of [xs] runs (the app's MapBackground.holding): 'offline' = no connection, 'server' = the map server builds
+   * none now (its day limit, builds off – MapLoadUi.holds; at „hour“ it goes on by itself, that is loading); null = some
+   * area is asked, queued or built on.
+   */
+  private heldBy(xs: State[]): 'offline' | 'server' | null {
+    const holds = (x: State) => x.s === 'queued' && (x.wait === 'day' || x.wait === 'off');
+    if (xs.some((x) => x.s === 'offline' && x.message === this.s('maps_err_no_connection'))) return 'offline';
+    if (xs.some((x) => x.s === 'requested' || x.s === 'building' || (x.s === 'queued' && !holds(x)))) return null;
+    return xs.some(holds) ? 'server' : null;
   }
 
   private rowState(x: State): string {
