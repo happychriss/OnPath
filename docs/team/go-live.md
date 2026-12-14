@@ -34,7 +34,7 @@ Both can be installed on one phone. The test app is for the owner and the develo
 | --- | --- | --- |
 | map server | rolled out by every push on `main` (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`); OnPath Test | deployed again 2026-12-12, only by the owner's dispatch; the Play app from 0.18.21 |
 | planner | `plan-test.onpath.earth`: every TEST ship (OnPath Test), own sync mailbox store | `plan.onpath.earth` (PR 58, env `production`, D1 `onpath-sync-production`): the Play app's planner, new only with a release on the owner's word |
-| maps | Germany complete | copied once from test, then separate (owner 2026-12-12: an area is built again only where the other side needs it; development never reaches the testers' maps) |
+| maps | only what development needs; no new areas (owner 2026-12-14: saves storage) | new areas are built on donald and uploaded straight to production, never through test; built on demand there as well |
 
 The closed test runs on production from 0.18.21: a change of the map server or the planner reaches the testers only with a
 release on the owner's word.
