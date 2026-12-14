@@ -17,7 +17,7 @@ by position (`PointMenuTarget`), not on an index that the plan can change under 
 action / close and route result is one line in the gesture log (`Problems.trace`, last 50, never merged; logcat tag
 OnPath and `problems.json` "events" in the diagnostics export).
 
-Plan haptics (owner, `ui/PlanHaptics` + `ui/Haptics`, played by `MapHost` when the hold ring
+Plan haptics (owner, `domain/PlanHaptics` + `ui/Haptics`, played by `MapHost` when the hold ring
 is full): **vibrate at the moment of the press, never after the action, only on the map.** Hold on the empty map /
 route line / a POI = 1× (40 ms); hold on a route point (menu with Delete) = 2× (40/100/40 ms); amplitude ~230. Nothing
 after an edit (menu buttons, set, delete, undo) and nothing in the Points list (✕, drag). Only OnPath's setting

@@ -10,7 +10,7 @@ paths:
 | --- | --- |
 | `tools/` | Data pipeline (Python/Java): terrain, contours, overlays, POIs, style generator, routing jar build + JVM test |
 | `tools/cells/`, `tools/cloud/` | Map cells (`build_cell.sh`, zo: `run.sh`); cloud hosting: Cloud Run Job image + `job_build.py`, Cloudflare Worker doorman (`worker/`), `gcp-setup.sh`; deployed by `.github/workflows/maps-deploy.yml` – see `docs/design/map-hosting.md` |
-| `tools/dev/` | Map cells built on this PC with the cloud job image: `push_cell.sh <cell>` (working tree → straight onto the phone, dev loop), `publish_cells.sh <cells…>` (origin/main → TEST R2 fast lane, the doorman adopts them) – see `docs/design/map-hosting.md` §7h |
+| `tools/dev/` | Map cells built on this PC with the cloud job image: `push_cell.sh <cell>` (working tree → straight onto the phone, dev loop), `publish_cells.sh <cells…>` (origin/main → TEST R2 fast lane, the doorman adopts them) – see `docs/design/map-hosting.md` |
 
 ## Map data (not in git – too big)
 Map data pipeline: see `docs/map-pipeline.md` and `tools/build_region.sh`.

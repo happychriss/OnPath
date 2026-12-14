@@ -1,28 +1,10 @@
 # OnPath — Requirements Specification
 
-Oct 17, 2026 · Requirements maintained in Claude Docs
+Requirements with stable IDs; new IDs go to the end of a section. The section numbers stay as they are (other files name them).
 
 ## 1. Vision and guiding principles
 
-The project vision is [`VISION.md`](../VISION.md) (owner 2026-11-26). It replaces the vision and principles that stood here
-since 2026-10-17. Where a requirement below differs from it, the vision wins and the requirement is out of date.
-
-## 2. Scope
-
-Version 1 is a single-user, offline tool for Android, with iOS as a second step. Social features and cloud services are deliberately out.
-
-| In scope (v1) | Out of scope (v1, maybe later) | Never (keeps the app simple) |
-| --- | --- | --- |
-| Komoot-like topographic map, offline | Points of interest guides, photos, reviews | Social feed, followers, likes |
-| Own position, heading, accuracy | Cloud sync between devices | Mandatory account or login |
-| Route planning: start, end, via points, hold to change, hold and slide to move a point | Live tracking / sharing position with others | Ads, tracking, analytics without opt-in |
-| Smart routing per activity type, fully offline | Weather, sunset times | Paid map regions |
-| Elevation profile, distance, ascent, time estimate | Heart rate / sensor pairing (Bluetooth) |  |
-| Follow a route with off-route warning | Full voice turn-by-turn in all languages |  |
-| Record a trip (track) in the background | Smartwatch app |  |
-| GPX import and export (route and track) | KML, FIT, TCX import |  |
-| Offline map regions: download, update, delete | Complete offline address search for every house number worldwide (v1: offline POIs and streets, online search for the rest) |  |
-| Light settings: units, language, battery mode | Tablet layout |  |
+The project vision is [`VISION.md`](../VISION.md). Where a requirement below differs from it, the vision wins and the requirement is out of date.
 
 ## 3. Functional requirements
 
@@ -34,7 +16,7 @@ Each requirement has an ID and a priority: **Must** (v1 is not shippable without
 | --- | --- | --- |
 | F-MAP-01 | Show a topographic vector map with hillshading, contour lines, trails, paths, roads, water, forests, peaks, huts and place names. | Must |
 | F-MAP-02 | Pan, pinch-zoom and rotate smoothly (60 fps target); double-tap to zoom; two-finger tilt optional. | Must |
-| F-MAP-03 | Zoom levels 0 to 16 from offline data, overzoom to 18 without blur (vector rendering). | Must |
+| F-MAP-03 | Map tiles up to zoom 14 from offline data, overzoomed to 18 without blur (vector rendering). | Must |
 | F-MAP-04 | Highlight trails by type: hiking paths, mountain paths by difficulty (SAC T1–T5), cycleways, MTB trails, marked route networks. | Must |
 | F-MAP-05 | Scale bar and compass button (tap: north-up / heading-up). | Must |
 | F-MAP-06 | Map style follows activity: hiking emphasises footpaths, biking emphasises cycleways and surface. | Should |
@@ -68,17 +50,17 @@ Each requirement has an ID and a priority: **Must** (v1 is not shippable without
 | F-PLAN-09 | Per segment option "straight line" for off-trail sections (e.g. across a meadow). **Not planned (2026-11-28, function verdict)**. | Should |
 | F-PLAN-10 | Save route with name; edit saved route later. | Must |
 | F-PLAN-11 | Warn about route problems: very steep sections, pushing the bike, ferry, terrain above the chosen T level, private or closed paths. | Should |
-| F-PLAN-12 | Smart place search with one search box, hybrid: (a) offline index in each region package, from OSM: towns, addresses, hotels and huts, bus stops, train stations, parking, peaks, passes, viewpoints; tolerant of typos and partial words, ranked by distance to the map view; (b) when online, also an online search provider (e.g. Google Places API, or an open option such as Photon / Pelias) for richer results like hotel names and addresses. Online results are cached on the phone; the search box always works offline, online only improves results. Provider sits behind one interface so it can be swapped (cost decision later). | Must |
-| F-PLAN-14 | Kept places (owner 2026-11-15, „Orte merken“; F-PLAN-13 is used in the code for the smart insertion): a held place's menu offers „☆ Merken“ / „★ Gemerkt“ (one tap sets / removes) and „⌂ Als Zuhause festlegen“ / „⌂ Zuhause entfernen“ (one home). The empty search shows „⌂ Zuhause“ on top (absent while none is set), „★ Favoriten“ (five, then „Alle Favoriten ›“), then „Zuletzt gesucht“ (20, without the places shown above) – one-line rows of 48 dp, the grey part cut first. Favourites never fall out. On the phone only: in Android's backup (`onpath-places.xml`) and in the backup folder as `OnPath Orte.gpx` (waypoints for other apps, restored by OnPath and joined with the phone's places). Synced with the paired browser planner (owner 2026-11-15 „Ja, mit Abgleich“; `docs/design/web-sync.md` §5.4): keep / unkeep / Zuhause set and cleared go both ways, one Zuhause per pairing (a newer one replaces it; two set at once – the other stays a favourite), the same place kept on both sides is one place. No „Nach Hause“ button during a tour (owner). | Should |
+| F-PLAN-12 | Smart place search with one search box, hybrid: (a) offline index in each region package, from OSM: towns, addresses, hotels and huts, bus stops, train stations, parking, peaks, passes, viewpoints; tolerant of typos and partial words, ranked by distance to the map view; (b) when online, also an online search provider (Photon; no Google Places) for richer results like hotel names and addresses. Online results are cached on the phone; the search box always works offline, online only improves results. Provider sits behind one interface so it can be swapped. | Must |
+| F-PLAN-14 | Kept places (owner 2026-11-15, „Orte merken“; F-PLAN-13 is used in the code for the smart insertion): a held place's menu offers „☆ Merken“ / „★ Gemerkt“ (one tap sets / removes) and „⌂ Als Zuhause festlegen“ / „⌂ Zuhause entfernen“ (one home). The empty search shows „⌂ Zuhause“ on top (absent while none is set), „★ Favoriten“ (five, then „Alle Favoriten ›“), then „Zuletzt gesucht“ (20, without the places shown above) – one-line rows of 48 dp, the grey part cut first. Favourites never fall out. On the phone only: in Android's backup (`onpath-places.xml`) and in the backup folder as `OnPath Orte.gpx` (waypoints for other apps, restored by OnPath and joined with the phone's places). Synced with the paired browser planner (owner 2026-11-15 „Ja, mit Abgleich“; `docs/design/web-sync.md`): keep / unkeep / Zuhause set and cleared go both ways, one Zuhause per pairing (a newer one replaces it; two set at once – the other stays a favourite), the same place kept on both sides is one place. No „Nach Hause“ button during a tour (owner). | Should |
 | F-PLAN-15 | A hold on the empty map with 2+ points (owner 2026-11-15, planning on his Pixel; field cases the same night). While planning (owner 2026-11-17 21:40, replacing way 3 and the band of the same day: „die echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“; `PlaceAddMenu.planningHold`): within ~24 dp of the line → inserted at once (F-PLAN-13); otherwise the detours are measured on the **real paths** of the offline router (owner 2026-11-17 „Always real paths“, field case Hilden Feldstraße: straight lines about equal, on the paths inserting ≈ 2× appending): appending = route(goal → spot), inserting = route(a → spot) + route(spot → b) − the leg, for the last leg and the 3 legs with the smallest straight-line detour (`PlaceAddMenu.pathDetours`, legs from and into the leg cache), off the main thread with the routing ring on the spot (`HoldPaths`); after ~1.5 s or on any failure (no routing data, engine error, a spot on an island) the straight-line numbers decide (logged); a new hold, Undo, a plan change or leaving Plan stops the measure and its result is never applied. Then, on these numbers: the shorter wins at once – appending → the new goal (appended), inserting → a stop (never behind the goal); only when the longer is at most 1.2 × the shorter (`SIMILAR`, within 20 %) a small menu „Einfügen“ / „Neues Ziel“, the cheaper first and tinted, no title, beside the spot with a ring on it – never over the spot, clear of the right control column when it fits. **A held place's menu** (POI on the map, the found pin; owner 2026-11-17, replacing „both rows always“ of 2026-11-15: „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu werden“) takes the same rule and measure (`PlaceAddMenu.planningRows`, `PlaceMenuMeasure`): a place on the line or inserting clearly shorter → only „Einfügen“, appending clearly shorter → only „Neues Ziel“, within 20 % → both, the cheaper first and tinted; the ring turns on the place while measured, the menu opens with its rows (nothing jumps); a tap (details) stays instant. On a tour or a round trip the zone decides (`asksOnHold`: STOP_FIRST / GOAL_FIRST ask; a held place's menu there keeps both rows, the likelier first). Back / a tap elsewhere adds nothing. | Must |
-| F-PLAN-16 | MD-0 Multi-day tours, the split: the browser planner edits the whole trip (days, one day re-planned, back to the multi-day view, the nights); the phone guides through it – one day of the trip into the Plan sheet, changes only to that day, then go; never the whole plan on the phone. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-17 | MD-1 A multi-day tour is planned in the browser planner. The phone does not plan one: no whole-trip view in the app's Plan sheet, no day count that follows activity / pace / route choice. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-18 | MD-2 On the phone a multi-day tour lies in Meine Touren as one tour with the badge „N Tage“; a tap shows its days, a tap on a day puts that day into the Plan sheet to ride it; the phone's Plan shows „Tag N von M“ without a „‹ Alle Tage“ link – another day comes from Meine Touren → the trip → the day (Chriss 2026-11-28 10:20; the browser planner keeps its „‹ Alle Tage“, a deliberate parity exception); the days are single cards like the tour cards in Meine Touren. „Genau ein Tag, mehrere Tage am Stück gibt es nicht (Chriss 2026-11-28)“. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-19 | MD-3 A day in the phone's Plan sheet can be changed (add / move / delete a point); while its start and goal stay it stays part of the trip and saving writes the day into the trip. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-20 | MD-4 A day whose start or goal was changed no longer fits the chain: the notice „Start und Ziel geändert – wird als eigene Tour gespeichert“ and a copy saved as a standalone tour; the trip's day stays as it was. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-21 | MD-8 A day changed on the phone with the same start and goal (F-PLAN-19) goes back to the browser planner by sync like any saved route. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-22 | MD-11 Opening a day of a multi-day trip on the phone loads the maps of all days of the trip automatically (a night in a hut must not leave the next day without maps) – no separate question; the window waits for the opened day only („Weitere Kartendaten lade ich im Hintergrund.“), the other days load in the background, the next day first; opening a day checks its maps; load order (Chriss 2026-12-09 „Alle Tage, mit Vorrang“): the own position, the open plan / day, the trip's other days from the open one on (then those before it), other saved and browser tours – only the order, no day left out (owner 2026-11-28, changed by Chriss 2026-11-29 19:50 / 19:54, design: docs/design/multi-day-tours.md §0) | Must |
-| F-PLAN-23 | MD-12 In a day of a multi-day trip opened on the phone, a changed activity or difficulty (T level) is treated like a changed start or goal (MD-4): a notice says so („Aktivität geändert – wird als eigene Tour gespeichert“) and Save makes the day its own standalone tour; the trip stays unchanged in points, activity and T level – the phone never changes the whole trip's activity. (Chriss, decision card 2026-11-28 09:37 (via captain); replaces the 10:13 reading „the day stays part of the trip“; design: docs/design/multi-day-tours.md §0) | Must |
+| F-PLAN-16 | MD-0 Multi-day tours, the split: the browser planner edits the whole trip (days, one day re-planned, back to the multi-day view, the nights); the phone guides through it – one day of the trip into the Plan sheet, changes only to that day, then go; never the whole plan on the phone. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-17 | MD-1 A multi-day tour is planned in the browser planner. The phone does not plan one: no whole-trip view in the app's Plan sheet, no day count that follows activity / pace / route choice. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-18 | MD-2 On the phone a multi-day tour lies in Meine Touren as one tour with the badge „N Tage“; a tap shows its days, a tap on a day puts that day into the Plan sheet to ride it; the phone's Plan shows „Tag N von M“ without a „‹ Alle Tage“ link – another day comes from Meine Touren → the trip → the day (Chriss 2026-11-28 10:20; the browser planner keeps its „‹ Alle Tage“, a deliberate parity exception); the days are single cards like the tour cards in Meine Touren. „Genau ein Tag, mehrere Tage am Stück gibt es nicht (Chriss 2026-11-28)“. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-19 | MD-3 A day in the phone's Plan sheet can be changed (add / move / delete a point); while its start and goal stay it stays part of the trip and saving writes the day into the trip. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-20 | MD-4 A day whose start or goal was changed no longer fits the chain: the notice „Start und Ziel geändert – wird als eigene Tour gespeichert“ and a copy saved as a standalone tour; the trip's day stays as it was. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-21 | MD-8 A day changed on the phone with the same start and goal (F-PLAN-19) goes back to the browser planner by sync like any saved route. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-22 | MD-11 Opening a day of a multi-day trip on the phone loads the maps of all days of the trip automatically (a night in a hut must not leave the next day without maps) – no separate question; the window waits for the opened day only („Weitere Kartendaten lade ich im Hintergrund.“), the other days load in the background, the next day first; opening a day checks its maps; load order (Chriss 2026-12-09 „Alle Tage, mit Vorrang“): the own position, the open plan / day, the trip's other days from the open one on (then those before it), other saved and browser tours – only the order, no day left out (owner 2026-11-28, changed by Chriss 2026-11-29 19:50 / 19:54, design: docs/design/multi-day-tours.md) | Must |
+| F-PLAN-23 | MD-12 In a day of a multi-day trip opened on the phone, a changed activity or difficulty (T level) is treated like a changed start or goal (MD-4): a notice says so („Aktivität geändert – wird als eigene Tour gespeichert“) and Save makes the day its own standalone tour; the trip stays unchanged in points, activity and T level – the phone never changes the whole trip's activity. (Chriss, decision card 2026-11-28 09:37 (via captain); replaces the 10:13 reading „the day stays part of the trip“; design: docs/design/multi-day-tours.md) | Must |
 | F-PLAN-24 | Learning to hold (Chriss 2026-11-28, picture halten-lernen-abc (a)): a short tap on the empty map of an empty plan – no place, no point under the finger, in Plan – shows the quiet pill „Länger drücken, um ein Ziel zu setzen.“ (EN „Long-press to set a goal.“; Chriss 2026-12-04, was „Halten, um hier zu planen“) at the tapped spot, over everything on the map – never behind the compass or the other map buttons; it goes by itself after a few seconds and no longer comes once the user has held three times with something happening (kept across restarts). A tap on a place keeps showing its info; „Karte laden?“ unchanged; Navigate unchanged. `domain/HoldHint`, `ui/HoldPill`. | Must |
 | F-PLAN-25 | The place info plans (Chriss 2026-11-28 10:02, picture ort-info-aktionen; replaces the single „Als Ziel“ of 09:41): in Plan, under the place's details, the hold menu's rows of that place (`PinMenuItems.of`) – empty plan with a position: Als Ziel · Als Start | Rundtouren vorschlagen | Merken · Google Maps ↗; without a position Als Start first and „Als Ziel“ greyed „GPS wird gesucht…“; with a plan: Als Stopp · Als Ziel | Merken · Google Maps ↗. The first row is always tinted; Google Maps is the last, calm row. Every row does exactly what it does in the hold menu (one builder, `ui/PlaceMenuFor`); the hold menu itself is unchanged. Navigate / a shown track: read-only, Google Maps alone. | Must |
 | F-PLAN-26 | ☰ „Ganz neu berechnen“ (drop a stitched plan's detour points and route the visible points afresh): **Not planned – removed from the app (owner's card 2026-11-28 09:45: „Punkte + gleiche Rechnung“) and from the planner (owner's card 2026-11-28 13:53, measurement: 1 of 10 edit sequences 0.3 % longer, not visible)**. The full recalculation stays an internal function for tests only. (F-PLAN-24 / 25 are taken by the hold-hint thread.) | Won't |
@@ -98,20 +80,20 @@ Routing uses OSM tags (highway type, surface, smoothness, tracktype, sac\_scale,
 
 | Profile | Prefers | Avoids | Speed model | Priority |
 | --- | --- | --- | --- | --- |
-| Bike – touring | Paved cycleways, quiet asphalt roads, cycle network routes | Unpaved tracks, steps, busy roads, very steep climbs | Power-based, about 20 km/h on flat | Must |
-| Bike – trekking | Mix of quiet roads, good gravel and forest tracks, cycle network routes | Rough trails, steps, busy roads, climbs over 12% | Power-based with luggage, about 16 km/h on flat | Must |
-| Bike – e-bike | Same as trekking; accepts steeper climbs and longer days | Rough trails, steps, busy roads | Pedelec assist up to 25 km/h; climbs cost less time | Must |
+| Bike | Paved cycleways, quiet asphalt roads, cycle network routes | Unpaved tracks, steps, busy roads, very steep climbs | Power-based, about 20 km/h on flat | Must |
+| Gravelbike | Mix of quiet roads, good gravel and forest tracks, cycle network routes | Rough trails, steps, busy roads, climbs over 12% | Power-based with luggage, about 16 km/h on flat | Must |
+| E-bike | Same ways as Bike; accepts steeper climbs and longer days | Rough trails, steps, busy roads | Pedelec assist up to 25 km/h; climbs cost less time | Must |
 | MTB | Tracks and singletrails up to MTB scale S2 (option S3+) | Main roads, steps, no-bike paths | Terrain-dependent | Should |
-| MTB – e-bike | Same trails as MTB; steep uphill tracks acceptable | Main roads, steps, no-bike paths | Terrain-dependent, assisted climbs | Should |
+| E-MTB | Same trails as MTB; steep uphill tracks acceptable | Main roads, steps, no-bike paths | Terrain-dependent, assisted climbs | Should |
 | Hike (T1–T5) | Footpaths, marked hiking routes, tracks; mountain paths up to the chosen Swiss SAC level (T1 easy hiking to T5 very demanding alpine; default T2, chosen in the activity picker, last choice remembered) | Main roads, long asphalt stretches, paths above the chosen T level, glaciers | 4 km/h on flat, plus 1 h per 300 m up and 1 h per 500 m down (DIN 33466 style) | Must |
 
-These six profiles aim to cover about 70% of use cases. Road bike and gravel are left out of v1 and can be added later as extra profiles.
+The activities are exactly these six (names, profiles: `.claude/rules/routing.md`).
 
 - F-ROUTE-01 (Must): routing respects legal access (bicycle=no, foot=no, private, closed).
 - F-ROUTE-02 (Must): routing uses elevation; steep climbs cost time and effort, not only distance.
-- F-ROUTE-03 (Should): one pace choice per hiking and cycling (Relaxed / Normal / Fit, ×1.25 / ×1 / ×0.8) adjusts time
-  estimates only, never the route; OnPath also learns the pace on the trip and across tours (Reset in Settings); no other
-  tuning in v1. Model and learning: docs/plan-time-estimate.md.
+- F-ROUTE-03 (Should): one pace choice per hiking and cycling (five levels, Relaxed to Very fit) adjusts time
+  estimates only, never the route; OnPath also learns the pace during a tour, for that tour only; no other
+  tuning. Model and learning: docs/plan-time-estimate.md.
 - F-ROUTE-04 (Could): advanced users can load their own profile file.
 
 ### 3.5 Navigation and recording
@@ -125,11 +107,11 @@ These six profiles aim to cover about 70% of use cases. Road bike and gravel are
 | F-NAV-05 | Voice hints at junctions with offline text-to-speech: Android's own speech output (Google or the phone's engine, offline voices only), one voice for every text incl. place / stop names; spoken only where the app vibrates. | Should (owner 2026-10-31, backlog "Voice guidance") |
 | F-NAV-06 | After the tour: summary (distance, time, moving time and breaks, planned vs. needed on the route, ascent), save, export GPX, delete. | Must |
 | F-NAV-07 | A done tour's large overview looks back on it on one screen (owner 2026-11-15, round 3 of the tour analysis): distance, ascent, total time; the map picture with the height profile; moving and pauses; "12 % faster / slower than planned" when it followed a plan; highlights the points give (longest pause, highest point, fastest km); „Mehr ›“ with only what the overview does not show – clock times as a time bar with the pauses, descent, speed up / down, planned vs. needed (owner 2026-11-19); share → the recorded way as GPX and the followed plan as GPX. Only what the data gives is shown – never a placeholder. | Should |
-| F-NAV-08 | MD-5 A day of a multi-day tour is done when it was navigated from its start to its goal (goal within 200 m); the recording stays tied to its day, also when the plan got a new point on the way. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-NAV-09 | MD-6 On the phone the plan and the ridden days of a multi-day tour belong together: Meine Touren shows which days are done (✓) and which are not; ridden days stay on the phone. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-NAV-10 | MD-7 Later: the ridden day's GPX goes back to the browser planner. Today it does not. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Could |
-| F-NAV-11 | MD-9 A day stopped before its goal is not done; the recording stays tied to the day as „angefangen“. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Must |
-| F-NAV-12 | MD-10 A day ridden twice keeps its ✓; the newest finished recording counts, older ones stay in Meine Touren. (owner 2026-11-28, design: docs/design/multi-day-tours.md §0) | Should |
+| F-NAV-08 | MD-5 A day of a multi-day tour is done when it was navigated from its start to its goal (goal within 200 m); the recording stays tied to its day, also when the plan got a new point on the way. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-NAV-09 | MD-6 On the phone the plan and the ridden days of a multi-day tour belong together: Meine Touren shows which days are done (✓) and which are not; ridden days stay on the phone. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-NAV-10 | MD-7 Later: the ridden day's GPX goes back to the browser planner. Today it does not. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Could |
+| F-NAV-11 | MD-9 A day stopped before its goal is not done; the recording stays tied to the day as „angefangen“. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Must |
+| F-NAV-12 | MD-10 A day ridden twice keeps its ✓; the newest finished recording counts, older ones stay in Meine Touren. (owner 2026-11-28, design: docs/design/multi-day-tours.md) | Should |
 | F-NAV-13 | ⚙ during a tour (Chriss 2026-11-28 10:59, picture einstellungen-unterwegs V1): without scrolling – the live sharing rows while it runs · „Handy einrichten“ on top only while something is missing · Akku sparen · Hinweise an Abzweigungen · the screen row of the current activity only · Warnung abseits der Route · Karte · Interessante Orte · Alle Einstellungen. No row merged, no text changed; everything else stays on the Navigation page / in its topic behind „Alle Einstellungen“. `ui/SettingsOnTheWay`. | Should |
 | F-NAV-14 | Live sharing has one place (Chriss 2026-11-28 14:11, like „Mit Browser verbinden“): in Settings one row „Standort teilen“ with its state (Aktiv / Aktiv · wartet auf Netz / Nicht aktiv) – first on the way and in the whole list; behind it its own page with exactly Name auf der Seite · Standort teilen / Link nochmal teilen · Teilen beenden (only while sharing); without a tour one line says sharing goes during a tour. Every way in (the tour bubble's share button, the waiting pill, the ⚙ row) opens that page; back returns where it came from. A new name while sharing reaches the shared page with the next upload. `ui/LiveSharePage`. | Should |
 
@@ -155,8 +137,8 @@ These six profiles aim to cover about 70% of use cases. Road bike and gravel are
 | F-OFF-03 | Show size before download; downloads pause and resume over unstable connections; Wi-Fi only option. | Must |
 | F-OFF-04 | Monthly map updates, optional; old data keeps working until the new package is fully verified. | Must |
 | F-OFF-05 | List of regions with size, date and delete button; total storage used. | Must |
-| F-OFF-06 | App updates from the phone: each version is published as a GitHub Release (built automatically by GitHub Actions). Settings → "Check for updates" (plus a quiet daily check when online) shows release notes and installs the new APK in place with one tap; tours and data are kept. Never installs without asking; offline it stays silent. | Must |
-| F-OFF-07 | A new version of a downloaded map area loads only the files that changed (owner 2026-11-17): what the installed version already has – same name and sha256 in the manifest – is taken from the phone after a check (a damaged file is downloaded); the area is still replaced as a whole, never half (`docs/design/map-cells.md` §19.3; `CellReuseTest`, `CellStoreReuseTest`). | Must |
+| F-OFF-06 | App updates from the phone, only in "OnPath Test" (the developer build; the Play app is updated by Google Play): each version is published as a GitHub Release (built automatically by GitHub Actions). Settings → "Check for updates" (plus a quiet daily check when online) shows release notes and installs the new APK in place with one tap; tours and data are kept. Never installs without asking; offline it stays silent. | Must |
+| F-OFF-07 | A new version of a downloaded map area loads only the files that changed (owner 2026-11-17): what the installed version already has – same name and sha256 in the manifest – is taken from the phone after a check (a damaged file is downloaded); the area is still replaced as a whole, never half (`docs/design/map-cells.md`; `CellReuseTest`, `CellStoreReuseTest`). | Must |
 
 ## 4. Robustness requirements
 
@@ -203,7 +185,7 @@ All map material comes from open, worldwide sources: OpenStreetMap for content a
 
 ### 5.2 Package format (prepared on our build server, used offline on the phone)
 
-- **Vector tiles** in a single-file archive per region (PMTiles or MBTiles), zoom 0 to 14, overzoomed on the phone. Built from OSM with an open tile generator (e.g. Planetiler) using our own outdoor schema that keeps trail tags: sac\_scale, mtb:scale, surface, smoothness, tracktype, trail\_visibility, access.
+- **Vector tiles** in a single-file archive per region (PMTiles or MBTiles), up to zoom 14, overzoomed on the phone (F-MAP-03). Built from OSM with an open tile generator (e.g. Planetiler) using our own outdoor schema that keeps trail tags: sac\_scale, mtb:scale, surface, smoothness, tracktype, trail\_visibility, access.
 - **Hillshade** as raster tiles (WebP) or terrain-RGB tiles from the DEM, so the phone can render shading at any angle.
 - **Contour lines** as vector tiles (10 m / 20 m / 50 m / 100 m by zoom), generated from the DEM.
 - **Routing data** for the routing engine, per region (see section 6).
@@ -221,34 +203,6 @@ We build our own MapLibre style, inspired by the Komoot look but not copied (the
 - **Planned route**: thick, high-contrast line with white outline, readable on every background; via points as numbered markers.
 - **Activity emphasis**: hiking style highlights footpaths and hiking routes; bike style highlights cycleways, surface and cycle networks.
 - **Quality bar**: side-by-side screenshots against Komoot at zoom 10, 13, 15 and 17 in five test areas (Alps, low mountain range, city, coast, flat farmland) are reviewed before release.
-
-## 6. Architecture and tech stack
-
-The phone does all the work; the only server is a monthly build pipeline that turns open data into downloadable region packages on static file hosting. There is no backend to run, no user accounts and no API that can go down during a hike.
-
-### 6.1 Recommended stack (all open source)
-
-| Part | Choice | Why | Alternative |
-| --- | --- | --- | --- |
-| App platform | Android first, Kotlin + Jetpack Compose | Best control over background GPS, foreground services and battery behaviour, which drive robustness | Flutter (one codebase, but GPS background handling is less direct) |
-| Shared logic | Kotlin Multiplatform modules (GPX, track processing, storage, statistics) | Reuse for the iOS app later | Plain Kotlin, port later |
-| Map rendering | MapLibre Native (BSD) | GPU vector rendering, offline tile archives, style spec, hillshade layers, used widely | Mapsforge (older, raster-like rendering) |
-| Routing engine | BRouter (MIT), embedded on the phone | Built for offline bike and hiking routing, elevation-aware, compact worldwide routing files, scriptable profiles; proven in OsmAnd and Locus | GraphHopper (Apache 2.0, Java) or Valhalla (MIT, C++, also runs on iOS) |
-| Database | SQLite with WAL (via Room or SQLDelight) | Crash-safe, single file, easy backup | — |
-| Offline search | SQLite full-text search (FTS5) per region, plus optional online provider (Google Places or Photon / Pelias) when connected | Small, fast, no extra engine | — |
-| Elevation | DEM tiles in the region package, read on the phone | Profiles, GPX enrichment, altitude correction | — |
-| Voice hints | System text-to-speech with offline voices | No network | — |
-| Location | Android fused/GNSS location in a foreground service; barometer when present | Accuracy and survival in background | — |
-| Map data pipeline | Planetiler (Apache 2.0) + GDAL for hillshade and contours + BRouter map creator | Open, fast, reproducible | OpenMapTiles tools |
-| Hosting | Static files on a CDN or object storage | Cheap, no server logic | Mirror on community hosts |
-
-### 6.2 Main components on the phone
-
-The diagram below shows how the parts connect. Arrows show who uses whom; every arrow stays on the phone except the dashed download link.
-
-&#91;embedded content: app architecture · on-device components and the monthly data build\]
-
-Only the download manager touches the network; once a region is on the phone, map, routing, recording and GPX never need it.
 
 ## 7. UX and screens
 
@@ -295,37 +249,3 @@ Targets are measured on a reference mid-range phone (about 3 years old, 4 GB RAM
 | Maintainability | Map packages rebuilt automatically every month; app builds reproducible | Required |
 
 **Testing for robustness**: an automated test suite replays recorded GPS logs (including signal loss, jumps and tunnels), kills the app mid-tour, toggles airplane mode and GPS, fills storage, and imports a library of 200+ real-world broken GPX files. Field tests run in the Alps, a forest, a city and on long bike tours before each release.
-
-## 9. Roadmap, risks and open questions
-
-The build order puts the map style and robustness first, because those are what make or break the app. Each milestone ends with a usable app.
-
-### 9.1 Milestones
-
-1. **M1 – Map proof.** Data pipeline for one test region (Bozen / Meran / Algund area, South Tyrol), Komoot-like style v1, offline map with position on Android. Exit: style review passes against Komoot screenshots; package size measured.
-2. **M2 – Robust recording.** Foreground recording, crash and reboot recovery, GPS loss handling, GPX export. Exit: zero lost tracks in the kill/reboot/airplane test suite.
-3. **M3 – Offline routing.** BRouter embedded, six activity profiles, planning UI with via points, elevation profile, undo. Exit: routing targets in section 8 met; field test of 20 planned routes.
-4. **M4 – GPX and navigation.** Tolerant GPX import, follow route, off-route alert and offline reroute. Exit: 200-file GPX test library imports without crash.
-5. **M5 – Worldwide regions.** Monthly automated build for all regions, download manager with resume and rollback. Exit: public beta.
-6. **M6 – iOS.** Port with shared Kotlin core and the chosen iOS routing engine.
-
-### 9.2 Risks
-
-| Risk | Impact | Mitigation |
-| --- | --- | --- |
-| Map style does not reach Komoot quality | Users stay with Komoot | Dedicated cartography work in M1, side-by-side reviews, reuse ideas from open outdoor styles (OpenTopoMap, Waymarked Trails, Protomaps) |
-| Region packages too large for phones | Users cannot store their areas | Tune zoom levels and layers, compress hillshade, offer route-corridor downloads |
-| Android OEM battery killers stop recording | Lost tracks, broken trust | Foreground service, in-app guide per manufacturer, throttling detection, field tests on Samsung and Xiaomi |
-| BRouter is Java-only, not available on iOS | iOS delayed | Decide in M3 whether to switch both platforms to Valhalla, or use a different engine on iOS |
-| OSM data gaps (missing surface or sac\_scale tags) | Wrong routing in some areas | Conservative defaults per road type; show "surface unknown" in summary |
-| Hosting cost for worldwide packages | Ongoing cost | Static files only; community mirrors; per-region downloads |
-
-### 9.3 Open questions
-
-- [x] Platform: Android first; iOS later.
-- [x] Licence: Apache-2.0.
-- [x] Voice: changed 2026-10-31 (owner) – voice hints are planned with Android's text-to-speech (F-NAV-05), names spoken by the same voice.
-- [x] Komoot GPX: reading GPX exported from Komoot is a Should (F-GPX-08).
-- [x] First test region: Bozen / Meran / Algund (South Tyrol).
-- [x] App name: OnPath. Code: github.com/happychriss/OnPath.
-- [x] Distribution: Google Play test plus GitHub releases with the in-app updater (test builds sideloaded as APK).

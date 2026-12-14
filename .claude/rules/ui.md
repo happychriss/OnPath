@@ -37,14 +37,7 @@ paths:
   text in `strings/…/composeResources/values[-de]/strings_<area>.xml` (Compose Multiplatform resources), used via
   `str(Res.string.x)` in Compose / `Txt.s(…)` elsewhere – no new hard-coded texts; review sheet round trip
   `tools/i18n/i18n.py export|import`. Diagnostics, Developer tools and the problem log stay English.
-- **Activities** (exactly six): Bike, Gravelbike, E-bike, MTB, E-MTB, Hike (SAC T1–T5,
-  default T2, chosen in the activity picker; the app remembers the last activity and T level). Names + the one picker line
-  under each: `Activity.label` / `line`, chip `Activity.chip` ("Gravel") (enum names BIKE_TOURING / BIKE_TREKKING … unchanged and the only
-  stored form). Profiles
-  (`BRouterEngine.profileFile` – the one source; map layers, route warnings and the activity check ask it): Bike +
-  E-bike → `touring.brf`, Gravelbike → `trekking.brf`, MTB + E-MTB → `mtb.brf`, Hike → `hiking-mountain.brf` with the
-  T limit (E-bike / E-MTB change only power, speed and mass). In a sentence the activity reads "Hike T3"
-  (`LastActivity.name`), on the chip "Hike · T3".
+- **Activities** (the six, their names and profiles): `.claude/rules/routing.md`.
 
 - **Record only the screen you changed** (owner 2026-11-05 – full records made agents queue for minutes):
   `tools/dev/gradle_slot.sh -- ./gradlew :app:recordPaparazziDebug --tests 'com.onpath.app.ui.<Class>'`; the full

@@ -147,7 +147,7 @@ Notes per step:
 | **Paths and tracks** | `paths.geojson`: every path / footway / bridleway / track (+ ways with sac_scale), exact geometry; `k` t/p, `sac`, `vis`, `st` (steps), `tt` (tracktype), `pv` (paved track) | `paths-own` (black line), `track-own-single` (< z14.5 brown dashed), `track-own-compact/medium/loose/soft` (two dotted brown edges, spacing by `tt`), `track-own-paved` (like a street) | optional; without it the base map's lines are drawn (`path-base`, `track-base` carry metadata `onpath:fallback-for: paths`, kept by `OptionalSources` only then) |
 | **Way quality** | `ways.geojson`: `k`, `tt`, `surf`, `smooth` (see "Way quality fields") | `surface-loose-*` (bike activities) | optional, stripped by `OptionalSources` when missing; toggled per activity (`MapController.setOverlay`) |
 | **Route bands** | `routes.geojson`: route relations `hiking/foot` → `hike`, `bicycle` → `bike`, `mtb` → `mtb`, **merged per kind into continuous lines** (the band is transparent); major routes (net ≥ 2) again as original pieces with `majoronly`, `ref`, `name`, `net` | `route_bands()`: transparent band #168403 at 40 % **below** roads/paths/trails (excludes `majoronly`); pink highlight + name from the `majoronly` pieces; ids `routes-hike/-bike/-mtb` | toggled per activity (`MapController`) |
-| **POIs + tiers** | `extract_pois.py`: 28 kinds (`classify()`), ways/areas → representative point; **bus de-dup**: same-name stops within 40 m merged to their midpoint (`MERGE_KINDS`) | `POI_TIERS` in `make_style.py`: `poi-tier1` (icon z12, dot until z13, label z14), `poi-tier2` (z14/z15), `poi-tier3` (z15/z16); sort key = kind rank, named first, then the fixed per-POI priority `pr` (`extract_pois.priority()`: tag importance + position tie-break – the same POI wins at every zoom and in every tile; cell schema 4); see `docs/poi-categories.md` | Settings filter wraps every `poi-*` layer filter; tap lookup |
+| **POIs + tiers** | `extract_pois.py`: the kinds of `docs/poi-categories.md` (`classify()`), ways/areas → representative point; **bus de-dup**: same-name stops within 40 m merged to their midpoint (`MERGE_KINDS`) | `POI_TIERS` in `make_style.py`: `poi-tier1`, `poi-tier2`, `poi-tier3` (icons from z13, names from z17); sort key = kind rank, named first, then the fixed per-POI priority `pr` (`extract_pois.priority()`: tag importance + position tie-break – the same POI wins at every zoom and in every tile; cell schema 4); see `docs/poi-categories.md` | Settings filter wraps every `poi-*` layer filter; tap lookup |
 | **Railways + stations** | rails from base tiles (`transportation` class `rail`); stations = POI kind `train` (railway station/halt, no subway/funicular/tourist) | `rail-casing`, `rail` (from z8), `rail-hatch` (z12); `poi-station` top POI layer, icon z10, name z11 (`station.*` tokens) | station follows the POI filter (`train`) |
 | **Sprite (POI icons)** | `tools/make_sprite.py` + `tools/icons/*.svg` → `app/src/main/assets/sprites/onpath{,@2x}.{json,png}` | `"sprite": "asset://sprites/onpath"`, images `poi-<kind>`, `poi-<kind>-small` | **APK asset** – a new kind/icon needs a new app build |
 | **Design tokens** | `tools/themes/classic.json` (the one style; rationale `docs/design/map-colour-analysis.md`), read by `tools/style_theme.py` | `make_style.py` → `onpath.json` | bundled in APK; `styles/` override in the data folder wins (`StyleLoader`); extra themes only as overrides |
@@ -250,7 +250,7 @@ which another drawn path ends, also in its middle – hidden, it left that path 
 | | Format 1 | Format 2 | Change |
 | --- | --- | --- | --- |
 | Overlays, region | 53.1 MB GeoJSON (paths 19.1, lowways 9.0, ways 7.9, routes 6.8, trails 5.9, trailnames 4.4) | **14.2 MB** `overlays.pmtiles` (paths 6.0, routes 3.9, ways 1.7, trails 1.4, trailnames 1.2); 11.3 MB without smoothing | −73 % |
-| Overlays, Meran cell | 11.0 MB GeoJSON (map-cells.md §3) | **2.8 MB** (2.2 MB without smoothing) | −75 % |
+| Overlays, Meran cell | 11.0 MB GeoJSON (map-cells.md) | **2.8 MB** (2.2 MB without smoothing) | −75 % |
 | Base map, region | 28.7 MB | **21.1 MB** (24.7 after the Planetiler flags, then −15 % path/track z13–14) | −27 % |
 | Base map, Meran cell | 5.3 MB | **3.6 MB** | −31 % |
 | Build time (region) | overlays 45 s | overlays ~100 s (smoothing) + tippecanoe 10 s; base trim 5 s | |
@@ -263,7 +263,7 @@ net +1.3 MB for the region. Overlay build ~80 s.
 
 **Suggest file (cell layer `suggest`, schema 9).** Not a source-layer: a file `suggest.bin` per format-2 cell for
 the tour suggestions (`tools/build_suggest.py`, reader `tools/suggest_file.py`, design
-`docs/design/tour-suggestions.md` §4a) – land grid, heights, place names, signed routes, lakes, sights from the cell's
+`docs/design/tour-suggestions.md`) – land grid, heights, place names, signed routes, lakes, sights from the cell's
 own `base` / `overlays` / `pois` / `terrain`, and the signed loops in walking order from the cell's cut. Step `suggest`
 in `build_cell.sh` after terrain; rebuilt with any of those layers (`cells.py LAYER_INPUTS`). Median ~0.2 MB, Hilden
 268 KB with `routelines`; 13 s, ~300 MB in the builder image. Not used by `build_region.sh` (cells only); no style
@@ -397,7 +397,7 @@ importer does not verify checksums yet (the app could read `manifest.json` later
 ## 9b. Overview map (in the APK, optional)
 
 The app ships one small **world overview** so a place without downloaded data is never blank at low zoom
-(map-cells.md §7; owner: one world overview, no special case for the Alps). `tools/build_overview.sh
+(map-cells.md; owner: one world overview, no special case for the Alps). `tools/build_overview.sh
 [OUT_DIR]` builds two files into `OUT_DIR/overview/` (plus `OUT_DIR/SHA256SUMS`), without any OSM download:
 
 | File | What | Built by |
@@ -440,7 +440,7 @@ hundreds of MB – not APK-sized; the cells (z10+) bring that detail where the u
 What the user sees: z0–5 a normal small-scale map (countries, capitals and big cities from z4, coast, lakes, relief);
 z6–9 the same data over-zoomed (generalised coast and borders, city names, no roads), relief up to z7 then magnified;
 from z10 the downloaded cells, and outside them the overview goes on underneath (relief, water, borders – no labels),
-covered where cells are (map-cells.md §7).
+covered where cells are (map-cells.md).
 
 Place labels zoomed out (style, `tools/make_style.py`): countries z2–6 (not micro-states), capitals and big cities
 z4–5 (`rank` ≤ 3, or capital with `rank` ≤ 6), every city from z6, towns from z8; `symbol-sort-key` = rank, so the
@@ -465,7 +465,7 @@ repository variable `ONPATH_OVERVIEW_URL` (folder URL ending in `/`) points at i
 files, checks the hashes and sets `ONPATH_OVERVIEW_ASSETS`; without the variable the APK has no overview (warning in
 the run). A new overview = a new folder + a new variable value; old APKs are unaffected.
 
-**Region packages (z7–9, `docs/design/map-cells.md` §20):** where the user has map cells, a
+**Region packages (z7–9, `docs/design/map-cells.md`):** where the user has map cells, a
 package per z7 tile (`tools/cells/build_package.sh`, ~3 MB: OpenMapTiles z7–9 without farmland, long-distance routes,
 the same pre-rendered relief for z7–9) gives the region view the overview cannot; the overview stays for z0–6 and
 everywhere else.

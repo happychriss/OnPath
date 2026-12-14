@@ -1,15 +1,11 @@
 # Core features – general notes
 
-Index: `../core-features.md`. Owner: "please note to have test cases for this scenario. Core features."
-Rule: **every core feature has JVM regression tests; every field bug in a core feature first gets a failing test
-that reproduces it, then the fix.** Run `./gradlew testDebugUnitTest` before every release (the release workflow does).
+Index and rule: `../core-features.md`.
 
-End to end on an emulator: `app/src/androidTest/.../CorePlanE2ETest` – the real app and MapLibre
+End to end on an emulator: `app/src/androidTest/java/com/onpath/app/e2e/CorePlanE2ETest.kt` – the real app and MapLibre
 map, a finger held on the screen (UiAutomator): hold → Start here, hold → point added, hold a point → menu → Delete,
-the same after a map style reload and on a turned map. Runs in `.github/workflows/e2e.yml` on every app push to main,
-beside the release (owner); the GitHub release gate is the short `StartSmokeE2ETest` (the app opens, also with a
-saved plan – that start once crashed); a release made on donald runs the Release-Rundgang locally first
-(`docs/release-rundgang.md`). A red full run is fixed at once. On failure the run keeps
+the same after a map style reload and on a turned map. Runs in `.github/workflows/e2e.yml` every night on `main` and on request; the GitHub release gate is the short `StartSmokeE2ETest` (the app opens, also with a
+saved plan – that start once crashed). A red full run is fixed at once. On failure the run keeps
 screenshots, the app state and logcat as the artifact "e2e-report".
 
 **Demo location** (Developer tools only – screenshots of navigation, re-planning during a tour, the slide switch and

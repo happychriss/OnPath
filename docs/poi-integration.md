@@ -10,7 +10,7 @@ All POI data is OpenStreetMap (ODbL). Google Maps is a link-out only: nothing fr
 
 ## Style
 - Source `pois` (geojson, `file://{DATA_DIR}/pois.geojson`).
-- Three symbol layers `poi-tier3`, `poi-tier2`, `poi-tier1` (bottom to top, minzoom 15 / 14 / 12), icons from the
+- Three symbol layers `poi-tier3`, `poi-tier2`, `poi-tier1` (bottom to top, all from z13), icons from the
   sprite `asset://sprites/onpath` (`poi-<kind>`). Details and default visibility per kind: `docs/poi-categories.md`.
 - The app finds POI layers by the prefix `poi-` (tap lookup, Settings filter), so new tiers need no app change.
 - Settings filter (`map/LayerSettings.kt` + `poi/PoiFilter.kt`): each poi- layer's original filter is read once from
