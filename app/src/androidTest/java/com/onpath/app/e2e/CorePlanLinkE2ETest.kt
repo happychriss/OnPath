@@ -131,24 +131,32 @@ class CorePlanLinkE2ETest : E2EBase() {
         cleanDrafts()
     }
 
+    /** A link's plan, saved and shared from My routes (⋮ → Share plan), is the same plan again: points, activity, pin, name, title. */
     @Test fun sharedLinkOpensTheSamePlan() {
         open(frozenLink)
         waitUntil("plan from the link") { waypointCount() == 2 }
+        val name = "Waalweg E2E ${System.currentTimeMillis() % 100_000}"
+        scenario.onActivity { vm(it).save.saveRoute(name) }
+        waitUntil("the plan is saved", 10_000) { var s = true; scenario.onActivity { s = vm(it).plan.unsaved }; !s }
+        val db = com.onpath.app.data.TourDb.get(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext)
+        val saved = db.listTours().single { it.name == name }
         var link: String? = null
-        scenario.onActivity { a ->
-            val vm = vm(a)
-            vm.routesGo.sharePlan()
-            val chooser = vm.events.filterIsInstance<UiEvent.Share>().last().intent
-            @Suppress("DEPRECATION") val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
-            link = send.getStringExtra(Intent.EXTRA_TEXT)
-            vm.events.removeAll { it is UiEvent.Share } // the share sheet is not opened in the test
-        }
+        try {
+            scenario.onActivity { a ->
+                val vm = vm(a)
+                vm.routesGo.shareRoute(saved)
+                val chooser = vm.events.filterIsInstance<UiEvent.Share>().last().intent
+                @Suppress("DEPRECATION") val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+                link = send.getStringExtra(Intent.EXTRA_TEXT)
+                vm.events.removeAll { it is UiEvent.Share } // the share sheet is not opened in the test
+            }
+        } finally { db.deleteTour(saved.id) }
         val plan = (PlanLinks.fromLink(link) as PlanLinks.Found.Plan).plan
         assertEquals(points().map { GeoPoint(it.lat, it.lon) }.size, plan.points.size)
         assertEquals(Activity.HIKE, plan.activity)
         assertEquals(3, plan.sac)
         assertEquals(setOf(1), plan.pinned)
         assertEquals(mapOf(1 to "Vellau"), plan.names)
-        assertEquals("the link's name comes along", "Waalweg", plan.title)
+        assertEquals("the saved name comes along", name, plan.title)
     }
 }
