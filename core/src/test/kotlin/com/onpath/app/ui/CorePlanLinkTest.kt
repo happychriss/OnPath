@@ -4,9 +4,7 @@ import com.onpath.app.domain.LinkOpen
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.routing.GeoPoint
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * CORE FEATURE C15 (A-005): a plan link opens like a saved route – "Replace current route?" when the plan has unsaved
@@ -55,17 +53,7 @@ class CorePlanLinkTest {
             assertEquals(LinkOpen.AFTER_TOUR, RouteRules.linkOpen(true, plan, null, link))
     }
 
-    /**
-     * A broken link says so and changes nothing: behaviour now (ui/sync/PlanLinkFlowTest.aBrokenLinkSaysSoAndChangesNothing –
-     * the red line on the map, the problem log, nothing opened). Here the wiring only the source shows: the view model
-     * hands every link to that flow, and MainActivity looks for a plan link first.
-     */
-    @Test fun brokenLinkSaysSoAndChangesNothing() {
-        // MainActivity hands every link to the flow (piece 21: the view model's `receivePlanLink` forwarder is gone)
-        val main = File("../app/src/main/java/com/onpath/app/MainActivity.kt").readText()
-        assertTrue("vm.links.receive(found, if (intent.action == Intent.ACTION_VIEW) \"opened\" else \"shared\")" in main)
-        // MainActivity checks for a plan link before the place / GPX handling (a planner link is no Google place)
-        val act = main.substringAfter("private fun handleIntent(")
-        assertTrue(act.indexOf("planLinkOf(intent)") in 0 until act.indexOf("sharedPlaceOf(intent)"))
-    }
+    // A broken link says so and changes nothing: ui/sync/PlanLinkFlowTest.aBrokenLinkSaysSoAndChangesNothing; MainActivity's
+    // hand-over of an opened / shared link (plan link before the place handling): CorePlanLinkE2ETest.linkBecomesThePlan,
+    // brokenLinkIsSaidAndChangesNothing.
 }

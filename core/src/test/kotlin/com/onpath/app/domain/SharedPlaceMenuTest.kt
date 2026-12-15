@@ -9,12 +9,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Google Maps place → go there (owner 2026-10-30): a shared place opens the ring's hold menu by itself once the map has
  * flown there – once per share, the same labels and rules as holding the ring. Pure rules in [SharedPlaceMenu]; the
- * view model needs Android, so its wiring is checked in the source (like CorePlanLinkTest).
+ * view model's side runs end to end in RandomTapsPlanE2ETest (sharedPlaceIntoRoute) and CorePoiTapE2ETest.
  */
 class SharedPlaceMenuTest {
     private val place = Place("shared:46.6712,11.1598", "Gelateria Costantin", "other", 46.6712, 11.1598)
@@ -76,13 +75,8 @@ class SharedPlaceMenuTest {
     /** The labels the menu shows: what a hold on the ring shows (PoiMenu + vm.poiAddLabel → AddPreview.label). */
     @Test fun labelsEmptyPlanVsPlanWithPoints() {
         val p = GeoPoint(place.lat, place.lon)
-        // empty plan: PoiMenu(emptyPlan = true) → "Set as start" · "Set as destination" (GoHereRow) · "Open in Google Maps"
-        val overlays = File("../app/src/main/java/com/onpath/app/ui/MapOverlays.kt").readText()
-        // the one builder of the hold menu and the place info's list (PlaceMenuFor, Chriss 2026-11-28)
-        assertTrue(File("../app/src/main/java/com/onpath/app/ui/PlaceMenuFor.kt").readText().contains("emptyPlan = vm.plan.points.isEmpty()"))
-        val menu = overlays.substringAfter("fun PoiMenu(").substringBefore("fun PointMenu(")
-        assertTrue(menu.contains("Res.string.plan_start_here") && menu.contains("GoHereRow(fromMeBlocked, onFromMe, strong = first)") &&
-            menu.contains("Res.string.plan_open_google_maps"))
+        // empty plan: the menu's "Set as start" on the real map is CorePoiTapE2ETest.holdOnADrawnPoiSymbolOpensItsMenu,
+        // "Go here" CoreFieldE2ETest.goHereFromMyLocationThenDeleteWhileFollowing, "Open in Google Maps" RandomTapsPlanE2ETest
         // a plan with only a start: the place becomes the destination
         val a = GeoPoint(46.60, 11.10)
         assertEquals("Set as destination", AddPreview.label(WaypointInsertion.decide(listOf(a), p, null, 30.0), 1))
