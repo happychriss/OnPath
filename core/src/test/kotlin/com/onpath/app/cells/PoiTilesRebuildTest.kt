@@ -3,6 +3,9 @@ package com.onpath.app.cells
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.cancel
 import org.json.JSONObject
 import org.junit.After
@@ -57,12 +60,22 @@ class PoiTilesRebuildTest {
         val mc = cells().also { it.start() }
         mc.request(listOf(a), CellReason.POINT)
         waitFor("a loaded", { mc.state(a) }) { mc.state(a) == CellState.Ready("v1") }
-        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        stopApp()
         val cur = mc.store.current()!!
         val json = File(cur.dir, CellStore.STORE_JSON)
         json.writeText(JSONObject(json.readText()).put("poiTilesVersion", PoiTiles.VERSION - 1).toString())
         CellStore.forget(mc.store.storeDir)
         return cur.number
+    }
+
+    /**
+     * The app is killed: its worker is stopped AND waited for. cancel() alone left a pass in flight that could still check
+     * the store and rewrite it after the test edited it – the next app then met a newer generation (red once on a busy
+     * laptop in notDuringATour).
+     */
+    private fun stopApp() {
+        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 
     private fun needs() = CellStore(data).also { CellStore.forget(it.storeDir) }.needsPoiTiles()
@@ -149,7 +162,7 @@ class PoiTilesRebuildTest {
         assertEquals("not again in this run", first, tries)
         assertEquals(old, mc.generation.value)
         onWrite = {}
-        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        stopApp()
         val next = cells().also { it.start() }
         waitRebuilt("rebuilt at the next start", next, old)
     }
@@ -167,7 +180,7 @@ class PoiTilesRebuildTest {
         assertTrue("nothing half written: ${store.list()?.toList()}", store.list().orEmpty().none { it.endsWith(".tmp") })
         PmTiles.verify(File(CellStore(data).current()!!.dir, PoiTiles.FILE))
         // the app goes on: another area is refused for the same reason, the old map still there – and with room again at the next start
-        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        stopApp()
         free = null
         val next = cells().also { it.start() }
         waitRebuilt("rebuilt at the next start", next, old)
