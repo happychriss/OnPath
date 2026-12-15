@@ -154,8 +154,6 @@ class PhotonProvider(
             return out
         }
 
-        fun userAgent(version: String) = "OnPath-Android/$version (github.com/happychriss/OnPath)"
-
         /**
          * A coordinate on a grid of [GRID_DEG] (0.03°, Chriss 2026-12-04) for the request, written with 2 decimals; "46.68".
          * A grid cell is 0.03° × 0.03° ≈ 11.1 km² × cos(latitude): at least 3 km² up to about 74.4° (35°–71° N: 9.1–3.6 km²).

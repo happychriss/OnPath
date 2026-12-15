@@ -87,7 +87,7 @@ object AppUpdater {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 20_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "OnPath-Android")
+            setRequestProperty("User-Agent", com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))
         }
         try {
             return when (conn.responseCode) {
@@ -178,7 +178,7 @@ object AppUpdater {
             src.url, tmp, release.apkSize.takeIf { it > 0 }, release.apkSha256,
             open = { u -> (u.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000; readTimeout = 30_000
-                setRequestProperty("User-Agent", "OnPath-Android")
+                setRequestProperty("User-Agent", com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))
                 src.accept?.let { setRequestProperty("Accept", it) }
             } },
             failure = { code, _ -> ServerAnswer(code, src.kind) },

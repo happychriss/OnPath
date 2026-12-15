@@ -941,10 +941,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
     val search by lazy {
         com.onpath.app.ui.search.SearchSession(helperScope, dataFiles.dir, getApplication<Application>().filesDir, searchStore,
-            com.onpath.app.search.PhotonProvider(com.onpath.app.search.PhotonProvider.userAgent(com.onpath.app.BuildConfig.VERSION_NAME)),
+            com.onpath.app.search.PhotonProvider(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
             geocoder = com.onpath.app.search.AndroidPlaceGeocoder(getApplication()),
-            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.NominatimProvider(com.onpath.app.search.PhotonProvider.userAgent(com.onpath.app.BuildConfig.VERSION_NAME))) {
+            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.NominatimProvider(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))) {
             val loc = tracker.location.value
             val (cLat, cLon, _) = initialCamera()
             // Position when known and near what the user looks at, else the map centre.

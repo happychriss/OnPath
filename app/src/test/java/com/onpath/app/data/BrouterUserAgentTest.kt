@@ -12,8 +12,8 @@ import java.io.File
  */
 class BrouterUserAgentTest {
     @Test fun theExactString() {
-        assertEquals("OnPath/0.14.0 (+https://onpath.earth)", SegmentDownloader.userAgent("0.14.0"))
-        assertEquals(SegmentDownloader.userAgent(com.onpath.app.BuildConfig.VERSION_NAME), SegmentDownloader.USER_AGENT)
+        assertEquals("OnPath/0.14.0 (+https://onpath.earth)", com.onpath.app.net.UserAgent.of("0.14.0"))
+        assertEquals(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME), SegmentDownloader.USER_AGENT)
     }
 
     @Test fun everyBrouterRequestSendsIt() {
