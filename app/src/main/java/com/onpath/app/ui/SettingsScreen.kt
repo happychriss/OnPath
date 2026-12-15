@@ -527,34 +527,9 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
                                phone: com.onpath.app.setup.PhoneState = com.onpath.app.setup.PhoneState(sdk = 35)) {
     val place = SettingRows.phoneRow(phoneChecks)
     val missing = SettingRows.missing(phoneChecks).map { com.onpath.app.ui.setup.checkTitle(it, phone, row = true) }
-    val warning = settings.offRouteWarning
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (place != SettingRows.PhoneRow.LAST) SettingsCard { PhoneSetupRow(place, missing, onPhoneSetup) }
-        // „Akku sparen“ first (Chriss 2026-11-28, picture akku-varianten A, R-10): reachable during the tour via ⚙
-        SettingsGroupHeader(str(Res.string.settings_group_battery))
-        SettingsCard {
-            BatterySaveSwitch()
-        }
-        // „Hinweise entlang der Route“ (Chriss 2026-12-10): the junctions and off the route in one group; „Warnen nach“ and
-        // „Vibrieren abseits der Route“ are no settings any more (the defaults, Prefs.settings)
-        SettingsGroupHeader(str(Res.string.settings_group_along_route))
-        SettingsCard {
-            // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
-            JunctionGuideRow(settings, onChange)
-            when (SettingRows.testFor(settings.junctionGuide)) {
-                com.onpath.app.setup.CheckId.VIBRATION -> TestButton(str(Res.string.setup_nav_test_vibration), onTestVibration)
-                com.onpath.app.setup.CheckId.VOICE -> TestButton(str(Res.string.settings_nav_voice_test), onTestVoice)
-                else -> {}
-            }
-            SwitchRow(str(Res.string.settings_nav_offroute), null, warning) {
-                onChange(settings.copy(offRouteWarning = it))
-            }
-            // owner + captain 2026-12-10 (picture B1): the found way back is taken without the question (AutoReplan)
-            SwitchRow(str(Res.string.settings_nav_auto_replan), str(Res.string.settings_nav_auto_replan_sub),
-                settings.autoReplan && warning, enabled = warning) {
-                onChange(settings.copy(autoReplan = it))
-            }
-        }
+        BatteryAndAlongRouteGroups(settings, onChange, NavigationExtras(onTestVibration, onTestVoice))
         SettingsGroupHeader(str(Res.string.settings_group_screen))
         SettingsCard {
             SwitchRow(str(Res.string.settings_nav_screen_on), str(Res.string.settings_nav_screen_on_sub), settings.keepScreenOn) {
@@ -569,6 +544,43 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
         SettingsCard { HoldTimeRow(settings, onChange) }
         // what the phone must allow (location, notifications, vibration, battery): one row to Phone setup
         if (place == SettingRows.PhoneRow.LAST) SettingsCard { PhoneSetupRow(place, missing, onPhoneSetup) }
+    }
+}
+
+/** What only the Navigation page adds to „Hinweise entlang der Route“: the test of the chosen cue and „Automatisch neu planen“. */
+internal class NavigationExtras(val onTestVibration: () -> Unit, val onTestVoice: () -> Unit)
+
+/**
+ * The groups „Akku“ and „Hinweise entlang der Route“ – one for Settings → Navigation and ⚙ on the way (D13). [extras] only on
+ * the Navigation page; ⚙ on the way leaves them there ([OnTheWaySection]).
+ */
+@Composable
+internal fun BatteryAndAlongRouteGroups(settings: AppSettings, onChange: (AppSettings) -> Unit, extras: NavigationExtras? = null) {
+    val warning = settings.offRouteWarning
+    // „Akku sparen“ first (Chriss 2026-11-28, picture akku-varianten A, R-10): reachable during the tour via ⚙
+    SettingsGroupHeader(str(Res.string.settings_group_battery))
+    SettingsCard {
+        BatterySaveSwitch()
+    }
+    // „Hinweise entlang der Route“ (Chriss 2026-12-10): the junctions and off the route in one group; „Warnen nach“ and
+    // „Vibrieren abseits der Route“ are no settings any more (the defaults, Prefs.settings)
+    SettingsGroupHeader(str(Res.string.settings_group_along_route))
+    SettingsCard {
+        // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
+        JunctionGuideRow(settings, onChange)
+        if (extras != null) when (SettingRows.testFor(settings.junctionGuide)) {
+            com.onpath.app.setup.CheckId.VIBRATION -> TestButton(str(Res.string.setup_nav_test_vibration), extras.onTestVibration)
+            com.onpath.app.setup.CheckId.VOICE -> TestButton(str(Res.string.settings_nav_voice_test), extras.onTestVoice)
+            else -> {}
+        }
+        SwitchRow(str(Res.string.settings_nav_offroute), null, warning) {
+            onChange(settings.copy(offRouteWarning = it))
+        }
+        // owner + captain 2026-12-10 (picture B1): the found way back is taken without the question (AutoReplan)
+        if (extras != null) SwitchRow(str(Res.string.settings_nav_auto_replan), str(Res.string.settings_nav_auto_replan_sub),
+            settings.autoReplan && warning, enabled = warning) {
+            onChange(settings.copy(autoReplan = it))
+        }
     }
 }
 

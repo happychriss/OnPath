@@ -61,17 +61,10 @@ class MapWaitTest {
     /** The area is there when the 1 s is over (Chriss 2026-12-11): nothing comes, also not the wait's last picture at 100 %. */
     @Test fun thereBeforeTheBoxOpens_nothingComes() {
         val w = MapWait()
-        val asked = w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)!!.copy(asked = true)
-        assertFalse("too early", asked.opensBox(999))
-        assertTrue("still on its way at 1 s", asked.opensBox(1_000))
-        val there = w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.copy(asked = true)
-        assertEquals(100, there.percent)
-        assertFalse("there: no box", there.opensBox(1_000))
-        assertFalse("also not for the long wait", there.copy(asked = false).opensBox(9_000))
+        w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)
+        assertEquals(100, w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.percent)
         assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 400))
         assertNull("there from the start", MapWait().update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 0))
-        assertFalse("not the user's own: the five seconds stay", asked.copy(asked = false).opensBox(4_999))
-        assertTrue(asked.copy(asked = false).opensBox(5_000))
     }
 
     /** Device test 2026-11-30: 15 min in the window, 18 min in the one the sign opens – it measured afresh. The run goes on, the time never rises. */
