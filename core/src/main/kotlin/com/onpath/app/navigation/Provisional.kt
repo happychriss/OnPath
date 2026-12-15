@@ -2,6 +2,7 @@ package com.onpath.app.navigation
 
 import com.onpath.app.recording.NET_MAX_ACCURACY_M
 import com.onpath.app.recording.PointFilter
+import com.onpath.app.recording.RecState
 
 /**
  * A tour started indoors (owner: "at least take that as the start point – and still warn"). Until the recording
@@ -50,7 +51,7 @@ object Provisional {
      * false): not on every state (a request that never stops, battery), and off again with the first GPS fix, a pause, the end.
      * Runs until [state] ends.
      */
-    suspend fun follow(state: kotlinx.coroutines.flow.Flow<com.onpath.app.recording.RecState?>, setWanted: (Boolean) -> Unit) {
+    suspend fun follow(state: kotlinx.coroutines.flow.Flow<RecState?>, setWanted: (Boolean) -> Unit) {
         var asked = false
         state.collect { r ->
             val ask = asksPosition(r != null, r?.paused == true, r?.hadGpsFix == true)
