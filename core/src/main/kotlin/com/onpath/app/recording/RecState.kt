@@ -21,7 +21,7 @@ data class RecState(
     val track: List<List<GeoPoint>>,
     /** Navigation (followed line, re-routing question, grey original line); null for free recording. */
     val nav: NavState? = null,
-    /** Moving time, breaks, to go and arrival (docs/plan-time-estimate.md); null before the first tick. */
+    /** Moving time, breaks, to go and arrival (docs/design/time-estimate.md R2, R31); null before the first tick. */
     val time: TripTime? = null,
     /** The last track point could not be written (storage full, database broken): the UI must say so. */
     val saveFailed: Boolean = false,
@@ -31,23 +31,23 @@ data class RecState(
      */
     val hadGpsFix: Boolean = true,
     /**
-     * "No GPS" is a quiet grey state, not the amber warning (owner 2026-11-01): standing still ([MoveWatch]), or lost
+     * "No GPS" is a quiet grey state, not the amber warning: standing still ([MoveWatch]), or lost
      * for less than [com.onpath.app.navigation.VoiceGuide.GPS_LOST_MS] – the warning comes with the spoken one.
      */
     val gpsQuiet: Boolean = false,
     /**
-     * No GPS and the phone lies still by its own motion sensor (owner 2026-11-02, phone on the table): nothing is shown
+     * No GPS and the phone lies still by its own motion sensor (owner, phone on the table): nothing is shown
      * about GPS at all ([NoGpsShow]); false without a sensor or while it is not sure.
      */
     val gpsStill: Boolean = false,
     /**
-     * The end of the followed line was reached (review H2: checked here, also with the phone in the pocket). Guidance
+     * The end of the followed line was reached (checked here, also with the phone in the pocket). Guidance
      * is quiet from then on (no off-route alarms on the way to the car park); recording goes on. The app asks once.
      */
     val arrived: Boolean = false,
     /**
-     * When the pause began (wall clock, ms; null while recording): Navigate's pause band counts from here (owner
-     * 2026-11-07, variant C of the pause-band sketch) – the service holds it, so the band
+     * When the pause began (wall clock, ms; null while recording): Navigate's pause band counts from here (owner,
+     * variant C of the pause-band sketch) – the service holds it, so the band
      * keeps its time when the app is reopened.
      */
     val pausedSinceMs: Long? = null,

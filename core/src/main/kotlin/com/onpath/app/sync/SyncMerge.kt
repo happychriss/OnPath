@@ -12,7 +12,7 @@ data class RemoteItem(val item: SyncItem, val rev: Long)
 /**
  * The conflict rule. Pure, shared by app and web planner (docs/design/web-sync.md).
  *
- * **Saved plans and tracks (owner 2026-11-12, after the „Bad Honnef“ field bug – docs/design/sync-research-2026-11-12.md):
+ * **Saved plans and tracks (owner, after the „Bad Honnef“ field bug – docs/design/sync-research-2026-11-12.md):
  * the version seen decides, not the clock.** A change made here meets a newer mailbox version of the same item only
  * when the other side wrote it without having seen ours (the mailbox's compare-and-set). Then the mailbox version keeps
  * the id; ours stays as a copy ("… (copy)") when it is a live plan or track with other content; a delete made here on a
@@ -91,7 +91,7 @@ object SyncMerge {
                 // kept places (§5.4): no clock, no copy – the mailbox's version stays, except a live place made here
                 // over a tombstone (or a line-less version) the other side wrote without seeing it
                 e.item.kind == SyncItem.PLACE || r.item.kind == SyncItem.PLACE -> place(out, e, r)
-                // a star never makes a copy (owner 2026-11-13): only the star changed here – the other side's version
+                // a star never makes a copy: only the star changed here – the other side's version
                 // with our star (a delete of it wins, the star goes with it)
                 e.item.isUserItem && r.item.isUserItem && starOnly(e) -> {
                     val star = e.item.favourite
@@ -107,11 +107,11 @@ object SyncMerge {
                     out[r.item.id] = SyncEntry(if (mine.deleted) mine else mine.copy(favourite = r.item.favourite), r.rev, dirty = true)
                 }
                 // our own write came back (its answer was lost, then edited again here): not the other side's change –
-                // our newer version goes on, on top of it, no copy (PlanSyncCutFlowTest, 2026-11-25)
+                // our newer version goes on, on top of it, no copy (PlanSyncCutFlowTest)
                 e.item.isUserItem && r.item.isUserItem && r.item.device == e.item.device &&
                     r.item.updatedAt <= e.item.updatedAt && !e.item.sameContent(r.item) ->
                     out[r.item.id] = SyncEntry(e.item, r.rev, dirty = true)
-                // the version seen decides (owner 2026-11-12): the mailbox moved past what our change was based on –
+                // the version seen decides: the mailbox moved past what our change was based on –
                 // its version keeps the id, ours becomes a copy (a live tour with other content); a stale delete is dropped
                 e.item.isUserItem || r.item.isUserItem -> {
                     out[r.item.id] = SyncEntry(r.item, r.rev, dirty = false)

@@ -46,7 +46,7 @@ class SyncRound(
     sealed interface Outcome {
         /**
          * Done: [pulled] items read, [pushed] written, [unreadable] could not be opened (newer app, damage), [left] still
-         * to upload; [restarted] = the mailbox had lost its history and this device started over (review sync M4 – say
+         * to upload; [restarted] = the mailbox had lost its history and this device started over (say
          * it in the problem log); [tooLarge] = items the server refused as too large (they stay in the outbox).
          */
         data class Done(val pulled: Int, val pushed: Int, val unreadable: Int, val left: Int = 0,
@@ -125,7 +125,7 @@ class SyncRound(
         const val MAX_PASSES = 2
 
         /**
-         * Pacing (field bug 2026-11-12: phone and browser pushed ~110 plans each at once from one home IP into the host's
+         * Pacing (field bug: phone and browser pushed ~110 plans each at once from one home IP into the host's
          * per-IP limit): at most this many writes per round – the hello first – the rest in the next round
          * [NEXT_BATCH_MS] later. A round is then ≤ ~33 requests a minute per device, phone + browser well below the limit.
          */

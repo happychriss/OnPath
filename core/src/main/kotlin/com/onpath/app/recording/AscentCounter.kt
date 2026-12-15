@@ -1,7 +1,7 @@
 package com.onpath.app.recording
 
 /**
- * Ascent / descent of a recording (owner 2026-10-30): from the terrain model (DEM, the map's terrain.pmtiles) under each
+ * Ascent / descent of a recording: from the terrain model (DEM, the map's terrain.pmtiles) under each
  * recorded point, not from GPS altitude – GPS altitude wanders by 10–30 m on phones without a barometer and counts that
  * as climbing. Pure, unit-tested; the stored points keep their GPS altitude (raw data never changed).
  *

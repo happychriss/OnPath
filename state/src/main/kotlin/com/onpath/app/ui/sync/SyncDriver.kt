@@ -97,7 +97,7 @@ class SyncDriver(
     private var pullTimeout: Job? = null
 
     /**
-     * My routes → Planned pulled down or the browser row's ⟳ tapped (owner 2026-11-13, Chriss 2026-12-06; only offered
+     * My routes → Planned pulled down or the browser row's ⟳ tapped (owner, Chriss; only offered
      * when paired): a pass now, the spinner until it ends. During a tour too (the followed route waits for its
      * end). While the server asked for quiet nothing is asked and the spinner stops at once ([SyncPoll.pullStarts]).
      */
@@ -115,7 +115,7 @@ class SyncDriver(
     private var awaiting = false
         set(v) { field = v; awaitingTours = v }
     private var emptyPasses = 0
-    /** Just paired and the browser's tours not here yet: the browser row says „Geplante Touren werden geladen …“ beside the ring (captain 2026-12-03, variant B). */
+    /** Just paired and the browser's tours not here yet: the browser row says „Geplante Touren werden geladen …“ beside the ring (captain, variant B). */
     var awaitingTours by mutableStateOf(false)
         private set
 
@@ -127,8 +127,8 @@ class SyncDriver(
     private var moreToCome = false
 
     /**
-     * Just paired, wherever the app landed – Meine Touren (Chriss 2026-11-30 21:15) or the Plan map, where the poll is slower
-     * (his first install 2026-12-13): a pass every [FIRST_MS], because the browser sends its tours a moment after it saw the
+     * Just paired, wherever the app landed – Meine Touren (owner) or the Plan map, where the poll is slower
+     * (his first install): a pass every [FIRST_MS], because the browser sends its tours a moment after it saw the
      * phone; after [PULL_SPIN_MAX_MS] only every [FIRST_SLOW_MS] (a pairing costs at most 18 passes here). They go on until tours came and nothing follows them ([STILL_PASSES]), at most [FOLLOW_MAX_MS] – the
      * browser's hello does not say how many it has. The ring and its line end earlier: with the first tours, when the browser
      * is there and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after [PULL_SPIN_MAX_MS].
@@ -197,8 +197,8 @@ class SyncDriver(
                 }
             }
         }
-        // My routes / its Planned tab / Settings → Browser sync opened: pull right away (owner 2026-10-30), debounced;
-        // during a tour too (Chriss 2026-12-13) – as the poll's pass, the one that may run then
+        // My routes / its Planned tab / Settings → Browser sync opened: pull right away, debounced;
+        // during a tour too (owner) – as the poll's pass, the one that may run then
         scope.launchSafe("app", "start-up work") {
             var before = SyncPoll.Shown.OTHER
             host.shown.collect { now ->
@@ -239,7 +239,7 @@ class SyncDriver(
         const val STILL_PASSES = 2
         /** Between two passes while the first tours are awaited. */
         const val FIRST_MS = 3_000L
-        /** … once the ring has ended (Chriss 2026-12-13: never a flood of requests). */
+        /** … once the ring has ended (owner: never a flood of requests). */
         const val FIRST_SLOW_MS = 10_000L
         /** So many good passes without a tour, the browser there: it has none. */
         const val FIRST_EMPTY_PASSES = 4

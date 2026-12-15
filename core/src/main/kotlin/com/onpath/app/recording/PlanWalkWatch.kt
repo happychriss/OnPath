@@ -3,7 +3,7 @@ package com.onpath.app.recording
 import com.onpath.app.data.Geo
 
 /**
- * In Plan during a tour, walking on with the screen off (Chriss 2026-12-03 22:41–22:44, option a): the guidance is quiet in
+ * In Plan during a tour, walking on with the screen off (Chriss–22:44, option a): the guidance is quiet in
  * Plan ([ModeQuiet]), so one who looked at the plan and walked on gets one reminder „Du bist unterwegs – zurück zur
  * Navigation?“ – like [PauseWatch]: the first good fix after entering Plan is the anchor, a good fix more than [MOVE_M] away
  * reminds once. Only with the screen off (with it on, the user looks at the app). Never goes back by itself; entering Plan

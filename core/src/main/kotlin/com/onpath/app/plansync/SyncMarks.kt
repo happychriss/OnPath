@@ -13,7 +13,7 @@ enum class SyncMark {
 }
 
 /**
- * Routes that came from the browser and were not opened since (owner 2026-10-30): tour uuid → [SyncMark]. Only an
+ * Routes that came from the browser and were not opened since: tour uuid → [SyncMark]. Only an
  * import from the browser marks ([PlanSyncPass]); a change on the phone never does. Opening the route (load as plan /
  * open the track) clears it; seeing the list does not. Gone with the route (recycle bin, deleted) and on unpair.
  *

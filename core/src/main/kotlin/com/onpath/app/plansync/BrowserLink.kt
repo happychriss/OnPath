@@ -4,7 +4,7 @@ import com.onpath.app.sync.SyncItem
 import com.onpath.app.sync.SyncLedger
 
 /**
- * Is a browser at the other end of the phone's pairing (owner 2026-10-31: "why does my phone say connected when the
+ * Is a browser at the other end of the phone's pairing (owner: "why does my phone say connected when the
  * browser doesn't?")? The pairing file alone says only that the phone has a mailbox; a browser that unpaired itself
  * keeps the mailbox and writes its own hello as deleted (web `sync.ts` `unpair`, A-017 point 8 – no DELETE). So the
  * phone reads the browser hellos in its ledger:
@@ -12,7 +12,7 @@ import com.onpath.app.sync.SyncLedger
  * - [UNPAIRED]: browser hellos seen, every one deleted – unpaired in the browser (the user's own action: a grey line,
  *   no amber; ☰ offers "Pair with browser" again, a scanned code joins this phone's mailbox, A-017);
  * - [WAITING]: no browser hello yet (just paired), or after a scan not yet the scanned browser's – ☰ / Browser sync
- *   show the grey "Waiting for the browser …", never "connected" (field bug 2026-10-31).
+ *   show the grey "Waiting for the browser …", never "connected".
  *
  * A browser hello = a hello of another device that is not a phone (role 2, or none: an older page; a tombstone carries
  * no role). Pure.
@@ -39,7 +39,7 @@ enum class BrowserLink {
 
 /**
  * A pairing scan that sent another browser into this phone's mailbox (JOIN, A-017) and waits for that browser's hello
- * (owner 2026-10-31: the phone said "connected" from an OLD live browser hello while the scanned browser still waited).
+ * (owner: the phone said "connected" from an OLD live browser hello while the scanned browser still waited).
  * [at] = the scan (phone clock), [known] = the browser hellos in the ledger then (item id → updatedAt). A hello is
  * the scanned browser's ([fresh]) when it is live and either new since the scan (not known; written at most
  * [CLOCK_SLACK_MS] before [at] – browsers' clocks differ a little, an old hello the phone had not pulled yet is older)

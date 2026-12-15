@@ -1,7 +1,7 @@
 package com.onpath.app.sync
 
 /**
- * How many tours phone and browser keep together (owner 2026-11-07: 250; 2026-12-06 13:21: **500**, hard, for phone and
+ * How many tours phone and browser keep together (owner: 250; 13:21: **500**, hard, for phone and
  * browser – planned + imported tours, recorded ones never count) – the one place for the number,
  * shared by the app and the web planner (web-sync.md "Limits"). A tour = a saved plan or an imported track that exists;
  * deleted ones (tombstones) and the history of copies do not count. Saving a NEW tour beyond [MAX_TOURS] is refused on

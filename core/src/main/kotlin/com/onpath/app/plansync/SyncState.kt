@@ -25,7 +25,7 @@ data class SyncState(
     val afterTour: Boolean = false,
     /**
      * The phone's changes not in the mailbox yet after the last pass (dirty tours, tracks, kept places – not the device
-     * hello): the browser row says „1 Änderung noch nicht im Browser“ (Chriss 2026-12-06). 0 = none.
+     * hello): the browser row says „1 Änderung noch nicht im Browser“ (owner). 0 = none.
      */
     val unsent: Int = 0,
 )
@@ -40,6 +40,6 @@ sealed interface SyncProblem {
     data class NotSaved(val count: Int) : SyncProblem
     /** The sync files could not be written (storage full). */
     data object Storage : SyncProblem
-    /** [count] routes stayed unsent for [StuckOutbox.PASSES] passes in a row (review sync M8: was "synced"). */
+    /** [count] routes stayed unsent for [StuckOutbox.PASSES] passes in a row (Settings must not say "synced"). */
     data class Stuck(val count: Int) : SyncProblem
 }

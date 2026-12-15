@@ -6,8 +6,8 @@ import com.onpath.app.routing.PlanCode
 import kotlin.math.roundToLong
 
 /**
- * The overview line of a synced multi-day tour, day by day (sync item field 13; captain 2026-12-05 „the day is the unit“ –
- * field 12, the one line bound to the whole trip of 2026-12-04, is retired: neither written nor read): the planner's routed
+ * The overview line of a synced multi-day tour, day by day (sync item field 13; captain „the day is the unit“ –
+ * field 12, the one line bound to the whole trip of, is retired: neither written nor read): the planner's routed
  * line of each day thinned out, so the phone knows which maps and routing parts all days need, can guard the map clean-up
  * and show a preview without routing the whole trip. Sync item only (too big for a link or a QR code). Derived, never content
  * ([SyncItem.sameContent] ignores it), written only by the planner; the phone passes on the pieces of the days that are
@@ -23,11 +23,11 @@ import kotlin.math.roundToLong
  * to 0 / 0: each entry stands alone, so it is passed on byte for byte). A reader ignores extra bytes at the end of an entry
  * (a later format may add fields). Reading never throws: anything damaged is null (reported).
  *
- * Tolerance (measured 2026-12-04 on a routed 424 km bike line, 12 395 points): 30 m → 1 103 points, ~9.4 bytes a km, so
+ * Tolerance (measured on a routed 424 km bike line, 12 395 points): 30 m → 1 103 points, ~9.4 bytes a km, so
  * 877 km ≈ 8.3 kB; 100 m → ~4.2 bytes a km. [TOLERANCES] start at 30 m and stop at 100 m (one for all days): the thinned
  * line stays within the tolerance of the real one – far inside the map corridor
  * ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km). Longer than [MAX_BYTES] even at 100 m (beyond ~2 800 km): whole
- * days drop from the back until it fits (captain 2026-12-05, decision 6) – for them the one fallback holds.
+ * days drop from the back until it fits (captain, decision 6) – for them the one fallback holds.
  */
 object PlanOverview {
     const val FORMAT = 1L

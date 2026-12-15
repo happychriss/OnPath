@@ -1,7 +1,7 @@
 package com.onpath.app.recording
 
 /**
- * Review H3: after the process died, START_STICKY brings the service back from the background; on some Android versions
+ * After the process died, START_STICKY brings the service back from the background; on some Android versions
  * it then gets no location at all and says "Searching GPS…" for hours while the user believes it records. Armed only
  * for such a restart (never for a tour started indoors – owner: quiet while standing still): no GPS fix within [AFTER_MS]
  * while not paused → one loud notification. Pure.
