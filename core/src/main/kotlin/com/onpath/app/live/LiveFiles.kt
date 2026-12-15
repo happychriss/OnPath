@@ -1,8 +1,7 @@
 package com.onpath.app.live
 
-import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
-import java.io.File
+import com.onpath.app.files.Disk
 
 /**
  * The shared tour's remembered state on disk: one text in `files/live/share.txt` (docs/design/live-tracking.md) –
@@ -13,12 +12,12 @@ import java.io.File
  * Never throws: a file that cannot be read is "no share" and a write that fails is reported – the uploader keeps its
  * memory copy for this process. Only the live lane's thread calls it.
  */
-class LiveFiles(private val dir: File, private val name: String = FILE) : LiveStore {
-    private val file get() = File(dir, name)
+class LiveFiles(private val dir: String, private val name: String = FILE) : LiveStore {
+    private val file get() = Disk.child(dir, name)
 
     override fun read(): String? = try {
         val f = file
-        if (f.isFile) f.readText().takeIf { it.isNotBlank() } else null
+        if (Disk.isFile(f)) Disk.readText(f).takeIf { it.isNotBlank() } else null
     } catch (e: Exception) {
         Problems.warn("live", "Live sharing: the saved $name could not be read – ${if (name == FILE) "sharing is off" else "taken as none"}", e)
         null
@@ -28,14 +27,14 @@ class LiveFiles(private val dir: File, private val name: String = FILE) : LiveSt
         try {
             val f = file
             if (text == null) {
-                if (f.exists() && !f.delete()) Problems.warn("live", "Live sharing: the saved $name could not be removed")
+                if (Disk.exists(f) && !Disk.delete(f)) Problems.warn("live", "Live sharing: the saved $name could not be removed")
                 return
             }
-            if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+            if (!Disk.isDirectory(dir) && !Disk.mkdirs(dir) && !Disk.isDirectory(dir)) {
                 Problems.warn("live", "Live sharing: the folder for $name could not be made")
                 return
             }
-            AtomicFiles.writeText(f, text)
+            Disk.writeText(f, text)
         } catch (e: Exception) {
             Problems.warn("live", "Live sharing: $name could not be saved (kept in memory while the app runs)", e)
         }

@@ -27,5 +27,5 @@ class AppToursStore(private val vm: AppViewModel) : ToursStore {
     override fun listTours() = vm.db.listTours()
     override fun getTourPlan(id: Long) = vm.db.getTourPlan(id)
     override fun tourTimes() =
-        TourTimesStore(File(vm.getApplication<Application>().filesDir, TourTimesStore.FILE)).all()
+        TourTimesStore(File(vm.getApplication<Application>().filesDir, TourTimesStore.FILE).path).all()
 }

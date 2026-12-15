@@ -88,12 +88,12 @@ class BreakDetectorTest {
         assertNull(TourTimes(1.0, 0.0, 300.0, 280.0).planLine) // too little on the route to compare
         assertEquals(0.0, TourTimes.of(100.0, 500.0).movingS, 0.0) // never negative
         val f = File.createTempFile("tour-times", ".json").apply { delete() }
-        val store = TourTimesStore(f)
+        val store = TourTimesStore(f.path)
         assertNull(store.get(7))
         store.put(7, TourTimes(100.0, 20.0, null, null))
         store.put(8, TourTimes(1.0, 2.0, 3.0, 4.0))
         assertEquals(TourTimes(100.0, 20.0, null, null), store.get(7))
-        assertEquals(TourTimes(1.0, 2.0, 3.0, 4.0), TourTimesStore(f).get(8))
+        assertEquals(TourTimes(1.0, 2.0, 3.0, 4.0), TourTimesStore(f.path).get(8))
         f.writeText("broken {")
         assertNull(store.get(7))
         store.put(9, TourTimes(5.0, 0.0)) // a broken file is replaced, never throws

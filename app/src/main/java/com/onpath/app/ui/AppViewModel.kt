@@ -580,7 +580,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // above that init – below it the delegate is still null (ViewModelInitOrderTest)
     /** Model times of saved planned routes (with way attributes), stored at save. */
     internal val planTimes by lazy {
-        com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE))
+        com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE).path)
     }
     internal val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
     val search by lazy {

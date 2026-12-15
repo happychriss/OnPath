@@ -237,27 +237,27 @@ class BrokenFilesTest {
         for ((name, text) in cases(goodTour)) t.row("tour-times.json", name) {
             fresh()
             val f = File(dir(), TourTimesStore.FILE).apply { writeText(text) }
-            val store = TourTimesStore(f)
+            val store = TourTimesStore(f.path)
             val got = store.get(8) // null or a value – but never a throw
             if (name != "very large") assertTrue(got == null || got.movingS >= 0.0)
             store.put(9, TourTimes(1.0, 2.0))
-            assertEquals(TourTimes(1.0, 2.0), TourTimesStore(f).get(9))
+            assertEquals(TourTimes(1.0, 2.0), TourTimesStore(f.path).get(9))
         }
-        t.row("tour-times.json", "missing") { assertNull(TourTimesStore(File(dir(), "missing.json")).get(8)) }
+        t.row("tour-times.json", "missing") { assertNull(TourTimesStore(File(dir(), "missing.json").path).get(8)) }
         for ((name, text) in cases(goodPlan)) t.row("plan-times.json", name) {
             fresh()
             val f = File(dir(), PlanTimesStore.FILE).apply { writeText(text) }
-            val store = PlanTimesStore(f)
+            val store = PlanTimesStore(f.path)
             val got = store.get(8, 1000.0)
             if (got != null) assertTrue(got.all { it.isFinite() && it >= 0 })
             store.put(9, 500.0, DoubleArray(PaceModel.GROUPS) { 7.0 })
-            assertEquals(7.0, PlanTimesStore(f).get(9, 500.0)!![0], 0.0)
+            assertEquals(7.0, PlanTimesStore(f.path).get(9, 500.0)!![0], 0.0)
         }
-        t.row("plan-times.json", "missing") { assertNull(PlanTimesStore(File(dir(), "missing.json")).get(8, 1000.0)) }
+        t.row("plan-times.json", "missing") { assertNull(PlanTimesStore(File(dir(), "missing.json").path).get(8, 1000.0)) }
         t.row("tour-times.json", "garbage is reported, not hidden") {
             fresh()
             val f = File(dir(), TourTimesStore.FILE).apply { writeText("{garbage") }
-            TourTimesStore(f).get(8)
+            TourTimesStore(f.path).get(8)
             assertTrue(Problems.snapshot().any { it.area == "time" && it.message.contains("unreadable") })
         }
         val badTrips = listOf(
