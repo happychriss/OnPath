@@ -50,13 +50,13 @@ object MapNote {
  * own (HINWEIS_ERROR, [AppViewModel.errorCard]); a tap on a plan during a tour asks nothing (owner). Plan and Navigate have their own hosts (PlanMessageHost, NavigateOverlay) with the same error box.
  */
 @Composable
-fun androidx.compose.foundation.layout.BoxScope.ScreenMessageHost(vm: AppViewModel) {
+fun androidx.compose.foundation.layout.BoxScope.ScreenMessageHost(showSettings: Boolean, routesOpen: Boolean, notices: NoticeBoard) {
     val screen = when {
-        vm.settingsSlice.showSettings -> MessageScreen.SETTINGS
-        vm.routes.open -> MessageScreen.ROUTES
+        showSettings -> MessageScreen.SETTINGS
+        routesOpen -> MessageScreen.ROUTES
         else -> return
     }
-    val error = vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } }
+    val error = notices.errorCard?.let { errorMessage(it) { notices.errorCard = null } }
     MessageSlot(Messages.pick(listOf(error)), MessagePlacement.topDp(screen))
 }
 

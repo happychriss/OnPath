@@ -161,7 +161,7 @@ class StartBoxTest {
 
     @Test fun wiring() {
         val ui = "src/main/java/com/onpath/app/ui"
-        assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
+        assertTrue(File("src/main/java/com/onpath/app/MainActivity.kt").readText().contains("RouteDialogs(vm.save, vm.notices) { com.onpath.app.ui.StartBoxHost(vm) }"))
         assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))

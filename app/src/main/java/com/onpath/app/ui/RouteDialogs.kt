@@ -38,14 +38,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 
 /**
  * Dialogs of saving / loading routes, drawn above every screen (map, My routes): Save's name dialog, "Discard
- * changes?", "Replace current plan?", the box before the start ([StartBoxHost]) – a save problem goes to the red box ([NoticeBoard.errorCard]). None of them closes by itself.
+ * changes?", "Replace current plan?", the box before the start ([startBox], StartBoxHost) – a save problem goes to the red box ([NoticeBoard.errorCard]). None of them closes by itself.
  */
 @Composable
-fun RouteDialogs(vm: AppViewModel) {
-    vm.save.ask?.let { ask -> SaveNameDialog(ask.kind, ask.name, onSave = vm.save::confirm, onCancel = vm.save::cancel) }
-    StartBoxHost(vm)
+fun RouteDialogs(save: com.onpath.app.ui.routes.SaveSlice, notices: NoticeBoard, startBox: @Composable () -> Unit) {
+    save.ask?.let { ask -> SaveNameDialog(ask.kind, ask.name, onSave = save::confirm, onCancel = save::cancel) }
+    startBox()
     // a save problem is a HINWEIS, not a decision: the red box (⚠, OK) of the screen shown, the text as it is (captain, ui-style.md)
-    vm.save.problem?.let { msg -> LaunchedEffect(msg) { vm.notices.errorCard = msg; vm.save.problem = null } }
+    save.problem?.let { msg -> LaunchedEffect(msg) { notices.errorCard = msg; save.problem = null } }
 }
 
 /**

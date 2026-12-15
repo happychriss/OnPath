@@ -11,7 +11,7 @@ class UxStandardsWiringTest {
 
     @Test fun aSaveProblemGoesToTheRedBox() {
         val s = src("RouteDialogs.kt")
-        assertTrue(s.contains("vm.notices.errorCard = msg; vm.save.problem = null"))
-        assertFalse("no dialog of its own", s.contains("onDismissRequest = { vm.save.problem = null }"))
+        assertTrue(s.contains("notices.errorCard = msg; save.problem = null"))
+        assertFalse("no dialog of its own", s.contains("onDismissRequest = { save.problem = null }"))
     }
 }

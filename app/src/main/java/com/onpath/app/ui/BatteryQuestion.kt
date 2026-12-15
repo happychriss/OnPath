@@ -28,7 +28,7 @@ data class BatteryAskUi(val toGo: String, val level: Int, val lasts: String)
  * sparen“ is on; null otherwise. [toGoS] = Navigate's time still to go.
  */
 @Composable
-fun batteryAsk(vm: AppViewModel, tourId: Long?, toGoS: Double?): BatteryAskUi? {
+fun batteryAsk(tourId: Long?, toGoS: Double?): BatteryAskUi? {
     val now by BatteryWatch.now.collectAsState()
     if (tourId == null || now.tourId != tourId) return null
     val mark by BatteryWatch.saveMark.collectAsState()
@@ -42,9 +42,9 @@ fun batteryAsk(vm: AppViewModel, tourId: Long?, toGoS: Double?): BatteryAskUi? {
  * Either answer ends the question for this tour; „Sparen“ opens ⚙ on the way with „Akku sparen“ on top – the user switches
  * there and reads that it holds for this tour only (owner).
  */
-fun answerBattery(vm: AppViewModel, tourId: Long?, save: Boolean) {
+fun answerBattery(openSettingsOnTheWay: () -> Unit, tourId: Long?, save: Boolean) {
     BatteryWatch.askedTour = tourId
-    if (save) vm.settingsSlice.openSettingsOnTheWay()
+    if (save) openSettingsOnTheWay()
     Problems.trace("battery", "Battery question answered: ${if (save) "Sparen" else "Nein danke"}")
 }
 

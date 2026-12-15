@@ -1077,7 +1077,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         positionCopy = location?.let { NavText.positionCopy(it.latitude, it.longitude) },
         fixAgeS = location?.let { com.onpath.app.recording.LocationTracker.ageSeconds(it) },
         approx = prov?.let { approxLine(it) },
-        battery = batteryAsk(vm, rec?.tourId?.takeIf { nav != null }, toGoS), batterySaving = batterySaving(rec?.tourId),
+        battery = batteryAsk(rec?.tourId?.takeIf { nav != null }, toGoS), batterySaving = batterySaving(rec?.tourId),
     )
     // Back on the open sheet = "Keep" (nothing changes)
     androidx.activity.compose.BackHandler(enabled = vm.activityCheckSlice.activityCheck != null) { vm.activityCheckSlice.closeActivityCheck() }
@@ -1110,7 +1110,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             onActivity = vm.activityCheckSlice::openActivityCheck, onChooseActivity = vm.activityCheckSlice::chooseActivity, onKeepActivity = vm.activityCheckSlice::closeActivityCheck,
             onHikeLevel = vm.activityCheckSlice::chooseHikeLevel,
             onProfileScrub = vm.map::navScrub, onProfileRelease = vm.map::navScrubEnd,
-            onBattery = { answerBattery(vm, rec?.tourId, it) }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
+            onBattery = { answerBattery(vm.settingsSlice::openSettingsOnTheWay, rec?.tourId, it) }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
             error = vm.notices.errorCard, onErrorOk = { vm.notices.errorCard = null }, onCover = onCover,
             sim = if (!vm.settingsSlice.devToolsShown) null else { {
                 val demo by com.onpath.app.recording.DemoLocation.state.collectAsState()
