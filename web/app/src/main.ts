@@ -2023,7 +2023,7 @@ function sharedPlan(): SharedPlan {
  * keeps nothing (never the first points alone, Chriss 2026-12-08).
  */
 async function overPointLimit(): Promise<boolean> {
-  if (!planMax) planMax = Number(await engine.call('planMaxPoints').catch(() => '')) || 1000;
+  if (!planMax) planMax = Number(await engine.call('planMaxPoints').catch((e) => { problem('plan', 'the plan\'s point limit not read from the engine – 1000 is used', e); return ''; })) || 1000;
   if (state.points.length <= planMax) return false;
   status(tp('plan_too_many_points', state.points.length - planMax, planMax, state.points.length - planMax), 'error');
   return true;
