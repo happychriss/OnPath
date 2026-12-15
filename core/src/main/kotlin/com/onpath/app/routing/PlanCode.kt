@@ -369,14 +369,9 @@ object PlanCode {
     private fun keysOf(bytes: ByteArray): List<Long>? = try {
         keysOrNull(bytes)
     } catch (e: IndexOutOfBoundsException) {
-        keysLost(e) // a cut-off code – no keys
+        PlanWire.damaged("Day keys of a plan code not readable (damaged code) – its days go without their pieces", e) // cut off
     } catch (e: IllegalArgumentException) {
-        keysLost(e) // a damaged code (BrokenBytes or a value out of range) – no keys
-    }
-
-    private fun keysLost(e: Exception): List<Long>? {
-        Problems.warn("plan", "Day keys of a plan code not readable (damaged code) – its days go without their pieces", e)
-        return null
+        PlanWire.damaged("Day keys of a plan code not readable (damaged code) – its days go without their pieces", e) // BrokenBytes / out of range
     }
 
     private fun keysOrNull(bytes: ByteArray): List<Long>? {
@@ -520,14 +515,9 @@ object PlanCode {
         }
         head to fields
     } catch (e: IndexOutOfBoundsException) {
-        splitLost(e) // a cut-off code
+        PlanWire.damaged("Fields of a plan code not readable (damaged code) – day keys and day numbers left out", e) // cut off
     } catch (e: IllegalArgumentException) {
-        splitLost(e) // a damaged code (BrokenBytes or a value out of range)
-    }
-
-    private fun splitLost(e: Exception): Pair<ByteArray, List<Pair<Int, ByteArray>>>? {
-        Problems.warn("plan", "Fields of a plan code not readable (damaged code) – day keys and day numbers left out", e)
-        return null
+        PlanWire.damaged("Fields of a plan code not readable (damaged code) – day keys and day numbers left out", e) // BrokenBytes / out of range
     }
 
     /** Tag 9's payload; null = nothing to write (a normal plan, no open end known). */
@@ -662,15 +652,10 @@ object PlanCode {
             }
             pts to out
         } catch (e: IndexOutOfBoundsException) {
-            anchorsLost(e) // cut-off or damaged tag – the plan stays, without exact points and anchors
+            PlanWire.damaged("Exact points and anchors of a plan code ignored (damaged tag 7) – the plan opens without them", e) // cut off
         } catch (e: IllegalArgumentException) {
-            anchorsLost(e) // damaged tag (BrokenBytes or a value out of range), same
+            PlanWire.damaged("Exact points and anchors of a plan code ignored (damaged tag 7) – the plan opens without them", e) // BrokenBytes / out of range
         }
-    }
-
-    private fun anchorsLost(e: Exception): Pair<List<GeoPoint>, Map<Int, Anchors>>? {
-        Problems.warn("plan", "Exact points and anchors of a plan code ignored (damaged tag 7) – the plan opens without them", e)
-        return null
     }
 
     /** The link to open [plan] in the web planner at [base] (e.g. "https://…/"). */
@@ -703,15 +688,10 @@ object PlanCode {
                 } ?: p
             }
         } catch (e: IndexOutOfBoundsException) {
-            decodeLost(e) // cut-off or damaged code (typed by hand, half a QR code) – the caller says "not a plan"
+            PlanWire.damaged("Plan code not readable (cut off or damaged) – not opened as a plan", e) // typed by hand, half a QR code
         } catch (e: IllegalArgumentException) {
-            decodeLost(e) // a damaged code: BrokenBytes or values out of range
+            PlanWire.damaged("Plan code not readable (cut off or damaged) – not opened as a plan", e) // BrokenBytes / out of range
         }
-    }
-
-    private fun decodeLost(e: Exception): SharedPlan? {
-        Problems.warn("plan", "Plan code not readable (cut off or damaged) – not opened as a plan", e)
-        return null
     }
 
     private fun read(r: Wire.In, knownTags: Int): SharedPlan? {

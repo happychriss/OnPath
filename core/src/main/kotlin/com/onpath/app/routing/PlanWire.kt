@@ -5,6 +5,12 @@ package com.onpath.app.routing
  * shared [com.onpath.app.wire.Wire] (D1, 2026-12-15). Shared with the web planner as it is (compiled into the engine).
  */
 internal object PlanWire {
+    /** A plan code (or one of its tags) that does not read: reported once (the exception as detail, mostly BrokenBytes), then null. */
+    fun <T> damaged(what: String, e: Exception): T? {
+        com.onpath.app.debug.Problems.warn("plan", what, e)
+        return null
+    }
+
     /** Base64url without padding (RFC 4648 §5), small and platform free. */
     object Base64Url {
         private const val ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"

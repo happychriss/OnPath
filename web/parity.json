@@ -2462,7 +2462,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "92b46bef448d1d480d5a4093cec93cc335582cd2",
+      "blob": "e1f7502875c94193b43cd4b9dbcbd2c0d551c256",
       "perf": [
         "/** Limits per day of a multi-day tour (owner 2026-11-17: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
@@ -2595,7 +2595,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanWire.kt": {
-      "blob": "68e6718c0860a3183bd43ca417dfb6657fa27ceb",
+      "blob": "bc936b063400c5e57af39fb6fa5559cb899105cc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
