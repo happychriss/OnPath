@@ -387,7 +387,7 @@ jobs:
   # robust: nowebgl, robust, legcache, quiet, perf, rd5-busy, rd5-count, legcache-tour · areas: areas, parity, persist-ask,
   # newplan, daynumbers · ui-live: ui, live, first-visit · cells-edit: cells, edit, version, follow, zuletzt · gpx: import,
   # multiday, share, track-stays, gpx-second · lang: tabs, first-point-area, sort, overview, start-view, lang, routes,
-  # unreached, levels, center, rubberband, pairphone, restore · maps: search, poipin, noway, menufit, toolbar-hover, csp ·
+  # unreached, levels, center, rubberband, pairphone, restore · maps: search, poipin, noway, menufit, toolbar-hover, csp, recalc ·
   # kept: kept, pairing-cap (maps and kept need a real map cell store: the pre-release ci-cells-<date>, checked by its
   # sha256; with sheet the groups furthest below the slowest job – a new smoke goes to one of them, lang is near the top).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
@@ -755,6 +755,11 @@ jobs:
         if: matrix.group == 'maps'
         working-directory: web/app
         run: node test/toolbar-hover-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A point put in on a routed long leg keeps its detour points through settling, reload and Save (Köln → Münster, E5_N50)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: node test/recalc-smoke.mjs $GITHUB_WORKSPACE/segments
 
       # The map cell store of the maps and kept groups: OSM data built by the laptop, a pre-release asset (never an app build: the
       # app offers only test-<hash> releases). A new store = a new tag + its sha256 here. A wrong sum is red, never a skip.
