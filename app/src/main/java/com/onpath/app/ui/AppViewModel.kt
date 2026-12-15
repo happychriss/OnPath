@@ -128,7 +128,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * launches use [launchSafe] with their function's name.
      */
     private val helperScope by lazy { viewModelScope.reported("app") }
-    private val db = TourDb.get(app)
+    internal val db = TourDb.get(app)
     // time estimate state, declared before init {} uses it (recalc / refreshTours)
     init {
         // pace is learned per tour only (owner): drop the cross-tour pace older installs stored
@@ -259,36 +259,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = com.onpath.app.ui.plan.PlanRouteSlice(
         prefs = com.onpath.app.ui.plan.PrefsPlanRoute(prefs),
-        router = object : com.onpath.app.ui.plan.RouterPort {
-            override fun create() = EngineProvider.create(getApplication(), dataFiles.segmentsDir)
-            override val isRealRouter: Boolean get() = EngineProvider.isRealRouter
-            override fun fingerprint(): String = routingFingerprint
-            override fun fingerprint(trails: Int): String = EngineProvider.fingerprint(getApplication(), trails)
-            override val legsDir: File get() = File(app.filesDir, "legs")
-            override fun partVersion(part: com.onpath.app.routing.Rd5Parts.Part) = mapData.routingData.store.partVersion(part)
-        },
-        times = object : com.onpath.app.ui.plan.TimesStore {
-            override fun loadSegments(id: Long) = db.loadSegments(id)
-            override fun planGroups(id: Long, distanceM: Double) = planTimes.get(tourId = id, distanceM = distanceM)
-            override fun putPlanGroups(id: Long, distanceM: Double, groups: DoubleArray) = planTimes.put(tourId = id, distanceM = distanceM, groups = groups)
-            override fun tourTimes(id: Long) =
-                com.onpath.app.time.TourTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.TourTimesStore.FILE)).get(id)
-        },
-        host = object : com.onpath.app.ui.plan.PlanRouteHost {
-            override val settings: AppSettings get() = this@AppViewModel.settingsSlice.settings
-            override var route: PlannedRoute?
-                get() = this@AppViewModel.route
-                set(v) { this@AppViewModel.route = v }
-            override val routing: Boolean get() = this@AppViewModel.planRun.routing
-            override val longRouteAsk: Double? get() = this@AppViewModel.planRun.longRouteAsk
-            override val mode: AppMode get() = this@AppViewModel.tourSession.mode
-            override val touring: Boolean get() = recState.value != null
-            override fun recalc() = this@AppViewModel.recalc()
-            override fun routeEvent(e: RouteRun.Event) { this@AppViewModel.planRun.routeEvent(e) }
-            override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()
-            override fun clearShownNote() { routesFlow.shown?.let { if (it.note != null) routesFlow.shown = it.copy(note = null) } }
-            override fun showWhole(points: List<GeoPoint>) { map.followMe = false; events += UiEvent.Fit(points) }
-        },
+        router = com.onpath.app.ui.plan.AppRouterPort(this),
+        times = com.onpath.app.ui.plan.AppTimesStore(this),
+        host = com.onpath.app.ui.plan.AppPlanRouteHost(this),
     )
     // --- settings (Settings page) ---
     /**
@@ -336,7 +309,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         set(v) { settingsSlice.showSettings = v }
 
     /** The routing fingerprint with the engines' „Markierten Wegen folgen“ level (EngineProvider). */
-    private val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())
+    internal val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())
 
     /** Round trips („Rundtour von hier“, tour-suggestions.md stage 4) – ui/suggest/SuggestSlice; Übernehmen → [planFromLine]; planMark = the plan's own edits + profile (Back after a take goes to the cards only while both are as taken). */
     val suggest = com.onpath.app.ui.suggest.SuggestSlice(viewModelScope, com.onpath.app.ui.suggest.AppSuggestHost(app, prefs, { mapData.routingData },
@@ -449,7 +422,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * T1: the user set these points – a point that makes the plan very long (owner) loads nothing until the long-plan
      * question is answered: Plan anyway → it loads then; Cancel → nothing was loaded.
      */
-    private fun cellsForNewPoints(before: List<GeoPoint>, after: List<GeoPoint>) {
+    internal fun cellsForNewPoints(before: List<GeoPoint>, after: List<GeoPoint>) {
         if (after.size >= 2 && planRecalc.longAsk(after.toList()) != null) {
             // the earliest points before the long plan stay the base (a second edit that still asks keeps them)
             planRun.longRouteDeferred = planRun.longRouteDeferred ?: before.toList()
@@ -585,7 +558,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun computeOfflineReady(line: List<GeoPoint>): OfflineReady.Result? = mapData.offlineReady(line, planRoute.activity)
 
     var route by mutableStateOf<PlannedRoute?>(null)
-        private set
+        internal set
     /**
      * The plan's route run ([PlanRunSlice], rebuild phase 2 piece 9): the [RouteRun] state (changed only by [routeEvent]), its
      * effects, the run's job / cancel signal / wait card progress, Cancel and the two answers. Declared before init {}
@@ -593,15 +566,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     val planRun: com.onpath.app.ui.plan.PlanRunSlice = com.onpath.app.ui.plan.PlanRunSlice(
         runCauses = planRoute.runCauses,
-        host = object : com.onpath.app.ui.plan.PlanRunHost {
-            override fun points(): List<GeoPoint> = plan.points.toList()
-            override fun clearRoute() { route = null; routeError = null }
-            override fun noCorridor() = mapData.corridorFollowsPlan(null)
-            override fun loadDeferredMaps(before: List<GeoPoint>) = cellsForNewPoints(before, plan.points)
-            override fun recalc() = this@AppViewModel.recalc()
-            override fun cancelRun(why: NotRouted) = planEdit.cancelRun(why)
-            override fun longAsked(ask: com.onpath.app.routing.LongAsk) = LongLegs.asked(ask, planPointRows(), plan.points.size)
-        },
+        host = com.onpath.app.ui.plan.AppPlanRunHost(this),
         // the app asks by the phone's search time of the longest leg (owner 2026-11-27, RouteCost), never "Weiter warten?"
         initial = RouteRun(longRule = LongLegs.rule(getApplication()) { planRoute }, askSlow = false),
     )
@@ -613,47 +578,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     val planEdit: com.onpath.app.ui.plan.PlanEditSlice = com.onpath.app.ui.plan.PlanEditSlice(
         plan = plan, planRun = planRun, runCauses = planRoute.runCauses,
-        host = object : com.onpath.app.ui.plan.PlanEditHost {
-            override fun cancelHoldMeasure(why: String) = placeAdd.cancelHoldMeasure(why)
-            override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && map.headingUp && map.followMe) map.followMe = false }
-            override fun closePointMenu(why: String) = placeMenus.closePointMenu(why)
-            override fun clearFirstPointMenu() { placeAdd.firstPointMenu = null }
-            override fun clearHoldAddMenu() { placeAdd.holdAddMenu = null }
-            override fun clearHighlight() { highlight = null }
-            override fun removePin(why: String) = placeMenus.removePin(why)
-            override fun menuAction(what: String): Int? = placeMenus.menuAction(what)
-            override fun setRoutingSpot(spot: GeoPoint?) { routingSpot = spot }
-            override fun loadMapsForNewPoints(before: List<GeoPoint>) = cellsForNewPoints(before, plan.points)
-            override fun keepAsDraft(why: String) = save.keepAsDraft(why)
-            override fun newPlan(before: List<GeoPoint>) = planRoute.newPlan(before)
-            override fun planStepped(before: List<GeoPoint>, now: List<GeoPoint>) = planRoute.planStepped(before, now)
-            override fun routeLine(): List<GeoPoint>? = route?.points
-            override fun recalc() = this@AppViewModel.recalc()
-            override fun restoreActivity(c: PlanStatus.Cause.ActivityChange) = this@AppViewModel.restoreActivity(c)
-            override fun planChanged() = this@AppViewModel.planRoute.planChanged()
-            override fun myPosition(): GeoPoint? = this@AppViewModel.myPosition()
-            override fun touring(): Boolean = recState.value != null
-            override fun following(): Boolean = tourFollow.followLine != null
-            override fun followIsTrack(): Boolean = this@AppViewModel.tourFollow.followIsTrack
-            override fun followsLine(line: List<GeoPoint>): Boolean = tourFollow.followLine == line
-            override fun followFromPlan(): Boolean = this@AppViewModel.tourFollow.followFromPlan
-            override fun splitOf(before: List<GeoPoint>, after: List<GeoPoint>): TourSplit.Outcome? = tourEdits.splitOf(before, after)
-            override fun sayNoDestination() = sayEvent(RecordingService.SAY_NO_DESTINATION)
-            override fun oneLeftGoesFromHere(before: List<GeoPoint>, mayEmpty: Boolean) = tourEdits.oneLeftGoesFromHere(before, mayEmpty)
-            override fun endGuidanceIfPlanEmpty() = tourEdits.endGuidanceIfPlanEmpty()
-            override fun clearFollow() = this@AppViewModel.tourFollow.clearFollow()
-            override fun guidanceEndedByEmptyPlan() { this@AppViewModel.tourFollow.guidanceEndedByEmptyPlan = true }
-            override fun stopName(p: GeoPoint): String? = this@AppViewModel.searchFlow.stopName(p)
-            override suspend fun pointNames(): com.onpath.app.ui.plan.PointNames {
-                val index = search.offlineIndex()
-                return com.onpath.app.ui.plan.PointNames { p ->
-                    com.onpath.app.search.RouteNamer.label(p, com.onpath.app.search.RouteNamer.placesNear(index, listOf(p)))
-                }
-            }
-            override var searchMark: com.onpath.app.search.Place?
-                get() = this@AppViewModel.searchFlow.searchMark
-                set(v) { this@AppViewModel.searchFlow.searchMark = v }
-        },
+        host = com.onpath.app.ui.plan.AppPlanEditHost(this),
         scope = viewModelScope, io = Dispatchers.IO,
     )
     /**
@@ -742,9 +667,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     )
     /** The point the last edit added or moved: the map's spinner turns there while its route is computed ([RoutingSpot]). */
     var routingSpot by mutableStateOf<GeoPoint?>(null)
-        private set
+        internal set
     var routeError by mutableStateOf<String?>(null)
-        private set
+        internal set
     var highlight by mutableStateOf<GeoPoint?>(null)
     /**
      * Plan points the route does not reach (owner, [PlanGaps]): grey dashed piece + hollow point on the map,
@@ -763,10 +688,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * reached, a skipped stop, or not known (then the line says the missing metres as before).
      */
     var planReach by mutableStateOf<com.onpath.app.routing.PlanReach?>(null)
-        private set
+        internal set
 
     /** The last route result applied ([recalc]; routing/PlanResult – the same computation as the web planner's). */
-    var planResult: com.onpath.app.routing.PlanResult? = null; private set
+    var planResult: com.onpath.app.routing.PlanResult? = null; internal set
 
     // Bursts → one action; declared before init {} (ViewModelInitOrderTest).
     /** Map style reload after new map store generations: once per quiet period, never while the user drags. */
@@ -935,7 +860,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // `by lazy` used from init (also from its IO jobs: refreshTours → withModelTime → planTimes) is declared here,
     // above that init – below it the delegate is still null (ViewModelInitOrderTest)
     /** Model times of saved planned routes (with way attributes), stored at save. */
-    private val planTimes by lazy {
+    internal val planTimes by lazy {
         com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE))
     }
     private val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
@@ -1091,41 +1016,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(
         plan = plan, planRun = planRun, planRoute = planRoute, planEdit = planEdit, tourEdits = tourEdits, tourFollow = tourFollow,
         map = map, links = links, recording = recording,
-        mapData = object : com.onpath.app.ui.plan.MapDataPort {
-            override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): com.onpath.app.ui.plan.MapDataPort.PostRoute =
-                mapData.postRoute(r, pts, activity).let { com.onpath.app.ui.plan.MapDataPort.PostRoute(it.routingKeys, it.tilesMissing, it.cells) }
-            override fun routingForLine(keys: List<String>) { mapData.routingForLine(keys) }
-            override val routingLoading: Boolean get() = mapData.routingLoading; override val routingComing: Boolean get() = mapData.routingComing
-            override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = mapData.corridorFollowsPlan(line, activity)
-            override fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?)
-                { multiDay.otherRoute(); mapData.routeComputed(line, corridor, dest, activity) }
-            override fun freshenAlong(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, activity: Activity?) =
-                mapData.freshenAlong(line, corridor, activity)
-        },
+        mapData = com.onpath.app.ui.plan.AppMapDataPort(this),
         searchProgress = com.onpath.app.ui.plan.RouteSearchProgress { eng, t -> (eng as? com.onpath.app.routing.BRouterEngine)?.searchProgress(t) },
         say = notices,
-        host = object : com.onpath.app.ui.plan.PlanRecalcHost {
-            override var route: PlannedRoute?
-                get() = this@AppViewModel.route
-                set(v) { this@AppViewModel.route = v }
-            override var routeError: String?
-                get() = this@AppViewModel.routeError
-                set(v) { this@AppViewModel.routeError = v }
-            override var highlight: GeoPoint?
-                get() = this@AppViewModel.highlight
-                set(v) { this@AppViewModel.highlight = v }
-            override var planReach: com.onpath.app.routing.PlanReach?
-                get() = this@AppViewModel.planReach
-                set(v) { this@AppViewModel.planReach = v }
-            override var planResult: com.onpath.app.routing.PlanResult?
-                get() = this@AppViewModel.planResult
-                set(v) { this@AppViewModel.planResult = v }
-            override val mode: AppMode get() = this@AppViewModel.tourSession.mode
-            override fun nameOfStop(p: GeoPoint): String? = this@AppViewModel.searchFlow.stopName(p)
-            override val multiDayOverview: Boolean get() = multiDay.overview
-            override fun menuFollowsSnap(moves: Map<GeoPoint, GeoPoint>) = placeMenus.followSnapped(moves)
-            override fun checkRoutingDataFor(line: List<GeoPoint>) = this@AppViewModel.checkRoutingData(line)
-        },
+        host = com.onpath.app.ui.plan.AppPlanRecalcHost(this),
         scope = viewModelScope, routingDispatcher = planRoute.threads.routing, io = Dispatchers.IO, main = Dispatchers.Main, default = Dispatchers.Default,
         elapsedMs = { android.os.SystemClock.elapsedRealtime() },
     )
@@ -1302,12 +1196,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- planning ----------------
 
     /** A tour event for the spoken directions (the service says it when they are on). */
-    private fun sayEvent(what: String) {
+    internal fun sayEvent(what: String) {
         if (recState.value != null) recording.say(what)
     }
 
     /** Current position (the map's GPS), else the tour's last recorded point; null without either. */
-    private fun myPosition(): GeoPoint? =
+    internal fun myPosition(): GeoPoint? =
         tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) }
             ?: recState.value?.track?.lastOrNull()?.lastOrNull()
 
@@ -1410,7 +1304,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The activity and T level from before the cancelled change; the route is planned for them again (no undo step). */
-    private fun restoreActivity(c: PlanStatus.Cause.ActivityChange) {
+    internal fun restoreActivity(c: PlanStatus.Cause.ActivityChange) {
         planRoute.activity = c.activity; prefs.activity = c.activity
         planRoute.sac = c.sac; prefs.sac = c.sac
         planRoute.routeChangedNotice = null; planRoute.activityBefore = null; planRun.routeEvent(RouteRun.Event.CompareActivity(false))
@@ -1419,7 +1313,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The route run's coroutine and what takes its result: [com.onpath.app.ui.plan.PlanRecalcSlice] (rebuild phase 2 piece 9b). */
-    private fun recalc(): Unit = planRecalc.recalc()
+    internal fun recalc(): Unit = planRecalc.recalc()
 
     // ---------------- time estimate (docs/plan-time-estimate.md): [PlanRouteSlice] (rebuild phase 2 piece 8) ----------------
 
@@ -1750,7 +1644,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * [ROUTING_CHECK_MS]; a tile older than [ROUTING_MAX_AGE_DAYS] days is downloaded again when the server has a
      * newer one – on mobile data too (owner), unless Settings says maps only on Wi-Fi. Never during a tour.
      */
-    private fun checkRoutingData(line: List<GeoPoint>) {
+    internal fun checkRoutingData(line: List<GeoPoint>) {
         if (routingDataBusy || recState.value != null) return
         val t = System.currentTimeMillis()
         if (t - prefs.routingDataCheckedAt < ROUTING_CHECK_MS) return

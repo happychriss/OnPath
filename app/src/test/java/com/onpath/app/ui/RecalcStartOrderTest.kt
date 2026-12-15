@@ -41,12 +41,8 @@ class RecalcStartOrderTest {
         }
     }
 
-    private fun hostAdapter(marker: String): List<String> {
-        val a = vm.indexOfFirst { it.contains(marker) }
-        assertTrue("adapter found: $marker", a >= 0)
-        val b = (a + 1 until vm.size).first { vm[it] == "        }," }
-        return vm.subList(a, b)
-    }
+    /** The lines of the app's adapter class (ui/plan/App*.kt) that took the place of the view model's anonymous host object. */
+    private fun hostAdapter(cls: String): List<String> = File("src/main/java/com/onpath/app/ui/plan/$cls.kt").readLines()
 
     private fun above(what: String, name: String, via: String) {
         val at = decl[name] ?: return // a function: nothing delegated to be null
@@ -60,13 +56,12 @@ class RecalcStartOrderTest {
         fw.forEach { (name, x) -> if (Regex("""(?<![.\w])$name\b""").containsMatchIn(head)) used += x }
         Regex("""host\.(\w+)""").findAll(head).forEach { used += it.groupValues[1] }
         assertTrue("the head reads / writes the host's route, highlight and planReach: $used", used.containsAll(listOf("route", "highlight", "planReach", "mode")))
-        val adapter = hostAdapter("host = object : com.onpath.app.ui.plan.PlanRecalcHost {")
+        val adapter = hostAdapter("AppPlanRecalcHost")
         for (x in used) {
             val i = adapter.indexOfFirst { Regex("""override (?:var|val|fun) $x\b""").containsMatchIn(it) }
             assertTrue("host member $x has an adapter line", i >= 0)
             val body = adapter.subList(i, (i + 1 until adapter.size).firstOrNull { adapter[it].contains("override ") } ?: adapter.size).joinToString(" ")
-            val y = Regex("""this@AppViewModel\.(\w+)""").find(body)?.groupValues?.get(1)
-                ?: Regex("""(?:get\(\)\s*)?=\s*(\w+)\.""").find(body)?.groupValues?.get(1)
+            val y = Regex("""\bvm\.(\w+)""").find(body)?.groupValues?.get(1)
                 ?: error("no view-model member found in the adapter of $x: $body")
             above("host.$x", y, "host.$x")
             // a member that is itself a getter onto another slice (`val mode get() = tourSession.mode`): that slice too
@@ -77,7 +72,7 @@ class RecalcStartOrderTest {
 
     @Test fun whatPerformReachesSynchronouslyFromTheHeadIsDeclaredAboveTheInitToo() {
         // perform(effects) in the head: ClearRoute / NoCorridor through PlanRunHost (the other effects are not run by the head)
-        val run = hostAdapter("host = object : com.onpath.app.ui.plan.PlanRunHost {")
+        val run = hostAdapter("AppPlanRunHost")
         for (m in listOf("clearRoute", "noCorridor")) {
             val line = run.first { it.contains("override fun $m(") }
             val names = Regex("""\b([a-z]\w*)\b""").findAll(line.substringAfter("$m()")).map { it.groupValues[1] }.toSet()
