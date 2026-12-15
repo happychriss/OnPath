@@ -1,9 +1,13 @@
 package com.onpath.app.ui
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.domain.MapGestures
 import com.onpath.app.domain.PinMenuItems
 import com.onpath.app.domain.PinMenuPlace
 import com.onpath.app.domain.PlaceAddMenu
+import com.onpath.app.map.CandidateMarker
+import com.onpath.app.poi.PoiIntents
+import com.onpath.app.recording.GpsStatus
 import com.onpath.strings.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -99,15 +103,15 @@ fun stopLabel(i: Int, count: Int, name: String?): String = name?.takeIf { it.isN
 @Composable
 fun MapOverlayHost(
     vm: AppViewModel, controller: MapController?, cameraTick: () -> Int, topPx: Int, bottomPx: Int,
-    gps: com.onpath.app.recording.GpsStatus,
+    gps: GpsStatus,
 ) {
     val c = controller ?: return
     if (!vm.canEditMap) return
     val ctx = LocalContext.current
-    // during a tour a held spot is never a new start ("Hier starten"), only where to go (field 2026-11-07)
+    // during a tour a held spot is never a new start ("Hier starten"), only where to go
     val startHere = MapGestures.offersStartHere(touring = vm.recState.collectAsState().value != null)
     vm.placeAdd.firstPointMenu?.let { p ->
-        Anchored(c, p, cameraTick, topPx, bottomPx, onGone = { com.onpath.app.debug.Problems.trace("plan", "First-point menu closed: held spot left the visible map (onGone)"); vm.placeAdd.firstPointMenu = null }) {
+        Anchored(c, p, cameraTick, topPx, bottomPx, onGone = { Problems.trace("plan", "First-point menu closed: held spot left the visible map (onGone)"); vm.placeAdd.firstPointMenu = null }) {
             FirstPointMenu(MapGestures.fromMeBlockedAt(gps, vm.tracker.fromMeStart()),
                 onStartHere = { vm.placeAdd.startHere(p) }, onFromMe = { vm.placeAdd.routeFromMyLocation(p) }, startHere = startHere,
                 onRoundTrip = if (vm.suggest.on) { { vm.placeMenus.closeMapOverlays("round trip from here"); vm.suggest.open(p, vm.planRoute.activity, vm.planRoute.sac) } } else null)
@@ -118,11 +122,11 @@ fun MapOverlayHost(
         val s = c.toScreen(a.p)
         if (s == null) LaunchedEffect(a) { vm.placeAdd.holdAddMenu = null }
         else HoldAddOverlay(Offset(s.x, s.y), topPx, bottomPx,
-            onGone = { com.onpath.app.debug.Problems.trace("plan", "Hold menu closed: held spot left the visible map (onGone)"); vm.placeAdd.holdAddMenu = null }) {
+            onGone = { Problems.trace("plan", "Hold menu closed: held spot left the visible map (onGone)"); vm.placeAdd.holdAddMenu = null }) {
             HoldAddMenu(a.menu, onAddStop = vm.placeAdd::holdAsStop, onNewDestination = vm.placeAdd::holdAsNewDestination)
         }
     }
-    // the found place's name chip "Name ›" under its pin (owner 2026-11-02; since 2026-11-13 the name only – the menu
+    // the found place's name chip "Name ›" under its pin (owner; the name only – the menu
     // itself opens with the pick): only where the plan can be edited – this host draws nothing in Navigate or while a
     // track is shown (the pin itself stays there, MapScreen hides it in Navigate); hidden while the pin's menu is open
     vm.searchFlow.searchMark?.takeIf { vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }?.let { m ->
@@ -133,17 +137,17 @@ fun MapOverlayHost(
     }
     vm.placeMenus.poiMenu?.let { poi ->
         val pin = vm.searchFlow.isCandidate(poi)
-        val gone = { com.onpath.app.debug.Problems.trace("plan", "POI menu closed: POI left the visible map (onGone)"); vm.placeMenus.poiMenu = null }
-        // the same rows and actions as the place info's list (PlaceMenuFor, Chriss 2026-11-28)
+        val gone = { Problems.trace("plan", "POI menu closed: POI left the visible map (onGone)"); vm.placeMenus.poiMenu = null }
+        // the same rows and actions as the place info's list (PlaceMenuFor, owner)
         @Composable fun menu(card: Boolean) = PlaceMenuFor(vm, poi, gps, startHere, card = card,
             onRemovePin = if (pin) { { vm.placeMenus.closeMapOverlays("pin removed"); vm.placeMenus.removePin("its menu: Remove pin") } } else null)
         if (pin) {
-            // the found place (owner 2026-11-13, "A mit Ausweich B"): above the pin, the map moved down when needed – else
+            // the found place (owner, "A mit Ausweich B"): above the pin, the map moved down when needed – else
             // the same rows as a card at the bottom
             cameraTick() // re-read the projection on every camera move
             val s = c.toScreen(GeoPoint(poi.lat, poi.lon))
             if (s == null) LaunchedEffect(poi) { gone() }
-            else PinMenuOverlay(poi, Offset(s.x, s.y), c.dpToPx(com.onpath.app.map.CandidateMarker.PIN_HEIGHT_DP), topPx, bottomPx,
+            else PinMenuOverlay(poi, Offset(s.x, s.y), c.dpToPx(CandidateMarker.PIN_HEIGHT_DP), topPx, bottomPx,
                 onGone = gone, onPan = c::panBy, mayPan = !vm.map.followMe) { menu(it) }
         } else {
             Anchored(c, GeoPoint(poi.lat, poi.lon), cameraTick, topPx, bottomPx, onGone = gone) { menu(false) }
@@ -156,15 +160,15 @@ fun MapOverlayHost(
         if (i == null || p == null) { LaunchedEffect(t) { vm.placeMenus.closePointMenu("its point is no longer in the plan") }; return@let }
         val name = vm.searchFlow.stopName(p)
         Anchored(c, p, cameraTick, topPx, bottomPx, onGone = { vm.placeMenus.closePointMenu("point left the visible map (onGone)") }) {
-            // „Merken“ on a named route point (owner 2026-11-26): the same kept places as a held POI's „☆ Merken“
-            val kept = name?.takeIf { it.isNotBlank() }?.let { com.onpath.app.search.Place.ofRoutePoint(it, p.lat, p.lon) }
+            // „Merken“ on a named route point (owner): the same kept places as a held POI's „☆ Merken“
+            val kept = name?.takeIf { it.isNotBlank() }?.let { Place.ofRoutePoint(it, p.lat, p.lon) }
             PointMenu(i, vm.plan.points.size, name, roundTrip = vm.isRoundTrip(), loopStart = vm.loopStart() ?: 0,
                 favourite = kept?.let(vm.keptPlaces::isFavourite)) { a ->
                 when (a) {
                     PointAction.MAKE_START, PointAction.LOOP_START -> vm.placeMenus.makeStartFromMenu()
                     PointAction.KEEP -> kept?.let { vm.keptPlaces.setFavourite(it, !vm.keptPlaces.isFavourite(it)) }
                     PointAction.GOOGLE -> vm.googleFromMenu()?.let { g ->
-                        com.onpath.app.poi.PoiIntents.openGoogleMaps(ctx, PoiLinks.googleMaps(name, g.lat, g.lon))
+                        PoiIntents.openGoogleMaps(ctx, PoiLinks.googleMaps(name, g.lat, g.lon))
                     }
                     PointAction.DELETE -> vm.planEdit.deletePointFromMenu()
                 }
@@ -183,7 +187,7 @@ private fun Anchored(
     AnchoredOverlay(Offset(s.x, s.y), topPx, bottomPx, onGone, content = content)
 }
 
-/** The found place's name chip (owner 2026-11-02), pure rules. */
+/** The found place's name chip (owner), pure rules. */
 object PinChipRules {
     /** Longer names end in "…" after this many characters (the chip stays small on the map). */
     const val MAX_CHARS = 20
@@ -228,7 +232,7 @@ internal fun PinChipAt(anchor: Offset, topPx: Int, bottomPx: Int, content: @Comp
 private val PIN_CHIP_TOUCH_PAD = 0.dp
 
 /**
- * The found place's name under its pin, "Name ›" (owner 2026-11-02; since 2026-11-13 the name only: the pick opens the
+ * The found place's name under its pin, "Name ›" (owner; the name only: the pick opens the
  * pin's menu itself, owner "A mit Ausweich B"): a small paper card, one ≥ 48 dp button that opens the pin's menu again
  * after Back / a tap elsewhere. Long names end in "…" ([PinChipRules.label]).
  */
@@ -248,7 +252,7 @@ fun PinChip(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * The found place's menu ([PinMenuPlace], owner 2026-11-13): measured, then above the pin's head – the map moves down
+ * The found place's menu ([PinMenuPlace], owner): measured, then above the pin's head – the map moves down
  * first when that makes it fit ([onPan], once) – or under its tip, or, when it fits neither, the same rows as a card at
  * the bottom ([content] with `card = true`; the map moves up so the pin stays visible above it). Decided once per
  * opened menu ([key]): it never jumps between the two while the map moves. [tip] = the place (pixels in this box),
@@ -265,7 +269,7 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
     // decided once per opened menu (a plain holder: written while measuring, never recomposes)
     val decided = remember(key) { arrayOfNulls<PinMenuPlace.Decision>(1) }
     // the map moves once per opened menu (PanOnce): an effect launched before the move was wished and relaunched for
-    // it must not move it twice (release flow 10, 2026-11-19: 2 × 428 px, the pin at the sheet's edge, no name chip)
+    // it must not move it twice (release flow 10: 2 × 428 px, the pin at the sheet's edge, no name chip)
     val panOnce = remember(key) { PinMenuPlace.PanOnce() }
     var pan by remember(key) { mutableIntStateOf(0) }
     LaunchedEffect(key, pan) { panOnce.take().takeIf { it != 0 }?.let { onPan(it.toFloat()) } }
@@ -287,7 +291,7 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
                 menu = m
                 PinMenuPlace.decide(head, tip.y, m.height, topPx, bottom, gap, tipRoom, mayPan).also {
                     decided[0] = it
-                    com.onpath.app.debug.Problems.trace("plan", "Found place menu: ${it.kind}" +
+                    Problems.trace("plan", "Found place menu: ${it.kind}" +
                         (if (it.panPx != 0) ", map moved ${it.panPx} px" else "") + " (menu ${m.height} px, map $topPx..$bottom px)")
                     if (it.panPx != 0) { panOnce.want(it.panPx); pan = it.panPx }
                 }
@@ -338,7 +342,7 @@ fun AnchoredOverlay(anchor: Offset, topPx: Int, bottomPx: Int, onGone: () -> Uni
 }
 
 /**
- * The hold menu at a held spot (owner 2026-11-15): a small ring marks the spot and [content] sits beside it, never over it,
+ * The hold menu at a held spot (owner): a small ring marks the spot and [content] sits beside it, never over it,
  * clear of the map's control column at the right when it fits ([MapGestures.placeBeside]). [onGone] when the spot leaves
  * the map.
  */
@@ -375,7 +379,7 @@ fun HoldAddOverlay(anchor: Offset, topPx: Int, bottomPx: Int, onGone: () -> Unit
 private const val HOLD_RING_DP = 12
 
 /**
- * First hold on an empty plan (owner 2026-11-26: no title – the menu belongs to nothing yet): „Als Start“ · „Als Ziel“
+ * First hold on an empty plan (owner: no title – the menu belongs to nothing yet): „Als Start“ · „Als Ziel“
  * (this spot = destination, from my position) · „Rundtouren vorschlagen“. „Als Ziel“ is disabled with a short reason
  * ([fromMeBlocked], e.g. "Searching GPS…") under it while there is no usable position.
  */
@@ -387,15 +391,15 @@ fun FirstPointMenu(fromMeBlocked: String?, onStartHere: () -> Unit, onFromMe: ()
                    onRoundTrip: (() -> Unit)? = null) {
     MenuSurface(modifier) {
         Spacer(Modifier.height(4.dp))
-        // the likeliest on top (owner 2026-11-26 night): „Als Ziel“ from my position when it can, else „Als Start“
+        // the likeliest on top (owner): „Als Ziel“ from my position when it can, else „Als Start“
         if (fromMeBlocked == null) { GoHereRow(null, onFromMe); if (startHere) HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_here), onClick = onStartHere) }
         else { if (startHere) HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_here), onClick = onStartHere); GoHereRow(fromMeBlocked, onFromMe) }
-        // „Rundtouren vorschlagen“ under its own thin line (owner 2026-11-27, PinMenuItems' LOOP group)
+        // „Rundtouren vorschlagen“ under its own thin line (owner, PinMenuItems' LOOP group)
         if (startHere && onRoundTrip != null) { GroupLine(); HoldMenuItem(Icons.Outlined.Loop, str(Res.string.suggest_ui_from_here), onClick = onRoundTrip) }
     }
 }
 
-/** „Als Ziel“ from my position: no line under it (owner 2026-11-27), only why it is off ([fromMeBlocked]) – then disabled. */
+/** „Als Ziel“ from my position: no line under it (owner), only why it is off ([fromMeBlocked]) – then disabled. */
 @Composable
 private fun GoHereRow(fromMeBlocked: String?, onFromMe: () -> Unit, strong: Boolean = false) =
     HoldMenuItem(Icons.Outlined.MyLocation, str(Res.string.plan_go_here), enabled = fromMeBlocked == null,
@@ -408,7 +412,7 @@ private fun GroupLine() =
 
 /**
  * Menu of a held POI that is not a route point: its name as the title, then the groups Route → Ort → Entfernen with a thin
- * line between them ([PinMenuItems], owner 2026-11-26). Route: on an empty plan like the first-point menu – „Als Start“ ·
+ * line between them ([PinMenuItems], owner). Route: on an empty plan like the first-point menu – „Als Start“ ·
  * „Als Ziel“ · „Rundtouren vorschlagen“; with one point [addLabel] („Als Ziel“); with 2+ the entries of
  * [menu] ([PlaceAddMenu]) in the fixed order „Als Stopp“ → „Als Ziel“, the likelier one tinted. Ort: Merken · In Google
  * Maps öffnen. Entfernen: „Nadel entfernen“ (the pin only).
@@ -421,15 +425,15 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             addLabel: String = str(Res.string.search_card_set_destination),
             /** [addLabel] adds a stop ([com.onpath.app.search.AddPreview.Add.stop]): the stop's icon, else the flag. */
             addIsStop: Boolean = false,
-            /** The found place's pin: its menu ends with "Nadel entfernen" (owner 2026-11-02); null = a map POI. */
+            /** The found place's pin: its menu ends with "Nadel entfernen" (owner); null = a map POI. */
             onRemovePin: (() -> Unit)? = null,
             menu: PlaceAddMenu.Menu? = null, onAddStop: () -> Unit = {}, onNewDestination: () -> Unit = {},
-            /** The found place as a card at the bottom ([PinMenuOverlay], owner 2026-11-13): its address under the name. */
+            /** The found place as a card at the bottom ([PinMenuOverlay], owner): its address under the name. */
             address: String? = null,
             /** A full-width card at the bottom instead of a menu at the place. */
             card: Boolean = false,
             /**
-             * Kept places (owner 2026-11-15, „Orte merken“): null = not offered; else whether the place is a favourite
+             * Kept places (owner, „Orte merken“): null = not offered; else whether the place is a favourite
              * („★ Gemerkt“) – „☆ Merken“ / „⌂ Als Zuhause festlegen“ ([home] = it is home: „⌂ Zuhause entfernen“).
              */
             favourite: Boolean? = null,
@@ -437,7 +441,7 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             /** „Rundtouren vorschlagen“ last in the route rows (tour suggestions on, [PinMenuItems]); null = not offered. */
             onRoundTrip: (() -> Unit)? = null,
             /**
-             * The place info's list (Chriss 2026-11-28 10:02, picture ort-info-aktionen): the same rows without the menu's
+             * The place info's list (owner, picture ort-info-aktionen): the same rows without the menu's
              * surface and head (the info has its own), the first row always tinted ([tintFirst]).
              */
             rowsOnly: Boolean = false, tintFirst: Boolean = false) {
@@ -457,13 +461,13 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
         rows()
     }
     body {
-        // the rows in their order (PinMenuItems): the same for a hold and for a picked search result (owner 2026-11-13)
+        // the rows in their order (PinMenuItems): the same for a hold and for a picked search result (owner)
         // no „⌂ Als Zuhause festlegen“ in the app (shownMenuRows)
         val rows = com.onpath.app.ui.search.shownMenuRows(
             PinMenuItems.of(emptyPlan, startHere, menu, pin = onRemovePin != null, keep = favourite != null, roundTrip = onRoundTrip != null,
                 fromMe = fromMeBlocked == null))
         rows.forEachIndexed { i, r ->
-            // a thin line between the groups Route → Ort → Entfernen (owner 2026-11-26)
+            // a thin line between the groups Route → Ort → Entfernen (owner)
             if (PinMenuItems.lineBefore(rows, i)) GroupLine()
             val first = tintFirst && i == 0
             when (r) {
@@ -484,14 +488,14 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
     }
 }
 
-/** „☆ Merken“ / „★ Gemerkt“ – a held place's and a named route point's row (owner 2026-11-15 / 2026-11-26). */
+/** „☆ Merken“ / „★ Gemerkt“ – a held place's and a named route point's row (owner). */
 @Composable
 private fun KeepRow(kept: Boolean, onClick: () -> Unit) =
     if (kept) HoldMenuItem(Icons.Filled.Star, str(Res.string.place_favourite_on), iconTint = OnPathColors.Favourite, onClick = onClick)
     else HoldMenuItem(Icons.Outlined.StarOutline, str(Res.string.place_favourite_add), onClick = onClick)
 
 /**
- * „Als Stopp“ or „Als Ziel“ – one row of an add menu ([PlaceAddMenu], owner's words 2026-11-26), tinted when it is the
+ * „Als Stopp“ or „Als Ziel“ – one row of an add menu ([PlaceAddMenu], owner's words), tinted when it is the
  * likelier one ([PlaceAddMenu.Menu.emphasised]). The same row for a held place ([PoiMenu]) and a held spot ([HoldAddMenu]).
  */
 @Composable
@@ -501,8 +505,8 @@ private fun AddRow(item: PlaceAddMenu.Item, menu: PlaceAddMenu.Menu?, onClick: (
     else HoldMenuItem(Icons.Outlined.Flag, str(Res.string.plan_make_destination), strong = strong, onClick = onClick)
 
 /**
- * A hold on the empty map in a doubtful spot (owner 2026-11-15, [PlaceAddMenu.asksOnHold]): only the two rows of [menu]
- * ([PlaceAddMenu.Menu.main], owner 2026-11-26 night): likeliest first, tinted – no
+ * A hold on the empty map in a doubtful spot (owner, [PlaceAddMenu.asksOnHold]): only the two rows of [menu]
+ * ([PlaceAddMenu.Menu.main], owner): likeliest first, tinted – no
  * title (the spot is just a spot; where it goes shows on the map once chosen). Back / a tap elsewhere adds nothing.
  */
 @Composable
@@ -515,7 +519,7 @@ fun HoldAddMenu(menu: PlaceAddMenu.Menu, onAddStop: () -> Unit, onNewDestination
 
 /**
  * Menu of a held route point: its number + name as a small title, then only the options that make sense there
- * ([MapGestures.pointMenu]) in the groups Route → Ort → Entfernen (owner 2026-11-26): „Als Start“ · Merken · In Google
+ * ([MapGestures.pointMenu]) in the groups Route → Ort → Entfernen (owner): „Als Start“ · Merken · In Google
  * Maps öffnen · Löschen. [favourite] = whether the named point is kept („★ Gemerkt“); null = no „Merken“ row.
  */
 @Composable
@@ -540,7 +544,7 @@ fun PointMenu(index: Int, count: Int, name: String?, modifier: Modifier = Modifi
             // Say what happens: the dropped points come back with Undo.
             PointAction.MAKE_START -> HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_here),
                 supporting = plural(Res.plurals.plan_removes_points, index, index)) { onAction(a) }
-            // one row, no line under it (owner 2026-11-27: „Als Start der Rundtour“)
+            // one row, no line under it (owner: „Als Start der Rundtour“)
             PointAction.LOOP_START -> HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_finish_here)) { onAction(a) }
             PointAction.KEEP -> KeepRow(favourite == true) { onAction(a) }
             PointAction.GOOGLE -> HoldMenuItem(Icons.Outlined.Map, str(Res.string.plan_open_google_maps), leaves = true) { onAction(a) }
@@ -551,14 +555,14 @@ fun PointMenu(index: Int, count: Int, name: String?, modifier: Modifier = Modifi
 }
 
 /**
- * One menu row: icon + label, ≥ 48 dp high, the whole row is the touch target. [strong] = the likelier add row (owner
- * 2026-11-15): tinted in the Plan blue, a bold label.
+ * One menu row: icon + label, ≥ 48 dp high, the whole row is the touch target. [strong] = the likelier add row (owner):
+ * tinted in the Plan blue, a bold label.
  */
 @Composable
 private fun HoldMenuItem(
     icon: ImageVector, label: String, danger: Boolean = false, enabled: Boolean = true, supporting: String? = null,
     strong: Boolean = false, iconTint: Color? = null,
-    /** It leaves the app (Google Maps, owner 2026-11-27): a ↗ after the label. */
+    /** It leaves the app (Google Maps, owner): a ↗ after the label. */
     leaves: Boolean = false, onClick: () -> Unit,
 ) {
     val base = when {
@@ -576,7 +580,7 @@ private fun HoldMenuItem(
         Icon(icon, null, tint = iconTint ?: if (strong) OnPathColors.ActionEdit else color, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
         Column {
-            // two lines at most: a large font wraps a long label, never cuts it (2026-11-13)
+            // two lines at most: a large font wraps a long label, never cuts it
             Text(label, color = color, style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             supporting?.let {

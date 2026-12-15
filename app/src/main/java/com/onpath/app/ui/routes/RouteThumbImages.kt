@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * My routes' map pictures as the rows read them (owner 2026-11-13, L1): [cached] at once from memory, [load] off the main
+ * My routes' map pictures as the rows read them (owner, L1): [cached] at once from memory, [load] off the main
  * thread; null = no picture (yet) – the row draws its line on paper as before.
  */
 interface RouteThumbSource {

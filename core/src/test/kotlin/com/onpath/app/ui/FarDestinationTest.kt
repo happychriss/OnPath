@@ -70,9 +70,9 @@ class FarDestinationTest {
      * first fix, must not jump back to the position once the place's map has loaded.
      */
     @Test fun aFlyToAFoundPlaceEndsTheStartCamera() {
-        val vm = src("ui/AppViewModel.kt")
-        val fly = vm.substringAfter("override fun flyTo(at: GeoPoint, zoom: Double) {").substringBefore("\n            }\n")
-        assertTrue(fly, fly.contains("map.startCameraDone = true; map.userMovedMap = true"))
+        val host = src("ui/AppSearchHost.kt")
+        val fly = host.substringAfter("override fun flyTo(at: GeoPoint, zoom: Double) {").substringBefore("\n    }\n")
+        assertTrue(fly, fly.contains("vm.map.startCameraDone = true; vm.map.userMovedMap = true"))
         assertEquals(StartCamera.Step.GIVE_UP, StartCamera.decide(5_000, modeKnown = true, plan = true, userMoved = true, fixAgeS = 1))
     }
 

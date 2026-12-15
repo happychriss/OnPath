@@ -4,30 +4,29 @@ import com.onpath.app.data.Geo
 import com.onpath.app.routing.GeoPoint
 
 /**
- * What the menu of a held place (POI, found pin, shared place) offers to add it (owner 2026-11-07 11:20 / 11:25 / 11:30,
- * 2026-11-15, words and order 2026-11-26). Pure.
+ * What the menu of a held place (POI, found pin, shared place) offers to add it (owner: words and order). Pure.
  *
- * The words (owner 2026-11-26, `docs/team/items/2026-11-26-context-menus-wording.md` – replaces the words of 2026-11-15
+ * The words (owner, `docs/team/items/2026-11-26-context-menus-wording.md` – replaces the words
  * „Einfügen“ / „Neues Ziel“ that were „never reworded“): three words for points, **Start · Stopp · Ziel**, every route
  * action reads „Als …“.
  * - No point yet: „Als Start“ · „Als Ziel“ (↳ Start: dein Standort) – during a tour only „Als Ziel“ (the tour already
  *   runs from here).
  * - One point (or no route ahead): „Als Ziel“ (one entry).
  * - Two or more: „Als Stopp“ (the best place on the route ahead, the goal stays) and „Als Ziel“ (the route goes on there,
- *   the old goal stays as the last stop while planning; during a tour it replaces the old goal – owner 2026-11-14
+ *   the old goal stays as the last stop while planning; during a tour it replaces the old goal – owner
  *   [keepsOldGoal]; Undo brings the plan before back). On a tour or a round trip both, the likelier one ([zone]) tinted.
- *   While PLANNING (owner 2026-11-17): only the matching row in a clear case, both in between – the rule of a hold on the
+ *   While PLANNING (owner): only the matching row in a clear case, both in between – the rule of a hold on the
  *   empty map ([planningRows]). One line each, only the label – where it goes shows on the map; no stop numbers.
  *
  * [Menu.main] keeps the decision's order (the likelier first, [Menu.emphasised]) and the menu shows it as it is
- * (owner 2026-11-26 night: the likeliest on top, tinted).
+ * (owner night: the likeliest on top, tinted).
  */
 object PlaceAddMenu {
 
     enum class Item { START_HERE, GO_HERE, SET_DESTINATION, ADD_STOP, NEW_DESTINATION }
 
     /**
-     * "Als Ziel" (owner 2026-11-14: „Beim Planen anhängen, unterwegs ersetzen“): while planning the old goal stays as
+     * "Als Ziel" (owner: „Beim Planen anhängen, unterwegs ersetzen“): while planning the old goal stays as
      * the last stop (one plans forward, step by step); during a tour the new place replaces it (no detour back).
      */
     fun keepsOldGoal(touring: Boolean): Boolean = !touring
@@ -37,7 +36,7 @@ object PlaceAddMenu {
 
     /**
      * [main] = the add rows in the decision's order, as the menu shows them: the likeliest on top, tinted ([emphasised]),
-     * the rest below (owner 2026-11-26 night: „immer oben das Wahrscheinlichste … das ist so das Daumengefühl“).
+     * the rest below (owner night: „immer oben das Wahrscheinlichste … das ist so das Daumengefühl“).
      */
     data class Menu(val main: List<Item>) {
         /** The likelier row (shown tinted): the first of the two add rows; null with one point or none. */
@@ -71,7 +70,7 @@ object PlaceAddMenu {
     const val PAST_GOAL_DOUBT_DEG = 60.0
 
     /**
-     * A hold on the empty map with 2+ points (owner 2026-11-15, planning on his Pixel: „ich werde überhaupt nie gefragt“ –
+     * A hold on the empty map with 2+ points (owner, planning on his Pixel: „ich werde überhaupt nie gefragt“ –
      * „bei eindeutigen Sachen auch nicht schlecht“): only a doubtful case ([Zone.STOP_FIRST], [Zone.GOAL_FIRST]) asks with
      * this menu's two rows; a clear one, or no route ahead, is set at once where it fits best (WaypointInsertion).
      */
@@ -87,7 +86,7 @@ object PlaceAddMenu {
     const val LINE_SNAP_DP = 24.0
 
     /**
-     * „Fast gleich“ (owner 2026-11-17 21:40, replacing the band of 2026-11-16 and way 3's cone of the same day: „die echte
+     * „Fast gleich“ (owner, replacing the earlier band and cone: „die echte
      * Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“): the longer of appending and inserting at most this
      * many times the shorter → the app asks; else the shorter is taken at once.
      */
@@ -101,7 +100,7 @@ object PlaceAddMenu {
         val appendM: Double,
         /**
          * The cheapest insertion detour over the legs before the last one; null with one leg. For the trace only – since
-         * 2026-11-17 21:40 it decides nothing ([planningHold]).
+         * it decides nothing ([planningHold]).
          */
         val earlyInsertM: Double? = null,
     )
@@ -114,7 +113,7 @@ object PlaceAddMenu {
     }
 
     /**
-     * „Always real paths“ (owner 2026-11-17, field case Hilden Feldstraße: straight lines said insert +68 m, append +63 m
+     * „Always real paths“ (owner, field case Hilden Feldstraße: straight lines said insert +68 m, append +63 m
      * – asked; on the paths inserting is ≈ +120 m, from point 12 there is no direct way, it goes past the goal; appending
      * ≈ 60 m): this many legs with the smallest straight-line detour are measured on the paths, the last leg always on top
      * ([pathCandidates]) – it caps the router's work.
@@ -136,7 +135,7 @@ object PlaceAddMenu {
     }
 
     /**
-     * [Detours] on the real paths (owner 2026-11-17 „Always real paths“): [length] (a, b) = the routed length a → b in
+     * [Detours] on the real paths (owner „Always real paths“): [length] (a, b) = the routed length a → b in
      * metres for the plan's activity; it throws when there is no route (the caller then keeps the straight lines,
      * [detours]). Appending = length(goal, s); inserting into a candidate leg a → b ([pathCandidates]) = length(a, s) +
      * length(s, b) − length(a, b), never below 0; [Detours.earlyInsertM] = the smallest among the candidates before the last
@@ -160,7 +159,7 @@ object PlaceAddMenu {
 
     /**
      * A hold on the empty map with 2+ points while PLANNING – no tour, no round trip (those keep [asksOnHold] on the zone).
-     * The owner's rule (2026-11-17 21:40, replacing way 3 and the band of the same day: „die echte Routendifferenz … die
+     * The owner's rule (replacing the earlier band and cone: „die echte Routendifferenz … die
      * kürzere gewinnt; nur fast gleich → fragen“): on the line ([lineDp] ≤ [snapDp]) → [HoldAction.ON_LINE]; else the
      * longer of appending and inserting at most [SIMILAR] × the shorter → [HoldAction.ASK]; else the shorter at once:
      * appending → [HoldAction.NEW_GOAL], inserting → [HoldAction.STOP]. [lineDp] null = no line yet. The app gives [d] on
@@ -185,8 +184,8 @@ object PlaceAddMenu {
         Menu(if (d.insertM < d.appendM) listOf(Item.ADD_STOP, Item.NEW_DESTINATION) else listOf(Item.NEW_DESTINATION, Item.ADD_STOP))
 
     /**
-     * The add rows of a held PLACE's menu (POI, found pin) while planning – owner 2026-11-17, replacing „both rows always“
-     * of 2026-11-15: „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu werden.“ Decided by
+     * The add rows of a held PLACE's menu (POI, found pin) while planning – owner, replacing „both rows always“:
+     * „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu werden.“ Decided by
      * the same [planningHold] (and the same numbers) a hold on the empty map takes: [HoldAction.ON_LINE] / [HoldAction.STOP]
      * → only „Als Stopp“, [HoldAction.NEW_GOAL] → only „Als Ziel“, [HoldAction.ASK] → both, the cheaper one tinted
      * ([planningMenu]). One row alone is not tinted ([Menu.emphasised]: nothing to choose between).

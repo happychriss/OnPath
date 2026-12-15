@@ -1,7 +1,9 @@
 package com.onpath.app.ui
 
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellJob
 import com.onpath.app.cells.CellState
+import com.onpath.app.cells.CellWhy
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.TimeLeft
 import com.onpath.app.domain.WaitStep
@@ -12,13 +14,13 @@ import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.strings.*
 
 /**
- * The wait window while the user waits for the map of a place (owner 2026-11-19 „ich muss warten“): the first map
+ * The wait window while the user waits for the map of a place (owner „ich muss warten“): the first map
  * of their area, a point set / searched / tapped where there is no detailed map, a route computed while the visible map
  * has none ([MapLoadWait]), routing data. One frame: "Karte für deine Gegend", ONE bar 0–100 over all steps with its
  * number – each step its learned share ([StepShares]), never back, never standing ([OneBar]) –, at most 3 step rows
  * „vorbereitet · lädt Karte + Routendaten · einfügen“ (missing routing data is part of the loading step, never a 4th
  * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel hides it, the
- * loading goes on (Chriss 2026-11-29). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
+ * loading goes on (owner). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
  * show a small sign instead (Plan: top right, [MapBackground]).
  */
 data class MapLoadUi(
@@ -42,11 +44,11 @@ data class MapLoadUi(
     val at: LoadStep? = null,
     /** The running step is past its own estimate ([OneBar.late]): "dauert etwas länger…" instead of a frozen number. */
     val late: Boolean = false,
-    /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner 2026-11-27: Madrid is not „deine Gegend“). */
+    /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner: Madrid is not „deine Gegend“). */
     val here: Boolean = true,
-    /** The server builds the map for this place first (queued / building): the window says so (owner 2026-11-27, Hinweistext 12). */
+    /** The server builds the map for this place first (queued / building): the window says so (owner, Hinweistext 12). */
     val building: Boolean = false,
-    /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, Chriss 2026-11-29) – its own line says so. */
+    /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, owner) – its own line says so. */
     val multiDay: Boolean = false,
     /** Of [bytes]: on the phone already; null = a size is not known (no MB shown, never a guess). */
     val gotBytes: Long? = null,
@@ -54,15 +56,15 @@ data class MapLoadUi(
     val failed: Int = 0,
     /** With several areas: the steps finished for all of them (a batch is joined while more load); null = those before [step]. */
     val done: Set<LoadStep>? = null,
-    /** Loads over mobile data now: the window says so and leads to the setting (Chriss 2026-11-29). */
+    /** Loads over mobile data now: the window says so and leads to the setting (owner). */
     val mobile: Boolean = false,
-    /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
+    /** The areas lie along a route („Karten entlang der Route“, owner). */
     val route: Boolean = false,
-    /** Why a route waits (night answer 2026-11-30, the owner chooses the sentence); shown while its maps load. */
+    /** Why a route waits (night answer, the owner chooses the sentence); shown while its maps load. */
     val why: String? = null,
     /** Map areas are missing (a place, a point, a tap, a route, the first map at the start), not only routing data: the box comes without the pill before it ([com.onpath.app.ui.progress.WaitForm]). */
     val asked: Boolean = false,
-    /** Of [regions]: the server still builds them (queued / building) – the build notice counts them (Chriss 2026-12-04, wording B). */
+    /** Of [regions]: the server still builds them (queued / building) – the build notice counts them (owner, wording B). */
     val buildingAreas: Int = 0,
     /** The server's time left for the last of [buildingAreas] (seconds); null = not said for each of them – „ein paar Minuten“. */
     val buildEtaS: Int? = null,
@@ -80,7 +82,7 @@ data class MapLoadUi(
 ) {
     /**
      * A limit of the map server holds the areas and no build can start (the doorman's `wait` "day" / "off", Chriss
-     * 2026-12-05 17:27–17:32): the paused window – grey bar, his words as its line; null = none holds them (at "hour" the
+     * 17:27–17:32): the paused window – grey bar, his words as its line; null = none holds them (at "hour" the
      * build window with the server's time). Only while the wait runs: offline, Wi-Fi, a server error, a failure say theirs.
      */
     val serverHold: String? get() = if (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)
@@ -119,7 +121,7 @@ data class MapLoadUi(
     }
 
     /**
-     * The seconds the bar's label says (Chriss 2026-12-06, Fassung C): while the wait runs – the countdown of the whole
+     * The seconds the bar's label says (owner, Fassung C): while the wait runs – the countdown of the whole
      * wait ([secondsLeft]); past it, or before it, while the server builds, the server's own time for the build
      * ([buildEtaS]). Null = none (paused, failed, not estimable).
      */
@@ -154,12 +156,12 @@ data class MapLoadUi(
         }
         val all = if (regions == 0) listOf(LoadStep.DOWNLOAD, LoadStep.JOIN) else LoadStep.entries
         val rows = WaitSteps.of(all.map(::label), all.indexOf(now))
-        // a row before the running one is never empty (owner's variant A 2026-12-04: „fast fertig“ showed ○ ○ ●)
+        // a row before the running one is never empty (owner's variant A: „fast fertig“ showed ○ ○ ●)
         return if (done == null) rows else rows.mapIndexed { i, r ->
             if (all[i] == now) r else r.copy(state = if (all[i] < now || past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
     }
 
-    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (Chriss 2026-11-29, option 2): one area only its MB, MB only when known. */
+    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (owner, option 2): one area only its MB, MB only when known. */
     val count: String? get() {
         if (kind == Kind.FAILED) return null
         val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), (regions - failed).coerceAtLeast(0)) else null
@@ -173,7 +175,7 @@ data class MapLoadUi(
     /** The window's look ([WaitWindowView]). */
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
-        // while the server builds: title, the one text, the bar – no step rows, no second number (Chriss 2026-12-05)
+        // while the server builds: title, the one text, the bar – no step rows, no second number (owner)
         if (newBuild) BUILD_TITLE else title, percent, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
         bar = kind != Kind.FAILED,
         note = if (newBuild) buildText else listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
@@ -184,15 +186,15 @@ data class MapLoadUi(
         barLabel = barLabel)
 
     /**
-     * The build notice from the first picture, in every running step (owner 2026-12-04 „das weiß man doch vorher“): one
+     * The build notice from the first picture, in every running step (owner „das weiß man doch vorher“): one
      * area – the sentence of the single map; several – „Für 1 von 4 Kartenbereichen … ein paar Minuten“ (the time at the bar).
      */
     val buildNote: String? get() = if (!building || paused || kind == Kind.FAILED) null else buildNoteOf(regions, buildingAreas)
 
     /**
      * The server builds at least one area now (queued / building – an area only refreshed is „ready“ and served at once,
-     * never this): the window says so in its own title and one text (Chriss 2026-12-05, picture nachher2).
-     * The route flow shows the same window, a day included ([com.onpath.app.ui.progress.OneWait], Chriss 2026-12-05 16:51).
+     * never this): the window says so in its own title and one text (owner, picture nachher2).
+     * The route flow shows the same window, a day included ([com.onpath.app.ui.progress.OneWait], owner).
      */
     val newBuild: Boolean get() = buildNote != null
 
@@ -233,13 +235,13 @@ data class MapLoadUi(
         }
 
         /**
-         * „Das dauert einmalig ein paar Minuten, danach sind sie sofort da. …“ – never a number (Chriss 2026-12-06, Fassung C:
+         * „Das dauert einmalig ein paar Minuten, danach sind sie sofort da. …“ – never a number (owner, Fassung C:
          * the time left stands at the bar's right end, [barLabel]); the planner's WebWait says the same.
          */
         val BUILD_NEW_TEXT: String get() = Txt.s(Res.string.maps_build_new_few)
         /** „Detailkarten für diese Gegend“ */
         val BUILD_TITLE: String get() = Txt.s(Res.string.maps_build_new_title)
-        /** [buildNote]'s words – no time in them (Chriss 2026-12-06, Fassung C: the time stands at the bar). */
+        /** [buildNote]'s words – no time in them (owner, Fassung C: the time stands at the bar). */
         fun buildNoteOf(regions: Int, buildingAreas: Int): String =
             if (regions <= 1) BUILD_TEXT else Txt.s(Res.string.maps_build_areas_few, buildingAreas.coerceIn(1, regions), regions)
         private const val MB = 1_048_576L
@@ -247,7 +249,7 @@ data class MapLoadUi(
         val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
         /** „Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“ */
         val BUILD_TEXT: String get() = Txt.s(Res.string.maps_here_ask_detail)
-        /** „Weitere Kartendaten lade ich im Hintergrund.“ (MD-11, Chriss 2026-11-29) */
+        /** „Weitere Kartendaten lade ich im Hintergrund.“ (MD-11, owner) */
         val MULTIDAY_TEXT: String get() = Txt.s(Res.string.multiday_maps_rest)
         /** One-time load over mobile data while "Maps only on Wi-Fi" waits (window and question box; setting unchanged). */
         val LOAD_ON_MOBILE: String get() = Txt.s(Res.string.maps_load_on_mobile)
@@ -275,7 +277,7 @@ object MapLoads {
 /**
  * When the user waits for a map job in the modal. Pure, unit-tested.
  *
- * Field bug 2026-11-08 (owner, fresh install): the location granted in the phone setup gave the first fix, the map for
+ * Field bug (owner, fresh install): the location granted in the phone setup gave the first fix, the map for
  * here started loading (T3) and – the empty world map counting as "the view has no detailed map" – the modal opened
  * over the setup guide: the user had to wait inside the onboarding. The map for here (opening the app, the first start
  * too) loads in the background only; and no modal ever covers the phone setup.
@@ -285,8 +287,8 @@ object MapLoadWait {
      * [job] opens / joins the modal: the user's own point / search / tap ([CellJob.own]), or a job loaded while the
      * visible map has no detailed map – but never the map for here ([CellWhy.HERE]: the user only opened the app).
      */
-    fun waits(job: com.onpath.app.cells.CellJob, viewWithoutDetail: Boolean): Boolean =
-        job.own != null || (viewWithoutDetail && job.why != com.onpath.app.cells.CellWhy.HERE)
+    fun waits(job: CellJob, viewWithoutDetail: Boolean): Boolean =
+        job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
 
     /** The modal to show: none while the phone setup (welcome page / guide) is open – the map loads on behind it. */
     fun shown(ui: MapLoadUi?, setupOpen: Boolean): MapLoadUi? = if (setupOpen) null else ui

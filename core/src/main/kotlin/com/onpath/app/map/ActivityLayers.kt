@@ -79,7 +79,7 @@ object ActivityLayers {
      * Visibility of every layer the activity switches, for a style with the layers [styleLayerIds] (in style order):
      * layer id → visible. Layers the style lacks are left out; layers not listed keep their style visibility.
      * [routesShown]: the route bands (hiking band for Hike, cycle band for the bikes – MTB / E-MTB too: mtb.brf ignores
-     * route=mtb and rewards cycle routes, docs/map-style-notes.md); false hides both.
+     * route=mtb and rewards cycle routes, docs/design/map-style.md §52); false hides both.
      */
     fun visibility(activity: Activity, styleLayerIds: List<String>, routesShown: Boolean = true): Map<String, Boolean> {
         val ids = styleLayerIds.toHashSet()

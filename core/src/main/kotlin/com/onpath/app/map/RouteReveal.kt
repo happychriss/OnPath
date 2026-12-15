@@ -4,7 +4,7 @@ import com.onpath.app.data.Geo
 import com.onpath.app.routing.GeoPoint
 
 /**
- * The route draws itself (owner 2026-11-06, polish 2): a NEW route for the plan runs from start to goal in
+ * The route draws itself (owner, polish 2): a NEW route for the plan runs from start to goal in
  * [DURATION_MS], then a short haptic. The line is revealed by distance – the source gets the first part of the legs
  * each frame (MapLibre Android 13.7 has no line-trim-offset; progressive coordinates work on every version and the
  * casing, the dashed straight legs and the direction arrows follow by themselves). Pure, unit-tested (RouteRevealTest).

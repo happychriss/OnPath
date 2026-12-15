@@ -23,8 +23,8 @@ object RoutingFingerprint {
     /**
      * Our routing code's version: raise it with every change that can give another route for the same points,
      * activity and data (Planner passes and splits, WaypointSnap rules, BRouterEngine's profile parameters / via
-     * handling). Not raised for refactors that keep every route the same. 4 (2026-11-05): leg by leg + LegCache, the
-     * via correction at leg joins in the Planner (docs/design/long-bike-routes.md). 5 (2026-11-27): „Markierten Wegen
+     * handling). Not raised for refactors that keep every route the same. 4: leg by leg + LegCache, the
+     * via correction at leg joins in the Planner (docs/design/long-bike-routes.md). 5: „Markierten Wegen
      * folgen“ ([MarkedTrails]) – Standard prefers hiking routes more than the profile did (0.5 instead of 0.20).
      */
     const val PLANNER_VERSION = 5
@@ -56,7 +56,7 @@ object RoutingFingerprint {
     }
 
     /**
-     * The Diagnostics line: "r1-… · BRouter 1.7.11-beta-onpath1 · planner 1 · data E10_N45 2026-10-20, E5_N45 –" – [rd5] = the
+     * The Diagnostics line: "r1-… · BRouter 1.7.11-beta-onpath1 · planner 1 · data E10_N45, E5_N45 –" – [rd5] = the
      * routing files on the phone (name → BRouter's creation time in ms, null = unknown / old file without a tail).
      */
     fun describe(fingerprint: String, rd5: List<Pair<String, Long?>>): String {

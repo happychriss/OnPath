@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 
 /**
  * Full pages (My routes, Settings, search, route details, phone setup …) fade in and out quickly instead of popping
- * (owner 2026-11-12: "ganz schnell, aber smooth", like Komoot) – a fade with a very small scale, Material's shared
+ * (owner: "ganz schnell, aber smooth", like Komoot) – a fade with a very small scale, Material's shared
  * axis Z in miniature. Dialogs and bottom sheets keep their own animations.
  */
 object PageMotion {

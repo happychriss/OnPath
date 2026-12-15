@@ -8,7 +8,7 @@ import com.onpath.strings.*
 
 /**
  * „Favoriten“ of the empty search (at most five, „Alle Favoriten ›“ in its head): one-line rows, each with the gold ★ of
- * My routes at the end (owner 2026-11-28 15:10). A tap on the star removes the favourite – the row stays with an empty
+ * My routes at the end (owner). A tap on the star removes the favourite – the row stays with an empty
  * star until the search is left, a second tap keeps it again ([SearchState.favouriteTapped]); a tap on the rest of the
  * row picks the place.
  */

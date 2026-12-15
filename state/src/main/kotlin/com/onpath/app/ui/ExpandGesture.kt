@@ -1,7 +1,7 @@
 package com.onpath.app.ui
 
 /**
- * Opening and closing by tap AND drag (owner 2026-11-06 23:42): the plan sheet keeps its drag handle, Navigate's top
+ * Opening and closing by tap AND drag (owner): the plan sheet keeps its drag handle, Navigate's top
  * status card keeps its chevron ⌄, but both react to a tap and to a drag – whatever one tries, it works. Pure.
  */
 object ExpandGesture {

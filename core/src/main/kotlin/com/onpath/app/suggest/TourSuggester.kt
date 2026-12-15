@@ -37,7 +37,7 @@ class SuggestResult(
 
 /**
  * Tour suggestions – a wish in, a few loops out, each with its reasons (docs/design/tour-suggestions.md; the POC's
- * `suggest.py`, frozen 2026-11-16, the batch of 2026-11-17 ported: official loops from the start, the Ziel and aims,
+ * `suggest.py`, frozen, the batch of ported: official loops from the start, the Ziel and aims,
  * quality-trail measures). Pure Kotlin, no Android, shared with the web planner; nothing calls it yet.
  *
  * Inputs: the [Wish], the way network ([NetSource]), the map cells' suggest files ([SuggestFiles]: land grid, heights,
@@ -73,7 +73,7 @@ object TourSuggester {
         val search = NetSearch(net, F.ln)
         var P = Place(net, F, ch, S, start, land, search)
         // the way out through town still counts nothing in the rating (Place.access), but it is no note any more
-        // (owner 2026-11-19: „Sowas brauchen wir nicht anzeigen. Das verwirrt den Nutzer nur und nimmt Platz weg“)
+        // (owner: „Sowas brauchen wir nicht anzeigen. Das verwirrt den Nutzer nur und nimmt Platz weg“)
         lap("place")
         var cands = Generate(P, S).pool()
         if (cands.isEmpty() && P.steep.isNotEmpty() && ch.upCap < ch.usualUp) {  // nothing below the wished ascent: flatter ways

@@ -1,18 +1,19 @@
 package com.onpath.app.gpx
 
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.WayAttrs
 import com.onpath.strings.*
 
 /**
  * One recorded/imported point. [timeMs] is UTC epoch millis, null if unknown. [way]: what the way to the next point is like – a
- * routed line keeps it when it is stored (the time model, docs/plan-time-estimate.md P4); recorded and imported points have none.
+ * routed line keeps it when it is stored (the time model, docs/design/time-estimate.md R5, R7); recorded and imported points have none.
  */
 data class TrackPoint(
     val lat: Double,
     val lon: Double,
     val ele: Double? = null,
     val timeMs: Long? = null,
-    val way: com.onpath.app.routing.WayAttrs? = null,
+    val way: WayAttrs? = null,
 ) {
     fun toGeo() = GeoPoint(lat, lon, ele, way)
 
@@ -45,7 +46,7 @@ data class GpxData(
     /**
      * The line(s) to draw / measure / follow. A file with a track draws only its tracks: a planned-route export (OsmAnd,
      * BaseCamp …) holds the same way twice, as `<rte>` control points and as `<trk>` geometry, which made one line
-     * with double distance and time (review routing H2). A file with routes only draws its routes.
+     * with double distance and time. A file with routes only draws its routes.
      */
     val allSegments: List<List<TrackPoint>> get() {
         val drawn = lines.filter { l -> l.segments.any { it.isNotEmpty() } }

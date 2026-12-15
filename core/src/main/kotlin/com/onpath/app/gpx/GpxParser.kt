@@ -62,7 +62,7 @@ object GpxParser {
 
         if (broken) {
             // the scan holds the file as text (twice its size) plus the matches: only for files up to RECOVERY_MAX_BYTES,
-            // and memory running out keeps the readable part (review routing M6: a cut-off 50 MB export crashed the app)
+            // and memory running out keeps the readable part (a cut-off 50 MB export once crashed the app)
             val recovered = if (bytes.size > RECOVERY_MAX_BYTES) null else try { RegexRecovery.parse(String(bytes, Charsets.UTF_8)) }
                 catch (e: OutOfMemoryError) { Problems.warn("gpx", "Not enough memory to scan the damaged GPX; imported the readable part", e); null }
             if (recovered != null && recovered.pointCount + recovered.waypoints.size > result.pointCount + result.waypoints.size) {
@@ -118,7 +118,7 @@ object GpxParser {
     }
 
     /**
-     * A logger's "no fix" point at exactly 0° / 0° (review routing L3): one of them turned a track into a 5000 km line.
+     * A logger's "no fix" point at exactly 0° / 0°: one of them turned a track into a 5000 km line.
      * Dropped from tracks and routes (a real point there is in the Gulf of Guinea).
      */
     internal fun noFix(lat: Double, lon: Double): Boolean = lat == 0.0 && lon == 0.0

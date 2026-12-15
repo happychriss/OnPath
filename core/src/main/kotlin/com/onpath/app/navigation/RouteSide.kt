@@ -4,7 +4,7 @@ import com.onpath.app.data.Geo
 import kotlin.math.abs
 
 /**
- * Where the route lies from a walker who left it (owner 2026-11-21, `docs/design/navigation-v2.md` E): four sectors
+ * Where the route lies from a walker who left it (owner, `docs/design/navigation-v2.md` E): four sectors
  * around the walking direction – "vor dir / rechts / links / hinter dir". Pure, unit-tested (`RouteSideTest`).
  */
 enum class RouteSide {

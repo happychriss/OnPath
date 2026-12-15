@@ -3,12 +3,22 @@ package com.onpath.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onpath.app.BuildConfig
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.SharedPlaceMenu
+import com.onpath.app.net.UserAgent
+import com.onpath.app.poi.Poi
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.search.Place
+import com.onpath.app.search.SearchStore
+import com.onpath.app.search.SharedOutcome
+import com.onpath.app.search.SharedPlace
 import com.onpath.app.search.SharedPlaceLookup
+import com.onpath.app.search.SharedPlaceResolve
+import com.onpath.app.search.ShortLinkResolver
+import com.onpath.app.ui.search.SearchSession
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -16,16 +26,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Search and shared places (UI in ui/search, logic in search/) – out of AppViewModel (review Arch 3, owner 2026-11-01),
- * the same code: the search view, a picked result's flight and its candidate marker ([searchMark]), the names of route
+ * Search and shared places (UI in ui/search, logic in search/) (owner):
+ * the search view, a picked result's flight and its candidate marker ([searchMark]), the names of route
  * points added from a place, and a place shared from another app (lookup, "Place not clear", its menu once the map is
  * there). What it reads and changes of the plan and the screens comes through [Host] (the ViewModel's own properties –
  * no copies). Adding a place to the plan (addPlace, the place card) stays in the ViewModel: those are plan edits.
  */
 class SearchFlow(
     private val scope: CoroutineScope,
-    private val searchOf: () -> com.onpath.app.ui.search.SearchSession,
-    private val storeOf: () -> com.onpath.app.search.SearchStore,
+    private val searchOf: () -> SearchSession,
+    private val storeOf: () -> SearchStore,
     private val host: Host,
 ) {
     /** The plan and the screens as search sees them (the ViewModel's own properties). */
@@ -53,7 +63,7 @@ class SearchFlow(
         fun stopFollowing()
         /** The start camera must not move the map away from a shared place. */
         fun holdStartCamera()
-        fun openPoiMenu(poi: com.onpath.app.poi.Poi)
+        fun openPoiMenu(poi: Poi)
         fun say(text: String, kind: NoticeKind, place: NoticePlace)
     }
 
@@ -76,7 +86,7 @@ class SearchFlow(
 
     var searchOpen by mutableStateOf(false)
     /** The picked search result (address, kind) behind planPoi; null for a POI tapped on the map. */
-    var searchPlace by mutableStateOf<com.onpath.app.search.Place?>(null)
+    var searchPlace by mutableStateOf<Place?>(null)
     /** Names of route points added from a place ("Leiter Alm"), by position – for stop lists. */
     private val placeNames = HashMap<GeoPoint, String>()
     private var namesLoaded = false
@@ -86,11 +96,11 @@ class SearchFlow(
 
     /**
      * Result tapped (owner): close the search, fly the map there and mark the place with a pin; once the map is there
-     * the pin's own menu opens by itself – the very menu a hold on it gives (owner 2026-11-13: "genauso wie beim Punkt",
+     * the pin's own menu opens by itself – the very menu a hold on it gives (owner: "genauso wie beim Punkt",
      * no "Hierhin" card), the same way as a place shared from Google Maps ([SharedPlaceMenu]). Back / a tap elsewhere
      * closes the menu; the pin and its name chip stay until the next search pick or until the place is added.
      */
-    fun pickSearchResult(place: com.onpath.app.search.Place) {
+    fun pickSearchResult(place: Place) {
         val p = search.resolve(place)
         search.remember(p)
         searchOpen = false
@@ -107,17 +117,17 @@ class SearchFlow(
      * Flies to a searched / shared place at a zoom that fits what it is (a city needs the overview, a restaurant the
      * close-up); without a detailed map there its regions and routing data load in the modal (owner: a trigger).
      */
-    fun flyToPlace(p: com.onpath.app.search.Place) {
+    fun flyToPlace(p: Place) {
         val zoom = when (p.sub) { "city" -> 12.0; "town" -> 13.0; "village", "suburb" -> 14.0; else -> 16.0 }
         host.flyTo(GeoPoint(p.lat, p.lon), zoom) // following stops first (CLAUDE.md "Map camera")
         if (mode == AppMode.PLAN) host.loadMapsFor(GeoPoint(p.lat, p.lon), p.title())
     }
 
     /** Search result marked on the map (pin); see [pickSearchResult]. */
-    var searchMark by mutableStateOf<com.onpath.app.search.Place?>(null)
+    var searchMark by mutableStateOf<Place?>(null)
 
     /** [poi] is the candidate marker's place (its hold menu): a search result / shared place, not a POI of the map. */
-    fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean =
+    fun isCandidate(poi: Poi): Boolean =
         searchMark?.let { sameSpot(GeoPoint(it.lat, it.lon), poi.lat, poi.lon) } == true
 
     fun clearSearchMarkAt(lat: Double, lon: Double) {
@@ -150,7 +160,7 @@ class SearchFlow(
      * untouched), fly there and show the candidate marker like a search result – nothing is added to the route. Without a
      * coordinate (short link offline, address only) the address is searched offline, then online, with a note.
      */
-    fun receiveSharedPlace(shared: com.onpath.app.search.SharedPlace) {
+    fun receiveSharedPlace(shared: SharedPlace) {
         host.backToMap(); searchOpen = false
         sharedUnsure = null
         closeMapOverlays()
@@ -166,9 +176,9 @@ class SearchFlow(
             if (mode != AppMode.PLAN) enter(AppMode.PLAN)
             // coordinate in the link → offline index / Photon → the phone's Geocoder → "Place not clear":
             // search/SharedPlaceResolve + SharedPlaceLookup (unit-tested). The Google page is never loaded (A-020).
-            val http = com.onpath.app.search.ShortLinkResolver.http(
-                com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))
-            val outcome = com.onpath.app.search.SharedPlaceResolve(http) { name, address, query ->
+            val http = ShortLinkResolver.http(
+                UserAgent.of(BuildConfig.VERSION_NAME))
+            val outcome = SharedPlaceResolve(http) { name, address, query ->
                 try {
                     search.findShared(name, address, query)
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
@@ -176,11 +186,11 @@ class SearchFlow(
                 }
             }.resolve(shared)
             when (outcome) {
-                is com.onpath.app.search.SharedOutcome.Show -> showSharedPlace(outcome.place)
+                is SharedOutcome.Show -> showSharedPlace(outcome.place)
                 // hits, but none surely the place (a namesake in another town): no ring – the search, prefilled; stays until tapped
-                is com.onpath.app.search.SharedOutcome.Unsure -> sharedUnsure = outcome.searchText
+                is SharedOutcome.Unsure -> sharedUnsure = outcome.searchText
                 // Stays until OK (owner rule: no message disappears by itself).
-                com.onpath.app.search.SharedOutcome.NotFound -> sayError(Txt.s(Res.string.msg_shared_place_not_found), NoticePlace.MAP)
+                SharedOutcome.NotFound -> sayError(Txt.s(Res.string.msg_shared_place_not_found), NoticePlace.MAP)
             }
           } finally { sharedLookup = false }
         }
@@ -201,13 +211,13 @@ class SearchFlow(
         search.onQuery(text)
     }
 
-    fun showSharedPlace(p: com.onpath.app.search.Place) {
+    fun showSharedPlace(p: Place) {
         if (mode != AppMode.PLAN) enter(AppMode.PLAN)
         closeMapOverlays()
         holdCameraForSharedPlace()
         searchPlace = p
         searchMark = p
-        // a place shared into OnPath counts as searched: it goes to "Recent" with its share sign (owner 2026-11-02)
+        // a place shared into OnPath counts as searched: it goes to "Recent" with its share sign (owner)
         search.remember(p.copy(shared = true))
         host.stopFollowing()
         // Google Maps place → go there (owner): the ring's menu opens by itself once the map is there – on every share
@@ -227,7 +237,7 @@ class SearchFlow(
     /**
      * Bumped on a camera stop while the shared place's menu waits (MapHost): MapScreen then asks [openSharedMenuIfArrived].
      * Only then: while following, MapLibre reports a camera stop on every frame, and each bump recomposed the map's
-     * layer sync (smooth map 2026-11-08) – without a waiting menu nobody needs the stop ([SharedPlaceMenu.idleCounts]).
+     * layer sync (smooth map) – without a waiting menu nobody needs the stop ([SharedPlaceMenu.idleCounts]).
      */
     var cameraIdleTick by mutableStateOf(0)
         private set

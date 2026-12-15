@@ -2,7 +2,7 @@ package com.onpath.app.suggest
 
 
 /**
- * Judging loops (the POC's `score.py`, batch of 2026-11-17 ported): five axes – Natur, Ruhe, Weg, Besonderes read on
+ * Judging loops (the POC's `score.py`, batch of ported): five axes – Natur, Ruhe, Weg, Besonderes read on
  * the place's yardstick, Form absolute –, a few hard rules, one selection over our loops and the official ones, and the
  * words that say why (title, reason line, hints, the generated line on what the loop passes – never an operator's text;
  * the words themselves in [SuggestText]). Since the batch: aims really reached count on Besonderes (more when the wish
@@ -250,7 +250,7 @@ object Score {
 
     /**
      * score.py `order`: with a Ziel the loops that lead to it first, then loops about inside the wished time, each by
-     * points. "About": a few minutes short or long count as inside (owner 2026-11-17: „wenn nur ganz knapp drüber,
+     * points. "About": a few minutes short or long count as inside (owner: „wenn nur ganz knapp drüber,
      * drunter – dann auch oben lassen“) – 10 % of the range's end, at least 10 minutes (a wished length: half a km).
      */
     val order: (Place) -> Comparator<Candidate> = { P ->

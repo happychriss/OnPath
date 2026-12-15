@@ -19,7 +19,7 @@ object InterruptedLog {
 
     /**
      * The user's answer in the "Unfinished tour" dialog. INFO: an expected situation, not a fault. Every answer ends
-     * the "Tour interrupted" notification ([clearNote]) – it stayed after Continue (Meran pictures 2026-11-07, bug 2).
+     * the "Tour interrupted" notification ([clearNote]) – it stayed after Continue (Meran pictures, bug 2).
      */
     fun chose(tourName: String, choice: Choice, clearNote: () -> Unit) {
         Problems.info("recording", choiceLine(tourName, choice))

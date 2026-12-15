@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  *
  * Why not `apply()`: every pending `apply()` is a disk write Android waits for when the screen stops (QueuedWork in
  * Activity.onStop) and when a service command arrives – the camera is saved at every camera idle, during navigation about
- * once per GPS fix. The Pixel's watchdog saw the main thread blocked 0.5–0.8 s at onStop (2026-11-07). A `commit()` on
+ * once per GPS fix. The Pixel's watchdog saw the main thread blocked 0.5–0.8 s at onStop. A `commit` on
  * this thread never enters QueuedWork, so the screen never waits for it.
  *
  * Only for values whose loss on a process kill costs nothing (≤ [delayMs] old). The plan's points stay on `apply()`:

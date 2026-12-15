@@ -1,5 +1,10 @@
 package com.onpath.app.ui
 
+import com.onpath.app.debug.FrameJankMeter
+import com.onpath.app.debug.FrameStats
+import com.onpath.app.debug.Health
+import com.onpath.app.debug.MapFpsTrial
+import com.onpath.app.domain.HoldHint
 import com.onpath.app.domain.MapGestures
 import com.onpath.app.domain.MapHostView
 import com.onpath.app.domain.OwnedRef
@@ -30,9 +35,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.onpath.app.map.CandidateMarker
 import com.onpath.app.map.MapController
 import com.onpath.app.map.MapMemory
+import com.onpath.app.map.ReliefAuto
 import com.onpath.app.map.StyleLoader
+import com.onpath.app.poi.Poi
+import com.onpath.app.poi.PoiHit
+import com.onpath.app.poi.ShownPois
 import com.onpath.app.routing.GeoPoint
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
@@ -52,7 +62,7 @@ fun MapHost(
     onReady: (MapController) -> Unit,
     onCamera: (MapLibreMap) -> Unit,
     modifier: Modifier = Modifier,
-    /** The tap's pill – the screen draws it over everything on the map (Chriss 2026-12-04). */
+    /** The tap's pill – the screen draws it over everything on the map (owner). */
     holdPill: HoldPillState = remember { HoldPillState() },
 ) {
     val context = LocalContext.current
@@ -60,25 +70,25 @@ fun MapHost(
     val mapView = remember {
         MapView(context).apply {
             onCreate(null)
-            com.onpath.app.debug.MapFpsTrial.limit(context)?.let { setMaximumFps(it) }
+            MapFpsTrial.limit(context)?.let { setMaximumFps(it) }
         }
     }
     /** This host's own map state: what it shows, its reload (another activity's host may live at the same time). */
     val host = remember { MapHostView() }
     /** This host's controller (touch handling never uses another host's). */
     val myCtrl = remember { arrayOfNulls<MapController>(1) }
-    /** The style JSON is built off the main thread (review Arch 10: assets, disk checks, JSON per reload). */
+    /** The style JSON is built off the main thread (assets, disk checks, JSON per reload). */
     val styleScope = androidx.compose.runtime.rememberCoroutineScope()
     /** Theme of this host's loaded style. */
     val myTheme = remember { arrayOfNulls<String>(1) }
     // the POIs the map shows, read once the map is idle after a camera stop / reload: a tap / hold never asks MapLibre
-    // (it waits for the render thread – 1447 ms in central London, owner's Pixel 2026-11-13)
-    val shownPois = remember { com.onpath.app.poi.ShownPois() }
+    // (it waits for the render thread – 1447 ms in central London, owner's Pixel)
+    val shownPois = remember { ShownPois() }
     // No frame-rate cap (owner): the map runs at the display's full rate while you look at it.
     // Power is saved where nothing is seen – screen off, pocket, background (docs/design/battery-audit.md).
     // Plan mode: only a short hold (HOLD_MS) does something, so stray taps never change the plan.
     val hold = remember { HoldTracker() }
-    // a hold that vibrated is never lost (MapGestures.ArmedHold, owner 2026-11-26)
+    // a hold that vibrated is never lost (MapGestures.ArmedHold, owner)
     val armedHold = remember { MapGestures.ArmedHold() }
     // a held plan point slides with the finger (PointDrag): the press, and the point in the air
     val pointPress = remember { PointDrag.Press() }
@@ -92,7 +102,7 @@ fun MapHost(
         var resumed = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                // timed (2026-11-07: 0.5–0.8 s main-thread stalls at onStop / on return; MapLibre's GL thread is waited for
+                // timed (0.5–0.8 s main-thread stalls at onStop / on return; MapLibre's GL thread is waited for
                 // here) – a slow call says so in the log, with how long it took
                 Lifecycle.Event.ON_START -> { MapLifecycleTiming.timed("onStart") { mapView.onStart() }; started = true; vm.map.onReturnToApp() }
                 Lifecycle.Event.ON_RESUME -> { MapLifecycleTiming.timed("onResume") { mapView.onResume() }; resumed = true }
@@ -128,7 +138,7 @@ fun MapHost(
     }
 
     DisposableEffect(mapView) {
-        // frame times of each map gesture → events log, problem report, the relief rule (ReliefAuto, owner 2026-11-07)
+        // frame times of each map gesture → events log, problem report, the relief rule (ReliefAuto, owner)
         val gestureFrames = context.findActivity()?.window?.let { w -> MapGestureFrames(w, vm.settingsSlice::mapGestureMeasured) }
         var idleListener: MapView.OnDidBecomeIdleListener? = null
         var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
@@ -154,14 +164,14 @@ fun MapHost(
                 val t0 = android.os.SystemClock.elapsedRealtime()
                 val n = ++styleLoads
                 // asked and done are both in the event log (a load that never finishes is visible there)
-                com.onpath.app.debug.Problems.trace("map", "Style load #$n asked (${loadedFrom?.name ?: "data folder"})")
+                Problems.trace("map", "Style load #$n asked (${loadedFrom?.name ?: "data folder"})")
                 shownPois.styleChanged()
                 map.setStyle(Style.Builder().fromJson(json)) { style ->
                     // each load in the event log with the native heap (it can grow per reload)
-                    com.onpath.app.debug.Problems.trace("map", "Style load #$n (${loadedFrom?.name ?: "data folder"}): " +
+                    Problems.trace("map", "Style load #$n (${loadedFrom?.name ?: "data folder"}): " +
                         "${android.os.SystemClock.elapsedRealtime() - t0} ms, native heap " +
                         "${android.os.Debug.getNativeHeapAllocatedSize() / 1_048_576} MB")
-                    com.onpath.app.debug.Health.noteStyleLoad(n, loadedFrom?.name, MapMemory.geoJsonBytes(style))
+                    Health.noteStyleLoad(n, loadedFrom?.name, MapMemory.geoJsonBytes(style))
                     vm.mapData.onMapStyleLoaded(loadedFrom)
                     shownPois.styleLoaded(map)
                     try {
@@ -170,7 +180,7 @@ fun MapHost(
                         ctrlRef.set(host, c)
                         onReady(c)
                     } catch (e: Exception) {
-                        com.onpath.app.debug.Problems.error("map", "Map setup failed after the style loaded (app layers missing)", e)
+                        Problems.error("map", "Map setup failed after the style loaded (app layers missing)", e)
                     }
                 }
             }
@@ -198,7 +208,7 @@ fun MapHost(
                             StyleLoader.load(context, dataDir, theme, mapDir, cover, dev, packages)
                         }
                     } catch (e: Exception) {
-                        com.onpath.app.debug.Problems.error("map", "Map style could not be built; the minimal style is used", e)
+                        Problems.error("map", "Map style could not be built; the minimal style is used", e)
                         StyleLoader.fallback(mapDir)
                     }
                     if (seq == buildSeq && !host.isGone) load(json)
@@ -231,7 +241,7 @@ fun MapHost(
             // The route point under the finger, decided at finger-down (what the user aimed at, before anything can
             // move the map – else holding a point can add a new one instead of opening its menu).
             var downMarker = -1
-            // A press on my position dot (MapGestures.onPosition, owner 2026-12-13): false while the dot is not on the map.
+            // A press on my position dot (MapGestures.onPosition, owner): false while the dot is not on the map.
             fun onPositionDot(at: PointF): Boolean {
                 val c = myCtrl[0] ?: return false
                 val loc = try {
@@ -240,16 +250,16 @@ fun MapHost(
                 val dot = c.toScreen(GeoPoint(loc.latitude, loc.longitude)) ?: return false
                 return MapGestures.onPosition(dot.x, dot.y, at.x, at.y, c.dpToPx(MapGestures.POSITION_RADIUS_DP))
             }
-            fun handlePress(ll: LatLng, press: MapGestures.Press, note: com.onpath.app.poi.PoiHit.PressNote, down: Int): Boolean {
+            fun handlePress(ll: LatLng, press: MapGestures.Press, note: PoiHit.PressNote, down: Int): Boolean {
                 val c = myCtrl[0]
                 val screen = try { map.projection.toScreenLocation(ll) } catch (e: Exception) {
-                    com.onpath.app.debug.Problems.warn("map", "Map press ignored: screen position unknown", e)
+                    Problems.warn("map", "Map press ignored: screen position unknown", e)
                     shownPois.pressEnded(note, "noScreen"); return false
                 }
                 if (vm.routePeek) { shownPois.pressEnded(note, "routePeek"); return true } // peeking at the map: no edits
-                // the round-trip search waits in its window (owner 2026-11-19): a press neither ends it nor sets a point
+                // the round-trip search waits in its window (owner): a press neither ends it nor sets a point
                 if (vm.suggest.searching) {
-                    com.onpath.app.debug.Problems.trace("map", "Press ignored: round-trip search runs")
+                    Problems.trace("map", "Press ignored: round-trip search runs")
                     shownPois.pressEnded(note, "searchRuns"); return true
                 }
                 // A hold works on this spot: the start camera must not jump to a late first GPS fix any more – that
@@ -264,7 +274,7 @@ fun MapHost(
                 if (press == MapGestures.Press.HOLD && edit && c != null) {
                     // every hold in Plan goes into Diagnostics, each as its own line (core feature C1)
                     val near = pts.indices.minByOrNull { i -> c.toScreen(pts[i])?.let { kotlin.math.hypot(it.x - screen.x, it.y - screen.y) } ?: Float.MAX_VALUE }
-                    com.onpath.app.debug.Problems.trace("map", "Hold: marker ${marker + 1}, finger-down ${down + 1}, nearest point " +
+                    Problems.trace("map", "Hold: marker ${marker + 1}, finger-down ${down + 1}, nearest point " +
                         "${near?.plus(1)} at ${near?.let(dpOf)} dp, ${pts.size} points (${c.drawnWaypointCount()} drawn), " +
                         "follow ${vm.map.followMe}, bearing ${map.cameraPosition.bearing.toInt()}°, menu open ${vm.placeMenus.mapOverlayOpen}")
                 }
@@ -272,18 +282,18 @@ fun MapHost(
                 val mark = vm.searchFlow.searchMark?.takeIf { m ->
                     c?.toScreen(GeoPoint(m.lat, m.lon))?.let { s ->
                         val dp = c.dpToPx(1f)
-                        com.onpath.app.map.CandidateMarker.hit((screen.x - s.x) / dp, (screen.y - s.y) / dp)
+                        CandidateMarker.hit((screen.x - s.x) / dp, (screen.y - s.y) / dp)
                     } == true
                 }
                 // ~24 dp around the planned line counts as "on the line" (smart insertion into that leg).
                 val snap = c?.let { it.dpToPx(PlaceAddMenu.LINE_SNAP_DP.toFloat()) * it.metersPerPixel() } ?: 30.0
                 val p = GeoPoint(ll.latitude, ll.longitude)
-                fun count(a: MapGestures.Action) { if (com.onpath.app.domain.HoldHint.counts(press, a)) vm.prefs.holdsDone = com.onpath.app.domain.HoldHint.next(vm.prefs.holdsDone) }
-                fun run(a: MapGestures.Action, poi: com.onpath.app.poi.Poi?): Boolean = when (a) {
+                fun count(a: MapGestures.Action) { if (HoldHint.counts(press, a)) vm.prefs.holdsDone = HoldHint.next(vm.prefs.holdsDone) }
+                fun run(a: MapGestures.Action, poi: Poi?): Boolean = when (a) {
                     is MapGestures.Action.PointMenu -> { vm.placeMenus.openPointMenu(a.index, dpOf(a.index)); true }
                     MapGestures.Action.PoiMenu -> { poi?.let { vm.placeMenus.openPoiMenu(it, snap) }; true }
                     MapGestures.Action.FirstPointMenu -> { vm.placeAdd.openFirstPointMenu(p); true }
-                    // set at once in a clear case, the small „Als Stopp“ / „Als Ziel“ menu in doubt (owner 2026-11-15)
+                    // set at once in a clear case, the small „Als Stopp“ / „Als Ziel“ menu in doubt (owner)
                     MapGestures.Action.AddPoint -> { vm.placeAdd.holdOnMap(p, snap); true }
                     MapGestures.Action.CloseMenu -> { vm.placeMenus.closeMapOverlays(if (press == MapGestures.Press.TAP) "tap outside" else "hold outside"); true }
                     MapGestures.Action.PoiDetails -> {
@@ -291,23 +301,23 @@ fun MapHost(
                         vm.selectedPoi = poi; true
                     }
                     MapGestures.Action.None -> {
-                        // a tap on the open map in Plan: "hold to set a point here" in the sheet (owner 2026-11-03)
+                        // a tap on the open map in Plan: "hold to set a point here" in the sheet (owner)
                         if (MapGestures.tapShowsHoldHint(edit, press, MapGestures.Action.None, poi != null, marker, pts.isEmpty())) vm.showTapHoldHint()
                         // a short tap on the world map where there is no detailed map: ask to load it
                         if (press == MapGestures.Press.TAP && poi == null) vm.mapData.mapTapped(p)
                         // an empty plan, where a tap did nothing: the pill at the spot until it is learned (HoldHint)
-                        if (com.onpath.app.domain.HoldHint.pillOnTap(edit, press, a, poi != null, marker, pts.isEmpty(),
+                        if (HoldHint.pillOnTap(edit, press, a, poi != null, marker, pts.isEmpty(),
                                 vm.mapData.loadAsk != null, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
                         edit
                     }
                 }
                 val menuAtPress = vm.placeMenus.mapOverlayOpen
-                // the finger on my position dot: a hold there is my position's, never a POI's beside it (owner 2026-12-13)
+                // the finger on my position dot: a hold there is my position's, never a POI's beside it (owner)
                 val atDot = press == MapGestures.Press.HOLD && onPositionDot(screen)
                 fun decideOn(hit: Boolean, planEmpty: Boolean) = MapGestures.decide(edit, press, menuAtPress, marker, hit, planEmpty, atDot)
                 fun decide(hit: Boolean) = decideOn(hit, vm.plan.points.isEmpty())
                 fun word(a: MapGestures.Action) = a.toString().substringBefore('(')
-                fun runNoted(a: MapGestures.Action, poi: com.onpath.app.poi.Poi?, end: String): Boolean =
+                fun runNoted(a: MapGestures.Action, poi: Poi?, end: String): Boolean =
                     run(a, poi).also { count(a); shownPois.pressEnded(note, end, word(a)) }
                 // a hold on a route point is the point's (its menu); a tap on a POI that is a route point shows the POI
                 if (marker >= 0 && press == MapGestures.Press.HOLD) return runNoted(decide(false), null, "routePoint")
@@ -318,7 +328,7 @@ fun MapHost(
                 // symbol, also on a map that never goes idle. What the finger pressed on is fixed now, the plan is read at the answer.
                 val plain = decide(false)
                 if (plain == decide(true)) return runNoted(plain, null, "poiChangesNothing")
-                val plan = com.onpath.app.poi.PoiHit.PressPlan(edit, ::decideOn)
+                val plan = PoiHit.PressPlan(edit, ::decideOn)
                 val wait = shownPois.askMapAtNextFrame(map, ll, press == MapGestures.Press.HOLD, note) { found ->
                     val a = plan.action(found != null, vm.canEditMap, vm.plan.points.isEmpty())
                     if (a == null || vm.routePeek || vm.suggest.searching) {
@@ -329,7 +339,7 @@ fun MapHost(
                 fun timedOut(waited: Long) {
                     shownPois.pressTimedOut(wait, waited)?.let { more -> mapView.postDelayed({ timedOut(waited + more) }, more) }
                 }
-                mapView.postDelayed({ timedOut(0) }, com.onpath.app.poi.PoiHit.PRESS_WAIT_MS)
+                mapView.postDelayed({ timedOut(0) }, PoiHit.PRESS_WAIT_MS)
                 return edit || plain != MapGestures.Action.None
             }
             fun handle(ll: LatLng, press: MapGestures.Press): Boolean {
@@ -337,7 +347,7 @@ fun MapHost(
                 val pressNow = android.os.SystemClock.uptimeMillis()
                 val fingerMs = hold.fingerMs(pressNow)
                 val note = shownPois.pressNote(map, press.name, fingerMs, hold.upToAppMs(pressNow),
-                    com.onpath.app.poi.PoiHit.ringWord(holdBuzz.value != MapGestures.Buzz.NONE, fingerMs))
+                    PoiHit.ringWord(holdBuzz.value != MapGestures.Buzz.NONE, fingerMs))
                 val down = downMarker
                 // an earlier press without an answer goes first: it answers now, then this one is played on what it did
                 if (shownPois.pressWhileOneWaits(map, mapView, ll, press == MapGestures.Press.HOLD, note,
@@ -540,18 +550,18 @@ private fun HoldRing(at: Offset?, onArmed: () -> Unit) {
  * [com.onpath.app.map.ReliefAuto]). Main thread only; never throws.
  */
 private class MapGestureFrames(window: android.view.Window,
-                               private val done: (com.onpath.app.map.ReliefAuto.Kind, com.onpath.app.debug.FrameStats) -> Unit) {
-    private val meter = com.onpath.app.debug.FrameJankMeter(window)
+                               private val done: (ReliefAuto.Kind, FrameStats) -> Unit) {
+    private val meter = FrameJankMeter(window)
     private var running = false
-    private var kind = com.onpath.app.map.ReliefAuto.Kind.PAN
+    private var kind = ReliefAuto.Kind.PAN
 
     fun started() {
         if (running) return
-        running = true; kind = com.onpath.app.map.ReliefAuto.Kind.PAN
+        running = true; kind = ReliefAuto.Kind.PAN
         meter.start()
     }
 
-    fun zoomed() { if (running) kind = com.onpath.app.map.ReliefAuto.Kind.ZOOM }
+    fun zoomed() { if (running) kind = ReliefAuto.Kind.ZOOM }
 
     fun idle() {
         if (!running) return
@@ -586,6 +596,6 @@ internal object MapLifecycleTiming {
         val t0 = android.os.SystemClock.uptimeMillis()
         block()
         val ms = android.os.SystemClock.uptimeMillis() - t0
-        if (slow(ms)) com.onpath.app.debug.Problems.trace("perf", "MapView.$what took $ms ms on the main thread")
+        if (slow(ms)) Problems.trace("perf", "MapView.$what took $ms ms on the main thread")
     }
 }

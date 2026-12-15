@@ -1,7 +1,7 @@
 package com.onpath.app.ui
 
 /**
- * Where [OverviewPill] sits (owner 2026-11-29: „oben, mittig fester Platz“): centred on the row under the credit block;
+ * Where [OverviewPill] sits (owner: „oben, mittig fester Platz“): centred on the row under the credit block;
  * the loading sign stands left of it on the same row and never moves it ([SIDE_DP] kept free on both sides, so it
  * covers nothing). Only a message box in its place pushes it down ([topDp]). Pure, unit-tested.
  */

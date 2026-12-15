@@ -3,11 +3,13 @@ package com.onpath.app.ui.plan
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.PlanGuidance
 import com.onpath.app.domain.PlanStatus
 import com.onpath.app.domain.TakenPin
+import com.onpath.app.domain.plan.ClearRule
 import com.onpath.app.domain.plan.RouteBack
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RoutingSpot
@@ -16,6 +18,10 @@ import com.onpath.app.navigation.TourSplit
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanEdits
+import com.onpath.app.routing.PlanPointRow
+import com.onpath.app.routing.PlanPoints
+import com.onpath.app.routing.PlannedRoute
+import com.onpath.app.search.Place
 import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.WholeRoute
 
@@ -26,11 +32,11 @@ fun interface PointNames {
 
 /**
  * What [PlanEditSlice] asks from the rest of the app (main thread): the map's menus and camera, the tour (what an edit
- * means for a tour in progress – pieces 16–19 still hold that code in the view model), the route run's coroutine and the
- * neighbours of the plan lane. Every call is made at the point of the edit's sequence where the old code did it.
+ * means for a tour in progress), the route run's coroutine and the
+ * neighbours of the plan lane.
  */
 interface PlanEditPorts {
-    // ---- map menus and camera (pieces 5, 11, 12)
+    // ---- map menus and camera
     /** A running hold-to-measure ends ([why] into the log). */
     fun cancelHoldMeasure(why: String)
     /** Editing on a map that keeps turning is confusing: in Plan with the heading up, following me stops (owner). */
@@ -62,7 +68,7 @@ interface PlanEditPorts {
     /** The route-warnings notice follows the plan (PlanRouteSlice.planChanged). */
     fun planChanged()
 
-    // ---- the tour (pieces 16-19)
+    // ---- the tour
     /** Current position (the map's GPS), else the tour's last recorded point; null without either. */
     fun myPosition(): GeoPoint?
     fun touring(): Boolean
@@ -88,11 +94,11 @@ interface PlanEditPorts {
     /** Name of a route point added from a place, or null. */
     fun stopName(p: GeoPoint): String?
     /** The found place on the map (its pin). */
-    var searchMark: com.onpath.app.search.Place?
+    var searchMark: Place?
 }
 
 /**
- * Editing the plan's points (rebuild phase 2 piece 10): the one [change] every edit goes through (history step in
+ * Editing the plan's points the one [change] every edit goes through (history step in
  * [PlanDocument], what a tour in progress is told, the route run), the Points list, reverse / round trip, Undo / Redo,
  * Clear, the answer of a Cancel that takes an edit back, and the names of unnamed points. The pure rules live in :core
  * (PlanPoints, PlanEdits, RouteBack, PlanGuidance, ClearRule). Constructed with the view model (no work).
@@ -107,14 +113,14 @@ open class PlanEditState(
 ) {
     /**
      * Plan panel size (full / compact / mini / rolled up), kept while the app runs: a plan opens at the summary step
-     * (owner 2026-10-31); rolled up by the user it stays rolled up through route updates until opened again.
+     * (owner); rolled up by the user it stays rolled up through route updates until opened again.
      */
     var planSize by mutableStateOf(PlanSize.MINI)
 
     /**
      * The goal of a start → goal plan was deleted during a tour (owner, [RouteBack]): "Route back to the start?" stays
      * until answered (never self-dismissing). The followed line is unchanged while it is open. Set here and by the
-     * tour's answer (view model, pieces 16–19).
+     * tour's answer (view model).
      */
     var routeBackAsk by mutableStateOf(false)
 
@@ -148,7 +154,7 @@ open class PlanEditState(
         val split = host.splitOf(before, waypoints.toList())
         val pos = host.myPosition()
         // the one point left is where I stand (or only the start the one-point rule put in): nothing to ask about – the
-        // plan empties in oneLeftGoesFromHere (field bug 2026-11-06; standing on point 1 also counts it as passed, so the
+        // plan empties in oneLeftGoesFromHere (field bug; standing on point 1 also counts it as passed, so the
         // split says NothingAhead)
         val leftIsHere = plan.leftIsHere(pos)
         routeBackAsk = !leftIsHere && (split == TourSplit.Outcome.NothingAhead ||
@@ -196,14 +202,13 @@ open class PlanEditState(
     }
 
     /**
-     * The "Ganz neu berechnen" row is offered: detours or cut points on [activity] / [sac] and no tour running (decided for the
-     * umbau: while a tour records or navigates the followed plan must not restart, so the row is hidden then – the same
+     * The "Ganz neu berechnen" row is offered: detours or cut points on [activity] / [sac] and no tour running (while a tour records or navigates the followed plan must not restart, so the row is hidden then – the same
      * [PlanEditPorts.touring] as the other plan rows).
      */
     fun canRecalcFromScratch(activity: Activity, sac: Int): Boolean = !host.touring() && plan.hasDetours(activity, sac)
 
     /**
-     * The plan menu's row "Ganz neu berechnen" (owner 2026-11-25, picture B): what the menu is handed – null (no row) unless
+     * The plan menu's row "Ganz neu berechnen" (owner, picture B): what the menu is handed – null (no row) unless
      * [canRecalcFromScratch], else the tap, which runs [recalcFromScratch] on the profile asked for now.
      */
     fun recalcRow(activity: Activity, sac: Int): (() -> Unit)? =
@@ -214,22 +219,22 @@ open class PlanEditState(
 
     /** Plan point [index] deleted (map menu, search card): a round trip stays closed, as in the Points list. */
     fun removePoint(index: Int) {
-        val after = com.onpath.app.routing.PlanPoints.deleteAt(waypoints, index)
+        val after = PlanPoints.deleteAt(waypoints, index)
         if (after.size != waypoints.size) set(after)
     }
 
     // ---------------- Points section of the full plan sheet (PointsSection, routing/PlanPoints) ----------------
 
     /** Rows of the Points section: names (pinned POI / search first, then the nearest place), leg distances. */
-    fun planPointRows(route: com.onpath.app.routing.PlannedRoute?): List<com.onpath.app.routing.PlanPointRow> {
+    fun planPointRows(route: PlannedRoute?): List<PlanPointRow> {
         val pts = waypoints.toList()
         val used = route?.takeIf { !planRun.routing }
-        val rows = com.onpath.app.routing.PlanPoints.rows(pts, used?.points) { i -> pts.getOrNull(i)?.let { host.stopName(it) ?: nearbyNames[it] } }
-        // a leg drawn straight (no way, not worked out) has no length (route-not-ready rule 2, captain 2026-12-05: „+17,1 km“
+        val rows = PlanPoints.rows(pts, used?.points) { i -> pts.getOrNull(i)?.let { host.stopName(it) ?: nearbyNames[it] } }
+        // a leg drawn straight (no way, not worked out) has no length (route-not-ready rule 2, captain: „+17,1 km“
         // over a straight line; the planner's WebApi.rows the same, a22a0e853): its row shows none. Leg k ends at plan point
         // k + 1 when there is one leg per pair, else by the hidden detour points (PlanPoints.straightTo); a round trip's start
         // row shows the closing leg (into the last plan point)
-        val straightTo = com.onpath.app.routing.PlanPoints.straightTo(pts.size, used)
+        val straightTo = PlanPoints.straightTo(pts.size, used)
         if (straightTo.isEmpty()) return rows
         return rows.map { r -> if ((if (r.loop) pts.lastIndex else r.planIndex) in straightTo) r.copy(legM = null) else r }
     }
@@ -248,7 +253,7 @@ open class PlanEditState(
 
     /** Points list: row [from] dropped at row [to] (hold ≡ and drag); to the top = the new start. Undo reverts. */
     fun movePointInList(from: Int, to: Int) {
-        val after = com.onpath.app.routing.PlanPoints.move(waypoints.toList(), from, to) // a copy: move() hands the list itself back when nothing moves
+        val after = PlanPoints.move(waypoints.toList(), from, to) // a copy: move() hands the list itself back when nothing moves
         if (after == waypoints.toList()) return
         Problems.trace("plan", "Points list: point ${from + 1} moved to ${to + 1} (plan ${waypoints.size} points)")
         set(after)
@@ -258,7 +263,7 @@ open class PlanEditState(
     var pointInAir by mutableStateOf<Int?>(null)
 
     /** The points whose old place is empty while [pointInAir] is up (a round trip's start and end go together) – the map greys them. */
-    fun placesInAir(): Set<Int> = pointInAir?.let { com.onpath.app.routing.PlanPoints.movesWith(waypoints, it) }.orEmpty()
+    fun placesInAir(): Set<Int> = pointInAir?.let { PlanPoints.movesWith(waypoints, it) }.orEmpty()
 
     /**
      * Map: plan point [index], at [was] when the finger lifted it, put down at [to] – one Undo step. The plan may have
@@ -267,7 +272,7 @@ open class PlanEditState(
     fun movePointOnMap(index: Int, was: GeoPoint, to: GeoPoint) {
         val before = waypoints.toList()
         val i = if (before.getOrNull(index) == was) index else before.indexOf(was)
-        val after = if (i < 0) before else com.onpath.app.routing.PlanPoints.relocate(before, i, to)
+        val after = if (i < 0) before else PlanPoints.relocate(before, i, to)
         if (after == before) {
             Problems.trace("plan", "Point ${index + 1} moved on the map: " + (if (i < 0) "no longer in the plan" else "put back") + ", nothing changed"); return
         }
@@ -277,7 +282,7 @@ open class PlanEditState(
 
     /** Points list → ✕: deleted at once (Undo brings it back); a round trip stays closed at its start. */
     fun deletePointFromList(index: Int) {
-        val after = com.onpath.app.routing.PlanPoints.delete(waypoints, index)
+        val after = PlanPoints.delete(waypoints, index)
         if (after.size == waypoints.size) return
         Problems.trace("plan", "Points list: point ${index + 1} deleted (plan ${waypoints.size} → ${after.size})")
         set(after)
@@ -290,8 +295,8 @@ open class PlanEditState(
         val gone = waypoints[i]
         removePoint(i)
         // another marker on the same spot still looks like "the point stayed" (a point snapped next to it)
-        val twin = waypoints.withIndex().minByOrNull { com.onpath.app.data.Geo.distance(it.value, gone) }
-            ?.takeIf { com.onpath.app.data.Geo.distance(it.value, gone) < 100.0 }
+        val twin = waypoints.withIndex().minByOrNull { Geo.distance(it.value, gone) }
+            ?.takeIf { Geo.distance(it.value, gone) < 100.0 }
         Problems.trace("plan", "Point ${i + 1} deleted: plan $before → ${waypoints.size}, route recalculation " +
             (if (planRun.routing) "started" else "not needed") +
             (twin?.let { ", point ${it.index + 1} is only ${com.onpath.app.data.Geo.distance(it.value, gone).toInt()} m away" } ?: ""))
@@ -299,9 +304,9 @@ open class PlanEditState(
 
     fun makeDestination(index: Int) {
         // the last row; a round trip stays closed at its start (as dragging the row to the end of the Points list)
-        if (index in waypoints.indices && index != waypoints.lastIndex) set(com.onpath.app.routing.PlanPoints.move(waypoints, index, waypoints.size - 1))
+        if (index in waypoints.indices && index != waypoints.lastIndex) set(PlanPoints.move(waypoints, index, waypoints.size - 1))
     }
-    /** "⇅ Umkehren" changes the plan (greyed out for an out-and-back over one point, owner 2026-11-06 #40). */
+    /** "⇅ Umkehren" changes the plan (greyed out for an out-and-back over one point, owner #40). */
     fun canReverse(): Boolean = PlanEdits.reverseChanges(waypoints)
     fun reverseRoute() {
         if (!PlanEdits.reverseChanges(waypoints)) {
@@ -315,7 +320,7 @@ open class PlanEditState(
     fun canRoundTrip(): Boolean = PlanEdits.isRoundTrip(waypoints) || PlanEdits.canRoundTrip(waypoints)
 
     /**
-     * "↻ Rundtour" is a switch (owner 2026-11-06, onpath.private#40): on → the start becomes the final destination; on a
+     * "↻ Rundtour" is a switch (owner, onpath.private#40): on → the start becomes the final destination; on a
      * round trip a tap takes it back – the closing point goes (A → B → A → A → B). One Undo step either way.
      */
     fun roundTrip() {
@@ -339,7 +344,7 @@ open class PlanEditState(
         plan.replace(prev)
         host.planStepped(before, prev)
         // the plan an open question was about is gone; one point left where I stand asks nothing (standing on it counts it
-        // as passed, so the split says NothingAhead – GitHub run 2026-11-07, as for edits in change())
+        // as passed, so the split says NothingAhead, as for edits in change())
         routeBackAsk = split == TourSplit.Outcome.NothingAhead && !plan.leftIsHere(host.myPosition())
         host.oneLeftGoesFromHere(before, mayEmpty = false)
         host.closePointMenu("undo / redo"); host.clearFirstPointMenu(); host.clearHoldAddMenu(); host.cancelHoldMeasure(what)
@@ -358,7 +363,7 @@ open class PlanEditState(
      */
     fun clearPlan() = clear(keepDraft = true)
 
-    /** [clearPlan] at a tour's end whose tour keeps this plan (its `tour_plan` copy): not under Entwurf as well (Chriss 2026-12-03). */
+    /** [clearPlan] at a tour's end whose tour keeps this plan (its `tour_plan` copy): not under Entwurf as well (owner). */
     fun clearPlanKeptByTour() = clear(keepDraft = false)
 
     private fun clear(keepDraft: Boolean) {
@@ -372,12 +377,12 @@ open class PlanEditState(
         // the empty sheet says how to start a plan: not rolled up
         if (planSize == PlanSize.COLLAPSED) planSize = PlanSize.MINI
         // no tour: the followed line goes with the plan – also when it was the way there ("Guide me") or the app restarted
-        // meanwhile (followFromPlan lives in memory only; Pixel 2026-11-01: a blue line without points stayed). A shown
+        // meanwhile (followFromPlan lives in memory only; Pixel: a blue line without points stayed). A shown
         // GPX track keeps its own line.
-        if (com.onpath.app.domain.plan.ClearRule.dropsFollowWithoutTour(following = host.following(),
+        if (ClearRule.dropsFollowWithoutTour(following = host.following(),
                 recording = host.touring(), followFromPlan = host.followFromPlan(),
                 followIsPlanLine = planLine != null && host.followsLine(planLine), followIsTrack = host.followIsTrack())) host.clearFollow()
-        // during a tour (owner 2026-11-05): "Neu planen" ends every guidance – also a followed track, also when the plan was
+        // during a tour (owner): "Neu planen" ends every guidance – also a followed track, also when the plan was
         // already empty; Navigate shows a free tour, the recording never stops. Undo brings the points (and following them).
         if (PlanGuidance.clearEndsGuidance(host.touring(), host.following())) {
             Problems.trace("plan", "Plan cleared during the tour: route guidance ended, recording continues")
@@ -403,7 +408,7 @@ open class PlanEditState(
             PlanStatus.OnCancel.RESTORE_ACTIVITY -> (cause as? PlanStatus.Cause.ActivityChange)?.let { host.restoreActivity(it) }
             PlanStatus.OnCancel.KEEP_POINTS -> Unit
         }
-        // the add of a found place taken back: the place stays as its pin (field 2026-11-07, S10 – never forgotten)
+        // the add of a found place taken back: the place stays as its pin (field, S10 – never forgotten)
         TakenPin.back(taken, waypoints.toList(), host.searchMark)?.let { p ->
             host.searchMark = p
             Problems.trace("plan", "Cancel took back the add of \"${p.title()}\": its pin is shown again")
@@ -411,7 +416,7 @@ open class PlanEditState(
     }
 
     /**
-     * „Zwischenziel setzen“ at the app's long-leg question (owner 2026-11-27): nothing is taken back – the points (and the
+     * „Zwischenziel setzen“ at the app's long-leg question (owner): nothing is taken back – the points (and the
      * activity) stay, without a route, so the user can hold the map to add a stop on the way; what started the run is used up.
      */
     fun keepUnrouted(why: NotRouted) {

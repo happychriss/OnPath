@@ -6,7 +6,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * The numbers of "Abseits der Route. Die Route liegt rechts, 40 Meter." (owner 2026-11-21): side and metres are said only
+ * The numbers of "Abseits der Route. Die Route liegt rechts, 40 Meter." (owner): side and metres are said only
  * when they are certain – every doubt gives null and the plain "Bitte aufs Handy schauen." stays (a wrong side is worse
  * than none). Pure, time is passed in; unit-tested (`OffRouteSayTest`). Fed with every good fix ([onFix]), asked for the
  * numbers of the moment ([numbers]) when the sentence is said.

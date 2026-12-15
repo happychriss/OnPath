@@ -7,8 +7,6 @@ import com.onpath.app.data.Format
 import com.onpath.app.data.Tour
 import com.onpath.strings.*
 
-// Moved out of Screens.kt unchanged (its size cap, FileSizeRuleTest).
-
 /**
  * A recording was interrupted (app or phone restarted without the service): Delete · Continue · Save, like End tour.
  * Delete asks once more, then the tour goes to the recycle bin. Stays until answered.

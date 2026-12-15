@@ -15,23 +15,34 @@ import com.onpath.app.domain.RouteWarnings
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RunCause
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.plansync.RouteItems
+import com.onpath.app.rides.RideChoice
+import com.onpath.app.rides.RideView
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.LegCache
+import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.PlanResult
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Rd5Parts
+import com.onpath.app.routing.RouteSummary
 import com.onpath.app.routing.RoutingEngine
 import com.onpath.app.routing.withTrails
+import com.onpath.app.time.BreakDetector
+import com.onpath.app.time.Factors
 import com.onpath.app.time.PlanTimesStore
+import com.onpath.app.time.RouteTimes
+import com.onpath.app.time.TimeBreakdown
+import com.onpath.app.time.TimeEstimate
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.TimeDetailsUi
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.asCoroutineDispatcher
 import java.io.File
 import java.util.concurrent.Executors
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
 
 /**
- * The routing engine and where it comes from, as [PlanRouteSlice] asks for it (rebuild phase 2 piece 8). The app implements
+ * The routing engine and where it comes from, as [PlanRouteSlice] asks for it. The app implements
  * it over `EngineProvider` / `RoutingFingerprint` / the routing data store (all Android-bound); tests pass a fake router.
  */
 interface RouterPort {
@@ -82,7 +93,7 @@ interface PlanRouteHost {
     val mode: AppMode
     /** A tour is being recorded. */
     val touring: Boolean
-    /** Plan the points again (the run; piece 9). */
+    /** Plan the points again (the run). */
     fun recalc()
     /** Feeds one event to the route run (its effects are not used by the slice). */
     fun routeEvent(e: RouteRun.Event)
@@ -105,12 +116,12 @@ class RoutingThreads(
     val background: ExecutorCoroutineDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher(),
     /**
      * The activity check's one row request (Navigate → activity icon): its own thread, so a plan edit never queues behind
-     * it (field bug 2026-11-07: six 15 s checks on [routing] held the plan up to ~90 s). BRouter's LOCK still
+     * it (field bug: six 15 s checks on [routing] held the plan up to ~90 s). BRouter's LOCK still
      * runs one search at a time; a new tap or closing the sheet terminates the check's search.
      */
     val check: ExecutorCoroutineDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher(),
     /**
-     * A hold beside the plan measured on the paths (HoldPaths, owner 2026-11-17 „Always real paths“): its own thread, so
+     * A hold beside the plan measured on the paths (HoldPaths, owner „Always real paths“): its own thread, so
      * the measure never queues behind a plan run or background work (BRouter's LOCK still runs one search at a time – a
      * running plan run makes the measure wait, at most its time limit, then the straight lines decide).
      */
@@ -125,10 +136,10 @@ class RoutingThreads(
 }
 
 /**
- * The plan's route, first half (rebuild phase 2 piece 8; the run itself – `recalc`, `perform`, long / slow / cancel,
- * routing data arrived – is piece 9 and still in the view model): the routing engine with its leg cache and threads, the
+ * The plan's route, first half (the run itself – `recalc`, `perform`, long / slow / cancel,
+ * routing data arrived – is in [PlanRunSlice] and the view model): the routing engine with its leg cache and threads, the
  * activity / T level the route is planned for, the model time estimate, and the route warnings. Constructed with the
- * view model (no work: nothing runs before the first call); the view model forwards its old member names to it.
+ * view model (no work: nothing runs before the first call).
  */
 class PlanRouteSlice(
     private val prefs: PlanRoutePrefs,
@@ -144,23 +155,23 @@ class PlanRouteSlice(
     var sac by mutableStateOf(prefs.sac)
 
     /**
-     * „Markierten Wegen folgen“ of the open plan ([com.onpath.app.routing.MarkedTrails]; Chriss 2026-11-29: it belongs to the plan,
+     * „Markierten Wegen folgen“ of the open plan ([com.onpath.app.routing.MarkedTrails]; owner: it belongs to the plan,
      * like [activity] and [sac]): every request of the plan and its legs use it; a plan without one uses the device's.
      */
     val trails: Int get() = planTrails ?: deviceTrails
 
-    /** „Fähren meiden“ of the open plan (Chriss 2026-12-08: per plan, off by default) – part of its routing value [trails]. */
-    val avoidsFerries: Boolean get() = com.onpath.app.routing.MarkedTrails.avoidsFerries(trails)
+    /** „Fähren meiden“ of the open plan (owner: per plan, off by default) – part of its routing value [trails]. */
+    val avoidsFerries: Boolean get() = MarkedTrails.avoidsFerries(trails)
 
     /** „Fähren meiden“ switched for the open plan: its own routing value, the route again (another value, other legs). */
     fun setAvoidFerries(on: Boolean) {
         if (on == avoidsFerries) return
-        planTrails = com.onpath.app.routing.MarkedTrails.withFerriesAvoided(trails, on)
+        planTrails = MarkedTrails.withFerriesAvoided(trails, on)
         host.recalc()
     }
 
     /** The level the open plan brought along; null = none (a new plan, an old one): the device's setting. */
-    @Volatile var planTrails: Int? = prefs.planTrails?.takeIf(com.onpath.app.routing.MarkedTrails::isValid)
+    @Volatile var planTrails: Int? = prefs.planTrails?.takeIf(MarkedTrails::isValid)
         set(v) { field = v; prefs.planTrails = v }
 
     /** What started the routing run: Cancel takes back only that ([RunCause]). */
@@ -247,7 +258,7 @@ class PlanRouteSlice(
     fun routingEngine(level: Int?): RoutingEngine = routerEngine().withTrails(level ?: deviceTrails)
 
     /** „Markierten Wegen folgen“ in Settings: the level of a plan without its own. */
-    val deviceTrails: Int get() = com.onpath.app.routing.MarkedTrails.of(host.settings.markedTrails)
+    val deviceTrails: Int get() = MarkedTrails.of(host.settings.markedTrails)
 
     /** What decides the open plan's line besides its points ([PlanDocument.profile]): activity, T level (hiking), marked-trails level. */
     fun profile(): String = "${activity.name}|${if (activity == com.onpath.app.routing.Activity.HIKE) sac else 0}|$trails"
@@ -260,7 +271,7 @@ class PlanRouteSlice(
         }
 
     /**
-     * Legs of earlier plan runs (owner 2026-11-05, docs/design/long-bike-routes.md): an edit routes only the legs it
+     * Legs of earlier plan runs (owner, docs/design/long-bike-routes.md): an edit routes only the legs it
      * changed; the plan, the tour's follow line and browser plans share it. Cleared with the engine ([routingEngine]).
      */
     private val legs = LegCache(store = LegFiles(
@@ -286,19 +297,19 @@ class PlanRouteSlice(
      */
     fun markedTrailsChanged() {
         // as ever, the setting counts for the open plan too; the plan's „Fähren meiden“ stays
-        planTrails = if (avoidsFerries) com.onpath.app.routing.MarkedTrails.withFerriesAvoided(deviceTrails, true) else null
+        planTrails = if (avoidsFerries) MarkedTrails.withFerriesAvoided(deviceTrails, true) else null
         beforeClear?.invoke(); legs.clear()
         host.recalc()
     }
 
-    // ---------------- time estimate (docs/plan-time-estimate.md) ----------------
+    // ---------------- time estimate (docs/design/time-estimate.md) ----------------
 
     /** Model times of saved planned routes, by tour id: (factors, stored distance) they were computed for → seconds. */
-    val plannedTimes = java.util.concurrent.ConcurrentHashMap<Long, Pair<Pair<com.onpath.app.time.Factors, Double>, Double>>()
+    val plannedTimes = java.util.concurrent.ConcurrentHashMap<Long, Pair<Pair<Factors, Double>, Double>>()
 
     /** The pace setting for planning with [a] (learning per tour only: nothing from earlier tours). */
-    fun planFactors(a: Activity = activity): com.onpath.app.time.Factors =
-        com.onpath.app.time.TimeEstimate.planFactors(a, host.settings)
+    fun planFactors(a: Activity = activity): Factors =
+        TimeEstimate.planFactors(a, host.settings)
 
     /** What makes the route's times – activity, T level, pace, marked trails: a change lets a multi-day tour's days follow its limits. */
     fun dayProfile(): String = "$activity|$sac|${planFactors()}|$trails"
@@ -309,9 +320,9 @@ class PlanRouteSlice(
     /** [technical]: Settings → Diagnostics → Developer tools (formulas, tables); else the plain lines of sheet ⋯. */
     fun openTimeDetails(technical: Boolean = false) {
         val r = host.route ?: return
-        val pace = com.onpath.app.time.TimeEstimate.pace(activity, host.settings)
+        val pace = TimeEstimate.pace(activity, host.settings)
         timeDetails = TimeDetailsUi(
-            com.onpath.app.time.TimeBreakdown.of(r.points, activity, planFactors()),
+            TimeBreakdown.of(r.points, activity, planFactors()),
             pace.label, pace.factor, technical,
         )
     }
@@ -320,28 +331,28 @@ class PlanRouteSlice(
      * The plan's time from OnPath's own model (time/RouteTimes), not the router's: the same number as the route list
      * and Navigate "to go" at the start. Moving time, rounded for display.
      */
-    fun withModelTime(r: PlannedRoute, a: Activity, f: com.onpath.app.time.Factors): PlannedRoute =
-        com.onpath.app.routing.PlanResult.withModelTime(r, a, f)
+    fun withModelTime(r: PlannedRoute, a: Activity, f: Factors): PlannedRoute =
+        PlanResult.withModelTime(r, a, f)
 
     /**
      * The level of the plan sheet's difficulty badge for [r] ([com.onpath.app.routing.RouteSummary.rating] – the same call
-     * as RouteBreakdown), stored with a saved route ([Tour.difficulty], owner 2026-11-12: for sorting by difficulty later).
+     * as RouteBreakdown), stored with a saved route ([Tour.difficulty], owner: for sorting by difficulty later).
      * Only here, while the line still has its way details; null without a line or when it cannot be computed.
      */
     fun difficultyOf(r: PlannedRoute?, a: Activity): String? = r?.let {
-        runCatching { com.onpath.app.routing.RouteSummary.rating(a, it.distanceM, it.ascentM, it.points).level.name }
+        runCatching { RouteSummary.rating(a, it.distanceM, it.ascentM, it.points).level.name }
             .onFailure { e -> Problems.warn("plan", "Difficulty of a saved route not computed; stored as not known", e) }
             .getOrNull()
     }
 
     /** Times of a finished tour: the service's live summary, else recomputed from the stored points. */
-    fun tourTimes(t: Tour): com.onpath.app.time.TourTimes? = try {
+    fun tourTimes(t: Tour): TourTimes? = try {
         val rides = t.rides // rides taken out (vehicle detection): moving time / breaks of what is left, not the service's live summary
-        if (rides != null && rides.choice != com.onpath.app.rides.RideChoice.AS_RECORDED)
-            com.onpath.app.time.TourTimes.of(t.durationS, com.onpath.app.time.BreakDetector.breaksIn(
-                com.onpath.app.rides.RideView.keptSegments(times.loadSegments(t.id), rides)))
+        if (rides != null && rides.choice != RideChoice.AS_RECORDED)
+            TourTimes.of(t.durationS, BreakDetector.breaksIn(
+                RideView.keptSegments(times.loadSegments(t.id), rides)))
         else times.tourTimes(t.id)
-            ?: com.onpath.app.time.TourTimes.of(t.durationS, com.onpath.app.time.BreakDetector.breaksIn(times.loadSegments(t.id)))
+            ?: TourTimes.of(t.durationS, BreakDetector.breaksIn(times.loadSegments(t.id)))
     } catch (e: Exception) {
         Problems.warn("time", "Times of a finished tour could not be computed; shown without", e)
         null
@@ -349,7 +360,7 @@ class PlanRouteSlice(
 
     /** Pace or learned factors changed: new times for the plan and the route list (the route itself stays). */
     fun retime() {
-        // a trip day's stand-in keeps the day's numbers, or none (field S10 2026-12-05, rule 2) – never a time along its line
+        // a trip day's stand-in keeps the day's numbers, or none (field S10, rule 2) – never a time along its line
         host.route?.takeUnless { it.dayStandIn }?.let { host.route = withModelTime(it, activity, planFactors()) }
         host.refreshTours()
     }
@@ -357,7 +368,7 @@ class PlanRouteSlice(
     /** A planned route was saved as [id]: keep its model time per group (with way attributes) for the route list. */
     fun storePlanTimes(id: Long, r: PlannedRoute?, a: Activity) {
         if (r == null || r.points.size < 2) return
-        try { times.putPlanGroups(id, r.distanceM, com.onpath.app.time.RouteTimes.of(r.points, a).groupTotals()) } catch (e: Exception) {
+        try { times.putPlanGroups(id, r.distanceM, RouteTimes.of(r.points, a).groupTotals()) } catch (e: Exception) {
             Problems.warn("time", "Plan times not stored for a saved route; list time falls back to the stored points", e)
         }
     }
@@ -370,15 +381,15 @@ class PlanRouteSlice(
         if (t.kind != TourKind.PLANNED && t.kind != TourKind.IMPORTED) return t
         // numbers not known yet (stored 0): no model time from a stand-in line (stops / thinned overview) – stays 0 = unknown
         if (t.numbersUnknown) return t
-        // a trip as the browser worked it out (captain 2026-12-05): its time is the sum of the planner's day times (DayFacts.timeS,
+        // a trip as the browser worked it out (captain): its time is the sum of the planner's day times (DayFacts.timeS,
         // stored by PlanContent.numbers) – never a model time over the thinned overview line, until the phone routes it itself
-        if (com.onpath.app.plansync.RouteItems.shownFacts(t) != null) return t
+        if (RouteItems.shownFacts(t) != null) return t
         val a = activityOrNull(t.activity) ?: Activity.HIKE
         val f = planFactors(a)
         val key = f to t.distanceM // an overwritten route has a new distance
         plannedTimes[t.id]?.takeIf { it.first == key }?.let { return t.copy(durationS = it.second) }
         if (t.kind == TourKind.IMPORTED) return try {
-            val s = com.onpath.app.time.TimeEstimate.importedSeconds(times.loadSegments(t.id), a, f)
+            val s = TimeEstimate.importedSeconds(times.loadSegments(t.id), a, f)
             plannedTimes[t.id] = key to s
             t.copy(durationS = s)
         } catch (e: Exception) {
@@ -394,7 +405,7 @@ class PlanRouteSlice(
         return try {
             val pts = times.loadSegments(t.id).flatten().map { it.toGeo() }
             if (pts.size < 2) t else {
-                val s = com.onpath.app.time.TimeEstimate.planSeconds(pts, a, f)
+                val s = TimeEstimate.planSeconds(pts, a, f)
                 plannedTimes[t.id] = key to s
                 t.copy(durationS = s)
             }
@@ -422,7 +433,7 @@ class PlanRouteSlice(
 
     /**
      * An activity / T level change: the route before it is kept for the comparison ("New route for … – check it") –
-     * not for the user's [own] choice in Plan with no tour running (owner 2026-11-07: they changed it themselves).
+     * not for the user's [own] choice in Plan with no tour running (owner: they changed it themselves).
      */
     fun noteActivityChange(own: Boolean) {
         routeChangedNotice = null

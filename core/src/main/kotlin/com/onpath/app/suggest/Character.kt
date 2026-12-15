@@ -4,7 +4,7 @@ package com.onpath.app.suggest
 /**
  * The wish of a tour suggestion (docs/design/tour-suggestions.md), complete: start, activity (+ T level for hikes),
  * the two ranges (hours or km, metres up – [ascentHi] null = "what is usual") and the Ziel – what the loop should lead to
- * (gipfel · wasser · aussicht · einkehr · kultur, several, none = the finest in reach; owner 2026-11-17: the controls
+ * (gipfel · wasser · aussicht · einkehr · kultur, several, none = the finest in reach; owner: the controls
  * Natur, Ruhe, Bekannte Wege and "am Wasser entlang" are gone, nature, quiet and good paths are always built in). Build
  * with [of], which fills and clamps like the POC's `character.wish`.
  */
@@ -23,9 +23,9 @@ class Wish(
     val ziel: List<String>,
     /** official signed loops near the start join the list (the page's default) */
     val official: Boolean = true,
-    /** a wished length from–to in km, measured on the loop (owner 2026-12-13); it counts instead of [hours] */
+    /** a wished length from–to in km, measured on the loop (owner); it counts instead of [hours] */
     val km: DoubleArray? = null,
-    /** „egal“: no limit to the ascent at all (owner 2026-12-13); false with no [ascent] = up to what is usual (the POC) */
+    /** „egal“: no limit to the ascent at all (owner); false with no [ascent] = up to what is usual (the POC) */
     val anyUp: Boolean = false,
 ) {
     companion object {

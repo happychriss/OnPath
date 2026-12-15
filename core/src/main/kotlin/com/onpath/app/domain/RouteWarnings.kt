@@ -1,11 +1,13 @@
 package com.onpath.app.domain
 
-import com.onpath.strings.*
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
+import com.onpath.app.data.LastActivity
 import com.onpath.app.routing.Activity
-import com.onpath.app.routing.RouterRules
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.RouterRules
+import com.onpath.app.routing.WayAttrs
+import com.onpath.strings.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -41,7 +43,7 @@ data class RouteSpot(val kind: SpotKind, val from: Int, val to: Int, val fromM: 
  *   pedestrian without bike access (not a footway on a signed cycle route – a pedestrian zone stays pushing); paths
  *   of SAC ≥ T2 or mtb:scale ≥ S2. A footway / path with bicycle=yes / designated / permissive (/ mtb) is never pushing.
  *   Sections < [PUSH_MIN_M] (a crossing, a short connector) are not listed.
- * - FOOTWAY (Bike / Gravel bike / E-bike, owner 2026-11-02, onpath.private#7 A): a paved footway without a bicycle tag
+ * - FOOTWAY (Bike / Gravel bike / E-bike, owner, onpath.private#7 A): a paved footway without a bicycle tag
  *   (asphalt / paved, or no surface tag – in towns that is paved in practice) off a signed cycle route, not a pedestrian
  *   zone – the way touring.brf / trekking.brf allow at only +1 ([firmFootway]). Riding it is often tolerated, by law
  *   (DE sign 239) it may mean pushing: "Fußweg – evtl. schieben", amber like pushing; same [PUSH_MIN_M]. An unpaved
@@ -92,7 +94,7 @@ object RouteWarnings {
      * tag, not unpaved; owner #7 A): no bicycle tag, no pedestrian zone, off a signed cycle route (there it is ridden
      * without any hint), paved or untagged surface. Shown as [SpotKind.FOOTWAY], not as pushing.
      */
-    private fun firmFootway(w: com.onpath.app.routing.WayAttrs, a: Activity) =
+    private fun firmFootway(w: WayAttrs, a: Activity) =
         w.wayType == "footway" && w.bicycle.isNullOrEmpty() && !w.pedestrian && !w.cycleRoute &&
             w.surface in FIRM_FOOTWAY_SURFACES && footwayOnRouteRidden(a)
 
@@ -151,7 +153,7 @@ object RouteWarnings {
 
     /**
      * The ferry crossings of a route line (route=ferry, the FERRY spots' rule for any activity) as pieces of [points]:
-     * drawn as a ferry on the map, over the route (captain 2026-12-08, app MapController + planner alike).
+     * drawn as a ferry on the map, over the route (captain, app MapController + planner alike).
      */
     fun ferryLines(points: List<GeoPoint>): List<List<GeoPoint>> {
         if (points.size < 2) return emptyList()
@@ -269,7 +271,7 @@ object RouteWarnings {
 
     /** INFO line "New route for Gravel bike – check it" (hike with its level: "for Hike T4"); grey, not amber. */
     fun changedText(a: Activity, sac: Int): String =
-        Txt.s(Res.string.plan_route_changed, com.onpath.app.data.LastActivity.name(a, sac))
+        Txt.s(Res.string.plan_route_changed, LastActivity.name(a, sac))
 
     /** Kind of one list row in plain words: "Ferry – check times", "Pushing", "Steps", "T4 – above your T2", "Steep, up to 28 %". */
     fun rowTitle(s: RouteSpot, sac: Int): String = when (s.kind) {
@@ -319,7 +321,7 @@ object RouteWarnings {
 
     /**
      * Whether an activity / T level change may end in the grey "New route for … – check it" line. The user's [own]
-     * choice in Plan with no tour running: no – they changed it themselves (owner 2026-11-07, Meran pictures). During a
+     * choice in Plan with no tour running: no – they changed it themselves (owner, Meran pictures). During a
      * tour (a re-route on the way) or a change from elsewhere (the service, the switch sheet, a browser plan): yes.
      * Newer routing data says its own line (msg_route_updated_newer_data), not asked here.
      */

@@ -3,9 +3,9 @@ package com.onpath.app.routing
 import com.onpath.strings.*
 
 /**
- * The texts of a multi-day overview's day row (owner 2026-11-21, variant A): "Tag 1", and "München – Bad Tölz" in grey
+ * The texts of a multi-day overview's day row (owner, variant A): "Tag 1", and "München – Bad Tölz" in grey
  * under it when both places are known. With only one end known, a hotel still shows: "ab Gasthof Krone" where the day
- * starts there, "bis Hotel Post" where it ends there (owner 2026-11-21). Pure; shared with the web planner.
+ * starts there, "bis Hotel Post" where it ends there (owner). Pure; shared with the web planner.
  */
 object DayRowText {
     /** "Tag 1" / "Day 1". */

@@ -33,8 +33,8 @@ class WindowFollowsPlanTest {
 
     /** Chriss' A (20:15): the rest of a trip goes on after its day's tour; another route planned or opened stops it. */
     @Test fun anotherRouteStopsTheTripTheEndOfItsDayDoesNot() {
-        val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
-        assertTrue(vm.contains("{ multiDay.otherRoute(); mapData.routeComputed(line, corridor, dest, activity) }"))
+        val vm = File("src/main/java/com/onpath/app/ui/plan/AppMapDataPort.kt").readText()
+        assertTrue(vm.contains("{ vm.multiDay.otherRoute(); vm.mapData.routeComputed(line, corridor, dest, activity) }"))
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         assertTrue("a cleared plan keeps the trip's areas", !flow.substringAfter("fun corridorFollowsPlan(").substringBefore("\n    }\n").contains("tourCells"))
     }

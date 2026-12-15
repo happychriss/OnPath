@@ -69,7 +69,7 @@ internal fun LiveRow(icon: ImageVector, label: String, sub: String? = null, onCl
     }
 }
 
-/** How the share button looks (owner 2026-11-24): plain, green filled (sharing), grey filled (waiting for the network). */
+/** How the share button looks (owner): plain, green filled (sharing), grey filled (waiting for the network). */
 enum class ShareLook { PLAIN, GREEN, GREY }
 
 /** What the share button and the pill show for a sharing state – one place, tested without a screen. */
@@ -95,7 +95,7 @@ object LiveShareLook {
 }
 
 /**
- * The share button on top of Navigate's tour bubble (owner 2026-11-24): the share symbol, plain while not sharing; while
+ * The share button on top of Navigate's tour bubble (owner): the share symbol, plain while not sharing; while
  * sharing a 40 dp filled circle – green (uploads get through) or grey (waiting for the network) – with a white symbol.
  * A tap: not sharing → [onAction] SHARE (name question / share sheet); sharing → a small menu "Link nochmal teilen" /
  * "Teilen beenden". [size] = the map controls' slot (56 dp).

@@ -98,7 +98,7 @@ fun MapScreen(
     }
     val gps = gpsNow.first
     val hasFix = gpsNow.second
-    // Plan, my position off the map (owner 2026-11-07, variant 3): the distance under the locate icon, throttled – the
+    // Plan, my position off the map (owner, variant 3): the distance under the locate icon, throttled – the
     // position it is made from moves on only after ≥ 50 m / 5 % ([LocateDistance.moved]); the view comes with the camera
     val meNow by vm.tracker.location.collectAsState()
     var labelMe by remember { mutableStateOf<com.onpath.app.routing.GeoPoint?>(null) }
@@ -119,7 +119,7 @@ fun MapScreen(
                 Unit
             }
             PlanGps.Tap.ASK_PERMISSION -> onRequestLocation()
-            // Plan without a position (owner 2026-11-06 23:35: no GPS warning in Plan): follow it as soon as it comes,
+            // Plan without a position (owner: no GPS warning in Plan): follow it as soon as it comes,
             // and a short neutral note says why nothing moves yet – only because the user tapped
             PlanGps.Tap.WAIT_AND_NOTE -> { vm.map.locate(); vm.map.showPlanGpsNote(PlanGps.Note.SEARCHING) }
             PlanGps.Tap.CENTRE -> vm.map.locate()
@@ -133,7 +133,7 @@ fun MapScreen(
     // the map's quiet INFO line goes by itself (MapNote.MS), counted from when it was said
     LaunchedEffect(vm.notices.mapNoteTick) { vm.notices.mapNote?.let { delay(MapNote.MS); vm.notices.mapNote = null } }
     // One grouped control: compass (always, both modes: the session's one orientation – MapOrientation.tap), locate (always,
-    // with the GPS dot), eye and whole route (always – grey without something route-like on the map, owner 2026-11-06).
+    // with the GPS dot), eye and whole route (always – grey without something route-like on the map, owner).
     // [mode] = the layer the footer sits in (not vm.mode: the leaving layer keeps its look while it animates out)
     // derived: following walking-direction-up turns the map every frame, the compass then shows its arrow (no needle)
     val compassBearing by remember { derivedStateOf { CompassSpec.bearingShown(vm.map.headingUp && vm.map.followMe, cam.bearing) } }
@@ -156,16 +156,16 @@ fun MapScreen(
                     locateGreyed = PlanGps.locateGreyed(mode == AppMode.PLAN, gps, hasFix),
                     locateLabel = if (mode == AppMode.PLAN) locateLabel else null,
                     onSettings = if (mode == AppMode.NAVIGATE) vm.settingsSlice::openSettingsOnTheWay else null,
-                    plan = mode == AppMode.PLAN, // Plan is blue (owner 2026-11-03), Navigate unchanged
+                    plan = mode == AppMode.PLAN, // Plan is blue (owner), Navigate unchanged
                 )
             }
-            // Plan: undo / redo in their own pill under the column, only while one of them can act (owner 2026-11-08)
+            // Plan: undo / redo in their own pill under the column, only while one of them can act (owner)
             if (mode == AppMode.PLAN && MapControlsEnabled.undoPill(ctl)) UndoPill(
                 onUndo = if (MapControlsEnabled.undo(ctl)) vm.planEdit::undoStep else null,
                 onRedo = if (MapControlsEnabled.redo(ctl)) vm.planEdit::redoStep else null)
     }
-    // Navigate: scale, © and the controls above the bottom card. Plan: scale + credit top right ([MapCreditTop], owner
-    // 2026-11-27, layout 2), the controls at one fixed place (PlanControlsLayer)
+    // Navigate: scale, © and the controls above the bottom card. Plan: scale + credit top right ([MapCreditTop], owner,
+    // layout 2), the controls at one fixed place (PlanControlsLayer)
     val footer = @Composable { mode: AppMode ->
         MapFooter(cam.scale, fabsLift = if (mode == AppMode.NAVIGATE) NAV_FABS_LIFT else 0.dp, onCredits = { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, demo = demoOn, credits = mode == AppMode.NAVIGATE, above = navOfflineSign(vm, mode)) {
             if (mode == AppMode.NAVIGATE) controls(mode)
@@ -173,7 +173,7 @@ fun MapScreen(
     }
 
     Box(Modifier.fillMaxSize()) { val holdPill = remember { HoldPillState() } // the tap's pill, drawn last: over the map's controls
-        OfflineStateLoop(vm) // the route's offline state, in Plan and in Navigate (Samsung 2026-12-04: it stood still in Navigate)
+        OfflineStateLoop(vm) // the route's offline state, in Plan and in Navigate (Samsung: it stood still in Navigate)
         MapHost(
             vm = vm,
             topInsetPx = topInsetPx,
@@ -191,7 +191,7 @@ fun MapScreen(
             modifier = Modifier.fillMaxSize(), holdPill = holdPill,
         )
         // "Where I face" arrow at the dot in heading-up following (MapController.Facing): part of the map – under every layer
-        if (!vm.screenRest) controller?.let { ctl -> FacingArrow(ctl.facing) { cam.bearing } } // (search, cards; Pixel 2026-11-28)
+        if (!vm.screenRest) controller?.let { ctl -> FacingArrow(ctl.facing) { cam.bearing } } // (search, cards; Pixel)
         // A newer version of an area the user has (checked after each route) is told by the background-download strip
         // only – one loading indicator is enough. No cell-state read here: download ticks must not recompose this screen.
         // one padding rule for every route fit (FitPaddingRule): clear of the top elements and the sheet / slider
@@ -201,7 +201,7 @@ fun MapScreen(
                 planTopDp = maxOf(if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else 0, planTopBand), sheetPx = panelHeightPx,
                 navTopDp = navCover[0], navBottomDp = navCover[1], fabWidthPx = planFab[0],
                 // the column stands at a fixed place above the middle (onpath.private#43), not on the sheet: the fit keeps
-                // beside it; the old "above the column" room (fabHeightPx) no longer exists
+                // beside it, so no room above the column (fabHeightPx = 0)
                 fabHeightPx = 0,
                 // the activity button top left (hidden over a shown track): beside or below it, never a point under it
                 activityRightPx = if (vm.routesFlow.shown == null) planActivity[0] else 0,
@@ -234,7 +234,7 @@ fun MapScreen(
         // "Overview only – set a point and the detailed map follows" (Plan, z ≥ 10, a large part of the view without
         // detailed map – OverviewHintRule); persistent while true, no flash while panning (NoFlash)
         val generation by vm.cells.generation.collectAsState()
-        // the view key is followed here, not read by the screen: a pan changes it many times a second (smooth map, 2026-11-08)
+        // the view key is followed here, not read by the screen: a pan changes it many times a second (smooth map)
         var viewMissing by remember { mutableStateOf(emptySet<com.onpath.app.cells.CellId>()) } // OverviewHintRule.coming
         val overviewView by produceState(false, generation) {
             snapshotFlow { cam.hintKey }.collectLatest { k ->
@@ -246,7 +246,7 @@ fun MapScreen(
         }
         val viewComing by rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }
         val overviewOnly = rememberNoFlash(if (overviewView && !viewComing && !vm.mapData.loadWindowShown) Unit else null, remember { NoFlash<Unit>() }) != null
-        // the first-map card (owner 2026-11-08): the map for here still loading / offline after the setup – at the
+        // the first-map card (owner): the map for here still loading / offline after the setup – at the
         // overview pill's place, which it replaces (they would say the same); no flash for a map that comes at once
         val firstCardTarget by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
         val firstCard = rememberNoFlash(firstCardTarget?.takeIf { !vm.searchFlow.searchOpen && !sharedLookup },
@@ -266,7 +266,7 @@ fun MapScreen(
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
                     top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp))
         }
-        // Plan's only GPS words: a short neutral note after the user's own tap (owner 2026-11-06 23:35, PlanGps)
+        // Plan's only GPS words: a short neutral note after the user's own tap (owner, PlanGps)
         vm.map.planGpsNote?.takeIf { vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen }?.let { note ->
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             QuietPill(when (note) {
@@ -301,7 +301,7 @@ fun MapScreen(
         if (vm.tourSession.mode == AppMode.PLAN) vm.activityCheckSlice.activityCheck?.let {
             androidx.activity.compose.BackHandler { vm.activityCheckSlice.closeActivityCheck() }
             ActivitySwitchSheet(it, vm.activityCheckSlice::chooseActivity, vm.activityCheckSlice::closeActivityCheck, Modifier.align(Alignment.BottomCenter), onHikeLevel = vm.activityCheckSlice::chooseHikeLevel)
-        }; HoldPill(holdPill); MapBackgroundWindow(vm, blocked = vm.mapData.loadWindowShown || vm.setup.setupOpen || vm.settingsSlice.showSettings) // the pill over everything on the map, the sign's window in Plan and Navigate (Chriss 2026-12-04)
+        }; HoldPill(holdPill); MapBackgroundWindow(vm, blocked = vm.mapData.loadWindowShown || vm.setup.setupOpen || vm.settingsSlice.showSettings) // the pill over everything on the map, the sign's window in Plan and Navigate (owner)
     }
 
     if (showActivity) ActivityDialog(
@@ -321,13 +321,13 @@ fun MapScreen(
     }
     if (vm.routesFlow.planFromTrackBusy) PlanFromTrackDialog(onCancel = vm.routesFlow::cancelPlanFromTrack)
     // arrival "Tour beenden" goes the End tour way: a bus / car / lift found → the ride summary, else saved at once
-    // Plan is silent (owner 2026-11-03): "Du bist angekommen" waits for Navigate
+    // Plan is silent (owner): "Du bist angekommen" waits for Navigate
     if (com.onpath.app.domain.tour.TourEndFlow.arrivalBoxShows(vm.tour.arrivalAsk, rec != null, vm.tourSession.mode == AppMode.NAVIGATE)) ArrivalDialog(onEnd = { vm.tourEnd.askEndTour(saveIfNoRides = true) }, onDelete = vm.tourEnd::endTourAndDelete,
         onKeepRecording = { vm.tourEnd.keepRecordingAfterArrival() },
         activity = vm.planRoute.activity, stats = rec?.let { EndStats(it.distanceM, it.elapsedS, it.ascentM) })
-    // Navigate → ⚙ opens Settings "on the way" (owner 2026-11-07) – MainActivity draws it like Plan's Settings
+    // Navigate → ⚙ opens Settings "on the way" (owner) – MainActivity draws it like Plan's Settings
     vm.selectedPoi?.let { poi ->
-        // the place info: read-only in Navigate / a shown track; in Plan the hold menu's rows (placeInfoActions, Chriss 2026-11-28)
+        // the place info: read-only in Navigate / a shown track; in Plan the hold menu's rows (placeInfoActions, owner)
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = { vm.selectedPoi = null }) {
             com.onpath.app.poi.PoiDetails(poi = poi, onClose = { vm.selectedPoi = null }, actions = placeInfoActions(vm, poi, gps))
         }
@@ -343,25 +343,25 @@ private fun PlanMode(
 ) {
     val helpContext = androidx.compose.ui.platform.LocalContext.current
     Box(Modifier.fillMaxSize()) {
-        // no top band any more (Daumen-Karte, owner 2026-11-26): search, ☰ and the activity are in the card at the bottom
+        // no top band any more (Daumen-Karte, owner): search, ☰ and the activity are in the card at the bottom
         val topBar = creditBlockDp()
         val menu = PlanMenu(
                 state = vm.routesGo.menuState(recording = rec != null),
                 onManage = { vm.routesGo.openRoutes() },
                 onSettings = { vm.settingsSlice.openSettings() },
-                // owner 2026-10-30: red "Phone setup" first while a tour needs something (vm.phone is re-read on resume)
+                // owner: red "Phone setup" first while a tour needs something (vm.phone is re-read on resume)
                 onPhoneSetup = if (!SettingsSummary.phoneNeeded(com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed))) null
                     else ({ vm.settingsSlice.openSettings(SettingsPage.PHONE) }),
-                // owner 2026-10-31: "Save route" on top whenever there is a plan (the sheet has no Save any more); a dot
+                // owner: "Save route" on top whenever there is a plan (the sheet has no Save any more); a dot
                 // on ☰ while it has unsaved changes
-                // the one Save of the plan, also during a tour (owner 2026-11-05: the sheet has no Save)
+                // the one Save of the plan, also during a tour (owner: the sheet has no Save)
                 onSaveRoute = if (RouteRules.saveInMenu(vm.plan.points.size)) vm::requestSave else null,
                 onOpened = vm.routesFlow::refreshTours,
-                // owner 2026-11-06: "Neu planen" also in ☰ (the same way as the sheet's ✕ pill) and the plain recording
+                // owner: "Neu planen" also in ☰ (the same way as the sheet's ✕ pill) and the plain recording
                 onNewPlan = if (vm.plan.points.isNotEmpty()) vm.planEdit::clearPlan else null,
                 onRecordWithoutPlan = if (rec == null) ({
                     vm.setup.openSetup(com.onpath.app.setup.Purpose.BEFORE_TOUR) { vm.tourSession.startNavigation(recordOnly = true) } }) else null,
-                // owner 2026-11-08 (father's feedback): "? Hilfe" first – the website's help in the app language
+                // owner (father's feedback): "? Hilfe" first – the website's help in the app language
                 onHelp = { OnPathLinks.open(helpContext, OnPathLinks.help()) },
             )
         // The sheet's height changes every frame while it moves; the map only hears the height once it rests (a state
@@ -369,7 +369,7 @@ private fun PlanMode(
         val sheetHeight = remember { mutableIntStateOf(0) }
         val density = LocalDensity.current
         val topLimit = with(density) { WindowInsets.statusBars.getTop(density).toDp() } + topBar.dp
-        // the map controls at their fixed place (owner 2026-11-06, onpath.private#43) – under the boxes and the sheet;
+        // the map controls at their fixed place (owner, onpath.private#43) – under the boxes and the sheet;
         // the sheet's height is read while placing only (no recomposition while it moves)
         PlanControlsLayer({ sheetHeight.intValue }, topLimit, Modifier.modeEdge(ModeEdge.BOTTOM), controls)
         // background downloads (corridor, refresh, routing data): small blue chip under ☰ after 10 s, until all is done;
@@ -388,7 +388,7 @@ private fun PlanMode(
         }, sheet = {
             Column(Modifier.fillMaxWidth().onSizeChanged { sheetHeight.intValue = it.height }) {
                 // During a tour the way back to Navigate is the green "Navigation ›" at the bottom, in the plan sheet's foot
-                // and under a place card / shown tour too (owner 2026-11-06, C + F1: no status card with Weiter / Pause /
+                // and under a place card / shown tour too (owner, C + F1: no status card with Weiter / Pause /
                 // Beenden over them any more – those are in Navigate).
                 // The place card (tapped POI / search result, ui/search) takes the sheet's place while open; so do the
                 // round-trip suggestions (ui/suggest, behind the developer switch).
@@ -405,7 +405,7 @@ private fun PlanMode(
             }
         })
         com.onpath.app.ui.suggest.SuggestWishHost(vm); com.onpath.app.ui.suggest.SuggestBackToCards(vm) // the wish sheet while open; Back in the plan just after „Übernehmen“: the cards again
-        // the round-trip search: the same wait window as a map load or a route (owner 2026-11-19) – its steps, Abbrechen;
+        // the round-trip search: the same wait window as a map load or a route (owner) – its steps, Abbrechen;
         // the map takes no press under it
         com.onpath.app.ui.progress.SuggestWaitWindow(com.onpath.app.data.progressMemoryOf(androidx.compose.ui.platform.LocalContext.current),
             vm.suggest)
@@ -430,7 +430,7 @@ internal fun sharedUnsureMessage(text: String, onSearch: () -> Unit): Message =
         listOf(MessageButton(str(Res.string.msg_shared_place_search), onSearch)), tone = ButtonTone.EDIT) // searching a place = planning
 
 /**
- * The plan run reached its time limit (owner 2026-11-03, onpath.private#21 B, [com.onpath.app.routing.SlowPlan]): "Die
+ * The plan run reached its time limit (owner, onpath.private#21 B, [com.onpath.app.routing.SlowPlan]): "Die
  * Route ist lang, die Berechnung dauert. Weiter warten?" – Abbrechen · **Weiter warten** (the filled primary). FRAGE,
  * stays until answered.
  */
@@ -463,9 +463,9 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val upd = vm.updates.update as? AppViewModel.UpdateState.Available
     val mapBox = notice?.let { mapNoticeMessage(it, cellCb) }
     val message = if (vm.searchFlow.searchOpen) null else Messages.pick(listOf(
-        // stay until answered: the plan run reached its time limit (owner 2026-11-03)
+        // stay until answered: the plan run reached its time limit (owner)
         vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
-        // Pair with browser (My routes, Settings), the first time (owner 2026-10-30): the one step, then the camera
+        // Pair with browser (My routes, Settings), the first time (owner): the one step, then the camera
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
         here?.let { hereAskMessage(it.bytes, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
@@ -475,15 +475,15 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } },
         // a shared place with only namesakes elsewhere: no ring, the search with its name + town (field bug 0.13.2)
         vm.searchFlow.sharedUnsure?.let { sharedUnsureMessage(it, onSearch = vm.searchFlow::searchSharedUnsure) },
-        // a pairing was just made or ended (owner 2026-10-30): "Paired. …" / "Unpaired. …" with OK, until OK
+        // a pairing was just made or ended (owner): "Paired. …" / "Unpaired. …" with OK, until OK
         syncNote?.let { syncNoteMessage(it, onOk = vm.pairing::syncNoteOk) },
         mapBox?.takeIf { it.kind != MessageKind.FRAGE && !vm.mapData.loadWindowShown },
     ))
     // states (no box) only while no box shows: the quiet pill, else plain progress as a small chip under ☰ – neither
-    // while the first-map card says it on the map (owner 2026-11-08)
+    // while the first-map card says it on the map (owner)
     val firstCard by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
     val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
-    // the recording shows on Plan's tab (owner 2026-11-27, „● PLANEN · 0:42 ■“), no pill at the top any more
+    // the recording shows on Plan's tab (owner, „● PLANEN · 0:42 ■“), no pill at the top any more
     val placed = PlanTop.of(vm.tourSession.startBox != null, message, pill)
     LaunchedEffect(placed.boxStands) { vm.mapData.backgroundStripShown = placed.boxStands; vm.mapData.topBoxShown = placed.boxStands }
     val density = LocalDensity.current
@@ -494,10 +494,10 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     if (placed.pill != null) {
         MapNoticePill(placed.pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
-    } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them), only a map sent there does (F-PLAN-33) – Settings → Offline maps lists them
+    } // background loads show no sign on the Plan map (owner: nobody waits for them), only a map sent there does (F-PLAN-33) – Settings → Offline maps lists them
 }
 
-/** The plan-blue "Weiter geht's" (owner 2026-11-06, C; blue since 2026-11-12): back to Navigate; a paused recording goes on (as "Weiter" did). */
+/** The plan-blue "Weiter geht's" (owner, C; blue): back to Navigate; a paused recording goes on (as "Weiter" did). */
 private fun backToNavigation(vm: AppViewModel, r: RecState) {
     if (r.paused) vm.tourEnd.pauseRecording(false)
     vm.tourSession.continueNavigation()
@@ -517,7 +517,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             },
             onClose = vm.routesFlow::closeShown, onHighlight = { vm.highlight = it },
             onPlan = vm.routesFlow::planFromShown, planBusy = vm.routesFlow.planFromTrackBusy,
-            // during a tour (owner 2026-11-06, F1 + C): the way back to Navigate under the track's two buttons
+            // during a tour (owner, F1 + C): the way back to Navigate under the track's two buttons
             backToNavigation = rec?.let { r -> { BackToNavigationButton({ backToNavigation(vm, r) }) } },
         )
         return
@@ -537,10 +537,10 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     val lastRows = remember { arrayOfNulls<List<com.onpath.app.routing.PlanPointRow>>(1) }
     val rows = lastRows[0]?.takeIf { !legsReady } ?: vm.planPointRows().also { lastRows[0] = it }
     vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.bytes, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
-    // the ONE wait sign while the user waits for a plan or a day – maps, routing data, route (item 2026-12-04 route-not-ready, rule 3;
+    // the ONE wait sign while the user waits for a plan or a day – maps, routing data, route (item route-not-ready, rule 3;
     // owner's variant A): one owner (OneWait) decides nothing / pill / box, one box with its steps; never over the setup or Settings
     com.onpath.app.ui.progress.PlanWaitHost(vm, com.onpath.app.ui.progress.RouteWait.legLabels(rows, vm.plan.points.size, vm.planRun.routeProgress?.second))
-    // the "hold to set a point" line goes with any plan change (owner 2026-11-03)
+    // the "hold to set a point" line goes with any plan change (owner)
     LaunchedEffect(vm.plan.points.toList()) { vm.tapHoldHint = false }
     PlanPanel(
         PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing || vm.planRecalc.retrying, (vm.routeError.takeUnless { vm.planRecalc.retrying } ?: com.onpath.app.domain.DirectLegs.text(vm.route.takeUnless { vm.planRun.routing })), vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
@@ -596,14 +596,14 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         return
     }
     LaunchedEffect(c, vm.routePeek) { c.setRouteOverlaysVisible(!vm.routePeek) } // eye button (re-applied per style)
-    // the plan points behind the user in a running tour (TourSplit): grey (no tick, owner 2026-11-01); re-read every ~20 track points
+    // the plan points behind the user in a running tour (TourSplit): grey (no tick, owner); re-read every ~20 track points
     var passed by remember { mutableStateOf(emptySet<Int>()) }
     val trackSize = rec?.track?.sumOf { it.size } ?: 0
     LaunchedEffect(vm.plan.points.toList(), trackSize / 20, vm.tourFollow.followLine, rec != null) { passed = vm.tourEdits.tourPassedOnMap() }
     // Planned line only while the plan can be edited (Plan mode, no track shown); markers only in Plan (planLayers).
     val view = androidx.compose.ui.platform.LocalView.current
     LaunchedEffect(c) {
-        // a new route draws itself (owner 2026-11-06, polish 2 – RouteReveal); the first drawing after the map (re)loaded
+        // a new route draws itself (owner, polish 2 – RouteReveal); the first drawing after the map (re)loaded
         // and the same route shown again (back from Navigate, a marker change) appear at once
         var firstDraw = true
         var lastShown: com.onpath.app.routing.PlannedRoute? = null
@@ -630,7 +630,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
                     if (d.showMarkers) d.passed else emptySet(), d.poiKinds)
             }
     }
-    // Navigate draws the followed line, never a track only shown (field bug 2026-11-07: a 0 m done tour opened during the
+    // Navigate draws the followed line, never a track only shown (a 0 m done tour opened during the
     // tour left Navigate with the plan's points and no route – gpxLine)
     val gpx = gpxLine(vm.tourSession.mode == AppMode.NAVIGATE, vm.routesFlow.shown?.segments, vm.tourFollow.followLine)
     // the chosen round-trip suggestion's loop – only that one (ui/suggest)
@@ -642,14 +642,14 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         c.setTrack(MapController.SRC_RIDES, rides.filter { it.second == com.onpath.app.rides.RideKind.VEHICLE }.map { it.first })
         c.setTrack(MapController.SRC_LIFTS, rides.filter { it.second == com.onpath.app.rides.RideKind.LIFT }.map { it.first })
     }
-    // The followed route is blue – also while the plan is edited during a tour (owner 2026-11-01: no grey route while
+    // The followed route is blue – also while the plan is edited during a tour (owner: no grey route while
     // planning); a track that is only shown keeps its own colour.
     LaunchedEffect(c) {
         snapshotFlow { vm.trackLook() }.collect { c.setTrackLook(it) }
     }
     // the route changed during a tour: the normal blue dot with its direction, never the activity's badge – the badge
-    // covered point ① (owner 2026-11-26: „wir nehmen einfach Variante B, wichtig ist, dass man den Startpunkt sieht“)
-    // the GPS accuracy circle only in Navigate (owner 2026-11-06: in Plan it only gets in the way)
+    // covered point ① (owner: „wir nehmen einfach Variante B, wichtig ist, dass man den Startpunkt sieht“)
+    // the GPS accuracy circle only in Navigate (owner: in Plan it only gets in the way)
     LaunchedEffect(c, vm.tourSession.mode) { c.setNavigateMode(vm.tourSession.mode == AppMode.NAVIGATE) }
     LaunchedEffect(c, vm.settingsSlice.settings) { c.layers.apply(vm.settingsSlice.settings) }
     // Re-routing: thin grey original while a new route is followed, dashed proposal while asking, dashed guide to
@@ -660,7 +660,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     val rest = vm.screenRest
     val location = fix.takeUnless { rest }
     LaunchedEffect(c, rest) { c.setQuiet(rest) }
-    // a re-route's thin grey original – in Navigate only; Plan has no grey lines (owner 2026-11-01)
+    // a re-route's thin grey original – in Navigate only; Plan has no grey lines (owner)
     val pale = paleLines(vm.tourSession.mode == AppMode.PLAN, nav?.original)
     LaunchedEffect(c, pale) { c.setNavOriginals(pale) }
     // Heading-up on the route: the stretch ahead points straight up (HeadingFilter). Only in Navigate, matched to
@@ -686,7 +686,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     LaunchedEffect(c, vm.highlight) { c.setHighlight(vm.highlight) }
     // the spot tapped in the route warnings list: its piece of route amber (Plan only)
     LaunchedEffect(c, vm.planRoute.spotLine, vm.tourSession.mode) { c.setSpotLine(vm.planRoute.spotLine?.takeIf { vm.tourSession.mode == AppMode.PLAN }) }
-    // the found place's pin – Plan only: hidden in Navigate, back in Plan (owner 2026-11-02); its chip: MapOverlayHost
+    // the found place's pin – Plan only: hidden in Navigate, back in Plan (owner); its chip: MapOverlayHost
     LaunchedEffect(c, vm.searchFlow.searchMark, vm.tourSession.mode) {
         val m = vm.searchFlow.searchMark?.takeIf { vm.tourSession.mode == AppMode.PLAN }
         c.setSearchMark(m?.let { com.onpath.app.routing.GeoPoint(it.lat, it.lon) }, m?.title())
@@ -772,7 +772,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
  * What the camera changes on every frame of a pan, zoom or follow (MapHost onCamera). Read only where it is shown – the
  * scale bar, the compass, the menus that follow the map, the "where I face" arrow, the off-route arrow – or through
  * derived / flow readers, never in the map screen's own body: else every camera frame recomposed the whole screen and
- * the plan sheet or the Navigate cards with it (owner's Pixel 8, 2026-11-08: "die Karte wackelt").
+ * the plan sheet or the Navigate cards with it (owner's Pixel 8: "die Karte wackelt").
  */
 @androidx.compose.runtime.Stable
 internal class MapCameraState {
@@ -798,7 +798,7 @@ private const val ROUTE_UP_MAX_OFF_M = 30.0
 
 /**
  * The thin grey line under the followed line: a re-route's original ([navOriginal]) – in Navigate only. In Plan nothing
- * is grey (owner 2026-11-01: "das Planen mit der grauen Route klappt überhaupt nicht – wir lassen die blaue Route").
+ * is grey (owner: "das Planen mit der grauen Route klappt überhaupt nicht – wir lassen die blaue Route").
  */
 internal fun paleLines(plan: Boolean, navOriginal: List<com.onpath.app.routing.GeoPoint>?): List<List<com.onpath.app.routing.GeoPoint>> =
     if (plan) emptyList() else listOfNotNull(navOriginal)
@@ -813,7 +813,7 @@ internal data class GpxLine(
 /**
  * The one map line for a followed route or a shown track. A shown track (a done tour opened from My routes, a GPX
  * import) takes the line in Plan, where its sheet is open, and wherever nothing is followed; in Navigate the followed
- * line always stays. Field bug 2026-11-07 (owner's S10, "Wir haben Punkte ohne Route"): during the tour a 0 m done tour
+ * line always stays. (owner's S10, "Wir haben Punkte ohne Route"): during the tour a 0 m done tour
  * opened from My routes (no line to follow – only shown) replaced the followed line; back in Navigate the plan's points
  * showed and no route, while the guidance ran on along it.
  */
@@ -825,9 +825,9 @@ internal fun gpxLine(navigate: Boolean, shown: List<List<com.onpath.app.routing.
 /**
  * Which parts of the plan the map draws: (planned line, numbered point markers) – both whenever the plan can be edited
  * (Plan mode, no track shown), also during a tour: the plan's route is blue as without a tour, never hidden, so the blue
- * line can never vanish (owner 2026-11-01; before, the line was hidden while "followed" and only a pale copy showed it –
+ * line can never vanish (owner; before, the line was hidden while "followed" and only a pale copy showed it –
  * fix-tour-edit-line.md cause 2). Navigate shows the followed line and – while the tour follows the plan
- * ([navigateWithPlan]) – the plan's numbered points, passed ones grey (owner 2026-11-01: "sonst weiß man gar nicht,
+ * ([navigateWithPlan]) – the plan's numbered points, passed ones grey (owner: "sonst weiß man gar nicht,
  * wo man einen Punkt gemacht hat"); not tappable there (MapHost edits only when canEditMap).
  */
 internal fun planLayers(canEditMap: Boolean, navigateWithPlan: Boolean = false): Pair<Boolean, Boolean> =
@@ -841,6 +841,6 @@ private data class PlanDrawing(
     val points: List<com.onpath.app.routing.GeoPoint>,
     val gaps: List<PlanGap> = emptyList(),
     val passed: Set<Int> = emptySet(),
-    /** Pinned points on a POI: their kind by index (the POI symbol with a blue ring, owner 2026-11-10). */
+    /** Pinned points on a POI: their kind by index (the POI symbol with a blue ring, owner). */
     val poiKinds: Map<Int, String> = emptyMap(),
 )

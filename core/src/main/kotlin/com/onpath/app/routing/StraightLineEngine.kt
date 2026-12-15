@@ -1,7 +1,8 @@
 package com.onpath.app.routing
 
-import com.onpath.strings.*
 import com.onpath.app.data.Geo
+import com.onpath.app.time.RouteTimes
+import com.onpath.strings.*
 
 /**
  * Fallback engine: connects waypoints with straight lines.
@@ -14,6 +15,6 @@ class StraightLineEngine : RoutingEngine {
         val dist = Geo.length(pts)
         val (up, down) = Geo.climb(pts.map { it.ele })
         // the one time model (time/RouteTimes), as for a planned route on these points
-        return RouteResult(pts, dist, up, down, com.onpath.app.time.RouteTimes.of(pts, activity).total())
+        return RouteResult(pts, dist, up, down, RouteTimes.of(pts, activity).total())
     }
 }

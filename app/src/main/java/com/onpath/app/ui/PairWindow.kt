@@ -25,10 +25,11 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.onGloballyPositioned
+import com.onpath.app.plansync.SyncProblem
 import com.onpath.strings.*
 
 /*
- * The pairing window „Mit Browser verbinden“ (owner 2026-11-28 10:54, A-018: „eigenes Fenster“ – Sicherung stood on top
+ * The pairing window „Mit Browser verbinden“ (owner, A-018: „eigenes Fenster“ – Sicherung stood on top
  * of „Sicherung & Browser“ when he paired). Only the browser part ([SyncSection]): not paired the steps + Kamera öffnen,
  * a scanned code its check digits + Verbinden / Abbrechen, paired the status + Trennen, problems as lines. Every pairing
  * path lands here ([SettingsPage.SYNC]): the row in Meine Touren, the Settings card, a `#pair=` link scanned /
@@ -58,7 +59,7 @@ fun LazyListScope.pairWindow(sync: SyncUi, cb: SyncCallbacks, now: Long) {
 internal val LocalPairWindowPlaced = staticCompositionLocalOf<((Rect) -> Unit)?> { null }
 
 /**
- * The browser's card at the top of the Settings list (owner 2026-11-28, P1; 11:14: always ONE line under the title): a
+ * The browser's card at the top of the Settings list (owner, P1; 11:14: always ONE line under the title): a
  * round sync sign (filled green while connected), the window's words as title, a dot + „Nicht verbunden“ (grey) or
  * „Verbunden“ (green, bold; amber with a sync problem worth a look). With whom shows only in the window. A tap opens it.
  */
@@ -104,7 +105,7 @@ enum class PairCardState {
     companion object {
         fun of(ui: SyncUi): PairCardState = when {
             !ui.paired || ui.unpairedInBrowser -> OFF
-            ui.problem != null && ui.problem != com.onpath.app.plansync.SyncProblem.Offline -> TROUBLE
+            ui.problem != null && ui.problem != SyncProblem.Offline -> TROUBLE
             else -> ON
         }
     }

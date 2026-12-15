@@ -103,7 +103,7 @@ class MapLoadService : Service() {
     }
 
     /**
-     * The notification's number = the sign's beside the map (owner 2026-11-19 „the notification says the same number“):
+     * The notification's number = the sign's beside the map (owner „the notification says the same number“):
      * the same loads into the same action ([BackgroundAction]). Null = nothing measurable yet.
      */
     private fun actionPercent(cells: MapCells): Int? = try {
@@ -156,8 +156,8 @@ class MapLoadService : Service() {
             s is CellState.Downloading || s is CellState.Installing
 
         /**
-         * The notification's line: „3 von 7 Kartenbereichen“ (the areas counted – the sign's facts, VISION 2026-11-27: no
-         * percent), "Wird vorbereitet" before one is counted (owner 2026-11-27: no "put the phone aside").
+         * The notification's line: „3 von 7 Kartenbereichen“ (the areas counted – the sign's facts, VISION: no
+         * percent), "Wird vorbereitet" before one is counted (owner: no "put the phone aside").
          */
         fun text(areas: Pair<Int, Int>?): String = areas?.takeIf { it.second > 0 }
             ?.let { (d, a) -> Txt.s(Res.string.maps_bg_areas_count, d.coerceIn(0, a), a) } ?: Txt.s(Res.string.maps_notif_preparing)

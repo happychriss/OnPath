@@ -3,6 +3,7 @@ package com.onpath.app.cells
 import android.content.Context
 import com.onpath.app.BuildConfig
 import com.onpath.app.data.DataFiles
+import com.onpath.app.data.DataStorage
 import com.onpath.app.debug.Problems
 import com.onpath.app.data.MapServer
 import com.onpath.app.routing.RouterClassHash
@@ -30,7 +31,7 @@ object AppCells {
         val api = MapServer.appKey.takeIf { it.isNotBlank() }?.let { CellApi(MapServer.apiUrl, it, BuildConfig.VERSION_NAME) }
         val cells = MapCells(CellStore(DataFiles(app).dir), api, net, CoroutineScope(SupervisorJob() + Dispatchers.IO +
             com.onpath.app.debug.problemsHandler("cells", "Unexpected error in map loading")), BuildConfig.VERSION_NAME,
-            routerClassHash = { profileHash(app) }, storage = com.onpath.app.data.DataStorage.get(app))
+            routerClassHash = { profileHash(app) }, storage = DataStorage.get(app))
         net.listen { cells.networkChanged() }
         cells.start()
         if (api != null) refetchAddresses(cells, api)

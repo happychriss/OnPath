@@ -22,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 
 /**
- * Browser tours load their maps by themselves (owner + captain 2026-12-06):
+ * Browser tours load their maps by themselves (owner + captain):
  *  - step 1, the count: their corridor areas into the event log ([BrowserToursMaps]) once after the first sync pass of this app
  *    start and after every pass that changed tours;
  *  - step 2, the queue: after those passes – and whenever something it waits for may have changed ([recheck]: a later pass, a

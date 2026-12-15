@@ -29,7 +29,7 @@ data class SuggestWaitUi(val percent: Int, val steps: List<WaitStep>, val second
 }
 
 /**
- * The round-trip search is form A (owner 2026-11-19: „könnte auch als Overlay kommen mit der Option Abbrechen“): the
+ * The round-trip search is form A (owner: „könnte auch als Overlay kommen mit der Option Abbrechen“): the
  * method's real phases as three steps – read the paths (network + facts), find loops (place + loops), rate (judging) –
  * each with its learned share of time ([ProgressMemory.suggestShares], in a [StepShares]' three places: read = prepare,
  * find = download, rate = join); a phase that ended inside a step moves the bar on within it. The ONE bar never goes

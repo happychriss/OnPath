@@ -1,7 +1,7 @@
 package com.onpath.app.plansync
 
 /**
- * Review sync M8: an item that keeps failing (refused as too large, a mailbox that lost its history) stayed in the outbox
+ * An item that keeps failing (refused as too large, a mailbox that lost its history) stayed in the outbox
  * for ever while Settings said "synced just now". After [PASSES] passes in a row that ended with items still waiting, the
  * status says so. Pure.
  */

@@ -5,7 +5,7 @@ import org.maplibre.android.style.layers.PropertyFactory as PF
 import org.maplibre.android.style.layers.PropertyValue
 
 /**
- * How big the plan's numbered points are drawn by zoom (owner 2026-11-27, variant 2 of the sketch): always about 20 %
+ * How big the plan's numbered points are drawn by zoom (owner, variant 2 of the sketch): always about 20 %
  * bigger than the map's POI symbols – they grow with the same curve – but never under [MIN_DP], so the number stays
  * readable; out in the region view a point is a third smaller than the fixed 30 dp before (the start of a round trip
  * no longer stacks "15 14 1 10"). Only the picture: tapping and holding a point keep their radius in dp.

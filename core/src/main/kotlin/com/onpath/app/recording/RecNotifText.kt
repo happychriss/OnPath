@@ -1,9 +1,9 @@
 package com.onpath.app.recording
 
 /**
- * The recording notification's line (pure, `RecNotifTextTest`). Owner rule 2026-11-03: in Plan during a tour the phone
+ * The recording notification's line (pure, `RecNotifTextTest`). Owner rule: in Plan during a tour the phone
  * is quiet (no voice, no vibration, no off-route question). The notification kept saying "Aufnahme · Route: …", so a
- * user who put the phone away in Plan thought the guidance was on (flow map, novice walkthrough N1, 2026-11-06): while
+ * user who put the phone away in Plan thought the guidance was on (flow map, novice walkthrough N1): while
  * a followed route is quiet the line says "Navigation pausiert – tippen zum Weiterfahren"; the recording goes on.
  */
 object RecNotifText {

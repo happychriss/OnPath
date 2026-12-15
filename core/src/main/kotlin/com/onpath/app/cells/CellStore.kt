@@ -238,7 +238,7 @@ class CellStore(
      * package. Returns it (it is current from now on). Throws [StoreException] with a plain message (not enough space,
      * a broken file) – the previous generation then stays current and nothing changed.
      *
-     * [progress] (owner 2026-11-19: the join-in reports how far it is – before, nothing was reported and the number stood):
+     * [progress] (owner: the join-in reports how far it is – before, nothing was reported and the number stood):
      * the bytes of the pieces that are in of all to write – every map layer, the POIs, the POI tiles – as they are
      * written (each layer about every [PmTiles.WRITTEN_STEP]), (done, total); total once more at the end.
      */
@@ -381,7 +381,7 @@ class CellStore(
             }.sortedBy { it.id }
             val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed)
             // on disk before the folder becomes a generation: temp + fsync + rename – a cut write never leaves a renamed generation
-            // with an empty store.json (emulator 2026-12-02, „g000020 unreadable“; backlog „store.json without fsync“)
+            // with an empty store.json (emulator, „g000020 unreadable“; backlog „store.json without fsync“)
             val f0 = System.currentTimeMillis()
             AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
@@ -394,7 +394,7 @@ class CellStore(
             throw StoreException(if (low) Txt.s(Res.string.maps_err_store_low) else Txt.s(Res.string.maps_err_store_failed), e)
         }
         // the rename committed the generation: nothing after it fails the join – each step only reported, the generation
-        // returned (repair of today's path, captain 2026-12-04: a throw there made apply fail although the generation was current)
+        // returned (repair of today's path, captain: a throw there made apply fail although the generation was current)
         val (gen, f0) = committed; changed()
         finishCommit(gen, add, remove - addIds, setOfNotNull(number, cur?.number, inUse), f0, t0)
         return gen
@@ -686,7 +686,7 @@ class CellStore(
                 .apply { if (c.content.isNotEmpty()) put("content", JSONObject(c.content as Map<*, *>)) }
         }))
 
-    /** One part of a join in the event log (captain 2026-12-04): its time ([verifyMs] for a tile layer) and its size. */
+    /** One part of a join in the event log (captain): its time ([verifyMs] for a tile layer) and its size. */
     private fun part(name: String, gen: String, ms: Long, verifyMs: Long?, bytes: Long, more: String? = null) =
         Problems.trace("cells", "Join part $name of $gen: ${ms + (verifyMs ?: 0)} ms" +
             (verifyMs?.let { " (merge $ms ms, verify $it ms)" } ?: "") + ", " + "%.1f".format(java.util.Locale.ROOT, bytes / MB.toDouble()) + " MB" +
@@ -765,7 +765,7 @@ class CellStore(
         const val MARGIN = 32L * MB
         /**
          * A byte of POI GeoJSON encoded as tiles ([PoiTiles]) costs about this many bytes of map layers merged – the
-         * join's progress weights it so (measured on donald 2026-12-03, cell 10-531-342: 16 MB of layers in 170 ms,
+         * join's progress weights it so (measured on donald, cell 10-531-342: 16 MB of layers in 170 ms,
          * 3.2 MB of POIs in 313 ms → ~9). Without it the POI part was a few percent of the bar and stood at 99 %.
          */
         const val POI_COST = 9L

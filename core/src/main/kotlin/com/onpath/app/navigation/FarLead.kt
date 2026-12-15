@@ -5,7 +5,7 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 
 /**
- * How far away (straight line) the route's start may be for „Hinführen“ (Chriss 2026-11-29 14:18): 30 km on foot, 80 km for
+ * How far away (straight line) the route's start may be for „Hinführen“ (owner): 30 km on foot, 80 km for
  * every bike activity. Further = „Zu weit zum Hinführen“ and only „Ohne Route weiter“. Pure.
  */
 object FarLead {
@@ -17,7 +17,7 @@ object FarLead {
     const val PROVISIONAL_ID = 0
 
     /**
-     * „Zu weit zum Hinführen“ already on the Wi-Fi position (Chriss 2026-11-29 21:58): until the first GPS fix [fix] stands in
+     * „Zu weit zum Hinführen“ already on the Wi-Fi position (owner): until the first GPS fix [fix] stands in
      * at [here]. Only when the start is too far even at the outer edge of its accuracy; nearer = the usual question with
      * GPS. Never reached, nothing else asked, not answered yet ([NavState.quiet]).
      */

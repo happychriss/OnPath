@@ -1,6 +1,7 @@
 package com.onpath.app.map
 
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.AppMode
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
 
@@ -23,7 +24,7 @@ internal class FollowMoves(private val map: MapLibreMap) {
         try {
             val lc = map.locationComponent
             if (lc.cameraMode == CameraMode.NONE) return // a gesture or a fit ended following: the user's / app's view stays
-            val z = com.onpath.app.domain.AppMode.zoomStill(map.cameraPosition.zoom, wanted) ?: return
+            val z = AppMode.zoomStill(map.cameraPosition.zoom, wanted) ?: return
             lc.zoomWhileTracking(z, 600L)
         } catch (e: Exception) {
             Problems.warn("map", "Navigate start zoom not set", e)
@@ -32,8 +33,8 @@ internal class FollowMoves(private val map: MapLibreMap) {
 
     /**
      * The app's own move comes now: [pad] and [ensureStartZoom] run on in MapLibre after following ended, and each of their
-     * frames sets the camera – that cancelled the fit on Navigate → Plan with the walking direction up (Pixel 7,
-     * 2026-12-12). For moves that bring their own padding.
+     * frames sets the camera – that cancelled the fit on Navigate → Plan with the walking direction up (Pixel 7).
+     * For moves that bring their own padding.
      */
     fun end() {
         try {

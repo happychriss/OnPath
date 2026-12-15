@@ -122,7 +122,7 @@ class SharedPlaceLookup(private val finder: SharedPlaceFinder) {
         }
 
         // found by its address: the named place right there (a POI of our index) is what was shared – it gives the
-        // ring its kind ("Restaurant", not "Address"; field bug 2026-10-31) and the POI's own position
+        // ring its kind ("Restaurant", not "Address"; field bug) and the POI's own position
         fun atAddress(hit: Place): Place {
             if (hit.kind != "address" && hit.kind != "street") return hit
             val n = placeName?.let { SearchText.normalize(it) }?.takeIf { it.isNotEmpty() } ?: return hit

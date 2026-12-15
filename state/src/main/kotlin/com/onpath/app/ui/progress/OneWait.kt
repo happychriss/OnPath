@@ -6,7 +6,7 @@ import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.*
 
 /**
- * The ONE owner of the wait sign on the Plan map (item 2026-12-04 route-not-ready, rule 3; owner's variant A): while the user
+ * The ONE owner of the wait sign on the Plan map (item route-not-ready, rule 3; owner's variant A): while the user
  * waits for a plan or a day – its maps, its routing data, its route – this decides alone what shows: nothing, the pill, or
  * one box; the offline chip is silent meanwhile. Before, the map box, the route box and the chip each decided for
  * themselves – two boxes on top of each other, a route box that vanished for 5 s at every new run, a map box that closed at
@@ -17,14 +17,14 @@ import com.onpath.strings.*
  * resets nothing; once open, the box stays until the flow ends; (4) the map part is done only when the map window is gone
  * (everything joined, [com.onpath.app.ui.MapWait]); (5) the box's steps only go forward – an earlier row is never empty
  * while a later one runs; (6) one title: until the map server has answered for one of the areas (builds it, or has it) the box
- * waits, [ANSWER_MS] at most – it never opens as „Karte für deine Gegend“ and turns into the build window (Chriss / captain
- * 2026-12-11; the planner's loadoverlay.ts ANSWER_WAIT_MS); not beside a route or a day: its box comes at once (Chriss
- * 2026-12-06); a map's box that said the server builds keeps that title to its end, also while the built area downloads
- * ([BuildTitle], captain 2026-12-13) – a day's box has its own words again
+ * waits, [ANSWER_MS] at most – it never opens as „Karte für deine Gegend“ and turns into the build window (owner / captain;
+ * the planner's loadoverlay.ts ANSWER_WAIT_MS); not beside a route or a day: its box comes at once (owner);
+ * a map's box that said the server builds keeps that title to its end, also while the built area downloads
+ * ([BuildTitle], captain) – a day's box has its own words again
  * then. The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
- * entlang der Route“), ONE bar that never goes back, exactly two rows „Karte laden · Route berechnen“ (Chriss 2026-12-05:
+ * entlang der Route“), ONE bar that never goes back, exactly two rows „Karte laden · Route berechnen“ (owner:
  * „Im Prinzip reicht es doch Karte laden und Route berechnen.“) – preparing, downloading, routing data and the join into the
  * map store all count to „Karte laden“, ticked only once everything is joined (rule 4). Maps alone ([Content.MAP]) keep their
  * window, its rows the same words: „Karte laden“ (+ „Route berechnen“ once a run is on); a route alone ([Content.ROUTE]) its own.
@@ -181,7 +181,7 @@ class OneWait {
     /** The flow's box: maps (with their join) → route, one bar that never goes back, the rows only forward (rules 4, 5). */
     private fun flowWindow(map: MapLoadUi?, route: RouteWaitUi?, day: Int?, on: Boolean): WaitWindowUi {
         // rule 4: the map part is done only when its window is gone – everything joined (MapWait ends only then); the join
-        // counts to „Karte laden“ (Chriss 2026-12-05), so its tick waits for it
+        // counts to „Karte laden“ (owner), so its tick waits for it
         val routeDone = sawRoute && route == null
         phase = maxOf(phase, if (map == null) 1 else 0) // rule 5: never back to an earlier row
         val allDone = phase >= 1 && (routeDone || !on && !sawRoute)
@@ -202,7 +202,7 @@ class OneWait {
         }.coerceIn(0, 100)
         val raw = if (allDone) 100 else ((MAP_SHARE * mapPct + (1 - MAP_SHARE) * routePct).toInt()).coerceAtMost(99)
         pct = maxOf(pct, raw)
-        // the server builds an area: the route flow says so like the map window (Chriss 2026-12-05) – a day too (16:51), its
+        // the server builds an area: the route flow says so like the map window (owner) – a day too (16:51), its
         // „Tag N wird vorbereitet“ comes back once nothing is built any more
         val built = map?.newBuild == true && !allDone
         val title = if (built) MapLoadUi.BUILD_TITLE else day?.let { Txt.s(Res.string.wait_title_day, it) } ?: Txt.s(Res.string.wait_title_map_route)
@@ -218,11 +218,11 @@ class OneWait {
             note = if (built) map?.buildText else
                 listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
             count = map?.count?.takeIf { !allDone && !built }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine,
-            // the time left at the bar's right end (Chriss 2026-12-06, Fassung C): the map part's, then the route's estimate
+            // the time left at the bar's right end (owner, Fassung C): the map part's, then the route's estimate
             barLabel = (if (map != null) map.barLabel else route?.barLabel)?.takeIf { !allDone })
     }
 
-    /** The two rows of every map wait in the box (Chriss 2026-12-05): „Karte laden · Route berechnen“. */
+    /** The two rows of every map wait in the box (owner): „Karte laden · Route berechnen“. */
     private fun twoRows() = listOf(Txt.s(Res.string.wait_step_load_map), Txt.s(Res.string.wait_step_route))
 
     /**
@@ -232,7 +232,7 @@ class OneWait {
     private fun mapWindow(m: MapLoadUi): WaitWindowUi {
         val w = m.window
         val title = buildTitle.of(m)
-        // the server builds the area: title, one text, the bar – no step rows (Chriss 2026-12-05, nachher2)
+        // the server builds the area: title, one text, the bar – no step rows (owner, nachher2)
         if (m.kind == MapLoadUi.Kind.FAILED || m.newBuild) return w
         val rows = twoRows().take(if (sawRoute) 2 else 1)
         return w.copy(title = title,
@@ -246,7 +246,7 @@ class OneWait {
         const val GAP_MS = 1_500L
         /** A route's box after its run: it stands this long more (a new run soon after keeps it), then goes – the route is done. */
         const val ROUTE_HOLD_MS = 600L
-        /** The box waits this long at most for the map server's first answer (rule 6; captain 2026-12-12: 3 s – longer without any sign is too long). */
+        /** The box waits this long at most for the map server's first answer (rule 6; captain: 3 s – longer without any sign is too long). */
         const val ANSWER_MS = 3_000L
         /** The maps' part of the flow's bar (they take minutes, the day's route seconds). */
         private const val MAP_SHARE = 0.75

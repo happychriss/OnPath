@@ -86,7 +86,7 @@ data class JunctionShape(val angle: Float, val inPrio: Int, val outPrio: Int, va
                          /**
                           * The arms of oneways against us (with access) – no way one could take, so never in [others]; only
                           * the crossing announcement reads them: the same road's arm against us opposite its arm with us is a
-                          * divided road's carriageway crossed (Chriss 2026-12-10), not a T-junction.
+                          * divided road's carriageway crossed (owner), not a T-junction.
                           */
                          val against: List<Branch> = emptyList()) {
     data class Branch(val angle: Float, val prio: Int)

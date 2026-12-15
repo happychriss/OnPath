@@ -5,6 +5,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.domain.RouteShares
 import com.onpath.app.domain.StepShares
 import com.onpath.app.data.ProgressMemory.Companion.SUGGEST_DEFAULT
+import com.onpath.app.routing.RouteCost
 
 private const val FILE = "onpath_progress"
 private const val KEY_SHARES = "map_steps"
@@ -66,13 +67,13 @@ private class Stored(private val context: Context) : ProgressMemory {
 
     override var phoneFactor: Double
         get() = f ?: (try {
-            com.onpath.app.routing.RouteCost.bounded(prefs().getString(KEY_FACTOR, null)?.toDoubleOrNull() ?: com.onpath.app.routing.RouteCost.DEFAULT_FACTOR)
+            RouteCost.bounded(prefs().getString(KEY_FACTOR, null)?.toDoubleOrNull() ?: RouteCost.DEFAULT_FACTOR)
         } catch (e: Exception) {
             Problems.warn("progress", "Learned router speed of this phone not readable; the start value is used", e)
-            com.onpath.app.routing.RouteCost.DEFAULT_FACTOR
+            RouteCost.DEFAULT_FACTOR
         }).also { f = it }
         set(v) {
-            val b = com.onpath.app.routing.RouteCost.bounded(v)
+            val b = RouteCost.bounded(v)
             f = b
             try { prefs().edit().putString(KEY_FACTOR, b.toString()).apply() } catch (e: Exception) {
                 Problems.warn("progress", "Learned router speed of this phone not stored; kept for this session", e)

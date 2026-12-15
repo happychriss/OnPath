@@ -29,7 +29,7 @@ import com.onpath.app.ui.plan.TripMaps
 import com.onpath.app.ui.progress.WaitMotion
 
 /**
- * The trip's label at the place of „Offline verfügbar“ (Chriss 2026-11-29 20:04, orange A): „Tag 1 bis 3 Karten geladen“, turning
+ * The trip's label at the place of „Offline verfügbar“ (owner, orange A): „Tag 1 bis 3 Karten geladen“, turning
  * while the rest loads; waiting for Wi-Fi it stands, says so, and a tap offers „Jetzt über Mobilfunk laden“ ([onMobile]).
  */
 @Composable

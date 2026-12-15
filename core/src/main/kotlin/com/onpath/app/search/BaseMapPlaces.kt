@@ -3,6 +3,7 @@ package com.onpath.app.search
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.PmTiles
 import com.onpath.app.cells.ProtoReader
+import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import java.io.File
 import java.io.RandomAccessFile
@@ -173,7 +174,7 @@ object BaseMapPlaces {
         val out = ArrayList<Item>()
         for (it in items) {
             val list = byName.getOrPut(SearchText.normalize(it.name) + "|" + it.kind) { ArrayList() }
-            if (list.none { o -> com.onpath.app.data.Geo.distance(o.lat, o.lon, it.lat, it.lon) < 300.0 }) { list += it; out += it }
+            if (list.none { o -> Geo.distance(o.lat, o.lon, it.lat, it.lon) < 300.0 }) { list += it; out += it }
         }
         return out
     }

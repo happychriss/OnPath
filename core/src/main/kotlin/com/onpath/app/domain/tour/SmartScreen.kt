@@ -11,10 +11,10 @@ import com.onpath.app.routing.Turn
 import com.onpath.app.routing.TurnKind
 
 /**
- * What the screen does while following a route in Navigate (owner 2026-10-30). Pure, unit-tested (`SmartScreenTest`).
+ * What the screen does while following a route in Navigate (owner). Pure, unit-tested (`SmartScreenTest`).
  * Hike: "keep screen on" with the pocket logic (ui/PocketScreen.kt, sensor counts at once), never the rest view. Bike
  * activities: Settings → Navigation → "Screen while cycling" ([BikeScreen]); the pocket logic too, but the sensor counts
- * only after [PocketLogic.BIKE_ARM_MS] covered (owner 2026-10-30: a hand reaching for the handlebar phone must not turn
+ * only after [PocketLogic.BIKE_ARM_MS] covered (owner: a hand reaching for the handlebar phone must not turn
  * it off; a phone in a jersey pocket / bag should). "Like the phone" keeps nothing on – no sensor.
  * Overview: docs/design/navigation-cues.md.
  */
@@ -57,7 +57,7 @@ data class RestTarget(val event: RestEvent, val distanceM: Double) {
 
 /**
  * The places the full map comes back for: every turn of the turn card ([com.onpath.app.routing.TurnDetector]), every
- * junction of BRouter's instructions except slight bends (the map wakes for every turn – owner 2026-10-30 – even where
+ * junction of BRouter's instructions except slight bends (the map wakes for every turn – owner – even where
  * the bike does not vibrate, [com.onpath.app.navigation.CueRule]), every roundabout, and the destination. Events closer
  * than [MERGE_M] are one place (the earlier position, the clearer look: roundabout > drawn turn > junction cue).
  */
@@ -113,7 +113,7 @@ object RestEvents {
 }
 
 /**
- * When the rest view shows instead of the map (owner 2026-10-30). The full map comes back:
+ * When the rest view shows instead of the map (owner). The full map comes back:
  * - [LEAD_S] before the next event at the current speed (the highest of the last [SPEED_WINDOW_MS]), but at least
  *   [MIN_LEAD_M] before it, and stays until [AFTER_MS] after it is passed;
  * - for [TAP_MS] after the last touch of the screen (a tap on the rest view, a pan, a button);
@@ -124,7 +124,7 @@ object RestEvents {
  */
 class SmartScreen {
     companion object {
-        /** 20 s / at least 100 m before every turn event (owner 2026-10-30; was 50 s / 150 m – the map never rested in town). */
+        /** 20 s / at least 100 m before every turn event (owner; was 50 s / 150 m – the map never rested in town). */
         const val LEAD_S = 20.0
         const val MIN_LEAD_M = 100.0
         const val AFTER_MS = 10_000L

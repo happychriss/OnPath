@@ -1,5 +1,6 @@
 package com.onpath.app.domain
 
+import com.onpath.app.data.Geo
 import com.onpath.app.data.TourKind
 import com.onpath.app.routing.GeoPoint
 import kotlin.math.ceil
@@ -8,7 +9,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The small route preview of My routes (owner 2026-11-07: "erst klein, und groß passend auf den Bildschirm gezoomt"):
+ * The small route preview of My routes (owner: "erst klein, und groß passend auf den Bildschirm gezoomt"):
  * the route's shape as a line on a paper tile, start dot + goal flag, no map tiles – instant and offline. Pure: points in,
  * tile coordinates out (unit-tested, RouteShapeTest).
  */
@@ -30,7 +31,7 @@ object RouteShape {
                 val under: FloatArray? = null)
 
     /**
-     * [under]: a second line drawn beneath (a recorded tour's followed plan, owner 2026-11-07) – the frame fits both, the
+     * [under]: a second line drawn beneath (a recorded tour's followed plan, owner) – the frame fits both, the
      * start and goal stay the route's.
      */
     fun of(segments: List<List<GeoPoint>>, w: Float, h: Float, pad: Float, maxPoints: Int = MAX_POINTS,
@@ -45,7 +46,7 @@ object RouteShape {
         val stride = max(1, ceil(all.size / maxPoints.toDouble()).toInt())
         val full = fit(segs, all, box, stride, pad, pad, w - pad, h - pad, under)
         if (corner <= 0f || !hits(full, w - corner, h - corner)) return full
-        // the drawing reaches into the reserved corner (the ⤢ badge, owner 2026-11-07): fit it beside or above the
+        // the drawing reaches into the reserved corner (the ⤢ badge, owner): fit it beside or above the
         // corner instead – whichever keeps it larger; no point is then drawn under the badge
         val beside = fit(segs, all, box, stride, pad, pad, w - max(pad, corner), h - pad, under)
         val above = fit(segs, all, box, stride, pad, pad, w - pad, h - max(pad, corner), under)
@@ -127,7 +128,7 @@ object OverviewRegion {
     const val MIN_SPAN_DEG = 0.003
 
     fun of(points: List<GeoPoint>): DoubleArray? {
-        val b = com.onpath.app.data.Geo.bounds(points) ?: return null
+        val b = Geo.bounds(points) ?: return null
         val growLat = max(0.0, MIN_SPAN_DEG - (b[2] - b[0])) / 2
         val growLon = max(0.0, MIN_SPAN_DEG - (b[3] - b[1])) / 2
         return doubleArrayOf(b[0] - growLat, b[1] - growLon, b[2] + growLat, b[3] + growLon)

@@ -1,13 +1,14 @@
 package com.onpath.app.time
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.onpath.app.data.Geo
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToLong
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * Learning on the trip (docs/plan-time-estimate.md §4.2), owned by the recording service and fed with every good fix.
+ * Learning on the trip (docs/design/time-estimate.md R15–R26), owned by the recording service and fed with every good fix.
  * Pure and serialisable (JSON), so it survives a service restart and can be replayed on the JVM.
  *
  * - **Moving time vs. breaks:** [BreakDetector] on the recording's active clock (pauses excluded).
@@ -126,7 +127,7 @@ class TripPace(prior: Factors = Factors.ONE, private val allowance: Double = Tim
      * One good fix. [activeS] = recording time without pauses; [alongM] = position on the followed line (null = not on
      * it / not known), [onRoute] = progress may be learned (on the line, walking it forwards). [fresh] false = [alongM]
      * was not matched to this fix (the service skipped the off-route check: arrived or standing still, the detector keeps
-     * its last progress) – such a fix never speaks for "moving but the progress stays" (field tour 217, 2026-11-07:
+     * its last progress) – such a fix never speaks for "moving but the progress stays" (field tour 217:
      * riding on 110 m past "Ziel erreicht" paused the estimate).
      */
     fun onFix(activeS: Double, wallMs: Long, lat: Double, lon: Double, alongM: Double?, onRoute: Boolean, fresh: Boolean = true) {
@@ -211,7 +212,7 @@ class TripPace(prior: Factors = Factors.ONE, private val allowance: Double = Tim
 
     private fun refresh(wallMs: Long) {
         // the phone's clock set back: the waits below would hold the shown time for that long – start the display anew
-        // (ClockJumpFlowTest 2026-11-24: "to go" and the arrival stood still for the hour)
+        // (ClockJumpFlowTest: "to go" and the arrival stood still for the hour)
         if (wallMs < lastShowWall) resetCalm = true
         lastWallMs = wallMs
         val raw = rawToGoS() ?: run { shownArrivalMs = null; shownToGoS = null; showToGoS = null; return }
@@ -268,7 +269,7 @@ class TripPace(prior: Factors = Factors.ONE, private val allowance: Double = Tim
     fun shownToGoS(): Double? = shownToGoS
 
     /**
-     * Whether the shown estimate can be trusted now (docs/plan-time-estimate.md, owner rules 6 and 8): not on the
+     * Whether the shown estimate can be trusted now (docs/design/time-estimate.md R30): not on the
      * route; no fix for [STALE_S] (not in a break); or moving for [STALE_S] while the progress along the route stays.
      */
     fun estimateState(): Pair<EstimateState, PauseReason?> {
@@ -291,7 +292,7 @@ class TripPace(prior: Factors = Factors.ONE, private val allowance: Double = Tim
         if (history.any { it[3].isNaN() }) return false
         val start = history.filter { it[0] <= o[0] + STUCK_AVG_S }
         val end = history.filter { it[0] >= n[0] - STUCK_AVG_S }
-        val moved = com.onpath.app.data.Geo.distance(start.sumOf { it[1] } / start.size, start.sumOf { it[2] } / start.size,
+        val moved = Geo.distance(start.sumOf { it[1] } / start.size, start.sumOf { it[2] } / start.size,
             end.sumOf { it[1] } / end.size, end.sumOf { it[2] } / end.size)
         if (moved < STUCK_MOVE_M) return false
         return abs(n[3] - o[3]) < STUCK_ALONG_M

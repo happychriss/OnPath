@@ -26,7 +26,7 @@ object ScreenLifecycle {
     fun destroyed(n: Int): Int { alive -= n; return alive.size }
 
     /**
-     * A launcher start that lands as a non-root screen in OnPath's task (Pixel 2026-11-06/07, after each install: the
+     * A launcher start that lands as a non-root screen in OnPath's task (Pixel, after each install: the
      * shell's launch was created on top of the task's old root, then Android re-created that root too – two screens,
      * two view models, two plan-sync workers at once, which raced on the sync files). The screen is singleTask, so it
      * is always the task root; a non-root MAIN/LAUNCHER start adds nothing – it finishes at once (before any view

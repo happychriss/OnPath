@@ -2,8 +2,7 @@ package com.onpath.app.ui
 
 /**
  * The pure decisions of the imports ([ImportExport] in `:app` runs them): which name an imported GPX gets, what a map-data
- * import tells the user, which text a failed GPX import shows. Expressions as they were in `AppViewModel.importGpx` /
- * `importData` (texts and the lazily read facts passed in).
+ * import tells the user, which text a failed GPX import shows. The texts and the lazily read facts are passed in.
  */
 object ImportRules {
     /** The imported track's name: the file's own, else its file name without ".gpx", else [default] (read only then). */

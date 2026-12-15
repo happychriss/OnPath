@@ -1,6 +1,5 @@
 package com.onpath.app.domain
 
-import com.onpath.strings.*
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
 import com.onpath.app.data.LastActivity
@@ -8,6 +7,8 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanDetour
 import com.onpath.app.routing.PlanReach
+import com.onpath.app.routing.WaypointSnap
+import com.onpath.strings.*
 
 /**
  * A plan point the route does not reach: the router only gets to [routeEnd] (its nearest allowed way, up to 1 km away –
@@ -49,10 +50,10 @@ object PlanGaps {
                 d >= FAR_M -> PlanGap(i, waypoints[i], s, d)
                 i in skipped && d >= SKIPPED_MIN_M -> PlanGap(i, waypoints[i], s, d, skipped = true)
                 // a kept point (pinned, named – start, goal and a night too) stays where it is, so the line may pass it by: from
-                // [WaypointSnap.ON_WAY_M] off the drawn line it is not reached, and said (Chriss 2026-12-07: never unreached
+                // [WaypointSnap.ON_WAY_M] off the drawn line it is not reached, and said (owner: never unreached
                 // without a word) – a free point is moved onto the line instead
-                i in kept && line.size >= 2 -> com.onpath.app.routing.WaypointSnap.project(waypoints[i], line).let { on ->
-                    Geo.distance(waypoints[i], on).takeIf { it >= com.onpath.app.routing.WaypointSnap.ON_WAY_M }?.let { PlanGap(i, waypoints[i], on, it) }
+                i in kept && line.size >= 2 -> WaypointSnap.project(waypoints[i], line).let { on ->
+                    Geo.distance(waypoints[i], on).takeIf { it >= WaypointSnap.ON_WAY_M }?.let { PlanGap(i, waypoints[i], on, it) }
                 }
                 else -> null
             }
@@ -86,11 +87,11 @@ object PlanGaps {
         if (index in 0..19) (0x2460 + index).toChar().toString() else Txt.s(Res.string.plan_gap_point, index + 1)
 
     /**
-     * The red line when the first gap's point is reached another way ([PlanReach], owner 2026-11-07, replaces
+     * The red line when the first gap's point is reached another way ([PlanReach], owner, replaces
      * "Letzte 550 m … kein Weg für Wandern"): "② erst ab T2 erreichbar", "② nur mit Gravelbike erreichbar", "② mit
      * dem Rad nicht erreichbar – zu Fuß T2", "② nicht erreichbar"; more gaps: " (+1 more)". Null when [reach] is not
      * about the first gap (an older result, a skipped stop) – then [text] says it. A harder level that also saves a long
-     * way ([detours], his Mutkopf plan) says it first, in his words (owner 2026-11-24): "Umweg 17,4 km notwendig, ② erst ab
+     * way ([detours], his Mutkopf plan) says it first, in his words (owner): "Umweg 17,4 km notwendig, ② erst ab
      * Wandern T2 erreichbar".
      */
     fun reachText(gaps: List<PlanGap>, reach: PlanReach?, detours: List<PlanDetour> = emptyList()): String? {
@@ -109,8 +110,8 @@ object PlanGaps {
     }
 
     /**
-     * The red line of a plan point the T level sends on a long detour ([PlanDetour], owner 2026-11-21, his words from the
-     * picture), with its reason (owner 2026-11-24, „Grund dazu“): "② macht 2,8 km Umweg – mit Wandern T2 kürzer"; more points: " (+1 weitere)". Null without one. Never beside a gap: a point the
+     * The red line of a plan point the T level sends on a long detour ([PlanDetour], owner, his words from the
+     * picture), with its reason (owner, „Grund dazu“): "② macht 2,8 km Umweg – mit Wandern T2 kürzer"; more points: " (+1 weitere)". Null without one. Never beside a gap: a point the
      * route does not reach is the more serious line (its own line names the detour, [reachText]).
      */
     fun detourText(detours: List<PlanDetour>): String? {
@@ -120,7 +121,7 @@ object PlanGaps {
     }
 
     /**
-     * The red line with the plan's failed legs in it (captain 2026-12-11, B – Chriss' Papua New Guinea plan named only ③):
+     * The red line with the plan's failed legs in it (captain, B – Chriss' Papua New Guinea plan named only ③):
      * [line] = the gap / reach line (or null); the LAST leg without a way ([goalNoWay]) names the goal – beside a lone
      * „③ nicht erreichbar“ as „③, Ziel nicht erreichbar“, alone as „Ziel nicht erreichbar“, else as „(+1 weitere)“; a
      * route [error] elsewhere is never lost behind a gap line: „(+1 weitere)“ (the app's PlanPanel ErrorLine). Null =

@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun RouteSpotsList(spots: List<RouteSpot>, sac: Int, onShow: (RouteSpot) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-        // no "tap a spot …" line (owner 2026-11-27): the › at each row's end says it
+        // no "tap a spot …" line (owner): the › at each row's end says it
         Text(str(Res.string.plan_spots_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 8.dp))
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {

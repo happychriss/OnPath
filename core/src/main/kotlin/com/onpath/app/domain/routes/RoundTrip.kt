@@ -8,7 +8,7 @@ import com.onpath.app.routing.PlanEdits
 import com.onpath.app.search.RouteNamer
 
 /**
- * "↻ Rundtour" in a My routes row's activity line (owner 2026-11-13, variant A after the sketch). Pure.
+ * "↻ Rundtour" in a My routes row's activity line (owner, variant A after the sketch). Pure.
  * - A **planned route** is a round trip when its points end at its start (or in a loop behind stops on the way) – the
  *   plan sheet's own rule ([PlanEdits.isRoundTrip], the ↻ pill): certain.
  * - A **recorded tour that followed a plan**: the same rule on that plan's points ([Tour.roundTrip], read with the list):

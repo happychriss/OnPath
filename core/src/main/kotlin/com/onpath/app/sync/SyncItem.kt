@@ -1,5 +1,7 @@
 package com.onpath.app.sync
 
+import com.onpath.app.routing.PlanCode
+
 /**
  * One synced thing (docs/design/web-sync.md): a saved plan, an imported GPX track, a device's "hello" (its name and
  * role, so the other side can say "Paired with Pixel 8"), or a JOIN ([SyncJoin], §5.1). Deleting keeps a tombstone
@@ -8,7 +10,7 @@ package com.onpath.app.sync
 data class SyncItem(
     /** Random id (16 bytes, Base64url, 22 characters) – the server sees it as the item's name, nothing else. */
     val id: String,
-    /** Last change, ms since 1970 (the device's clock). Newer wins (owner 2026-10-26). */
+    /** Last change, ms since 1970 (the device's clock). Newer wins. */
     val updatedAt: Long,
     /** The device that made this version (8 random bytes, Base64url, 11 characters; chosen once per install). */
     val device: String,
@@ -39,14 +41,14 @@ data class SyncItem(
      */
     val routingData: String? = null,
     /**
-     * Kinds [PLAN] / [TRACK] only: starred in My routes (owner 2026-11-13, favourites). Field 9 (one varint: 1 starred,
+     * Kinds [PLAN] / [TRACK] only: starred in My routes (owner, favourites). Field 9 (one varint: 1 starred,
      * 0 not). Null = not said – an item from an older app or page, which skips the field: the reader then keeps its own
      * star (an older writer's rename never takes a star away). Content: a star change is an edit (a new version).
      */
     val favourite: Boolean? = null,
     /**
      * Kinds [PLAN] / [TRACK] only, field 10: this version changes ONLY the star of the version stored at this mailbox
-     * revision (owner 2026-11-13: a star never makes a copy). A device that changed the item unseen ([SyncMerge.reconcile])
+     * revision (owner: a star never makes a copy). A device that changed the item unseen ([SyncMerge.reconcile])
      * keeps its own change and takes the star; a delete of that very version wins over it. Null = a normal edit (or an
      * older writer). Not content: [sameContent] and the merge's content order ignore it.
      */
@@ -61,11 +63,11 @@ data class SyncItem(
      * Kind [PLAN] only, field 13: the planner's routed line of each day thinned out ([PlanOverview], Base64url of the field
      * bytes) – derived, not content: [sameContent] and the merge ignore it; each day's piece carries that day's key and a
      * reader drops the pieces of days that differ. Null = none (an older writer, a plan without a routed line). Field 12 (the
-     * whole trip's line, 2026-12-04) is retired: neither written nor read.
+     * whole trip's line) is retired: neither written nor read.
      */
     val overview: String? = null,
     /**
-     * Kind [DEVICE] only, field 14 (owner 2026-12-06: 250 tours for phone + browser together): how many tours (saved plans +
+     * Kind [DEVICE] only, field 14 (owner: 250 tours for phone + browser together): how many tours (saved plans +
      * imported tracks, live) the phone holds – its own list, said in its hello so that a browser pairing for the first time
      * knows the number before all of them came up (30 a pass). Null = not said (an older app, a browser).
      */
@@ -74,7 +76,7 @@ data class SyncItem(
     companion object {
         const val PLAN = 1
         const val DEVICE = 2
-        /** An imported GPX track (owner 2026-10-29: synced like saved plans; not recorded tours). Older readers skip it. */
+        /** An imported GPX track (owner: synced like saved plans; not recorded tours). Older readers skip it. */
         const val TRACK = 3
         /**
          * A redirect (A-017, [SyncJoin]): written by a phone that is already paired into the fresh mailbox of another
@@ -82,7 +84,7 @@ data class SyncItem(
          */
         const val JOIN = 4
         /**
-         * A kept place (owner 2026-11-15, „Orte merken“ synced: „Ja, mit Abgleich“) – „Zuhause“ (the one item
+         * A kept place (owner, „Orte merken“ synced: „Ja, mit Abgleich“) – „Zuhause“ (the one item
          * [SyncPlaces.HOME_ID]) or a favourite (id [SyncPlaces.itemId] of its line). Older readers skip it; it is never
          * a user item (never copied, never a tour).
          */
@@ -104,7 +106,7 @@ data class SyncItem(
 
     /** The plan codes without their derived parts (day numbers, tags 10 / 11): new numbers alone are no new version. */
     private fun samePlan(a: String?, b: String?) =
-        a == b || a != null && b != null && com.onpath.app.routing.PlanCode.withoutDerived(a) == com.onpath.app.routing.PlanCode.withoutDerived(b)
+        a == b || a != null && b != null && PlanCode.withoutDerived(a) == PlanCode.withoutDerived(b)
 
     /** A plan or a track – what the user saves, renames and deletes (copies keep the losing version of these). */
     val isUserItem: Boolean get() = kind == PLAN || kind == TRACK
@@ -120,12 +122,12 @@ data class SyncItem(
  * only, missing = unknown), 7 = routing fingerprint (ASCII, "r1-" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),
  * 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no
  * content (docs/design/routing-fingerprint.md "Sync fields"), 9 = favourite (one varint: 1 starred, 0 not; kinds 1 / 2
- * plan and track only, missing = not said – the reader keeps its own star; owner 2026-11-13), 10 = star base (one varint:
+ * plan and track only, missing = not said – the reader keeps its own star; owner), 10 = star base (one varint:
  * the mailbox revision whose version this one only re-stars; no content), 11 = kept place (UTF-8, the SearchStore line,
  * ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = the whole trip's overview line of
- * 2026-12-04 (retired 2026-12-05: neither written nor read, skipped like a newer app's field), 13 = overview line per day
+ * (retired: neither written nor read, skipped like a newer app's field), 13 = overview line per day
  * ([PlanOverview] bytes, ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content), 14 = tour count (one varint;
- * kind 2 hello only, missing = not said – the phone's live tours, owner 2026-12-06). Unknown tags are skipped
+ * kind 2 hello only, missing = not said – the phone's live tours, owner). Unknown tags are skipped
  * silently (newer apps); one tag never means two things (the reader does not look at the kind).
  *
  * Blob (what the server stores, version 1): version (1), nonce (12), AES-256-GCM(item) with the 16-byte tag. The
@@ -164,7 +166,7 @@ object SyncFormat {
     private const val TAG_FAVOURITE = 9
     private const val TAG_STAR_BASE = 10
     private const val TAG_PLACE = 11
-    /** Field 12 (the whole trip's overview line, 2026-12-04): retired, neither written nor read. */
+    /** Field 12 (the whole trip's overview line): retired, neither written nor read. */
     private const val TAG_TRIP_OVERVIEW = 12
     private const val TAG_OVERVIEW = 13
     private const val TAG_TOURS = 14
@@ -251,7 +253,7 @@ object SyncFormat {
                     TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)
                     TAG_TOURS.toLong() -> tours = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }
                         ?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()
-                    TAG_TRIP_OVERVIEW.toLong() -> Unit // retired (2026-12-05): skipped like a newer app's field
+                    TAG_TRIP_OVERVIEW.toLong() -> Unit // retired: skipped like a newer app's field
                     else -> Unit // a field from a newer app: skip it
                 }
             }
@@ -410,7 +412,7 @@ object SyncJoin {
 }
 
 /**
- * Kept places in the sync (owner 2026-11-15 „Ja, mit Abgleich“; docs/design/web-sync.md). Pure, shared by app and
+ * Kept places in the sync (owner „Ja, mit Abgleich“; docs/design/web-sync.md). Pure, shared by app and
  * web planner.
  *
  * A kept place is an item of kind [SyncItem.PLACE] carrying the place as the app's SearchStore line (field 11), as it is:

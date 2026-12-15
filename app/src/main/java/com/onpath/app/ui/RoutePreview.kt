@@ -56,8 +56,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.Format
 import com.onpath.app.data.Tour
+import com.onpath.app.data.TourKind
 import com.onpath.app.domain.RouteShape
+import com.onpath.app.map.RouteLook
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlannedNumbers
+import com.onpath.app.time.TourReview
+import com.onpath.app.ui.routes.RouteLineKey
 import com.onpath.strings.*
 
 /**
@@ -78,7 +83,7 @@ typealias OverviewSnapshot = suspend (Tour, List<List<GeoPoint>>, RouteShape.Tin
  */
 internal object RouteLineCache {
     private val lru = android.util.LruCache<String, List<List<GeoPoint>>>(64)
-    fun key(t: Tour) = com.onpath.app.ui.routes.RouteLineKey.of(t)
+    fun key(t: Tour) = RouteLineKey.of(t)
     fun get(t: Tour): List<List<GeoPoint>>? = lru.get(key(t))
     fun put(t: Tour, line: List<List<GeoPoint>>) { lru.put(key(t), line) }
 }
@@ -101,16 +106,16 @@ internal val PREVIEW_TILE = 52.dp
 /**
  * The small route preview at the start of a My routes row: the shape on paper, a start dot and the goal flag. [segments]
  * null = still loading or nothing to draw → [placeholder] (the kind's sign as before), quietly. Not a button of its own:
- * the whole row opens the overview (owner 2026-11-07, 00:30).
+ * the whole row opens the overview (owner, 00:30).
  */
 @Composable
 internal fun RoutePreviewTile(segments: List<List<GeoPoint>>?, tint: RouteShape.Tint, pale: Boolean,
                               placeholder: @Composable () -> Unit, modifier: Modifier = Modifier,
-                              /** A tap on the tile: the large overview; non-null = the ⤢ badge (owner 2026-11-07 09:40). */
+                              /** A tap on the tile: the large overview; non-null = the ⤢ badge (owner). */
                               onEnlarge: (() -> Unit)? = null,
                               /** The tile's edge: [PREVIEW_TILE], or the L1 row's map tile when there is no map picture. */
                               tile: androidx.compose.ui.unit.Dp = PREVIEW_TILE,
-                              /** The line is not routed yet ([Tour.lineUnrouted]): drawn dotted (owner 2026-12-06). */
+                              /** The line is not routed yet ([Tour.lineUnrouted]): drawn dotted (owner). */
                               dotted: Boolean = false) {
     val label = str(if (onEnlarge != null) Res.string.routes_overview_enlarge else Res.string.routes_overview_show)
     // the badge sits on the tile's corner, a little outside it: the outer box is that much larger
@@ -136,7 +141,7 @@ internal fun RoutePreviewTile(segments: List<List<GeoPoint>>?, tint: RouteShape.
     }
 }
 
-/** The ⤢ badge on a preview tile: its size, its sign (≥ 16 dp, owner 2026-11-07), how far it reaches out of the tile. */
+/** The ⤢ badge on a preview tile: its size, its sign (≥ 16 dp, owner), how far it reaches out of the tile. */
 internal val ENLARGE_BADGE = 26.dp
 internal val ENLARGE_ICON = 16.dp
 internal val ENLARGE_OUT = 6.dp
@@ -144,9 +149,9 @@ internal val ENLARGE_OUT = 6.dp
 @Composable
 private fun RouteCanvas(shape: RouteShape.Shape, color: Color, width: Dp, dot: Dp, modifier: Modifier, dotted: Boolean = false) {
     Canvas(modifier) {
-        // a recorded tour's followed plan: thin, plan blue, faint, under the track (owner 2026-11-07)
-        shape.under?.let { u -> drawLine(u, OnPathColors.ActionEdit.copy(alpha = com.onpath.app.map.RouteLook.PLAN_UNDER_OPACITY),
-            com.onpath.app.map.RouteLook.PLAN_UNDER_DP.dp.toPx()) }
+        // a recorded tour's followed plan: thin, plan blue, faint, under the track (owner)
+        shape.under?.let { u -> drawLine(u, OnPathColors.ActionEdit.copy(alpha = RouteLook.PLAN_UNDER_OPACITY),
+            RouteLook.PLAN_UNDER_DP.dp.toPx()) }
         drawShape(shape, color, width.toPx(), dot.toPx(), dotted)
     }
 }
@@ -168,9 +173,9 @@ private fun DrawScope.drawStart(at: Offset, color: Color, dot: Float) {
 }
 
 private fun DrawScope.drawShape(shape: RouteShape.Shape, color: Color, width: Float, dot: Float, dotted: Boolean = false) {
-    // not routed yet (owner 2026-12-06): round dots – a dash of (almost) no length with round caps, the map pictures' gap
+    // not routed yet (owner): round dots – a dash of (almost) no length with round caps, the map pictures' gap
     val stroke = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round,
-        pathEffect = if (dotted) PathEffect.dashPathEffect(floatArrayOf(0.01f, width * com.onpath.app.map.RouteLook.DOT_GAP)) else null)
+        pathEffect = if (dotted) PathEffect.dashPathEffect(floatArrayOf(0.01f, width * RouteLook.DOT_GAP)) else null)
     for (l in shape.lines) {
         val path = Path().apply {
             moveTo(l[0], l[1])
@@ -186,13 +191,13 @@ private fun DrawScope.drawShape(shape: RouteShape.Shape, color: Color, width: Fl
 }
 
 /**
- * The large overview of a route (owner 2026-11-07, 00:30: a row tap in My routes opens this first, not Plan): the real
+ * The large overview of a route (owner, 00:30: a row tap in My routes opens this first, not Plan): the real
  * map fitted to the whole route ([snapshot], MapLibre's snapshotter – a still picture: light, no second live map), the
  * route's shape drawn at once while the map picture is made (and instead of it when there is none), name + facts, and
  * two buttons: [primary] ("Planen", or "Folgen" during a tour) and "Abbrechen" (nothing changed) – for a planned route
- * without a tour three ([onGo], owner 2026-11-07): "Los geht's", "Planen", "Abbrechen" ([OverviewFoot]). Never touches the plan
+ * without a tour three ([onGo], owner): "Los geht's", "Planen", "Abbrechen" ([OverviewFoot]). Never touches the plan
  * on the map or a running tour by itself. Drawn in place over My routes (full screen, system bars kept free) – a
- * full-screen Dialog window got no navigation-bar inset (its buttons lay under the gesture bar, emulator 2026-11-07).
+ * full-screen Dialog window got no navigation-bar inset (its buttons lay under the gesture bar, emulator).
  */
 @Composable
 internal fun RouteOverview(
@@ -202,22 +207,22 @@ internal fun RouteOverview(
     /** "Los geht's" (load and start the tour); null = not offered (a done tour, or during a tour: "Folgen" is the primary). */
     onGo: (() -> Unit)? = null,
     /**
-     * A recorded tour's followed plan, drawn thin in plan blue under the track (owner 2026-11-07); empty = none, null =
+     * A recorded tour's followed plan, drawn thin in plan blue under the track (owner); empty = none, null =
      * still being read (the map picture waits for it – one picture, not one without and one with the plan).
      */
     planLine: List<GeoPoint>? = emptyList(),
-    /** „3 von 27“ – where this tour is in the list swiped through (owner 2026-11-15); null = no pill (a list of one). */
+    /** „3 von 27“ – where this tour is in the list swiped through (owner); null = no pill (a list of one). */
     position: String? = null,
     /**
-     * The page dots under the picture (owner 2026-11-19: so one sees the overview can be swiped): this page (0-based) of
+     * The page dots under the picture (owner: so one sees the overview can be swiped): this page (0-based) of
      * [pageCount]; none for a list of one.
      */
     page: Int = 0, pageCount: Int = 1,
     /**
-     * A done tour's look back (owner 2026-11-15, round 3 of the tour analysis – [DoneTourOverview]); null = still read or
+     * A done tour's look back (owner, [DoneTourOverview]); null = still read or
      * not known: the recorded tour's overview shows its stored numbers only. Ignored for planned / imported routes.
      */
-    review: com.onpath.app.time.TourReview? = null,
+    review: TourReview? = null,
     /** A done tour's share → "GPX exportieren" (the recorded way); null = no share icon. */
     onExportTrack: (() -> Unit)? = null,
     /** A done tour's share → "Plan exportieren" – only when it followed a plan; null = not offered. */
@@ -232,9 +237,9 @@ internal fun RouteOverview(
     val dots = if (pageCount > 1) (@Composable { PageDots(page, pageCount, Modifier.fillMaxWidth()) }) else null
     Surface(Modifier.fillMaxSize(), color = OnPathColors.Paper) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
-            // a done tour (owner 2026-11-15, round 3): its look back – the big values, the picture with the profile, the
+            // a done tour (owner): its look back – the big values, the picture with the profile, the
             // highlights, „Mehr“ and share
-            if (t.kind == com.onpath.app.data.TourKind.RECORDED) {
+            if (t.kind == TourKind.RECORDED) {
                 DoneTourOverview(t, review, picture, foot, onExportTrack, onExportPlan, dots)
                 return@Column
             }
@@ -242,14 +247,14 @@ internal fun RouteOverview(
             // a value never breaks inside ("6 h 06 min" whole) – the line wraps only between the values
             // numbers not known yet (Tour.numbersUnknown, stored 0): no line at all, never „0 m · ↑0 m · 0 min“
             if (!t.numbersUnknown) Text(instrument(listOf(Format.distance(t.distanceM), "↑${Format.meters(t.ascentM)}", Format.duration(t.durationS))
-                .let { l -> if (t.kind != com.onpath.app.data.TourKind.PLANNED) l else com.onpath.app.routing.PlannedNumbers.ofTour(t).let { n ->
-                    listOf(l[0], "↑${Format.meters(n.ascentM)}", com.onpath.app.routing.PlannedNumbers.shown(n.timeS)) } }
+                .let { l -> if (t.kind != TourKind.PLANNED) l else PlannedNumbers.ofTour(t).let { n ->
+                    listOf(l[0], "↑${Format.meters(n.ascentM)}", PlannedNumbers.shown(n.timeS)) } }
                 .joinToString(" · ") { it.replace(' ', ' ') },
                 MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.onSurfaceVariant),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             picture(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp, bottom = if (dots != null) 8.dp else 12.dp).clip(OnPathShapes.Card))
             dots?.let { Box(Modifier.padding(bottom = 10.dp)) { it() } }
-            // „Mehr ›“ (owner 2026-11-19): what the facts line does not say – the descent, the activity
+            // „Mehr ›“ (owner): what the facts line does not say – the descent, the activity
             if (More.of(t, null) != null) Box(Modifier.padding(bottom = 12.dp)) { MoreEntry(t, null) }
             foot()
         }
@@ -290,13 +295,13 @@ internal fun OverviewMapPicture(t: Tour, segments: List<List<GeoPoint>>?, snapsh
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp))
         if (shape == null && image == null && !loading) Text(str(Res.string.plan_no_track_recorded),
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // „3 von 27“ (owner 2026-11-15, the swipe sketch): a small pill top right over the picture
+        // „3 von 27“ (owner, the swipe sketch): a small pill top right over the picture
         position?.let { PositionPill(it, Modifier.align(Alignment.TopEnd).padding(10.dp)) }
     }
 }
 
 /**
- * The page dots of the swiped overview (owner 2026-11-19, "damit man sieht, dass man wischen kann"): small dots centred,
+ * The page dots of the swiped overview (owner, "damit man sieht, dass man wischen kann"): small dots centred,
  * the shown page filled green, the others light; at most [DotWindow.MAX] at a time – a longer list shows a window around the
  * shown page, its edge dots smaller where more pages lie beyond (the „3 von 27“ pill says the number). TalkBack reads
  * „Seite 3 von 27“.
@@ -357,7 +362,7 @@ private fun GoalFlag(x: Float, y: Float, density: androidx.compose.ui.unit.Densi
 }
 
 /**
- * The overview's foot for a planned route (owner 2026-11-07): "▶ Los geht's" full width plan blue (2026-11-12) – the plan sheet's foot –
+ * The overview's foot for a planned route (owner): "▶ Los geht's" full width plan blue – the plan sheet's foot –
  * and under it Abbrechen (text) | Planen (tonal blue), equal halves; at a large font all three full width, one under the
  * other (Los geht's, Planen, Abbrechen – M3, never ragged).
  */
@@ -400,7 +405,7 @@ private fun OverviewButtons(primary: String, go: Boolean, onPrimary: () -> Unit,
         OutlinedButton(onCancel, modifier = m.heightIn(min = 56.dp)) { Text(str(Res.string.common_cancel), maxLines = 1) }
     }
     val main = @Composable { m: Modifier ->
-        // "Folgen" during a tour and "Planen": both plan blue (owner 2026-11-12: every big go button reached from Plan)
+        // "Folgen" during a tour and "Planen": both plan blue (owner: every big go button reached from Plan)
         Button(onPrimary, colors = if (go) ActionButtons.planGo() else ActionButtons.edit(), modifier = m.heightIn(min = 56.dp)) {
             Text(primary, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }

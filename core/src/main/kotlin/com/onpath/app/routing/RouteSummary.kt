@@ -69,7 +69,7 @@ object RouteSummary {
     private val UNPAVED = setOf("gravel", "unpaved", "ground", "natural_trail", "alpine")
     /**
      * Loose ground: unpaved but not "gravel" – that key folds in compacted and fine gravel, fine on any bike (like the
-     * map's loose-surface edge, docs/map-style-notes.md) – or any surface with smoothness bad or worse, or rock / scree.
+     * map's loose-surface edge, docs/design/map-style.md §35) – or any surface with smoothness bad or worse, or rock / scree.
      */
     private val LOOSE = setOf("unpaved", "ground", "natural_trail", "alpine")
     private val ROUGH_SMOOTHNESS = setOf("bad", "very_bad", "horrible", "very_horrible", "impassable")

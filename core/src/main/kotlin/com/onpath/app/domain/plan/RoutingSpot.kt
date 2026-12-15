@@ -3,7 +3,7 @@ package com.onpath.app.domain.plan
 import com.onpath.app.routing.GeoPoint
 
 /**
- * Bug 02 (owner 2026-10-31): progress shows where the user acted. While the route for an edit is computed, a small
+ * Bug 02 (owner): progress shows where the user acted. While the route for an edit is computed, a small
  * spinner turns around the point that edit added or moved – on the map, not only in the plan sheet ("nothing happened"
  * for 13 s after a hold far away). The sheet's line stays.
  */

@@ -3,7 +3,7 @@ package com.onpath.app.recording
 import com.onpath.app.gpx.TrackPoint
 
 /**
- * Track points not yet in the database (review M2: storage full or a transient SQLite error dropped them for good,
+ * Track points not yet in the database (storage full or a transient SQLite error dropped them for good,
  * though they were drawn). Every accepted point gets its seq at once and waits here until it is written; the next
  * successful write flushes the older ones first, in order. Pure; [RecordingService] writes with `TourDb.appendPoint`.
  */
@@ -38,7 +38,7 @@ class PointQueue(private val max: Int = MAX) {
         }
     }
 
-    /** Everything waiting was written another way (a rescued tour, review M7). */
+    /** Everything waiting was written another way (a rescued tour). */
     fun clear() = queue.clear()
 
     fun add(p: Pending) {

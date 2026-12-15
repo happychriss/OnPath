@@ -3,7 +3,7 @@ package com.onpath.app.routing
 import java.security.MessageDigest
 
 /**
- * Hash of the routing profiles the map's router classes are made with (docs/map-style-notes.md "Router classes"): the
+ * Hash of the routing profiles the map's router classes are made with (docs/design/map-style.md §40–44): the
  * same value as `tools/routing/wayclass/WayClass.java` `hash()` – the cell manifest's `wayclass` – computed here from
  * the profiles this app routes with. Equal = the map's green / forbidden ways come from the same profiles as the
  * routes; different = the cell was built with other profiles ([com.onpath.app.cells.RouterClassCheck]).
@@ -15,7 +15,7 @@ import java.security.MessageDigest
  */
 object RouterClassHash {
     /**
-     * The profiles are frozen until go-live (captain 2026-12-09, docs/team/go-live.md "Routing profiles frozen"): maps are
+     * The profiles are frozen until go-live (captain, docs/team/go-live.md "Routing profiles frozen"): maps are
      * pre-built with this fingerprint and the go-live app routes with it. A change to lookups.dat, a .brf or WayClass
      * VERSION / GOOD that changes the hash needs the captain's go with its cost (cells × MB loaded again); then this
      * constant moves with it (`RouterClassHashTest`, `tools/dev/publish_area.sh` refuses another one).

@@ -16,7 +16,7 @@ import java.io.File
 
 /**
  * Reads the way network around a start from the rd5 files straight into a [WayNet] (docs/design/tour-suggestions.md
- * §7, owner 2026-11-15 "option 1"): the same nodes and links as the POC's route service (`service/RouteService.java`
+ * §7, owner "option 1"): the same nodes and links as the POC's route service (`service/RouteService.java`
  * `/graph`) and the phone bench, with the profile's verdict as BRouter routes – but without BRouter's object graph of
  * the whole area (the bench peaked at 230 MB for a 3 h bike wish on the Pixel).
  *

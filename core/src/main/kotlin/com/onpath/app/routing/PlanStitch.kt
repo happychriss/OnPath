@@ -30,7 +30,7 @@ object PlanStitch {
 
     /**
      * [set] with support points on every leg of [lines] longer than [PlanAnchors.SUPPORT_LEG_M] that has no anchors yet
-     * (owner 2026-11-27): [PlanAnchors.supportsFor], the first half behind the leg's start point (its `after`), the rest
+     * (owner): [PlanAnchors.supportsFor], the first half behind the leg's start point (its `after`), the rest
      * in front of its end point (its `before`) – at most [MAX_SIDE] per side and [PlanCode.MAX_ANCHORS] in all. Called
      * by whoever saves or sends a plan (app and planner alike) with the lines of the route the plan has now; nothing is
      * routed for it on that device (the supports lie on the cached legs: [LegSplit.seed] cuts them). [set] unchanged

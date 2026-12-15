@@ -4,6 +4,8 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.search.AddressDb
 import com.onpath.app.search.AreaPlan
+import com.onpath.app.search.OfflineIndex
+import com.onpath.app.search.PlaceGeocoder
 import com.onpath.app.search.SearchAreas
 import com.onpath.app.search.AddressIndex
 import com.onpath.app.search.AddressQuery
@@ -57,14 +59,14 @@ class SearchSession(
     /** Opens the offline index file (SQLite); replaced in tests. */
     private val openIndex: (File) -> SearchDb = { AndroidSearchDb(it) },
     /** The phone's address service – only for a shared place, after offline + online (A-020); replaced in tests. */
-    private val geocoder: com.onpath.app.search.PlaceGeocoder = com.onpath.app.search.PlaceGeocoder.NONE,
+    private val geocoder: PlaceGeocoder = PlaceGeocoder.NONE,
     /**
-     * The data folder's storage can be read (field 2026-11-08: not for about a minute after a phone restart). Until
+     * The data folder's storage can be read (not for about a minute after a phone restart). Until
      * then the index is not built: the folder looks empty, and a build would drop every area from the index file.
      */
     private val storageReady: () -> Boolean = { true },
     /**
-     * The stand-in when [online] does not answer (Nominatim, Chriss 2026-12-09): asked only for a submitted search
+     * The stand-in when [online] does not answer (Nominatim, owner): asked only for a submitted search
      * ([submit]), never while typing.
      */
     private val fallback: SearchProvider? = null,
@@ -184,7 +186,7 @@ class SearchSession(
         val cur = (index ?: areas.latest)?.takeIf { !it.broken }
         if (!withContext(Dispatchers.IO) { storageReady() }) {
             Problems.info("search", "Offline search index not built: storage not ready yet (built when it is)")
-            return cur ?: com.onpath.app.search.OfflineIndex(emptyList(), "")
+            return cur ?: OfflineIndex(emptyList(), "")
         }
         if (cur == null) ui = ui.copy(indexing = true)
         try {
@@ -287,7 +289,7 @@ class SearchSession(
     }
 
     /**
-     * The keyboard's search key (Chriss 2026-12-09): when the online search did not answer this text (or does not), the
+     * The keyboard's search key (owner): when the online search did not answer this text (or does not), the
      * stand-in ([fallback], Nominatim) is asked once – never while typing (its policy: one request a second).
      */
     fun submit() {

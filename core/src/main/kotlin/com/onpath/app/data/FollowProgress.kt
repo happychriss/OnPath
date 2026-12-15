@@ -5,7 +5,7 @@ import java.util.Arrays
 
 /**
  * What is left of a followed route from the current position (F-NAV-01). Pure, unit-tested. Ascent counted like the plan
- * sheet ([Geo.routeClimb], review routing M1: the number jumped at Start).
+ * sheet ([Geo.routeClimb]; the number must not jump at Start).
  */
 class FollowProgress(private val line: List<GeoPoint>) {
 

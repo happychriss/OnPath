@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.strings.*
 
 /**
- * The message system (owner 2026-10-31, docs/design/ui-style.md): exactly three kinds – FRAGE and HINWEIS are boxes
+ * The message system (owner, docs/design/ui-style.md): exactly three kinds – FRAGE and HINWEIS are boxes
  * ([MessageCard]); ANZEIGE (a state, nothing to do) is never a box but a line / card in place.
  */
 enum class MessageKind {
@@ -83,20 +83,20 @@ data class Message(
     val tapLabel: String? = null,
     val navigate: Boolean = false,
     /**
-     * The primary button's colour by what it does (owner 2026-11-06, colour rule): [ButtonTone.GO] green – it goes on to
+     * The primary button's colour by what it does (owner, colour rule): [ButtonTone.GO] green – it goes on to
      * the navigation (every Navigate question), [ButtonTone.EDIT] blue – it plans, [ButtonTone.NEUTRAL] walnut.
      */
     val tone: ButtonTone = if (navigate) ButtonTone.GO else ButtonTone.NEUTRAL,
-    /** A wait the box shows itself (the start box while the route's maps load, Chriss 2026-12-03): bar and / or line. */
+    /** A wait the box shows itself (the start box while the route's maps load, owner): bar and / or line. */
     val progress: MessageProgress? = null,
 )
 
 /** [percent] 0..100 = a bar (null = none), [line] under it (count, time left). The numbers come from the map wait, never made up. */
 data class MessageProgress(val percent: Int?, val line: String?, val paused: Boolean = false,
-                           /** The time left at the bar's right end, „7 Min.“ (Chriss 2026-12-06, Fassung C) – never in [line]. */
+                           /** The time left at the bar's right end, „7 Min.“ (owner, Fassung C) – never in [line]. */
                            val barLabel: String? = null)
 
-/** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, Chriss 2026-11-29). */
+/** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, owner). */
 enum class ButtonTone { GO, EDIT, NEUTRAL, WARN }
 
 /** Pure rules of the message boxes, unit-tested (MessagesTest). */
@@ -162,13 +162,13 @@ fun BoxScope.MessageSlot(message: Message?, topDp: Int, modifier: Modifier = Mod
 }
 
 /**
- * The one message box (style B, owner 2026-10-31): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
+ * The one message box (style B, owner): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
  * kind's colour, ⚠ for attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
  * (own row at a large font); two or more get their own row, right-aligned, last = primary (filled green).
  */
 @Composable
 fun MessageCard(message: Message, modifier: Modifier = Modifier) {
-    // Navigate's questions have a green edge (owner 2026-11-26: "in der Navigation sind alle Meldungen grün")
+    // Navigate's questions have a green edge (owner: "in der Navigation sind alle Meldungen grün")
     val edge = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionEdge else message.kind.edge()
     val large = LocalDensity.current.fontScale > LARGE_FONT
     val beside = message.buttons.size == 1 && !large && !message.navigate
@@ -201,7 +201,7 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                                         androidx.compose.material3.LinearProgressIndicator(progress = { pc / 100f },
                                             color = if (p.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.weight(1f).clip(androidx.compose.foundation.shape.CircleShape))
-                                        // the time left only here, at the bar's right end (Chriss 2026-12-06, Fassung C)
+                                        // the time left only here, at the bar's right end (owner, Fassung C)
                                         p.barLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                                             maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp)) }
                                     }
@@ -256,7 +256,7 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
  */
 @Composable
 private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, tone: ButtonTone, modifier: Modifier = Modifier) {
-    // colour rule 1 (owner 2026-11-27): neutral is the app's green too; a plan box keeps its blue
+    // colour rule 1 (owner): neutral is the app's green too; a plan box keeps its blue
     val fill = when (tone) { ButtonTone.GO -> OnPathColors.ActionGo; ButtonTone.EDIT -> OnPathColors.ActionEdit; ButtonTone.NEUTRAL -> OnPathColors.Green; ButtonTone.WARN -> OnPathColors.WarnGo }
     val ink = if (tone == ButtonTone.EDIT || tone == ButtonTone.WARN) OnPathColors.ActionEdit else OnPathColors.Green
     val size = modifier.heightIn(min = heightDp.dp).widthIn(min = 64.dp)
@@ -267,7 +267,7 @@ private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, to
             Spacer(Modifier.width(10.dp))
         }
         b.icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-        // "Über ③" – a stop token is the map's numbered circle (StopText, owner 2026-11-03)
+        // "Über ③" – a stop token is the map's numbered circle (StopText, owner)
         StopText(b.label, style = MaterialTheme.typography.labelLarge, color = LocalContentColor.current,
             fontWeight = if (main) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
     }

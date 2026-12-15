@@ -78,7 +78,7 @@ class TourOrderPinsTest {
     // TourEditsFlowTest.undoAndRedoFollowTheSessionsExactly… (two tests, one per place) prove it on the real slice.
 
     @Test fun p25_sayEvent_onlyDuringATour() = ordered("P25", "30",
-        scope("P25", "private fun sayEvent(what: String) {", BLOCK_END),
+        scope("P25", "internal fun sayEvent(what: String) {", BLOCK_END),
         "the sentence \"no destination\" spoken without a tour (the service would be started for it)",
         "if (recState.value != null) recording.say(what)")
 

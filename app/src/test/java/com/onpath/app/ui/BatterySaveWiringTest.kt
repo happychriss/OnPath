@@ -1,12 +1,13 @@
 package com.onpath.app.ui
 
+import com.onpath.app.testkit.sourceFile
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /** „Akku sparen“ (Chriss 2026-11-28 10:38, „A und die Frage“, R-10): where the switch, the estimate and the question are wired. */
 class BatterySaveWiringTest {
-    private fun src(p: String) = File("src/main/java/com/onpath/app/$p").readText()
+    private fun src(p: String) = sourceFile(p).readText()
     private fun core(p: String) = File("../core/src/main/kotlin/com/onpath/app/$p").readText()
 
     /** Chriss 2026-11-28 12:55: one tour only – the mark is stored on its own (not in AppSettings), bound and ended by the watcher. */

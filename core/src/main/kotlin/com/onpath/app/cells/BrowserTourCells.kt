@@ -1,7 +1,7 @@
 package com.onpath.app.cells
 
 /**
- * Browser tours' areas in [MapCells] ([CellSource.browserTours], their background queue [BrowserToursLoad], owner 2026-12-06):
+ * Browser tours' areas in [MapCells] ([CellSource.browserTours], their background queue [BrowserToursLoad], owner):
  * [keep] = the areas the queue asked for – kept beside the plan's corridor like a trip's ([MapCells.tourCells]); of those the
  * ones of a large tour the user did not tap load only on Wi-Fi ([heldToWifi]), also when the setting allows mobile data.
  */

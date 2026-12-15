@@ -14,7 +14,7 @@ import com.onpath.app.routing.VisibleLines
 
 /**
  * The plan being edited – its points, Undo / Redo, the pinned (POI) points and the start the one-point rule put in –
- * and the plan-side decisions after an edit (audit package 4, 2026-11-07: AppViewModel stage 1 split). Pure Kotlin, no
+ * and the plan-side decisions after an edit (split out of AppViewModel). Pure Kotlin, no
  * Android: [points] is whatever list the caller observes (the view model passes its Compose state list, the tests a
  * plain list). The view model keeps the side effects – storing, routing, the tour's guidance, the map – and asks this
  * class what the plan is.
@@ -73,10 +73,10 @@ class PlanSession(
     var oneLeftStart: GeoPoint? = null
 
     /**
-     * The start „Als Ziel“ put in from an approximate position ([com.onpath.app.domain.FromMe.start], owner 2026-12-04)
-     * with its accuracy (±m): the sheet's „Start ungefähr (±… m)“ line (owner 2026-12-05). It counts while it is still the
+     * The start „Als Ziel“ put in from an approximate position ([com.onpath.app.domain.FromMe.start], owner)
+     * with its accuracy (±m): the sheet's „Start ungefähr (±… m)“ line (owner). It counts while it is still the
      * plan's start ([approxStartM]) – a start the user set, moved, reversed or replaced is his. It never moves to a later
-     * GPS fix by itself (owner 2026-12-05). Kept by value like [oneLeftStart]; a snap of the router takes it along
+     * GPS fix by itself (owner). Kept by value like [oneLeftStart]; a snap of the router takes it along
      * ([snapped]). Planning only, not stored: opening a plan ([forgetHistory]), emptying it or a restart drop it.
      */
     var approxStart: Pair<GeoPoint, Int>? = null
@@ -129,7 +129,7 @@ class PlanSession(
     }
 
     /**
-     * Opening a route is no edit (Chriss 2026-11-29, as the planner): Undo / Redo start afresh, an Undo never puts the other
+     * Opening a route is no edit (owner, as the planner): Undo / Redo start afresh, an Undo never puts the other
      * plan's points into this one – the replaced plan is under Zuletzt. [keep]: "Rückgängig" on Navigate's "Neuer Plan" line
      * may still bring it back ([recallHistory]).
      */
@@ -168,10 +168,10 @@ class PlanSession(
      * docs/design/detour-stitch.md). A run of their own profile keeps them with the moved point.
      */
     /**
-     * Support points on the long legs of the route just taken ([PlanStitch.withSupports], owner 2026-11-27): no Undo step
+     * Support points on the long legs of the route just taken ([PlanStitch.withSupports], owner): no Undo step
      * – they lie on the line the plan already has, nothing about the route changes. True when some were added.
      */
-    fun addSupports(lines: com.onpath.app.routing.VisibleLines): Boolean {
+    fun addSupports(lines: VisibleLines): Boolean {
         if (lines.points != points) return false
         val next = PlanStitch.withSupports(anchorSet, lines)
         if (next == anchorSet) return false

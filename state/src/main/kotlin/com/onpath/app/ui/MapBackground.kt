@@ -6,7 +6,7 @@ import com.onpath.app.domain.OfflineReady
 import com.onpath.strings.*
 
 /**
- * A map the user sent to the background with the window's „Im Hintergrund laden“ (F-PLAN-33, Chriss 2026-11-30 21:12): the
+ * A map the user sent to the background with the window's „Im Hintergrund laden“ (F-PLAN-33, owner): the
  * one sign top right in Plan, at the place of the route's offline state – orange while a map loads, grey when it is there.
  * Only what the user waited for: a route's margin beside the corridor, newer versions and the map ahead stay quiet. Pure.
  */
@@ -17,7 +17,7 @@ object MapBackground {
     /** [turning]: something really runs. [opens]: a tap shows the progress window. */
     data class Label(val text: String, val look: Look, val turning: Boolean = false, val opens: Boolean = false)
 
-    /** Done shows green this long, then grey (Chriss 2026-11-30 21:56). */
+    /** Done shows green this long, then grey (owner). */
     const val GREEN_MS = 10_000L
 
     /** Follows loading → done: only what was seen loading turns green. Main thread; times are uptime ms. */
@@ -47,14 +47,14 @@ object MapBackground {
      * [installed] = in the map; [held]: a tour holds the join ([com.onpath.app.cells.MapCells.holdUpdates]), downloaded is all there is then.
      */
     fun loading(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean): Set<CellId> =
-        // downloaded but not joined yet loads on (its batch waits, owner 2026-12-06: the pill said „lädt …“, the window had nothing)
+        // downloaded but not joined yet loads on (its batch waits, owner: the pill said „lädt …“, the window had nothing)
         states.filter { (c, s) -> c !in installed && s != CellState.None && s !is CellState.Ready && !(held && s == CellState.Downloaded) }.keys
 
     /** The sign's window has something to show: [pending] areas ([loading]), or routing data loading. */
     fun hasWork(pending: Set<CellId>, routingLoading: Boolean): Boolean = pending.isNotEmpty() || routingLoading
 
     /**
-     * Why nothing runs although areas of [states] are asked for (Karasjok 2026-12-05: 13 areas held by the server's day limit,
+     * Why nothing runs although areas of [states] are asked for (Karasjok: 13 areas held by the server's day limit,
      * the pill said „Offline: lädt …“): [Sign.SERVER] = the map server builds none now ([MapLoadUi.holds]: its day limit, builds
      * off – at „hour“ it goes on by itself, that is loading), [Sign.OFFLINE] = no connection. Null = something runs, or none is
      * open. The same answer for the pill and the notification; the window has its own words for it ([MapLoadUi.serverHold]).
@@ -95,7 +95,7 @@ object MapBackground {
     fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false, held: Sign? = null): Label? = when {
         trip -> null
         route == OfflineReady.State.LOADING && held != null -> Label(waitWord(held), Look.ORANGE, opens = true)
-        // an incomplete route while maps load in the background: „Offline: lädt …“, a tap opens the window (captain 2026-12-06,
+        // an incomplete route while maps load in the background: „Offline: lädt …“, a tap opens the window (captain,
         // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
         route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING)
             Label(OfflineReady.pillWord(OfflineReady.State.LOADING), Look.ORANGE, turning = true, opens = true) else null

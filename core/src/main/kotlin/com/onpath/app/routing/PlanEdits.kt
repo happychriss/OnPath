@@ -9,7 +9,7 @@ object PlanEdits {
 
     /**
      * Adds the start as the final destination (no-op if it already ends at the start, or already ends in a loop behind
-     * stops on the way – [loopStart], owner 2026-11-03).
+     * stops on the way – [loopStart], owner).
      */
     fun roundTrip(w: List<GeoPoint>, sameM: Double = 15.0): List<GeoPoint> {
         if (w.size < 2) return w
@@ -17,7 +17,7 @@ object PlanEdits {
     }
 
     /**
-     * "Round trip" switched off again (owner 2026-11-06, onpath.private#40 – the pill is a switch): the closing point that
+     * "Round trip" switched off again (owner, onpath.private#40 – the pill is a switch): the closing point that
      * leads back to the start / the loop's start goes – A → B → A becomes A → B; with stops on the way before the loop
      * only that closing point. Not a round trip: unchanged.
      */
@@ -28,7 +28,7 @@ object PlanEdits {
     fun canRoundTrip(w: List<GeoPoint>, sameM: Double = 15.0): Boolean = roundTrip(w, sameM).size != w.size
 
     /**
-     * "Reverse" changes the plan (owner 2026-11-06, Pixel: "ich drücke Umkehren und nix passiert"): false when the points
+     * "Reverse" changes the plan (owner, Pixel: "ich drücke Umkehren und nix passiert"): false when the points
      * backwards are the same points ([sameM] apart at most) – an out-and-back over one point A → B → A, or A → A.
      */
     fun reverseChanges(w: List<GeoPoint>, sameM: Double = 15.0): Boolean {
@@ -48,13 +48,13 @@ object PlanEdits {
 
     /**
      * True when the route ends in a loop: the last point is back at the loop's start ([loopStart]) – the classic round
-     * trip (last within [sameM] of the first, ≥ 3 points) or one with stops on the way before it (owner 2026-11-03).
+     * trip (last within [sameM] of the first, ≥ 3 points) or one with stops on the way before it (owner).
      */
     fun isRoundTrip(w: List<GeoPoint>, sameM: Double = 15.0): Boolean = loopStart(w, sameM) != null
 
     /**
      * Index of the loop's first point (①) when the route ends in a loop, else null. 0 = a classic round trip (≥ 3
-     * points, the last within [sameM] of the first). > 0 = **stops on the way** before the loop (owner 2026-11-03: a
+     * points, the last within [sameM] of the first). > 0 = **stops on the way** before the loop (owner: a
      * point set while being led to a round trip – the bakery – is a stop on the way; the loop 1 → 2 → 3 → 1 stays):
      * the earliest point i ≥ 1 the last point is back at, with at least 3 points in the loop (i, i+1, i+2 before the
      * closing point) – an out-and-back A → B → C → B stays a plain route. The plan stays a plain list of points: the
@@ -92,7 +92,7 @@ object PlanEdits {
     /**
      * Round trip "Start & finish here": rotate the loop so it starts and ends at [index] – same points,
      * same order, same loop. The closing point is the new ① again. Stops on the way before the loop ([loopStart] > 0)
-     * stay where they are (owner 2026-11-03: a round trip taken over from someone else, started at another point).
+     * stay where they are (owner: a round trip taken over from someone else, started at another point).
      */
     fun rotateLoop(w: List<GeoPoint>, index: Int): List<GeoPoint> {
         val start = loopStart(w) ?: return w
@@ -104,7 +104,7 @@ object PlanEdits {
     }
 
     /**
-     * A per-point attribute by index ([SharedPlan.pinned], [SharedPlan.names], [SharedPlan.nights] – owner 2026-11-17:
+     * A per-point attribute by index ([SharedPlan.pinned], [SharedPlan.names], [SharedPlan.nights] – owner:
      * the night mark is the third and travels the same way) after any edit [before] → [after]: it follows its point by
      * value, as the app and the web page keep pins and names; a point that is there twice (a round trip's closing point)
      * by order. A deleted point's attribute goes, a new point has none. [keepMoved]: with the same number of points, a

@@ -112,9 +112,9 @@ data class NavUi(
     /** When the pause began (wall clock ms, [com.onpath.app.recording.RecState.pausedSinceMs]) – "Angehalten seit 14:32" in the status card ([StoppedHead]). */
     val pausedSinceMs: Long? = null,
     val waitingGps: Boolean = false,
-    /** No GPS while standing still or only briefly (owner 2026-11-01): a quiet grey state, not the amber ⚠ warning. */
+    /** No GPS while standing still or only briefly (owner): a quiet grey state, not the amber ⚠ warning. */
     val quietGps: Boolean = false,
-    /** No GPS while the phone lies still (its motion sensor, owner 2026-11-02): nothing about GPS – the usual line. */
+    /** No GPS while the phone lies still (its motion sensor, owner): nothing about GPS – the usual line. */
     val stillGps: Boolean = false,
     /** Off route (confirmed): the question, "finding a way back…" or the arrow banner; null = on route. */
     val offRoute: OffRouteUi? = null,
@@ -163,7 +163,7 @@ data class NavUi(
 )
 
 /**
- * "Pause heißt Ruhe" (owner 2026-11-07, Pixel: paused, yet "Route beginnt 58 km entfernt – Hinführen" on top and "Kein GPS"
+ * "Pause heißt Ruhe" (owner, Pixel: paused, yet "Route beginnt 58 km entfernt – Hinführen" on top and "Kein GPS"
  * in the card): while a tour is paused Navigate asks nothing and warns about nothing. The navigation questions (off
  * route, far start, mid route, lead failed, searching) are hidden – not answered, not dropped: they stay in the
  * navigator and show again after Weiter if still valid; no turn card, no GPS line, no Wi-Fi-position line. The pause
@@ -179,9 +179,9 @@ object PauseQuiet {
 data class TurnHint(val kind: TurnKind, val distanceM: Double, val roundabout: Int? = null,
                     /** BRouter's angle of the roundabout turn (> 0 right): where the drawn sign's exit goes. */
                     val roundaboutAngle: Float? = null,
-                    /** The new route starts behind: "Umdrehen" with the U sign (owner 2026-11-01). */
+                    /** The new route starts behind: "Umdrehen" with the U sign (owner). */
                     val turnRound: Boolean = false,
-                    /** No turn near: "↑ Geradeaus · 2,4 km" to the next one (the card always there, owner 2026-11-01). */
+                    /** No turn near: "↑ Geradeaus · 2,4 km" to the next one (the card always there, owner). */
                     val straight: Boolean = false,
                     /** The kind of way the turn goes onto, as the voice says it ("Links auf den Radweg"); null = no word. */
                     val onto: com.onpath.app.navigation.WayKind? = null,
@@ -198,8 +198,8 @@ data class TurnHint(val kind: TurnKind, val distanceM: Double, val roundabout: I
  */
 data class OffRouteUi(val prompt: NavPrompt, val toRoute: RouteHint? = null, val arrowDeg: Float? = null) {
     /**
-     * The ONE amber off-route card on top – step 1 of leaving the route ([com.onpath.app.navigation.OffRouteSteps], owner
-     * 2026-11-07): the whole off-route state (searching, the question open below, no way, kept); not the far start, not
+     * The ONE amber off-route card on top – step 1 of leaving the route ([com.onpath.app.navigation.OffRouteSteps], owner):
+     * the whole off-route state (searching, the question open below, no way, kept); not the far start, not
      * the activity switch.
      */
     val amber: Boolean get() = com.onpath.app.navigation.OffRouteSteps.card(prompt)
@@ -208,12 +208,12 @@ data class OffRouteUi(val prompt: NavPrompt, val toRoute: RouteHint? = null, val
 data class ToGo(
     val distanceM: Double, val ascentM: Double, val timeS: Double, val offM: Double?,
     val descentM: Double = 0.0,
-    val profile: List<GeoPoint> = emptyList(), val doneM: Double? = null, val profileMarks: List<com.onpath.app.domain.tour.NavProfile.Mark> = emptyList(), // the profile: whole line, metres done, stops (Chriss 2026-12-12)
-    /** Up to 3 plan stops ahead with their arrival clock, under the profile (owner 2026-11-05); empty = none. */
+    val profile: List<GeoPoint> = emptyList(), val doneM: Double? = null, val profileMarks: List<com.onpath.app.domain.tour.NavProfile.Mark> = emptyList(), // the profile: whole line, metres done, stops (owner)
+    /** Up to 3 plan stops ahead with their arrival clock, under the profile (owner); empty = none. */
     val stops: List<StopRow> = emptyList(),
     /**
      * Can the time be trusted now? NOT_ON_ROUTE: "— not on route" instead of a time; PAUSED: the last time greyed with
-     * "estimate paused · [pausedBecause]" (owner rules 6 and 8, docs/plan-time-estimate.md).
+     * "estimate paused · [pausedBecause]" (docs/design/time-estimate.md R30).
      */
     val state: com.onpath.app.time.EstimateState = com.onpath.app.time.EstimateState.OK,
     val pausedBecause: String? = null,
@@ -238,13 +238,13 @@ fun NavigateOverlay(
     footer: @Composable () -> Unit,
     onSlideToPlan: () -> Unit,
     onResume: () -> Unit = {},
-    /** Behind the slider (owner 2026-11-01): Pause / Resume and End (asks first). */
+    /** Behind the slider (owner): Pause / Resume and End (asks first). */
     onPause: (Boolean) -> Unit = {},
     onEnd: () -> Unit = {},
     /** Screenshot tests: the bar the slider unlocks, open. */
     actionsOpen: Boolean = false,
     /**
-     * Settings → Navigation "Sperre beim Navigieren" (owner 2026-11-05, default on): the slider unlocks. Off: no slider,
+     * Settings → Navigation "Sperre beim Navigieren" (owner, default on): the slider unlocks. Off: no slider,
      * Pause / Tour beenden in the status card and the big blue "Plan ändern" are shown at once and never lock.
      */
     lock: Boolean = true,
@@ -258,7 +258,7 @@ fun NavigateOverlay(
     onJustRecord: (Int) -> Unit = {},
     /** "Cancel" while the way to the far start is searched: back to the far-start question. */
     onCancelLead: (Int) -> Unit = {},
-    /** "Hier einsteigen" on the mid-route question (owner 2026-11-03); "Zu ① führen" is [onLeadThere]. */
+    /** "Hier einsteigen" on the mid-route question (owner); "Zu ① führen" is [onLeadThere]. */
     onJoinHere: (Int) -> Unit = {},
     onLeadFailedOk: (Int) -> Unit = {},
     onActivity: () -> Unit = {},
@@ -286,7 +286,7 @@ fun NavigateOverlay(
     onNewPlanUndo: () -> Unit = {},
     onNewPlanGone: () -> Unit = {},
 ) {
-    // "Pause heißt Ruhe" (owner 2026-11-07): while paused no navigation question, no turn card, no GPS warning – the
+    // "Pause heißt Ruhe" (owner): while paused no navigation question, no turn card, no GPS warning – the
     // stopped head says what rests; the questions come back after Weiter ([PauseQuiet])
     val ui = PauseQuiet.calm(shown)
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -294,11 +294,11 @@ fun NavigateOverlay(
     var topColumnDp by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var messageBottomDp by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var sliderDp by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    // ONE bar at the bottom with and without the lock (owner 2026-11-06: "Stopp und Pause an der Stelle ist logischer"):
+    // ONE bar at the bottom with and without the lock (owner: "Stopp und Pause an der Stelle ist logischer"):
     // "⏸ Anhalten | ✎ Planen", stopped "▶ Weiter · ■ Tour beenden · ✎ Planen" ([TourBottomBar]); the status card has no buttons.
-    // Locked (owner 2026-11-06 22:20, variant A of the hold lock – replaces the slider and its unlocked state): the same
+    // Locked (owner, variant A of the hold lock – replaces the slider and its unlocked state): the same
     // buttons light, each fires only when held ~1 s ([HoldButton]); the lock off in the settings: a plain tap.
-    // One fired hold unlocks the bar for 10 s (owner 2026-11-07 09:05, 10 s since 2026-11-08, [UnlockWindow]): plain taps
+    // One fired hold unlocks the bar for 10 s (owner, 10 s, [UnlockWindow]): plain taps
     // and strong colours – one rule everywhere, pale = hold, strong = tap ("Weiter" too, [UnlockWindow.needsHold]); every
     // tap starts the window again; shut after 10 s idle, on screen off / background (ON_STOP), in the pocket and when Aus.
     // "▶ Weiter" shuts it at once (the moving bar locked again), and so does "Planen": back from Plan ("Weiter geht's")
@@ -323,7 +323,7 @@ fun NavigateOverlay(
         lifecycle.addObserver(shut)
         onDispose { lifecycle.removeObserver(shut) }
     }
-    // in the pocket the proximity sensor turns the screen off without stopping the activity (owner 2026-11-07 10:45:
+    // in the pocket the proximity sensor turns the screen off without stopping the activity (owner: 
     // "Pause drücken, dann in die Tasche – danach soll wieder gesperrt sein")
     val inPocket by PocketState.inPocket.collectAsState()
     LaunchedEffect(inPocket) {
@@ -348,7 +348,7 @@ fun NavigateOverlay(
         }
     }
     val closableBar = false
-    // Android's back while a tour records (owner 2026-11-15, flow map N4: „aus der Aufzeichnung verlassen wir die App
+    // Android's back while a tour records (owner, flow map N4: „aus der Aufzeichnung verlassen wir die App
     // nicht“): back closes what is open first, then does nothing – no question, the app never goes away by back
     androidx.activity.compose.BackHandler(enabled = BackStaysRule.swallows(recording = ui.recordedM != null,
         barOpen = closableBar, sheetOpen = ui.activityCheck != null || ui.settingsOpen)) {
@@ -362,13 +362,13 @@ fun NavigateOverlay(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) { Appearing(ui.turn) { TurnCard(it) } // cards glide in and out instead of popping and pushing the status card
             // ONE amber card while off route (owner): "Off route", distance + direction, the state; step 1 of leaving the
-            // route – it stays while the question (step 2) is open below it (owner 2026-11-07)
+            // route – it stays while the question (step 2) is open below it (owner)
             Appearing(ui.offRoute?.takeIf { it.amber }) { OffRouteCard(it) }
             if (ui.toGo != null || ui.recordedM != null) {
                 var profileOpen by rememberSaveable { mutableStateOf(false) }
                 NavStatusCard(ui, onResume, profileOpen, onToggleProfile = { profileOpen = !profileOpen }, onActivity = onActivity,
                     onProfileScrub = onProfileScrub, onProfileRelease = onProfileRelease,
-                    // the lock off (owner 2026-11-06): no buttons in the card – Pause | Planen at the bottom ([TourBottomBar])
+                    // the lock off (owner): no buttons in the card – Pause | Planen at the bottom ([TourBottomBar])
                     actions = null)
             }
             LocalNavBelowCard.current?.invoke() // live sharing's "waiting for network" pill ([LiveSignLayer])
@@ -388,21 +388,21 @@ fun NavigateOverlay(
             }
         }
         // "Neuer Plan – deine Aufnahme läuft weiter" just above the bottom bar, over the map (nothing moves under it), left
-        // of the map controls' column (it covered "locate" across the full width – merge review 2026-11-06)
+        // of the map controls' column (it covered "locate" across the full width)
         newPlan?.let { n ->
             LaunchedEffect(n.id) { kotlinx.coroutines.delay(NEW_PLAN_LINE_MS); onNewPlanGone() }
             NewPlanLine(if (n.undo) onNewPlanUndo else null,
                 Modifier.align(Alignment.BottomStart)
                     .padding(start = 16.dp, end = NEW_PLAN_LINE_END, bottom = (sliderDp + 8).dp))
         } ?: ui.autoLine?.let { AutoReplanLine(it, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = NEW_PLAN_LINE_END, bottom = (sliderDp + 8).dp)) }
-        // ONE box under the turn / status column (docs/design/ui-style.md, owner 2026-10-31 – the re-route and
+        // ONE box under the turn / status column (docs/design/ui-style.md, owner – the re-route and
         // activity-switch question moved here from the bottom, 56 dp buttons kept); the question wins, the rest wait.
         // Drawn over the map controls: a tall question (three answers, large font) is never hidden under a button.
         val question = ui.offRoute?.prompt as? NavPrompt.Question
-        // never on the route yet (owner 2026-10-31): the calm far-start question; "Guide me" found nothing → red note
+        // never on the route yet (owner): the calm far-start question; "Guide me" found nothing → red note
         val far = ui.offRoute?.prompt as? NavPrompt.FarStart
         val leadFailed = ui.offRoute?.prompt as? NavPrompt.LeadFailed
-        // reached beside a later part (owner 2026-11-03): "Du stehst mitten auf der Route" · Hier einsteigen / Zu ① führen
+        // reached beside a later part (owner): "Du stehst mitten auf der Route" · Hier einsteigen / Zu ① führen
         val mid = ui.offRoute?.prompt as? NavPrompt.MidStart
         val message = Messages.pick(listOf(
             question?.let { q -> rerouteMessage(q, onTake = { onTakeRoute(q.id) }, onKeep = { onKeepRoute(q.id) }, onVia = { onTakeVia(q.id) }) },
@@ -411,7 +411,7 @@ fun NavigateOverlay(
             mid?.let { p -> midStartMessage(p, onLead = { onLeadThere(p.id) }, onJoin = { onJoinHere(p.id) }) },
             leadFailed?.let { e -> errorMessage(NavText.title(e)) { onLeadFailedOk(e.id) } },
             error?.let { errorMessage(it, onErrorOk) },
-            // a question now (owner 2026-11-27), which would go before every note: it waits while an error shows
+            // a question now (owner), which would go before every note: it waits while an error shows
             if (leadFailed != null || error != null) null else ui.battery?.let { batteryMessage(it, onBattery) },
         ))
         MessageSlot(message, MessagePlacement.topDp(MessageScreen.NAVIGATE, topColumnDp), Modifier.modeEdge(ModeEdge.TOP),
@@ -452,7 +452,7 @@ private fun TurnCard(t: TurnHint) {
     }
 }
 /**
- * The plan point's sign on the turn card, like on the map (owner 2026-11-01: near-black numbered stops, dark red goal),
+ * The plan point's sign on the turn card, like on the map (owner: near-black numbered stops, dark red goal),
  * with a white ring so it reads on the green card.
  */
 @Composable
@@ -512,7 +512,7 @@ internal fun turnIcon(k: TurnKind): ImageVector = when (k) {
     TurnKind.U_TURN_RIGHT -> Icons.Filled.UTurnRight
 }
 
-/** Compass needle: ink-blue half pointing north with a walnut "N" above it, walnut-grey half south (owner 2026-11-07, no red). */
+/** Compass needle: ink-blue half pointing north with a walnut "N" above it, walnut-grey half south (owner, no red). */
 @Composable
 internal fun NorthNeedle(modifier: Modifier, north: Color = OnPathColors.CompassNorth) {
     val measurer = rememberTextMeasurer()
@@ -538,14 +538,14 @@ internal fun NorthNeedle(modifier: Modifier, north: Color = OnPathColors.Compass
 internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean = false, onToggleProfile: () -> Unit = {},
                            onActivity: () -> Unit = {}, onProfileScrub: (GeoPoint) -> Unit = {},
                            onProfileRelease: () -> Unit = {},
-                           /** Extra content under the route info (none since 2026-11-06: the tour's buttons are the bottom bar, [TourBottomBar]). */
+                           /** Extra content under the route info (none: the tour's buttons are the bottom bar, [TourBottomBar]). */
                            actions: (@Composable () -> Unit)? = null) {
     val hasProfile = (ui.toGo?.profile?.size ?: 0) >= 2
     val movingLine = ui.recordedM?.let { movingLine(ui) }
     val canOpen = hasProfile || ui.position != null || (movingLine != null && ui.toGo != null)
     // the amber off-route card says where the route is – not repeated here (the question card at the bottom does not)
     val offCard = ui.offRoute?.amber == true
-    // tap AND drag (owner 2026-11-06 23:42, like the plan sheet's handle): a tap anywhere on the card toggles it, pulling
+    // tap AND drag (owner, like the plan sheet's handle): a tap anywhere on the card toggles it, pulling
     // it down opens, pushing it up closes; the activity icon, the chevron, the profile and the position line keep their
     // own touches (they consume them first). The card is a Surface: a drag on it never reaches the map below.
     val toggle by androidx.compose.runtime.rememberUpdatedState(onToggleProfile)
@@ -566,15 +566,15 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
         .semantics {
             stateDescription = Txt.s(if (profileOpen) Res.string.nav_card_open else Res.string.nav_card_closed)
         }
-    // over the map: the light sage like Plan's sheet (owner 2026-11-12, [OnPathColors.MapGround]), the shadow lifts it
+    // over the map: the light sage like Plan's sheet (owner, [OnPathColors.MapGround]), the shadow lifts it
     // only the activity icon and the chevron are own buttons; the whole card toggles by tap and drag (owner 23:42)
     Surface(shape = MaterialTheme.shapes.large, color = OnPathColors.MapGround,
         modifier = Modifier.fillMaxWidth().floatShadow(MaterialTheme.shapes.large).then(cardTouch)) {
       androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-      // a large font (owner 2026-11-08, v7): the arrival would squeeze the numbers – it goes under them ([CardFit])
+      // a large font (owner, v7): the arrival would squeeze the numbers – it goes under them ([CardFit])
       val tight = CardFit.tight(ui, maxWidth, canOpen)
       Column {
-        // stopped (owner 2026-11-08, v6): the stopped block over the whole card width – the calm line never hidden
+        // stopped (owner, v6): the stopped block over the whole card width – the calm line never hidden
         if (ui.paused && ui.recordedM != null) StoppedHead(ui.pausedSinceMs)
         Row(Modifier.heightIn(min = 56.dp).padding(start = if (ui.activity != null) 8.dp else 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -585,7 +585,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                         contentDescription = Txt.s(Res.string.nav_activity_cd, NavText.activityName(a, ui.sac))
                     }) {
                     Box(contentAlignment = Alignment.Center) {
-                        // no "● REC" sign any more (owner 2026-11-06: the running time shows the recording); stopped the
+                        // no "● REC" sign any more (owner: the running time shows the recording); stopped the
                         // icon is grey and the card's head says "Angehalten seit 14:32" ([StoppedHead])
                         Icon(a.icon, null, tint = if (ui.paused && ui.recordedM != null) OnPathColors.Grey else OnPathColors.Green,
                             modifier = Modifier.size(28.dp))
@@ -594,9 +594,9 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                 Spacer(Modifier.width(10.dp))
             }
             Column(Modifier.weight(1f)) {
-                // a multi-day tour's day (sketch round 2, step 12): "Tag 4 von 6", small above the numbers
+                // a multi-day tour's day (owner): "Tag 4 von 6", small above the numbers
                 ui.day?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
-                // a tour without a route (owner 2026-11-27, like Komoot / Strava): only time and distance, big – no label
+                // a tour without a route (owner, like Komoot / Strava): only time and distance, big – no label
                 freeTourNumbers(ui)?.let { (time, dist) ->
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(instrument(time, MaterialTheme.typography.titleLarge), style = MaterialTheme.typography.titleLarge,
@@ -609,7 +609,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                     if (g.state == com.onpath.app.time.EstimateState.NOT_ON_ROUTE) {
                         // never a stale time (owner rule 6): what is left counts again once back on the route. While the
                         // amber off-route card shows, it says it (one place, one distance). Paused (calm): nothing –
-                        // the card's head says "Angehalten seit …" (owner 2026-11-07 "Pause heißt Ruhe")
+                        // the card's head says "Angehalten seit …" (owner "Pause heißt Ruhe")
                         if (!offCard && !ui.calm) {
                             // never reached: "Not on the route yet · Start 31 km away" (the far-start box's number)
                             val (title, line2) = NavText.notOnRoute(g.startM, g.offM)
@@ -624,7 +624,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                         // (small phone, long values) the distance wraps under the time – same size, never smaller.
                         val dim = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // instrument numbers (owner 2026-11-06): equal-width digits, nothing jiggles while counting
+                            // instrument numbers (owner): equal-width digits, nothing jiggles while counting
                             Text(instrument(Format.durationShort(g.timeS), MaterialTheme.typography.titleLarge),
                                 style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
                                 color = if (paused) dim else Color.Unspecified)
@@ -658,8 +658,8 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                 }
                 // (the provisional-position line has its own full-width row under this one)
                 if (ui.recordedM != null && ui.waitingGps && !ui.stillGps && ui.approx == null) {
-                    // no fix: the arrow and the to-go are stale – a warning, not grey small text; standing still (owner
-                    // 2026-11-01: a restaurant) only a quiet grey state
+                    // no fix: the arrow and the to-go are stale – a warning, not grey small text; standing still (owner:
+                    // a restaurant) only a quiet grey state
                     Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (!ui.quietGps) {
                             Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn, modifier = Modifier.size(18.dp))
@@ -680,7 +680,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                     }
                 }
             }
-            // paused: "Fortsetzen" is in the card's action row once unlocked (owner 2026-11-06: locked + paused = the slider)
+            // paused: "Fortsetzen" is in the card's action row once unlocked (owner: locked + paused = the slider)
             if (!tight && ui.toGo != null && ui.arriveAt != null && ui.toGo.state != com.onpath.app.time.EstimateState.NOT_ON_ROUTE) Column(
                 horizontalAlignment = Alignment.End,
                 modifier = Modifier.padding(start = 8.dp).widthIn(min = targetWordWidth(ui.toGo.target))
@@ -728,7 +728,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
         for ((note, warn) in listOfNotNull(ui.stopNote?.to(true), ui.routeNote?.to(false))) StopText(note, maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = if (warn) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        // unlocked: Pause / Tour beenden directly under the route info (owner 2026-11-05, Navigate C)
+        // unlocked: Pause / Tour beenden directly under the route info (owner, Navigate C)
         actions?.invoke()
         // Chevron: elevation profile of the whole way, the part done pale, the own position (stays open until tapped again).
         if (profileOpen && canOpen) {
@@ -736,7 +736,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 onHighlight = { p -> p?.let(onProfileScrub) }, onRelease = onProfileRelease,
                 marks = ui.toGo.profileMarks.map { ProfileMark(it.alongM, it.number, it.goal) }, doneM = ui.toGo.doneM)
-            // the next stops ahead (owner 2026-11-05, like Komoot): sign · name · distance · "an 14:20"
+            // the next stops ahead (owner, like Komoot): sign · name · distance · "an 14:20"
             ui.toGo?.stops?.takeIf { it.isNotEmpty() }?.let { rows ->
                 Column(Modifier.padding(start = 12.dp, end = 16.dp, bottom = 8.dp)) { rows.forEach { StopAheadRow(it) } }
             }
@@ -816,10 +816,10 @@ private fun PositionLine(text: String, copy: String?) {
 }
 
 /**
- * The recording line of the status card, only when stopped (owner 2026-11-07, "Anhalten" variant 5: the head says
+ * The recording line of the status card, only when stopped (owner, "Anhalten" variant 5: the head says
  * "Angehalten seit …"): a labelled line without seconds, "So far 5.3 km · moving 1:12", without a moving time "So far
  * 5.3 km · 1:23 h on the way". Otherwise null: navigation shows what is left, a tour without a route its numbers big
- * ([freeTourNumbers], owner 2026-11-27), off the route nothing (owner 2026-11-01). No GPS is the amber [noGpsLine] instead.
+ * ([freeTourNumbers], owner), off the route nothing (owner). No GPS is the amber [noGpsLine] instead.
  */
 internal fun recordingLine(ui: NavUi, distanceM: Double, @Suppress("UNUSED_PARAMETER") offRoute: Boolean = false): String? {
     if (!ui.paused) return null
@@ -830,7 +830,7 @@ internal fun recordingLine(ui: NavUi, distanceM: Double, @Suppress("UNUSED_PARAM
 }
 
 /**
- * A tour without a route, not stopped (owner 2026-11-27, like Komoot / Strava): only time and distance, big – the moving
+ * A tour without a route, not stopped (owner, like Komoot / Strava): only time and distance, big – the moving
  * time ("28 min", the elapsed time while it is not known) and the distance so far. Null with a route or stopped.
  */
 internal fun freeTourNumbers(ui: NavUi): Pair<String, String>? {
@@ -900,7 +900,7 @@ private fun OffRouteCard(o: OffRouteUi) {
 /**
  * The off-route question (owner: ask every time, never re-route silently) as a FRAGE box under the status card: stays
  * until one of the big buttons is pressed or the user is back on the route. Buttons 56 dp – fine with gloves. With a
- * stop in question (StopSkip, owner 2026-11-01 / 2026-11-03): "You're 120 m off the route" – Keep original · ③ auslassen ·
+ * stop in question (StopSkip, owner): "You're 120 m off the route" – Keep original · ③ auslassen ·
  * Über ③ (primary; ③ = the map's numbered circle, [StopText]).
  * The activity switch ("New route for MTB") is the same question with the activity's icon.
  */
@@ -910,7 +910,7 @@ internal fun rerouteMessage(q: NavPrompt.Question, onTake: () -> Unit, onKeep: (
     val maxName = if (large) NavText.NAME_MAX_LARGE else NavText.NAME_MAX
     // turn round: the U-turn sign, so a way back on the same road is not mistaken for "nothing happened"
     val icon = q.switch?.activity?.icon ?: if (q.turnRound) Icons.Filled.UTurnLeft else Icons.Outlined.AltRoute
-    // a stop in question (owner 2026-11-03): never left out by "Yes" alone – "Über ③" (primary) · "③ auslassen"
+    // a stop in question (owner): never left out by "Yes" alone – "Über ③" (primary) · "③ auslassen"
     val buttons = when {
         q.via != null -> listOf(MessageButton(NavText.KEEP, onKeep), MessageButton(NavText.skipButton(q), onTake),
             MessageButton(NavText.viaButton(q), onVia))
@@ -922,9 +922,9 @@ internal fun rerouteMessage(q: NavPrompt.Question, onTake: () -> Unit, onKeep: (
 }
 
 /**
- * Android's back in Navigate (flow map N4, owner 2026-11-15 after a hike: „aus der Aufzeichnung verlassen wir die App
- * nicht“): while a tour records back never leaves the app – it is swallowed (before 2026-11-15 it asked "App
- * verlassen?", which an accidental back from the ◀ key under „Anhalten“ brought up on the way). Pure, unit-tested.
+ * Android's back in Navigate (flow map N4, owner after a hike: „aus der Aufzeichnung verlassen wir die App
+ * nicht“): while a tour records back never leaves the app – it is swallowed (no "App
+ * verlassen?" question: an accidental back from the ◀ key under „Anhalten“ brought it up on the way). Pure, unit-tested.
  */
 object BackStaysRule {
     /** While a tour records and nothing is open that back closes first (the unlocked bar, the activity / settings sheet). */
@@ -944,7 +944,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     val line = nav?.line ?: vm.tourFollow.followLine
     val progress = remember(line) { line?.let { FollowProgress(it) } }
     // the clock times ("an 16:35", arrival) are "now + time to go": without a new position nothing recomposed, and a
-    // stop's time fell behind the clock (owner's Pixel 2026-11-06: "an 16:35" at 16:36) – recompose at every minute
+    // stop's time fell behind the clock (owner's Pixel: "an 16:35" at 16:36) – recompose at every minute
     val minute by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
         while (true) { kotlinx.coroutines.delay(MinuteClock.untilNextMs(System.currentTimeMillis())); value = System.currentTimeMillis() }
     }
@@ -952,7 +952,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     // (ScreenTurns: BRouter's hints + JogRule; a GPX track without hints: the geometry, TurnDetector)
     val hike = (rec?.nav?.session?.activity ?: vm.planRoute.activity) == com.onpath.app.routing.Activity.HIKE
     val turns = remember(line, hike) { line?.let { com.onpath.app.navigation.ScreenTurns.of(it, hike) } ?: emptyList() }
-    // the way word the voice says at each turn, the same on the card ("Links auf den Radweg", owner idea 2026-11-01)
+    // the way word the voice says at each turn, the same on the card ("Links auf den Radweg", owner idea)
     val onto = remember(line, turns, hike) { line?.let { com.onpath.app.navigation.ScreenTurns.onto(it, turns, hike) } ?: emptyMap() }
     val total = remember(line) { line?.let { com.onpath.app.data.Geo.length(it) } ?: 0.0 }
     // same time model as the plan sheet (time/RouteTimes): no jump when navigation starts
@@ -976,7 +976,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     }
     // a provisional position far from the line: "not on route" (calm), never a "to go" from the line's nearest point
     val provOff = prov != null && remaining != null && !com.onpath.app.navigation.Provisional.onRoute(remaining.offM, prov)
-    // the arrival is checked in the recording service (review H2: also with the phone in the pocket) – RecState.arrived
+    // the arrival is checked in the recording service (also with the phone in the pocket) – RecState.arrived
     val next = remember(turns, remaining, rec?.offRouteAlert, provOff) {
         if (provOff) null else nextTurnHint(turns, total, remaining?.distanceM, remaining?.offM, rec?.offRouteAlert == true)
     }
@@ -1017,7 +1017,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             ToGo(r.distanceM, r.ascentM, toGoS ?: 0.0, r.offM, r.descentM,
                 profile = line ?: emptyList(), doneM = com.onpath.app.domain.tour.NavProfile.doneM(total, r.distanceM),
                 profileMarks = nav?.session?.let { com.onpath.app.domain.tour.NavProfile.marks(it) } ?: emptyList(),
-                // the next 2–3 stops (owner 2026-11-05): the same rules as the turn card's stop, the same time model as the clock
+                // the next 2–3 stops (owner): the same rules as the turn card's stop, the same time model as the clock
                 stops = nav?.session?.let { sess ->
                     val now = maxOf(System.currentTimeMillis(), minute)
                     val f = vm.planRoute.planFactors()
@@ -1039,7 +1039,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         offRoute = rec?.nav?.let { n ->
             (n.prompt ?: com.onpath.app.navigation.FarLead.onProvisional(n, here, prov))?.let { p -> OffRouteUi(p, n.toRoute, n.toRoute?.let { (it.bearingDeg - mapBearing()).toFloat() }) }
         },
-        // a new route that starts behind: "Umdrehen" first (owner 2026-11-01: after a re-route one saw nothing and did
+        // a new route that starts behind: "Umdrehen" first (owner: after a re-route one saw nothing and did
         // not know where to go) – until the Navigator clears the U sign (walked the new way)
         turn = (nav?.uTurnAt?.let { u -> TurnHint(TurnKind.U_TURN_LEFT, here?.let { com.onpath.app.data.Geo.distance(it, u) } ?: 0.0, turnRound = true) }
             ?: turnHint(next?.let { (t, d) -> t.kind to d }, roundabout)?.let { h ->
@@ -1049,13 +1049,13 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
                     else -> h.copy(onto = next?.first?.index?.let { onto[it] })
                 }
             }
-            // no turn near: the card stays, "↑ Geradeaus" to the next turn / the goal – nothing jumps (owner 2026-11-01)
+            // no turn near: the card stays, "↑ Geradeaus" to the next turn / the goal – nothing jumps (owner)
             ?: remaining?.takeIf { !provOff && rec?.offRouteAlert != true && (it.offM ?: 0.0) <= TURN_HIDE_OFF_M }?.let { r ->
                 val along = (total - r.distanceM).coerceAtLeast(0.0)
                 val to = turns.firstOrNull { it.distanceFromStart > along + 5.0 }?.distanceFromStart ?: total
                 TurnHint(TurnKind.SLIGHT_RIGHT, (to - along).coerceAtLeast(0.0), straight = true)
             })?.let { h ->
-                // the next stop comes before that turn: "1,2 km · Stopp 2 · Leiteralm" (owner 2026-11-03) – "Umdrehen" stays
+                // the next stop comes before that turn: "1,2 km · Stopp 2 · Leiteralm" (owner) – "Umdrehen" stays
                 val stop = remaining?.let { r -> nav?.session?.let { NextStop.ahead(it, (total - r.distanceM).coerceAtLeast(0.0)) } }
                 if (!h.turnRound && NextStop.shown(h.distanceM, stop)) TurnHint(TurnKind.SLIGHT_RIGHT, stop!!.distanceM, stop = stop) else h
             },
@@ -1100,7 +1100,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     val rest = restWanted && restTarget != null
     LaunchedEffect(rest) { vm.screenRest = rest }
     DisposableEffect(Unit) { onDispose { vm.screenRest = false } }
-    // the hold time of the locked bar (Settings → Navigation, owner 2026-11-06 22:50: 0–2 s in 0,5 s steps)
+    // the hold time of the locked bar (Settings → Navigation, owner: 0–2 s in 0,5 s steps)
     Box(Modifier.fillMaxSize()) { androidx.compose.runtime.CompositionLocalProvider(LocalHoldMs provides vm.settingsSlice.settings.navHoldMs) {
         NavigateOverlay(ui, footer, onSlideToPlan = { activity?.leaveNavigate(vm.tourSession::switchToPlan) ?: vm.tourSession.switchToPlan() }, onResume = { vm.tourEnd.pauseRecording(false) },
             newPlan = vm.tour.newPlanNote, onNewPlanUndo = vm.routesGo::undoNewPlan, onNewPlanGone = vm.tour::dropNewPlanNote,
@@ -1202,10 +1202,10 @@ private fun SplitLine(line: String, style: androidx.compose.ui.text.TextStyle, c
 }
 
 /**
- * The status card's head while a tour is stopped (owner 2026-11-07, "Anhalten"): over the card's full width on top – a
+ * The status card's head while a tour is stopped (owner, "Anhalten"): over the card's full width on top – a
  * walnut ⏸ and "Angehalten seit 14:32" (the clock time the stop began, [StoppedText]; too long for one line:
- * "Angehalten" over "seit 14:32"), a thin line, then the card's usual row. No calm line under the head (owner
- * 2026-11-18: "Aufzeichnung und Navigation ruhen" / "Aufzeichnung ruht" dropped).
+ * "Angehalten" over "seit 14:32"), a thin line, then the card's usual row. No calm line under the head (owner:
+ * "Aufzeichnung und Navigation ruhen" / "Aufzeichnung ruht" dropped).
  */
 @Composable
 private fun StoppedHead(sinceMs: Long?) {
@@ -1235,7 +1235,7 @@ private fun StoppedHead(sinceMs: Long?) {
 }
 
 /**
- * When the status card is tight (owner 2026-11-08, v7 – large fonts, his father's phone: "↓…" and "km…" are not
+ * When the status card is tight (owner, v7 – large fonts, his father's phone: "↓…" and "km…" are not
  * acceptable): "↑ 512 m  ↓ 310 m", the numbers or a piece of the recording line do not fit beside the arrival column.
  * Then the arrival goes under the numbers ("Ankunft 16:40"), ↑ and ↓ wrap as pieces and the recording line runs across
  * the card's full width – nothing is cut with "…".

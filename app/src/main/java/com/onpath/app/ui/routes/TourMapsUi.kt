@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.BrowserToursLoad
 import com.onpath.app.cells.BrowserToursLoad.Offline
 import com.onpath.app.data.Tour
+import com.onpath.app.ui.AppViewModel
 import com.onpath.app.ui.DialogText
 import com.onpath.app.ui.OnPathColors
 import com.onpath.strings.Res
@@ -52,7 +53,7 @@ import com.onpath.strings.routes_maps_missing_title
 import com.onpath.strings.str
 
 /**
- * A tour's maps in My routes (Fassung E, owner 2026-12-06 – sketch `tourenzeile-kompakt-e.png`): the browser tours' background
+ * A tour's maps in My routes (Fassung E, owner – sketch `tourenzeile-kompakt-e.png`): the browser tours' background
  * queue ([com.onpath.app.ui.sync.ToursMapCount]) says per tour ✓ there / ⟳ loading / ⚠ missing; [onLoad] = „Karten laden“.
  */
 class TourMapsEntry(val maps: Map<Long, BrowserToursLoad.TourMaps>, val onLoad: (Tour) -> Unit)
@@ -61,7 +62,7 @@ class TourMapsEntry(val maps: Map<Long, BrowserToursLoad.TourMaps>, val onLoad: 
 val LocalTourMaps = compositionLocalOf<TourMapsEntry?> { null }
 
 /** The app's entry: the browser tours' queue's states, „Karten laden“ = load that tour now. */
-fun tourMapsEntry(vm: com.onpath.app.ui.AppViewModel) = TourMapsEntry(vm.toursMapCount.maps) { vm.toursMapCount.load(it.id) }
+fun tourMapsEntry(vm: AppViewModel) = TourMapsEntry(vm.toursMapCount.maps) { vm.toursMapCount.load(it.id) }
 
 /** [t]'s maps: the queue's state, else a multi-day tour's own „maps missing“ ([Tour.mapsMissing]); null = no sign. */
 fun tourMapsOf(t: Tour, entry: TourMapsEntry?): BrowserToursLoad.TourMaps? =

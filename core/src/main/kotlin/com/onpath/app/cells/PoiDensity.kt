@@ -1,7 +1,7 @@
 package com.onpath.app.cells
 
 /**
- * The density limit for city POIs (owner 2026-11-13, central London: „Vielleicht ab einer bestimmten Zahl Restaurants
+ * The density limit for city POIs (owner, central London: „Vielleicht ab einer bestimmten Zahl Restaurants
  * ausblenden – in einer Riesenstadt sucht man mit der App keine Restaurants.“).
  *
  * Restaurants, cafés, bars, snack bars and shops ([KINDS]) are counted per map tile of the zoom shown (512 px – about a

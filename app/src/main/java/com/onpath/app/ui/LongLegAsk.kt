@@ -26,7 +26,7 @@ object LongLegShown {
 }
 
 /**
- * The app's long-leg question (owner 2026-11-27, [com.onpath.app.routing.RouteCost]): its rule, the names of the leg's
+ * The app's long-leg question (owner, [com.onpath.app.routing.RouteCost]): its rule, the names of the leg's
  * ends and what its answer does. Called by AppViewModel on the main thread.
  */
 internal object LongLegs {
@@ -54,12 +54,12 @@ internal object LongLegs {
 
     /**
      * The answer: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ → the points stay without a route (the
-     * not-routed line's „Berechnen“ asks again; owner 2026-11-27: no „Zwischenziel setzen“ – nobody knows where it belongs) – during a tour ([touring]) the change that made it so long is
+     * not-routed line's „Berechnen“ asks again; owner: no „Zwischenziel setzen“ – nobody knows where it belongs) – during a tour ([touring]) the change that made it so long is
      * taken back instead, so the tour keeps its line. True = the camera goes to the plan ([LongRouteCancelCamera]).
      */
     fun answer(yes: Boolean, planRun: PlanRunSlice, planEdit: PlanEditSlice, points: List<GeoPoint>, touring: Boolean,
                removePin: (String) -> Unit = {}): Boolean {
-        // „Zu weit für das Handy“ → OK (owner 2026-11-27): the far point is not set – the change is taken back, its pin goes
+        // „Zu weit für das Handy“ → OK (owner): the far point is not set – the change is taken back, its pin goes
         // too („ich komme ja eh nicht hin“), the map goes back to the plan / the position
         val beyond = planRun.routeRun.longAskLeg?.beyond == true
         LongLegShown.leg = null

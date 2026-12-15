@@ -1,9 +1,10 @@
 package com.onpath.app.cells
 
 import com.onpath.app.data.AtomicFiles
-import com.onpath.strings.*
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
+import com.onpath.strings.*
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -15,7 +16,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 
 /** Why cells are requested (map-cells.md `reason`, §9 triggers). */
 enum class CellReason(val api: String) {
@@ -136,7 +136,7 @@ class MapCells(
      */
     routerClassHash: (() -> String?)? = null,
     /**
-     * The storage of the data folder (field 2026-11-08: not readable for about a minute after a phone restart). Until it
+     * The storage of the data folder (field: not readable for about a minute after a phone restart). Until it
      * is ready the store is not read, nothing is joined, removed or downloaded and requests wait in memory ([closed]).
      */
     private val storage: com.onpath.app.data.StorageGate = com.onpath.app.data.StorageGate.ALWAYS,
@@ -162,7 +162,7 @@ class MapCells(
 
     /**
      * The areas being joined into the map now ([CellState.Installing]) and how far: the bytes of the pieces in / of all
-     * ([CellStore.apply]'s progress, owner 2026-11-19). Null while nothing is written (an area waits for the others of
+     * ([CellStore.apply]'s progress, owner). Null while nothing is written (an area waits for the others of
      * its batch, or no join runs). The UI reads it as the join step's own progress.
      */
     data class Joining(val cells: Set<CellId>, val done: Long, val total: Long) {
@@ -327,7 +327,7 @@ class MapCells(
                     val q = p.copy(ownPoint = p.ownPoint || ownPoint, confirmed = true,
                         reason = if (p.reason == CellReason.CORRIDOR && (reason == CellReason.POINT || reason == CellReason.NEAR)) reason else p.reason)
                     // a waiting entry that may load now (the position reached a tour area that waited for Wi-Fi) must
-                    // wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found 2026-11-19, flaky test)
+                    // wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found, flaky test)
                     if (q != p) upgraded = true
                     queue[c] = q
                     continue
@@ -635,7 +635,7 @@ class MapCells(
             _packageStates.value = pk.associate { it.key to it.value }
         }
     }
-    private val buildTimes = BuildTimes() // the server's first estimate against the real build time (captain 2026-12-04)
+    private val buildTimes = BuildTimes() // the server's first estimate against the real build time (captain)
     private fun set(c: CellId, s: CellState) = update { it[c] = s }; private fun setAsked(c: CellId, s: CellState) = synchronized(queue) { if (c in queue) set(c, s) } // a round's answer: only while still asked (else a dropped cell came back)
 
     /**
@@ -1072,7 +1072,7 @@ class MapCells(
     }
 
     /** Mobile data rule: mobile data by default; "Maps only on Wi-Fi" waits unless the user said yes. */
-    // a multi-day tour's maps load like any others since MD-11 (2026-11-28: no Wi-Fi wait of their own)
+    // a multi-day tour's maps load like any others since MD-11 (no Wi-Fi wait of their own)
     private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || (!wifiOnly && !browserWifi(p)); private fun stillAllowed(c: CellId, p: Pending) = synchronized(queue) { queue[c] ?: p }.let { q -> WifiRule.allows(wifiOnly || browserWifi(q), q.approvedMobile, ::unmetered) }; private fun browserWifi(p: Pending) = browser.heldToWifi(p.id, p.reason, planCorridor, tourCells) // while it loads ([WifiRule]); a large browser tour's area waits for Wi-Fi
 
     private fun failed(e: CellApi.ApiException, pending: List<Pending>): Long {
@@ -1221,7 +1221,7 @@ class MapCells(
                 val o = a.getJSONObject(i)
                 val c = CellId.parse(o.optString("id"))
                 if (c == null) { unreadable++; continue }
-                // an unknown reason (other app version) is waited for like a nearby cell – warned once (audit 2026-11-07)
+                // an unknown reason (other app version) is waited for like a nearby cell – warned once
                 val r = com.onpath.app.debug.enumOr(o.optString("reason").ifEmpty { null }, CellReason.NEAR, "cells")
                 val at = o.optLong("at")
                 // revalidated at start: a point request from yesterday – nobody waits for it;

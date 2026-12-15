@@ -9,7 +9,7 @@ import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 
 /**
- * The app's side of „a leg without a way“ (captain 2026-12-11, B – Chriss' Papua New Guinea plan; the planner since
+ * The app's side of „a leg without a way“ (captain, B – Chriss' Papua New Guinea plan; the planner since
  * 071a8a354, WebPlanRules.gapsJson): the plan sheet's red line names the goal when the last leg has no way, the
  * route's own red sentence is never lost behind a gap line ([PlanGaps.withFailedLegs]); on the map such a leg is red
  * dashed, a leg still waiting / not worked out keeps the blue dashed look ([look]).

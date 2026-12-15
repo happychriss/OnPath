@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * How Navigate's map controls fit the room between the status card and the bottom bar (owner 2026-11-24: the column gives
+ * How Navigate's map controls fit the room between the status card and the bottom bar (owner: the column gives
  * way, never the card): [FULL] both bubbles at 56 dp with a 12 dp gap; [COMPACT] 48 dp slots (still Material's minimum
  * touch target) and a 6 dp gap; [SIDE] the tour bubble (share, ⚙) side by side to the left of the map bubble's top – the
  * column is then only the map bubble high.
@@ -86,5 +86,5 @@ fun ControlsRoom(topDp: Int, bottomDp: Int, content: @Composable () -> Unit) {
     }
 }
 
-/** Navigate's map buttons higher than the bottom card, closer to the thumb (owner 2026-11-27: „ein kleines Stück höher“, then a bit more than 56 dp). */
+/** Navigate's map buttons higher than the bottom card, closer to the thumb (owner: „ein kleines Stück höher“, then a bit more than 56 dp). */
 internal val NAV_FABS_LIFT = 80.dp

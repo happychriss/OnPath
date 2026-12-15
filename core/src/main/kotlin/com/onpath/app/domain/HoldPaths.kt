@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The measure of a hold beside a plan on the real paths (owner 2026-11-17 „Always real paths“, F-PLAN-15): the router's
+ * The measure of a hold beside a plan on the real paths (owner „Always real paths“, F-PLAN-15): the router's
  * lengths for appending and inserting ([PlaceAddMenu.pathDetours]) off the main thread, at most [timeoutMs] in all. A
  * timeout or any failure (no routing data, an engine error, a spot on an island) gives the straight-line numbers back
  * ([Outcome.onPaths] false, [Outcome.failure] says why) – a hold always gets its decision (core feature C1). One measure

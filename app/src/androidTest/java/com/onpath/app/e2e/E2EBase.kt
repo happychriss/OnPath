@@ -557,6 +557,13 @@ abstract class E2EBase {
         pause(if (reloaded) 2_500 else 3_000, "style + app layers: no observable map-idle signal without a hook in main")
     }
 
+    /** Checks that do not stop the test: every one that did not hold is named at the end by [assertSeen] (one run shows them all). */
+    protected val misses = mutableListOf<String>()
+    protected fun soft(what: String, block: () -> Boolean) {
+        try { if (!block()) misses += what } catch (e: Throwable) { misses += "$what – ${e.message?.take(200)}" }
+    }
+    protected fun assertSeen() { if (misses.isNotEmpty()) fail("${misses.size} check(s) did not hold: ${misses.joinToString(" | ")}") }
+
     /**
      * Waits (polling every 100 ms) until [cond] holds; fails after [timeoutMs] with [what]. [onTimeout] runs only then:
      * it may take a screenshot and returns extra text for the message (where the app stood).

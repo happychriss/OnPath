@@ -6,7 +6,7 @@ import com.onpath.app.navigation.VoiceGuide
 import com.onpath.app.routing.GeoPoint
 
 /**
- * Where „Akku sparen“ must measure every second again (Chriss 2026-11-28 10:55, captain: arriving first, VISION): near a
+ * Where „Akku sparen“ must measure every second again (owner, captain: arriving first, VISION): near a
  * junction of the followed route – from far enough ahead that the slow fix before it still lands before the first cue or
  * sentence, until a little past it (a wrong branch is seen at once) – and whenever the position is off the route or not on
  * it at all. Without a followed route there is no junction: the slow rate holds throughout. Pure; [junctionsAlong] keeps

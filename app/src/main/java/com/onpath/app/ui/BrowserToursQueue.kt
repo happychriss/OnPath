@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 
 /**
- * Browser tours load their maps by themselves (owner + captain 2026-12-06): the app's [ToursMapCount] – „Karten nur im WLAN“ and
+ * Browser tours load their maps by themselves (owner + captain): the app's [ToursMapCount] – „Karten nur im WLAN“ and
  * the network from [MapCells], the free storage of the map store, the day's count in its own preferences file; a joined map
  * area (a new generation) makes the rows (⟳ → ✓) and the queue look again, and so does Wi-Fi coming (no timer of its own). My routes reads [ToursMapCount.maps].
  */

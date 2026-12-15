@@ -6,7 +6,7 @@ import com.onpath.strings.allStringResources
 
 /**
  * Loads the text tables' classes once at app start on a background thread, so the first frame that needs them does not
- * (S10 2026-12-04: `SettingsPage.<clinit>` held the main thread 1.7 s at the first Plan frame).
+ * (S10: `SettingsPage.<clinit>` held the main thread 1.7 s at the first Plan frame).
  *
  * Why it is slow: the generated string tables (`CommonMainString0..N`) hold ~500 lazy entries each; the first touch of
  * one loads and initialises that whole class (hundreds of small lambda classes on Android). [SettingsPage]'s titles are

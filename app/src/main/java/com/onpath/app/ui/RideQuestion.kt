@@ -44,7 +44,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * The question when a tour with a ride (bus / car / lift) is saved (owner 2026-11-21, sketch "zwei Knöpfe"): an amber
+ * The question when a tour with a ride (bus / car / lift) is saved (owner, sketch "zwei Knöpfe"): an amber
  * box saying where the ride was, the tour's map with the ride dashed, and two big buttons – **without the ride**
  * ([RideView.Summary.withoutRide]: a ride at the end is cut off, one in the middle does not count) and **with the ride**
  * (as recorded). Cancel and Delete tour below. Nothing recorded is lost either way ([com.onpath.app.rides.RideApply]).

@@ -3,17 +3,19 @@ package com.onpath.app.ui.routes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
-import com.onpath.app.domain.plan.LivePlanRows
-import com.onpath.app.domain.routes.RouteSort
-import com.onpath.app.gpx.TrackPoint
-import com.onpath.app.routing.GeoPoint
 import com.onpath.app.domain.Drafts
 import com.onpath.app.domain.OpenAsk
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.RoutesTab
+import com.onpath.app.domain.plan.LivePlanRows
+import com.onpath.app.domain.routes.RouteSort
+import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.rides.RideView
+import com.onpath.app.routing.GeoPoint
 
 /**
  * What My routes needs of the tour database (TourDb in the app, a map in tests): the list (everything not in the
@@ -32,13 +34,13 @@ interface RoutesStore {
 }
 
 /**
- * My routes' state and decisions (audit package 4, stage 3 – out of AppViewModel, Google's "state holder"): whether the
+ * My routes' state and decisions (a "state holder"): whether the
  * list is open ([open]), its tab ([tab]), the tours shown ([tours]), the "✓ Gerade gespeichert" mark ([justSavedId]),
- * "Zuletzt" (one plan – the one worked on last – kept, saved or deleted; owner 2026-11-06 / 2026-11-12), the target of
+ * "Zuletzt" (one plan – the one worked on last – kept, saved or deleted; owner), the target of
  * the saved box's "In Meine Touren ›" and
  * what a row tap does ([openAsk]). Android-free: the database sits behind [RoutesStore], so the flows are testable on
  * the JVM (RoutesFlowPropertyTest). The store calls block – the view model runs them on its IO dispatcher and keeps
- * every side effect (backup, browser sync, messages) and the plan itself; it forwards its public names here.
+ * every side effect (backup, browser sync, messages) and the plan itself.
  */
 class RoutesState(private val store: RoutesStore, private val clock: () -> Long = System::currentTimeMillis,
                   /** The tour under Zuletzt from the last run ([recentId]; the view model reads it from the prefs). */
@@ -53,7 +55,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
     private var shown by mutableStateOf(false)
     /**
      * My routes list (☰ → My routes) is open; closing drops the line at the top and the "✓ Gerade gespeichert" mark;
-     * opening starts with "Neueste zuerst" (owner 2026-11-13: „Das ist wichtig“ – a sort chosen holds while My routes is
+     * opening starts with "Neueste zuerst" (owner: „Das ist wichtig“ – a sort chosen holds while My routes is
      * open, not across openings; the chip row then starts at its left end).
      */
     var open: Boolean
@@ -66,7 +68,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
 
     /** The last chosen tab (Planned / Done); kept while the app runs, Planned after a restart. */
     var tab by mutableStateOf(RoutesTab.PLANNED)
-    var query by mutableStateOf("") // the search text, kept like [tab] (Pixel review 2026-11-06)
+    var query by mutableStateOf("") // the search text, kept like [tab]
 
     /** The order of the saved routes / done tours ([RouteSort]) while My routes is open; "Neueste zuerst" at each opening. */
     var sort by mutableStateOf(RouteSort.DEFAULT)
@@ -88,12 +90,12 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
 
     /**
      * Shows a list read by [load] – unless a later read started meanwhile ([beginLoad]): two reads overlap (the tour
-     * start's save, then My routes opened after a new row – E2E 2026-11-07) and the older one ending last must not hide
+     * start's save, then My routes opened after a new row – E2E) and the older one ending last must not hide
      * the newer rows.
      */
     fun show(list: List<Tour>, load: Int = loads.get()) { if (load == loads.get()) tours = list }
 
-    /** The saved box → "In Meine Touren ›": My routes on Gemacht with that tour marked (owner 2026-11-06 22:30). */
+    /** The saved box → "In Meine Touren ›": My routes on Gemacht with that tour marked (owner). */
     fun showSaved(tourId: Long) {
         tab = RoutesTab.DONE
         open = true
@@ -103,7 +105,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
     // ---------------- Zuletzt ----------------
 
     /**
-     * The tour under "Zuletzt" while the map is empty (owner 2026-11-12: exactly one plan there – the one worked on last,
+     * The tour under "Zuletzt" while the map is empty (owner: exactly one plan there – the one worked on last,
      * saved or not; [com.onpath.app.domain.plan.LivePlanRows]): the one draft, or the saved route last left, saved or
      * loaded; -1 = none known (the newest draft shows, if any). Kept across app starts ([onRecent]).
      */
@@ -118,7 +120,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
 
     /**
      * The plan [id] (a draft or a saved route) takes the Zuletzt place: every other draft goes to the recycle bin – the
-     * replaced plan stays recoverable, never gone for good (owner 2026-11-12); a saved route is never touched. A draft
+     * replaced plan stays recoverable, never gone for good (owner); a saved route is never touched. A draft
      * that waits in the bin because another plan took the place meanwhile (loaded from Zuletzt, then left unchanged)
      * comes back out. Returns how many drafts went (blocking).
      */
@@ -146,20 +148,20 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
      * it was loaded from): that tour takes the place (a draft back out of the bin when needed; gone for good → kept
      * anew below). Else a draft with these points – unless one is there already, or a saved route with the same points
      * (never a second entry): that one takes the place. A changed plan that was opened from Zuletzt ([savedId] is a
-     * draft) UPDATES that entry (owner 2026-11-20, final, app + planner: no new draft, nothing to the bin) – [update]
+     * draft) UPDATES that entry (owner, final, app + planner: no new draft, nothing to the bin) – [update]
      * writes the plan over it (name and date stay; false = gone), a draft that waits in the bin comes back out first; a
      * changed SAVED route is never overwritten, its change is a draft. [update] null = the caller cannot update (it
      * keeps a new draft). [insert] writes the new draft (the view model knows name, route and times); the one draft
      * before it goes to the recycle bin ([takePlace]). [days] = the plan's multi-day tour (null = a normal plan): a tour
      * with the same points but other days, limits or nights is another plan – it never takes the place of this one (a
-     * 4-day plan on a saved 3-day route's points is kept, field bug 2026-11-27 in the planner). Returns the id written
+     * 4-day plan on a saved 3-day route's points is kept, field bug in the planner). Returns the id written
      * (new or updated), null = nothing written (blocking).
      */
     /** [id] is a saved route (not an Entwurf) in My routes, not in the recycle bin – read from the store, not the shown list. */
     fun isSavedRoute(id: Long): Boolean = id >= 0 && store.listTours().any { it.id == id && !it.draft && it.deletedMs == null }
 
     fun keepDraft(key: List<Pair<Double, Double>>, unsaved: Boolean, savedId: Long = -1L, update: ((Long) -> Boolean)? = null,
-                  days: com.onpath.app.data.MultiDay? = null, insert: () -> Long): Long? {
+                  days: MultiDay? = null, insert: () -> Long): Long? {
         keptAs = -1L
         if (key.size < 2) return null
         if (!unsaved) {
@@ -172,7 +174,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
                     else { Problems.trace("routes", "Zuletzt: the plan is the route \"${binned.name}\" in the recycle bin – nothing kept twice"); return null }
                 }
             // "as it is" is the plan's word (its link's points): a draft whose ROW holds other points (updated from another
-            // version of this plan, review 2026-11-20) is written below – the plan on the map is never dropped for it
+            // version of this plan, review) is written below – the plan on the map is never dropped for it
             val stale = own != null && own.draft && update != null && keyOf(own) != key
             if (own != null && !stale) { keptAs = own.id; takePlace(own.id); return null }
             if (own == null) Problems.trace("routes", "Zuletzt: the plan's tour $savedId is gone for good – kept as a new plan")
@@ -255,7 +257,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
     }
 
     /**
-     * Once at the first start with the one-plan rule (owner 2026-11-12; the view model guards it with a pref): the
+     * Once at the first start with the one-plan rule (owner; the view model guards it with a pref): the
      * drafts an older version collected beyond the newest [Drafts.MAX] go to the recycle bin – nothing is lost for good.
      * Idempotent; returns how many went (blocking).
      */
@@ -272,13 +274,13 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
 
     /**
      * What a tap on [t] (after the overview's "Planen" / "Folgen") does ([RouteRules.openAsk]): during a tour it is
-     * followed at once and the recording goes on (owner 2026-11-06 22:05) – nothing here ever ends a tour.
+     * followed at once and the recording goes on (owner) – nothing here ever ends a tour.
      */
     fun openAsk(t: Tour, navigating: Boolean, points: List<GeoPoint>, saved: List<GeoPoint>?): OpenAsk =
         RouteRules.openAsk(t.kind, t.waypoints.size, navigating, points, saved, hasLine = t.distanceM > 0.0)
 
     /**
-     * The line of [t] for its preview and overview (owner 2026-11-07): the stored points, else its via points / GPX
+     * The line of [t] for its preview and overview (owner): the stored points, else its via points / GPX
      * waypoints; the live row ([LivePlanRows.LIVE_ID]) shows [live]. Blocking; a store failure is reported, never thrown.
      */
     fun line(t: Tour, live: () -> List<GeoPoint>): List<List<GeoPoint>> {
@@ -288,7 +290,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
             .getOrDefault(emptyList())
             // a recorded tour as its ride choice reads it (rides not counted and a cut-off end are not drawn) – "Fahrten bearbeiten";
             // a lone kept point (where a gondola at the start began) is no line: start and goal stay on the drawn line
-            .let { all -> t.rides?.let { r -> com.onpath.app.rides.RideView.keptSegments(all, r).filter { it.size >= 2 }.ifEmpty { all } } ?: all }
+            .let { all -> t.rides?.let { r -> RideView.keptSegments(all, r).filter { it.size >= 2 }.ifEmpty { all } } ?: all }
             .map { s -> s.map { GeoPoint(it.lat, it.lon) } }.filter { it.isNotEmpty() }
         return segs.ifEmpty { listOf(t.waypoints.map { GeoPoint(it.lat, it.lon) }) }
     }

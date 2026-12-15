@@ -4,7 +4,7 @@ import com.onpath.app.data.Geo
 import kotlin.math.abs
 
 /**
- * A point put in ON a routed leg's line is no reason to route (owner 2026-11-19: „Übernachtung hier“ at a spot of the
+ * A point put in ON a routed leg's line is no reason to route (owner: „Übernachtung hier“ at a spot of the
  * route re-routed the whole tour – the point lies on the route, the route cannot change): the leg is cut at that line
  * point into two legs, both put into the [LegCache] under their plan points, so the plan that follows takes them from
  * there – nothing routed, the line point for point the same, distance, climb and time the same, only a point (a day
@@ -14,7 +14,7 @@ import kotlin.math.abs
  * spot, the route's hover point) and not one of its ends; a point beside the line (a click a few metres off, a hotel
  * away from the route) is routed as before – the router may take another way through it.
  *
- * One implementation for both (owner 2026-11-20: the app cuts like the planner): the web planner calls [seed] before
+ * One implementation for both (owner: the app cuts like the planner): the web planner calls [seed] before
  * each plan (web/engine WebApi), the app before each run of the plan (state/ PlanRecalcSlice). Pure Kotlin – the
  * planner compiles the core folder as it is.
  */
@@ -43,7 +43,7 @@ object LegSplit {
     }
 
     /**
-     * Before a run is weighed (owner 2026-11-27, Hilden – Venedig: a point set ON the route made the run head estimate – and on
+     * Before a run is weighed (owner, Hilden – Venedig: a point set ON the route made the run head estimate – and on
      * a long leg ask about – the two halves of a known leg as new): the legs a point put in on the line cuts, from MEMORY
      * only (main thread), so the long-leg rule ([LongRule], [RouteCost]) and the wait estimate see them as routed. The run
      * cuts again with the store ([seed]) – nothing lost when memory had it not. Returns the number of legs stored.
@@ -217,7 +217,7 @@ object LegSplit {
     private const val SPIKE_M = 1.0
 
     /**
-     * An Übernachtung moved along its route (captain 2026-12-05, stage 1 – it „does not change the route“): its two
+     * An Übernachtung moved along its route (captain, stage 1 – it „does not change the route“): its two
      * known legs [a] → [p] and [p] → [c] (memory only) [join]ed and [split] again at [to], a line point strictly between
      * (within [ON_LINE_M]); both new legs into the [cache]. Nothing routed, the line from [a] to [c] point for point the
      * same, only the cut moves. Returns the new point (the line point), null when a leg is not known, the legs do not

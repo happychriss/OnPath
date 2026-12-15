@@ -1,7 +1,7 @@
 package com.onpath.app.navigation
 
 /**
- * Leaving the route is two steps, each shown and said (owner 2026-11-07, cycling: "zuerst 'du hast die Route verlassen',
+ * Leaving the route is two steps, each shown and said (owner, cycling: "zuerst 'du hast die Route verlassen',
  * dann 'Route neu planen' – beides sind Schritte"):
  * 1. **Off the route** – the amber off-route card on Navigate (ANZEIGE: "Abseits der Route", arrow and distance to the
  *    route), held while the state holds, also while the question below is open; the tour notification's status line

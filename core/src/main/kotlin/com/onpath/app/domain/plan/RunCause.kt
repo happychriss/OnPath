@@ -3,7 +3,7 @@ package com.onpath.app.domain.plan
 import com.onpath.app.domain.PlanStatus.Cause
 
 /**
- * What started the routing run (problem 9 / owner 2026-11-01): Cancel of "This route is very long" or of a running
+ * What started the routing run (problem 9 / owner): Cancel of "This route is very long" or of a running
  * calculation takes back exactly that – a point edit is undone, Undo / Redo goes the other way, an activity / T level
  * change gets the activity from before; anything else (newer routing data, a plan restored or loaded) only stops.
  * [next] is set at each trigger, [start] hands it to the run, [takeForCancel] gives it to the one Cancel path. Pure.

@@ -13,22 +13,16 @@ import org.junit.Test
  * route watches (RoutesFlowTest sees that the slice calls them, not where the view model sends them).
  */
 class RoutesWiringTest {
-    private val vm = sourceFile("ui/AppViewModel.kt").readText()
-
-    private val host: String get() {
-        val start = "private val routesHost = object : com.onpath.app.ui.routes.RoutesHost {"
-        assertTrue("anchor found: $start", vm.contains(start))
-        return vm.substringAfter(start).substringBefore("    val routesFlow")
-    }
+    private val host = sourceFile("ui/routes/AppRoutesHost.kt").readText()
 
     @Test fun theHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
         for (line in listOf(
-            "override fun syncMarkSeen(t: Tour) = this@AppViewModel.syncMarkSeen(t)",
-            "override fun routeSavedPlan(id: Long) = syncedRouting.routeSyncedPlans(listOf(id), routed = dayPick::routed)",
-            "override fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) = this@AppViewModel.syncedRouting.syncRoutingCheck(t, pts)",
-            "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
-            "override fun syncForget(uuid: String) { sync.files.marks.remove(uuid) }",
-            "override fun syncChanged(why: String) = sync.changed(why)",
+            "override fun syncMarkSeen(t: Tour) = vm.syncMarkSeen(t)",
+            "override fun routeSavedPlan(id: Long) = vm.syncedRouting.routeSyncedPlans(listOf(id), routed = vm.dayPick::routed)",
+            "override fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) = vm.syncedRouting.syncRoutingCheck(t, pts)",
+            "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
+            "override fun syncForget(uuid: String) { vm.sync.files.marks.remove(uuid) }",
+            "override fun syncChanged(why: String) = vm.sync.changed(why)",
         )) assertTrue("the host says: $line", host.contains(line))
     }
 }

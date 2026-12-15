@@ -88,8 +88,7 @@ import androidx.compose.ui.semantics.semantics
 import com.onpath.strings.*
 
 /**
- * A place menu's rows ([PinMenuItems.of]) in the app: never „⌂ Als Zuhause festlegen“ – the app has no Zuhause (off since
- * 2026-11-19, removed 2026-11-28: a home kept before is a favourite now, SearchStore). The planner still shows it (its own
+ * A place menu's rows ([PinMenuItems.of]) in the app: never „⌂ Als Zuhause festlegen“ – the app has no Zuhause (a home kept before is a favourite now, SearchStore). The planner still shows it (its own
  * menu; the owner decides there).
  */
 fun shownMenuRows(rows: List<PinMenuItems.Row>): List<PinMenuItems.Row> = rows.filter { it != PinMenuItems.Row.HOME }
@@ -107,12 +106,12 @@ data class SearchActions(
     val onAllFavourites: () -> Unit = {},
     /** A favourite row's ★: true = keep it again, false = no longer a favourite (the row stays, [favouritesGroup]). */
     val onFavourite: (Place, Boolean) -> Unit = { _, _ -> },
-    /** The keyboard's search key: the search is submitted (the online stand-in may be asked, Chriss 2026-12-09). */
+    /** The keyboard's search key: the search is submitted (the online stand-in may be asked, owner). */
     val onSubmit: () -> Unit = {},
 )
 
 /**
- * Full-screen search (Plan mode only), Apple-style (owner 2026-11-27, variant A): a grey rounded field with 🔍 and
+ * Full-screen search (Plan mode only), Apple-style (owner, variant A): a grey rounded field with 🔍 and
  * „Abbrechen“; under it the categories as one row of round coloured signs ([CATEGORY_ROW], the map's POI colours) –
  * always, while typing too (a filter on the typed text); favourites, recent searches and the hits in light rounded groups, every row
  * with its kind's coloured sign; ONE mixed result list – offline places, POIs, trails, addresses and online results,
@@ -134,14 +133,14 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
                 TextButton(onClick = actions.onBack) { Text(str(Res.string.common_cancel), style = MaterialTheme.typography.bodyLarge) }
             }
             // the categories always – while typing too: a category filters the typed text, a second tap undoes it, nothing to
-            // clear first (owner 2026-11-27)
+            // clear first (owner)
             CategoryRow(ui.category, actions.onCategory)
             LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
                 // only the very first time (no index yet); later a new index is built while the old one answers
                 if (ui.indexing) item { Preparing() }
                 if (!ui.active) recentSection(ui, actions) else resultSections(ui, actions)
             }
-            // one fixed row above the keyboard, whatever the hits (owner 2026-11-27): „Google Maps ↗“ with the query
+            // one fixed row above the keyboard, whatever the hits (owner): „Google Maps ↗“ with the query
             HorizontalDivider(color = OnPathColors.Line)
             GoogleMapsRow { actions.onGoogle(ui.query.trim()) }
         }
@@ -151,7 +150,7 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
 /**
  * The field: a grey rounded box (the theme's deeper sage), 🔍, the text, ⊗ to clear it – no underline, 48 dp high. While
  * [searching] ([SearchUi.searching]: offline or online still on its way) a spinner stands in the 🔍's place, as Google
- * does (owner 2026-12-06) – no text line for it.
+ * does (owner) – no text line for it.
  */
 @Composable
 private fun SearchField(query: String, searching: Boolean, actions: SearchActions, modifier: Modifier, onSearch: () -> Unit) {
@@ -204,7 +203,7 @@ private fun SearchSpinner() {
     }
 }
 
-/** The categories in the owner's order (2026-11-27): [SearchKinds.Category] itself – app row and planner chips alike. */
+/** The categories in the owner's order: [SearchKinds.Category] itself – app row and planner chips alike. */
 internal val CATEGORY_ROW = SearchKinds.Category.entries
 
 /** A category's sign and colour: the map's colour of a kind it shows. */
@@ -286,12 +285,12 @@ internal fun groupRow(i: Int, n: Int): Modifier {
 internal fun GroupLine(i: Int) { if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp).padding(start = 58.dp), color = OnPathColors.Line) }
 
 /**
- * The empty search (owner 2026-11-15 compact sketch; 2026-11-27 variant A): „Favoriten“ (at most five, „Alle Favoriten“ in its head), „Zuletzt gesucht“
+ * The empty search (owner compact sketch; variant A): „Favoriten“ (at most five, „Alle Favoriten“ in its head), „Zuletzt gesucht“
  * with „Löschen“ – one-line rows of 48 dp in light groups, each with its kind's coloured sign. A tap opens the place's
  * menu like any search pick.
  */
 private fun LazyListScope.recentSection(ui: SearchUi, actions: SearchActions) {
-    // nothing kept yet: an empty list – no explaining text (owner 2026-11-27)
+    // nothing kept yet: an empty list – no explaining text (owner)
     if (ui.recent.isEmpty() && ui.favourites.isEmpty()) return
     favouritesGroup(ui, actions)
     if (ui.recent.isNotEmpty()) {
@@ -301,7 +300,7 @@ private fun LazyListScope.recentSection(ui: SearchUi, actions: SearchActions) {
             GroupLine(i)
             Box(groupRow(i, n)) {
                 CompactRow(h, h.place.title(), compactLine(h), actions.onPick) {
-                    // shared into OnPath (Google Maps → Share): the share sign instead of the kind (owner 2026-11-02)
+                    // shared into OnPath (Google Maps → Share): the share sign instead of the kind (owner)
                     if (h.place.shared) Box(Modifier.size(30.dp).background(OnPathColors.PaperDeep, CircleShape), contentAlignment = Alignment.Center) {
                         Icon(Icons.Outlined.Share, contentDescription = str(Res.string.search_recent_shared),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
@@ -364,7 +363,7 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
         GroupLine(i)
         Box(groupRow(i, results.size)) { ResultRow(h, actions.onPick) }
     }
-    // „nothing found“ only once both searches have ended (owner 2026-12-06); until then the field's spinner says it
+    // „nothing found“ only once both searches have ended (owner); until then the field's spinner says it
     ui.nothingFound?.let { n ->
         item {
             Hint(str(when (n) {
@@ -384,7 +383,7 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
 }
 
 /**
- * „Google Maps ↗“ (owner 2026-11-27): one row, fixed under the list and above the keyboard – hands the query to Google
+ * „Google Maps ↗“ (owner): one row, fixed under the list and above the keyboard – hands the query to Google
  * Maps; green words in the middle (variant A), no button look, no way-back hint. The ↗ says it leaves the app.
  */
 @Composable

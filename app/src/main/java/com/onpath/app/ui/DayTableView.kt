@@ -46,11 +46,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.onpath.app.data.Prefs
+import com.onpath.app.debug.Problems
 import com.onpath.app.routing.DayTable
 import com.onpath.strings.*
 
 /**
- * How the day table lays out its numbers on a phone (owner 2026-11-27, night answers 27./28.11.): five columns km · Σ km · ↑ m ·
+ * How the day table lays out its numbers on a phone (owner, night answers 27./28.11.): five columns km · Σ km · ↑ m ·
  * time · sign do not fit beside „Tag N“ at 360 dp and the default font, so by default the running total („gesamt“) sits grey
  * under the day's km (two lines in the km column, [oneRow] false). Developer tools → „Day table: all columns in one row“
  * switches to the planner's one-row layout (kept in Prefs.dayTableOneRow, read once on first use; never in screenshots).
@@ -63,21 +65,21 @@ object DayTableLayout {
     fun oneRow(): Boolean {
         if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { com.onpath.app.data.Prefs(ctx).dayTableOneRow } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("ui", "Day table layout switch not read – Σ km under km", e); false
+        return saved ?: try { Prefs(ctx).dayTableOneRow } catch (e: Exception) {
+            Problems.warn("ui", "Day table layout switch not read – Σ km under km", e); false
         }.also { saved = it }
     }
 
     /** Developer tools: switch and keep it. */
     fun set(ctx: android.content.Context, on: Boolean) {
         saved = on
-        try { com.onpath.app.data.Prefs(ctx).dayTableOneRow = on }
-        catch (e: Exception) { com.onpath.app.debug.Problems.warn("ui", "Day table layout switch not kept", e) }
+        try { Prefs(ctx).dayTableOneRow = on }
+        catch (e: Exception) { Problems.warn("ui", "Day table layout switch not kept", e) }
     }
 }
 
 /**
- * The multi-day day table (owner 2026-11-27, `docs/design/img/profilauswahl/mehrtage-tabelle.png`; the same core
+ * The multi-day day table (owner, `docs/design/img/profilauswahl/mehrtage-tabelle.png`; the same core
  * [DayTable] / [com.onpath.app.routing.DayRowText] as the planner's WebDays table): per day „Tag N“ ([title]) with the grey
  * „von → nach“ under it, then aligned right-bound columns km · Σ km · ↑ m · time with their units, the night's moon / bed or
  * the goal flag, and [trailing] (My routes' ›, [trailingWidth] wide – the total row keeps that room). A day above a limit per
@@ -100,23 +102,23 @@ fun DayTableView(
     /** Each row's „von → nach“ as laid out (the screenshot tests check it is never cut). */
     placesLaidOut: (TextLayoutResult) -> Unit = {},
     /**
-     * The running total „Σ … km“ under each day's km. False: My routes' day sheet on the phone (owner 2026-11-28 09:52: „auf dem
+     * The running total „Σ … km“ under each day's km. False: My routes' day sheet on the phone (owner: „auf dem
      * Handy brauche ich nicht die Summe der gesamten Kilometer … das ist was für die Planung“) – its room goes to „von → nach“.
      */
     showSum: Boolean = true,
     /**
-     * Each day a card of its own (owner 2026-11-28 09:58 „mit einzelnen Blasen, so wie auf dem My Tours Menü“, 10:20 „die tage als karten sieht gut aus“): the
+     * Each day a card of its own (owner „mit einzelnen Blasen, so wie auf dem My Tours Menü“, 10:20 „die tage als karten sieht gut aus“): the
      * same card as My routes' tour cards (OnPathShapes.Card, CardPaper, the low warm shadow, 10 dp apart); the columns stay
      * aligned across all cards (one set of widths, the same inner padding).
      */
     cards: Boolean = false,
     /**
-     * The numbers (km · ↑ m · time) and the total row. False: a trip not routed yet (My routes' day sheet, captain 2026-12-04) –
+     * The numbers (km · ↑ m · time) and the total row. False: a trip not routed yet (My routes' day sheet, captain) –
      * its days are known from the planner's day ends, but values along straight legs are no route's: each row shows its day,
      * „von → nach“ and its night sign only.
      */
     numbers: Boolean = true,
-    /** The total row; false when a day's numbers are not known (rule 2: no sum with a hole – the day sheet, captain 2026-12-05). */
+    /** The total row; false when a day's numbers are not known (rule 2: no sum with a hole – the day sheet, captain). */
     total: Boolean = numbers,
 ) {
     val large = LocalDensity.current.fontScale >= LARGE_FONT
@@ -189,7 +191,7 @@ private fun DayTableRow(l: DayTableLine, w: Widths, oneRow: Boolean, large: Bool
             Column(Modifier.weight(1f)) {
                 title(l)
                 l.places?.let {
-                    // wraps as far as it needs, never cut („Augsburg → Münch…“ before, 2026-11-28); the developer's one-row
+                    // wraps as far as it needs, never cut („Augsburg → Münch…“ before); the developer's one-row
                     // layout leaves the name column almost no width – two lines there, as before
                     Text(it, style = MaterialTheme.typography.bodySmall, color = muted, onTextLayout = placesLaidOut,
                         maxLines = if (oneRow && !large) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,

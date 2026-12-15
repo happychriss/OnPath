@@ -133,7 +133,7 @@ class DbLiveTrack(
 }
 
 /**
- * The arrival as planned (owner 2026-11-26, the viewer's „Etwas später als geplant“): the first arrival estimate for a
+ * The arrival as planned (owner, the viewer's „Etwas später als geplant“): the first arrival estimate for a
  * tour's followed line; a new line (re-plan, [version]) or another tour plans anew. While the followed line is briefly
  * missing (`version` null: a re-route in the making, the navigator restarting) the tour keeps its last plan – only
  * another line or another tour replaces it. Pure.

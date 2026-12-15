@@ -1,13 +1,13 @@
 package com.onpath.app.routing
 
 /**
- * Settings → Plan → „Markierten Wegen folgen“ (owner 2026-11-27): how strongly a route follows marked hiking and
+ * Settings → Plan → „Markierten Wegen folgen“ (owner): how strongly a route follows marked hiking and
  * cycling trails – [LESS], [STANDARD] (default) or [MORE] (`AppSettings.markedTrails`). It reaches BRouter as profile
  * parameters ([keyValues]), next to the SAC limit, in every engine that routes (planning, the tour's re-routing, the
  * round-trip suggestions, the web planner) and in the routing fingerprint ([RoutingFingerprint.of]), so legs routed with
  * another level route again.
  *
- * Values (owner-approved measurements 2026-11-27: Standard makes hikes ~3 % longer on average, worst +10 %):
+ * Values (owner-approved measurements: Standard makes hikes ~3 % longer on average, worst +10 %):
  * - Hike (hiking-mountain.brf `hiking_routes_preference`, profile 0.20): 0.2 · 0.5 · 1.0
  * - MTB + E-MTB (mtb.brf `cycleroutes_pref`, profile 0.2): 0.2 · 0.4 · 1.0
  * - Bike, E-bike, Gravel (touring.brf / trekking.brf `stick_to_cycleroutes`, profile false): false · false · true (as 0 / 1)
@@ -20,7 +20,7 @@ object MarkedTrails {
     const val MORE = 2
 
     /**
-     * „Fähren meiden“ (Chriss 2026-12-08, per plan, off by default): added to the level, the one routing value a plan
+     * „Fähren meiden“ (owner, per plan, off by default): added to the level, the one routing value a plan
      * carries (4…6 = level 0…2 + no ferries). Readers before it (0.18.19) take 4…6 as unknown – they ignore it.
      */
     const val NO_FERRIES = 4

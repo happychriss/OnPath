@@ -60,7 +60,7 @@ import com.onpath.strings.*
 import kotlin.math.abs
 
 /**
- * „Mehr“ of a route's overview (owner 2026-11-19: „we don't call it details, but more. And then we only show the values in
+ * „Mehr“ of a route's overview (owner: „we don't call it details, but more. And then we only show the values in
  * there that are really there in addition … some nicer graphical view“): only what the overview does not show – the clock
  * times as a time bar with the pauses as gaps, the descent, speed uphill / downhill as a pair of bars, planned vs. needed
  * as two bars of one scale with the difference – and a small line with the activity and the rank by length. The doubles

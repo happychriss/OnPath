@@ -54,11 +54,11 @@ class DemoPath private constructor(val line: List<GeoPoint>, private val cumM: D
 
     /**
      * The ride time at the point of the line nearest to [lat] / [lon] (the Navigate "Sim" goes on along a new followed
-     * line from where it is, owner 2026-11-01). Flat projection per span – metres around one place.
+     * line from where it is, owner). Flat projection per span – metres around one place.
      *
      * A line passing here more than once (a loop whose end comes back by its start, an out-and-back): each pass within
      * [SAME_PLACE_M] of the nearest counts, and the one whose share of the line is closest to [nearFraction] (the share
-     * ridden of the line before) wins. Field S10 2026-11-07: 4 km along a 589 km plan, the plan edited – the Sim went on
+     * ridden of the line before) wins. Field S10: 4 km along a 589 km plan, the plan edited – the Sim went on
      * 166 m before the end of the new 726 km line (its last point lies by the start), skipping nine route points.
      */
     fun timeNearest(lat: Double, lon: Double, nearFraction: Double? = null): Double {
@@ -145,7 +145,7 @@ class DemoPath private constructor(val line: List<GeoPoint>, private val cumM: D
         }
 
         /**
-         * A recorded tour again, at its recorded times (developer tools, owner 2026-11-01: walk a field tour through in
+         * A recorded tour again, at its recorded times (developer tools, owner: walk a field tour through in
          * debug mode – stops stay stops, gaps stay gaps). [timesMs] per point; a point without a time or going back in
          * time keeps the time before it. Null = no line or no times.
          */

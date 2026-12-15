@@ -5,7 +5,7 @@ import com.onpath.app.debug.Problems
 import java.io.File
 
 /**
- * Addresses after a failed finish step (backlog after 5946071da, captain 2026-12-04): a join whose address install failed
+ * Addresses after a failed finish step (backlog after 5946071da, captain): a join whose address install failed
  * keeps the map, but the area's address file is missing until its next version – a search there finds no house numbers.
  * At start the missing ones ([missing]: installed with addresses, file not there) are fetched again – only that one
  * file from the area's current manifest, size + sha256 checked by [download], like the suggest files

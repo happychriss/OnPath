@@ -1,7 +1,7 @@
 package com.onpath.app.recording
 
 /**
- * Which notification channel the tour's foreground notification uses (owner 2026-10-30, "A"). Pure – JVM tested.
+ * Which notification channel the tour's foreground notification uses (owner, "A"). Pure – JVM tested.
  *
  * - A plain recording (no route) stays on the quiet [RECORDING] channel (importance LOW: no lock-screen promise).
  * - Following a route uses [NAVIGATION]: importance DEFAULT, so Android 14+ shows it on the lock screen (silent
@@ -45,7 +45,7 @@ object TourChannels {
     const val QUESTION = "offroute-question"
 
     /**
-     * Where the off-route / re-route question is posted (owner 2026-10-31: no double question). While the app is on
+     * Where the off-route / re-route question is posted (owner: no double question). While the app is on
      * screen ([appVisible]) the box at the top already asks: the quiet [NAVIGATION] channel (lock screen keeps it, no
      * heads-up, no sound); otherwise [QUESTION] – a heads-up.
      */

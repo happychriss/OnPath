@@ -5,7 +5,7 @@ import com.onpath.strings.*
 
 /**
  * Routing data the user waits for is part of the map wait window (form A, [MapWait]): its bytes are in the loading step
- * („lädt Karte + Routendaten“), the routing file's rewrite in the join step – never a 4th row (owner 2026-11-19).
+ * („lädt Karte + Routendaten“), the routing file's rewrite in the join step – never a 4th row (owner).
  */
 object RoutingLoads {
     /**

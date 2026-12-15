@@ -4,9 +4,12 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onpath.app.BuildConfig
 import com.onpath.app.data.Prefs
 import com.onpath.app.debug.Problems
 import com.onpath.app.ui.AppViewModel.UpdateState
+import com.onpath.app.update.AppUpdater
+import com.onpath.app.update.UpdateChoice
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * App updates from GitHub Releases (F-OFF-06) – out of AppViewModel (review Arch 3, owner 2026-11-01), the same code:
+ * App updates from GitHub Releases (F-OFF-06) (owner):
  * the automatic / manual check, the download and the hand-over to the Android installer. The ViewModel owns it and
  * forwards its members (the UI and the emulator tests use them there); [UpdateState] stays in the ViewModel.
  * [recording] = a tour records (installing closes OnPath), [say] = a line where the user acted (updatePlace()),
@@ -27,7 +30,7 @@ class AppUpdates(
     private val recording: () -> Boolean,
     private val say: (String, NoticeKind) -> Unit,
     private val unsay: (String) -> Unit = {},
-    private val canInstall: () -> Boolean = { com.onpath.app.update.AppUpdater.canInstall(app) },
+    private val canInstall: () -> Boolean = { AppUpdater.canInstall(app) },
 ) {
     var update by mutableStateOf<UpdateState>(UpdateState.Idle)
         internal set
@@ -53,20 +56,20 @@ class AppUpdates(
     fun check(manual: Boolean) {
         if (!updatesEnabled || update is UpdateState.Checking || update is UpdateState.Downloading) return
         val now = System.currentTimeMillis()
-        if (!manual && !com.onpath.app.update.AppUpdater.dueForAutoCheck(prefs.updateCheckMs, now)) return
+        if (!manual && !AppUpdater.dueForAutoCheck(prefs.updateCheckMs, now)) return
         if (manual) update = UpdateState.Checking
         scope.launch(Dispatchers.IO) {
             val result = try {
-                val repo = com.onpath.app.BuildConfig.UPDATE_REPO
+                val repo = BuildConfig.UPDATE_REPO
                 val internal = prefs.internalUpdates
-                val r = com.onpath.app.update.UpdateChoice.choose(
+                val r = UpdateChoice.choose(
                     internal, running(internal),
-                    fetchLatest = { com.onpath.app.update.AppUpdater.fetchLatest(repo) },
-                    fetchList = { com.onpath.app.update.AppUpdater.fetchList(repo) },
+                    fetchLatest = { AppUpdater.fetchLatest(repo) },
+                    fetchList = { AppUpdater.fetchList(repo) },
                 )
                 prefs.updateCheckMs = now
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}, internal=$internal, running " +
-                    "${com.onpath.app.BuildConfig.VERSION_NAME}): ${r?.let { "offers v${it.version}" } ?: "up to date"}")
+                    "${BuildConfig.VERSION_NAME}): ${r?.let { "offers v${it.version}" } ?: "up to date"}")
                 if (r != null) UpdateState.Available(r) else UpdateState.UpToDate
             } catch (e: Exception) {
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}) failed: ${e.javaClass.simpleName}")
@@ -79,9 +82,9 @@ class AppUpdates(
     }
 
     /** The running app for [com.onpath.app.update.UpdateChoice]; the install time only matters with internal updates on. */
-    private fun running(internal: Boolean) = com.onpath.app.update.UpdateChoice.Running(
-        versionName = com.onpath.app.BuildConfig.VERSION_NAME,
-        versionCode = com.onpath.app.BuildConfig.VERSION_CODE,
+    private fun running(internal: Boolean) = UpdateChoice.Running(
+        versionName = BuildConfig.VERSION_NAME,
+        versionCode = BuildConfig.VERSION_CODE,
         installedAtMs = if (!internal) null else try {
             app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime
         } catch (e: Exception) {
@@ -117,7 +120,7 @@ class AppUpdates(
             say(Txt.s(Res.string.msg_update_allow_install), NoticeKind.INFO)
             val ctx = from ?: app
             try {
-                ctx.startActivity(com.onpath.app.update.AppUpdater.permissionIntent(ctx))
+                ctx.startActivity(AppUpdater.permissionIntent(ctx))
                 installAsked = duringTourOk
                 Problems.trace("update", "install v${rel.version}: permission missing, Android's screen opened " +
                     "(${if (ctx is android.app.Activity) "in OnPath's task" else "own task"})")
@@ -131,14 +134,14 @@ class AppUpdates(
         update = UpdateState.Downloading(rel, 0)
         scope.launch(Dispatchers.IO) {
             try {
-                val apk = com.onpath.app.update.AppUpdater.download(app, rel) { p ->
+                val apk = AppUpdater.download(app, rel) { p ->
                     scope.launch(Dispatchers.Main) { if (update is UpdateState.Downloading) update = UpdateState.Downloading(rel, p) }
                 }
                 withContext(Dispatchers.Main) {
                     update = UpdateState.Available(rel)
                     Problems.trace("update", "install v${rel.version}: download done (${apk.length()} bytes, " +
                         "${rel.apkSha256?.let { "sha256 ${it.take(12)} matches" } ?: "no sha256 to check"})")
-                    app.startActivity(com.onpath.app.update.AppUpdater.installIntent(app, apk))
+                    app.startActivity(AppUpdater.installIntent(app, apk))
                     installerOpenedFor = rel.version
                     Problems.trace("update", "install v${rel.version}: Android installer opened")
                 }

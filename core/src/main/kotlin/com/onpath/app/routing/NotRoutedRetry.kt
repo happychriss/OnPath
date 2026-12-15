@@ -2,7 +2,7 @@ package com.onpath.app.routing
 
 /**
  * How often a plan with legs that were not worked out (an engine failure, an unexpected error – [PlannedRoute.notWorkedOut],
- * route-not-ready rule 2) is tried again, the same in the app and the planner (captain 2026-12-04): once by itself as soon as
+ * route-not-ready rule 2) is tried again, the same in the app and the planner (captain): once by itself as soon as
  * the router is free; failing again with the same legs, the plan shows the warning with the leg and only then offers
  * „Erneut versuchen“ – never a loop that keeps routing on a damaged file and drains the battery. One per plan screen.
  */

@@ -26,7 +26,7 @@ object MapLibreLogLevel {
         "network", "timeout", "timed out", "unknownhost",
         "deprecated",
         // a route's map picture (MapSnapshotter) is too small for MapLibre's credit line; the app shows the credit itself
-        // (MapFooter, Settings → About) – it was a WARN on every picture (E2E first map, 2026-12-03)
+        // (MapFooter, Settings → About) – it was a WARN on every picture (E2E first map)
         "could not generate attribution for snapshot",
     )
 
@@ -49,7 +49,7 @@ object MapLibreLogLevel {
         val m = message.lowercase()
         if (HARMLESS.any { it in m }) return Problems.Level.INFO
         if (priority == Priority.WARN) return Problems.Level.WARN
-        // one tile: the map shows what it has (the coarser tile), never a box (Pixel 7, 2026-11-30)
+        // one tile: the map shows what it has (the coarser tile), never a box
         // – but a line that says the FILE is broken or gone stays an error
         if ("failed to load tile" in m && BROKEN_FILE.none { it in m }) return Problems.Level.WARN
         if (hasThrowable || BREAKING.any { it in m }) return Problems.Level.ERROR

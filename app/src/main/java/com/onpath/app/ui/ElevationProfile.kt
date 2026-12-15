@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import com.onpath.app.domain.RecomposeProbe
+import com.onpath.app.domain.tour.NavProfile
 import com.onpath.strings.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -61,10 +62,10 @@ fun ElevationProfile(
     onHighlight: (GeoPoint?) -> Unit = {},
     /** The finger left the profile (drag end / tap release). */
     onRelease: () -> Unit = {},
-    /** Small stop signs on the line (Navigate, owner 2026-11-05): numbered dark circles, the goal dark red. */
+    /** Small stop signs on the line (Navigate, owner): numbered dark circles, the goal dark red. */
     marks: List<ProfileMark> = emptyList(),
     /**
-     * Navigate's whole way (Chriss 2026-12-12, [com.onpath.app.domain.tour.NavProfile]): metres done along [points] – the
+     * Navigate's whole way (owner, [com.onpath.app.domain.tour.NavProfile]): metres done along [points] – the
      * part behind is pale, a line and the position dot stand there; null = no position (Plan's profile).
      */
     doneM: Double? = null,
@@ -81,7 +82,7 @@ fun ElevationProfile(
         return
     }
     val steep = remember(data, gradient) { if (gradient) data.steepness() else null }
-    // the gradient profile is one green in steps (owner 2026-11-26, variant A): light = flat, strong = steep
+    // the gradient profile is one green in steps (owner, variant A): light = flat, strong = steep
     @Suppress("NAME_SHADOWING") val color = if (gradient) OnPathColors.ProfileFlat else color
     val cache = remember(data, steep, color) { ProfileCache(data, steep, color) }
     var cursor by remember { mutableStateOf<Int?>(null) }
@@ -98,7 +99,7 @@ fun ElevationProfile(
     val paper = MaterialTheme.colorScheme.surface
     val markStyle = remember(fs) { TextStyle(fontSize = (9f / fs).sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
 
-    // the axis' room follows the labels (captain 2026-12-13, largest font: „341 m“ lay on the line, „6.0 km“ was cut)
+    // the axis' room follows the labels (captain, largest font: „341 m“ lay on the line, „6.0 km“ was cut)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val (left, under) = remember(data, density, labelStyle, measurer) {
         val sizes = listOf(data.max, data.min).map { measurer.measure("${it.toInt()} m", labelStyle).size }
@@ -152,8 +153,8 @@ fun ElevationProfile(
         if (bottom - top < 12.dp.toPx() || size.width - left < 24.dp.toPx()) return@Canvas
         val g = cache.geometry(size.width, left, top, bottom, 2.dp.toPx(), 2.5.dp.toPx())
 
-        // grid + labels; on a flat profile the two heights lie on top of each other ("47 m" over "46 m", owner's Pixel
-        // 2026-11-06): then only the top one is written
+        // grid + labels; on a flat profile the two heights lie on top of each other ("47 m" over "46 m", owner's Pixel):
+        // then only the top one is written
         val maxT = measurer.measure("${data.max.toInt()} m", labelStyle)
         val labelled = ProfileAxis.labels(data.min, data.max, g.y(data.min), g.y(data.max), maxT.size.height.toFloat())
         for (e in listOf(data.min, data.max)) {
@@ -167,7 +168,7 @@ fun ElevationProfile(
         drawText(measurer.measure("0", labelStyle), topLeft = Offset(left, bottom + 1.dp.toPx()))
 
         // area + line (cached paths): the fill fades from the line's colour to nothing, steeper stretches a bit stronger
-        // (owner 2026-11-06, polish 8 – [ProfileFill]: a wide window, fine steps, so it shades instead of striping)
+        // (owner, polish 8 – [ProfileFill]: a wide window, fine steps, so it shades instead of striping)
         drawPath(g.area, g.areaBrush)
         g.steepFill?.forEachIndexed { k, p ->
             if (k > 0 && !p.isEmpty) {
@@ -181,7 +182,7 @@ fun ElevationProfile(
         // the way done (Navigate): pale over the part behind, a thin line and the position dot where the walker is – the
         // cached paths stay, only this moves
         doneM?.let { d ->
-            val share = com.onpath.app.domain.tour.NavProfile.doneShare(d, data.total)
+            val share = NavProfile.doneShare(d, data.total)
             val cx = left + share * (size.width - left)
             if (share > 0f) drawRect(paper.copy(alpha = 0.62f), Offset(left, top), androidx.compose.ui.geometry.Size(cx - left, bottom - top))
             drawLine(OnPathColors.Position.copy(alpha = 0.7f), Offset(cx, top), Offset(cx, bottom), 1.5.dp.toPx())
@@ -196,7 +197,7 @@ fun ElevationProfile(
             val cx = g.x(m.distanceM); val cy = g.y(eleAt(data, m.distanceM))
             drawCircle(Color.White, 8.dp.toPx(), Offset(cx, cy))
             drawCircle(if (m.goal) OnPathColors.PointGoal else OnPathColors.PointStop, 6.5.dp.toPx(), Offset(cx, cy))
-            // the goal: a small flag like on the map and in Navigate (owner 2026-11-06, polish 7)
+            // the goal: a small flag like on the map and in Navigate (owner, polish 7)
             if (m.goal) drawPath(GoalFlag.path(cx, cy, 9.dp.toPx()), Color.White)
             else {
                 val t = measurer.measure(m.number.toString(), markStyle)
@@ -209,7 +210,7 @@ fun ElevationProfile(
             drawLine(Color(0xFF333333), Offset(cx, top), Offset(cx, bottom), 1.5f)
             drawCircle(Color.White, 6.dp.toPx(), Offset(cx, cy))
             drawCircle(color, 4.dp.toPx(), Offset(cx, cy))
-            // "1,2 km · noch 3,4 km · ↑ 200 m · 8 %" (owner 2026-11-26, [ProfileScrub])
+            // "1,2 km · noch 3,4 km · ↑ 200 m · 8 %" (owner, [ProfileScrub])
             val said = "${Format.distance(data.dist[i])} · ${leftWord.replace("%1\$s", Format.distance(data.total - data.dist[i]))} · " +
                 "↑ ${ProfileScrub.ascentTo(data, i).toInt()} m · ${ProfileScrub.gradeAt(data, i)} %"
             val t = measurer.measure(instrument(said, labelStyle), labelStyle)
@@ -325,7 +326,7 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
     }
 }
 
-// one green in steps (owner 2026-11-26, variant A – was amber / orange / red): tokens in OnPathColors
+// one green in steps (owner, variant A – was amber / orange / red): tokens in OnPathColors
 private val STEEP_COLORS get() = listOf(OnPathColors.ProfileModerate, OnPathColors.ProfileSteep, OnPathColors.ProfileVerySteep)
 
 private fun steepColor(s: RouteSummary.Steepness, flat: Color) = when (s) {
@@ -354,7 +355,7 @@ fun GradientLegend(flat: Color = OnPathColors.Route) {
 data class ProfileMark(val distanceM: Double, val number: Int, val goal: Boolean)
 
 /** The profile's elevation at [d] metres from its start (linear between the kept points). */
-internal fun eleAt(data: com.onpath.app.routing.ProfileData, d: Double): Double {
+internal fun eleAt(data: ProfileData, d: Double): Double {
     val dist = data.dist
     if (d <= dist.first()) return data.ele.first()
     if (d >= dist.last()) return data.ele.last()

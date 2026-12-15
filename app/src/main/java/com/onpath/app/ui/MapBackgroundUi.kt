@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.CellState
+import com.onpath.app.debug.Problems
+import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.OfflineReady
 import com.onpath.app.ui.progress.BuildTitle
 import com.onpath.app.ui.progress.WaitButton
@@ -82,16 +84,16 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
         green = d.green(android.os.SystemClock.uptimeMillis())
         while (green) { kotlinx.coroutines.delay(500); green = d.green(android.os.SystemClock.uptimeMillis()) }
     }
-    // the box before „Los geht’s“ shows the loading itself (Chriss 2026-12-03, V1A): never two wait signs at once
+    // the box before „Los geht’s“ shows the loading itself (owner, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
     val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held) ?: return null
     return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 
-/** Navigate: the Plan's offline sign over the scale (Chriss 2026-12-04, place A) – the one wait sign there (no ring under the card); null in Plan. */
+/** Navigate: the Plan's offline sign over the scale (owner, place A) – the one wait sign there (no ring under the card); null in Plan. */
 @Composable
-internal fun navOfflineSign(vm: AppViewModel, mode: com.onpath.app.domain.AppMode): (@Composable () -> Unit)? {
-    if (mode != com.onpath.app.domain.AppMode.NAVIGATE) return null
+internal fun navOfflineSign(vm: AppViewModel, mode: AppMode): (@Composable () -> Unit)? {
+    if (mode != AppMode.NAVIGATE) return null
     val sign = mapBackgroundLabel(vm)
     return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.tapped("Navigate") }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
 }
@@ -128,14 +130,14 @@ internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> U
     if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onRetry) else null)
 
 /**
- * "Offline verfügbar / lädt / unvollständig" (owner 2026-11-03): recomputed off the main thread when the line changes, every 3 s while
+ * "Offline verfügbar / lädt / unvollständig" (owner): recomputed off the main thread when the line changes, every 3 s while
  * loading, else every 20 s (a map region joined, the network back) – file checks only, no downloads. In Plan and in Navigate (Samsung,
  * 0.18.18: computed only in Plan, the Navigate sign stood at the last Plan answer): Navigate counts the followed line (the day it
  * follows), and shows no trip line.
  */
 @Composable
 internal fun OfflineStateLoop(vm: AppViewModel) {
-    val nav = vm.tourSession.mode == com.onpath.app.domain.AppMode.NAVIGATE
+    val nav = vm.tourSession.mode == AppMode.NAVIGATE
     val line = if (nav) vm.tourFollow.followLine ?: vm.route?.points else vm.route?.points
     LaunchedEffect(line, nav) {
         vm.offlineInfo = false
@@ -143,7 +145,7 @@ internal fun OfflineStateLoop(vm: AppViewModel) {
         while (true) {
             val r = line?.let { l -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.computeOfflineReady(l) } }
             if (r?.state != last) {
-                com.onpath.app.debug.Problems.trace("cells", "Offline state of the ${if (nav) "followed line" else "route"}: ${last ?: "-"} → ${r?.state ?: "-"}")
+                Problems.trace("cells", "Offline state of the ${if (nav) "followed line" else "route"}: ${last ?: "-"} → ${r?.state ?: "-"}")
                 last = r?.state
             }
             vm.offlineReady = r

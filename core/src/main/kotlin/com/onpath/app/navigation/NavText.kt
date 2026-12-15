@@ -15,7 +15,7 @@ object NavText {
     val TAKE: String get() = Txt.s(Res.string.nav_take_new_route)
     val KEEP: String get() = Txt.s(Res.string.nav_keep_original)
     /**
-     * "Off route – re-plan?" with a stop in question (StopSkip, owner 2026-10-30 / 2026-11-03): "Über ③" ([viaButton]) =
+     * "Off route – re-plan?" with a stop in question (StopSkip, owner): "Über ③" ([viaButton]) =
      * the new route via the stop ([NavPrompt.Question.via]), "③ auslassen" ([skipButton]) = without it, Keep original.
      */
     /**
@@ -32,7 +32,7 @@ object NavText {
         q.skipStop?.let { i -> q.skipName?.takeIf { it.length <= maxName } ?: Txt.s(Res.string.nav_stop_n, q.skipNumber ?: (i + 1)) }
 
     /**
-     * A re-route that would leave out a stop asks with two explicit answers (owner 2026-11-03, round trip decision 3):
+     * A re-route that would leave out a stop asks with two explicit answers (owner, round trip decision 3):
      * "Über ③" (primary – the new route goes via the stop first) and "③ auslassen". The circle is the map's numbered
      * plan point ([com.onpath.app.ui.StopTokens] token, drawn by the box; TalkBack hears "Stopp 3"); the question's line
      * names the stop in words. Notifications keep their plain words ([SKIP_SHORT], [TAKE]).
@@ -47,25 +47,25 @@ object NavText {
     /** The number the map shows for the stop in question. */
     private fun stopNumber(q: NavPrompt.Question): Int = q.skipNumber ?: ((q.skipStop ?: 0) + 1)
 
-    /** "Guide me" / "Just record" – the far-start question's answers (owner 2026-10-31). */
+    /** "Guide me" / "Just record" – the far-start question's answers (owner). */
     val LEAD: String get() = Txt.s(Res.string.nav_far_lead)
     val JUST_RECORD: String get() = Txt.s(Res.string.nav_far_record)
 
-    /** "Zu ① führen" / "Hier einsteigen" – the mid-route question's answers (owner 2026-11-03). */
+    /** "Zu ① führen" / "Hier einsteigen" – the mid-route question's answers (owner). */
     val MID_LEAD: String get() = Txt.s(Res.string.nav_mid_lead)
     val MID_JOIN: String get() = Txt.s(Res.string.nav_mid_join)
 
     fun title(p: NavPrompt): String = when (p) {
         NavPrompt.Searching -> Txt.s(Res.string.nav_title_searching)
         is NavPrompt.Question -> p.switch?.let { switchTitle(it) }
-            // "You're 120 m off the route" (owner 2026-10-31)
+            // "You're 120 m off the route" (owner)
             ?: p.offM?.let { Txt.s(if (p.turnRound) Res.string.nav_title_off_by_turn_round else Res.string.nav_title_off_by,
                 Format.distance(round10(it))) }
             ?: Txt.s(if (p.turnRound) Res.string.nav_title_turn_round else Res.string.nav_title_found)
         // "Route starts 31 km away"
         is NavPrompt.FarStart -> Txt.s(Res.string.nav_far_title, farDistance(p.distanceM))
         is NavPrompt.LeadFailed -> Txt.s(Res.string.nav_lead_failed)
-        // "Du stehst mitten auf der Route." (owner 2026-11-03)
+        // "Du stehst mitten auf der Route." (owner)
         is NavPrompt.MidStart -> Txt.s(Res.string.nav_mid_title)
         is NavPrompt.NoWay -> when (p.reason) {
             Rerouter.Reason.NO_DATA -> Txt.s(Res.string.nav_title_no_data)
@@ -103,7 +103,7 @@ object NavText {
     /**
      * The status card's two lines while not on the route. Never reached yet ([startM] = distance to the route's start):
      * "Not on the route yet" · "Start 31 km away" – the far-start box's number, never the nearest point of the line
-     * (owner 2026-10-31: the card must not contradict the box). Else "Not on the route" · "120 m from the route"
+     * (owner: the card must not contradict the box). Else "Not on the route" · "120 m from the route"
      * ([offM]; no second line without it).
      */
     fun notOnRoute(startM: Double?, offM: Double?): Pair<String, String?> =
@@ -138,7 +138,7 @@ object NavText {
             if (q.rejoinInM.isNaN()) append(" · ").append(Txt.s(Res.string.nav_new_route_length, newM))   // fresh route (Rerouter.fresh)
             else append(" · ").append(Txt.s(Res.string.nav_rejoins_in, rejoinM))
         } else if (q.rejoinInM.isNaN()) {
-            // fresh route (Rerouter.fresh): "New route to the end: 3.4 km (350 m longer)" (owner 2026-10-31)
+            // fresh route (Rerouter.fresh): "New route to the end: 3.4 km (350 m longer)" (owner)
             append(Txt.s(Res.string.nav_line_fresh, newM, longer(q.extraM + q.movedM)))
         } else {
             // way back: "Back on the route after 600 m · 350 m longer"

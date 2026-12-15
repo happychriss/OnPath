@@ -2,6 +2,7 @@ package com.onpath.app.suggest.app
 
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.suggest.Character
 import com.onpath.app.suggest.Land
@@ -38,7 +39,7 @@ class SuggestService(
     /** Of the given rd5 part keys ([Rd5Parts.Part.key]) the ones not on the phone (the app: RoutingDataLoader.missing). */
     private val routingMissing: (Collection<String>) -> List<String> = { emptyList() },
     /** „Markierten Wegen folgen“ (Settings → Plan): the same profile parameters the routing engines use. */
-    private val markedTrails: () -> Int = { com.onpath.app.routing.MarkedTrails.STANDARD },
+    private val markedTrails: () -> Int = { MarkedTrails.STANDARD },
 ) {
     /** What a wish needs: the rd5 parts within reach (keys for RoutingDataLoader.ensure) and the zoom-10 cells [x, y]. */
     class Need(val routingParts: List<String>, val cells: List<IntArray>)

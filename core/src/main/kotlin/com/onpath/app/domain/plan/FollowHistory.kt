@@ -4,7 +4,7 @@ import com.onpath.app.navigation.NavSession
 import com.onpath.app.routing.GeoPoint
 
 /**
- * Bug 02 (owner 2026-10-31): Undo during a tour takes back the followed route exactly. Each followed session that a plan
+ * Bug 02 (owner): Undo during a tour takes back the followed route exactly. Each followed session that a plan
  * edit replaced is kept with the plan points it followed; when the plan is back at those points (Undo, Redo, or the
  * same edit by hand) that session is followed again as it was – a way there ("Guide me") or a taken re-route included,
  * without routing it again. Only for the running tour ([clear] at its start and end); newest wins, at most [max].

@@ -2,9 +2,10 @@ package com.onpath.app.ui
 
 import com.onpath.app.domain.AppMode
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.RouteFit
 
 /**
- * The "Show whole route" map button (owner 2026-10-31, the browser planner's ⛶ `fit_screen`): when it shows and what
+ * The "Show whole route" map button (owner, the browser planner's ⛶ `fit_screen`): when it shows and what
  * the camera fits. Pure – AppViewModel.showWholeRoute does the tap, MapController.fitTo the camera.
  */
 object WholeRoute {
@@ -51,7 +52,7 @@ object WholeRoute {
      * "Go here", a route opened into an empty plan): the route is fitted once it is computed (field A-019 – the line
      * lay half off the map). Later map edits never move the map ([fitAfterPlace]: a place from the card does).
      */
-    fun firstRoute(pointsBefore: Int, pointsAfter: Int): Boolean = com.onpath.app.routing.RouteFit.firstRoute(pointsBefore, pointsAfter)
+    fun firstRoute(pointsBefore: Int, pointsAfter: Int): Boolean = RouteFit.firstRoute(pointsBefore, pointsAfter)
 
     /**
      * A place added from the place card or the candidate marker's menu ("Add as new destination", "Add as stop 2", "Set
@@ -60,7 +61,7 @@ object WholeRoute {
      * changed and has a route. A hold on the map never moves it (the user is looking there).
      */
     fun fitAfterPlace(pointsBefore: List<GeoPoint>, pointsAfter: List<GeoPoint>): Boolean =
-        com.onpath.app.routing.RouteFit.fitAfterPlace(pointsBefore, pointsAfter)
+        RouteFit.fitAfterPlace(pointsBefore, pointsAfter)
 
     /** Wait after the route arrived before fitting: the plan sheet grows to its route size and reports it (120 ms after it rests) – its height is the padding. */
     const val SETTLE_MS = 500L
@@ -83,7 +84,7 @@ data class FitPadding(val left: Int, val top: Int, val right: Int, val bottom: I
  *   above them over the whole width (bottom edge = the column's top) – [FitPadding.above], the bigger route wins
  *   ([pick]). The activity button in the top left (measured: its right / bottom edge, `activityRightPx` /
  *   `activityBottomPx`) gives each room two forms – beside it (left edge right of the button) or below it (top edge
- *   under it): a point is never drawn under it (owner's Pixel 2026-11-07, ② under the button). Every edge keeps
+ *   under it): a point is never drawn under it (owner's Pixel, ② under the button). Every edge keeps
  *   [AIR_DP] for a route point marker's radius.
  * - Navigate: below the turn / status column or the message box under it ([navTopDp]); above the slider
  *   ([navBottomDp]); clear of the big map buttons on the right.
@@ -107,7 +108,7 @@ object FitPaddingRule {
         fun px(dp: Int) = (dp * density).toInt()
         return when (mode) {
             AppMode.PLAN -> {
-                // a marker's radius under the search pill (a 12 dp gap cut the top of a point there – Pixel 2026-11-07)
+                // a marker's radius under the search pill (a 12 dp gap cut the top of a point there – Pixel)
                 val top = statusBarPx + px(maxOf(planTopDp, TOP_BAR_DP) + AIR_DP)
                 val fabW = if (fabWidthPx > 0) fabWidthPx else (MAP_FAB_DP * density).toInt()
                 // over the whole width, above the button column (only once its height is known)

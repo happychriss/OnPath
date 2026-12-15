@@ -3,7 +3,7 @@ package com.onpath.app.domain.routes
 import com.onpath.app.data.Tour
 
 /**
- * The tours the large overview swipes through (owner 2026-11-15, the swipe sketch with „3 von 27“): exactly the list My
+ * The tours the large overview swipes through (owner, the swipe sketch with „3 von 27“): exactly the list My
  * routes shows, in its order – the Zuletzt row (when it is a tour, not the plan on the map) and then the Gespeichert /
  * Gemacht list with the chosen filter and order. A saved route under Zuletzt shows under Gespeichert too: it is one page.
  * Pure.

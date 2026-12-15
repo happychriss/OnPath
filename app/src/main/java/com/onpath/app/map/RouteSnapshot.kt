@@ -18,7 +18,7 @@ import org.maplibre.android.snapshotter.MapSnapshotter
 import kotlin.coroutines.resume
 
 /**
- * The large route overview's map picture (My routes, owner 2026-11-07): MapLibre's snapshotter draws the app's own style
+ * The large route overview's map picture (My routes, owner): MapLibre's snapshotter draws the app's own style
  * (offline cells; the overview map where there is no detail) with the route fitted, once – a still picture instead of a
  * second live map in a dialog (no gestures needed, far lighter on memory, nothing to tear down). Main thread, as MapLibre
  * wants; a failure or [TIMEOUT_MS] gives null (reported) and the overview keeps the drawn shape.
@@ -34,8 +34,8 @@ object RouteSnapshot {
 
     /**
      * The snapshot is asked in dp with the phone's density as its pixel ratio, so the map's labels and the route line come
-     * out as big as on the map itself. It was asked in pixels at ratio 1 – a 5 px line on a 1080 px picture (owner
-     * 2026-11-07: "die Linie ist sehr, sehr dünn"). Pure.
+     * out as big as on the map itself. It was asked in pixels at ratio 1 – a 5 px line on a 1080 px picture (owner:
+     * "die Linie ist sehr, sehr dünn"). Pure.
      */
     data class Scale(val width: Int, val height: Int, val padding: Int, val ratio: Float) {
         /** The route line's width on the bitmap, in pixels. */
@@ -53,12 +53,12 @@ object RouteSnapshot {
     }
 
     /**
-     * One snapshot at a time (owner 2026-11-15, the overview pictures made while swiping and in the background, the small
+     * One snapshot at a time (owner, the overview pictures made while swiping and in the background, the small
      * row pictures): each holds a GPU surface and a large bitmap – the next one waits for the one before.
      */
     private val one = kotlinx.coroutines.sync.Mutex()
 
-    /** [under] + [underColor]: a recorded tour's followed plan, thin under the track (owner 2026-11-07); empty = none. */
+    /** [under] + [underColor]: a recorded tour's followed plan, thin under the track (owner); empty = none. */
     suspend fun make(context: Context, styleJson: String, segments: List<List<GeoPoint>>, color: Int,
                      widthPx: Int, heightPx: Int, paddingPx: Int, density: Float,
                      under: List<GeoPoint> = emptyList(), underColor: Int = 0,
@@ -68,7 +68,7 @@ object RouteSnapshot {
                      region: DoubleArray? = null,
                      /** Leave out the route networks (hiking / cycling relations, `routes-*`): My routes' pictures show only the map and the line. */
                      withoutNetworks: Boolean = false,
-                     /** The line not routed yet ([com.onpath.app.data.Tour.lineUnrouted]): drawn dotted (owner 2026-12-06). */
+                     /** The line not routed yet ([com.onpath.app.data.Tour.lineUnrouted]): drawn dotted (owner). */
                      dotted: Boolean = false): Shot? = one.withLock {
         makeNow(context, styleJson, segments, color, widthPx, heightPx, paddingPx, density, under, underColor, lineScale, region, withoutNetworks, dotted)
     }
@@ -92,15 +92,15 @@ object RouteSnapshot {
                     try {
                         val bounds = LatLngBounds.Builder().include(LatLng(b[0], b[1])).include(LatLng(b[2], b[3])).build()
                         // the line is part of the style JSON: sources added through Style.Builder fail in the snapshotter
-                        // ("invalid native peer", MapLibre 13.7.1, seen on the emulator 2026-11-07)
+                        // ("invalid native peer", MapLibre 13.7.1, seen on the emulator)
                         val p = scale.padding
                         val opts = MapSnapshotter.Options(scale.width, scale.height).withPixelRatio(scale.ratio)
                             .withStyleJson(json).withRegion(bounds).withPadding(p, p, p, p)
                         opts.showLogo = false
                         val snap = MapSnapshotter(context, opts)
-                        cont.invokeOnCancellation { runCatching { snap.cancel() } }
+                        cont.invokeOnCancellation { runCatching { snap.cancel() } } // expected: cancelling a snapshot that already finished or whose map is gone may throw; nothing is left to undo
                         snap.start({ shot ->
-                            // pixelForLatLng answers in the bitmap's pixels already (pixel ratio applied; emulator 2026-11-07)
+                            // pixelForLatLng answers in the bitmap's pixels already (pixel ratio applied; emulator)
                             val s = shot.pixelForLatLng(LatLng(all.first().lat, all.first().lon))
                             val g = shot.pixelForLatLng(LatLng(all.last().lat, all.last().lon))
                             if (cont.isActive) cont.resume(Shot(shot.bitmap, s.x, s.y, g.x, g.y))
@@ -124,7 +124,7 @@ object RouteSnapshot {
     /**
      * [styleJson] with the route on top: a white casing and the line's colour, as wide as the map's planned route
      * ([RouteLook], in dp – the snapshot's pixel ratio turns them into pixels); [dotted] = a line not routed yet: round dots
-     * on the white casing (owner 2026-12-06, route-not-ready rule 2). Pure JSON work.
+     * on the white casing (owner, route-not-ready rule 2). Pure JSON work.
      */
     internal fun withLine(styleJson: String, segments: List<List<GeoPoint>>, color: Int,
                           under: List<GeoPoint> = emptyList(), underColor: Int = 0, lineScale: Float = 1f,
@@ -160,7 +160,7 @@ object RouteSnapshot {
     }
 
     /**
-     * [styleJson] without the route networks (owner 2026-11-13 on the Pixel: „sonst sieht man immer blaue Wege und dann
+     * [styleJson] without the route networks (owner on the Pixel: „sonst sieht man immer blaue Wege und dann
      * lilane Wege“): every layer `routes-*` and every layer drawn from the `routes` data (format 1: source, format 2:
      * source-layer). Pure JSON work.
      */

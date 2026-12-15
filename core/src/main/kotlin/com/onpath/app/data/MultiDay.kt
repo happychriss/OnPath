@@ -26,7 +26,7 @@ data class MultiDay(
     /** The planner's open day ends ([SharedPlan.openEnds]), kept as they came; null = none known. */
     val openEnds: List<OpenEnd>? = null,
     /**
-     * The numbers of each day as shown (captain 2026-12-05 „the day is the unit“): the planner's ([SharedPlan.dayFacts], plan
+     * The numbers of each day as shown (captain „the day is the unit“): the planner's ([SharedPlan.dayFacts], plan
      * code tag 11) as they came with a synced trip, and for a day changed and routed on this phone its own ([ownDays]) –
      * derived, never content; entry i is valid only while day i still has the key [dayKeys] i (`RouteItems.browserFacts` /
      * `RouteItems.shownFacts` check it, so a day whose places, activity, level or trails changed drops its entry by itself).
@@ -36,7 +36,7 @@ data class MultiDay(
     /** Per day the key ([PlanCode.dayKeys]) its [facts] entry (and its piece of the overview line) belongs to; null = none. */
     val dayKeys: List<Long>? = null,
     /**
-     * The days (0-based) whose [facts] entry is this phone's own – the day was changed and routed here (captain 2026-12-05,
+     * The days (0-based) whose [facts] entry is this phone's own – the day was changed and routed here (captain,
      * decision 7): shown like any self-routed plan's numbers, never taken as the planner's and never synced.
      */
     val ownDays: Set<Int> = emptySet(),
@@ -48,7 +48,7 @@ data class MultiDay(
      */
     val overviewLine: Boolean = false,
     /**
-     * The trip was changed and saved on the phone while its line was the planner's (captain 2026-12-05, the one fallback): the
+     * The trip was changed and saved on the phone while its line was the planner's (captain, the one fallback): the
      * planner's numbers and overview line are gone, the stored line is the trip's points and its distance / ascent / time are
      * NOT known (stored as 0, shown as nothing – never the old ones) until the phone has routed the trip in the background
      * (SyncedRoutingSlice clears it with the routed line) or the browser sends new numbers for it.
@@ -94,7 +94,7 @@ data class MultiDay(
                 })
             }
         }
-        // the line is the planner's overview line: kept with or without numbers (a test-build row of 2026-12-04 has none, [derived])
+        // the line is the planner's overview line: kept with or without numbers (an older test-build row has none, [derived])
         if (overviewLine) put("overviewLine", true)
         if (routePending) put("routePending", true)
     }.toString()
@@ -117,8 +117,8 @@ data class MultiDay(
 
         /**
          * The stored day numbers and their day keys; unreadable (reported) = none – the days stay, the trip is routed as before.
-         * The overview mark is read on its own: a trip stored with the whole trip's key of 2026-12-04 ("derivedKey", no day keys –
-         * "MV-MT" on the S10, captain's review 2026-12-05) has no numbers, but its line IS the planner's thinned overview line –
+         * The overview mark is read on its own: a trip stored with the whole trip's key ("derivedKey", no day keys –
+         * "MV-MT" on the S10) has no numbers, but its line IS the planner's thinned overview line –
          * an overview line whose numbers are missing (RouteItems.browserFacts null): never numbers along it, never a routed line.
          */
         private fun derived(o: JSONObject): Derived {

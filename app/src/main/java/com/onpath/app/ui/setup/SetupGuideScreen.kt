@@ -53,8 +53,10 @@ import com.onpath.app.setup.PhoneState
 import com.onpath.app.setup.SetupGuide
 import com.onpath.app.setup.Taken
 import com.onpath.app.setup.VoiceSetup
+import com.onpath.app.setup.VoiceStatus
 import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.OnPathSetupType
+import com.onpath.app.ui.OnPathShapes
 import com.onpath.strings.*
 
 /** What the guide's buttons do – MainActivity opens the system dialogs and screens. */
@@ -67,7 +69,7 @@ data class SetupCallbacks(
     /** The voice step: say the test sentence; open the phone's voice download. */
     val onTestVoice: () -> Unit = {},
     val onLoadVoice: () -> Unit = {},
-    /** The phone's speech output settings; "Speech Services by Google" in the Play Store (field report 2026-11-07). */
+    /** The phone's speech output settings; "Speech Services by Google" in the Play Store. */
     val onTtsSettings: () -> Unit = {},
     val onGoogleSpeech: () -> Unit = {},
     val onSoundSettings: () -> Unit = {},
@@ -127,10 +129,10 @@ fun checkWhy(id: CheckId, phone: PhoneState): String = when (id) {
     CheckId.LOCATION_ON -> str0(Res.string.setup_locon_why)
     CheckId.NOTIFICATIONS -> str0(Res.string.setup_notif_why)
     CheckId.VIBRATION -> if (phone.hasVibrator) str0(Res.string.setup_vib_why) else str0(Res.string.setup_vib_none)
-    CheckId.VOICE -> if (phone.voice == com.onpath.app.setup.VoiceStatus.NO_ENGINE) str0(Res.string.setup_voice_none)
+    CheckId.VOICE -> if (phone.voice == VoiceStatus.NO_ENGINE) str0(Res.string.setup_voice_none)
         else str0(Res.string.setup_voice_why)
     CheckId.BATTERY -> str0(Res.string.setup_bat_why)
-    // one short sentence (owner 2026-11-08, father's feedback); the page shows the steps under it (BrandSteps)
+    // one short sentence (owner, father's feedback); the page shows the steps under it (BrandSteps)
     CheckId.BRAND -> str0(Res.string.setup_brand_why)
     CheckId.BATTERY_SAVER -> if (PhoneCheck.isOk(id, phone)) str0(Res.string.setup_saver_ok_why) else str0(Res.string.setup_saver_why)
     CheckId.UNUSED_RESET -> str0(Res.string.setup_unused_why)
@@ -149,8 +151,8 @@ fun checkDo(id: CheckId, phone: PhoneState, denied: Boolean): String = when (id)
         else str0(Res.string.setup_notif_do)
     CheckId.VIBRATION -> str0(Res.string.setup_vib_do)
     CheckId.VOICE -> when (phone.voice) {
-        com.onpath.app.setup.VoiceStatus.MISSING -> str0(Res.string.setup_voice_missing)
-        com.onpath.app.setup.VoiceStatus.NO_ENGINE, com.onpath.app.setup.VoiceStatus.NO_LANGUAGE -> ""
+        VoiceStatus.MISSING -> str0(Res.string.setup_voice_missing)
+        VoiceStatus.NO_ENGINE, VoiceStatus.NO_LANGUAGE -> ""
         else -> str0(Res.string.setup_voice_do)
     }
     CheckId.BATTERY -> str0(Res.string.setup_bat_do)
@@ -165,7 +167,7 @@ fun voiceLanguageName(): String = java.util.Locale.forLanguageTag(Txt.language()
 
 /**
  * What the voice step adds about the phone's engines ([VoiceSetup.advice]: which engine lacks the voice, Google's speech
- * services, a voice that needs the internet); null = nothing (field report 2026-11-07, Samsung S10).
+ * services, a voice that needs the internet); null = nothing (Samsung S10).
  */
 fun voiceAdvice(phone: PhoneState): String? {
     val f = phone.voiceFix
@@ -199,7 +201,7 @@ fun voiceTestNote(t: VoiceSetup.VoiceTest?): String? = when (t?.outcome) {
 fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, Taken>, cb: SetupCallbacks,
                      voiceTest: VoiceSetup.VoiceTest? = null) {
     // at a large font size on a short screen (older users) the buttons scroll with the text, so neither squeezes the
-    // other; a usual phone keeps them at the bottom like at any font – a cut „Weiter“ looked broken (Chriss 2026-12-02)
+    // other; a usual phone keeps them at the bottom like at any font – a cut „Weiter“ looked broken (owner)
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f &&
         androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 640
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -223,7 +225,7 @@ fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, 
                         guide.justDone?.let { DoneLine(checkTitle(it, phone)) }
                         taken[id]?.let { NoteBox(str(if (it == Taken.BY_PHONE) Res.string.setup_taken_phone else Res.string.setup_taken_off)) }
                         val counter = if (guide.shownCount > 1) str(Res.string.setup_step_of, guide.shownNumber, guide.shownCount) else null
-                        // put off: the same page says once what that means (Chriss 2026-11-29), then OK goes on
+                        // put off: the same page says once what that means (owner), then OK goes on
                         if (guide.note == id) Page(checkIcon(id), counter, checkTitle(id, phone), str(Res.string.setup_notif_none), null)
                         else if (guide.firstPage) FirstPage(id, counter, phone, guide)
                         else Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
@@ -266,7 +268,7 @@ private fun Page(icon: ImageVector, counter: String?, title: String, why: String
 }
 
 /**
- * The first page of the first start (Chriss 2026-11-30, picture B): the welcome and its sentence, then the first missing
+ * The first page of the first start (owner, picture B): the welcome and its sentence, then the first missing
  * step in bold with its words – the location says what it is for on the map.
  */
 @Composable
@@ -309,7 +311,7 @@ private fun DoneLine(what: String) {
 
 @Composable
 private fun NoteBox(text: String, top: androidx.compose.ui.unit.Dp = 12.dp) {
-    Surface(shape = com.onpath.app.ui.OnPathShapes.Small, color = OnPathColors.WarnContainer, modifier = Modifier.fillMaxWidth().padding(top = top)) {
+    Surface(shape = OnPathShapes.Small, color = OnPathColors.WarnContainer, modifier = Modifier.fillMaxWidth().padding(top = top)) {
         Text(text, style = MaterialTheme.typography.bodyLarge, color = OnPathColors.Ink, modifier = Modifier.padding(12.dp))
     }
 }
@@ -342,7 +344,7 @@ private fun Buttons(guide: SetupGuide?, phone: PhoneState, cb: SetupCallbacks, v
                 }
                 CheckId.VOICE -> {
                     // one filled button; the ways out of a missing voice (Google's speech services, the speech settings)
-                    // as outlined / text buttons (field report 2026-11-07)
+                    // as outlined / text buttons
                     val google = VoiceSetup.offerGoogle(VoiceSetup.advice(phone.voice, phone.voiceFix), phone.voiceFix)
                     // what the last tap on Test did, right above the buttons (never scrolled away: no silent test)
                     voiceTestNote(voiceTest)?.let {
@@ -351,15 +353,15 @@ private fun Buttons(guide: SetupGuide?, phone: PhoneState, cb: SetupCallbacks, v
                         else NoteBox(it, top = 0.dp)
                     }
                     when {
-                        phone.voice == com.onpath.app.setup.VoiceStatus.NO_ENGINE ->
+                        phone.voice == VoiceStatus.NO_ENGINE ->
                             Button(onClick = cb.onLater, modifier = big) { Text(str(Res.string.setup_continue)) }
-                        phone.voice == com.onpath.app.setup.VoiceStatus.MISSING -> {
+                        phone.voice == VoiceStatus.MISSING -> {
                             Button(onClick = cb.onLoadVoice, modifier = big) { Text(str(Res.string.setup_voice_load)) }
                             OutlinedButton(onClick = cb.onTestVoice, modifier = big) { Text(str(Res.string.setup_vib_test)) }
                             if (google) TextButton(onClick = cb.onGoogleSpeech, modifier = big) { Text(str(Res.string.setup_voice_google)) }
                             TextButton(onClick = cb.onLater, modifier = big) { Text(str(Res.string.setup_later)) }
                         }
-                        phone.voice == com.onpath.app.setup.VoiceStatus.NO_LANGUAGE -> {
+                        phone.voice == VoiceStatus.NO_LANGUAGE -> {
                             if (google) {
                                 Button(onClick = cb.onGoogleSpeech, modifier = big) { Text(str(Res.string.setup_voice_google)) }
                                 OutlinedButton(onClick = cb.onTestVoice, modifier = big) { Text(str(Res.string.setup_vib_test)) }
@@ -377,7 +379,7 @@ private fun Buttons(guide: SetupGuide?, phone: PhoneState, cb: SetupCallbacks, v
                         }
                         else -> {
                             Button(onClick = cb.onTestVoice, modifier = big) { Text(str(Res.string.setup_vib_test)) }
-                            if (phone.voice == com.onpath.app.setup.VoiceStatus.ONLINE) {
+                            if (phone.voice == VoiceStatus.ONLINE) {
                                 OutlinedButton(onClick = cb.onLoadVoice, modifier = big) { Text(str(Res.string.setup_voice_load)) }
                                 if (google) TextButton(onClick = cb.onGoogleSpeech, modifier = big) { Text(str(Res.string.setup_voice_google)) }
                             }

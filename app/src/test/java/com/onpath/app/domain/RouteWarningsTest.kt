@@ -346,15 +346,13 @@ class RouteWarningsTest {
 
     /** The slice asks the host whether a tour runs (PlanRouteFlowTest asserts what it does with it): the view model's answer is the recording's state. */
     @Test fun theViewModelTellsTheRouteSliceWhetherATourRuns() {
-        val vmFile = java.io.File("src/main/java/com/onpath/app/ui/AppViewModel.kt")
+        val vmFile = java.io.File("src/main/java/com/onpath/app/ui/plan/AppPlanRouteHost.kt")
         // expected: the web planner's build runs this shared test in web/engine, without the app's view model
         if (!vmFile.exists()) return
-        val vm = vmFile.readText()
-        // the route slice's own host object (other slices' hosts have a `touring` too)
-        assertTrue("the PlanRouteHost object is not found", vm.contains("PlanRouteHost {"))
-        val host = vm.substringAfter("PlanRouteHost {").substringBefore("object : ")
-        assertEquals(1, Regex("""override val touring: Boolean get\(\) = recState\.value != null""").findAll(host).count())
-        assertTrue(host.contains("override val mode: AppMode get() = this@AppViewModel.tourSession.mode"))
+        // the route slice's own host class (other slices' hosts have a `touring` too)
+        val host = vmFile.readText()
+        assertEquals(1, Regex("""override val touring: Boolean get\(\) = vm\.recState\.value != null""").findAll(host).count())
+        assertTrue(host.contains("override val mode: AppMode get() = vm.tourSession.mode"))
     }
 
     // ---------------- "route changed" ----------------

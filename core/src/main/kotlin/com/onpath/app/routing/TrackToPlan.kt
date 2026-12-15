@@ -25,7 +25,7 @@ object TrackToPlan {
     /** Routing calls at least; a long track gets one per [CALL_PER_M] ([maxCalls]). */
     const val MAX_CALLS = 60
     /**
-     * A long track's call budget: one per this many metres (stage 0, 2026-11-17: München–Venedig, 564 km, needed 351
+     * A long track's call budget: one per this many metres (stage 0: München–Venedig, 564 km, needed 351
      * calls for 99.8 % – with 60 it followed the track 9 %).
      */
     const val CALL_PER_M = 1_500.0
@@ -74,7 +74,7 @@ object TrackToPlan {
         fun line(i: Int, j: Int): List<GeoPoint>? = legLines.getOrPut(i to j) {
             calls++
             try {
-                // [cancel] (the app's Cancel button, review routing M3) also stops the request that runs
+                // [cancel] (the app's Cancel button) also stops the request that runs
                 val r = if (cancel == null) engine.route(listOf(t[i], t[j]), activity, sacLimit)
                     else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(LEG_TIMEOUT_MS, cancel))
                 r.points.takeIf { it.size >= 2 }
@@ -85,7 +85,7 @@ object TrackToPlan {
         // legs to check, in track order; a split adds its two halves
         val todo = ArrayDeque<Pair<Int, Int>>()
         idx.zipWithNext().forEach { todo += it }
-        // the halves of a leg without a route: tried once, never halved again (field 2026-12-09: with the routing data
+        // the halves of a leg without a route: tried once, never halved again (field: with the routing data
         // refused, every leg failed and was halved down to MIN_GAP_M – 1 171 points)
         val halves = HashSet<Pair<Int, Int>>()
         while (todo.isNotEmpty() && calls < maxCalls && !cancelled() && cancel?.isCancelled != true) {
@@ -143,7 +143,7 @@ object TrackToPlan {
     }
 
     /**
-     * The part of [track] from [fromM] to [toM] along it (the trim handles, multi-day tours stage 3, owner 2026-11-17:
+     * The part of [track] from [fromM] to [toM] along it (the trim handles, multi-day tours stage 3, owner:
      * „Anfang und Ende zuschneiden“): its own points between, the two ends put on the track where they fall. The ends
      * are clamped to the track and swapped when given the other way round; fewer than two points → the track as it is.
      */

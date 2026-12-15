@@ -6,7 +6,9 @@ import android.net.Uri
 import android.os.Build
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourDb
+import com.onpath.app.data.TourPlan
 import com.onpath.app.debug.Problems
+import com.onpath.app.gpx.GpxParser
 import com.onpath.app.gpx.TrackPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.onpath.app.search.SavedPlaces
+import com.onpath.app.search.SearchStore
 import com.onpath.strings.*
 
 /**
@@ -83,7 +87,7 @@ object Backups {
     }
 
     /**
-     * Zuhause / a favourite place changed (owner 2026-11-15): the places file ([PlacesBackup]) in the backup folder is
+     * Zuhause / a favourite place changed (owner): the places file ([PlacesBackup]) in the backup folder is
      * written anew. Never blocks, never throws; a failure is reported and the file is written at the next app start.
      */
     fun placesChanged(context: Context) {
@@ -99,7 +103,7 @@ object Backups {
         val p = prefs(a)
         if (!p.getBoolean(PLACES_DIRTY, false)) return
         try {
-            val saved = com.onpath.app.search.SearchStore(a).saved()
+            val saved = SearchStore(a).saved()
             val bytes = PlacesBackup.encode(saved).toByteArray(Charsets.UTF_8)
             val store = store(a)
             val handle = p.getString(PLACES_HANDLE, null)?.takeIf { p.getString(PLACES_STORE, null) == store.key }
@@ -225,13 +229,13 @@ object Backups {
         val files = BackupFolder.gpxFiles(a.contentResolver, tree)
         var failed = 0
         val found = ArrayList<FoundBackup>()
-        var places: com.onpath.app.search.SavedPlaces? = null
+        var places: SavedPlaces? = null
         files.forEachIndexed { i, d ->
             progress(Txt.s(Res.string.backup_progress_reading, i + 1, files.size))
             try {
-                if (d.size > com.onpath.app.gpx.GpxParser.MAX_BYTES) { failed++; return@forEachIndexed }
+                if (d.size > GpxParser.MAX_BYTES) { failed++; return@forEachIndexed }
                 val text = a.contentResolver.openInputStream(d.uri)?.use { String(it.readBytes(), Charsets.UTF_8) } ?: run { failed++; return@forEachIndexed }
-                // Zuhause + favourite places (owner 2026-11-15): a file of its own, never a tour
+                // Zuhause + favourite places (owner): a file of its own, never a tour
                 if (PlacesBackup.isPlaces(text)) {
                     val p = PlacesBackup.decode(text)
                     if (p == null) failed++ else places = p
@@ -256,7 +260,7 @@ object Backups {
             try {
                 db.insertTour(m.kind, m.name, m.activity, m.sac, m.distanceM, m.ascentM, m.descentM, m.durationS,
                     f.entry.segments, m.waypoints, "done", m.pinned, m.uuid, m.createdMs, m.rides, favourite = m.favourite, days = m.days, anchors = m.anchors, trails = m.trails).also { id ->
-                    // the plan the tour followed (owner 2026-11-07): a failure keeps the tour, without its plan
+                    // the plan the tour followed (owner): a failure keeps the tour, without its plan
                     m.plan?.let { p -> runCatching { db.setTourPlan(id, p) }
                         .onFailure { e -> Problems.warn("backup", "Restoring the followed plan of ${f.fileName} failed – the tour is restored without it", e) } }
                 }
@@ -267,8 +271,8 @@ object Backups {
         var placesAdded = 0
         places?.let { restored ->
             try {
-                val st = com.onpath.app.search.SearchStore(a)
-                var before = com.onpath.app.search.SavedPlaces()
+                val st = SearchStore(a)
+                var before = SavedPlaces()
                 // one step with the place menu and the browser sync's import (SearchStore.update)
                 val merged = st.update { cur -> before = cur; cur.merge(restored) }
                 placesAdded = BackupRestore.placesAdded(before, merged)
@@ -320,10 +324,10 @@ object Backups {
     }
 
     private class DbSource(private val db: TourDb) : BackupSource {
-        // plans under "Zuletzt" (drafts) are no backup: never saved by the user, they come and go (owner 2026-11-06)
+        // plans under "Zuletzt" (drafts) are no backup: never saved by the user, they come and go (owner)
         override fun tour(id: Long): Tour? = db.getTour(id)?.takeIf { !it.draft }
         override fun segments(id: Long): List<List<TrackPoint>> = db.loadSegments(id)
         override fun all(): List<Tour> = (db.listTours() + db.listDeleted()).filter { !it.draft }
-        override fun plan(id: Long): com.onpath.app.data.TourPlan? = db.getTourPlan(id)
+        override fun plan(id: Long): TourPlan? = db.getTourPlan(id)
     }
 }
