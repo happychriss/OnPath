@@ -99,6 +99,15 @@ class BackupSyncHooksThroughViewModelTest {
         val vm = viewModel()
         vm.keptPlaces.isFavourite(hut)
         assertNotNull("the places are read", vm.keptPlaces.savedPlaces)
+        // a restore that fails (not a folder tree: Backups.restore throws, the result is null): today the progress is gone, the cache
+        // is dropped all the same, the browser is NOT told, and the user gets the error box (Settings is not open: on the map)
+        vm.importExport.restoreFrom(Uri.parse("content://nothing/not-a-tree"))
+        waitFor("the failed restore over") { vm.restoreProgress == null && vm.notices.errorCard != null }
+        assertNull("a failed restore drops the cache of the kept places too", vm.keptPlaces.savedPlaces)
+        assertTrue("a failed restore tells the sync nothing", !vm.sync.busy())
+        vm.notices.errorCard = null
+        vm.keptPlaces.isFavourite(hut)
+        assertNotNull("the places are read again", vm.keptPlaces.savedPlaces)
         // a restore (an empty folder is a result too): the places are read again, the browser is told
         vm.importExport.restoreFrom(Uri.parse("content://nothing/tree/empty"))
         waitFor("the restore told the sync") { vm.sync.busy() }
