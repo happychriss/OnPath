@@ -24,6 +24,10 @@
 #   CHAIN_APP_PKG / CHAIN_TEST_PKG: the app under test and its test package. Default for test „OnPath Test“
 #   (com.onpath.app.test + com.onpath.app.test.test), for production the Play app (com.onpath.app + com.onpath.app.playtest).
 #   CHAIN_OUT (default ~/onpath-cells-work/chain/<time>), CHAIN_SEED (the cell pick; default: random).
+#   CHAIN_POINTS="lat lon lat2 lon2": a red run again at its own points (its chain.log names them) – no pick, no check that
+#   the areas are unknown; the random unknown area stays the default (Chriss 12-05).
+#   A red step leaves its evidence in OUT/red-<step>/ before the script ends: the screenshots + UI dumps (/sdcard/e2e), the
+#   full logcat, problems.json and events.log (a later run or the emulator's end would lose them).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 DRY=0; [ "${1:-}" = --dry-run ] && DRY=1
@@ -64,7 +68,25 @@ print(f"{lat:.5f} {lon:.5f} {lat:.5f} {lon2:.5f} 10-{x}-{y} 10-{x2}-{y2}")
 PY
 }
 status() { curl -s --max-time 20 "${PLANNER%/}/maps/v1/cells/status?ids=$1" -H 'x-onpath-browser: 00000000000000000000000000000c4a'; }
+cells() { # cells LAT LON LAT2 LON2 → "10-x-y 10-x2-y2"
+  python3 - "$@" <<'PY'
+import math, sys
+def cell(la, lo):
+    x = int((lo + 180) / 360 * 1024)
+    y = int((1 - math.log(math.tan(math.radians(la)) + 1 / math.cos(math.radians(la))) / math.pi) / 2 * 1024)
+    return f"10-{x}-{y}"
+a = [float(v) for v in sys.argv[1:5]]
+print(cell(a[0], a[1]), cell(a[2], a[3]))
+PY
+}
+if [ -n "${CHAIN_POINTS:-}" ]; then
+  read -r LAT LON LAT2 LON2 <<< "$CHAIN_POINTS"
+  [ -n "${LON2:-}" ] || { log "chain: CHAIN_POINTS needs four numbers: lat lon lat2 lon2"; exit 2; }
+  read -r C1 C2 < <(cells "$LAT" "$LON" "$LAT2" "$LON2")
+  echo "$(date +%H:%M:%S) fixed $C1 $C2 $(status "$C1,$C2")" >> "$OUT/doorman.log"
+fi
 for try in 1 2 3 4 5 6; do
+  [ -n "${CHAIN_POINTS:-}" ] && break
   read -r LAT LON LAT2 LON2 C1 C2 < <(pick)
   ANSWER=$(status "$C1,$C2")
   echo "$(date +%H:%M:%S) pick $C1 $C2 $ANSWER" >> "$OUT/doorman.log"
@@ -73,7 +95,7 @@ for try in 1 2 3 4 5 6; do
   C1=""
 done
 [ -n "${C1:-}" ] || { log "chain: no unknown area found in 6 tries – see doorman.log"; exit 1; }
-log "chain: unknown area $C1 (start $LAT,$LON) → $C2 (destination $LAT2,$LON2)"
+log "chain: $([ -n "${CHAIN_POINTS:-}" ] && echo "fixed points, area" || echo "unknown area") $C1 (start $LAT,$LON) → $C2 (destination $LAT2,$LON2)"
 TITLE="Kette $(date +%m%d-%H%M)"
 
 if [ "$DRY" = 1 ]; then log "chain: dry run – stop before the phone"; exit 0; fi
@@ -97,19 +119,30 @@ dev() { if [ "${ONPATH_DEVICE_HELD:-}" = "$DEVICE" ]; then "$@"; else "$REPO/too
 for p in "$APP" "$TESTPKG"; do
   dev adb shell pm path "$p" | grep -q '^package:' || { log "chain: $p is not installed on $ANDROID_SERIAL"; exit 2; }
 done
+evidence() { # evidence NAME: what the phone shows and wrote, saved before the script ends (best effort)
+  local d="$OUT/red-$1"; mkdir -p "$d"
+  dev adb pull /sdcard/e2e/ "$d/" > /dev/null 2>&1 || true
+  dev adb logcat -d -v time > "$d/logcat.txt" 2>&1 || true
+  dev adb shell "run-as $APP cat files/problems.json" > "$d/problems.json" 2>/dev/null || true
+  local f; for f in $(dev adb shell "run-as $APP find files -name 'events*.log'" 2>/dev/null | tr -d '\r'); do
+    dev adb shell "run-as $APP cat $f" > "$d/$(basename "$f")" 2>/dev/null || true
+  done
+  log "chain: evidence of step $1 in $d ($(find "$d" -type f | wc -l) files)"
+}
 mark() { grep -o "ONPATH_CHAIN[^:]*: .*" "$OUT/logcat.txt" | sed 's/^[^:]*: //' | grep -m1 "$1" || true; }
 step() { # step NAME … extra instrumentation args: run the phone's step, collect its marks, stop on fail
   local name=$1; shift
   local t0; t0=$(date +%s)
   dev adb logcat -c
+  dev adb shell "rm -rf /sdcard/e2e/*" || true # this step's pictures only
   # adb shell hands one joined line to the phone's shell: the title (it has a space) quoted for it, or am prints its help
   dev adb shell am instrument -w -e class com.onpath.app.e2e.ChainE2ETest -e step "$name" -e title "'$TITLE'" "$@" \
     "$TESTPKG/androidx.test.runner.AndroidJUnitRunner" > "$OUT/step-$name.txt" 2>&1 || true
   dev adb logcat -d -s ONPATH_CHAIN:I >> "$OUT/logcat.txt"
   local f; f=$(mark "fail step=$name")
-  [ -z "$f" ] || { log "chain: RED in step $name – $f (after $(( $(date +%s) - t0 )) s)"; exit 1; }
+  [ -z "$f" ] || { log "chain: RED in step $name – $f (after $(( $(date +%s) - t0 )) s)"; evidence "$name"; exit 1; }
   # a crash (the app's process gone) writes no fail mark: only the runner's OK counts as passed
-  grep -q '^OK (1 test)' "$OUT/step-$name.txt" || { log "chain: RED in step $name – no 'OK (1 test)': $(grep -m3 -E 'FAILURES|Process crashed|INSTRUMENTATION_(RESULT|CODE)|shortMsg' "$OUT/step-$name.txt" | tr '\n' ' ')"; exit 1; }
+  grep -q '^OK (1 test)' "$OUT/step-$name.txt" || { log "chain: RED in step $name – no 'OK (1 test)': $(grep -m3 -E 'FAILURES|Process crashed|INSTRUMENTATION_(RESULT|CODE)|shortMsg' "$OUT/step-$name.txt" | tr '\n' ' ')"; evidence "$name"; exit 1; }
   log "chain: step $name done in $(( $(date +%s) - t0 )) s"
 }
 
