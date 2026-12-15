@@ -3,7 +3,7 @@ package com.onpath.app.ui
 import com.onpath.app.routing.GeoPoint
 
 /**
- * Where the map goes after "Abbrechen" at the very-long-route question (owner 2026-11-13): back to what was planned
+ * Where the map goes after "Abbrechen" at the very-long-route question (owner): back to what was planned
  * before the far point – e.g. the start in Hilden after Paris was picked in the search and taken as the destination.
  * Pure.
  *

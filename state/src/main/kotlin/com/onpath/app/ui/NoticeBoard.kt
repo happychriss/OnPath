@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
 
 /**
- * The messages the screens show (cut out of `AppViewModel`, rebuild phase 2 piece 1): the red error box, the lines at the
+ * The messages the screens show: the red error box, the lines at the
  * top of My routes / Settings, the quiet line on the Plan map, the spinner. [say] decides where a result goes
  * ([NoticeRouting]); what it needs to know of the screens – which one is open – comes as lambdas, read when it is said.
  * Declared in the view model before `routesOpen` / `showSettings`, whose setters clear the lines.

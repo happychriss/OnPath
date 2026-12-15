@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.data.AnchorsJson
+import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
@@ -13,20 +14,22 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.AnchorProfile
 import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.Anchors
-import com.onpath.app.routing.PlanAnchors
 import com.onpath.app.routing.DayLine
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.routing.NightMark
+import com.onpath.app.routing.PlanAnchors
 import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
 import com.onpath.app.routing.TourDays
 import com.onpath.app.routing.WaypointInsertion
+import com.onpath.app.time.Factors
+import com.onpath.strings.*
 import org.json.JSONArray
 import org.json.JSONObject
-import com.onpath.strings.*
 
 /**
- * The multi-day trip on the phone (docs/design/multi-day-tours.md, owner 2026-11-28: the phone guides ONE day of the trip,
+ * The multi-day trip on the phone (docs/design/multi-day-tours.md, owner: the phone guides ONE day of the trip,
  * never the whole plan): the day picked in My routes' day sheet and followed as the plan. The plan itself stays the view
  * model's (points, pins, names by value); this keeps beside it
  * - [tour]: which saved trip the day belongs to and its days (N, limits, description);
@@ -60,7 +63,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
                            */
                           val picked: List<GeoPoint>? = null) {
         /**
-         * The plan [points] still start and end where the day did (MD-3 / MD-5, owner 2026-11-28): each within
+         * The plan [points] still start and end where the day did (MD-3 / MD-5, owner): each within
          * [SAME_END_M] of the day's start / goal as picked (the router's snaps follow them) –
          * points added, moved or deleted in between keep the day. False when start or goal moved (MD-4: Save writes a copy, the
          * recording no longer counts for the day).
@@ -70,7 +73,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
             val a = picked?.firstOrNull() ?: startAt
             val b = picked?.lastOrNull() ?: endAt
             val m = SAME_END_M
-            return com.onpath.app.data.Geo.distance(points.first(), a) <= m && com.onpath.app.data.Geo.distance(points.last(), b) <= m
+            return Geo.distance(points.first(), a) <= m && Geo.distance(points.last(), b) <= m
         }
         /** [anchors] (the tour's, or the day's) with that profile. */
         fun anchorSet(anchors: Map<Int, Anchors> = whole.anchors): AnchorSet = anchorProfile?.takeIf { anchors.isNotEmpty() }?.let { AnchorSet(anchors, it) } ?: AnchorSet.NONE
@@ -170,7 +173,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         try {
             val (whole, part) = DayFollow.writeBack(c.whole, c.part, points, pinned, nameOf, ::nightOf, dayAnchors)
             // a day border moved within DayFollow.BORDER_KEEP_M kept the trip's night: the moved point carries the mark from now on
-            // (marks go by value – the next edit would drop it again; random multi-day days 2026-12-06, seed 150)
+            // (marks go by value – the next edit would drop it again; random multi-day days, seed 150)
             part.nights.forEach { (i, n) -> part.points.getOrNull(i)?.let { q -> if (marks[q] == null) marks = marks + (q to n) } }
             day = c.copy(whole = whole, part = part, anchorProfile = profile)
             Problems.trace("plan", "Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)")
@@ -194,7 +197,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
      * The days of [plan] along its [line] (blocking: call off the main thread) – the same split as My routes' day sheet
      * (DayPick.days). [factors] = the pace setting. The number of days is the trip's own: the phone never changes it (MD-1).
      */
-    fun compute(plan: SharedPlan, line: List<GeoPoint>, factors: com.onpath.app.time.Factors, key: Any): DaysView? = try {
+    fun compute(plan: SharedPlan, line: List<GeoPoint>, factors: Factors, key: Any): DaysView? = try {
         val dl = DayLine.of(line, plan.activity, factors)
         val at = WaypointInsertion.routeIndices(plan.points, line)
         DaysView(PlanDays.of(dl, at, plan.days ?: 1, plan.limits, plan.nights, plan.openEnds), at, line, key)
@@ -316,10 +319,10 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
 
     companion object {
         /**
-         * How far the plan's start / goal may lie from the day's and still be that day (MD-3 / MD-5, owner 2026-11-27 / 11-28):
+         * How far the plan's start / goal may lie from the day's and still be that day (MD-3 / MD-5, owner):
          * 200 m – the same as the ticks of My routes' day sheet (`DayPick.SAME_END_M` is this value).
          */
-        const val SAME_END_M = com.onpath.app.domain.plan.DayFollow.BORDER_KEEP_M
+        const val SAME_END_M = DayFollow.BORDER_KEEP_M
     }
 
     private fun planJson(p: SharedPlan) = JSONObject().put("points", ptsJson(p.points))
@@ -335,7 +338,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         val base = SharedPlan(points, Activity.valueOf(o.getString("activity")), o.getInt("sac"),
             (0 until pa.length()).map { pa.getInt(it) }.toSet(), no.keys().asSequence().associate { it.toInt() to no.getString(it) },
             o.optString("title").ifEmpty { null }, anchors = AnchorsJson.read(o.optJSONArray("anchors")?.toString(), points),
-            trails = com.onpath.app.routing.MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null))
+            trails = MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null))
         return o.optJSONObject("days")?.let { MultiDay.fromJson(it.toString()) }?.into(base) ?: base
     }
 }

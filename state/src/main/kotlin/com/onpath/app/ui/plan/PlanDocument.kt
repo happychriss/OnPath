@@ -227,10 +227,10 @@ class PlanDocument(
     val anchorSet: AnchorSet get() = session.anchorSet
 
     /**
-     * Support points on the long legs of the route just taken (owner 2026-11-27, [com.onpath.app.routing.PlanStitch.withSupports]):
+     * Support points on the long legs of the route just taken (owner, [com.onpath.app.routing.PlanStitch.withSupports]):
      * no Undo step, stored and saved with the plan like detour points; a saved plan that matched its save keeps matching.
      */
-    fun addSupports(lines: com.onpath.app.routing.VisibleLines): Boolean {
+    fun addSupports(lines: VisibleLines): Boolean {
         val clean = savedAnchors?.let { it == session.anchorSet } ?: false
         if (!session.addSupports(lines)) return false
         stored()
@@ -271,7 +271,7 @@ class PlanDocument(
      * The plan still belongs to that saved route (RouteRules.linkedToSaved): with every point replaced it is a new plan – no
      * saved name, Save asks for a new name; Undo back to the old points restores the link. A plan emptied (Neu planen, Leeren,
      * its last point deleted) has no link at all ([cutLink]): a new plan that shares a point with the saved one – the same start
-     * – is a new plan, never that route (donald's smoke on fb13da244: Save overwrote the saved plan; captain 2026-12-06,
+     * – is a new plan, never that route (donald's smoke on fb13da244: Save overwrote the saved plan; captain,
      * option 1). Only Undo of that step brings the link back.
      */
     val linked: Boolean get() = !cut && RouteRules.linkedToSaved(points, savedPoints)
@@ -314,7 +314,7 @@ class PlanDocument(
         if (own) return true
         val saved = savedAnchors
         if (anchorRev >= 0 && saved != null && linked && session.anchorSet != saved) return true
-        // another activity, T level or marked-trails level is another route (Chriss 2026-11-29 21:43, 2026-12-02 21:55)
+        // another activity, T level or marked-trails level is another route
         val was = savedProfile
         return was != null && linked && profile()?.let { it != was } == true
     }

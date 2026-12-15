@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
+import com.onpath.app.gpx.PlanGpx
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.RouteCancel
@@ -51,10 +52,10 @@ interface TrackToPlanPorts : Say {
 }
 
 /**
- * A track made a plan (cut out of `RoutesSlice`): "Als Plan übernehmen" ([planFromShown]) – an exported plan GPX comes back with
+ * A track made a plan: "Als Plan übernehmen" ([planFromShown]) – an exported plan GPX comes back with
  * its own points, any other track is re-traced by [fitter] with the current activity; the result replaces the plan (Undo brings
- * it back, the replaced plan goes under Zuletzt). [busy] = a modal box with Cancel over everything (owner 2026-11-01 – nothing
- * else at the same time; review routing M3: minutes for a long track, points set meanwhile were overwritten).
+ * it back, the replaced plan goes under Zuletzt). [busy] = a modal box with Cancel over everything (owner – nothing
+ * else at the same time; it takes minutes for a long track, points set meanwhile were overwritten).
  * Android-free and coroutine-free: the browser planner takes this file as it is.
  */
 class TrackToPlanState(
@@ -87,13 +88,13 @@ class TrackToPlanState(
         val sh = ports.shown ?: return
         val track = sh.segments.flatten().takeIf { it.size >= 2 } ?: return
         // an exported OnPath plan (gpx/PlanGpx): its <wpt> are the route points – the plan comes back exactly, with names
-        com.onpath.app.gpx.PlanGpx.stopsOf(track, sh.waypoints)?.let { stops ->
+        PlanGpx.stopsOf(track, sh.waypoints)?.let { stops ->
             Problems.trace("plan", "Track → plan: the file's ${stops.size} route points (a plan GPX), no fitting")
             val pts = stops.map { GeoPoint(it.lat, it.lon) }
             val leaving = ports.leavingProfile() // before the track closes: the note belongs to the shown track
             ports.closeShown()
-            // pinned route points come back pinned (review routing L1)
-            plan.pin(com.onpath.app.gpx.PlanGpx.pinnedOf(stops).map { pts[it] })
+            // pinned route points come back pinned
+            plan.pin(PlanGpx.pinnedOf(stops).map { pts[it] })
             save.keepAsDraft("replaced by a track's plan", leaving)
             ports.newPlan(plan.points.toList())
             ports.change { clear(); addAll(pts) }

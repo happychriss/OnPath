@@ -46,7 +46,7 @@ class PlanDetourCheck(
 
     /**
      * The route and points the running (or paused) check is for; null = none running. State, because [settledFor] returns
-     * before it reads [found] while this is set: the sheet's red line must redraw when the check ends (Pixel 7, 2026-12-11).
+     * before it reads [found] while this is set: the sheet's red line must redraw when the check ends.
      */
     private var checking by mutableStateOf<Found?>(null)
 
@@ -101,7 +101,7 @@ class PlanDetourCheck(
     /**
      * [detoursFor], but null while the check for exactly this [route] and [points] still runs or waits behind a hold
      * ([pause]): its answer is not known yet, so a line that depends on it waits for its final words („Nothing flashes“,
-     * VISION; captain 2026-12-11) instead of showing a shorter one first.
+     * VISION; captain) instead of showing a shorter one first.
      */
     fun settledFor(route: PlannedRoute?, points: List<GeoPoint>): List<PlanDetour>? {
         val c = checking

@@ -1,27 +1,38 @@
 package com.onpath.app.ui.plan
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
+import com.onpath.app.domain.AppMode
+import com.onpath.app.domain.PlanGaps
 import com.onpath.app.domain.RouteSpot
 import com.onpath.app.domain.WaitBar
 import com.onpath.app.recording.RecordingClient
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.NotRoutedRetry
+import com.onpath.app.routing.PlanDetour
+import com.onpath.app.routing.PlanReach
+import com.onpath.app.routing.PlanResult
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RouterGate
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.StoredLine
+import com.onpath.app.time.Factors
 import com.onpath.app.ui.Cancellable
 import com.onpath.app.ui.CoroutineBackground
 import com.onpath.app.ui.MapViewSlice
 import com.onpath.app.ui.PlanSize
 import com.onpath.app.ui.Say
+import com.onpath.app.ui.progress.RouteEstimate
+import com.onpath.app.ui.progress.WaitForm
 import com.onpath.app.ui.sync.PlanLinkFlow
 import com.onpath.app.ui.tour.TourEdits
 import com.onpath.app.ui.tour.TourFollow
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -54,8 +65,8 @@ private class RecalcPorts(
     override val legCache get() = planRoute.legCache
     override val trails: Int get() = planRoute.trails
     override fun legCacheOf(trails: Int?) = planRoute.legCacheOf(trails)
-    override fun planFactors(a: Activity): com.onpath.app.time.Factors = planRoute.planFactors(a)
-    override fun withModelTime(r: PlannedRoute, a: Activity, f: com.onpath.app.time.Factors): PlannedRoute = planRoute.withModelTime(r, a, f)
+    override fun planFactors(a: Activity): Factors = planRoute.planFactors(a)
+    override fun withModelTime(r: PlannedRoute, a: Activity, f: Factors): PlannedRoute = planRoute.withModelTime(r, a, f)
     override var activityBefore: PlannedRoute?
         get() = planRoute.activityBefore
         set(v) { planRoute.activityBefore = v }
@@ -97,7 +108,7 @@ private class RecalcTour(
 }
 
 /**
- * The plan's route run in the app (rebuild phase 2 piece 9b): [PlanRecalcState] (listed: the stages) with the coroutines –
+ * The plan's route run in the app [PlanRecalcState] (listed: the stages) with the coroutines –
  * [recalc] is its `begin` and the coroutine that routes (debounce, the slow timer, the wait bar's poll, the router on its own
  * thread, then `taken`). The view model keeps `recalc()` as a one-line forwarder for the callers in `:app` (the big `init`, the
  * activity restore, the arrival of routing data) and for the hosts of other slices.
@@ -128,10 +139,10 @@ class PlanRecalcSlice(
     /** Milliseconds of real time since boot (the app: `SystemClock.elapsedRealtime`). */
     private val elapsedMs: () -> Long,
     /** The router has room for background work ([com.onpath.app.routing.RouterGate.free]): the reach search that gave way runs again. */
-    private val routerFree: () -> Boolean = { com.onpath.app.routing.RouterGate.shared.free },
+    private val routerFree: () -> Boolean = { RouterGate.shared.free },
 ) : PlanRecalcState(plan, planRun, RecalcPorts(planRoute, planEdit, tourFollow, map, links), RecalcTour(tourEdits, tourFollow, recording), mapData, say, host,
     CoroutineBackground(scope, io), elapsedMs) {
-    private val ROUTING_SLOW_MS = com.onpath.app.ui.progress.WaitForm.BOX_MS
+    private val ROUTING_SLOW_MS = WaitForm.BOX_MS
     /** How often the wait bar asks the router how far it is (ms). */
     private val WAIT_POLL_MS = 250L
     /** How often a reach search that gave way looks whether the router is free again (ms). */
@@ -141,7 +152,7 @@ class PlanRecalcSlice(
      * A loaded route's stand-in line ([com.onpath.app.routing.StoredLine]), taken by the next [recalc] for exactly these
      * points, activity and T level: on the map at once while the run routes the legs it could not reuse. A [PlanStandIn].
      */
-    class StandIn(points: List<GeoPoint>, activity: Activity, sac: Int, preview: com.onpath.app.routing.StoredLine.Preview) :
+    class StandIn(points: List<GeoPoint>, activity: Activity, sac: Int, preview: StoredLine.Preview) :
         PlanStandIn(points, activity, sac, preview)
 
     private var routeJob: Job?
@@ -179,7 +190,7 @@ class PlanRecalcSlice(
         planRoute.beforeClear = { if (!ownEngine) stopSettle() }
     }
 
-    override fun routeTaken(run: Run, res: com.onpath.app.routing.PlanResult) {
+    override fun routeTaken(run: Run, res: PlanResult) {
         val cache = planRoute.legCacheOf(run.trails)
         val work = settle.prepare(run, res, planPointsNow(), cache, ::tourRuns) ?: return
         val again = work.again
@@ -218,7 +229,7 @@ class PlanRecalcSlice(
     override fun newRunStarts() = detourCheck.stop()
 
     /** The detours of the route now on the map; none while it is calculated or beside a failed leg (the more serious line). */
-    fun detours(): List<com.onpath.app.routing.PlanDetour> =
+    fun detours(): List<PlanDetour> =
         if (planRun.routing || recalcHost.routeError != null) emptyList() else detourCheck.detoursFor(recalcHost.route, planDoc.points)
 
     /** What a hold and a tour start reach through [PlanRunSlice.besideRoute]; handed over when a check or the settling starts. */
@@ -238,14 +249,14 @@ class PlanRecalcSlice(
     /**
      * The detours for the reach line of a point the T level does not reach ([reach] a level fix): null while the check for
      * the route on the map still runs – that line names the detour in its final words, so it waits instead of showing
-     * „② erst ab T2 erreichbar“ first and changing a second later („Nothing flashes“, captain 2026-12-11). Else [detours].
+     * „② erst ab T2 erreichbar“ first and changing a second later („Nothing flashes“, captain). Else [detours].
      */
-    fun reachDetours(reach: com.onpath.app.routing.PlanReach?): List<com.onpath.app.routing.PlanDetour>? =
-        if (reach?.fix !is com.onpath.app.routing.PlanReach.Fix.Level || planRun.routing || recalcHost.routeError != null) detours()
+    fun reachDetours(reach: PlanReach?): List<PlanDetour>? =
+        if (reach?.fix !is PlanReach.Fix.Level || planRun.routing || recalcHost.routeError != null) detours()
         else detourCheck.settledFor(recalcHost.route, planDoc.points)
 
     /** The plan sheet's red line for a detour ("② macht 4,2 km Umweg"), null = none. */
-    fun detourText(): String? = com.onpath.app.domain.PlanGaps.detourText(detours())
+    fun detourText(): String? = PlanGaps.detourText(detours())
 
     /** What a tap on that line shows: the drawn route around the point. */
     fun detourWay(): List<GeoPoint>? = detours().firstOrNull()?.way
@@ -254,10 +265,10 @@ class PlanRecalcSlice(
      * Looks for a detour the T level causes, once this run's [routed] result is the one on the map, in Plan only: no routing
      * beside a tour (its re-route needs the router) or a multi-day overview, none after a failed leg.
      */
-    private fun checkDetours(routed: com.onpath.app.routing.PlanResult?) {
+    private fun checkDetours(routed: PlanResult?) {
         val res = recalcHost.planResult ?: return
         if (routed == null || res.route.legs !== routed.route.legs) return // superseded: not this run's result
-        if (recalcHost.mode != com.onpath.app.domain.AppMode.PLAN || recordingClient.state.value != null || recalcHost.multiDayOverview) return
+        if (recalcHost.mode != AppMode.PLAN || recordingClient.state.value != null || recalcHost.multiDayOverview) return
         if (recalcHost.routeError != null || res.points != planDoc.points.toList()) return
         planRun.besideRoute = besideRoute
         detourCheck.start(res, recalcHost.planReach) { planRoute.routingEngine() }
@@ -270,16 +281,16 @@ class PlanRecalcSlice(
         val run = begin() ?: return
         val gen = run.gen
         // the wait window's „etwa 1–2 min“: the legs still to route on this phone (RouteCost)
-        com.onpath.app.ui.progress.RouteEstimate.set(gen, try { planRun.routeRun.longRule.runS(run.pts, run.act) } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("routing", "Route #$gen: no search estimate for the wait window", e); null
+        RouteEstimate.set(gen, try { planRun.routeRun.longRule.runS(run.pts, run.act) } catch (e: Exception) {
+            Problems.warn("routing", "Route #$gen: no search estimate for the wait window", e); null
         })
         // begin() made it just now; never null – if it were, the run would stay "calculating" unseen
-        val cancel = planRun.routeCancel ?: run { com.onpath.app.debug.Problems.error("routing", "Route #$gen: no cancel signal after the head – not routed"); return }
+        val cancel = planRun.routeCancel ?: run { Problems.error("routing", "Route #$gen: no cancel signal after the head – not routed"); return }
         routeJob = scope.launchSafe("app", "recalc") {
             delay(150) // debounce quick taps
             // the Cancel button appears only when it takes a while (no flicker for normal routes)
             val slowTimer = launch { delay(ROUTING_SLOW_MS); slow(gen) }
-            // the wait bar within a leg (owner 2026-11-05): the router's search, polled off the main thread
+            // the wait bar within a leg (owner): the router's search, polled off the main thread
             val planThread = java.util.concurrent.atomic.AtomicReference<Thread?>(null)
             val bar = WaitBar()
             val poll = launch(default) {
@@ -292,7 +303,7 @@ class PlanRecalcSlice(
                 }
             }
             var planner: Planner? = null
-            var reach: com.onpath.app.routing.PlanReach? = null
+            var reach: PlanReach? = null
             var reachBusy = false
             val result = withContext(routingDispatcher) {
                 exceptions {
@@ -318,14 +329,14 @@ class PlanRecalcSlice(
         }
     }
 
-    // ---------------- legs not worked out (route-not-ready rule 2, captain 2026-12-04) ----------------
+    // ---------------- legs not worked out (route-not-ready rule 2, captain) ----------------
 
     /** The plan screen's tries of legs not worked out: the same class the planner page holds (`WebApi`), one per plan screen. */
-    private val notRoutedRetry = com.onpath.app.routing.NotRoutedRetry()
+    private val notRoutedRetry = NotRoutedRetry()
 
     /**
      * Legs not worked out, tried once more by itself and failed again: the sheet's red line „Route von Punkt 1 bis Punkt 2
-     * konnte nicht berechnet werden.“ with „Route erneut berechnen“ (owner 2026-12-05). Also when the silent try did not come
+     * konnte nicht berechnet werden.“ with „Route erneut berechnen“ (owner). Also when the silent try did not come
      * to run (a cancel): the line is there then, and nothing runs without the user.
      */
     val retryAsk: Boolean get() = asked || (retryFor != null && recalcHost.route === retryFor && !retrying)
@@ -338,7 +349,7 @@ class PlanRecalcSlice(
 
     /**
      * The one silent try waits for the router or runs: the sheet shows the normal calculating state – no red line, no
-     * numbers (owner 2026-12-05: „Entweder es hat geklappt oder nicht“); only a second failure shows the line ([retryAsk]).
+     * numbers (owner: „Entweder es hat geklappt oder nicht“); only a second failure shows the line ([retryAsk]).
      */
     val retrying: Boolean get() = retryFor != null && recalcHost.route === retryFor && (retryWaiting || planRun.routing)
 
@@ -352,10 +363,10 @@ class PlanRecalcSlice(
     /** What the shared retry says after a run's [route] became the plan's: nothing, once more by itself, or ask the user. */
     private fun notWorkedOutTaken(route: PlannedRoute) {
         val step = notRoutedRetry.after(route.notWorkedOut)
-        asked = step == com.onpath.app.routing.NotRoutedRetry.Step.ASK
-        retryFor = if (step == com.onpath.app.routing.NotRoutedRetry.Step.AGAIN) route else null
-        if (step == com.onpath.app.routing.NotRoutedRetry.Step.ASK) Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out twice – the sheet asks")
-        if (step != com.onpath.app.routing.NotRoutedRetry.Step.AGAIN) return
+        asked = step == NotRoutedRetry.Step.ASK
+        retryFor = if (step == NotRoutedRetry.Step.AGAIN) route else null
+        if (step == NotRoutedRetry.Step.ASK) Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out twice – the sheet asks")
+        if (step != NotRoutedRetry.Step.AGAIN) return
         // once more by itself when the router is free (rule 1: the user goes first) – for the route still on the map; an
         // edit's run meanwhile is the next try itself
         retryWaiting = true
@@ -374,7 +385,7 @@ class PlanRecalcSlice(
      * The reach search gave way to a user route (rule 1): it runs once more when the router is free, for the route still on
      * the map – a newer run, a cancel or a reach already there and it is dropped. Until then the sheet shows the plain gap.
      */
-    private fun reachWhenFree(run: Run, res: com.onpath.app.routing.PlanResult, cancel: RouteCancel) {
+    private fun reachWhenFree(run: Run, res: PlanResult, cancel: RouteCancel) {
         val g = res.gaps.firstOrNull() ?: return
         scope.launchSafe("app", "reachWhenFree", main) {
             fun same() = !cancel.isCancelled && recalcHost.route === res.route && recalcHost.planReach == null
@@ -400,7 +411,7 @@ class PlanRecalcSlice(
     }
 
     /**
-     * Like runCatching, but only for exceptions (review Arch 9): a cancellation goes on to the coroutine, an Error
+     * Like runCatching, but only for exceptions (a cancellation goes on to the coroutine, an Error
      * (OutOfMemoryError) is not taken for a failed route.
      */
     private inline fun <T> exceptions(block: () -> T): Result<T> = try { Result.success(block()) }

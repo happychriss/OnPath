@@ -1,7 +1,7 @@
 package com.onpath.app.ui
 
 /**
- * The last moment of a map wait (Chriss 2026-12-03: „auf 100, dann wird der Bildschirm weiß, dann erscheint die
+ * The last moment of a map wait (owner: „auf 100, dann wird der Bildschirm weiß, dann erscheint die
  * Karte“; VISION: nothing blinks). When everything is there the map loads its style again for the new map store, and
  * until it has drawn it the map is white. The wait window stays at 100 until then – [behind]: the map has not drawn
  * the newest map store yet – at most [MAX_MS] (a map that never says it drew is not a window that stays). A wait that

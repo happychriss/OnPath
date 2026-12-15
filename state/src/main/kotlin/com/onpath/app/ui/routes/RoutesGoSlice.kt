@@ -1,5 +1,7 @@
 package com.onpath.app.ui.routes
 
+import com.onpath.app.data.Geo
+import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
@@ -9,9 +11,19 @@ import com.onpath.app.domain.OpenAsk
 import com.onpath.app.domain.RouteMenuState
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.plan.RouteRun
+import com.onpath.app.domain.routes.RoutesGo
+import com.onpath.app.gpx.GpxWaypoint
+import com.onpath.app.gpx.PlanGpx
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.rides.RideChoice
+import com.onpath.app.rides.RideView
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanDays
+import com.onpath.app.routing.PlanLinks
+import com.onpath.app.routing.SharedPlan
+import com.onpath.app.time.TourReview
 import com.onpath.app.ui.Camera
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
@@ -29,14 +41,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Routes II (cut out of `AppViewModel`, rebuild phase 2 piece 14; the sibling of [RoutesSlice], which it uses): what a tap or
+ * Routes II (the sibling of [RoutesSlice], which it uses): what a tap or
  * a "Los geht's" in My routes does ([requestOpen], [goFromRoutes], [undoNewPlan]), a recorded tour's followed plan
  * ([planFollowedPlan], [goFollowedPlan], [followedPlanLine], [exportFollowedPlan]), the look back at a done tour
  * ([tourReview]), "Als Plan übernehmen" ([planFromTour]) and the plan links in and out ([openSharedPlan],
  * [shareRoute]).
  *
  * THE BORDER TO THE TOUR: starting or changing what a tour follows (`startNavigation`, `setFollow`, `followShown`,
- * `continueNavigation`, the recording service) is tour code of pieces 16–19 and stays in the view model behind [RoutesHost].
+ * `continueNavigation`, the recording service) is tour code and stays in the view model behind [RoutesHost].
  * This slice decides – may the route be followed now, which plan is the followed one, what Rückgängig undoes – and then calls
  * the host at the same point with the same arguments; the "start" of [goFromRoutes] is the caller's lambda.
  * Not moved (:app-bound: the place index, the demo mark, the backup files): `proposeName`, `nameRecordedTour`, `defaultName`.
@@ -67,12 +79,12 @@ class RoutesGoSlice(
     fun openRoutes() { flow.refreshTours(); routes.open = true }
 
     /**
-     * Open / load from My routes ([RouteRules.openAsk]). During a tour no question (owner 2026-11-06 22:05 – the three
+     * Open / load from My routes ([RouteRules.openAsk]). During a tour no question (owner – the three
      * answers "Abbrechen · Tour beenden und laden · Mit diesem Plan weiter" were "super verwirrend"; plan and tour are two
      * things): a planned route is followed at once from its point ① ([OpenAsk.FOLLOW_PLAN_DURING_TOUR]), a done tour /
      * track too ([OpenAsk.FOLLOW_DURING_TOUR]); the recording goes on, Navigate says so (the tour's newPlanNote) and "Rückgängig"
      * brings the plan from before ([undoNewPlan]; it is also under Zuletzt). Ending the tour stays in the pause. Without a
-     * tour the current plan goes under "Zuletzt" (owner 2026-11-06) – no "Replace current plan?" any more.
+     * tour the current plan goes under "Zuletzt" (owner) – no "Replace current plan?" any more.
      */
     fun requestOpen(t: Tour, why: String = "My routes tapped") = open.requestOpen(t, why)
 
@@ -84,7 +96,7 @@ class RoutesGoSlice(
     fun undoNewPlan() = open.undoNewPlan()
 
     /**
-     * "Los geht's" in My routes (owner 2026-11-07, [com.onpath.app.domain.routes.RoutesGo]): [t] is loaded as the plan like
+     * "Los geht's" in My routes (owner, [com.onpath.app.domain.routes.RoutesGo]): [t] is loaded as the plan like
      * "Planen" (an unsaved plan on the map goes under Zuletzt – no question), then, once its line is calculated, [start]
      * runs – the plan sheet's own Los geht's (phone check → startNavigation: the plan is followed, Hinführen when the
      * start is far). During a tour it is "Folgen" ([requestOpen]).
@@ -96,13 +108,13 @@ class RoutesGoSlice(
         flow.openTour(t, lineOf = lineOf, planned = {
             val loaded = plan.points.toList()
             goJob = scope.launchSafe("app", "goFromRoutes") {
-                val step = withTimeoutOrNull(com.onpath.app.domain.routes.RoutesGo.MAX_WAIT_MS) {
+                val step = withTimeoutOrNull(RoutesGo.MAX_WAIT_MS) {
                     androidx.compose.runtime.snapshotFlow {
-                        com.onpath.app.domain.routes.RoutesGo.step(loaded, plan.points.toList(), host.routing, host.route != null, host.touring,
+                        RoutesGo.step(loaded, plan.points.toList(), host.routing, host.route != null, host.touring,
                             unfinished = host.routingDataLoading && host.route?.legs?.any { it.straight } == true)
-                    }.first { it != com.onpath.app.domain.routes.RoutesGo.Step.WAIT }
-                } ?: com.onpath.app.domain.routes.RoutesGo.Step.DROP
-                if (step == com.onpath.app.domain.routes.RoutesGo.Step.START) {
+                    }.first { it != RoutesGo.Step.WAIT }
+                } ?: RoutesGo.Step.DROP
+                if (step == RoutesGo.Step.START) {
                     Problems.trace("routes", "Los geht's from My routes: the line of \"${t.name}\" is there – the normal start")
                     start()
                 } else Problems.trace("routes", "Los geht's from My routes: no tour started for \"${t.name}\" (changed meanwhile, " +
@@ -114,7 +126,7 @@ class RoutesGoSlice(
     private var goJob: Job? = null
 
     /**
-     * Gemacht → a recorded tour's "Planen" (owner 2026-11-07): the plan it followed (its last version,
+     * Gemacht → a recorded tour's "Planen" (owner): the plan it followed (its last version,
      * [com.onpath.app.data.TourPlan]) is loaded like a planned route's "Planen" – the plan on the map goes under Zuletzt,
      * no question. Its saved route is loaded while that is still the same plan, else the stored copy as a new plan. Not
      * during a tour (the row offers it only without one).
@@ -168,12 +180,12 @@ class RoutesGoSlice(
     }
 
     /**
-     * The look back at a done tour in its large overview (owner 2026-11-15, round 3 of the tour analysis): times, pauses,
+     * The look back at a done tour in its large overview (owner, round 3 of the tour analysis): times, pauses,
      * speeds, the plan comparison, highlights, the profile and its place among the user's done tours of the same activity
      * (and T level for a hike) – [com.onpath.app.time.TourReview]. Null when the points cannot be read (reported); the
      * overview then shows the tour's stored numbers only.
      */
-    suspend fun tourReview(t: Tour): com.onpath.app.time.TourReview? {
+    suspend fun tourReview(t: Tour): TourReview? {
         if (t.kind != TourKind.RECORDED) return null
         // the comparable tours, read on the main thread (the list is UI state)
         val lengths = routes.tours.filter { o ->
@@ -184,9 +196,9 @@ class RoutesGoSlice(
             try {
                 val all = store.loadSegments(t.id)
                 val rides = t.rides // rides taken out as chosen at End tour (vehicle detection): the review is of what was walked / ridden
-                val segs = if (rides != null && rides.choice != com.onpath.app.rides.RideChoice.AS_RECORDED)
-                    com.onpath.app.rides.RideView.keptSegments(all, rides) else all
-                com.onpath.app.time.TourReview.of(segs, planRoute.tourTimes(t), t.durationS, t.distanceM, lengths)
+                val segs = if (rides != null && rides.choice != RideChoice.AS_RECORDED)
+                    RideView.keptSegments(all, rides) else all
+                TourReview.of(segs, planRoute.tourTimes(t), t.durationS, t.distanceM, lengths)
             } catch (e: Exception) {
                 Problems.warn("time", "Review of tour ${t.id} not computed – the overview shows its stored numbers only", e)
                 null
@@ -195,7 +207,7 @@ class RoutesGoSlice(
     }
 
     /**
-     * The overview's share → "Plan exportieren" (owner 2026-11-15): the plan a recorded tour followed, as the one plan
+     * The overview's share → "Plan exportieren" (owner): the plan a recorded tour followed, as the one plan
      * export ([com.onpath.app.gpx.PlanGpx]: its line, its named route points, its activity) – "<name> - plan.gpx".
      */
     fun exportFollowedPlan(t: Tour) {
@@ -211,21 +223,21 @@ class RoutesGoSlice(
                 return@launchSafe
             }
             host.share(t.name) {
-                val line = plan.line.ifEmpty { plan.waypoints.map { w -> com.onpath.app.gpx.TrackPoint(w.lat, w.lon, w.ele) } }
-                com.onpath.app.gpx.PlanGpx.export(t.name, listOf(line),
-                    com.onpath.app.gpx.PlanGpx.withPins(plan.waypoints, plan.pinned), plan.activity, plan.sac)
+                val line = plan.line.ifEmpty { plan.waypoints.map { w -> TrackPoint(w.lat, w.lon, w.ele) } }
+                PlanGpx.export(t.name, listOf(line),
+                    PlanGpx.withPins(plan.waypoints, plan.pinned), plan.activity, plan.sac)
             }
         }
     }
 
-    /** My routes ⋮ → "Als Plan übernehmen" (a done tour / track, owner 2026-11-06 F1): opened, then made a plan of it. */
+    /** My routes ⋮ → "Als Plan übernehmen" (a done tour / track, owner F1): opened, then made a plan of it. */
     fun planFromTour(t: Tour) = flow.unlessUnsaved("\"${t.name}\" as the plan") { flow.openTour(t, trackThen = TrackThen.PLAN) }
 
     /**
      * Puts a plan from a link into the plan: points, activity, T level, point names, pinned points – a new, unsaved plan. A link
      * that carries days (the browser planner's multi-day tour) never goes into the plan: [openSharedTrip] (MD-2).
      */
-    fun openSharedPlan(plan: com.onpath.app.routing.SharedPlan, via: String = "after asking") =
+    fun openSharedPlan(plan: SharedPlan, via: String = "after asking") =
         if (plan.days != null) openSharedTrip(plan, via) else open.openSharedPlan(plan, via)
 
     /**
@@ -233,14 +245,14 @@ class RoutesGoSlice(
      * (its points as the line, routed afterwards like a route from the browser: [RoutesHost.routeSavedPlan]), then its day sheet
      * opens; the plan on the map stays as it is. Not saved: one error line in My routes, nothing else changes.
      */
-    private fun openSharedTrip(p: com.onpath.app.routing.SharedPlan, via: String) {
+    private fun openSharedTrip(p: SharedPlan, via: String) {
         val name = p.title?.trim()?.takeIf { it.isNotEmpty() } ?: Txt.s(Res.string.msg_name_route)
-        val stops = p.points.mapIndexed { i, pt -> com.onpath.app.gpx.GpxWaypoint(pt.lat, pt.lon, p.names[i]) } // as a route from the browser
-        val days = com.onpath.app.data.MultiDay.of(p)?.let { it.copy(nights = com.onpath.app.routing.PlanDays.clean(p.points, it.nights)) }
+        val stops = p.points.mapIndexed { i, pt -> GpxWaypoint(pt.lat, pt.lon, p.names[i]) } // as a route from the browser
+        val days = MultiDay.of(p)?.let { it.copy(nights = PlanDays.clean(p.points, it.nights)) }
         scope.launchSafe("app", "openSharedTrip") {
             val t = withContext(io) {
                 runCatching {
-                    val id = store.insertPlanned(name, PlannedRow(p.activity.name, p.sac.coerceIn(1, 5), com.onpath.app.data.Geo.length(p.points), 0.0, 0.0, 0.0,
+                    val id = store.insertPlanned(name, PlannedRow(p.activity.name, p.sac.coerceIn(1, 5), Geo.length(p.points), 0.0, 0.0, 0.0,
                         listOf(p.points.map { TrackPoint.of(it) }), stops, p.pinned, difficulty = null, days = days, anchors = p.anchors, trails = p.trails))
                     store.getTour(id)
                 }.onFailure { Problems.error("db", "Plan link with days ($via): the tour could not be saved", it) }.getOrNull()
@@ -284,7 +296,7 @@ class RoutesGoSlice(
     })
 
     /**
-     * My routes → ⋮ → Share plan (planned routes; owner 2026-10-31, was the plan sheet's ⋯): the saved route as a
+     * My routes → ⋮ → Share plan (planned routes; owner, was the plan sheet's ⋯): the saved route as a
      * plan.onpath.earth link (PlanLinks) in the share sheet – its points, names, pins, activity and name; a multi-day
      * tour also its days ([Tour.days]).
      */
@@ -294,9 +306,9 @@ class RoutesGoSlice(
         val names = t.waypoints.associate { GeoPoint(it.lat, it.lon, it.ele) to it.name }
         val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
         // an unknown activity is shared as a hike: its detour points lie on another profile, so none go with it
-        val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
-        val plan = com.onpath.app.routing.PlanLinks.share(pts, act, t.sac, t.pinned, { names[it] }, t.name, anchors, t.trails)
-        // a multi-day tour goes with its days, limits, nights and description (Chriss 2026-12-04: only the points went)
+        val anchors = AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
+        val plan = PlanLinks.share(pts, act, t.sac, t.pinned, { names[it] }, t.name, anchors, t.trails)
+        // a multi-day tour goes with its days, limits, nights and description (owner: only the points went)
         links.share(t.days?.into(plan) ?: plan, pts.size, t.name)
     }
 }

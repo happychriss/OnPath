@@ -13,8 +13,11 @@ import com.onpath.app.navigation.TourSplit
 import com.onpath.app.recording.RecordingClient
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanAnchors
+import com.onpath.app.routing.PlanResult
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
+import com.onpath.app.routing.RouteCancel
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.PlanGps
@@ -51,15 +54,15 @@ interface TourEditsHost {
     fun routeRunEvent(e: RouteRun.Event)
     /** The shown track is closed (a track followed during the tour becomes the followed line, the shown copy goes). */
     fun closeShownTrack()
-    /** Back to Navigate with what is followed (piece 19 moves it). */
+    /** Back to Navigate with what is followed. */
     fun resumeNavigation()
 }
 
 /**
- * What a plan edit means for the tour (rebuild phase 2 piece 18b): the passed points, the split of an edit into passed points and
+ * What a plan edit means for the tour: the passed points, the split of an edit into passed points and
  * points ahead, the tour following the edited plan (also Undo / Redo to a plan followed before), the position → ahead route, the
  * question "Route back to the start?" and its answer, one point left "right here", the guidance ended by an empty plan, a track
- * followed during the tour. Moved out of the view model as it was; the follow state and its writes are [follow] (piece 18a), the
+ * followed during the tour. The follow state and its writes are [follow], the
  * edits themselves [planEdit] / [plan], the service is told only through [follow] (rule 1: its writes stay synchronous on main
  * right before their command). The view model keeps same-name forwarders for what the screens call and re-points the hosts of
  * the plan edit / the place menus / My routes to this slice.
@@ -94,7 +97,7 @@ class TourEdits(
     private fun sayError(text: String, place: NoticePlace) = say.say(text, NoticeKind.ERROR, place)
 
     /** The tour's follow line being routed ([followAhead]): a newer edit stops it, so the plan never waits behind it. */
-    @Volatile var followCancel: com.onpath.app.routing.RouteCancel? = null
+    @Volatile var followCancel: RouteCancel? = null
 
     /**
      * What the last plan edit means for the running tour ([TourSplit], docs/design/tour-edit-position.md): the position
@@ -156,7 +159,7 @@ class TourEdits(
     /** [TourSplit.outcome] of the edit [before] → [after] during a tour, kept for [followEditedPlan]. */
     fun splitOf(before: List<GeoPoint>, after: List<GeoPoint>): TourSplit.Outcome? {
         splitRequests.invalidate()
-        // a route loaded on the way (a tap in My routes during a tour, owner 2026-11-03 / 2026-11-06) is a new plan, not an edit: followed as
+        // a route loaded on the way (a tap in My routes during a tour, owner) is a new plan, not an edit: followed as
         // a whole from its point ① (a way there / the mid-route question like at a tour start), nothing of it passed
         val fresh = loadedOnTheWay; loadedOnTheWay = false
         val passed = if (fresh) emptySet() else tourPassed(before)
@@ -213,7 +216,7 @@ class TourEdits(
     }
 
     /**
-     * One point left after an edit during a tour ([PlanGuidance.oneLeftGoesFromHere], owner 2026-11-06,
+     * One point left after an edit during a tour ([PlanGuidance.oneLeftGoesFromHere], owner,
      * onpath.private#39): "Hierhin" – the plan becomes position → that point in the same Undo step (one Undo brings the
      * plan from before), the sheet shows that route and the tour follows it as a whole new plan ([followEditedPlan]).
      * Without a position the guidance ends as for an empty plan and a line says why; the recording goes on.
@@ -227,7 +230,7 @@ class TourEdits(
         if (outcome == PlanGuidance.OneLeft.EMPTY) {
             if (!mayEmpty) {
                 // Undo / Redo brings a plan back – it never empties it; but one point right here has no route of its
-                // own, so the tour must not keep following the old line (audit 2026-11-07, PlanFlowPropertyTest rule 4):
+                // own, so the tour must not keep following the old line (PlanFlowPropertyTest rule 4):
                 // the guidance ends as for an empty plan, the recording goes on, Redo / a new point bring it back
                 Problems.trace("plan", "Undo / Redo left one point " +
                     (if (auto) "(the start the one-point rule put in)" else "right where I stand") +
@@ -264,7 +267,7 @@ class TourEdits(
      */
     fun wayThereFrom(): GeoPoint? {
         val s = recState.value?.nav?.session ?: return null
-        if (!s.lead || s.reached || s.kind != com.onpath.app.navigation.NavKind.PLAN || followIsTrack) return null
+        if (!s.lead || s.reached || s.kind != NavKind.PLAN || followIsTrack) return null
         return myPosition()
     }
 
@@ -292,7 +295,7 @@ class TourEdits(
             TourSplit.Outcome.NothingAhead -> return
             is TourSplit.Outcome.Follow -> {
                 // Undo / Redo back to a plan followed before in this tour: that route exactly (FollowHistory)
-                val now = recState.value?.nav?.session?.takeIf { it.kind == com.onpath.app.navigation.NavKind.PLAN }
+                val now = recState.value?.nav?.session?.takeIf { it.kind == NavKind.PLAN }
                 val back = followHistory.find(waypoints.toList())
                 val before = splitBefore
                 if (now != null && before != null) followHistory.remember(before, now)
@@ -308,7 +311,7 @@ class TourEdits(
         if (orig != null && NavLine.sameRoute(r.points, orig)) { follow.planBaseline = r.points; return }
         // Bug 02: back at plan points followed before in this tour (Undo / Redo) → that route exactly, a way there
         // ("Guide me") or a taken re-route included, no routing; the session it replaces is kept for Redo
-        val now = recState.value?.nav?.session?.takeIf { it.kind == com.onpath.app.navigation.NavKind.PLAN }
+        val now = recState.value?.nav?.session?.takeIf { it.kind == NavKind.PLAN }
         val back = followHistory.find(waypoints.toList())
         now?.let { followHistory.remember(it.stops.map { st -> st.point }, it) }
         if (back != null) { follow.followAgain(back, r.points, now?.version ?: 0); return }
@@ -329,18 +332,18 @@ class TourEdits(
         val off = if (pos != null) 1 else 0
         val pins = ahead.indices.filter { ahead[it] in pinned }.map { it + off }.toSet()
         // the plan's detour points ahead, without those of the first point: the rider may be past them (detour-stitch.md)
-        val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, com.onpath.app.routing.PlanAnchors.forAhead(waypoints.toList(), plan.anchorsFor(act, level), ahead, off), pins)
+        val expanded = PlanAnchors.expand(pts, PlanAnchors.forAhead(waypoints.toList(), plan.anchorsFor(act, level), ahead, off), pins)
         val name = savedName ?: host.newRouteName(Txt.s(Res.string.msg_name_route))
         val firstAhead = waypoints.indexOf(ahead.first()) + 1
         // a newer edit stops this run ([recalc]); the legs ahead come from the plan's run just before (LegCache) – only
         // position → first point ahead is new
         followCancel?.cancel()
-        val cancel = com.onpath.app.routing.RouteCancel().also { followCancel = it }
+        val cancel = RouteCancel().also { followCancel = it }
         val trails = planRoute.trails
         scope.launchSafe("app", "followAhead") {
             val res = withContext(routingDispatcher) {
                 exceptions {
-                    com.onpath.app.routing.PlanResult.plan(Planner(planRoute.routingEngine(trails), cancel, legs = planRoute.legCacheOf(trails)), expanded, act, level,
+                    PlanResult.plan(Planner(planRoute.routingEngine(trails), cancel, legs = planRoute.legCacheOf(trails)), expanded, act, level,
                         emptySet(), f)
                 }
             }
@@ -377,7 +380,7 @@ class TourEdits(
     }
 
     /**
-     * Like runCatching, but only for exceptions (review Arch 9): a cancellation goes on to the coroutine, an Error
+     * Like runCatching, but only for exceptions (a cancellation goes on to the coroutine, an Error
      * (OutOfMemoryError) is not taken for a failed route.
      */
     private inline fun <T> exceptions(block: () -> T): Result<T> = try { Result.success(block()) }

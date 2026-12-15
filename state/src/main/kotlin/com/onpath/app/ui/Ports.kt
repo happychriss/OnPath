@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlannedRoute
+
 // The small interfaces shared by the slices (docs/design/umbau-phase-2.md): what a slice asks of the rest of the app.
 // A slice never names a neighbour that is not a slice yet – it asks through a port the view model implements.
 
@@ -13,21 +16,21 @@ fun interface Say {
 }
 
 /**
- * The map's camera, as the slices ask for it (defined here, used from piece 3 on): the view model turns each call into the
+ * The map's camera, as the slices ask for it (the view model turns each call into the
  * matching UiEvent (Fit / CenterOn / PanTo) of :app.
  */
 interface Camera {
     /** Show all [points] (north up or at the current bearing by the session's one orientation). */
-    fun fit(points: List<com.onpath.app.routing.GeoPoint>)
+    fun fit(points: List<GeoPoint>)
     /** Fly to one place at [zoom]. */
-    fun centerOn(point: com.onpath.app.routing.GeoPoint, zoom: Double)
+    fun centerOn(point: GeoPoint, zoom: Double)
     /** Move the map to [point] at once, same zoom. */
-    fun panTo(point: com.onpath.app.routing.GeoPoint)
+    fun panTo(point: GeoPoint)
 }
 
 /** Where the phone is now (null = no fix); the slices ask it, the view model answers from the location tracker. */
 fun interface Position {
-    fun here(): com.onpath.app.routing.GeoPoint?
+    fun here(): GeoPoint?
 }
 
 /**
@@ -62,10 +65,10 @@ interface Background {
  * a failure of the proposal is reported under [what] ([got] is not called); [always] after either.
  */
 fun interface NameProposal {
-    fun ask(what: String, points: List<com.onpath.app.routing.GeoPoint>, route: com.onpath.app.routing.PlannedRoute?, maxMs: Long,
+    fun ask(what: String, points: List<GeoPoint>, route: PlannedRoute?, maxMs: Long,
             always: () -> Unit, got: (String?) -> Unit)
 }
 
 /** [NameProposal.ask] with nothing to run after. */
-fun NameProposal.ask(what: String, points: List<com.onpath.app.routing.GeoPoint>, route: com.onpath.app.routing.PlannedRoute?, maxMs: Long,
+fun NameProposal.ask(what: String, points: List<GeoPoint>, route: PlannedRoute?, maxMs: Long,
                      got: (String?) -> Unit) = ask(what, points, route, maxMs, {}, got)

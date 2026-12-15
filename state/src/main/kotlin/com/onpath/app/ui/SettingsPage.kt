@@ -4,9 +4,9 @@ import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * The pages of Settings (owner 2026-11-27: six topics on the start list instead of eleven). The start list ([top]) is
+ * The pages of Settings (owner: six topics on the start list instead of eleven). The start list ([top]) is
  * "Your settings" – Plan, Map, Navigation, Backup – then the smaller "App" group – Privacy, About OnPath; above them the
- * browser's own card (owner 2026-11-28, P1) that opens the pairing window [SYNC].
+ * browser's own card (owner, P1) that opens the pairing window [SYNC].
  *
  * The older topics keep their names so every caller that opens one directly keeps working:
  * - a **sub page** has a [parent] and opens as its own page; back returns to the parent (Map → Points of interest,
@@ -14,7 +14,7 @@ import org.jetbrains.compose.resources.StringResource
  * - an **alias** shows its [landing] page, which holds it as a section (Pace → Plan, Backup & browser → Backup,
  *   Updates → About); back from it returns to the list.
  *
- * [SYNC] is the pairing window „Mit Browser verbinden“ (owner 2026-11-28 10:54, A-018): its own page with only the browser
+ * [SYNC] is the pairing window „Mit Browser verbinden“ (owner, A-018): its own page with only the browser
  * part (app ui/PairWindow.kt); every pairing path opens it, and the card at the top of the start list (not a row of it).
  */
 enum class SettingsPage(private val titleRes: StringResource, val app: Boolean = false) {
@@ -27,12 +27,12 @@ enum class SettingsPage(private val titleRes: StringResource, val app: Boolean =
     NAVIGATION(Res.string.settings_page_navigation),
     /** Phone setup (location, notifications, vibration, battery …): a row on the Navigation page. */
     PHONE(Res.string.settings_page_phone),
-    /** "Sicherung & Browser" until 2026-11-28 – now an alias of [BACKUP] (the browser has its window [SYNC]). */
+    /** "Sicherung & Browser" until – now an alias of [BACKUP] (the browser has its window [SYNC]). */
     BACKUP_SYNC(Res.string.settings_page_backup_sync),
     BACKUP(Res.string.settings_page_backup),
     /** The pairing window „Mit Browser verbinden“ (A-018): only the browser part, opened by every pairing path. */
     SYNC(Res.string.settings_page_sync),
-    /** Live sharing's page „Standort teilen“ (Chriss 2026-11-28 14:11): Name · Teilen · Teilen beenden; opened by every way in. */
+    /** Live sharing's page „Standort teilen“ (owner): Name · Teilen · Teilen beenden; opened by every way in. */
     LIVE(Res.string.live_share),
     PRIVACY(Res.string.settings_page_privacy, app = true),
     /** "Über OnPath": version (7 taps → developer tools), update check, Diagnostics row, links, credits, licences. */

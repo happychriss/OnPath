@@ -11,21 +11,23 @@ import com.onpath.app.domain.PlanAutoSave
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.SaveAsk
 import com.onpath.app.domain.SaveMode
-
 import com.onpath.app.domain.plan.LivePlanRows
 import com.onpath.app.domain.routes.SaveFlow
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanNames
 import com.onpath.app.routing.PlannedRoute
-import com.onpath.app.ui.NoticeKind
-import com.onpath.app.ui.NoticePlace
+import com.onpath.app.sync.SaveRule
 import com.onpath.app.ui.Background
 import com.onpath.app.ui.NameProposal
-import com.onpath.app.ui.ask
+import com.onpath.app.ui.NoticeKind
+import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.Say
+import com.onpath.app.ui.ask
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.strings.*
 
@@ -58,7 +60,7 @@ interface SavePorts : Say {
     /** A followed day whose start and goal stayed: Save writes the whole multi-day tour (true = taken care of; MD-3). */
     fun overwriteWhole(name: String, then: (() -> Unit)?): Boolean
     /**
-     * A followed day whose start or goal moved (MD-4) or whose activity / T level is not the trip's (MD-12, owner 2026-11-28):
+     * A followed day whose start or goal moved (MD-4) or whose activity / T level is not the trip's (MD-12, owner):
      * Save makes a standalone route of it (a new one, never over the trip) and says so ([leavesTripNote]). False = no such day.
      */
     fun leavesTrip(): Boolean = false
@@ -88,7 +90,7 @@ interface SavePorts : Say {
 class LeavingPlan(
     val points: List<GeoPoint>, val unsaved: Boolean, val savedId: Long, val route: PlannedRoute?, val activity: Activity, val sac: Int,
     val stops: List<GpxWaypoint>, val pins: Set<Int>, val dated: String, val days: MultiDay?,
-    val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(), val difficulty: () -> String?, val trails: Int? = null,
+    val anchors: Map<Int, Anchors> = emptyMap(), val difficulty: () -> String?, val trails: Int? = null,
 )
 
 /** What [SaveState] asks of Zuletzt (`RecentPlans` in the app): the two writes it starts. */
@@ -98,7 +100,7 @@ interface Recent {
 }
 
 /**
- * Save (C18, cut out of `AppViewModel`, rebuild phase 2 piece 3): the name dialog ([SaveDialog]), the writes that follow
+ * Save (C18): the name dialog ([SaveDialog]), the writes that follow
  * it – a new route, the overwrite of the saved one (sync changed it meanwhile → a copy; deleted meanwhile → a new route),
  * the copy from My routes –, Rename and the star in My routes, a plan that leaves the map unsaved ([keepAsDraft]) and the
  * save at "Los geht's" ([atTourStart]). The plan, My routes and Zuletzt are the other slices, the database is [store], the
@@ -119,7 +121,7 @@ open class SaveState(
 ) {
     private val dialog = SaveDialog()
 
-    /** Save's name dialog while open (owner 2026-10-31: Save always asks for the name; [request], [requestCopy]). */
+    /** Save's name dialog while open (owner: Save always asks for the name; [request], [requestCopy]). */
     val ask: SaveAsk? get() = dialog.ask
 
     /** A save runs (the DB write): a second tap on Save does not make a second route. */
@@ -130,20 +132,20 @@ open class SaveState(
 
     /**
      * The route Save stores with [pts]: only one worked out for exactly these points – never the route of the plan before an edit
-     * that is still being calculated (flow 6, 2026-12-05). Null: the points are stored as the line and the numbers as not known
+     * that is still being calculated. Null: the points are stored as the line and the numbers as not known
      * yet ([com.onpath.app.data.Tour.numbersUnknown]); opening it routes it.
      */
     private fun routeOf(pts: List<GeoPoint>): PlannedRoute? {
         val r = host.route ?: return null
         if (host.routedFor == pts) return r
-        // diagnosis (captain 2026-12-05): a route shown that Save does not store – why, for the field log
+        // diagnosis (captain): a route shown that Save does not store – why, for the field log
         Problems.warn("plan", "Save: the route shown is not stored with the plan (${pts.size} points): ${host.routeNotThePlansWhy(pts) ?: "reason not known"}")
         return null
     }
 
     /**
-     * Save – the sheet's green Save, ☰ "Save route", sheet ⋯ → Save route – always opens the name dialog (owner
-     * 2026-10-31, replaces "save at once"): a plan that belongs to a saved route that still exists ([RouteRules.saveMode])
+     * Save – the sheet's green Save, ☰ "Save route", sheet ⋯ → Save route – always opens the name dialog (owner,
+     * not "save at once"): a plan that belongs to a saved route that still exists ([RouteRules.saveMode])
      * shows that route's name and is overwritten on Save – renamed when the name changed, still ONE route; else the
      * proposed name ([RouteRules.newRouteName]: plan link title / "Vellau → Leiteralm", else "Route 31 Oct, 10:12") and
      * a new route. The sheet then shows "Saved as …" (no message).
@@ -153,8 +155,8 @@ open class SaveState(
         val pts = plan.points.toList()
         if (pts.size < 2 || saving) return
         // more points than a plan holds (PlanCode): never saved with its first points alone – said, nothing written
-        if (pts.size > com.onpath.app.routing.PlanCode.MAX_POINTS) {
-            host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS, com.onpath.app.routing.PlanCode.MAX_POINTS, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)
+        if (pts.size > PlanCode.MAX_POINTS) {
+            host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - PlanCode.MAX_POINTS, PlanCode.MAX_POINTS, pts.size - PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)
             return
         }
         val dated = host.datedName()
@@ -171,7 +173,7 @@ open class SaveState(
     }
 
     /**
-     * My routes → ⋮ → Save as copy (planned routes; owner 2026-10-31, was the plan sheet's ⋯): the same dialog with
+     * My routes → ⋮ → Save as copy (planned routes; owner, was the plan sheet's ⋯): the same dialog with
      * "<name> (2)" ([PlanNames.copyName]); Save copies the stored route ([copyRoute]) – the plan stays as it is.
      */
     fun requestCopy(t: Tour) {
@@ -198,7 +200,7 @@ open class SaveState(
 
     /**
      * Save as copy from My routes: a new planned route [name] with the stored line, points and pins of route [id] – and
-     * of a multi-day tour its days (Chriss 2026-12-04: the copy is a multi-day tour too).
+     * of a multi-day tour its days (owner: the copy is a multi-day tour too).
      */
     private fun copyRoute(id: Long, name: String) {
         if (saving) return
@@ -242,7 +244,7 @@ open class SaveState(
     /** The plan on the map was loaded from "Zuletzt" (a draft) and still belongs to it. */
     private val linkedDraft: Tour? get() = if (plan.linked && plan.linkId >= 0) routes.tours.firstOrNull { it.id == plan.linkId && it.draft } else null
 
-    // ---------------- "Zuletzt" (owner 2026-11-06: no "Nicht gespeichert", like Komoot + recent plans) ----------------
+    // ---------------- "Zuletzt" (owner: no "Nicht gespeichert", like Komoot + recent plans) ----------------
 
     /**
      * A plan worth keeping that leaves the map unsaved ([PlanDocument.unsaved]: never saved, or a saved plan changed – its original
@@ -259,7 +261,7 @@ open class SaveState(
         val updated = recent.keep(LeavingPlan(pts, plan.unsaved, plan.savedId, r, act, level, host.stops(pts), plan.pinnedIndices(),
             host.datedName(), host.days(pts), plan.anchorsFor(act, level), { host.difficulty(r, act) }, host.trails), why)
         // its Zuletzt entry holds these points now: the plan is that entry "as it is" – an Undo back to them is not
-        // "changed", one back to an older version is, and updates the entry again (never dropped, review 2026-11-20)
+        // "changed", one back to an older version is, and updates the entry again (never dropped, review)
         if (updated != null) plan.setSaved(plan.linkName, updated, pts)
     }
 
@@ -278,7 +280,7 @@ open class SaveState(
     }
 
     /**
-     * The synchronous start of a flow, guarded as the coroutine it used to be ran: a failure is reported under `app` ("[what] failed",
+     * The synchronous start of a flow, guarded like the coroutine it stands for: a failure is reported under `app` ("[what] failed",
      * the wording of `launchSafe`), [end] releases the flow's guard, and a [VirtualMachineError] is reported and thrown on, as there.
      */
     private fun guardedStart(what: String, end: () -> Unit, start: () -> Unit) {
@@ -370,14 +372,14 @@ open class SaveState(
         val stops = host.stops(pts); val pins = plan.pinnedIndices()
         val anchors = plan.anchorsFor(act, level).takeIf { pts == plan.points.toList() } ?: emptyMap()
         val trails = host.trails
-        val opened = plan.savedPoints?.let { p -> com.onpath.app.sync.SaveRule.pointsKey(p.map { it.lat to it.lon }) }
+        val opened = plan.savedPoints?.let { p -> SaveRule.pointsKey(p.map { it.lat to it.lon }) }
         val end = { saving = false }
         // changed by sync since it was opened here (review sync H3): save as a copy, the other edit stays
         step("overwriteSaved", end, {
             runCatching { store.getTour(id)?.waypoints?.map { it.lat to it.lon } }
                 .onFailure { Problems.warn("db", "Saved route not read before overwriting; overwritten as before", it) }.getOrNull()
         }) { stored ->
-            if (com.onpath.app.sync.SaveRule.keepsOtherEdit(opened, stored?.let(com.onpath.app.sync.SaveRule::pointsKey))) {
+            if (SaveRule.keepsOtherEdit(opened, stored?.let(SaveRule::pointsKey))) {
                 val copy = PlanNames.copyName(name, plannedNames())
                 Problems.trace("plan", "Save over \"$old\": changed elsewhere since opened (browser sync) – saved as \"$copy\"")
                 host.say(Txt.s(Res.string.msg_route_changed_elsewhere, copy), NoticeKind.INFO, NoticePlace.MAP)
@@ -440,7 +442,7 @@ open class SaveState(
     }
 
     /**
-     * My routes → ☆ on a row (owner 2026-11-13, favourites C): the star on or off at once in the list, then stored, the
+     * My routes → ☆ on a row (owner, favourites C): the star on or off at once in the list, then stored, the
      * backup file written again (its record keeps the star) and the browser told (sync field 9). A failure puts the
      * row back and says so in My routes.
      */
@@ -458,16 +460,16 @@ open class SaveState(
     }
 
     /**
-     * "Los geht's" with a plan that was never saved (owner 2026-11-06: the tour and the plan are two things – like Komoot,
+     * "Los geht's" with a plan that was never saved (owner: the tour and the plan are two things – like Komoot,
      * the plan is in My routes → Planned from the start, so the end of the tour never has to ask about it): saved at once
-     * under the name the Save dialog would propose, no dialog. A saved route changed since stays as it was saved (Chriss
-     * 2026-12-03, option A: Geplant changes only by saving – the tour keeps what was walked in `tour_plan`). Renaming /
+     * under the name the Save dialog would propose, no dialog. A saved route changed since stays as it was saved (owner,
+     * option A: Geplant changes only by saving – the tour keeps what was walked in `tour_plan`). Renaming /
      * deleting: My routes.
      */
     fun atTourStart() {
         val pts = plan.points.toList()
         val draft = linkedDraft
-        // an Entwurf of a saved route that is still there: the route stays as it was saved, no second one (Chriss 2026-12-06)
+        // an Entwurf of a saved route that is still there: the route stays as it was saved, no second one (owner)
         val ofSaved = draft?.draftOf?.let { routes.isSavedRoute(it) } ?: false
         val how = PlanAutoSave.atStart(pts.size, plan.unsaved, currentSaveMode() == SaveMode.OVERWRITE, draft != null, ofSaved)
         if (how == PlanAutoSave.AtStart.NOTHING || saving) return
