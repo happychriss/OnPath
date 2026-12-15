@@ -31,11 +31,14 @@ class TourWiringTest {
         return vm.substring(a, b)
     }
 
+    /** The app's adapter class of a tour port (ui/tour/App*.kt, where the view model's anonymous objects went). */
+    private fun adapter(cls: String) = sourceFile("ui/tour/$cls.kt").readText()
+
     // ---------------- piece 16b: the activity check ----------------
 
     private val check get() = between("val activityCheckSlice: com.onpath.app.ui.tour.ActivityCheckSlice = com.onpath.app.ui.tour.ActivityCheckSlice(", "\n    )\n")
-    private val fixesAdapter get() = between("fixes = object : com.onpath.app.ui.tour.Fixes {", "        },")
-    private val hostAdapter get() = between("host = object : com.onpath.app.ui.tour.ActivityCheckHost {", "        },")
+    private val fixesAdapter get() = adapter("AppFixes")
+    private val hostAdapter get() = adapter("AppActivityCheckHost")
 
     /** The slice gets the view model's ONE client, FollowStore, plan route and the scope: nothing else may reach the service. */
     @Test fun theSliceGetsTheViewModelsOwnObjects() {
@@ -53,19 +56,19 @@ class TourWiringTest {
     @Test fun theFixesAdapterReadsTheTrackersLocationAsTheOldBodyDid() {
         for (line in listOf(
             "private fun point(loc: android.location.Location) = GeoPoint(loc.latitude, loc.longitude, if (loc.hasAltitude()) loc.altitude else null)",
-            "override fun now(): GeoPoint? = tracker.location.value?.let { point(it) }",
-            "override suspend fun first(): GeoPoint = point(tracker.location.filterNotNull().first())",
+            "override fun now(): GeoPoint? = vm.tracker.location.value?.let { point(it) }",
+            "override suspend fun first(): GeoPoint = point(vm.tracker.location.filterNotNull().first())",
         )) assertTrue("the adapter says: $line", fixesAdapter.contains(line))
     }
 
     @Test fun theHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
         for (line in listOf(
-            "override val mode: AppMode get() = this@AppViewModel.tourSession.mode",
-            "override fun enterNavigate() = tourSession.enter(AppMode.NAVIGATE)",
-            "override val followFromPlan: Boolean get() = this@AppViewModel.tourFollow.followFromPlan",
-            "override val planPoints: Int get() = plan.points.size",
-            "override fun routeEvent(e: RouteRun.Event) { this@AppViewModel.planRun.routeEvent(e) }",
-            "override fun rememberSac(level: Int) { prefs.sac = level }",
+            "override val mode: AppMode get() = vm.tourSession.mode",
+            "override fun enterNavigate() = vm.tourSession.enter(AppMode.NAVIGATE)",
+            "override val followFromPlan: Boolean get() = vm.tourFollow.followFromPlan",
+            "override val planPoints: Int get() = vm.plan.points.size",
+            "override fun routeEvent(e: RouteRun.Event) { vm.planRun.routeEvent(e) }",
+            "override fun rememberSac(level: Int) { vm.prefs.sac = level }",
         )) assertTrue("the host says: $line", hostAdapter.contains(line))
     }
 
@@ -107,7 +110,7 @@ class TourWiringTest {
 
     private val endSlice = sourceFile("ui/tour/TourEndSlice.kt").readText()
     private val end get() = between("val tourEnd: com.onpath.app.ui.tour.TourEndSlice = com.onpath.app.ui.tour.TourEndSlice(", "\n    )\n")
-    private val endHost get() = between("host = object : com.onpath.app.ui.tour.TourEndHost {", "        },\n")
+    private val endHost get() = adapter("AppTourEndHost")
     /** The view model's big `init`, whose collectors start the follow of the service: from its first line to its end. */
     private val bigInit get() = between("    init {\n        recalc()\n", "\n    }\n")
 
@@ -124,27 +127,27 @@ class TourWiringTest {
     /** Each host call hands over to the member the old body used, with the old arguments (each on the thread the slice calls it on). `enterMode` and `refreshTours` are not pinned here: CoreFieldE2ETest endTourSavesTheTourKeepsThePlanAndClearsTheMap / arrivalEndTourBringsTheStartScreen go red without them. */
     @Test fun theEndHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
         for (line in listOf(
-            "override val activity: Activity get() = this@AppViewModel.planRoute.activity",
-            "override fun activityOrNull(name: String?): Activity? = this@AppViewModel.planRoute.activityOrNull(name)",
-            "override fun tourTimes(t: Tour): com.onpath.app.time.TourTimes? = this@AppViewModel.planRoute.tourTimes(t)",
-            "override fun nameRecordedTour(t: Tour) = this@AppViewModel.nameRecordedTour(t)",
-            "override fun clearFollow() = tourFollow.clearFollow()",
-            "override fun endGuidanceFlag() { tourFollow.guidanceEndedByEmptyPlan = false }",
-            "override fun kickThumbs() = this@AppViewModel.pictures.kickThumbs()",
-            "override fun demoEndedWithTour() { if (com.onpath.app.recording.DemoLocation.endWithTour()) demo.navSimLine = null }",
-            "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
-            "override fun clearInterruptedNote() = this@AppViewModel.clearInterruptedNote()",
-            "override val planPoints: Int get() = plan.points.size",
-            "override fun clearPlan(keepDraft: Boolean) = if (keepDraft) this@AppViewModel.planEdit.clearPlan() else this@AppViewModel.planEdit.clearPlanKeptByTour()",
-            "get() = this@AppViewModel.planEdit.routeBackAsk",
-            "set(v) { this@AppViewModel.planEdit.routeBackAsk = v }",
-            "get() = this@AppViewModel.planEdit.planSize",
-            "set(v) { this@AppViewModel.planEdit.planSize = v }",
-            "override val shownTourId: Long? get() = routesFlow.shown?.tourId",
-            "override fun reopenShownTour(t: Tour) = this@AppViewModel.openTour(t)",
+            "override val activity: Activity get() = vm.planRoute.activity",
+            "override fun activityOrNull(name: String?): Activity? = vm.planRoute.activityOrNull(name)",
+            "override fun tourTimes(t: Tour): com.onpath.app.time.TourTimes? = vm.planRoute.tourTimes(t)",
+            "override fun nameRecordedTour(t: Tour) = vm.nameRecordedTour(t)",
+            "override fun clearFollow() = vm.tourFollow.clearFollow()",
+            "override fun endGuidanceFlag() { vm.tourFollow.guidanceEndedByEmptyPlan = false }",
+            "override fun kickThumbs() = vm.pictures.kickThumbs()",
+            "override fun demoEndedWithTour() { if (com.onpath.app.recording.DemoLocation.endWithTour()) vm.demo.navSimLine = null }",
+            "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
+            "override fun clearInterruptedNote() = vm.clearInterruptedNote()",
+            "override val planPoints: Int get() = vm.plan.points.size",
+            "override fun clearPlan(keepDraft: Boolean) = if (keepDraft) vm.planEdit.clearPlan() else vm.planEdit.clearPlanKeptByTour()",
+            "get() = vm.planEdit.routeBackAsk",
+            "set(v) { vm.planEdit.routeBackAsk = v }",
+            "get() = vm.planEdit.planSize",
+            "set(v) { vm.planEdit.planSize = v }",
+            "override val shownTourId: Long? get() = vm.routesFlow.shown?.tourId",
+            "override fun reopenShownTour(t: Tour) = vm.openTour(t)",
         )) assertTrue("the host says: $line", endHost.contains(line))
         // the view model's own members behind it are the old ones
-        assertTrue(vm.contains("private fun clearInterruptedNote() = com.onpath.app.recording.TourInterruptedReceiver.cancelNote(getApplication())"))
+        assertTrue(vm.contains("internal fun clearInterruptedNote() = com.onpath.app.recording.TourInterruptedReceiver.cancelNote(getApplication())"))
         assertEquals("Backups.tourChanged is told through the host only (no call of the slice names it)", 0, count(endSlice, "Backups"))
     }
 
@@ -214,8 +217,8 @@ class TourWiringTest {
 
     private val followSlice = sourceFile("ui/tour/TourFollow.kt").readText()
     private val follow get() = between("val tourFollow: com.onpath.app.ui.tour.TourFollow = com.onpath.app.ui.tour.TourFollow(", "\n    )\n")
-    private val followHost get() = between("host = object : com.onpath.app.ui.tour.TourFollowHost {", "        },\n")
-    private val followPrefsAdapter get() = between("prefs = object : com.onpath.app.ui.tour.FollowPrefs {", "        },\n")
+    private val followHost get() = adapter("AppTourFollowHost")
+    private val followPrefsAdapter get() = adapter("AppFollowPrefs")
     private fun body(src: String, fn: String): String {
         assertEquals("anchor found exactly once: $fn", 1, count(src, fn))
         return src.substringAfter(fn).substringBefore("\n    }\n")
@@ -240,17 +243,17 @@ class TourWiringTest {
 
     /** The prefs adapter hands `prefs.followIsTrack` through, both ways; each host call goes to the member the old body used. */
     @Test fun theFollowHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
-        assertTrue(flat(followPrefsAdapter).contains("override var followIsTrack: Boolean get() = prefs.followIsTrack set(v) { prefs.followIsTrack = v }"))
+        assertTrue(flat(followPrefsAdapter).contains("override var followIsTrack: Boolean get() = vm.prefs.followIsTrack set(v) { vm.prefs.followIsTrack = v }"))
         for (line in listOf(
-            "override val route: PlannedRoute? get() = this@AppViewModel.route",
-            "override val shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown",
-            "override fun placeName(p: GeoPoint): String? = this@AppViewModel.searchFlow.stopName(p)",
-            "override fun newRouteName(prefix: String) = this@AppViewModel.defaultName(prefix)",
-            "override fun stopsAsSaved(pts: List<GeoPoint>) = this@AppViewModel.savedStops(pts)",
-            "override fun savedTourUuid(id: Long): String? = db.getTour(id)?.uuid?.takeIf { it.isNotEmpty() }",
-            "override fun invalidateSplits() = tourEdits.splitRequests.invalidate()",
-            "override fun routeEvent(e: RouteRun.Event) { this@AppViewModel.planRun.routeEvent(e) }",
-            "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
+            "override val route: PlannedRoute? get() = vm.route",
+            "override val shown: ShownTrack? get() = vm.routesFlow.shown",
+            "override fun placeName(p: GeoPoint): String? = vm.searchFlow.stopName(p)",
+            "override fun newRouteName(prefix: String) = vm.defaultName(prefix)",
+            "override fun stopsAsSaved(pts: List<GeoPoint>) = vm.savedStops(pts)",
+            "override fun savedTourUuid(id: Long): String? = vm.db.getTour(id)?.uuid?.takeIf { it.isNotEmpty() }",
+            "override fun invalidateSplits() = vm.tourEdits.splitRequests.invalidate()",
+            "override fun routeEvent(e: RouteRun.Event) { vm.planRun.routeEvent(e) }",
+            "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
         )) assertTrue("the host says: $line", followHost.contains(line))
         assertEquals("Backups is told through the host only", 0, count(followSlice, "Backups"))
         assertEquals("no Android class in the slice", 0, count(followSlice, "android.") + count(followSlice, "getApplication"))
@@ -344,7 +347,7 @@ class TourWiringTest {
 
     private val editsSlice = sourceFile("ui/tour/TourEdits.kt").readText()
     private val edits get() = between("val tourEdits: com.onpath.app.ui.tour.TourEdits = com.onpath.app.ui.tour.TourEdits(", "\n    )\n")
-    private val editsHost get() = between("host = object : com.onpath.app.ui.tour.TourEditsHost {", "        },\n")
+    private val editsHost get() = adapter("AppTourEditsHost")
 
     /** The slice gets the view model's own plan, edit slice, route slice, follow slice, client, history, notice board, scope and routing thread. */
     @Test fun theEditsSliceGetsTheViewModelsOwnObjects() {
@@ -364,15 +367,15 @@ class TourWiringTest {
     /** Each host call goes to the view model member the old body used (the names differ from the view model's functions on purpose). */
     @Test fun theEditsHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
         for (line in listOf(
-            "override val route: PlannedRoute? get() = this@AppViewModel.route",
-            "override fun replan() = recalc()",
-            "override fun mapsForNewPoints(before: List<GeoPoint>, after: List<GeoPoint>) = cellsForNewPoints(before, after)",
-            "override fun noPositionNote(note: PlanGps.Note, text: org.jetbrains.compose.resources.StringResource) = map.noPositionForEdit(note, text)",
-            "override fun placeName(p: GeoPoint): String? = this@AppViewModel.searchFlow.stopName(p)",
-            "override fun newRouteName(prefix: String) = this@AppViewModel.defaultName(prefix)",
-            "override fun routeRunEvent(e: RouteRun.Event) { this@AppViewModel.planRun.routeEvent(e) }",
-            "override fun closeShownTrack() = routesFlow.closeShown()",
-            "override fun resumeNavigation() = tourSession.continueNavigation()",
+            "override val route: PlannedRoute? get() = vm.route",
+            "override fun replan() = vm.recalc()",
+            "override fun mapsForNewPoints(before: List<GeoPoint>, after: List<GeoPoint>) = vm.cellsForNewPoints(before, after)",
+            "override fun noPositionNote(note: PlanGps.Note, text: org.jetbrains.compose.resources.StringResource) = vm.map.noPositionForEdit(note, text)",
+            "override fun placeName(p: GeoPoint): String? = vm.searchFlow.stopName(p)",
+            "override fun newRouteName(prefix: String) = vm.defaultName(prefix)",
+            "override fun routeRunEvent(e: RouteRun.Event) { vm.planRun.routeEvent(e) }",
+            "override fun closeShownTrack() = vm.routesFlow.closeShown()",
+            "override fun resumeNavigation() = vm.tourSession.continueNavigation()",
         )) assertTrue("the host says: $line", editsHost.contains(line))
         assertEquals("no Android class in the slice", 0, count(editsSlice, "android.") + count(editsSlice, "getApplication") + count(editsSlice, "Backups"))
     }
@@ -404,7 +407,7 @@ class TourWiringTest {
 
     private val sessionSlice = sourceFile("ui/tour/TourSession.kt").readText()
     private val session get() = between("val tourSession: com.onpath.app.ui.tour.TourSession = com.onpath.app.ui.tour.TourSession(", "\n    )\n")
-    private val sessionHost get() = between("host = object : com.onpath.app.ui.tour.TourSessionHost {", "        },\n")
+    private val sessionHost get() = adapter("AppTourSessionHost")
 
     /** The slice gets the view model's own objects; the two waits are the slice's defaults (6 s, 1.5 s), the view model names none. */
     @Test fun theSessionGetsTheViewModelsOwnObjects() {
@@ -423,13 +426,13 @@ class TourWiringTest {
     @Test fun theSessionHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
         val host = flat(sessionHost)
         for (line in listOf(
-            "override val errorCard: String? get() = this@AppViewModel.notices.errorCard",
-            "override val route: PlannedRoute? get() = this@AppViewModel.route",
-            "override var shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown set(v) { this@AppViewModel.routesFlow.shown = v }",
-            "override val hasGpsFix: Boolean get() = tracker.location.value != null",
-            "override fun clearHints() { tapHoldHint = false; offlineInfo = false }",
-            "override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu(\"mode change to Navigate\"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); highlight = null }",
-            "override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = mapData.secureTourCorridor(line, last, activity)",
+            "override val errorCard: String? get() = vm.notices.errorCard",
+            "override val route: PlannedRoute? get() = vm.route",
+            "override var shown: ShownTrack? get() = vm.routesFlow.shown set(v) { vm.routesFlow.shown = v }",
+            "override val hasGpsFix: Boolean get() = vm.tracker.location.value != null",
+            "override fun clearHints() { vm.tapHoldHint = false; vm.offlineInfo = false }",
+            "override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu(\"mode change to Navigate\"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); vm.highlight = null }",
+            "override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = vm.mapData.secureTourCorridor(line, last, activity)",
         )) assertTrue("the host says: $line", host.contains(line))
         assertEquals("nothing of the Android world in the slice", 0, count(sessionSlice, "android.") + count(sessionSlice, "getApplication") + count(sessionSlice, "Backups"))
         assertEquals("the fix is the tracker's own value, not the tour's last point (`myPosition`)", 0, count(sessionHost, "myPosition"))
