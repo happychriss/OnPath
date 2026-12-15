@@ -578,7 +578,8 @@ class RecordingService : Service() {
     private val motion by lazy { MotionSense(this) }
 
     /**
-     * The sensor's word for the no-GPS rules ([NoGpsShow]): only while GPS is lost – with fixes the rules stay [MoveWatch]'s.
+     * The sensor's word for the no-GPS rules ([NoGpsShow]): only while GPS is lost – with fixes the rules
+     * stay [MoveWatch]'s.
      */
     private fun stillWithoutGps(): Boolean? = if (gpsLost()) motion.still(SystemClock.elapsedRealtime()) else null
 
