@@ -45,7 +45,7 @@ class Phone {
   constructor(name) { this.name = name; this.ledger = ''; this.pair = null; }
   async init() { this.device = await call('syncNewDevice', rnd(8)); return this; }
   async keys() { return JSON.parse(await call('syncKeys', this.pair)); }
-  async pairDirect(code) { this.pair = code; this.ledger = await call('syncHelloAs', '', this.device, this.name, Date.now(), 1); await this.round(); }
+  async pairDirect(code) { this.pair = code; this.ledger = await call('syncHelloTours', '', this.device, this.name, Date.now(), 1, 0); await this.round(); } // its count as the app says it (field 14)
   async round() {
     const k = await this.keys();
     for (let pass = 0; pass < 4; pass++) {

@@ -947,7 +947,9 @@ export class PlanSync {
       // over the 250 together (owner 2026-12-06): the phone uploads its tours in batches (30 per pass) – what is read now
       // is at least what it holds, so a refusal on it is certain, the number is not (said without it). Its hello says how
       // many it holds (field 14): browser + that ≤ 250 is certainly fine; else wait until they all came up and count
-      // exactly (twins once). A hello without the count (an older app): decide on what is read, as before.
+      // exactly (twins once). A hello without the count (an app before 2026-12-06, the handshake during a recording):
+      // what is read is never certain – wait until nothing more came for [STALL_MS] (CI run 49577177510: paired on the
+      // part read so far, 450 + a part of 51, and merged to 501).
       const n = await this.together(ledger);
       const read = await this.phoneTours(ledger);
       // the tours stopped coming before the hello's number (deleted on the phone after its hello was stored, a track the
@@ -957,13 +959,13 @@ export class PlanSync {
       const grewAt = grew ? Date.now() : p.grewAt ?? Date.now();
       const rounds = grew ? 0 : (p.rounds ?? 0) + 1;
       const stalled = !grew && rounds >= 2 && Date.now() - grewAt >= STALL_MS;
-      const all = phone.tours == null || read >= phone.tours || stalled;
+      const all = (phone.tours != null && read >= phone.tours) || stalled;
       if (n > this.status.maxTours) {
         await this.store.set('pending', null);
         await this.refusePairing(p.pair, ledger, phone.tours != null && read >= phone.tours ? n - this.status.maxTours : null);
         return;
       }
-      if (!all && (await this.list(this.dir.open)).length + (phone.tours ?? 0) > this.status.maxTours) {
+      if (!all && (phone.tours == null || (await this.list(this.dir.open)).length + phone.tours > this.status.maxTours)) {
         // more to come: wait
         await this.store.set('pending', JSON.stringify({ pair: p.pair, ledger, phone, seen: read, grewAt, rounds } satisfies Pending));
         return;
