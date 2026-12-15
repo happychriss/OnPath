@@ -682,6 +682,9 @@ class SyncRandomStepsFlowTest {
         val gone = rows - emptied - all
         check(gone.isEmpty()) { "1: phone rows gone without the user emptying the recycle bin: $gone" }
         rows += all
+        // the hello's count (TourStore.count, one SQL count) is the tours the export reads
+        val synced = p.store.tours().count { RouteItems.synced(it) && it.deletedMs == null && it.uuid.isNotEmpty() }
+        check(p.store.count() == synced) { "5: TourStore.count ${p.store.count()} ≠ $synced synced tours" }
         // (a live route stays in the ledger – live or as its tombstone; tombstones themselves go when the mailbox lost its
         // history: SyncLedger.restart uploads the live items again and forgets the deletes)
         val ids = browser.entries.keys
@@ -728,6 +731,7 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
         (db.listTours() + db.listDeleted()).filter { (it.kind == TourKind.PLANNED || it.kind == TourKind.IMPORTED) && !it.draft }
 
     override fun segments(id: Long): List<List<TrackPoint>> = db.loadSegments(id)
+    override fun count(): Int = db.countSynced()
 
     private fun lineOf(plan: PlanContent) = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
 

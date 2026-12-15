@@ -490,6 +490,7 @@ class CorePlanSyncTest {
         val noTours = object : TourStore {
             override fun tours() = error("tour data read during a tour")
             override fun segments(id: Long) = error("tour data read during a tour")
+            override fun count() = store.count() // the one thing allowed: how many, no tour read
             override fun addPlan(name: String, plan: PlanContent) = error("tour written during a tour")
             override fun replacePlan(t: com.onpath.app.data.Tour, plan: PlanContent) = error("tour written during a tour")
             override fun addTrack(name: String, track: TrackContent) = error("tour written during a tour")
@@ -513,6 +514,8 @@ class CorePlanSyncTest {
         // the browser sees the phone – and no route of the phone yet
         browserSync()
         assertEquals("Pixel 8", browser.devices(web).single { it.role == SyncItem.ROLE_PHONE }.name)
+        // the handshake's hello says how many tours the phone brings – counted, no tour read (the browser pairs at 500)
+        assertEquals(1, browser.devices(web).single { it.role == SyncItem.ROLE_PHONE }.tours)
         assertEquals(listOf("From the browser"), browser.plans().map { it.title })
         assertEquals(listOf("Waalweg"), store.list.map { it.name })
         // the tour goes on: no more handshakes, no loop
@@ -527,6 +530,7 @@ class CorePlanSyncTest {
         assertEquals(setOf("Waalweg", "From the browser"), store.live().map { it.name }.toSet())
         browserSync()
         assertEquals(setOf("Waalweg", "From the browser"), browser.plans().map { it.title }.toSet())
+        assertEquals("the count stays the phone's own route, not the browser's", 1, browser.devices(web).single { it.role == SyncItem.ROLE_PHONE }.tours)
     }
 
     /**

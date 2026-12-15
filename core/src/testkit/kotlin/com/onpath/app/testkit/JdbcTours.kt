@@ -197,6 +197,8 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
     /** [TourDb.listTours]: My routes – everything not in the recycle bin, newest first. */
     fun listTours(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC")
     fun listDeleted(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
+    /** [TourDb.countSynced]. */
+    fun countSynced(): Int = db.prepareStatement(TourSchema.SYNCED_COUNT).use { st -> st.executeQuery().use { r -> if (r.next()) r.getInt(1) else 0 } }
     fun getTour(id: Long): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE id=?", id).firstOrNull()
 
     /** [TourDb.findActiveRecording]: the tour still marked as recording (a restart mid-tour). */

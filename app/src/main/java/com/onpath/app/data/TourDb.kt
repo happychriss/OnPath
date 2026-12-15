@@ -206,6 +206,9 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     /** Number of tours including the recycle bin (restore offer on an empty database). */
     fun countAll(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM tours", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
 
+    /** [TourSchema.SYNCED_COUNT]: the tours the sync brings, counted without reading one. */
+    fun countSynced(): Int = readableDatabase.rawQuery(TourSchema.SYNCED_COUNT, null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+
     /** uuids of every tour on the phone, recycle bin included (restore skips these). */
     fun allUuids(): Set<String> = readableDatabase.rawQuery("SELECT uuid FROM tours WHERE uuid IS NOT NULL", null).use { c ->
         buildSet { while (c.moveToNext()) add(c.getString(0)) }

@@ -83,6 +83,13 @@ object TourSchema {
     const val HAS_PLAN = "EXISTS(SELECT 1 FROM tour_plan p WHERE p.tour_id = tours.id) AS has_plan"
 
     /**
+     * How many tours the sync brings (the hello's field 14): saved planned routes and imported tracks, not in the recycle
+     * bin, no draft, done, with a uuid – RouteItems.synced as one count, no tour row read (the handshake during a tour).
+     */
+    const val SYNCED_COUNT = "SELECT COUNT(*) FROM tours WHERE deleted_at IS NULL AND kind IN ('PLANNED','IMPORTED') " +
+        "AND state='done' AND draft=0 AND IFNULL(uuid,'')<>''"
+
+    /**
      * `line_n` beside a planned tour's row: how many points its stored line has (NULL for the other kinds – a recording's
      * thousands are never counted). A short one is read to see whether it is only the plan's own points ([Tour.lineOfPoints]).
      */
