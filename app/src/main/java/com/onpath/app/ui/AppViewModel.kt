@@ -1264,14 +1264,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mapData.start(); multiDay.start() // multi-day tours: kept map areas, a followed day's write-back
         // a tour started indoors (owner): the fused position until its first GPS fix – off with that fix, a pause, the end
         viewModelScope.launchSafe("app", "start-up work") {
-            var asked = false
-            recState.collect { r ->
-                val ask = com.onpath.app.navigation.Provisional.asksPosition(r != null, r?.paused == true, r?.hadGpsFix == true)
-                if (ask != asked) {
-                    asked = ask
-                    try { tracker.setFusedWanted(ask) } catch (e: Exception) {
-                        Problems.warn("gps", "Provisional position request not ${if (ask) "started" else "stopped"}", e)
-                    }
+            com.onpath.app.navigation.Provisional.follow(recState) { ask ->
+                try { tracker.setFusedWanted(ask) } catch (e: Exception) {
+                    Problems.warn("gps", "Provisional position request not ${if (ask) "started" else "stopped"}", e)
                 }
             }
         }
