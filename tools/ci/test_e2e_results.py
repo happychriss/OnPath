@@ -1,5 +1,5 @@
-"""e2e_results: a skipped test is said and never counts as passed (2026-11-30: FirstMapDownloadE2ETest was skipped in every
-GitHub run since 2026-11-20 and reported green). Run: cd tools/ci && python3 -m unittest test_e2e_results"""
+"""e2e_results: a skipped test is said and never counts as passed (FirstMapDownloadE2ETest was once skipped in every
+GitHub run and reported green). Run: cd tools/ci && python3 -m unittest test_e2e_results"""
 import os, tempfile, unittest
 from e2e_results import read, report
 

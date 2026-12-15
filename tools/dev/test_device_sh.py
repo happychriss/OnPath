@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of device.sh's phone guard: python3 tools/dev/test_device_sh.py (stdlib unittest; a fake adb, temp dirs only).
 
-Captain 2026-12-04: with two phones on USB `adb -d` failed silently and the „no install while a tour records“ guard let
+Captain: with two phones on USB `adb -d` failed silently and the „no install while a tour records“ guard let
 everything through, and it asked the Pixel, not the target. Now every phone is addressed by its serial, the guard asks that
 serial and refuses when it cannot ask; a serial listed in ~/.config/onpath/device-never.txt is never used.
 """
@@ -97,7 +97,7 @@ class T(unittest.TestCase):
             f.write("# the test Pixel\n" + serial + "\n")
 
     def test_pixel_takes_its_serial_from_the_config_and_hands_it_on(self):
-        # captain 2026-12-04: `device.sh pixel -- adb install -r …` (working-agreement) and installDebug keep working
+        # captain: `device.sh pixel -- adb install -r …` (working-agreement) and installDebug keep working
         self.pixel_file("PIX7")
         out_file = os.path.join(self.tmp, "serial.txt")
         rc, out = self.run_sh("pixel", "--", "bash", "-c", "echo $ANDROID_SERIAL > " + out_file + "; adb install -r x.apk")
@@ -135,7 +135,7 @@ class T(unittest.TestCase):
         self.run_sh("usb", "--serial", "SAM1", "--", "true")
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "work", "usb-SAM1.lock")))
 
-    # two emulators side by side (owner 2026-12-12), each its own lock, AVD and port
+    # two emulators side by side (owner), each its own lock, AVD and port
     def emu(self, dev, **env):
         out_file = os.path.join(self.tmp, dev + ".txt")
         rc, out = self.run_sh(dev, "--", "bash", "-c",

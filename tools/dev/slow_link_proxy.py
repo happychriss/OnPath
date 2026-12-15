@@ -57,7 +57,7 @@ async def pump(reader, writer, link, delay, stats, key):
             await writer.drain()
             stats[key] += len(data)
     except ConnectionError:
-        pass
+        pass  # expected: one side closed the connection – the pipe ends
     finally:
         task.cancel()
         try:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Risk-based unit tests: for a release (owner: the full suite takes too long for every release) and for the local
-agent gate (tools/ci/gate.sh, owner 2026-10-31 "D": shorter builds on donald).
+agent gate (tools/ci/gate.sh, owner "D": shorter builds on donald).
 
 Release (default mode) – prints the Gradle arguments for `testDebugUnitTest`:
 - always the core-feature packages (robust first – never lose a track): recording, navigation, data, gpx, backup, plansync, sync;
@@ -67,7 +67,7 @@ def select(changed):
         if m:
             pkgs.add(m.group(1))
             if m.group(1) == "domain":
-                # the plan / route rules moved out of ui/ (2026-11-18) still drive the screens: their ui tests and
+                # the plan / route rules moved out of ui/ still drive the screens: their ui tests and
                 # screenshots stay in ui/ (ScreenshotTest, PlanStatusTest …) – a domain change runs those too
                 pkgs.add("ui")
         elif f.startswith(ROOT_PKG):

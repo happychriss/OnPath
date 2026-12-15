@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Machine check: can a POI's NAME be drawn without its SYMBOL?  (owner 2026-11-15, 2026-11-20)
+"""Machine check: can a POI's NAME be drawn without its SYMBOL?  (owner)
 
   python3 tools/check_poi_names.py            generate every theme in tools/themes x map format 1 / 2 and check it
   python3 tools/check_poi_names.py STYLE.json check generated style files (sprite: app/src/main/assets/sprites)
@@ -70,7 +70,7 @@ def ev(x, f, z):
                 if v is not None:
                     return float(v)
             except (TypeError, ValueError):
-                pass
+                pass  # expected: this stop's value is no number – the next one is tried
         return 0.0
     if op == "to-string":
         return str(ev(a[0], f, z))

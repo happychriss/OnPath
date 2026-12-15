@@ -13,7 +13,7 @@ def read(out):
         try:
             root = ET.parse(f).getroot()
         except ET.ParseError:
-            continue
+            continue  # expected: a half-written report of a cancelled run – it holds no result
         for tc in root.iter("testcase"):
             bad = next((e for e in (tc.find("failure"), tc.find("error")) if e is not None), None)
             skip = tc.find("skipped")
