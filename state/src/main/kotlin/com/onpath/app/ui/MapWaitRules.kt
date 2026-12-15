@@ -7,7 +7,6 @@ import com.onpath.app.domain.TimeLeft
 import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
-import com.onpath.app.ui.progress.WaitForm
 import com.onpath.app.ui.progress.WaitSign
 import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.strings.*
@@ -99,9 +98,6 @@ data class MapLoadUi(
         route && regions > 1 -> Txt.s(Res.string.wait_title_map_route)
         else -> Txt.s(if (here) Res.string.wait_title_map else Res.string.wait_title_map_place)
     }
-
-    /** The box opens now, [waitedMs] after the wait began – not for a map that is there by then ([percent] 100 only then). */
-    fun opensBox(waitedMs: Long): Boolean = percent < 100 && WaitForm.of(waitedMs, map = asked) == WaitForm.BOX
 
     /** Offline / waiting for Wi-Fi: the bar stands grey and the line says why. */
     val paused: Boolean get() = kind == Kind.OFFLINE || kind == Kind.WIFI || kind == Kind.SERVER || serverHold != null
