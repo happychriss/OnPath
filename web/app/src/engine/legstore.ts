@@ -6,12 +6,11 @@
 // Robust first: no IndexedDB (an old browser, a blocked private window), a full quota, a broken store – the plan routes
 // its legs as before; each failure is reported once ([note] → the page's problem log), never thrown.
 
+import { req } from '../idb';
+
 const DB = 'onpath-legs', LEGS = 'legs', META = 'meta';
 interface Meta { bytes: number; used: number }
 
-function req<T>(r: IDBRequest<T>): Promise<T> {
-  return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-}
 function done(tx: IDBTransaction): Promise<void> {
   return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error ?? new Error('aborted')); });
 }
