@@ -1,6 +1,7 @@
 package com.onpath.app.routing
 
 import com.onpath.strings.*
+import com.onpath.app.time.Clocks
 
 /**
  * Rule 1 of "the route is not ready" (docs/team/items/2026-12-04-route-not-ready.md): **the user goes first at the router.**
@@ -17,7 +18,7 @@ import com.onpath.strings.*
  * One gate per router ([shared] for the app's one BRouter); the engine runs every request through [run] with its own
  * lock. Thread-safe.
  */
-class RouterGate(private val now: () -> Long = { System.currentTimeMillis() }) {
+class RouterGate(private val now: () -> Long = { Clocks.nowMs() }) {
     private var users = 0
     private var lastUserEnd = Long.MIN_VALUE / 2
     private val running = LinkedHashSet<RouteCancel>()

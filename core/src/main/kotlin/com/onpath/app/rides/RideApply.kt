@@ -9,6 +9,7 @@ import com.onpath.app.routing.Activity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.onpath.app.time.Clocks
 
 /** What [RideApply] reads and writes (TourDb in the app, a map in tests). */
 interface RideStore {
@@ -72,7 +73,7 @@ object RideApply {
         val parts = if (rec.choice == RideChoice.SPLIT) RideView.splitParts(segs, rec.rides) else emptyList()
         // the parts first: if one fails, the original still reads in full (nothing is lost)
         val ids = parts.map { p ->
-            val start = p.flatten().firstNotNullOfOrNull { it.timeMs } ?: System.currentTimeMillis()
+            val start = p.flatten().firstNotNullOfOrNull { it.timeMs } ?: Clocks.nowMs()
             store.insertPart(t, nameAt(start), p, RideView.partStats(p), start)
         }
         if (!store.setRides(t.id, rec, stats)) Problems.warn("rides", "Tour gone before its rides could be saved")

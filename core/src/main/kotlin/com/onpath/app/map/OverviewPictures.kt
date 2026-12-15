@@ -5,6 +5,7 @@ import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import java.io.File
+import com.onpath.app.time.Clocks
 
 /**
  * The large overview's map pictures, kept on the phone (owner: swiping through the tours „macht nur Sinn, wenn
@@ -33,7 +34,7 @@ class OverviewPictures(val dir: File) {
         m?.let { meta ->
             val f = file(uuid)
             val b = f.readBytes()
-            f.setLastModified(System.currentTimeMillis()) // last use: the cap keeps the pictures looked at
+            f.setLastModified(Clocks.nowMs()) // last use: the cap keeps the pictures looked at
             meta to b
         }
     } catch (e: Exception) { Problems.info("routes", "Overview picture of $uuid unreadable – made again", e); null }

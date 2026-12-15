@@ -13,6 +13,7 @@ import btools.router.ProfileCache
 import btools.router.RoutingContext
 import btools.util.CheapRuler
 import java.io.File
+import com.onpath.app.time.Clocks
 
 /**
  * Reads the way network around a start from the rd5 files straight into a [WayNet] (docs/design/tour-suggestions.md
@@ -77,7 +78,7 @@ class NetReader(private val segmentsDir: File) {
      */
     fun read(profile: Profile, lon: Double, lat: Double, radiusM: Double, coarse: Coarse = Coarse.NONE,
              snapM: Double = 400.0, tileBudgetBytes: Long = DEFAULT_TILE_BUDGET): WayNet {
-        val t0 = System.currentTimeMillis()
+        val t0 = Clocks.nowMs()
         stats = Stats()
         val rc = RoutingContext()
         rc.localFunction = profile.file.absolutePath
@@ -87,7 +88,7 @@ class NetReader(private val segmentsDir: File) {
         try {
             val startPos = matchStart(rc, lon, lat, snapM)
             val net = Walk(rc, tiles, coarse, WayNet.ilon(lon), WayNet.ilat(lat), radiusM).run(startPos)
-            stats.ms = System.currentTimeMillis() - t0
+            stats.ms = Clocks.nowMs() - t0
             return net
         } finally {
             tiles.close()

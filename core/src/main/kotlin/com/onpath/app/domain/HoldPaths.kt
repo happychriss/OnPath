@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.onpath.app.time.Clocks
 
 /**
  * The measure of a hold beside a plan on the real paths (owner „Always real paths“, F-PLAN-15): the router's
@@ -28,7 +29,7 @@ class HoldPaths(
     private val scope: CoroutineScope,
     private val worker: CoroutineDispatcher,
     private val timeoutMs: Long = TIMEOUT_MS,
-    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val clock: () -> Long = { Clocks.nanos() / 1_000_000 },
 ) : HoldMeasure {
     private var job: Job? = null
     private var cancel: RouteCancel? = null

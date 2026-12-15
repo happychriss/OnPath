@@ -3,6 +3,7 @@ package com.onpath.app.gpx
 import com.onpath.app.data.Geo
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.time.Clocks
 
 /** A GPX file to share: its file name and its text. */
 data class GpxFile(val fileName: String, val text: String)
@@ -42,12 +43,12 @@ object PlanGpx {
 
     /** The plan GPX: [line] = the routed line (segments), [stops] = its route points ([stops]), the activity's sport. */
     fun export(name: String, line: List<List<TrackPoint>>, stops: List<GpxWaypoint>, activity: Activity?, sac: Int,
-               timeMs: Long = System.currentTimeMillis()): GpxFile =
+               timeMs: Long = Clocks.nowMs()): GpxFile =
         GpxFile(fileName(name), GpxWriter.write(name, line, stops, timeMs, type = activity?.let { SportType.typeOf(it, sac) }))
 
     /** [export] for a stored activity name (Tour.activity); unknown / missing = no `<type>`. */
     fun export(name: String, line: List<List<TrackPoint>>, stops: List<GpxWaypoint>, activityName: String?, sac: Int,
-               timeMs: Long = System.currentTimeMillis()): GpxFile =
+               timeMs: Long = Clocks.nowMs()): GpxFile =
         export(name, line, stops, activityName?.let { n -> Activity.entries.firstOrNull { it.name == n } }, sac, timeMs)
 
     /**

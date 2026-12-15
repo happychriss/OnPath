@@ -4,6 +4,7 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.PlanGaps
 import kotlin.math.min
+import com.onpath.app.time.Clocks
 
 /**
  * A plan point the hike's T level sends on a long detour (owner, „Hinweis, du entscheidest“): the route stays as
@@ -77,7 +78,7 @@ data class PlanDetour(val index: Int, val extraM: Double, val way: List<GeoPoint
          * the check failed or [cancel] fired. With a point the route does not reach, only that first gap is looked at, and only
          * when [reach] says a harder level gets there; any other gap keeps its own line.
          */
-        fun find(eng: RoutingEngine, res: PlanResult, cancel: RouteCancel? = null, now: () -> Long = { System.currentTimeMillis() },
+        fun find(eng: RoutingEngine, res: PlanResult, cancel: RouteCancel? = null, now: () -> Long = { Clocks.nowMs() },
                  reach: PlanReach? = null): List<PlanDetour> {
             if (!applies(res.activity, res.sac) || res.route.error != null) return emptyList()
             if (eng is StraightLineEngine) return emptyList() // no routing data: its "ways" are no evidence for a detour

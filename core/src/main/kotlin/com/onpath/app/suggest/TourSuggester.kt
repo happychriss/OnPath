@@ -1,5 +1,7 @@
 package com.onpath.app.suggest
 
+import com.onpath.app.time.Clocks
+
 
 /** Where the core gets the way network around the start for a character (profile, parameters) and radius. */
 fun interface NetSource {
@@ -52,8 +54,8 @@ object TourSuggester {
     fun suggest(wish: Wish, netSource: NetSource, files: SuggestFiles, S: SuggestSettings, check: () -> Unit = {},
                 lapped: (String, Double) -> Unit = { _, _ -> }): SuggestResult {
         val times = LinkedHashMap<String, Double>()
-        var t = System.nanoTime()
-        fun lap(key: String) { val now = System.nanoTime(); times[key] = (now - t) / 1e9; t = now; check(); lapped(key, times[key]!!) }
+        var t = Clocks.nanos()
+        fun lap(key: String) { val now = Clocks.nanos(); times[key] = (now - t) / 1e9; t = now; check(); lapped(key, times[key]!!) }
         val notes = ArrayList<String>()
         val ch = Character(wish, S)
         val radius = ch.radius(S)

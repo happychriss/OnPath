@@ -7,6 +7,7 @@ import com.onpath.app.debug.Problems
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import com.onpath.app.time.Clocks
 
 /**
  * Nominatim (OpenStreetMap Foundation) as the stand-in when Photon does not answer (owner, field case
@@ -73,7 +74,7 @@ class NominatimProvider(
  * Nominatim's own pace (its policy: at most one request a second) and its short memory of answers. Pure apart from
  * the clock, which tests set. One [SHARED] instance for the app; the planner runs the same rules in the page.
  */
-class NominatimGate(private val now: () -> Long = { System.currentTimeMillis() }) {
+class NominatimGate(private val now: () -> Long = { Clocks.nowMs() }) {
     private var next = 0L
     private val kept = LinkedHashMap<String, Pair<Long, String>>()
 

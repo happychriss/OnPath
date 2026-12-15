@@ -2,6 +2,7 @@ package com.onpath.app.cells
 
 import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
+import com.onpath.app.time.Clocks
 
 /**
  * What [CellStore.apply] does once the rename committed generation [gen] (repair of today's path, captain).
@@ -19,7 +20,7 @@ internal fun CellStore.finishCommit(gen: CellStore.Generation, add: List<CellSto
     // the generation's folder and the store's entry for it on disk too (captain); reported, never thrown
     step("syncing its folders") { AtomicFiles.syncDir(gen.dir); AtomicFiles.syncDir(storeDir) }
     step("the finish trace") {
-        Problems.trace("cells", "Join part finish of $name: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)")
+        Problems.trace("cells", "Join part finish of $name: ${Clocks.nowMs() - f0} ms (store.json, rename, folder syncs)")
     }
     // the cells' addresses go where the search reads them; only after the generation is active
     for (d in add) step("installing the addresses of map area ${d.manifest.cell}") { installAddresses(d) }
@@ -31,6 +32,6 @@ internal fun CellStore.finishCommit(gen: CellStore.Generation, add: List<CellSto
     step("the generation trace") {
         val mb = 1_048_576L
         Problems.trace("cells", "Generation $name: +${add.size} −${gone.size} cells (${gen.cells.size} total), " +
-            "${gen.files.values.sum() / mb} MB written in ${System.currentTimeMillis() - t0} ms (POIs ${(gen.files[CellStore.POIS] ?: 0L) / mb} MB)")
+            "${gen.files.values.sum() / mb} MB written in ${Clocks.nowMs() - t0} ms (POIs ${(gen.files[CellStore.POIS] ?: 0L) / mb} MB)")
     }
 }

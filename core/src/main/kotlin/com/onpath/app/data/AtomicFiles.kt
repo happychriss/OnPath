@@ -8,6 +8,7 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
+import com.onpath.app.time.Clocks
 
 /**
  * Replaces a file so that a reader always finds the old or the new one, never none (robust first: never lose a file).
@@ -45,7 +46,7 @@ object AtomicFiles {
      * Removes the temp files a crash or kill left in [dir]: ours only (`*.tmp`, also the old fixed names), older than
      * [STALE_TMP_MS]. Returns how many went; quiet (traces only).
      */
-    fun cleanStaleTemps(dir: File, now: Long = System.currentTimeMillis()): Int {
+    fun cleanStaleTemps(dir: File, now: Long = Clocks.nowMs()): Int {
         var n = 0
         dir.listFiles { f -> f.isFile && f.name.endsWith(".tmp") && now - f.lastModified() > STALE_TMP_MS }.orEmpty().forEach {
             if (it.delete()) n++ else Problems.trace("data", "Old temp file ${it.name} not removed")

@@ -22,6 +22,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.json.JSONArray
 import org.json.JSONObject
+import com.onpath.app.time.Clocks
 
 /**
  * Everything needed to put a tour or saved plan back into the database exactly as it was. Written into the backup
@@ -84,7 +85,7 @@ data class BackupMeta(
         fun typeOf(k: TourKind) = when (k) { TourKind.RECORDED -> "tour"; TourKind.PLANNED -> "plan"; TourKind.IMPORTED -> "imported" }
         fun kindOf(type: String): TourKind? = when (type) { "tour" -> TourKind.RECORDED; "plan" -> TourKind.PLANNED; "imported" -> TourKind.IMPORTED; else -> null }
 
-        fun of(t: Tour, segments: List<List<TrackPoint>>, savedMs: Long = System.currentTimeMillis(),
+        fun of(t: Tour, segments: List<List<TrackPoint>>, savedMs: Long = Clocks.nowMs(),
                plan: TourPlan? = null): BackupMeta {
             val times = segments.flatten().mapNotNull { it.timeMs }
             return BackupMeta(t.uuid, t.kind, t.name, t.createdMs, t.activity, t.sac, t.distanceM, t.ascentM, t.descentM,
