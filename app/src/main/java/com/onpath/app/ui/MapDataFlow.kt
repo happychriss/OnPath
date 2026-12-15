@@ -236,7 +236,7 @@ class MapDataFlow(
 
     // ---------------- map cell triggers + card (map-cells.md: the map comes where you plan or where you are) ----
 
-    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(app)) }
+    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(com.onpath.app.data.SharedPrefsStore(app.getSharedPreferences(com.onpath.app.cells.StoredRouteAnswers.FILE, android.content.Context.MODE_PRIVATE)))) }
     /** Cells the open map card is about (T1/T3/T4); null = no card. Closed only by the user (OK / Not now / ×). */
     var cellJob by mutableStateOf<com.onpath.app.cells.CellJob?>(null)
         private set

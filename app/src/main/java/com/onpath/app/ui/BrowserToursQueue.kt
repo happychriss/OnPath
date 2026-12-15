@@ -22,7 +22,7 @@ internal fun browserToursQueue(app: Application, tours: ToursStore, cells: () ->
     val q = ToursMapCount(tours, cells, scope, Dispatchers.IO,
         net = { BrowserToursLoad.Net(cells().wifiOnly, cells().unmetered()) },
         freeBytes = { cells().store.root.apply { mkdirs() }.usableSpace.takeIf { it > 0 } },
-        dayCount = StoredBrowserToursDay(app))
+        dayCount = StoredBrowserToursDay(com.onpath.app.data.SharedPrefsStore(app.getSharedPreferences(StoredBrowserToursDay.FILE, android.content.Context.MODE_PRIVATE))))
     scope.launchSafe("cells", "Browser tours' maps after a new map generation") {
         cells().generation.drop(1).collectLatest { delay(2_000); q.recheck() }
     }
