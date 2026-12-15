@@ -455,6 +455,7 @@ object Engine {
             routed = true
             val t0 = System.currentTimeMillis()
             // the real answer or its failure, kept: the next step reads it as find's own request again
+            // expected: the failure is kept, not swallowed – getOrThrow below passes it on
             val r = try { Result.success(real.route(waypoints, activity, sacLimit, limits)) } catch (e: Exception) { Result.failure(e) }
             spent(System.currentTimeMillis() - t0)
             memo[key] = r
@@ -1603,8 +1604,6 @@ external fun planProgress(text: String)
 
 @JSExport fun runPlanAnyway(points: String) = Engine.runPlanAnyway(points)
 @JSExport fun runRoutedBefore(points: String) = Engine.runRoutedBefore(points)
-/** Builds the app's plan-editing chain once (WebPlanChain.probe – TeaVM check of PlanEditState / PlaceAddState / HoldPaths). */
-@JSExport fun planChainProbe(): String = WebPlanChain.probe()
 @JSExport fun gpxRead(data: Int8Array, fileName: String, activity: String, sac: Int): String =
     WebImport.read(data.copyToJavaArray(), fileName, activity, sac)
 @JSExport fun planFromTrack(track: String, activity: String, sac: Int): String =

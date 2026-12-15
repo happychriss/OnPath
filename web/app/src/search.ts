@@ -427,7 +427,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   const updateJoin = async () => {
     const h = chipHit;
     if (!h) return;
-    const pv = await host.engine.placePreview(host.points(), h.lat, h.lon).catch(() => null);
+    const pv = await host.engine.placePreview(host.points(), h.lat, h.lon).catch(() => null); // expected: comfort only – no dashed line
     if (chipHit !== h) return;
     setJoin(host.map, pv?.join && pv.existing == null ? [[h.lon, h.lat], [pv.join[1], pv.join[0]]] : null);
   };
