@@ -226,14 +226,15 @@ class CoreBackupE2ETest : E2EBase() {
             var ok = false; scenario.onActivity { ok = vm(it).styleVersion > style && !vm(it).restartForData }; ok
         }
         java.io.File(dataDir, "e2e-pins.geojson").delete()
-        // a second data import while one runs is ignored: nothing is written, the running one's line stays
+        // a second data import asked while one runs is ignored: the style reloads once, not twice
         soft("a data import asked while one runs is ignored") {
-            scenario.onActivity { vm(it).dataBusy = "e2e: running" }
-            scenario.onActivity { vm(it).importExport.importData(android.net.Uri.fromFile(data)) }
-            pause(1_500, "an ignored call does nothing; a taken one would write the file")
-            var busy: String? = null; scenario.onActivity { busy = vm(it).dataBusy; vm(it).dataBusy = null }
-            val wrote = java.io.File(dataDir, "e2e-pins.geojson").exists(); java.io.File(dataDir, "e2e-pins.geojson").delete()
-            busy == "e2e: running" && !wrote
+            var before = 0; scenario.onActivity { before = vm(it).styleVersion }
+            scenario.onActivity { vm(it).importExport.importData(android.net.Uri.fromFile(data)); vm(it).importExport.importData(android.net.Uri.fromFile(data)) }
+            waitUntil("both calls over", 20_000) { var b = true; scenario.onActivity { b = vm(it).dataBusy != null }; !b }
+            pause(2_000, "a second import that was taken would end a moment later")
+            var after = 0; scenario.onActivity { after = vm(it).styleVersion }
+            java.io.File(dataDir, "e2e-pins.geojson").delete()
+            after - before == 1
         }
 
         // the restore offer (after a wipe): once, only for an empty list and an existing backup folder (the tour's backup is there now)
