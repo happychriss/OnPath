@@ -45,4 +45,23 @@ object RouteLayers {
         LineSpec("$FERRY_SOURCE-casing", FERRY_SOURCE, CASING_COLOR, RouteLook.CASING_DP, roundJoin = true, roundCap = true),
         LineSpec(FERRY_SOURCE, FERRY_SOURCE, FERRY_COLOR, RouteLook.LINE_DP, dash = listOf(1.2f, 0.8f), roundJoin = true),
     )
+
+    const val GPX_COLOR = "#8E24AA"       // purple: a shown GPX / recorded tour's line
+    const val REC_COLOR = "#EF6C00"       // orange: the live recording line
+    const val SUGGEST_COLOR = "#335A85"
+    const val GPX_SOURCE = "gpx-track"
+    const val SUGGEST_SOURCE = "suggest-loop"
+    const val REC_SOURCE = "recorded-track"
+
+    /** A line with a white casing 4 wide under it (casing id "$source-casing", line id = source), both round. */
+    fun casedLine(source: String, color: String, width: Float): List<LineSpec> = listOf(
+        LineSpec("$source-casing", source, CASING_COLOR, width + 4f, roundJoin = true, roundCap = true),
+        LineSpec(source, source, color, width, roundJoin = true, roundCap = true),
+    )
+
+    /** The shown track (a recorded / imported tour's line). */
+    val shownTrack: List<LineSpec> = casedLine(GPX_SOURCE, GPX_COLOR, 5f)
+    val suggestedLoop: List<LineSpec> = casedLine(SUGGEST_SOURCE, SUGGEST_COLOR, 5f)
+    /** The live recording line during a tour. */
+    val recordedTrack: List<LineSpec> = casedLine(REC_SOURCE, REC_COLOR, 4.5f)
 }
