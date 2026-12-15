@@ -180,8 +180,8 @@ class ImportExport(
                 catch (e: Exception) { Problems.error("backup", "Restore from the backup folder failed", e); null }
             }
             host.restoreProgress = null
-            host.savedPlaces = null // a restore may have brought kept places (Zuhause, favourites): read them again
-            if (r != null) host.sync.changed("restored from the backup folder")
+             // a restore may have brought kept places (Zuhause, favourites): read them again
+            
             // the result where it was started (Settings → Backup), else where the tracks are now: My routes (restore
             // offered at the first start); a failure there → the error box
             if (r != null) host.sayInfo(BackupRestore.summary(r),
@@ -261,7 +261,7 @@ class ImportExport(
                         st.durationS, segs, data.waypoints)
                 }
                 Backups.tourChanged(app, id)
-                host.sync.changed("GPX imported")
+                
                 val pts = geo.flatten().ifEmpty { data.waypoints.map { GeoPoint(it.lat, it.lon) } }
                 host.routesOpen = false // show the imported track on the map
                 host.refreshTours()

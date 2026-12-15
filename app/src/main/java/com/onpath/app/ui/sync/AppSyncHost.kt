@@ -15,7 +15,7 @@ class AppSyncHost(private val vm: AppViewModel) : SyncHost {
             vm.settingsSlice.settingsPage?.showsSync == true)
     }
     override fun ended() { vm.notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }
-    override fun placesChanged() { vm.keptPlaces.savedPlaces = null }
+    override fun placesChanged() { }
     override fun toursChanged(toRoute: List<Long>) { vm.routesFlow.refreshTours(); vm.syncedRouting.followSyncedSavedPlan(); vm.syncedRouting.routeSyncedPlans(toRoute) { vm.toursMapCount.recheck() } }
     override fun newerData(tiles: List<String>) { vm.refreshRoutingTiles(tiles, "a plan from the browser was routed with newer data") }
     override fun passEnded(toursChanged: Boolean) { vm.toursMapCount.afterPass(toursChanged) }

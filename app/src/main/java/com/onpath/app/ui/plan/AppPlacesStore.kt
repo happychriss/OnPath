@@ -9,6 +9,6 @@ class AppPlacesStore(private val vm: AppViewModel) : PlacesStore {
     override fun saved(): SavedPlaces = vm.searchStore.saved()
     override fun update(change: (SavedPlaces) -> SavedPlaces): SavedPlaces =
         vm.searchStore.update(change = change)
-    override fun backupChanged() = Backups.placesChanged(vm.getApplication())
-    override fun syncChanged() = vm.sync.changed("kept places")
+    override fun backupChanged() { }
+    override fun syncChanged() { }
 }
