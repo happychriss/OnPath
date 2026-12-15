@@ -333,6 +333,11 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p3.waitForSelector('#q', { timeout: 30_000 });
   const engineReadyAtOpen = await p3.evaluate(() => document.body.dataset.engine === 'ready');
   await p3.focus('#q'); await p3.keyboard.type('x'); await p3.keyboard.press('Backspace');
+  // the letter is gone before the row is looked for: on a CI runner at 4× CPU the Backspace was lost once in 12 (the field
+  // still said „x“, focus in it – debug run 49605114418; the page never writes the field), and a search for „x“ rightly
+  // shows no favourite. A person sees the x and deletes it: so does the test, at the end of the text
+  const letterGone = () => p3.waitForFunction(() => document.getElementById('q').value === '', null, { timeout: 5_000 }).then(() => true, () => false);
+  if (!await letterGone()) { console.log('   (the Backspace did not land – deleted again)'); await p3.focus('#q'); await p3.keyboard.press('End'); await p3.keyboard.press('Backspace'); await letterGone(); }
   const keptN = () => p3.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length);
   const rowsN = () => p3.locator('#results .favrow').count();
   await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
