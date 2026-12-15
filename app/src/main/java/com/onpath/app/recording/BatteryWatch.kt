@@ -6,8 +6,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
+import com.onpath.app.data.Prefs
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.tour.BatteryEstimate
+import com.onpath.app.domain.tour.BatterySave
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * The battery during a navigated tour (Chriss 2026-11-28, R-10): while a tour follows a route, every battery change goes
+ * The battery during a navigated tour (owner, R-10): while a tour follows a route, every battery change goes
  * into a [BatteryEstimate] (a receiver of ACTION_BATTERY_CHANGED – Android sends it at each 1 % step); the estimate's state
  * is [now]. Outside a navigated tour nothing is registered. [askedTour] = the tour whose question was answered (once per
  * tour, kept while the app runs). Never throws: a failure leaves the tour as it is, reported.
@@ -36,13 +38,13 @@ object BatteryWatch {
     /** „Akku sparen“'s mark ([com.onpath.app.domain.tour.BatterySave.mark]) for the screens. */
     private val _saveMark = MutableStateFlow<Long?>(null)
     val saveMark: StateFlow<Long?> = _saveMark
-    private var prefs: com.onpath.app.data.Prefs? = null
+    private var prefs: Prefs? = null
 
-    /** The switch in ⚙ (by hand or after the question): for the running tour, or the next one (Chriss 2026-11-28 12:55). */
-    fun setSaving(on: Boolean) = store(com.onpath.app.domain.tour.BatterySave.switchTo(on, com.onpath.app.domain.tour.BatterySave.runningTour))
+    /** The switch in ⚙ (by hand or after the question): for the running tour, or the next one (owner). */
+    fun setSaving(on: Boolean) = store(BatterySave.switchTo(on, BatterySave.runningTour))
 
     private fun store(mark: Long?) {
-        com.onpath.app.domain.tour.BatterySave.mark = mark
+        BatterySave.mark = mark
         _saveMark.value = mark
         try { prefs?.batterySaveMark = mark } catch (e: Exception) { Problems.warn("battery", "Akku sparen not stored", e) }
         Problems.trace("battery", "Akku sparen: ${mark?.let { if (it == com.onpath.app.domain.tour.BatterySave.NEXT) "next tour" else "tour $it" } ?: "off"}")
@@ -55,15 +57,15 @@ object BatteryWatch {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineExceptionHandler { _, e ->
             Problems.warn("battery", "Battery estimate: the tour is not followed any more", e)
         })
-        // „Akku sparen“ holds for one tour (Chriss 2026-11-28 12:55): stored mark; the running tour binds and ends it – the
+        // „Akku sparen“ holds for one tour (owner): stored mark; the running tour binds and ends it – the
         // app's first, empty state is no end (a restart mid-tour finds the same id, R-07)
-        try { prefs = com.onpath.app.data.Prefs(app); com.onpath.app.domain.tour.BatterySave.mark = prefs?.batterySaveMark } catch (e: Exception) { Problems.warn("battery", "Akku sparen not read; off", e) }
-        _saveMark.value = com.onpath.app.domain.tour.BatterySave.mark
+        try { prefs = Prefs(app); BatterySave.mark = prefs?.batterySaveMark } catch (e: Exception) { Problems.warn("battery", "Akku sparen not read; off", e) }
+        _saveMark.value = BatterySave.mark
         var prev: Long? = null
         scope.launch { RecordingService.state.map { it?.tourId }.distinctUntilChanged().collect { now ->
-            com.onpath.app.domain.tour.BatterySave.runningTour = now
-            val m = com.onpath.app.domain.tour.BatterySave.mark
-            val next = com.onpath.app.domain.tour.BatterySave.afterTourChange(m, prev, now)
+            BatterySave.runningTour = now
+            val m = BatterySave.mark
+            val next = BatterySave.afterTourChange(m, prev, now)
             if (next != m) store(next)
             prev = now
         } }

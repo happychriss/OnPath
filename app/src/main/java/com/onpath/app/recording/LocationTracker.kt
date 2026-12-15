@@ -51,7 +51,7 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
     var onFix: ((Location) -> Unit)? = null
     /**
      * A Wi-Fi / fused fix the dot and the track did NOT take ([FromMe.Route.PLAN_ONLY]: GPS was seen, e.g. indoors after
-     * the door) – only for „Als Ziel“ from my position ([FromMe.start], owner 2026-12-04 „mit WLAN-Position planen“).
+     * the door) – only for „Als Ziel“ from my position ([FromMe.start], owner „mit WLAN-Position planen“).
      * Never [publish]ed, never to [onFix]; every published fix replaces it; it ages out by [FromMe.MAX_AGE_MS] in [FromMe.start].
      */
     var planApprox: Location? = null

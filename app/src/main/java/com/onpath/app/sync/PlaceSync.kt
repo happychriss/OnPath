@@ -5,7 +5,7 @@ import com.onpath.app.search.Place
 import com.onpath.app.search.SavedPlaces
 
 /**
- * Kept places ⇄ the sync ledger (owner 2026-11-15 „Ja, mit Abgleich“; docs/design/web-sync.md) – the same two
+ * Kept places ⇄ the sync ledger (owner „Ja, mit Abgleich“; docs/design/web-sync.md) – the same two
  * steps on the phone (plansync/PlanSyncPass) and in the planner (web engine): [export] before the round, [import] after
  * it. Pure, shared by app and web planner. [encode] / [decode] = the device's place line codec (the app's SearchStore,
  * the planner's WebKept – the same line format).
@@ -16,7 +16,7 @@ import com.onpath.app.search.SavedPlaces
  */
 class PlaceSync(private val encode: (Place) -> String, private val decode: (String) -> Place?,
                 /**
-                 * This device keeps a Zuhause (the planner); false = it has none (the app since 2026-11-28): the home item is
+                 * This device keeps a Zuhause (the planner); false = it has none (the app): the home item is
                  * read and left alone – never sent, never cleared, never taken in. The format stays the same.
                  */
                 private val withHome: Boolean = true) {

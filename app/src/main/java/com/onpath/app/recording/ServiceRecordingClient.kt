@@ -19,7 +19,7 @@ fun RecordingCommand.intent(context: Context): Intent = Intent(context, Recordin
     }
 }
 
-/** The app's client: every command is the Intent it always was, delivered by [RecordingService.send]. */
+/** The app's client: every command is an Intent, delivered by [RecordingService.send]. */
 class ServiceRecordingClient(context: Context) : RecordingClient {
     private val app = context.applicationContext
     override val state: StateFlow<RecState?> get() = RecordingService.state

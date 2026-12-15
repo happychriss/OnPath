@@ -7,7 +7,7 @@ import android.os.Bundle
 /**
  * Is OnPath on screen (an activity started)? Fed by [OnPathApp]'s activity lifecycle callbacks ([callbacks]); read by
  * the recording service, which must not post the off-route question as a heads-up while the same question is on the
- * screen (owner 2026-10-31: no double question – [TourChannels.forQuestion]). The counting is pure ([Counter], tested).
+ * screen (owner: no double question – [TourChannels.forQuestion]). The counting is pure ([Counter], tested).
  */
 object AppVisibility {
     /** Started minus stopped activities; on screen while > 0 (a rotation stops after the new one started). */

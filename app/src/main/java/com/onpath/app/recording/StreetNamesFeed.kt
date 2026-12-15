@@ -13,9 +13,9 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * The street names for the voice's turns (Developer tools → „Straßennamen ansagen“, on by default – Chriss 2026-12-10;
+ * The street names for the voice's turns (Developer tools → „Straßennamen ansagen“, on by default – owner;
  * [com.onpath.app.navigation.StreetNames]). Both switches are read with every voice input (each position), so they work at once,
- * also in a running navigation (Chriss 2026-12-10: switched on, nothing heard until a new route came). When names are
+ * also in a running navigation (owner: switched on, nothing heard until a new route came). When names are
  * on, the tiles under the line's turns are read ahead on a thread of its own – for each new line, and when the switch
  * goes on – so the voice finds them decoded.
  */
@@ -51,7 +51,7 @@ internal class StreetNamesFeed internal constructor(
     }
 
     /**
-     * Developer tools → „Kreuzungen ansagen“ (on by default, Chriss 2026-12-10; [com.onpath.app.navigation.CrossingCues]):
+     * Developer tools → „Kreuzungen ansagen“ (on by default, owner; [com.onpath.app.navigation.CrossingCues]):
      * read every time, like the street names – it works at once.
      */
     fun crossings(@Suppress("UNUSED_PARAMETER") st: NavState): Boolean =

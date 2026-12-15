@@ -5,25 +5,31 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import com.onpath.app.backup.Backups
+import com.onpath.app.data.DataFiles
 import com.onpath.app.debug.Problems
+import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanLinks
+import com.onpath.app.search.SearchStore
 import com.onpath.app.sync.Aead
 import com.onpath.app.sync.Mailbox
 import com.onpath.app.sync.SyncItem
 import com.onpath.app.sync.SyncKeys
+import com.onpath.app.sync.SyncLedger
+import com.onpath.app.sync.SyncMerge
 import com.onpath.app.sync.SyncRound
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.sync_copy
 import com.onpath.strings.sync_untitled_route
 import com.onpath.strings.sync_untitled_track
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** AES-256-GCM from the platform (javax.crypto, hardware AES) – byte-equal to the shared [com.onpath.app.sync.AesGcm]. */
 object JcaAead : Aead {
@@ -69,11 +75,11 @@ enum class PairStep {
  * and when the app comes back ([request]), when the network comes back, while the app is on screen about every
  * 15 s on My routes / Browser sync and every 30 s elsewhere ([poll], rule in [SyncPoll]), right away when My routes or Browser sync
  * opens ([SyncPoll.opened], debounced) and on pull to refresh / the ⟳ in My routes → Planned ([SyncPoll.pullStarts]).
- * **During a recording only what was asked for** ([PassGate.Step.HALF]; Chriss 2026-12-06, 2026-12-13): a change on the phone,
+ * **During a recording only what was asked for** ([PassGate.Step.HALF]; owner): a change on the phone,
  * the manual ⟳, My routes / Browser sync being open ([poll]). It sends, fetches and brings the browser's tours in – only the
  * route being followed ([followed]) waits for the tour's end. The other triggers do nothing
  * then (battery), the tour's end runs the full pass ([request] from the view model). The
- * pairing handshake right after a scan runs during a tour too (the phone's hello + one pull, once – field bug 2026-10-31).
+ * pairing handshake right after a scan runs during a tour too (the phone's hello + one pull, once).
  * No sync while the app is closed or in the background.
  */
 class PlanSync(
@@ -88,9 +94,9 @@ class PlanSync(
     dir: File = File(context.filesDir, SyncFiles.DIR),
     /** This phone's routing (fingerprint + rd5 dates) for the plans it saves and the synced plans it opens. */
     private val routing: RoutingStamp = FileRoutingStamp({ n -> context.assets.open("brouter/$n").use { it.readBytes() } },
-        { com.onpath.app.data.DataFiles(context.applicationContext).segmentsDir }),
-    /** The phone's kept places (Zuhause + favourites, owner 2026-11-15 „Ja, mit Abgleich“; web-sync.md). */
-    private val places: PlaceStore? = SearchPlaceStore(com.onpath.app.search.SearchStore(context.applicationContext)),
+        { DataFiles(context.applicationContext).segmentsDir }),
+    /** The phone's kept places (Zuhause + favourites, owner „Ja, mit Abgleich“; web-sync.md). */
+    private val places: PlaceStore? = SearchPlaceStore(SearchStore(context.applicationContext)),
 ) {
     private val app = context.applicationContext
     val files = SyncFiles(dir)
@@ -134,7 +140,7 @@ class PlanSync(
     /**
      * Every task of the worker runs alone among all users of the sync folder in this process ([SyncFiles.exclusive]):
      * two app screens have two view models, so two PlanSync workers – their passes read, change and write the same
-     * ledger and links (field bug 2026-11-07).
+     * ledger and links .
      */
     private inline fun exclusive(crossinline block: () -> Unit) = Runnable { files.exclusive { block() } }
 
@@ -212,14 +218,14 @@ class PlanSync(
             safely("ended note") { files.saveEnded(System.currentTimeMillis()) }
         } else if (!(quiet && idle(r))) Problems.trace("sync", "Sync ($why): ${describe(r)}")
         // kept places from the browser: into the places backup file (OnPath Orte.gpx) like a change in the place menu
-        if (r?.placesChanged == true) com.onpath.app.backup.Backups.placesChanged(app)
+        if (r?.placesChanged == true) Backups.placesChanged(app)
         refreshState(r)
         report(SyncReport(manual, r, ended = ended))
         if (!handshake) paceNext(r?.outcome, mine, send = step == PassGate.Step.HALF)
     }
 
     /**
-     * Pacing and back-off (field bug 2026-11-12, docs/design/web-sync.md): plans still waiting after a full batch →
+     * Pacing and back-off (docs/design/web-sync.md): plans still waiting after a full batch →
      * the next pass [SyncRound.NEXT_BATCH_MS] later; the server busy (429 / 5xx) → quiet, the next pass after its
      * retry-after or the doubling back-off, and no trigger asks earlier ([quietUntilMs]). Worker thread.
      */
@@ -272,7 +278,7 @@ class PlanSync(
      */
     fun join(browserSecret: ByteArray, done: (SyncRound.Outcome?) -> Unit) {
         worker.execute(exclusive {
-            // the browser hellos known at the scan: an old one is no sign of the scanned browser (owner 2026-10-31)
+            // the browser hellos known at the scan: an old one is no sign of the scanned browser (owner)
             val scan = try { PairScan.of(files.ledger(), files.device(::randomBytes), System.currentTimeMillis()) } catch (e: Exception) {
                 Problems.warn("sync", "Browser hellos at the scan not read – any new hello counts", e); PairScan(System.currentTimeMillis())
             }
@@ -321,7 +327,7 @@ class PlanSync(
      * ([SyncRouting.opened] – the grey "planned with other routing" line, tiles to check for newer data); null when the
      * route is not synced as a plan. Reads the sync files: background only.
      */
-    fun opened(uuid: String, points: List<com.onpath.app.routing.GeoPoint>): SyncRouting.Opened? {
+    fun opened(uuid: String, points: List<GeoPoint>): SyncRouting.Opened? {
         if (uuid.isEmpty() || files.pairing() == null) return null
         val id = files.links().itemOf(uuid) ?: return null
         val item = files.ledger().get(id)?.takeIf { it.kind == SyncItem.PLAN && !it.deleted } ?: return null
@@ -443,17 +449,17 @@ class PlanSync(
         }
 
         /** The copy suffix as shown on this phone (" (Kopie)") from the localized word ("Kopie"); the item keeps " (copy)". */
-        fun copyLabel(word: String): String = word.trim().takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: com.onpath.app.sync.SyncMerge.COPY
+        fun copyLabel(word: String): String = word.trim().takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: SyncMerge.COPY
 
         /**
          * What Settings shows for a refusal: a busy server (429 / 5xx – the household over the per-IP limit, the host
-         * under load) is a quiet retry, not the red „nicht angenommen“ (field bug 2026-11-12); if it lasts, the
+         * under load) is a quiet retry, not the red „nicht angenommen“ ; if it lasts, the
          * no-good-pass rule (SyncSettings STALE) says so. Other refusals are said.
          */
         fun shown(o: SyncRound.Outcome.Refused): SyncProblem? = if (SyncRound.busy(o.status)) null else SyncProblem.Refused(o.status, o.error)
 
         /** The user's changes still to go up (tours, tracks, kept places; not the device hello) – [SyncState.unsent]. */
-        fun unsentOf(ledger: com.onpath.app.sync.SyncLedger): Int =
+        fun unsentOf(ledger: SyncLedger): Int =
             ledger.outbox().count { it.item.isUserItem || it.item.kind == SyncItem.PLACE }
 
         /** A pass that reached the server and moved nothing. */
