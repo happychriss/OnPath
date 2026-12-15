@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.testkit.sourceFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +13,7 @@ import java.io.File
  * or × for good; Settings → Backup stays the way back.
  */
 class RestoreRowTest {
-    private fun src(p: String) = File("src/main/java/com/onpath/app/$p").readText()
+    private fun src(p: String) = sourceFile(p).readText()
 
     @Test fun nothingAboutABackupOpensAtTheStart() {
         assertFalse(src("MainActivity.kt").contains("RestoreOfferDialog"))
