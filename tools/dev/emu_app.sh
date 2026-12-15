@@ -73,6 +73,9 @@ emu_boot_install() {
   "${A[@]}" wait-for-device
   for _ in $(seq 1 180); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do "${A[@]}" shell settings put global $s 0 >/dev/null; done
+  # the AVD's own screen as GitHub's has it (Pixel 6, 1080x2400 at 420 dpi): a size or density override left in the emulator's data
+  # (a picture round, a hand-made `wm density 480`) shrinks the screen to 800 dp and hides the locate button under the plan sheet
+  "${A[@]}" shell wm size reset >/dev/null; "${A[@]}" shell wm density reset >/dev/null
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { echo "app APK not installed"; exit 3; }
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null || { echo "test APK not installed"; exit 3; }
   # KEEP_DATA=1: the app as an earlier run left it (the full suite's single steps attach to it)
