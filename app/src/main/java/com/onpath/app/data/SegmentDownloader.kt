@@ -1,7 +1,9 @@
 package com.onpath.app.data
 
+import com.onpath.app.BuildConfig
 import com.onpath.app.debug.Problems
 import com.onpath.app.net.HttpDownload
+import com.onpath.app.net.UserAgent
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Rd5Parts
 import java.io.File
@@ -19,10 +21,10 @@ object SegmentDownloader {
     const val BASE_URL = "https://brouter.de/brouter/segments4/"
 
     /**
-     * Who asks brouter.de (a volunteer's server, review Arch 7; owner 2026-11-02, onpath.private#5 A): the app and version
+     * Who asks brouter.de (a volunteer's server; owner, onpath.private#5 A): the app and version
      * plus our site, so its operator can reach us when OnPath's traffic is a problem. Every brouter.de request sends it.
      */
-    val USER_AGENT: String get() = com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)
+    val USER_AGENT: String get() = UserAgent.of(BuildConfig.VERSION_NAME)
 
     /** Tile name for a position: 5° steps, west/south as W/S. Bozen (46.5, 11.35) → "E10_N45". */
     fun tileName(lat: Double, lon: Double): String = Rd5Parts.tileName(lat, lon)
@@ -38,7 +40,7 @@ object SegmentDownloader {
         segmentsDir.mkdirs()
         val dest = File(segmentsDir, name)
         val part = File(segmentsDir, ".$name.part")
-        // the one resumable download (net/HttpDownload, review Arch 6); brouter.de publishes no checksums – size only
+        // the one resumable download (net/HttpDownload); brouter.de publishes no checksums – size only
         try {
             HttpDownload.resume(BASE_URL + name, part,
                 open = { u -> (u.openConnection() as HttpURLConnection).apply {
