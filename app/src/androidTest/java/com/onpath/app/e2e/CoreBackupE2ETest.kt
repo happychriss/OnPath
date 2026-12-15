@@ -125,10 +125,8 @@ class CoreBackupE2ETest : E2EBase() {
         scenario.onActivity { vm(it).routesFlow.refreshTours() }
         soft("the empty list shows the row") { findFresh(By.text(restore), 10_000) != null }
         soft("× hides it at once") { device.findObject(By.desc(Txt.s(Res.string.backup_row_hide)))!!.click(); goneFresh(By.text(restore), 8_000) }
-        soft("× is remembered, the offer is off") {
-            var off = false; scenario.onActivity { off = !vm(it).restoreOffer }
-            off && Backups.restoreOffered(ctx)
-        }
+        soft("× turns the offer off") { var off = false; scenario.onActivity { off = !vm(it).restoreOffer }; off }
+        soft("× is remembered for good") { Backups.restoreOffered(ctx) }
         assertSeen()
     }
 
@@ -218,8 +216,8 @@ class CoreBackupE2ETest : E2EBase() {
         var style = -1
         scenario.onActivity { style = vm(it).styleVersion }
         scenario.onActivity { vm(it).importExport.importData(android.net.Uri.fromFile(data)) }
-        soft("the data import ends, the style reloads, no restart") {
-            waitUntil("the data import ended", 20_000) { var b = true; scenario.onActivity { b = vm(it).dataBusy != null }; !b }
+        soft("the data import ends") { waitUntil("the data import ended", 20_000) { var b = true; scenario.onActivity { b = vm(it).dataBusy != null }; !b }; true }
+        soft("a file that is no new map reloads the style, no restart") {
             var ok = false; scenario.onActivity { ok = vm(it).styleVersion > style && !vm(it).restartForData }; ok
         }
         java.io.File(dataDir, "e2e-pins.geojson").delete()
