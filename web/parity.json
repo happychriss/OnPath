@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "8692f93a1c8c630ae831288c20bc348f91fa71de"
+      "blob": "a9232214de563dfc6703768adeb6285a9d4205e7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -731,7 +731,7 @@
   ],
   "shared": {
     "core/src/main/kotlin/com/onpath/app/backup/BackupCodec.kt": {
-      "blob": "9868132eba6306984486d51eca5663ce0f4fbd33",
+      "blob": "7da7a433355c041b846e63a1af64a7ebac406d24",
       "perf": [
         "const val MAX_NAME = 80",
         "name.replace(Regex(\"\\\\s+\"), \" \").replace(bad, \"_\").trim().trim('.', ' ').take(MAX_NAME).trim().ifBlank { \"Tour\" }"
@@ -2764,8 +2764,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouterRules.kt": {
-      "blob": "ba283d44fdfd8411ad330f486ddb7e8e5c5e2f78",
-      "perf": []
+      "blob": "b25fa398dc8f0d76fa27889f5a099a9e32a390f9",
+      "perf": [
+        "// snap points within MAX_SNAP_M in one pass and fail fast (before any search) when a point",
+        "kv[\"waypointCatchingRange\"] = MAX_SNAP_M.toInt().toString()",
+        "// above the limit = forbidden (profile). Preferred = the limit but at most T3: a marked T2/T3 trail beats the",
+        "const val MAX_SNAP_M = 1000.0"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": {
       "blob": "7664bea68045bcff9dab21350a48ae92c4cea5e6",
@@ -3088,13 +3093,9 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/RouterProfile.kt": {
-      "blob": "14b9178157a20c1500ccdc37d5ac7167a58d7379",
+      "blob": "0457ad93166890e6017c892c59483d14887f88aa",
       "perf": [
-        "* the same parameters (SAC limit, e-bike power …), so the network's \"allowed\" is the router's verdict (a suggestion must",
-        "private const val MAX_SNAP_M = 1000.0",
-        "// snap points within MAX_SNAP_M in one pass and fail fast (before any search) when a point",
-        "kv[\"waypointCatchingRange\"] = MAX_SNAP_M.toInt().toString()",
-        "// above the limit = forbidden (profile). Preferred = the limit but at most T3: a marked T2/T3 trail beats the"
+        "* the same parameters (SAC limit, e-bike power …), so the network's \"allowed\" is the router's verdict (a suggestion must"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Score.kt": {
@@ -3411,7 +3412,7 @@
       "perf": []
     },
     "app/src/main/java/com/onpath/app/routing/BRouterEngine.kt": {
-      "blob": "a9b7558a68073bd6baa95add16b300c274536d38",
+      "blob": "9035c8aa368220957170125d96b614a3f21fe807",
       "perf": [
         "* request (same points, activity and SAC limit) returns instantly.",
         "* Via points are hints: BRouter snaps each to the nearest usable way (within [MAX_SNAP_M]) and,",
@@ -3434,9 +3435,6 @@
         "if (way == null || skipWays.size >= MAX_ISLAND_SKIPS || timeoutMs - (System.currentTimeMillis() - t0) < MIN_BUDGET_MS) {",
         "val limit = if (i == 0 || i == waypoints.size - 1) MAX_SNAP_M else MAX_SNAP_M + viaCorrectionM(activity)",
         "if (d > limit) {",
-        "// snap points within MAX_SNAP_M in one pass and fail fast (before any search) when a point",
-        "kv[\"waypointCatchingRange\"] = MAX_SNAP_M.toInt().toString()",
-        "// above the limit = forbidden (profile). Preferred = the limit but at most T3: a marked T2/T3 trail beats the",
         "private fun isTimeout(m: String) = m.contains(\"timeout\") || m.contains(\"killed\")",
         "Txt.s(Res.string.plan_err_not_mapped, pointNameFromBRouter(who), MAX_SNAP_M.toInt(), activity.label)",
         "m.contains(\"memory limit\") ->",
@@ -3444,7 +3442,7 @@
         "private const val MAX_ISLAND_SKIPS = 3",
         "/** BRouter retries a start on an island this often (its `freezeCount` limit) before \"no track found\". */",
         "private const val CACHE_SIZE = 8",
-        "private const val MAX_SNAP_M = 1000.0",
+        "private const val MAX_SNAP_M = RouterRules.MAX_SNAP_M",
         "// keep parsed profiles of several activities in memory"
       ]
     },

@@ -409,12 +409,12 @@ class BrokenAppFilesTest {
         )
         for (s in garbage) t.row("tour JSON line / waypoints / pinned", "'$s'") {
             Problems.init(dir()); Problems.clear()
-            TourPlan.lineFromJson(s); TourDb.jsonToWaypoints(s); TourDb.jsonToPinned(s) // only: no throw
+            TourPlan.lineFromJson(s); com.onpath.app.data.TourJson.jsonToWaypoints(s); TourDb.jsonToPinned(s) // only: no throw
         }
         t.row("tour JSON line / waypoints / pinned", "wrong types give the empty value and a report") {
             Problems.init(dir()); Problems.clear()
             assertEquals(emptyList<TrackPoint>(), TourPlan.lineFromJson("[[46.5,11.2,\"x\"]]"))
-            assertEquals(emptyList<GpxWaypoint>(), TourDb.jsonToWaypoints("[{\"lat\":\"x\",\"lon\":1}]"))
+            assertEquals(emptyList<GpxWaypoint>(), com.onpath.app.data.TourJson.jsonToWaypoints("[{\"lat\":\"x\",\"lon\":1}]"))
             assertEquals(emptySet<Int>(), TourDb.jsonToPinned("[\"a\"]"))
             assertTrue(Problems.snapshot().any { it.area == "db" && it.message.contains("unreadable") })
         }

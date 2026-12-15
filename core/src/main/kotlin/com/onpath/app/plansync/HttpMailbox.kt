@@ -88,7 +88,10 @@ class HttpMailbox(private val base: String, private val keys: SyncKeys) : Mailbo
     companion object {
         const val TIMEOUT_MS = 15_000
 
-        /** The retry-after header in seconds (0 = none / not a number – an HTTP date is not used by the host). */
-        fun retryAfter(header: String?): Long = header?.trim()?.toLongOrNull()?.coerceIn(0, 86_400) ?: 0
+        /** The retry-after header in seconds, 0..86400; null = none / not a number (an HTTP date is not used by the host). */
+        fun retryAfterOrNull(header: String?): Long? = header?.trim()?.toLongOrNull()?.coerceIn(0, 86_400)
+
+        /** [retryAfterOrNull], 0 for none. */
+        fun retryAfter(header: String?): Long = retryAfterOrNull(header) ?: 0
     }
 }

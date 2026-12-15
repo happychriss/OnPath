@@ -244,8 +244,8 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             .apply()
 
     var planWaypoints: List<GeoPoint>
-        get() = TourDb.jsonToWaypoints(sp.getString("plan", null)).map { GeoPoint(it.lat, it.lon) }
-        set(v) = sp.edit().putString("plan", TourDb.waypointsToJson(v.map { GpxWaypoint(it.lat, it.lon, null) })).apply()
+        get() = TourJson.jsonToWaypoints(sp.getString("plan", null)).map { GeoPoint(it.lat, it.lon) }
+        set(v) = sp.edit().putString("plan", TourJson.waypointsToJson(v.map { GpxWaypoint(it.lat, it.lon, null) })).apply()
 
     /**
      * What the plan was last saved or loaded as (name, tour id, points): the plan counts as unsaved when its
@@ -258,8 +258,8 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getLong("planSavedId", -1)
         set(v) = sp.edit().putLong("planSavedId", v).apply()
     var planSavedPoints: List<GeoPoint>?
-        get() = sp.getString("planSavedPoints", null)?.let { s -> TourDb.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
-        set(v) = sp.edit().putString("planSavedPoints", v?.let { l -> TourDb.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
+        get() = sp.getString("planSavedPoints", null)?.let { s -> TourJson.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
+        set(v) = sp.edit().putString("planSavedPoints", v?.let { l -> TourJson.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
 
     /** The detour points the plan's saved route had ([PlanStore.savedAnchorsJson]: "" = none, null = never written). */
     var planSavedAnchors: String?
@@ -305,13 +305,13 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
 
     /** The plan's points as the last plan link brought them (snapped by the router); null = none (core feature C15). */
     var planLinkPoints: List<GeoPoint>?
-        get() = sp.getString("planLinkPoints", null)?.let { s -> TourDb.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
-        set(v) = sp.edit().putString("planLinkPoints", v?.let { l -> TourDb.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
+        get() = sp.getString("planLinkPoints", null)?.let { s -> TourJson.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
+        set(v) = sp.edit().putString("planLinkPoints", v?.let { l -> TourJson.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
 
     /** Waypoints placed on a POI: passed exactly, never straightened by the router. */
     var planPinned: Set<GeoPoint>
-        get() = TourDb.jsonToWaypoints(sp.getString("planPinned", null)).map { GeoPoint(it.lat, it.lon) }.toSet()
-        set(v) = sp.edit().putString("planPinned", TourDb.waypointsToJson(v.map { GpxWaypoint(it.lat, it.lon, null) })).apply()
+        get() = TourJson.jsonToWaypoints(sp.getString("planPinned", null)).map { GeoPoint(it.lat, it.lon) }.toSet()
+        set(v) = sp.edit().putString("planPinned", TourJson.waypointsToJson(v.map { GpxWaypoint(it.lat, it.lon, null) })).apply()
 
     /**
      * Removes the stored pace learned across tours ("paceStore") once – pace is learned per tour only (owner).

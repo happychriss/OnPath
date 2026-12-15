@@ -235,7 +235,8 @@ object BackupCodec {
         )
     }
 
-    private fun unescape(s: String): String = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+    /** Undoes the XML escaping of a record body (also the places file). */
+    fun unescape(s: String): String = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
         .replace("&apos;", "'").replace("&amp;", "&")
 }
 

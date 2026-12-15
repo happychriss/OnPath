@@ -175,7 +175,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                 put("uuid", uuid); put("pinned", pinnedToJson(pinned))
                 put("activity", activity); put("sac", sac); put("distance", distance); put("ascent", ascent)
                 put("descent", descent); put("duration", duration); put("state", state)
-                put("waypoints", waypointsToJson(waypoints))
+                put("waypoints", TourJson.waypointsToJson(waypoints))
                 put("draft", if (draft) 1 else 0)
                 put("difficulty", difficulty)
                 put("favourite", if (favourite) 1 else 0)
@@ -282,7 +282,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         try {
             val n = db.update("tours", ContentValues().apply {
                 put("activity", activity); put("sac", sac); put("distance", distance); put("ascent", ascent)
-                put("descent", descent); put("duration", duration); put("waypoints", waypointsToJson(waypoints))
+                put("descent", descent); put("duration", duration); put("waypoints", TourJson.waypointsToJson(waypoints))
                 put("pinned", pinnedToJson(pinned)); put("difficulty", difficulty)
                 if (days != null) put("days", days.toJson()) else if (clearDays) putNull("days")
                 val a = AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac)
@@ -314,7 +314,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         try {
             val n = db.update("tours", ContentValues().apply {
                 put("activity", activity); put("sac", sac); put("distance", distance); put("ascent", ascent)
-                put("descent", descent); put("duration", duration); put("waypoints", waypointsToJson(waypoints))
+                put("descent", descent); put("duration", duration); put("waypoints", TourJson.waypointsToJson(waypoints))
             }, "id=? AND kind=?", arrayOf(id.toString(), TourKind.IMPORTED.name))
             if (n == 0) return false
             db.delete("points", "tour_id=?", arrayOf(id.toString()))
@@ -392,7 +392,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     /** The points of the plan tour [tourId] followed (no line read); null = none. */
     fun planPoints(tourId: Long): List<GpxWaypoint>? = readableDatabase.rawQuery(
         "SELECT waypoints FROM tour_plan WHERE tour_id=?", arrayOf(tourId.toString())
-    ).use { c -> if (c.moveToFirst() && !c.isNull(0)) jsonToWaypoints(c.getString(0)) else null }
+    ).use { c -> if (c.moveToFirst() && !c.isNull(0)) TourJson.jsonToWaypoints(c.getString(0)) else null }
 
     /** The plan tour [tourId] followed; null = none (old tour, "Nur aufzeichnen") or unreadable (reported). */
     fun getTourPlan(tourId: Long): TourPlan? = readableDatabase.rawQuery(
@@ -402,7 +402,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         fun s(n: String) = c.getColumnIndex(n).takeIf { it >= 0 && !c.isNull(it) }?.let { c.getString(it) }
         fun d(n: String) = c.getColumnIndex(n).takeIf { it >= 0 && !c.isNull(it) }?.let { c.getDouble(it) } ?: 0.0
         try {
-            val waypoints = jsonToWaypoints(s("waypoints"))
+            val waypoints = TourJson.jsonToWaypoints(s("waypoints"))
             TourPlan(name = s("name"), activity = s("activity") ?: "HIKE", sac = d("sac").toInt(),
                 waypoints = waypoints, pinned = jsonToPinned(s("pinned")),
                 line = TourPlan.lineFromJson(s("line")), distanceM = d("distance"), ascentM = d("ascent"),
@@ -458,7 +458,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             db.delete("points", "tour_id=?", arrayOf(id.toString()))
             db.insertOrThrow("tours", null, ContentValues().apply {
                 put("id", id); put("kind", TourKind.RECORDED.name); put("name", name); put("created", createdMs)
-                put("uuid", newUuid()); put("pinned", pinnedToJson(emptySet())); put("waypoints", waypointsToJson(emptyList()))
+                put("uuid", newUuid()); put("pinned", pinnedToJson(emptySet())); put("waypoints", TourJson.waypointsToJson(emptyList()))
                 put("activity", activity); put("sac", sac); put("distance", distance); put("ascent", ascent)
                 put("descent", descent); put("duration", duration); put("state", "active")
             })
@@ -522,7 +522,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         val kind = runCatching { TourKind.valueOf(s("kind")) }.getOrElse {
             Problems.warn("db", "Tour with unknown kind, shown as imported", it); TourKind.IMPORTED
         }
-        val waypoints = jsonToWaypoints(s("waypoints"))
+        val waypoints = TourJson.jsonToWaypoints(s("waypoints"))
         return Tour(
             id = id,
             kind = kind,
@@ -542,7 +542,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             difficulty = opt(c, "difficulty")?.let { c.getString(it) },
             favourite = opt(c, "favourite")?.let { c.getInt(it) == 1 } ?: false,
             days = opt(c, "days")?.let { MultiDay.fromJson(c.getString(it)) },
-            anchors = opt(c, "anchors")?.let { i -> AnchorsJson.readRow(c.getString(i), jsonToWaypoints(s("waypoints")).map { GeoPoint(it.lat, it.lon) }, s("activity"), c.getInt(c.getColumnIndexOrThrow("sac"))) } ?: emptyMap(),
+            anchors = opt(c, "anchors")?.let { i -> AnchorsJson.readRow(c.getString(i), TourJson.jsonToWaypoints(s("waypoints")).map { GeoPoint(it.lat, it.lon) }, s("activity"), c.getInt(c.getColumnIndexOrThrow("sac"))) } ?: emptyMap(),
             planUuid = opt(c, "plan_uuid")?.let { c.getString(it) }, planDay = opt(c, "plan_day")?.let { c.getInt(it) },
             trails = MarkedTrails.known(opt(c, "trails")?.let { c.getInt(it) }),
             draftOf = opt(c, "draft_of")?.let { c.getLong(it) },
@@ -579,9 +579,5 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
 
         fun get(context: Context): TourDb =
             instance ?: synchronized(this) { instance ?: TourDb(context).also { instance = it } }
-
-        fun waypointsToJson(list: List<GpxWaypoint>): String = TourJson.waypointsToJson(list)
-
-        fun jsonToWaypoints(json: String?): List<GpxWaypoint> = TourJson.jsonToWaypoints(json)
     }
 }

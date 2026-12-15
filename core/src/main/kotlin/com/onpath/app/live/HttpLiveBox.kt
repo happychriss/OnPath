@@ -2,6 +2,7 @@ package com.onpath.app.live
 
 import com.onpath.app.debug.Problems
 import com.onpath.app.sync.B64
+import com.onpath.app.plansync.HttpMailbox
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -82,7 +83,7 @@ class HttpLiveBox(base: String, private val boxId: String, private val writeToke
         private const val MAX_ANSWER = 65_536
 
         /** The retry-after header in seconds; null = none / not a number. */
-        fun retryAfter(header: String?): Int? = header?.trim()?.toLongOrNull()?.coerceIn(0, 86_400)?.toInt()
+        fun retryAfter(header: String?): Int? = HttpMailbox.retryAfterOrNull(header)?.toInt()
     }
 }
 
