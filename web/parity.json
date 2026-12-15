@@ -4370,6 +4370,45 @@
       "blob": "0e51ff57903d48595c0085f3f9f51864431bc7d8",
       "perf": []
     },
+    "core/src/main/kotlin/com/onpath/app/live/DbLiveTrack.kt": {
+      "blob": "9dadc0d85eb2fb4c878a1f9af972d8bac458e160",
+      "perf": [
+        "* @param plannedStore where the planned arrival is kept across app restarts ([PlannedArrivals]); null = memory only",
+        "!s.gpsLost && lastTime != null && t - lastTime >= STANDING_MS -> (t - lastTime) / 1000",
+        "stillS = still?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt(),",
+        "const val STANDING_MS = 120_000L",
+        "// no plan right now (a new line without its estimate yet): memory and file keep the last one"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/live/HttpLiveBox.kt": {
+      "blob": "7a144bab56cc7088e9f25a3c5046c3750bfabc3d",
+      "perf": [
+        "* plan.onpath.earth): `HttpURLConnection`, [CONNECT_MS] / [READ_MS], the write token as `Authorization: Bearer`.",
+        "* **Never throws**: no answer (no network, timeout, DNS, anything else) is `LiveReply(0)`, an answer is its status with",
+        "connectTimeout = CONNECT_MS; readTimeout = READ_MS",
+        "while (total < MAX_ANSWER) { val n = s.read(buf); if (n < 0) break; total += n }",
+        "// expected: no network, timeout, DNS – hours of it in the mountains; the uploader waits and tries again",
+        "const val CONNECT_MS = 10_000",
+        "const val READ_MS = 15_000",
+        "private const val MAX_ANSWER = 65_536"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/live/LiveFiles.kt": {
+      "blob": "5bf9728823fb8957babb26f620511426816286e8",
+      "perf": [
+        "* memory copy for this process. Only the live lane's thread calls it.",
+        "Problems.warn(\"live\", \"Live sharing: $name could not be saved (kept in memory while the app runs)\", e)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/live/LiveLane.kt": {
+      "blob": "06bce38b08298b8d4375f996f5ac470ef54486bb",
+      "perf": [
+        "// never spin: at least MIN_GAP_MS after the step before, whatever the uploader says",
+        "val floor = lastStepMs?.let { it + MIN_GAP_MS - now } ?: 0L",
+        "try { Problems.error(\"live\", \"Live sharing: could not $what\", e) } catch (ignored: Throwable) { /* expected: the log itself failed (no memory); the lane goes on */ }",
+        "const val MIN_GAP_MS = 500L"
+      ]
+    },
     "core/src/main/kotlin/com/onpath/app/ui/PlanRow.kt": {
       "blob": "97ab368554a471f2fcaac3158c29f963ffbede4e",
       "perf": []
