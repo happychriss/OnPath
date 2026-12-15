@@ -202,6 +202,8 @@ class MapViewSlice(
 
     /** Last finger-down on the map (MapHost); a "gesture" without a recent touch is not one. */
     var lastMapTouchMs = 0L
+    /** Last section the user asked to see ([showPiece]): like a touch, the first route's fit does not come after it. */
+    private var lastPieceMs = 0L
 
     /**
      * Finger down on the map. Plan with walking direction up: stop turning / following at once, so a route point stays
@@ -341,7 +343,7 @@ class MapViewSlice(
         val asked = uptimeMs()
         scope.launchSafe("app", "fitFirstRoute") {
             delay(WholeRoute.SETTLE_MS + extraMs)
-            if (!WholeRoute.fitsFirstRoute(lastMapTouchMs > asked, mode, host.shown != null, host.routePoints == line)) {
+            if (!WholeRoute.fitsFirstRoute(lastMapTouchMs > asked || lastPieceMs > asked, mode, host.shown != null, host.routePoints == line)) {
                 Problems.trace("map", "First route not fitted: the map was touched or the plan moved on")
                 return@launchSafe
             }
@@ -355,6 +357,7 @@ class MapViewSlice(
     fun showPiece(piece: List<GeoPoint>, center: Pair<GeoPoint, Double>?) {
         host.closeSpots()
         followMe = false
+        lastPieceMs = uptimeMs()
         host.spotLine(piece)
         if (center != null) camera.centerOn(center.first, center.second) else camera.fit(piece)
     }

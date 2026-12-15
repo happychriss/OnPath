@@ -158,18 +158,30 @@ class MapViewFlowTest {
         assertEquals(1, app.cameraCalls().size)
     }
 
-    @Test fun aHandOnTheMapMeanwhileKeepsTheUsersView() {
-        val app = App()
-        app.route = listOf(a, b); app.points = listOf(a, b)
-        app.advance(100) // the touch stamp must be later than the ask
-        app.map.fitFirstRoute(listOf(a, b), listOf(a, b))
-        app.advance(50)
-        app.map.onMapTouch()
-        app.map.followMe = true
-        app.advance(WholeRoute.SETTLE_MS)
-        assertTrue("no fit after a touch", app.cameraCalls().isEmpty())
-        assertTrue("and following is not stopped for it", app.map.followMe)
-        assertTrue(problems.traced("map").any { "First route not fitted" in it })
+    /**
+     * A hand on the map, or a section the user asked to see (a tap on the reach line or a spot of the list: CorePlanE2ETest
+     * aStopOnlyT2Reaches… went red when the tap came within the settle time of a quickly routed plan), keeps the user's view:
+     * the first route's fit does not come after it.
+     */
+    @Test fun aHandOnTheMapOrAShownSectionMeanwhileKeepsTheUsersView() {
+        for (user in listOf<(App) -> Unit>({ it.map.onMapTouch(); it.map.followMe = true }, { it.map.showPiece(listOf(b, c), null) })) {
+            val app = App()
+            app.route = listOf(a, b); app.points = listOf(a, b)
+            app.advance(100) // the user's stamp must be later than the ask
+            app.map.fitFirstRoute(listOf(a, b), listOf(a, b))
+            app.advance(50)
+            user(app)
+            val before = app.cameraCalls()
+            app.advance(WholeRoute.SETTLE_MS)
+            assertEquals("no fit after the user's own view", before, app.cameraCalls())
+            assertTrue(problems.traced("map").any { "First route not fitted" in it })
+        }
+        val touched = App()
+        touched.route = listOf(a, b); touched.points = listOf(a, b)
+        touched.advance(100); touched.map.fitFirstRoute(listOf(a, b), listOf(a, b)); touched.advance(50)
+        touched.map.onMapTouch(); touched.map.followMe = true
+        touched.advance(WholeRoute.SETTLE_MS)
+        assertTrue("and following is not stopped for a touch", touched.map.followMe)
     }
 
     @Test fun theFirstRouteIsNotFittedWhenPlanWasLeftATrackIsShownOrTheRouteMovedOn() {
