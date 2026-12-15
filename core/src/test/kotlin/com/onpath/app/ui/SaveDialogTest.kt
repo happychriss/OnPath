@@ -22,7 +22,7 @@ class SaveDialogTest {
         val main = File("../app/src/main/java/com/onpath/app/MainActivity.kt").readText()
         assertTrue("My routes ⋮ Save as copy", main.contains("onCopy = { vm.save.requestCopy(it) }"))
         val dialogs = File("../app/src/main/java/com/onpath/app/ui/RouteDialogs.kt").readText()
-        assertTrue(dialogs.contains("SaveNameDialog(ask.kind, ask.name, onSave = vm.save::confirm, onCancel = vm.save::cancel)"))
+        assertTrue(dialogs.contains("SaveNameDialog(ask.kind, ask.name, onSave = save::confirm, onCancel = save::cancel)"))
         assertTrue("the name selected", dialogs.contains("TextFieldValue(name, TextRange(0, name.length))"))
     }
 }
