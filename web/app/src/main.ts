@@ -13,7 +13,7 @@ import type { StyleSpecification, GeoJSONSource, MapGeoJSONFeature } from 'mapli
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import { EngineClient } from './engine/client';
+import { EngineClient, encPoints as enc, decPoints as dec } from './engine/client';
 import type { Activity, PlanResult, SharedPlan, Hit } from './engine/types';
 import { shareDialog } from './share';
 import { RouteProfile, Terrain3D } from './terrainview';
@@ -836,8 +836,6 @@ function prefetchView() {
 }
 map.on('moveend', () => { ready.then((ok) => { if (ok) prefetchView(); }); });
 
-const enc = (pts: LatLon[]) => pts.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
-const dec = (t: string): LatLon[] => (t ? t.split(';').map((p) => p.split(',').map(Number) as LatLon) : []);
 const key = ([lat, lon]: LatLon) => `${lat.toFixed(6)},${lon.toFixed(6)}`;
 const namesText = () => state.meta.map((m, i) => (m.name ? `${i}\t${m.name.replace(/[\t\n]/g, ' ')}` : '')).filter(Boolean).join('\n');
 

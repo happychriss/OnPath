@@ -235,7 +235,7 @@ export class EngineClient {
   configure(base: string, segments: string, packed = false, lang = 'en', slowMs = 0, slowDetourMs = 0, heapMb = 0) { return this.ask({ type: 'config', base, segments, packed, lang, slowMs, slowDetourMs, heapMb }); }
 
   route(points: [number, number][], activity: Activity, sac: number) {
-    return this.ask({ type: 'route', points: enc(points), activity, sac });
+    return this.ask({ type: 'route', points: encPoints(points), activity, sac });
   }
 
   /** [pinned] = indices of points the route passes exactly (POI / place), as in the app's Planner;
@@ -243,7 +243,7 @@ export class EngineClient {
   plan(points: [number, number][], activity: Activity, sac: number, pinned: number[] = [], onProgress?: (p: Progress) => void, names = '', rounds = 0) {
     this.dropPlans(); // a new plan supersedes every running one (the page keeps the newest)
     this.keptGiven = false; // legs of a run dropped by this one are in the store – no kept plan is asked for them
-    return this.ask({ type: 'plan', points: enc(points), activity, sac, pinned: pinned.join(','), names, rounds }, onProgress)
+    return this.ask({ type: 'plan', points: encPoints(points), activity, sac, pinned: pinned.join(','), names, rounds }, onProgress)
       .then((r) => { if (r.ok && r.stats && r.plan) { this.lastPlanStats = r.stats; this.lastPlan = r.plan; } return r; });
   }
 
@@ -253,7 +253,7 @@ export class EngineClient {
    * user's next plan drops it ([dropPlans]).
    */
   planIdle(points: [number, number][], activity: Activity, sac: number, pinned: number[] = [], anchors = '') {
-    return this.ask({ type: 'planIdle', points: enc(points), activity, sac, pinned: pinned.join(','), anchors });
+    return this.ask({ type: 'planIdle', points: encPoints(points), activity, sac, pinned: pinned.join(','), anchors });
   }
 
   /**
@@ -261,7 +261,7 @@ export class EngineClient {
    * finished legs stay (owner 2026-11-29 12:52). Nothing is downloaded or routed.
    */
   planKept(points: [number, number][], activity: Activity, sac: number, pinned: number[] = [], names = '') {
-    return this.ask({ type: 'plan', points: enc(points), activity, sac, pinned: pinned.join(','), names, kept: true });
+    return this.ask({ type: 'plan', points: encPoints(points), activity, sac, pinned: pinned.join(','), names, kept: true });
   }
 
   /** The plan code (QR code, link) – the app's PlanCode. */
@@ -273,14 +273,14 @@ export class EngineClient {
 
   /** One of the app's plan edits (PlanEdits): the new point list. */
   async edit(op: string, points: [number, number][], index = 0, to = 0): Promise<[number, number][]> {
-    const r = await this.ask({ type: 'edit', op, points: enc(points), index, to });
+    const r = await this.ask({ type: 'edit', op, points: encPoints(points), index, to });
     if (!r.ok || r.text == null) return points;
-    return dec(r.text);
+    return decPoints(r.text);
   }
 
   /** The Points list rows (the app's PlanPoints.rows); [names] = lines "index<TAB>name". */
   async rows(points: [number, number][], names: string): Promise<PointRows> {
-    const r = await this.ask({ type: 'rows', points: enc(points), names });
+    const r = await this.ask({ type: 'rows', points: encPoints(points), names });
     return r.ok && r.text ? JSON.parse(r.text) : { roundTrip: false, rows: [] };
   }
 
@@ -289,7 +289,7 @@ export class EngineClient {
 
   /** Offline hits (the app's index + ranking). */
   async search(text: string, lat: number, lon: number, route: [number, number][], category = ''): Promise<Hit[]> {
-    const r = await this.ask({ type: 'search', text, lat, lon, route: enc(route), category });
+    const r = await this.ask({ type: 'search', text, lat, lon, route: encPoints(route), category });
     return r.ok && r.text ? JSON.parse(r.text) : [];
   }
 
@@ -338,7 +338,7 @@ export class EngineClient {
   }
 
   async placePreview(points: [number, number][], lat: number, lon: number): Promise<PlacePreview> {
-    const r = await this.ask({ type: 'placePreview', points: enc(points), lat, lon });
+    const r = await this.ask({ type: 'placePreview', points: encPoints(points), lat, lon });
     return r.ok && r.text ? JSON.parse(r.text) : { subtitle: '' };
   }
 
@@ -376,8 +376,8 @@ export class EngineClient {
    */
   async planFromTrack(track: [number, number][], activity: Activity, sac: number, onProgress?: (p: Progress) => void,
     panel?: { plan: [number, number][]; segments: [number, number][][]; waypoints: object[]; isPlan: boolean }): Promise<string> {
-    const r = await this.ask({ type: 'planFromTrack', points: enc(track), activity, sac, ...(panel ? {
-      plan: enc(panel.plan), segments: JSON.stringify(panel.segments), waypoints: JSON.stringify(panel.waypoints), isPlan: panel.isPlan } : {}) },
+    const r = await this.ask({ type: 'planFromTrack', points: encPoints(track), activity, sac, ...(panel ? {
+      plan: encPoints(panel.plan), segments: JSON.stringify(panel.segments), waypoints: JSON.stringify(panel.waypoints), isPlan: panel.isPlan } : {}) },
     onProgress);
     if (r.cancelled) return JSON.stringify({ cancelled: true });
     if (!r.ok || r.text == null) throw new Error(r.error ?? 'track not planned');
@@ -394,13 +394,14 @@ export class EngineClient {
 
   /** Index where a clicked point goes (the app's WaypointInsertion rule). */
   async insertIndex(points: [number, number][], lat: number, lon: number, lineSnapM: number): Promise<number> {
-    const r = await this.ask({ type: 'insert', points: enc(points), lat, lon, lineSnapM });
+    const r = await this.ask({ type: 'insert', points: encPoints(points), lat, lon, lineSnapM });
     return r.index ?? points.length;
   }
 }
 
-const enc = (points: [number, number][]) => points.map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`).join(';');
-const dec = (text: string): [number, number][] =>
+/** Points ↔ the engine's wire text „lat,lon;lat,lon“ (6 decimals) – the one copy; main.ts and multiday.ts use it too. */
+export const encPoints = (points: [number, number][]) => points.map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`).join(';');
+export const decPoints = (text: string): [number, number][] =>
   text ? text.split(';').map((p) => p.split(',').map(Number) as [number, number]) : [];
 
 /** Nominatim's policy in the page (the app's NominatimGate): one request a second, answers kept a while. */
