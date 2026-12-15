@@ -10,7 +10,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -19,12 +18,10 @@ import java.nio.file.Files
  * The trip's open day ends travel with the plan (PlanCode tag 9, owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy
  * richtigstellen“: the phone cut München → Venedig's days by its own line and times, day 4 started at another place). The
  * planner writes the ends it shows into every code it saves or shares; the phone takes them as they are. A real run on
- * E10_N45.rd5 where it is on this computer (ONPATH_SEGMENTS, else ~/Projects/work/onpath-data/segments); skipped otherwise.
+ * E10_N45.rd5 where it is on this computer (RoutedEngine.segments); skipped otherwise.
  */
 class WebOpenEndsTest {
-    private val repo = File("../..").canonicalFile
     private val root = Files.createTempDirectory("webopenends").toFile()
-    private val segments = File(System.getenv("ONPATH_SEGMENTS") ?: (System.getProperty("user.home") + "/Projects/work/onpath-data/segments"))
     private val pts = "46.671000,11.159000;46.690000,11.400000;46.716000,11.657000" // Meran → Brixen
     private val tour = "d\t3"
 
@@ -36,11 +33,7 @@ class WebOpenEndsTest {
     }
 
     @Test fun theCodeCarriesTheOpenEndsThePlannerShows() {
-        assumeTrue("no E10_N45.rd5 in $segments", File(segments, "E10_N45.rd5").isFile)
-        Engine.init(root.path)
-        File(root, "segments").mkdirs()
-        Files.createSymbolicLink(File(root, "segments/E10_N45.rd5").toPath(), File(segments, "E10_N45.rd5").toPath())
-        repo.resolve("app/src/main/assets/brouter").copyRecursively(File(root, "assets/brouter"))
+        RoutedEngine.start(root)
         val p = Engine.parsePoints(pts)
         Engine.plan(pts, "BIKE_TOURING", 2)
         val back = PlanCode.decode(WebDays.planCode(pts, "BIKE_TOURING", 2, "", "", "Meran – Brixen", tour))!!

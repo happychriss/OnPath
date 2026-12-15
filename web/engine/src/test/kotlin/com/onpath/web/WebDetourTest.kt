@@ -5,7 +5,6 @@ import com.onpath.app.routing.PlanDetour
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -14,24 +13,15 @@ import kotlin.math.abs
 /**
  * The detour hint in the planner (the app's PlanDetourCheck, owner 2026-11-21 / 2026-11-24, his words): the engine checks
  * the last plan in small steps (detourStart → detourAt until it answers → detourGaps) and the red line reads as in the app.
- * The cases of tools/routing/jvm-test/DetourHintJvmTest.kt on E10_N45.rd5 (Meran): ONPATH_SEGMENTS, else the CI job's
- * $GITHUB_WORKSPACE/segments (web.yml downloads E10_N45 before this test), else ~/Projects/work/onpath-data/segments.
+ * The cases of tools/routing/jvm-test/DetourHintJvmTest.kt on E10_N45.rd5 (Meran), where RoutedEngine finds it (also in CI).
  */
 class WebDetourTest {
-    private val repo = File("../..").canonicalFile
     private val root = Files.createTempDirectory("webdetour").toFile()
-    private val segments = File(System.getenv("ONPATH_SEGMENTS")
-        ?: System.getenv("GITHUB_WORKSPACE")?.let { "$it/segments" }
-        ?: (System.getProperty("user.home") + "/Projects/work/onpath-data/segments"))
 
     @After fun tidy() { root.deleteRecursively() }
 
     private fun setUp() {
-        assumeTrue("no E10_N45.rd5 in $segments", File(segments, "E10_N45.rd5").isFile)
-        Engine.init(root.path)
-        File(root, "segments").mkdirs()
-        Files.createSymbolicLink(File(root, "segments/E10_N45.rd5").toPath(), File(segments, "E10_N45.rd5").toPath())
-        repo.resolve("app/src/main/assets/brouter").copyRecursively(File(root, "assets/brouter"))
+        RoutedEngine.start(root)
     }
 
     private fun text(json: String): String? = Regex(""""text":"([^"]*)"""").find(json)?.groupValues?.get(1)
