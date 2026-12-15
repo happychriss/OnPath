@@ -12,15 +12,13 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here;
 
 // the household's one IP: the host's limit a minute (wrangler.toml SYNC_RATE), denied ones count too; [deny] = over it now
@@ -43,11 +41,7 @@ const handler = async (r) => {
   log.push({ t: Date.now(), method: r.method, web: r.headers.get('x-onpath-client') === 'web', status: res.status });
   return res;
 };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, sync: handler });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, sync: handler });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function open(ctx, hash = '') {

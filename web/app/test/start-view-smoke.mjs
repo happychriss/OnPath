@@ -1,26 +1,18 @@
 // Where the planner opens (owner 2026-12-06 09:48, „mit meran starten ist irgendwie seltsam“): a second visit opens where
 // the map was left (the last view, kept in this browser); a first visit without one opens as before (Meran); a link with a
 // place (?at=) goes first. Usage: node test/start-view-smoke.mjs [segmentsDir]
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 // /near answered by the test server itself, not by a Playwright route: a route's answer goes through Node and CDP, which
 // under CI load took longer than the page's 800 ms wait for the rough place (red once in a full run, 2026-12-09)
 let nearAnswer = null; // null: no /near on this host (404), as before
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, intercept: (req, res) => {
+const { server, url, browser, check, fails } = await start({ segments, intercept: (req, res) => {
   if (!req.url.split('?')[0].endsWith('/near') || nearAnswer == null) return false;
   if (nearAnswer === 204) res.writeHead(204, { 'cache-control': 'no-store' }).end();
   else res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(nearAnswer);
   return true;
 } });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 const ready = (p) => p.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
 const view = (p) => p.evaluate(() => { const c = window.__map.getCenter(); return { lng: c.lng, lat: c.lat, zoom: window.__map.getZoom() }; });
 const near = (a, b) => Math.abs(a.lng - b.lng) < 0.01 && Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.zoom - b.zoom) < 0.1;

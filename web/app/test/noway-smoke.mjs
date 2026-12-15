@@ -5,20 +5,13 @@
 // Usage: node test/noway-smoke.mjs [segmentsDir]
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { server, url, browser, check, fails } = await start({ segments });
 const PTS = [[46.5091, 10.5446], [46.62, 10.70], [46.67, 11.16]]; // Ortler summit, near Prad, Meran
 
 try {

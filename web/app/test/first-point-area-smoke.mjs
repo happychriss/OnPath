@@ -7,22 +7,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { handleMaps } from '../../host/src/maps.js';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(process.env.DIST ?? path.resolve(here, '../dist'));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-firstpoint-'));
 const SYDNEY = { lat: -33.87, lon: 151.21 }; // no area built there (the store is empty)
 const cellOf = (lat, lon) => `10-${Math.floor(((lon + 180) / 360) * 1024)}-${Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 1024)}`;
 const CELL = cellOf(SYDNEY.lat, SYDNEY.lon);
 
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
 const asked = [];
 const doorman = { fetch: async (req) => {
   const u = new URL(req.url);
@@ -34,8 +29,7 @@ const doorman = { fetch: async (req) => {
   // it stays building: the window stays up while the test looks
   return Response.json({ cells: u.searchParams.get('ids').split(',').map((id) => ({ id, state: 'building', step: 'base', progress: 0.4, eta_s: 110 })), poll_s: 5 });
 } };
-const { server, url } = await serve({ dist, segments, dataDir: store, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { server, url, browser, check, fails, errors } = await start({ segments, dist, dataDir: store, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
 try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
   const page = await ctx.newPage();

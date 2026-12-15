@@ -6,15 +6,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish, watchErrors } from './harness.mjs';
 
 // Meraner Höhenweg, Hike T3, 12 points (WebPlanTotalsTest)
 const CODE = 'AQUDDPiLugSE8YcBogbZH94K8yedLO898Q7VHK0ZuUWwL99M6GK6N7AHsFyWPLJgDOyUAauSAdlUAAABEU1lcmFuZXIgSMO2aGVud2VnAhEAR2FzdGhvZiBIb2NobXV0aAIKAUxlaXRlcmFsbQINAkhvY2hnYW5naGF1cwILA0dpZ2dlbGJlcmcCCgRIb2NoZm9yY2gCCwVVbnRlcnN0ZWxsAg4GS2F0aGFyaW5hYmVyZwIHB0Vpc2hvZgIRCFN0ZXR0aW5lciBIw7x0dGUCCQlQZmVsZGVycwIGClVsZmFzAhELR2FzdGhvZiBIb2NobXV0aA';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const TILE = 'E10_N45.rd5';
 if (!fs.existsSync(path.join(segments, TILE))) { console.log(`skip: no ${TILE} in ${segments}`); process.exit(0); }
 
@@ -41,14 +39,9 @@ const intercept = (req, res) => {
   }
   return false;
 };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, mapDir: null, intercept });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, mapDir: null, intercept });
 const watch = (page) => {
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  watchErrors(page, errors);
 };
 
 /** The page's plan once routed: the engine's stats and the plan (without timings), the address. */
@@ -107,7 +100,4 @@ await page.reload();
 const prof = await planned(page);
 check(prof.stats.legs.routed === n && prof.stats.legs.stored === 0, `other profiles: all legs routed again (${JSON.stringify(prof.stats.legs)})`);
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

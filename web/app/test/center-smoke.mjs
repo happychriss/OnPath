@@ -14,13 +14,13 @@ import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, checks } from './harness.mjs';
 
 /** A shared link where no detailed map is built asks „Load maps?“ first (captain 2026-12-09): answered „Close“ as a person would. */
 const closeLinkMaps = (pg) => pg.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -29,9 +29,7 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 // BROWSER=firefox|webkit (manual, not in CI), SIZES=1366x650,1536x864 (more windows to try)
 const engine = { firefox, webkit }[process.env.BROWSER] ?? chromium;
 const browser = await engine.launch(engine === chromium ? { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {});
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { check, fails, errors } = checks();
 const TOL = 2;
 
 /** The open dialog [sel]'s margins to the window and, for [img], the picture's margins inside the dialog (in the page). */

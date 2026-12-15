@@ -5,14 +5,10 @@
 // Usage: node test/cancel-smoke.mjs [segmentsDir]
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
 let hold = true;
 let segReqs = 0; // segment part requests (not the index) – none may start after Abbrechen
@@ -20,7 +16,7 @@ const waiting = [];
 const held = []; // every held segment request and whether the page closed it (owner 2026-11-27: „Laden stoppt auch“)
 // a held segment request is answered once [hold] ends (by the normal file server: the request is passed on then)
 let pass = null;
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, intercept: (req, res) => {
+const { server, url, browser, check, fails } = await start({ segments, intercept: (req, res) => {
   if (req.url.startsWith('/segments/') && !/^bytes=0-/.test(req.headers.range ?? '')) segReqs++;
   if (!hold || !req.url.startsWith('/segments/') || /^bytes=0-/.test(req.headers.range ?? '')) return false; // the index passes: the page knows what it waits for
   const h = { url: req.url, closed: false };
@@ -31,11 +27,8 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 } });
 pass = (req, res) => server.emit('request', req, res);
 const release = () => { hold = false; for (const f of waiting.splice(0)) f(); };
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' });
 const page = await ctx.newPage();
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 const routes = [];
 page.on('console', (m) => { if (/Route #\d+ for \d+ points ready/.test(m.text())) routes.push(m.text()); });
 try {

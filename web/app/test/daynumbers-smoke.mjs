@@ -4,19 +4,11 @@
 // thinned, cut only at the day borders; a trip with a leg without a way carries no numbers for that day and a gap in the
 // line (rule 2). Needs only the rd5 (E10_N45).
 // Usage: node test/daynumbers-smoke.mjs [segmentsDir]
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const segments = segmentsDir(process.argv[2]);
+const { server, url, browser, check, fails } = await start({ segments });
 /** Metres between [lat, lon] pairs (equirectangular – fine at these distances). */
 const metres = (a, b) => { const k = Math.PI / 180, x = (b[1] - a[1]) * k * Math.cos((a[0] + b[0]) / 2 * k), y = (b[0] - a[0]) * k; return 6_371_000 * Math.hypot(x, y); };
 

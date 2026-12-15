@@ -2,24 +2,12 @@
 // settling, reload and Save. „Ganz neu berechnen“ is gone from the plan menu without replacement (owner 2026-11-28 13:53).
 // The run's end feeds the app's PlanRecalcState.taken – without it there are no lines and no stitch (WebPlanChain.end).
 // Usage: node test/recalc-smoke.mjs [segmentsDir]  (needs the NRW routing tile E5_N50: Köln → Münster, 150 km by bike)
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const segments = segmentsDir(process.argv[2]);
+const { server, url, browser, page, check, fails, errors } = await start({ segments, viewport: { width: 1280, height: 800 } });
 const idle = () => page.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
 
 await page.goto(url + 'index.html');
@@ -105,7 +93,4 @@ const a2 = await page.evaluate(() => window.__engine.anchors);
 // (the new point itself is not stitched on this data – the same before the review's fix; the engine test covers the stitch)
 check(entries(a2).includes(entries(a1)[0]), 'no reload, the next point on the first leg: the detour points stay as they were (' + a2 + ')');
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

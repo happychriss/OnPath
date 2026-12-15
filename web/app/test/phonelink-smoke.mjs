@@ -8,23 +8,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish, watchErrors } from './harness.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const dataDir = process.argv[3] && process.argv[3] !== '-' ? path.resolve(process.argv[3]) : null;
 const shots = process.argv[4] ? path.resolve(process.argv[4]) : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, dataDir });
 
 /**
  * In the page from its first moment: every [every] ms (default 50) the wait texts a person sees (the load overlay, the box over the map,
@@ -125,8 +120,7 @@ const overlayGone = (page) => page.waitForFunction(() => !document.getElementByI
 {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 839 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'en-US' });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  watchErrors(page, errors);
   await page.addInitScript(watchWaits);
   const release = await slowSegments(page);
   await gotoLink(page, url + 'index.html?waitMs=0&lang=en#p=' + CODE);
@@ -407,7 +401,4 @@ for (const vp of ['phone', 'wide']) {
   await ctx.close();
 }
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

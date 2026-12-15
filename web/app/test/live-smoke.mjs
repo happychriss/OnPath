@@ -13,10 +13,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleLive } from '../../host/src/live.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { launch } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const store = process.argv[3] && fs.existsSync(process.argv[3]) ? path.resolve(process.argv[3]) : null;
@@ -30,7 +30,7 @@ export async function setup({ dataDir = store, log = null } = {}) {
   const clock = { t: T0 };
   const live = (r) => handleLive(r, env, clock.t);
   const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments: here, dataDir, live, log });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await launch();
   return { env, clock, live, server, url, browser };
 }
 

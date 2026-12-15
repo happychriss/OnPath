@@ -2,15 +2,10 @@
 // 30 /segments/ requests a minute per IP through): parts that lie side by side in an rd5 file come in ONE range request,
 // and the page never asks for more than 25 a minute. A plan across the Meran tile (E10_N45) needs many of its 1° parts.
 // Usage: node test/rd5-count-smoke.mjs [segmentsDir]
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const asked = []; // [ms, file, from, to] of each rd5 range request
 const intercept = (req) => {
   if (!req.url.startsWith('/segments/') || !req.url.includes('.rd5')) return false;
@@ -18,11 +13,8 @@ const intercept = (req) => {
   asked.push([Date.now(), req.url.split('/').pop().split('?')[0], m ? Number(m[1]) : -1, m ? Number(m[2]) : -1]);
   return false;
 };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, intercept });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { server, url, browser, check, fails } = await start({ segments, intercept });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 
 await page.goto(url + 'index.html');
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });

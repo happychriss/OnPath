@@ -8,20 +8,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here; // no routing is needed: the search is stubbed
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { server, url, browser, check, fails } = await start({ segments });
 const MERAN = [46.67, 11.16]; // lat, lon
 
 /** The shared words (strings_suggest.xml) by key, as the page shows them – never written out here (ui_text_in_tests.py). */

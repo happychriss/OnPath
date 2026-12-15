@@ -10,10 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { firefox } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, checks } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 if (!fs.existsSync(path.join(segments, 'E5_N50.rd5'))) {
   console.log('skip: needs E5_N50.rd5 in ' + segments);
   process.exit(0);
@@ -21,8 +21,7 @@ if (!fs.existsSync(path.join(segments, 'E5_N50.rd5'))) {
 const { server, url } = await serve({ dist: process.env.DIST ?? path.resolve(here, '../dist'), segments });
 const browser = await firefox.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { check, fails } = checks();
 
 try {
   await page.goto(url + 'index.html?lang=en');

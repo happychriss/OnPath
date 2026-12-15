@@ -6,20 +6,14 @@
 // Usage: node test/kept-smoke.mjs [segmentsDir] [mapStoreDir] [shotDir]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
-import { SEGMENTS, CELL_STORE } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, watchErrors } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
+const segments = segmentsDir(process.argv[2]);
+const dataDir = cellStoreDir(process.argv[3]);
 const shotDir = process.argv[4];
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, dataDir });
 
 const MENU = '.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu';
 const ROWS = '.holdpopup.pinmenu .pointmenu button, #placecard.pinmenucard .pointmenu button';
@@ -27,8 +21,7 @@ const ROWS = '.holdpopup.pinmenu .pointmenu button, #placecard.pinmenucard .poin
 async function open(ctx, query = '?at=11.16,46.67,12') {
   await ctx.route('https://photon.komoot.io/**', (r) => r.abort()); // offline hits only: the same lists every run
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  watchErrors(page, errors);
   await page.goto(url + 'index.html' + query, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
   await ready(page);
   return page;

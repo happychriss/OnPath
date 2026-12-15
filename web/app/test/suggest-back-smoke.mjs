@@ -9,13 +9,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 if (!fs.existsSync(path.join(segments, 'E5_N50.rd5'))) { console.log(`skip: needs E5_N50.rd5 in ${segments}`); process.exit(0); }
 const de = fs.readFileSync(path.resolve(here, '../../../strings/src/commonMain/composeResources/values-de/strings_suggest.xml'), 'utf8');
 const word = (k) => {
@@ -39,11 +37,8 @@ function loop(dLat, dLon) {
 const CARDS = [1, 2, 3, 4, 5].map((n) => ({ id: n, name: `Runde ${n}`, badge: null, loopKm: null, km: 3 + n, hours: 1 + n / 4, ascent: 20 * n,
   line: 'über Feld und Wald', pills: [], coords: loop(0.004 + n * 0.0015, 0.008 + n * 0.002) }));
 
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
 // scrollbars as a user has them (headless Chromium hides them by default): the cards' bar is checked below
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ignoreDefaultArgs: ['--hide-scrollbars'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { server, url, browser, check, fails } = await start({ segments, launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 async function open() {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });

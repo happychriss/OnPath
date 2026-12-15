@@ -6,17 +6,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
-import { SEGMENTS, CELL_STORE } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, finish } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
+const segments = segmentsDir(process.argv[2]);
+const dataDir = cellStoreDir(process.argv[3]);
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/search.png');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
 const proxy = process.env.ONLINE === '1' && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
-const browser = await chromium.launch({ proxy, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { server, url, browser, check, fails, errors } = await start({ segments, dataDir, launchOptions: { proxy } });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
 // offline: Photon answers only „München“ – its real answer of 2026-11-19 (the city, stations, pubs, hospitals,
 // streets: fixtures/photon-muenchen.json), a little late, so the chip „Orte“ is clicked while it is on its way
@@ -27,9 +24,6 @@ if (process.env.ONLINE !== '1') await ctx.route('https://photon.komoot.io/**', a
   await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, body: MUC }).catch(() => {});
 });
 const page = await ctx.newPage();
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
 
@@ -380,7 +374,4 @@ if (process.env.ONLINE === '1') {
   check(hits.some((h) => /Innsbruck/.test(h)), 'online result (Photon) mixed in');
 }
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/ERR_FAILED|net::|CORS policy/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors, ignore: /ERR_FAILED|net::|CORS policy/ });

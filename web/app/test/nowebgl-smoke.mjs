@@ -4,14 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, checks } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
 const browser = await chromium.launch();
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { check, fails } = checks();
 for (const [locale, want] of [['de-DE', 'Dein Browser kann die Karte nicht zeichnen'], ['en-US', 'Your browser cannot draw the map']]) {
   const ctx = await browser.newContext({ locale });
   await ctx.addInitScript(() => { // a browser without WebGL2
