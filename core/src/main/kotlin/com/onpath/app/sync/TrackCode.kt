@@ -3,6 +3,7 @@ package com.onpath.app.sync
 import com.onpath.app.data.Geo
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.PlanCode
+import com.onpath.app.wire.Wire
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
@@ -50,7 +51,7 @@ object TrackCode {
     fun encode(t: SyncTrack): ByteArray {
         val segs = t.segments.filter { it.isNotEmpty() }.take(MAX_SEGMENTS)
         val ele = segs.isNotEmpty() && segs.all { s -> s.all { it.ele != null } }
-        val out = Out()
+        val out = Wire.Out()
         out.byte(VERSION)
         out.byte(PlanCode.activityCode(t.activity))
         out.byte(t.sac.coerceIn(1, 5))
@@ -65,7 +66,7 @@ object TrackCode {
             if (ele) { val e = p.ele!!.coerceIn(-1000.0, 10_000.0).roundToLong(); out.zigzag(e - h); h = e }
         }
         for (m in t.marks.take(MAX_MARKS)) {
-            val f = Out()
+            val f = Wire.Out()
             f.zigzag((m.lat.coerceIn(-90.0, 90.0) * SCALE).roundToLong())
             f.zigzag((m.lon.coerceIn(-180.0, 180.0) * SCALE).roundToLong())
             clean(m.name)?.let { f.bytes(it.encodeToByteArray()) }
@@ -75,7 +76,7 @@ object TrackCode {
     }
 
     fun decode(bytes: ByteArray): SyncTrack? = try {
-        read(In(bytes))
+        read(Wire.In(bytes))
     } catch (_: IndexOutOfBoundsException) {
         null // expected: cut-off bytes; the caller treats it as "no readable track"
     } catch (_: IllegalArgumentException) {
@@ -145,7 +146,7 @@ object TrackCode {
         return sqrt(qx * qx + qy * qy)
     }
 
-    private fun read(r: In): SyncTrack? {
+    private fun read(r: Wire.In): SyncTrack? {
         if (r.byte() != VERSION) return null
         val activity = PlanCode.activityOf(r.byte()) ?: return null
         val sac = r.byte().takeIf { it in 1..5 } ?: return null
@@ -169,7 +170,7 @@ object TrackCode {
             val tag = r.varint()
             val len = r.varint()
             require(len in 0..r.left().toLong())
-            val f = In(r.take(len.toInt()))
+            val f = Wire.In(r.take(len.toInt()))
             if (tag == TAG_MARK.toLong() && marks.size < MAX_MARKS) {
                 val m = TrackMark(f.zigzag() / SCALE, f.zigzag() / SCALE, clean(f.rest().decodeToString()))
                 if (m.lat in -90.0..90.0 && m.lon in -180.0..180.0) marks += m
@@ -179,36 +180,4 @@ object TrackCode {
     }
 
     private fun clean(s: String?): String? = s?.filter { it >= ' ' }?.trim()?.take(MAX_NAME)?.trim()?.takeIf { it.isNotEmpty() }
-
-    private class Out {
-        private var buf = ByteArray(256)
-        private var size = 0
-        fun byte(v: Int) { if (size == buf.size) buf = buf.copyOf(buf.size * 2); buf[size++] = v.toByte() }
-        fun bytes(b: ByteArray) = b.forEach { byte(it.toInt()) }
-        fun varint(v: Long) { var x = v; while (x >= 0x80 || x < 0) { byte(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }; byte(x.toInt()) }
-        fun zigzag(v: Long) = varint((v shl 1) xor (v shr 63))
-        fun field(tag: Int, data: ByteArray) { varint(tag.toLong()); varint(data.size.toLong()); bytes(data) }
-        fun toArray() = buf.copyOf(size)
-    }
-
-    private class In(private val b: ByteArray) {
-        private var pos = 0
-        fun more() = pos < b.size
-        fun left() = b.size - pos
-        fun byte(): Int = b[pos++].toInt() and 0xff
-        fun varint(): Long {
-            var result = 0L
-            var shift = 0
-            while (true) {
-                val v = byte()
-                result = result or ((v and 0x7f).toLong() shl shift)
-                if (v and 0x80 == 0) return result
-                shift += 7
-                require(shift < 63)
-            }
-        }
-        fun zigzag(): Long { val v = varint(); return (v ushr 1) xor -(v and 1) }
-        fun take(n: Int): ByteArray { if (n > left()) throw IndexOutOfBoundsException(); return b.copyOfRange(pos, pos + n).also { pos += n } }
-        fun rest(): ByteArray = take(left())
-    }
 }
