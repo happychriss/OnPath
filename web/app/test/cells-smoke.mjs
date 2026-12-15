@@ -143,6 +143,14 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   // cells' line says it – one statement per state (owner 2026-11-27); a wait with progress would still show
   await waitStrip(page, MSG_429);
   await page.evaluate(() => window.__notices.set('areas', { kind: 'info', title: 'AREAS NOTE' }));
+  // the strip drawn again after the set (train run 49530333690 read it in the moment between: no line at all) – waited for
+  // its lines, then exactly „cells“ expected
+  await page.waitForFunction(() => {
+    const k = [...document.querySelectorAll('#mapnotes .mapnote')].map((n) => n.dataset.slot ?? n.className).join(',');
+    if (!k) { window.__stripK = null; return false; }
+    if (window.__stripK !== k) { window.__stripK = k; window.__stripAt = performance.now(); return false; }
+    return performance.now() - window.__stripAt > 300; // the same lines for 300 ms: the strip at rest
+  }, null, { timeout: 20_000, polling: 50 }).catch(() => {}); // expected: checked below
   const lines = await page.evaluate(() => [...document.querySelectorAll('#mapnotes .mapnote')].map((n) => n.dataset.slot ?? n.className));
   check(lines.join(',') === 'cells', `D 429: one line in the strip, not the areas' note beside it (${lines.join(',')})`);
   await page.evaluate(() => window.__notices.set('areas', null));
