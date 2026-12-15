@@ -24,14 +24,13 @@ class MobileDataSwitchTest {
     }
 
     @Test fun bothStoredPositionsKeepTheirMeaningAcrossTheUpdate() {
+        // (the stored key mapsWifiOnly is checked by HintsAlongRoutePrefsTest (round-trip part))
         // as stored by 0.18.13: false (not set, the default) = loads on mobile, true = only Wi-Fi
         assertFalse("the shipped state stays: mobile on", AppSettings().mapsWifiOnly)
         for (wifiOnly in listOf(false, true)) {
             assertEquals(!wifiOnly, MobileDataSwitch.shown(wifiOnly))
             assertEquals("flipping it there and back changes nothing", wifiOnly, MobileDataSwitch.stored(MobileDataSwitch.shown(wifiOnly)))
         }
-        val p = File("src/main/java/com/onpath/app/data/Prefs.kt").readText()
-        assertTrue(p.contains("mapsWifiOnly = sp.getBoolean(\"mapsWifiOnly\", false)") && p.contains(".putBoolean(\"mapsWifiOnly\", v.mapsWifiOnly)"))
     }
 
     @Test fun theWordsAreTheOwners() {
