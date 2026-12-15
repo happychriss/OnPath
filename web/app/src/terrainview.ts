@@ -7,11 +7,12 @@
 //     the same files as the relief, a flat tile where none is), tilted, with a sky. Only on demand (the toolbar's 3D);
 //     view only – a click on the map does not plan while it is on (one quiet line says so). Off: flat, north kept,
 //     tilt 0, maxPitch 0 again (the app: turn yes, tilt no).
+import { empty } from './geo';
+import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { PlanResult } from './engine/types';
 import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
-import type { FeatureCollection } from 'geojson';
 import { t } from './i18n';
 import { problem } from './diag';
 
@@ -108,7 +109,7 @@ export class RouteProfile {
     this.mark(null);
     if (!plan) { this.sheetHost.innerHTML = ''; this.small = null; this.setOpen(false); return; }
     if (!p || p.dist.length < 2) {
-      this.sheetHost.innerHTML = `<div class="muted small noele">${escapeHtml(noElevation)}</div>`;
+      this.sheetHost.innerHTML = `<div class="muted small noele">${esc(noElevation)}</div>`;
       this.small = null; this.setOpen(false); return;
     }
     // a labelled button in the row above the drawing, beside the heights – never on top of the graph (owner review
@@ -126,7 +127,7 @@ export class RouteProfile {
   private mountSmall() {
     const p = this.profile;
     if (!p || p.dist.length < 2) return;
-    const big = `<button class="profbig" id="profileBig" title="${escapeHtml(t('web_profile_big'))}" aria-pressed="${this.open}"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z"/></svg><span></span></button>`;
+    const big = `<button class="profbig" id="profileBig" title="${esc(t('web_profile_big'))}" aria-pressed="${this.open}"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z"/></svg><span></span></button>`;
     const r = this.dayR;
     let shown: Profile = p, from = 0;
     if (r) {
@@ -378,8 +379,6 @@ export class Terrain3D {
   }
 }
 
-function empty(): FeatureCollection { return { type: 'FeatureCollection', features: [] }; }
-function escapeHtml(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
 
 const HIDDEN_KEY = 'onpath.profileHidden';
 /** The profile along the bottom hidden by the user (wide screens), remembered; storage blocked → shown. */

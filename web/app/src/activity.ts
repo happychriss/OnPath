@@ -1,6 +1,7 @@
 // The activity picker (the app's ActivityPicker dialog): the six activities with the line under each, and for Hike the
 // SAC level T1–T5 with its short description. Names come from the app's Activity enum (engine call "activities");
 // the SAC texts are the app's (routes_sac_<n>_name / _text, ui/Screens.SacScale) in the page's language.
+import { esc } from './html';
 import type { Activity } from './engine/types';
 import { activityIcon } from './icons';
 import { t } from './i18n';
@@ -262,4 +263,3 @@ export class ActivityPicker {
   }
 }
 
-function esc(t: string) { return t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); }

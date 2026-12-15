@@ -6,6 +6,8 @@
 // Web addition (owner 2026-10-30, "war in Meran, suche nach Hilden, gebe als Start"): when one new point is what makes
 // the plan long – it is far from every point the plan already had (a single point left from earlier, or a route in
 // another region the user no longer sees) – the question says so and offers to start a new route there instead.
+import { metres } from './geo';
+import { esc } from './html';
 import type { EngineClient } from './engine/client';
 import type { Activity } from './engine/types';
 import { t } from './i18n';
@@ -16,7 +18,7 @@ interface Ask { ask: boolean; title?: string; text?: string; plan?: string; canc
   /** The browser's long-leg question (RouteCost): the leg, its straight km, beyond the browser's memory (only „OK“). */
   leg?: number; km?: number; beyond?: boolean; /** RouteCost.words of the leg's estimate: „etwa 3–6 Minuten“ */ words?: string }
 
-const keyOf = (pts: LatLon[]) => pts.map(([a, b]) => `${a.toFixed(6)},${b.toFixed(6)}`).join(';');
+const pointsText = (pts: LatLon[]) => pts.map(([a, b]) => `${a.toFixed(6)},${b.toFixed(6)}`).join(';');
 
 /**
  * What the app's run head decided for a plan (WebApi.runHead = PlanRecalcState.begin): route the run [gen] with [rounds]
@@ -33,8 +35,8 @@ export async function runHead(engine: EngineClient, points: LatLon[], activity: 
   try {
     // said yes to earlier on this page: the run knows it (RouteRun.RoutedBefore) – also on a fresh chain (an opened plan,
     // a fresh worker), so it is never asked again in this page session, as before the shared run
-    if (allowed.has(keyOf(points))) await engine.call('runRoutedBefore', keyOf(points));
-    return JSON.parse(await engine.call('runHead', keyOf(points), activity, sac, !multiDay, pinned.join(','), names)) as Head;
+    if (allowed.has(pointsText(points))) await engine.call('runRoutedBefore', pointsText(points));
+    return JSON.parse(await engine.call('runHead', pointsText(points), activity, sac, !multiDay, pinned.join(','), names)) as Head;
   } catch (e) {
     problem('routing', 'the route run\'s head failed – routed without the long-plan question', e);
     return { what: 'ROUTE', gen: -1, rounds: 1 };
@@ -47,7 +49,7 @@ export async function planAnyway(engine: EngineClient, points: LatLon[]) {
   // not reach "not routed, too long" (a Cancel whose take-back failed – review 2026-11-20)
   // (the browser's long-leg rule, owner 2026-11-27: „Berechnen“ asks again with the estimate – no blind yes kept here;
   // the engine's run decides, RouteRun.PlanAnyway without askSlow)
-  try { await engine.call('runPlanAnyway', keyOf(points)); } catch (e) { problem('routing', '„Plan anyway“ not kept – the question may come again', e); }
+  try { await engine.call('runPlanAnyway', pointsText(points)); } catch (e) { problem('routing', '„Plan anyway“ not kept – the question may come again', e); }
 }
 
 /**
@@ -83,10 +85,10 @@ export async function longRouteOk(engine: EngineClient, a: Ask, points: LatLon[]
   // asks (parity: deliberate, web/parity.json).
   const answer: LongAnswer = far ? await farQuestion(far) : !a.beyond ? 'plan' : (await question(a)) ? 'plan' : 'cancel';
   if (answer !== 'cancel' && answer !== 'plan') return answer;
-  if (answer === 'plan') allowed.add(keyOf(points));
+  if (answer === 'plan') allowed.add(pointsText(points));
   // a newer question was raised meanwhile (another run of the page): this answer must not close that one in the run
   if (stale()) return answer;
-  try { await engine.call('runLongAnswer', answer === 'plan', keyOf(points)); }
+  try { await engine.call('runLongAnswer', answer === 'plan', pointsText(points)); }
   catch (e) { problem('routing', 'the answer to the long-plan question not kept – it may be asked again', e); }
   return answer;
 }
@@ -102,8 +104,8 @@ interface Far { point: LatLon; title: string; text: string; beyond: boolean }
  */
 function farPoint(a: Ask, points: LatLon[], before: Before, names: (string | undefined)[]): Far | null {
   if (a.leg == null) return null;
-  const old = new Set(before.points.map((p) => keyOf([p])));
-  const fresh = points.map((p, i) => [p, i] as const).filter(([p]) => !old.has(keyOf([p])));
+  const old = new Set(before.points.map((p) => pointsText([p])));
+  const fresh = points.map((p, i) => [p, i] as const).filter(([p]) => !old.has(pointsText([p])));
   if (!before.points.length || fresh.length !== 1 || points.length !== before.points.length + 1) return null;
   const [p, idx] = fresh[0];
   if (a.leg !== idx && a.leg !== idx - 1) return null;
@@ -114,12 +116,6 @@ function farPoint(a: Ask, points: LatLon[], before: Before, names: (string | und
   const title = name ? t('web_far_title_named', name, n) : t('web_far_title_unnamed', n);
   const text = a.beyond ? a.text ?? '' : t('web_far_calc', a.words ?? ''); // beyond: the shared RouteCost.askText (one source, owner 2026-11-28)
   return { point: p, title, text, beyond: !!a.beyond };
-}
-
-/** Straight distance in metres (only to find the nearest point). */
-function metres([a1, o1]: LatLon, [a2, o2]: LatLon): number {
-  const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos(((a1 + a2) / 2) * r), y = (a2 - a1) * r;
-  return Math.hypot(x, y) * 6371000;
 }
 
 /**
@@ -173,4 +169,3 @@ function question(a: Ask): Promise<boolean> {
   });
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

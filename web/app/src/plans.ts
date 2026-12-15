@@ -1,6 +1,7 @@
 // "My routes" and the Phone window (web planner phase 2, docs/design/web-sync.md; what they show: §14.6). Saved
 // routes live in this browser in folders – one per paired phone, plus "Without phone" (owner order A-017) – and, after
 // Save, on the phone, end-to-end encrypted through the mailbox. Conflict copies show as "… (copy)" / "… (Kopie)".
+import { esc } from './html';
 import qrcode from 'qrcode-generator';
 import { NONE, pillState, refusedText, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
 import { icon } from './icons';
@@ -135,7 +136,6 @@ function dialog(cls: string, html: string): HTMLDialogElement {
   return d;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** A date as the app writes it in My routes (its common_date pattern: "30. Okt. 2026" / "30 Oct 2026"). */
 /**
  * The short month as it reads inside a date, like the app's SimpleDateFormat "MMM" ("Okt." with its dot in German –
@@ -397,7 +397,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   /** A Zuletzt plan saved from its row: kept in the open folder, it leaves Zuletzt, „✓ Gerade gespeichert“ on it. */
   const saveRecent = async (r: RecentPlan) => {
     const into = sync.open;
-    if (!(await roomFor(sync, host, into))) return;
+    if (!(await roomForTour(sync, host, into))) return;
     let id: string;
     try { id = await sync.save(r.code, storedTitle(r.title), undefined, into); } catch (e) { failLine(d, t('web_save_failed'), e); return; }
     askPersist();
@@ -1031,7 +1031,7 @@ async function askName(kind: boolean | 'as', ask: SaveAsk, linked: string | null
  * Room for one more NEW tour in [folder] (the shared SyncLimits – owner 2026-11-07, 500 since 2026-12-06)? If not: Save turns
  * amber and the line says why („500 Touren auf dem Handy – lösche erst welche.“, the number from the limit), before any name is asked.
  */
-async function roomFor(sync: PlanSync, host: PlanHost, folder: string): Promise<boolean> {
+async function roomForTour(sync: PlanSync, host: PlanHost, folder: string): Promise<boolean> {
   if (await sync.hasRoom(folder)) return true;
   sync.refuseTour();
   host.note(t('web_sync_tour_cap', sync.status.maxTours));
@@ -1052,7 +1052,7 @@ export async function saveRoute(sync: PlanSync, host: PlanHost, then?: () => voi
     // sync/SaveRule (review sync H3, shared): the stored route changed meanwhile (the phone's edit came in) – an
     // overwrite would lose that edit, so the work is saved as a copy; the other version stays
     if (existing && (await host.engineCall('saveKeepsOtherEdit', host.openedCode() ?? '', existing.plan)) === 'true') {
-      if (!(await roomFor(sync, host, folder))) return;
+      if (!(await roomForTour(sync, host, folder))) return;
       const w = await askName(false, requestCopy(titleOf(existing), existing.id, taken), null);
       if (!w) return;
       const title = storedTitle(w.name);
@@ -1068,7 +1068,7 @@ export async function saveRoute(sync: PlanSync, host: PlanHost, then?: () => voi
       existing?.plan ?? '', cur.code);
     if (ask.kind !== 'OVERWRITE') {
       // NEW_ROUTE: room first; the link's title while unchanged at once, else the place proposal when it arrives
-      if (!(await roomFor(sync, host, sync.open))) { if (ask.no >= 0) slice('saveCancel'); return; }
+      if (!(await roomForTour(sync, host, sync.open))) { if (ask.no >= 0) slice('saveCancel'); return; }
       if (link && !ask.copy) ask.name = propose(ask, link) ?? ask.name;
     }
     const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link || ask.copy ? undefined : placeProposal(host));
@@ -1102,7 +1102,7 @@ export async function saveRouteAs(sync: PlanSync, host: PlanHost, then?: () => v
     if (!cur) return;
     await slicesReady();
     const folder = sync.open;
-    if (!(await roomFor(sync, host, folder))) return;
+    if (!(await roomForTour(sync, host, folder))) return;
     const plans = (await sync.list(folder)).filter((p) => p.kind === 'plan');
     const taken = plans.map((p) => titleOf(p)), open = host.openId() ? plans.find((p) => p.id === host.openId()) : undefined;
     const link = host.linkTitle();
@@ -1129,7 +1129,7 @@ async function copyRoute(sync: PlanSync, host: PlanHost, p: SavedPlan, folder: s
   saving = true;
   try {
     await slicesReady();
-    if (!(await roomFor(sync, host, folder))) return false;
+    if (!(await roomForTour(sync, host, folder))) return false;
     const taken = (await sync.list(folder)).filter((x) => x.kind === 'plan').map((x) => titleOf(x));
     const w = await askName(true, requestCopy(titleOf(p), p.id, taken), null);
     if (!w) return false;

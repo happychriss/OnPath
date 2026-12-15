@@ -6,6 +6,8 @@
 // one line says how much the plan follows it. Save keeps the plan (never the track as a tour); the track is the plan's
 // companion in this browser only (trackunder.ts), never sent. Cancel, a multi-day tour (trim first) and a synced track
 // opened from My routes show the track panel with "Plan a route from it" instead.
+import { empty, metres } from './geo';
+import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
@@ -15,7 +17,7 @@ import './gpximport.css';
 import { elapsed } from './msgcard';
 import { t, tp, distance, number } from './i18n';
 import { keepUnder, readUnder } from './trackunder';
-import { TRACK_UNDER, TRACK_DEV } from './gpxfield';
+import { TRACK_UNDER, TRACK_DEV } from './trackcolours';
 import * as maplibre from 'maplibre-gl';
 
 const text = t; // inside panel() the track is called t
@@ -73,7 +75,7 @@ export interface Track {
 
 /** The app's GPX colour (OnPathColors.Gpx). */
 const GPX = '#8E24AA';
-/** A track under the plan made from it (gpxfield.ts draws the same in its legend). */
+/** A track under the plan made from it (its colour: trackcolours.ts). */
 const UNDER = TRACK_UNDER;
 /** The track's stretches away from the plan: red, solid (Chriss 2026-12-09 – purple is the map's hiking routes). */
 const DEV = TRACK_DEV;
@@ -85,12 +87,6 @@ const DEVIATION_M = 40;
 const TRIM_OUT = '#B8BDB5';
 /** The trim handles never come closer than this along the track. */
 const TRIM_MIN_M = 200;
-
-/** Distance in metres between two points (display only: the handles' place; the cut itself is the engine's TrackToPlan.cut). */
-function metres(a: LatLon, b: LatLon): number {
-  const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r;
-  return Math.sqrt(x * x + y * y) * 6371000;
-}
 
 /**
  * A test "within DEVIATION_M of [route]" for many points: the route's pieces in a grid of DEVIATION_M cells (local
@@ -676,6 +672,3 @@ function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: str
   d.showModal();
   return Object.assign(d, { progress: (s: string) => { pct = s; show(); } });
 }
-
-const empty = () => ({ type: 'FeatureCollection' as const, features: [] });
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

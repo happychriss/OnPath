@@ -10,6 +10,7 @@
 // must not build map areas); the strip then says "Overview only – set a point here to load the detailed map". Each cell
 // is asked for once per page (dedupe); cells already built are never asked for. The browser sends its random id
 // (X-OnPath-Browser, browserId) so the host can count new builds per browser (web/host/src/maps.js quotas).
+import { tileLat, tileLon, tileX, tileY } from './geo';
 import type * as maplibregl from 'maplibre-gl';
 import type { Cells } from './cells';
 import type { MapNotices, Notice } from './mapnotice';
@@ -49,25 +50,19 @@ export function browserId(): string {
   return id;
 }
 
-const tileX = (lon: number) => Math.floor(((lon + 180) / 360) * 2 ** CELL_Z);
-const tileY = (lat: number) => {
-  const r = (lat * Math.PI) / 180;
-  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** CELL_Z);
-};
-export const cellOf = (lat: number, lon: number) => `10-${tileX(lon)}-${tileY(lat)}`;
+export const cellOf = (lat: number, lon: number) => `10-${tileX(lon, CELL_Z)}-${tileY(lat, CELL_Z)}`;
 const xy = (id: string) => id.split('-').slice(1).map(Number) as [number, number];
 /** The app's CellTriggers.NEAR_M: the areas within this distance of a point set come with it (reason near). */
 const NEAR_M = 5_000;
-const lonOf = (x: number) => (x / 2 ** CELL_Z) * 360 - 180;
-const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** CELL_Z))) * 180) / Math.PI;
 /** The areas other than [lat], [lon]'s own whose edge lies within [m] metres of it (the app's MapCells.cellsAround, minus the own). */
 export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
-  const x0 = tileX(lon), y0 = tileY(lat), out: string[] = [];
+  const x0 = tileX(lon, CELL_Z), y0 = tileY(lat, CELL_Z), out: string[] = [];
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!dx && !dy) continue;
     const x = x0 + dx, y = y0 + dy;
     // the nearest point of the area to [lat], [lon] (the area: lon x..x+1, lat y+1..y)
-    const nLon = Math.min(Math.max(lon, lonOf(x)), lonOf(x + 1)), nLat = Math.min(Math.max(lat, latOf(y + 1)), latOf(y));
+    const nLon = Math.min(Math.max(lon, tileLon(x, CELL_Z)), tileLon(x + 1, CELL_Z));
+    const nLat = Math.min(Math.max(lat, tileLat(y + 1, CELL_Z)), tileLat(y, CELL_Z));
     const k = 111_320, d = Math.hypot((nLat - lat) * k, (nLon - lon) * k * Math.cos((lat * Math.PI) / 180));
     if (d <= m) out.push(`10-${x}-${y}`);
   }

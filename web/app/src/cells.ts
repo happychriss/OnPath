@@ -6,6 +6,7 @@
 // current.json) owns the tiles z7–9 under it – base, overlays (long-distance routes) and hillshade (the style source
 // region-shade). The phone joins them into its files and gives Overview.merge their boxes; here the style is merged
 // for packages at build time and the boxes found are set on the layers' `within` filter (overview.ts followPackages).
+import { tileX, tileY } from './geo';
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification, GeoJSONSource } from 'maplibre-gl';
 import type { Feature, FeatureCollection } from 'geojson';
@@ -387,9 +388,9 @@ export class Cells {
     const b = map.getBounds();
     const c = map.getCenter();
     const want: [number, number][] = [];
-    for (let x = tileX(b.getWest()); x <= tileX(b.getEast()); x++)
-      for (let y = tileY(b.getNorth()); y <= tileY(b.getSouth()); y++) want.push([x, y]);
-    const cx = tileX(c.lng), cy = tileY(c.lat);
+    for (let x = tileX(b.getWest(), CELL_Z); x <= tileX(b.getEast(), CELL_Z); x++)
+      for (let y = tileY(b.getNorth(), CELL_Z); y <= tileY(b.getSouth(), CELL_Z); y++) want.push([x, y]);
+    const cx = tileX(c.lng, CELL_Z), cy = tileY(c.lat, CELL_Z);
     return want.sort((a, b2) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b2[0] - cx, b2[1] - cy));
   }
 
@@ -437,12 +438,6 @@ const cellKey = (z: number, x: number, y: number) => (z === CELL_Z ? `${x}/${y}`
 
 /** True for the style merged for region packages (overview layers outside the packages: `<id>~overview~outside`). */
 export const packagesStyle = (s: StyleSpecification) => s.layers.some((l) => l.id.endsWith('~outside'));
-
-const tileX = (lon: number) => Math.floor(((lon + 180) / 360) * 2 ** CELL_Z);
-const tileY = (lat: number) => {
-  const r = (lat * Math.PI) / 180;
-  return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** CELL_Z);
-};
 
 let clear: Promise<Uint8Array> | null = null;
 /** A 256 px transparent PNG: no package relief here. */

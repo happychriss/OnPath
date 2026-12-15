@@ -7,6 +7,8 @@
 // with one card in front and the next looking in – swiping to a card or clicking it shows its loop. The method runs in
 // the engine worker (WebSuggest.kt). On for everyone since 2026-11-18 (owner); ?debug → „Tourvorschläge: an“ is the
 // off-switch (this browser only).
+import { empty } from './geo';
+import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
@@ -110,7 +112,6 @@ export const kmFor = (km: number, from: Activity, to: Activity) => km <= 0 || is
 /** Enough for a search: a time or a length (SuggestAbout.valid – owner: „Länge oder Zeit festlegen“). */
 export const sizeValid = (h: number, km: number) => h > 0 || km > 0;
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const hm = (h: number) => `${Math.floor(h)}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
 const hText = (h: number) => (h % 1 === 0 ? String(h) : number(h, 1));
 
@@ -573,5 +574,3 @@ export function setupSuggest(host: SuggestHost) {
 }
 
 export type SuggestUi = ReturnType<typeof setupSuggest>;
-
-const empty = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });

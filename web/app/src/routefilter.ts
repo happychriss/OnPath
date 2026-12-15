@@ -4,6 +4,7 @@
 // the planning activity each time Meine Touren opens; its menu the six as a single choice and „Alle“ under a line; an
 // activity shows exactly its own tours) and Screens.kt's ActivityLine („🚶 Wandern · T2 · ↻ Rundtour“). Both filters
 // apply to the saved routes; Zuletzt (the plan worked on) always shows (app 82167d11). The words are the app's strings.
+import { escWithApos } from './html';
 import { t } from './i18n';
 import { icon, activityIcon } from './icons';
 import type { Activity } from './engine/types';
@@ -30,7 +31,6 @@ export function filterSaved<T extends { favourite?: boolean; activity?: string |
 let favouritesOnly = false;
 export const favouritesPill = { get: () => favouritesOnly, set: (on: boolean) => { favouritesOnly = on; } };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 
 /**
  * A filter that is set (the app's SetFilterChip, Chriss 2026-11-28 „filter-gesetzt“): dark green, white words, × at the
@@ -38,14 +38,14 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '
  */
 function setChipHtml(body: string, clearCls: string, label: string): string {
   const clear = t('routes_filter_clear', label);
-  return `<span class="setchip">${body}<button type="button" class="setclear ${clearCls}" aria-label="${esc(clear)}" title="${esc(clear)}">${icon('close', 18)}</button></span>`;
+  return `<span class="setchip">${body}<button type="button" class="setclear ${clearCls}" aria-label="${escWithApos(clear)}" title="${escWithApos(clear)}">${icon('close', 18)}</button></span>`;
 }
 
 /** FavouriteChip: on = a set filter (dark, gold ★, ×), off = the light outline; it says what a tap does. */
 export function favChipHtml(on: boolean): string {
   const spoken = t(on ? 'routes_fav_chip_on' : 'routes_fav_chip_off');
-  const body = `<button type="button" class="sortchip favchip${on ? ' on setbody' : ''}" aria-pressed="${on}" aria-label="${esc(spoken)}" title="${esc(spoken)}">` +
-    `<span class="star${on ? ' on' : ''}">${icon(on ? 'star' : 'starOutline', 18)}</span><span>${esc(t('routes_fav_chip'))}</span></button>`;
+  const body = `<button type="button" class="sortchip favchip${on ? ' on setbody' : ''}" aria-pressed="${on}" aria-label="${escWithApos(spoken)}" title="${escWithApos(spoken)}">` +
+    `<span class="star${on ? ' on' : ''}">${icon(on ? 'star' : 'starOutline', 18)}</span><span>${escWithApos(t('routes_fav_chip'))}</span></button>`;
   return on ? setChipHtml(body, 'favclear', t('routes_fav_chip')) : body;
 }
 
@@ -59,8 +59,8 @@ const labelOf = (a: Activity, rows: ActivityRow[]) => rows.find((r) => r.key ===
 export function actChipHtml(chosen: Activity | null, rows: ActivityRow[]): string {
   const name = chosen ? chipOf(chosen, rows) : t('routes_act_all');
   const spoken = t('routes_act_chip_desc', name);
-  const body = `<button type="button" class="sortchip actchip${chosen ? ' on setbody' : ''}" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(spoken)}" title="${esc(spoken)}">` +
-    (chosen ? activityIcon(chosen, 18) + `<span>${esc(name)}</span>` : `<span>${esc(t('routes_act_chip_free'))}</span>${icon('dropDown', 18)}`) + '</button>';
+  const body = `<button type="button" class="sortchip actchip${chosen ? ' on setbody' : ''}" aria-haspopup="listbox" aria-expanded="false" aria-label="${escWithApos(spoken)}" title="${escWithApos(spoken)}">` +
+    (chosen ? activityIcon(chosen, 18) + `<span>${escWithApos(name)}</span>` : `<span>${escWithApos(t('routes_act_chip_free'))}</span>${icon('dropDown', 18)}`) + '</button>';
   return chosen ? setChipHtml(body, 'actclear', name) : body;
 }
 
@@ -68,7 +68,7 @@ export function actChipHtml(chosen: Activity | null, rows: ActivityRow[]): strin
 export function actMenuHtml(chosen: Activity | null, rows: ActivityRow[]): string {
   const item = (key: string, sign: string, label: string, on: boolean) =>
     `<button type="button" class="actpick" role="option" data-act="${key}" aria-selected="${on}"><span class="asign">${sign}</span>` +
-    `<span class="alabel">${esc(label)}</span><span class="radio${on ? ' on' : ''}" aria-hidden="true"></span></button>`;
+    `<span class="alabel">${escWithApos(label)}</span><span class="radio${on ? ' on' : ''}" aria-hidden="true"></span></button>`;
   return ACT_MENU.map((a) => item(a, activityIcon(a, 22), labelOf(a, rows), a === chosen)).join('') +
     '<hr class="actsep">' + item('ALL', '', t('routes_act_all'), chosen == null);
 }
@@ -76,7 +76,7 @@ export function actMenuHtml(chosen: Activity | null, rows: ActivityRow[]): strin
 /** FavouriteStar: filled gold = favourite, an outline in the muted ink = not; says what a tap does. */
 export function starHtml(on: boolean, name: string): string {
   const spoken = t(on ? 'routes_fav_on' : 'routes_fav_off', name);
-  return `<button type="button" class="favstar iconbtn${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${esc(spoken)}" title="${esc(spoken)}">${icon(on ? 'star' : 'starOutline', 26)}</button>`;
+  return `<button type="button" class="favstar iconbtn${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${escWithApos(spoken)}" title="${escWithApos(spoken)}">${icon(on ? 'star' : 'starOutline', 26)}</button>`;
 }
 
 /**
@@ -89,8 +89,8 @@ export function activityLineHtml(activity: string | null | undefined, sac: numbe
   let h = '';
   if (a) {
     const text = a === 'HIKE' && sac != null && sac >= 1 && sac <= 5 ? t('activity_chip_with_level', chipOf(a, rows), sac) : chipOf(a, rows);
-    h += `${activityIcon(a, 16)}<span class="atext">${esc(text)}</span>`;
+    h += `${activityIcon(a, 16)}<span class="atext">${escWithApos(text)}</span>`;
   }
-  if (loop) h += (a ? '<span class="asep"> · </span>' : '') + `${icon('loop', 16)}<span class="aloop">${esc(t('plan_round_trip'))}</span>`;
+  if (loop) h += (a ? '<span class="asep"> · </span>' : '') + `${icon('loop', 16)}<span class="aloop">${escWithApos(t('plan_round_trip'))}</span>`;
   return `<span class="actline muted small">${h}</span>`;
 }
