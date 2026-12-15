@@ -1,5 +1,6 @@
 package com.onpath.app.domain
 
+import com.onpath.app.routing.Activity
 import com.onpath.strings.*
 
 /** Why a plan with two or more points has no route on purpose (the sheet says so and offers to calculate it). */
@@ -18,7 +19,7 @@ object PlanStatus {
     val CALCULATING: String get() = Txt.s(Res.string.plan_calculating)
 
     /**
-     * The wait card's line (owner 2026-11-05): "Abschnitt 2 von 4 wird berechnet…" while legs are routed one by
+     * The wait card's line (owner): "Abschnitt 2 von 4 wird berechnet…" while legs are routed one by
      * one ([progress] = legs done / legs to route, only the legs the router works on), else [CALCULATING]. Every leg
      * routed ([finishing]): "Route wird geprüft…" – times, warnings, what reaches a stop; not "Abschnitt 4 von 4".
      */
@@ -51,7 +52,7 @@ object PlanStatus {
         /** Redo: Cancel takes it back (Undo). */
         data object Redo : Cause
         /** The activity / T level changed from [activity] / [sac]: Cancel puts them back. */
-        data class ActivityChange(val activity: com.onpath.app.routing.Activity, val sac: Int) : Cause
+        data class ActivityChange(val activity: Activity, val sac: Int) : Cause
         /** Anything else (app start, newer routing data, a plan loaded, route back …): Cancel just stops. */
         data object Other : Cause
     }
@@ -67,7 +68,7 @@ object PlanStatus {
 
     /**
      * Second line of the sheet when there is no route yet, for [pointCount] points; null = none: an empty plan and one
-     * point say nothing (owner 2026-11-27 – the hold / search hints went, the sheet's question is enough).
+     * point say nothing (owner – the hold / search hints went, the sheet's question is enough).
      */
     fun noRouteLine(pointCount: Int, routing: Boolean, notRouted: NotRouted?): String? = when {
         pointCount < 2 -> null
@@ -90,10 +91,10 @@ object PlanStatus {
 }
 
 /**
- * The legs' part of one plan run's wait (owner 2026-11-05: it must move within one long leg too, never back): legs done
+ * The legs' part of one plan run's wait (owner: it must move within one long leg too, never back): legs done
  * plus the running leg's search share (`BRouterEngine.searchProgress`, null = not known) over the legs to route, 0..1.
  * Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it
- * back; every leg routed = 1. That it never stands either (owner 2026-11-18) is the wait window's ONE bar ([OneBar]):
+ * back; every leg routed = 1. That it never stands either (owner) is the wait window's ONE bar ([OneBar]):
  * it creeps on by time while this stands, inside the leg's share, and „prüfen“ follows as its own step
  * ([RouteShares]). One per run; not thread-safe (one poller).
  */

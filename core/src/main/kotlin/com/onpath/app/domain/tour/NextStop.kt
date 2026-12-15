@@ -6,7 +6,7 @@ import com.onpath.strings.*
 import com.onpath.app.ui.StopTokens
 
 /**
- * The next plan stop on the turn card (owner 2026-11-03, the comparison page's card 1 – Wikiloc's "Zeller Horn in 50 m"):
+ * The next plan stop on the turn card (owner, the comparison page's card 1 – Wikiloc's "Zeller Horn in 50 m"):
  * on a long stretch the card says "1,2 km · Stopp 2 · Leiteralm" when the stop comes before the turn it would show.
  * A turn before the stop keeps the turn on top. Pure, unit-tested (`NextStopTest`).
  */
@@ -20,7 +20,7 @@ data class StopAhead(
     val distanceM: Double,
 ) {
     /**
-     * The card's line (owner 2026-11-03: the circle instead of the word "Stopp"): "② Leiteralm" / "②" – the map's
+     * The card's line (owner: the circle instead of the word "Stopp"): "② Leiteralm" / "②" – the map's
      * numbered circle ([StopText] token); the destination keeps its word: "Ziel · Hütte" / "Ziel" (the big sign on the
      * left is the red flag). A long name ends in "…".
      */
@@ -76,7 +76,7 @@ object NextStop {
 
     /**
      * The newest stop the line never reaches that the rider went by ([NavSession.passedBy], not the goal – the arrival
-     * says that), while it is at most [PASSED_NOTE_M] behind [alongM]; null otherwise (Chriss 2026-12-07: a point is
+     * says that), while it is at most [PASSED_NOTE_M] behind [alongM]; null otherwise (owner: a point is
      * never left unreached without a word).
      */
     fun passedByNote(s: NavSession, alongM: Double): PassedBy? {
@@ -89,7 +89,7 @@ object NextStop {
     }
 
     /**
-     * Up to [max] stops ahead (owner 2026-11-05, like Komoot – under the profile in Navigate's card): the same rules as
+     * Up to [max] stops ahead (owner, like Komoot – under the profile in Navigate's card): the same rules as
      * [ahead] (reached / left-out stops and the start never), nearest first; the goal comes last by itself.
      */
     fun aheadList(s: NavSession, alongM: Double, max: Int = 3): List<StopAhead> {

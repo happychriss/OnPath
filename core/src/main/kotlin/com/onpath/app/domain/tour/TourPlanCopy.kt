@@ -3,7 +3,7 @@ package com.onpath.app.domain.tour
 import com.onpath.app.data.TourPlan
 
 /**
- * Keeps the copy of the followed plan with the recorded tour (owner 2026-11-07: from Gemacht back to the plan, to ride it
+ * Keeps the copy of the followed plan with the recorded tour (owner: from Gemacht back to the plan, to ride it
  * again; the last version counts). The app tells it what the tour follows ([followed] at the start, after a replan, a new
  * goal, an activity switch, a route loaded during the tour; [notFollowed] for "Nur aufzeichnen" / a followed track) and
  * which tour records ([tour]); it writes the newest version under the tour's id through [write] (the database), never

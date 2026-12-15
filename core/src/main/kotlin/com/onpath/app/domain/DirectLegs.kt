@@ -10,7 +10,7 @@ import com.onpath.strings.plan_leg_direct_height
 
 /**
  * The red line for legs taken as a direct line ([com.onpath.app.routing.PlannedLeg.direct]: under Planner.MINI_LEG_M, no way from
- * the router – Chriss 2026-12-05 „nicht heimlich“, „auch auf höhenmeter achten“): „Punkt 2 → 3: kein Weg gefunden, 11 m direkte
+ * the router – owner „nicht heimlich“, „auch auf höhenmeter achten“): „Punkt 2 → 3: kein Weg gefunden, 11 m direkte
  * Linie[, 12 m Höhenunterschied]. Bitte prüfen.“ The same in the app (the plan sheet's red line) and the planner (its #notice).
  * Several such legs: the first, „(+N weitere)“ as for the gaps.
  */

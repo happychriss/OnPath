@@ -2,6 +2,7 @@ package com.onpath.app.domain
 
 import com.onpath.app.data.TourKind
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanNames
 
 /** Which items of the ☰ menu can be used right now (disabled ones stay visible, greyed). */
 data class RouteMenuState(
@@ -14,7 +15,7 @@ data class RouteMenuState(
 
 /**
  * What the plan sheet's primary button (and ☰ → Start recording) does when no tour runs – [AppViewModel.startNavigation]
- * and the button's words follow this one rule (owner 2026-10-30: without a line "Start navigation" was a lie).
+ * and the button's words follow this one rule (owner: without a line "Start navigation" was a lie).
  */
 enum class PlanStart {
     /** A track with a line is shown (My routes / import): follow it ("Start navigation · …" in the track panel). */
@@ -41,7 +42,7 @@ enum class PlanStart {
 }
 
 /**
- * What Save's dialog leads to (owner 2026-10-31: Save always asks for the name): a new entry under the name in the
+ * What Save's dialog leads to (owner: Save always asks for the name): a new entry under the name in the
  * field (proposed by [RouteRules.newRouteName]), or overwrite the saved route the plan belongs to (renamed when the name
  * changed – still one route).
  */
@@ -57,7 +58,7 @@ data class SaveAsk(val kind: Kind, val name: String, val routeId: Long, val then
 }
 
 /**
- * "Enabled when" rules of the menus and route management (docs/ux-two-modes.md "Menus").
+ * "Enabled when" rules of the menus and route management (docs/requirements.md §7).
  * Navigating = Navigate mode or a tour recording (also when looked at from Plan).
  */
 object RouteRules {
@@ -75,7 +76,7 @@ object RouteRules {
     /**
      * Save (sheet button, ☰ "Save route", sheet ⋯ → Save route, "Save first"): when the plan was loaded from (or last
      * saved as) a planned route that still exists, it is overwritten (renamed when the dialog's name changed);
-     * otherwise a new entry. Both ask for the name first (owner 2026-10-31); a copy is sheet ⋯ → "Save as copy".
+     * otherwise a new entry. Both ask for the name first (owner); a copy is sheet ⋯ → "Save as copy".
      * @param savedId tour id the plan was last saved / loaded as (-1 = none)
      * @param plannedIds ids of the planned routes in My routes
      */
@@ -84,7 +85,7 @@ object RouteRules {
 
     /**
      * A day tour became a multi-day tour, or a multi-day tour a day tour ([kindChanged] of [saveMode]): Save never writes
-     * it over the saved one – a new route, proposed as "<name> (2)" ([SaveFlow.ask] copyOf), the original stays (owner 2026-12-06).
+     * it over the saved one – a new route, proposed as "<name> (2)" ([SaveFlow.ask] copyOf), the original stays (owner).
      */
     fun kindChanged(savedIsTrip: Boolean, nowIsTrip: Boolean): Boolean = savedIsTrip != nowIsTrip
 
@@ -95,9 +96,9 @@ object RouteRules {
      * entries in My routes never look the same; a copy of "Name" is proposed as "Name (2)".
      */
     fun newRouteName(proposed: String?, dated: String, taken: Collection<String>): String =
-        com.onpath.app.routing.PlanNames.newRouteName(proposed, dated, taken)
+        PlanNames.newRouteName(proposed, dated, taken)
 
-    /** ☰ → "Save route" as the top item (owner 2026-10-31, the sheet has no Save any more): whenever there is a plan. */
+    /** ☰ → "Save route" as the top item (owner, the sheet has no Save any more): whenever there is a plan. */
     fun saveInMenu(pointCount: Int): Boolean = pointCount >= 2
 
     /** A new name from My routes → Rename or Save's dialog: trimmed; blank keeps [old] (the proposal / old name). */
@@ -115,7 +116,7 @@ object RouteRules {
     /**
      * What a tap on an item in My routes does ([AppViewModel.requestOpen]). While [navigating] (a tour) a planned route is
      * followed at once ([OpenAsk.FOLLOW_PLAN_DURING_TOUR]) and so is a done tour / track with a line ([hasLine],
-     * [OpenAsk.FOLLOW_DURING_TOUR]) – no question, the recording goes on (owner 2026-11-06 22:05; was "Plan laden? Du bist
+     * [OpenAsk.FOLLOW_DURING_TOUR]) – no question, the recording goes on (owner; was "Plan laden? Du bist
      * gerade unterwegs." with three answers and "Dieser Tour folgen?"). Without a tour tracks open beside the plan and a
      * plan opens at once ([OpenAsk.REPLACE_PLAN]: the plan on the map goes under Zuletzt).
      */
@@ -179,19 +180,19 @@ data class NewPlanNote(val undo: Boolean, val id: Long)
 enum class LinkOpen { AFTER_TOUR, ASK_FIRST, NOW }
 
 /**
- * The plan at "Los geht's" (owner 2026-11-06: the tour and the plan are two things – the end of a tour never asks about
- * the plan; pure). A plan never saved is saved at the start; a saved route is never changed by the start (Chriss 2026-12-03).
+ * The plan at "Los geht's" (owner: the tour and the plan are two things – the end of a tour never asks about
+ * the plan; pure). A plan never saved is saved at the start; a saved route is never changed by the start (owner).
  */
 object PlanAutoSave {
     enum class AtStart { NOTHING, SAVE_NEW }
 
     /**
-     * "Los geht's" (owner 2026-11-06, like Komoot: what you ride is under Planned): [points] plan points; [unsaved] the plan
+     * "Los geht's" (owner, like Komoot: what you ride is under Planned): [points] plan points; [unsaved] the plan
      * differs from what is stored; [changesASavedPlan] it belongs to a saved route; [fromDraft] it was loaded from
      * Entwurf. A plan from Entwurf is saved (changed or not); a never-saved plan is saved; a saved route – changed since or
-     * not – stays as it was saved (Chriss 2026-12-03 22:30–22:37, option A: Geplant changes only by saving; what was walked
-     * is the tour's copy in `tour_plan`; the overwrite of 2026-11-07 is gone). [draftOfSaved]: the Entwurf was made from a saved
-     * route that is still there (Tour.draftOf, Chriss 2026-12-06) – nothing either, never a second route.
+     * not – stays as it was saved (owner, option A: Geplant changes only by saving; what was walked
+     * is the tour's copy in `tour_plan`; the old overwrite is gone). [draftOfSaved]: the Entwurf was made from a saved
+     * route that is still there (Tour.draftOf, owner) – nothing either, never a second route.
      */
     fun atStart(points: Int, unsaved: Boolean, changesASavedPlan: Boolean, fromDraft: Boolean = false, draftOfSaved: Boolean = false): AtStart = when {
         points < 2 -> AtStart.NOTHING
@@ -204,9 +205,9 @@ object PlanAutoSave {
 }
 
 /**
- * "Zuletzt" in My routes (owner 2026-11-06: "Nicht gespeichert" goes – nothing is lost, nothing asks): a plan worth
+ * "Zuletzt" in My routes (owner: "Nicht gespeichert" goes – nothing is lost, nothing asks): a plan worth
  * keeping ([points] ≥ 2) that leaves the map and is not saved as it is ([unsaved]) is kept as a draft. Exactly [MAX] = one
- * plan stays under Zuletzt – the one worked on last, a draft or a saved route (owner 2026-11-12: "füllt sich schnell"); a
+ * plan stays under Zuletzt – the one worked on last, a draft or a saved route (owner: "füllt sich schnell"); a
  * draft it replaces goes to the recycle bin (routes/RoutesState.keepDraft, LivePlanRows).
  */
 object Drafts {

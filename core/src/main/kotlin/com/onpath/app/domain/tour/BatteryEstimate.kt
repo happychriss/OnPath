@@ -1,7 +1,7 @@
 package com.onpath.app.domain.tour
 
 /**
- * Does the battery last to the goal? (Chriss 2026-11-28 10:38, „A und die Frage“; R-10, item 2026-11-28-battery-critical.)
+ * Does the battery last to the goal? (owner, „A und die Frage“; R-10, item 2026-11-28-battery-critical.)
  * Fed with every battery reading of a navigated tour ([level]); the use per hour comes from the battery's own 1 % steps –
  * the rate between the first and the last step down, so a start just above a step does not count – and only once the tour
  * ran [MIN_MS] and the level fell [MIN_DROP] since the start. Charging, or a level that goes up, starts the count over.
@@ -42,11 +42,11 @@ class BatteryEstimate {
     }
 
     companion object {
-        /** The tour runs this long before anything is estimated (Chriss: „nach 30 min Wanderung“). */
+        /** The tour runs this long before anything is estimated (owner: „nach 30 min Wanderung“). */
         const val MIN_MS = 30 * 60_000L
-        /** … and the level fell this much since the start (captain's reading 2026-11-28). */
+        /** … and the level fell this much since the start (captain's reading). */
         const val MIN_DROP = 3
-        /** Ask when the goal would be reached with less than this (captain's reading 2026-11-28). */
+        /** Ask when the goal would be reached with less than this (captain's reading). */
         const val ASK_BELOW_PCT = 10.0
 
         /** The question „Akku reicht wohl nicht bis zum Ziel“: once per tour, not while saving already, only with an estimate. */

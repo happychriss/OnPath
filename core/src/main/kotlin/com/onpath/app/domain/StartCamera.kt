@@ -15,7 +15,7 @@ object StartCamera {
     /** A position at most this old counts as "the first fix" (seconds). */
     const val FRESH_AGE_S = 60L
 
-    /** [SHOW_PLAN]: Plan holds a plan – the map shows the whole plan, not the position (owner 2026-11-06, [PlanCamera]). */
+    /** [SHOW_PLAN]: Plan holds a plan – the map shows the whole plan, not the position (owner, [PlanCamera]). */
     enum class Step { WAIT, CENTRE, SHOW_PLAN, GIVE_UP }
 
     /**

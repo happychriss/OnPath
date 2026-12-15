@@ -1,7 +1,7 @@
 package com.onpath.app.domain.map
 
 /**
- * The map's orientation (Chriss 2026-12-12): Navigate always starts in the setting `AppSettings.navHeadingUp`
+ * The map's orientation (owner): Navigate always starts in the setting `AppSettings.navHeadingUp`
  * („Kartenausrichtung“, default walking direction) – each time it is entered (the tour's start, back from Plan during a
  * tour, the app started again in a running tour) – and follows the position. Plan opens north up, as its map does; it
  * changes with Plan's compass, and on leaving Navigate it takes the orientation Navigate showed last, so the map stays as

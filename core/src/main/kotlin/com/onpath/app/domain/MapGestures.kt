@@ -21,10 +21,10 @@ import kotlin.math.min
  * buttons, set / delete and the Points list do not vibrate.
  *
  * The marker wins (within [MARKER_RADIUS_DP], nearest marker first), then my position dot (within [POSITION_RADIUS_DP],
- * owner 2026-12-13: a hold on my own position must not catch a POI next to it), then a POI, then the line / map – no question in
+ * owner: a hold on my own position must not catch a POI next to it), then a POI, then the line / map – no question in
  * between (owner: setting a point is setting a point, deleting is deleting; a wrong guess is undone by holding again).
- * A quick tap on a POI always shows its details – also with a menu open and on a POI that is a route point (owner
- * 2026-11-15). With a menu open a tap elsewhere closes it; a hold on another marker / POI opens that one's menu, a hold on
+ * A quick tap on a POI always shows its details – also with a menu open and on a POI that is a route point (owner).
+ * With a menu open a tap elsewhere closes it; a hold on another marker / POI opens that one's menu, a hold on
  * the empty map only closes the menu (no point is added while dismissing). A long press counts as a hold.
  * Navigate (or a shown track): nothing is added or moved, a POI tap opens read-only details.
  */
@@ -36,7 +36,7 @@ object MapGestures {
     const val MARKER_RADIUS_DP = 48f
 
     /**
-     * Screen radius around my position dot that counts as "on my position" for a hold (owner 2026-12-13, tester: holding
+     * Screen radius around my position dot that counts as "on my position" for a hold (owner, tester: holding
      * on my own position often caught a POI beside it). Smaller than [MARKER_RADIUS_DP]: the dot must not hide the POIs
      * around it – only a finger on the dot itself.
      */
@@ -65,7 +65,7 @@ object MapGestures {
     /** Entries of the point menu, in display order. */
     enum class PointAction { MAKE_START, LOOP_START, KEEP, GOOGLE, DELETE }
 
-    /** The group of a point menu's row (owner 2026-11-26): Route (Als Start) → Ort (Merken · Google) → Entfernen (Löschen). */
+    /** The group of a point menu's row (owner): Route (Als Start) → Ort (Merken · Google) → Entfernen (Löschen). */
     fun pointGroup(a: PointAction): MenuGroups.Group = when (a) {
         PointAction.MAKE_START, PointAction.LOOP_START -> MenuGroups.Group.ROUTE
         PointAction.KEEP, PointAction.GOOGLE -> MenuGroups.Group.PLACE
@@ -77,7 +77,7 @@ object MapGestures {
 
     /**
      * A quick tap on the open map in Plan sets nothing (hold-only, owner) – it shows the calm line "Gedrückt halten, um
-     * hier einen Punkt zu setzen." in the plan sheet (owner 2026-11-03, novice fix). Not on a POI / route point / the
+     * hier einen Punkt zu setzen." in the plan sheet (owner, novice fix). Not on a POI / route point / the
      * pin (their own behaviour), not with a menu open (the tap closes it) and not on an empty plan (its hint says it).
      */
     fun tapShowsHoldHint(editable: Boolean, press: Press, action: Action, poi: Boolean, marker: Int, planEmpty: Boolean): Boolean =
@@ -96,17 +96,17 @@ object MapGestures {
     /**
      * @param marker index of the marker under the finger (see [nearestMarker]) or -1
      * @param poi a POI is under the finger
-     * @param onPosition the finger is on my position dot ([onPosition]): on a hold it wins over a POI (owner 2026-12-13),
+     * @param onPosition the finger is on my position dot ([onPosition]): on a hold it wins over a POI (owner),
      *   the route point still wins over it; a quick tap on a POI keeps showing its details
      */
     fun decide(editable: Boolean, press: Press, menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean,
                onPosition: Boolean = false): Action {
         @Suppress("NAME_SHADOWING") val poi = poi && !(press == Press.HOLD && onPosition)
         // read-only (Navigate, a shown track): a POI opens its details on a tap AND a hold – a hold did nothing there while
-        // it opens the POI menu in Plan (owner's Pixel 2026-11-27 on a paused tour: "tippen, nichts passiert")
+        // it opens the POI menu in Plan (owner's Pixel on a paused tour: "tippen, nichts passiert")
         if (!editable) return if (poi) Action.PoiDetails else Action.None
-        // a quick tap on a POI / hut shows its details in Plan too (UX review 5) – read-only, the plan never changes. Owner
-        // 2026-11-15 (hike): a tap on a POI works everywhere – with a menu open (the details take its place, no second
+        // a quick tap on a POI / hut shows its details in Plan too – read-only, the plan never changes. Owner
+        // (hike): a tap on a POI works everywhere – with a menu open (the details take its place, no second
         // tap) and on a POI that is the start, a stop or the goal (its marker sits on it; holding it still opens the
         // point menu)
         if (press == Press.TAP) return if (poi) Action.PoiDetails else if (menuOpen) Action.CloseMenu else Action.None
@@ -121,7 +121,7 @@ object MapGestures {
 
     /**
      * Why „Als Ziel“ (from my position) in the first-point menu is disabled, or null when a usable position exists
-     * ([FromMe.use]: a fresh GPS fix, or a fresh approximate Wi-Fi position – owner 2026-12-04). An old or very coarse
+     * ([FromMe.use]: a fresh GPS fix, or a fresh approximate Wi-Fi position – owner). An old or very coarse
      * fix is not used: the route would start in the wrong place.
      */
     fun fromMeBlocked(status: GpsStatus, fix: FromMe.Fix?): String? = blockedLine(status, FromMe.use(status, fix) != null)
@@ -137,7 +137,7 @@ object MapGestures {
 
     /**
      * Whether the hold menus on an empty plan (first-point menu, POI menu) offer „Als Start“: not during a tour – the
-     * tour already runs from here, a held spot is where to go („Als Ziel“), never a new start (field 2026-11-07).
+     * tour already runs from here, a held spot is where to go („Als Ziel“), never a new start.
      */
     fun offersStartHere(touring: Boolean): Boolean = !touring
 
@@ -154,12 +154,12 @@ object MapGestures {
      * Whether [buzz] depends on a POI under the finger: only with no route point held and a menu open (POI → ONE, empty
      * map → NONE); every other press feels the same either way. The POI look-up is a query of the drawn map that waits
      * for MapLibre's render thread – done at every finger-down it held up the first frames of each pan (20–40 ms on the
-     * emulator, smooth map 2026-11-08), so finger-down asks only when it matters.
+     * emulator, smooth map), so finger-down asks only when it matters.
      */
     fun buzzNeedsPoi(editable: Boolean, menuOpen: Boolean, marker: Int): Boolean = editable && marker < 0 && menuOpen
 
     /**
-     * A hold that vibrated is never lost (owner 2026-11-26, Pixel: "it vibrates, but nothing happened – never lose a
+     * A hold that vibrated is never lost (owner, Pixel: "it vibrates, but nothing happened – never lose a
      * symbol or anything after the vibration"). The ring is full and buzzes after 300 ms (MapHost's HOLD_MS) by our own
      * clock, but MapLibre reports the press only later: as a long click at the phone's long-press timeout (400 ms and
      * more), or as a click when the finger lifts inside the touch slop. A finger that slides past the slop between the
@@ -194,10 +194,10 @@ object MapGestures {
     }
 
     /**
-     * Sensible options for route point [index] of [count] (owner 2026-11-26: groups Route → Ort → Entfernen). Middle points
+     * Sensible options for route point [index] of [count] (owner: groups Route → Ort → Entfernen). Middle points
      * of a normal route: „Als Start“ (drops the points before – „Löscht die N Punkte davor“). Round trip: „Als Start“
      * (rotates the loop – „Gleiche Rundtour, startet hier“) on every loop point except ①; with stops on the way before the
-     * loop ([loopStart] > 0, owner 2026-11-03) those and ① get the normal route's „Als Start“. A named place / POI
+     * loop ([loopStart] > 0, owner) those and ① get the normal route's „Als Start“. A named place / POI
      * ([isPlace]): „Merken“ ([keep] – the host can keep places; the planner passes false until it draws the row) and „In
      * Google Maps öffnen“. „Löschen“ always. Start and Ziel of a normal route get no route row (owner: „Umkehren braucht
      * nicht ins Menü“ – it is in the plan sheet).
@@ -255,7 +255,7 @@ object MapGestures {
         /** Where "below" starts when the anchor has a body under it (the found place's pin: under its name chip). */
         belowAy: Float = ay,
         /**
-         * The found place's pin (owner 2026-11-02): when neither fits inside [top]..[bottom], the menu may reach over the
+         * The found place's pin (owner): when neither fits inside [top]..[bottom], the menu may reach over the
          * top bar ([looseTop]) or the sheet ([looseBottom]) rather than cover the pin; null = the plain clamp.
          */
         looseTop: Int? = null, looseBottom: Int? = null,
@@ -274,7 +274,7 @@ object MapGestures {
     }
 
     /**
-     * A menu BESIDE a held spot (the hold menu „Als Stopp“ / „Als Ziel“, owner 2026-11-15): it never covers the spot
+     * A menu BESIDE a held spot (the hold menu „Als Stopp“ / „Als Ziel“, owner): it never covers the spot
      * (its ring shows where the point goes). Right of the spot when it fits left of the map's control column
      * ([rightColumn] px wide at the right edge), else left of the spot, else right over the column, else above / below
      * ([placeOverlay]). Vertically centred on the spot, kept inside [top]..[bottom]. Pure.

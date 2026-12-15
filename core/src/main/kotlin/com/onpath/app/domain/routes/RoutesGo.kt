@@ -3,7 +3,7 @@ package com.onpath.app.domain.routes
 import com.onpath.app.routing.GeoPoint
 
 /**
- * "Los geht's" from My routes (owner 2026-11-07): the route is loaded as the plan (an unsaved plan on the map goes under
+ * "Los geht's" from My routes (owner): the route is loaded as the plan (an unsaved plan on the map goes under
  * Zuletzt as at every load – no question), its line is calculated as after "Planen", and once it is there the tour starts
  * by the plan sheet's own start path (phone check, "Gerade Linien?" ask, Hinführen when the start is far – Navigate's
  * question). Waits while the line is calculated; starts nothing when the plan was changed meanwhile, when no line came
@@ -18,7 +18,7 @@ object RoutesGo {
 
     /**
      * [loaded] = the route's points as loaded; [now] = the plan's points now; [hasRoute] = the plan has a line; [unfinished] = it
-     * has straight parts whose routing data is loading (owner's Pixel 2026-11-29): the line with the data is waited for.
+     * has straight parts whose routing data is loading: the line with the data is waited for.
      */
     fun step(loaded: List<GeoPoint>, now: List<GeoPoint>, routing: Boolean, hasRoute: Boolean, recording: Boolean,
              unfinished: Boolean = false): Step = when {

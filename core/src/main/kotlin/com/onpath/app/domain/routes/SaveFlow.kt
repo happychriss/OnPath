@@ -6,7 +6,7 @@ import com.onpath.app.domain.SaveMode
 import com.onpath.app.routing.PlanNames
 
 /**
- * Save's dialog (owner 2026-10-31, core feature C18): every Save opens it – prefilled with the proposal (else the date
+ * Save's dialog (owner, core feature C18): every Save opens it – prefilled with the proposal (else the date
  * name) or the saved route's name. A new plan becomes a new route; a saved route is overwritten and renamed when the
  * name changed – still ONE route; My routes → ⋮ → Save as copy writes a copy of the stored route. A blank name keeps the
  * proposal / old name. Pure: AppViewModel asks it, then does the write.

@@ -5,7 +5,7 @@ import com.onpath.strings.*
 import kotlin.math.exp
 
 /*
- * One progress design, two forms (owner 2026-11-19: „A, aber nie mehr als 3 Häkchen; B: einfach nur Prozent, muss aber
+ * One progress design, two forms (owner: „A, aber nie mehr als 3 Häkchen; B: einfach nur Prozent, muss aber
  * passen für die gesamte Aktion“). The pure math of both, Android-free (the browser planner compiles it too):
  *  - A, the wait window: ONE bar 0–100 over all steps ([OneBar]) – each step owns its share of time ([StepShares],
  *    learned on this phone), never back, never standing –, at most 3 step rows ([WaitSteps]), the time left ([TimeLeft]).
@@ -44,7 +44,7 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
     }
 
     /**
-     * The shares for a wait whose server builds an area first (field 2026-12-05, Pixel 7, Kuusamo: the build window opened at
+     * The shares for a wait whose server builds an area first (field, Pixel 7, Kuusamo: the build window opened at
      * about 40 % before anything was built – the learned shares came from loads the server had ready, prepare 0.4 s, and the
      * routing data already there counted as „laden“ + „einfügen“ done). A share is time: the build's estimate [buildS]
      * against the rest of the wait [restS] (download + join, seconds; at least [BUILD_REST_S] – a status poll, a join batch's
@@ -70,7 +70,7 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
         const val WEIGHT = 0.3
         /** [forBuild]: the prepare share of a wait the server builds for never above this (the rest keeps a visible part). */
         const val BUILD_MAX = 0.95
-        /** [forBuild]: the download + join after a build at least (seconds; field 2026-12-05: 12–25 s). */
+        /** [forBuild]: the download + join after a build at least (seconds; field: 12–25 s). */
         const val BUILD_REST_S = 20.0
         /** A load faster than this teaches nothing (all from caches). */
         const val MIN_LEARN_MS = 2_000L
@@ -106,7 +106,7 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
 }
 
 /**
- * The route's wait (form A, owner 2026-11-19 „Route berechnet ist auch A“): the legs and „prüfen“ as the steps – each leg
+ * The route's wait (form A, owner „Route berechnet ist auch A“): the legs and „prüfen“ as the steps – each leg
  * the same share, the check its learned share ([check], start [DEFAULT_CHECK], kept inside [MIN_CHECK]..[MAX_CHECK]).
  */
 object RouteShares {
@@ -147,7 +147,7 @@ enum class WaitStepState { DONE, NOW, LATER }
  */
 data class WaitStep(val label: String, val state: WaitStepState, val short: String? = null)
 
-/** Never more than 3 rows (owner 2026-11-19, „nie mehr als 3 Häkchen“). Pure. */
+/** Never more than 3 rows (owner, „nie mehr als 3 Häkchen“). Pure. */
 object WaitSteps {
     const val MAX = 3
 
@@ -166,7 +166,7 @@ object WaitSteps {
 }
 
 /**
- * The ONE bar of the wait window (owner 2026-11-18/19): 0–100 over all steps, never back, never standing. Fed about
+ * The ONE bar of the wait window (owner): 0–100 over all steps, never back, never standing. Fed about
  * every second with what is measured – [raw] 0..1 over the whole wait (each step its share × its own progress) – and
  * where the running step's part of the bar ends ([stepEnd], with what later steps already did). While the measurement
  * moves, the bar follows it. When the number stood [STALL_MS], it creeps on by time towards the running step's end:
@@ -229,7 +229,7 @@ class OneBar {
     /**
      * What of [share] was measured (the creep by time and the borrowed percents not counted). A wait whose creep knows
      * nothing of the step (no step time, the route's legs) estimates its time left from this, not from [share]: a bar that
-     * only creeps promises no time (owner 2026-11-19, „noch etwa 5 Sekunden“ and then minutes). A wait whose steps have
+     * only creeps promises no time (owner, „noch etwa 5 Sekunden“ and then minutes). A wait whose steps have
      * learned times (the round-trip search, the map's steps) keeps [share]: its creep runs at the step's own pace.
      */
     var measured = 0.0
@@ -255,7 +255,7 @@ class OneBar {
     }
 }
 
-/** The time left (owner 2026-11-19) – as soon as it can be estimated; shown at the bar as „7 Min.“ ([barLabel]). Pure. */
+/** The time left (owner) – as soon as it can be estimated; shown at the bar as „7 Min.“ ([barLabel]). Pure. */
 object TimeLeft {
     /** Not before this much of the wait is behind (a guess from 1 % would jump about). */
     const val MIN_SHARE = 0.03
@@ -276,7 +276,7 @@ object TimeLeft {
     val LATE: String get() = Txt.s(Res.string.wait_late)
 
     /**
-     * The time left at the right end of the bar (Chriss 2026-12-06, Fassung C – every wait window: the time stands only
+     * The time left at the right end of the bar (owner, Fassung C – every wait window: the time stands only
      * there, no sentence carries a number that changes): whole minutes, rounded up, at least 1 („1 Min.“ under a minute).
      * Whole minutes only, so the label moves in steps of a minute, never by the second.
      */
@@ -287,7 +287,7 @@ object TimeLeft {
 }
 
 /**
- * The time left as the window says it (owner 2026-11-27: „etwa 5 s, dann länger, dann wieder 5 s – lieber 10 s drauf und
+ * The time left as the window says it (owner: „etwa 5 s, dann länger, dann wieder 5 s – lieber 10 s drauf und
  * früher fertig als Hin und Her“): the first estimate plus [BUFFER_S], then it only counts down – a higher estimate later
  * never raises it, a lower one lowers it. Paused (offline, Wi-Fi) it stands. Run out while the wait goes on: [expired] –
  * the window says „dauert etwas länger…“. One per wait; pure (time passed in).
@@ -344,7 +344,7 @@ object CellProgress {
 }
 
 /**
- * The prepare step's own progress, per load (owner 2026-11-19 „prepare = the server's own progress / time left“): the
+ * The prepare step's own progress, per load (owner „prepare = the server's own progress / time left“): the
  * time gone over the time gone + the server's time left (re-anchored with each new estimate, [defaultS] without one),
  * never back, never quite 1 before the step ends. The wait window and the sign beside use it alike. Thread-safe.
  */
@@ -398,7 +398,7 @@ class PrepareProgress(private val defaultS: Int = DEFAULT_S) {
 }
 
 /**
- * The background sign's ONE number (owner 2026-11-19, „einfach nur Prozent, muss aber passen für die gesamte Aktion“): every load of
+ * The background sign's ONE number (owner, „einfach nur Prozent, muss aber passen für die gesamte Aktion“): every load of
  * the action together – each item weighted by its size, an item that leaves counts as done – 0..100, never back. The
  * action ends when nothing loads ([update] with no items). Thread-safe (the sign and the notification share one).
  */
@@ -420,7 +420,7 @@ class ActionPercent {
     private var lastRaw = -1.0
 
     /**
-     * The wait window closed while its loads go on (owner 2026-11-19 „A turns into B by itself“): the sign
+     * The wait window closed while its loads go on (owner „A turns into B by itself“): the sign
      * goes on from the window's [percent] – never below it, and moving with the rest of the action from there.
      */
     @Synchronized
@@ -430,7 +430,7 @@ class ActionPercent {
     }
 
     /**
-     * The action's map areas counted – (done, all seen) – facts, no estimate (VISION 2026-11-27 „facts, not guesses“; the
+     * The action's map areas counted – (done, all seen) – facts, no estimate (VISION „facts, not guesses“; the
      * sign, its details and the notification show these, never the percent). Keys starting with [AREA_KEY] count; an area
      * that left the action is done when it is in the map, gone when it was dropped, open while it waits ([Fate]). (0, 0) = none.
      */
@@ -442,7 +442,7 @@ class ActionPercent {
 
     /**
      * The action's percent now; null when nothing loads (the action is over and forgotten). [fate] says what became of a
-     * load that left (null: every one that left is there) – Chriss 2026-11-29: „7 von 7“ counted areas that never came.
+     * load that left (null: every one that left is there) – owner: „7 von 7“ counted areas that never came.
      */
     @Synchronized
     fun update(active: List<Item>, fate: ((String) -> Fate)? = null): Int? {

@@ -1,7 +1,7 @@
 package com.onpath.app.domain
 
 /**
- * Plan in front (owner 2026-11-06: "Ich bin in Hilden und habe eine Route in Köln geplant – im Planmodus steht mein
+ * Plan in front (owner: "Ich bin in Hilden und habe eine Route in Köln geplant – im Planmodus steht mein
  * Standort, wo ist mein Plan? Mit einem Plan sollte immer der Plan im Vordergrund stehen; der Standort nur ohne Plan.").
  *
  * At these moments Plan shows the WHOLE plan (the fit of "Show whole route": [WholeRoute.bounds], north up, the
