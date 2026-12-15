@@ -1,7 +1,6 @@
 package com.onpath.web
 
 import com.onpath.app.cells.CellState
-import com.onpath.app.domain.ActionPercent
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.OneBar
 import com.onpath.app.domain.PrepareProgress
@@ -473,43 +472,6 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             append(",\"barLeftS\":").append(u.barLeftS ?: "null").append('}')
         }
     }
-}
-
-/**
- * Form B in the planner (owner 2026-11-19 „B: einfach nur Prozent, muss aber passen für die gesamte Aktion“): the map
- * areas the server prepares while the user plans on (along the route, around the position – the app's background
- * loads) – ONE percent over all of them ([ActionPercent]; each area's progress the server's own or its time left,
- * [PrepareProgress], as the app's sign). Null = nothing loads (the sign goes).
- */
-object WebSign {
-    private val action = ActionPercent()
-    private val prep = PrepareProgress()
-
-    /** [areas] lines "id<TAB>state<TAB>progress<TAB>eta" of the areas loading in the background; −1 = none. */
-    fun tick(now: Double, areas: String): Int {
-        val items = areas.split('\n').filter { it.isNotBlank() }.mapNotNull { l ->
-            val f = l.split('\t')
-            if (f.size < 4) return@mapNotNull null
-            val a = WebWait.Area(f[0], f[1], f[2].toDoubleOrNull() ?: 0.0, f[3].toIntOrNull()?.takeIf { it >= 0 })
-            val s = when (a.state) {
-                "queued" -> CellState.Queued(null, a.etaS, a.wait); "building" -> CellState.Building("", a.progress, a.etaS)
-                "ready" -> CellState.Ready(""); "failed" -> CellState.Failed(""); "offline" -> CellState.Offline("")
-                else -> CellState.Requested
-            }
-            val frac = when (s) {
-                is CellState.Ready, is CellState.Failed -> 1.0
-                else -> maxOf(prep.fraction(a.id, s, now.toLong()) ?: 0.0, if (s is CellState.Building) a.progress else 0.0).coerceIn(0.0, 0.99)
-            }
-            ActionPercent.Item(a.id, 0L, frac)
-        }
-        prep.keep(items.map { it.key }.toSet())
-        // every area done: the action is over
-        val open = items.filter { it.fraction < 1.0 }
-        return action.update(if (open.isEmpty()) emptyList() else items) ?: -1
-    }
-
-    /** The window handed over at [percent] (a wait turned into a background load). */
-    fun seed(percent: Int) = action.seed(percent)
 }
 
 /**

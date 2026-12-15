@@ -1764,7 +1764,7 @@ internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): Strin
 
 fun main() {}
 
-// ---- the wait window (form A) and the sign beside (form B): WebWait.kt, the page's second engine (waitengine.ts) ----
+// ---- the wait window (form A): WebWait.kt, the page's second engine (waitengine.ts) ----
 @JSExport fun waitStart(shares: String, check: String, part: String) = WebWait.start(shares, check, part)
 /** The search estimate of the run the page starts (runHead's estimateS; < 0 = none): the route wait's line. */
 @JSExport fun waitEstimate(seconds: Double) = WebWait.estimate(seconds)
@@ -1772,8 +1772,6 @@ fun main() {}
                        routeDone: Int, routeTotal: Int, checking: Boolean, names: String, points: Int, paused: Boolean): String =
     WebWait.tick(now, areas, dlDone, dlTotal, map, routing, join, routeDone, routeTotal, checking, names, points, paused)
 @JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
-@JSExport fun signTick(now: Double, areas: String): Int = WebSign.tick(now, areas)
-@JSExport fun signSeed(percent: Int) = WebSign.seed(percent)
 /** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
 @JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
     WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
