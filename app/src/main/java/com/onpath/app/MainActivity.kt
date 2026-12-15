@@ -182,9 +182,9 @@ class MainActivity : ComponentActivity() {
                         if (vm.routes.open) BackHandler { vm.routes.open = false }
                         PageFade(vm.routes.open) {
                             val recNow = vm.recState.collectAsState().value
-                            val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
+                            val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm::overviewShot)
                             androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
-                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }), com.onpath.app.ui.routes.LocalTourMaps provides com.onpath.app.ui.routes.tourMapsEntry(vm),
+                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }), com.onpath.app.ui.routes.LocalTourMaps provides com.onpath.app.ui.routes.tourMapsEntry(vm.toursMapCount),
                                 com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
                                 initialActivity = vm.planRoute.activity,
                                 onDays = { vm.dayPick.open(it) },
                             ) }
-                            com.onpath.app.ui.routes.DayPickLayer(vm, snap) // a multi-day route's day sheet (owner 2026-11-27)
+                            com.onpath.app.ui.routes.DayPickLayer(vm.dayPick, vm.importExport, vm.routesFlow, vm.routesGo, vm.save, snap) // a multi-day route's day sheet (owner 2026-11-27)
                         }
                         vm.tourEnd.editRides?.let { (t, s) ->
                             com.onpath.app.ui.RideSummaryDialog(s, onSave = { vm.tourEnd.applyEditRides(t, it) }, onDelete = null,
@@ -263,7 +263,7 @@ class MainActivity : ComponentActivity() {
                     if (vm.settingsSlice.showSettings) BackHandler { vm.settingsSlice.settingsBack() }
                     PageFade(vm.settingsSlice.showSettings) { com.onpath.app.ui.LiveShareLayer(vm) {
                         // Offline maps: what loads – the sign beside the map's number and its details sheet
-                        val loads = com.onpath.app.ui.rememberBackgroundDownload(vm)
+                        val loads = com.onpath.app.ui.rememberBackgroundDownload(vm.cells, vm.mapData)
                         var loadsOpen by remember { mutableStateOf(false) }
                         if (loadsOpen && loads != null) com.onpath.app.ui.BackgroundDownloadSheet(loads,
                             onCancelAll = { vm.mapData.cancelAllDownloads(); loadsOpen = false }, onClose = { loadsOpen = false })

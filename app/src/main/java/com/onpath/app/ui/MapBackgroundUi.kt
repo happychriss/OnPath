@@ -95,7 +95,7 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
 internal fun navOfflineSign(vm: AppViewModel, mode: AppMode): (@Composable () -> Unit)? {
     if (mode != AppMode.NAVIGATE) return null
     val sign = mapBackgroundLabel(vm)
-    return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.tapped("Navigate") }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
+    return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.tapped("Navigate") }, vm.multiDay.tripMaps, { loadTripOnMobile(vm.multiDay.tripDays, vm.cells) }, sign) }
 }
 
 /** The sign tapped: the same wait window with where the loading stands; „OK“ closes it, the loading goes on. */
@@ -149,7 +149,7 @@ internal fun OfflineStateLoop(vm: AppViewModel) {
                 last = r?.state
             }
             vm.offlineReady = r
-            vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }
+            vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm.multiDay.tripDays, vm.offlineReady?.state, vm.cells) }
             kotlinx.coroutines.delay(if (r?.state == OfflineReady.State.LOADING || vm.multiDay.tripMaps != null) 3_000 else 20_000)
         }
     }

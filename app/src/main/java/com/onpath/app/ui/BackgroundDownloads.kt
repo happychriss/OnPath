@@ -167,11 +167,11 @@ fun backgroundGate() = NoFlash<BackgroundDownloadUi>(showDelayMs = BACKGROUND_SH
 
 /** What the strip / chip shows now (gated: after [BACKGROUND_SHOW_DELAY_MS], until all is done); ticks every second. */
 @androidx.compose.runtime.Composable
-internal fun rememberBackgroundDownload(vm: AppViewModel): BackgroundDownloadUi? {
+internal fun rememberBackgroundDownload(cells: MapCells, mapData: MapDataFlow): BackgroundDownloadUi? {
     // the states are collected inside the producer: a download tick does not recompose the caller, only a changed value
     val target by androidx.compose.runtime.produceState<BackgroundDownloadUi?>(null) {
-        vm.cells.states.collectLatest { states ->
-            while (true) { value = vm.mapData.backgroundDownloadUi(states); kotlinx.coroutines.delay(1000) }
+        cells.states.collectLatest { states ->
+            while (true) { value = mapData.backgroundDownloadUi(states); kotlinx.coroutines.delay(1000) }
         }
     }
     val gate = androidx.compose.runtime.remember { backgroundGate() }

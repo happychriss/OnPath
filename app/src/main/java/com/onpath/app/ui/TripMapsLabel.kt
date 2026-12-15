@@ -24,7 +24,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.MapCells
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.OfflineReady
 import com.onpath.app.ui.plan.TripMaps
 import com.onpath.app.ui.progress.WaitMotion
 
@@ -49,20 +52,19 @@ internal fun TripMapsLabel(ui: TripMaps.Ui, onMobile: () -> Unit, onTap: () -> U
 }
 
 /** What [TripMapsLabel] shows now; null = the route's own label. Blocking (file checks): off the main thread. */
-internal fun tripMapsUi(vm: AppViewModel): TripMaps.Ui? = try {
-    val days = vm.multiDay.tripDays
-    val here = vm.cells.installed.value.map { it.id }.toSet()
+internal fun tripMapsUi(days: List<List<CellId>>?, offlineState: OfflineReady.State?, cells: MapCells): TripMaps.Ui? = try {
+    val here = cells.installed.value.map { it.id }.toSet()
     // the day itself not ready: its own label says so first
-    if (days == null || vm.offlineReady?.state != com.onpath.app.domain.OfflineReady.State.READY) null
-    else TripMaps.of(days, vm.cells.states.value) { it in here || vm.cells.hasDetailedMap(it.center) }
+    if (days == null || offlineState != OfflineReady.State.READY) null
+    else TripMaps.of(days, cells.states.value) { it in here || cells.hasDetailedMap(it.center) }
 } catch (e: Exception) {
     Problems.warn("cells", "Maps of the trip's days unknown; the route's own label shows", e); null
 }
 
 /** „Jetzt über Mobilfunk laden“ for the trip's areas that wait for Wi-Fi (once; the setting stays). */
-internal fun loadTripOnMobile(vm: AppViewModel) = try {
-    val trip = vm.multiDay.tripDays.orEmpty().flatten().toSet()
-    val waiting = vm.cells.waitingForMobileApproval().map { it.first }.filter { it in trip }
+internal fun loadTripOnMobile(tripDays: List<List<CellId>>?, cells: MapCells) = try {
+    val trip = tripDays.orEmpty().flatten().toSet()
+    val waiting = cells.waitingForMobileApproval().map { it.first }.filter { it in trip }
     Problems.trace("cells", "Trip: load now over mobile data, ${waiting.size} region(s)")
-    vm.cells.approveMobile(waiting)
+    cells.approveMobile(waiting)
 } catch (e: Exception) { Problems.warn("cells", "Trip maps not released for mobile data", e) }
