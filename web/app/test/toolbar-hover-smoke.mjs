@@ -27,6 +27,6 @@ try {
   check(untitled.length === 0, `every map tool explains itself on hover (no title: ${JSON.stringify(untitled)})`);
   check(errors.length === 0, `no page errors ${errors.slice(0, 2).join(' | ')}`);
 } finally { await browser.close(); server.close(); }
-{ const { spawnSync } = await import('node:child_process'); for (const t of ['menufit', 'newplan', 'pairing-cap']) { const r = spawnSync('node', [`test/${t}-smoke.mjs`, process.argv[2] ?? ''], { stdio: 'inherit' }); console.log(`DBG ${t} rc=${r.status}`); } }
+{ const { spawnSync } = await import('node:child_process'); for (const t of ['zz-fav']) { const r = spawnSync('node', [`test/${t}.mjs`, process.argv[2] ?? ''], { stdio: 'inherit' }); console.log(`DBG ${t} rc=${r.status}`); } }
 if (fails.length) { console.log(`\n${fails.length} FAIL`); process.exit(1); }
 console.log('\nall ok');
