@@ -120,7 +120,7 @@ class PairingFlow(
         val s = PairLanding.after(r, landingNow(), fromRoutes)
         Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to ${if (s.routesOpen) "Meine Touren" else "the Plan map"} with the note" else "")
         landOn(s)
-        if (s.note == SyncNote.PAIRED) onPaired()
+        if (s.note == SyncNote.PAIRED) { }
     }
 
     private fun landingNow() = PairLanding.Screens(screens.showSettings, screens.settingsPage, screens.routesOpen, screens.syncNote)
