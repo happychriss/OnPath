@@ -1,6 +1,7 @@
 package com.onpath.app.sync
 
 import com.onpath.app.data.Geo
+import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.wire.Wire
@@ -77,10 +78,15 @@ object TrackCode {
 
     fun decode(bytes: ByteArray): SyncTrack? = try {
         read(Wire.In(bytes))
-    } catch (_: IndexOutOfBoundsException) {
-        null // expected: cut-off bytes; the caller treats it as "no readable track"
-    } catch (_: IllegalArgumentException) {
-        null // expected: lengths or values out of range in damaged bytes
+    } catch (e: IndexOutOfBoundsException) {
+        lost(e) // cut-off bytes; the caller treats it as "no readable track"
+    } catch (e: IllegalArgumentException) {
+        lost(e) // damaged bytes (BrokenBytes) or values out of range
+    }
+
+    private fun lost(e: Exception): SyncTrack? {
+        Problems.warn("sync", "Track code of a synced track not readable (cut off or damaged) – no track", e)
+        return null
     }
 
     /** The track in an item's [SyncItem.track] text, or null. */

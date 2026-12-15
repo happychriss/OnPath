@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.wire.Wire
 
 /**
@@ -264,10 +265,15 @@ object SyncFormat {
                 place.takeIf { kind == SyncItem.PLACE }, overview.takeIf { !deleted && kind == SyncItem.PLAN },
                 tours.takeIf { kind == SyncItem.DEVICE })
         }
-    } catch (_: IndexOutOfBoundsException) {
-        null // expected: cut-off bytes (damaged local store line); the caller counts it as unreadable
-    } catch (_: IllegalArgumentException) {
-        null // expected: lengths or numbers out of range in damaged bytes
+    } catch (e: IndexOutOfBoundsException) {
+        lost(e) // cut-off bytes (damaged local store line); the caller counts it as unreadable
+    } catch (e: IllegalArgumentException) {
+        lost(e) // damaged bytes (BrokenBytes) or numbers out of range
+    }
+
+    private fun lost(e: Exception): SyncItem? {
+        Problems.warn("sync", "Sync item not readable (cut off or damaged bytes) – skipped", e)
+        return null
     }
 
     /** The blob for [item] in the mailbox of [keys]; [nonce] = 12 fresh random bytes (never reuse one). */
@@ -280,8 +286,17 @@ object SyncFormat {
     /** The item in a [blob] stored as [itemId], or null (wrong key, damaged, moved, newer format). */
     fun open(keys: SyncKeys, itemId: String, blob: ByteArray, aead: Aead = AesGcm): SyncItem? {
         if (blob.size < 1 + AesGcm.NONCE + AesGcm.TAG || blob[0].toInt() != BLOB_VERSION || !isId(itemId)) return null
-        val plain = aead.open(keys.content, blob.copyOfRange(1, 13), aad(keys, itemId), blob.copyOfRange(13, blob.size)) ?: return null
-        return decode(plain)?.takeIf { it.id == itemId }
+        val plain = aead.open(keys.content, blob.copyOfRange(1, 13), aad(keys, itemId), blob.copyOfRange(13, blob.size))
+        if (plain == null) {
+            Problems.warn("sync", "Sync item does not open (wrong key or damaged blob) – skipped")
+            return null
+        }
+        val item = decode(plain) ?: return null // decode reported it
+        if (item.id != itemId) {
+            Problems.warn("sync", "Sync item stored under another id – skipped")
+            return null
+        }
+        return item
     }
 
     /** A title as an item keeps it (no control characters, trimmed, at most [MAX_TITLE]) – to compare with a local name. */

@@ -1,5 +1,6 @@
 package com.onpath.app.live
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.sync.Aead
 import com.onpath.app.sync.AesGcm
@@ -323,9 +324,14 @@ object LiveItem {
 
     private inline fun <T> guarded(read: () -> T?): T? = try {
         read()
-    } catch (_: IndexOutOfBoundsException) {
-        null // expected: cut-off bytes; the caller treats it as "not readable"
-    } catch (_: IllegalArgumentException) {
-        null // expected: lengths or numbers out of range in damaged bytes
+    } catch (e: IndexOutOfBoundsException) {
+        lost(e) // cut-off bytes; the caller treats it as "not readable"
+    } catch (e: IllegalArgumentException) {
+        lost(e) // damaged bytes (BrokenBytes) or numbers out of range
+    }
+
+    private fun <T> lost(e: Exception): T? {
+        Problems.warn("live", "Live item not readable (cut off or damaged bytes) – skipped", e)
+        return null
     }
 }
