@@ -470,7 +470,7 @@
       "blob": "1273efb99e604685d0f70e2498240e5f793b044d"
     },
     {
-      "app": "app/src/main/java/com/onpath/app/ui/ProfileScrub.kt",
+      "app": "core/src/main/kotlin/com/onpath/app/ui/ProfileScrub.kt",
       "what": "the profile's scrub line: ascentTo (the plan's climb, ProfileData.climbAlong from the engine –, was only the ups) and „1,2 km · noch 3,4 km · ↑ 200 m · 8 %“ – profile.ts",
       "web": [
         "web/app/src/profile.ts"
@@ -4329,6 +4329,26 @@
     },
     "core/src/main/kotlin/com/onpath/app/net/UserAgent.kt": {
       "blob": "0e51ff57903d48595c0085f3f9f51864431bc7d8",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/PlanRow.kt": {
+      "blob": "97ab368554a471f2fcaac3158c29f963ffbede4e",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/ProfileScrub.kt": {
+      "blob": "428996d619da59e7e2bc32cdd3a0b51dfca5759d",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/RouteRowDate.kt": {
+      "blob": "4d2fd30ca9e3144ccfc7aeea5b80ded56a9c4616",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/RoutingLoads.kt": {
+      "blob": "04fbf409414c2dc35e294e96db809ec8e9fcd8f2",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/scan/PairScan.kt": {
+      "blob": "efee7a44146cc276d862ebb6dc321e0d89627879",
       "perf": []
     }
   },
