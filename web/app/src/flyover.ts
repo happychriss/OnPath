@@ -5,6 +5,7 @@
 // gently; it climbs (zooms out a little) where the terrain behind the centre would reach it. The profiles' cursor moves
 // along. A drag / zoom / turn by the user pauses; leaving 3D or a new route stops; Stop frames the route in 3D again.
 // No new data – the 3D terrain of C.
+import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import { pointAt, type Line } from './profile';
 import type { RouteProfile, Terrain3D } from './terrainview';
@@ -185,4 +186,3 @@ export class FlyOver {
   }
 }
 
-function esc(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }

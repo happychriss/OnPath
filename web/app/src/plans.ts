@@ -1,6 +1,7 @@
 // "My routes" and the Phone window (web planner phase 2, docs/design/web-sync.md; what they show: §14.6). Saved
 // routes live in this browser in folders – one per paired phone, plus "Without phone" (owner order A-017) – and, after
 // Save, on the phone, end-to-end encrypted through the mailbox. Conflict copies show as "… (copy)" / "… (Kopie)".
+import { esc } from './html';
 import qrcode from 'qrcode-generator';
 import { NONE, pillState, refusedText, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
 import { icon } from './icons';
@@ -135,7 +136,6 @@ function dialog(cls: string, html: string): HTMLDialogElement {
   return d;
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 /** A date as the app writes it in My routes (its common_date pattern: "30. Okt. 2026" / "30 Oct 2026"). */
 /**
  * The short month as it reads inside a date, like the app's SimpleDateFormat "MMM" ("Okt." with its dot in German –

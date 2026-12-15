@@ -7,6 +7,7 @@
 // The empty search (owner 2026-11-15, „Orte merken“ – the app's SearchScreen.recentSection, compact sketch): „⌂ Zuhause“,
 // „★ Favoriten“ (five, then „Alle Favoriten ›“), „Zuletzt gesucht“ without the places shown above – one-line rows;
 // a row is picked like a search hit (keptplaces.ts, the lists from the engine's WebKept = the app's SavedPlaces.start).
+import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
 import type { Hit } from './engine/types';
@@ -552,4 +553,3 @@ function setJoin(map: maplibregl.Map, line: [number, number][] | null) {
     paint: { 'line-color': ROUTE_BLUE, 'line-width': 2.5, 'line-dasharray': [2, 2] } });
 }
 
-function esc(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); }

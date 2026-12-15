@@ -6,6 +6,7 @@
 // Web addition (owner 2026-10-30, "war in Meran, suche nach Hilden, gebe als Start"): when one new point is what makes
 // the plan long – it is far from every point the plan already had (a single point left from earlier, or a route in
 // another region the user no longer sees) – the question says so and offers to start a new route there instead.
+import { esc } from './html';
 import type { EngineClient } from './engine/client';
 import type { Activity } from './engine/types';
 import { t } from './i18n';
@@ -173,4 +174,3 @@ function question(a: Ask): Promise<boolean> {
   });
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

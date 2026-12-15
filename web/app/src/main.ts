@@ -5,6 +5,7 @@
 // screen. The app's own code decides and plans (compiled to Wasm, in a Web Worker): Planner + BRouter, RouteTimes,
 // WaypointInsertion, PlanEdits, PlanPoints, PlanHistory (undo / redo), MapGestures (hold and point menus), PoiLinks
 // (Google Maps link-out), GpxWriter. The map is the app's style + the same map files, drawn by maplibre-gl JS.
+import { esc } from './html';
 import { linkPage } from './linkpage';
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification, GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
@@ -207,12 +208,12 @@ if (pairLink) history.replaceState(null, '', location.href.split('#')[0]);
  * the app link at its end). `.wonly` = only in the wide bar, `.ponly` = only in the phone drop-down.
  */
 const hb = (id: string, ic: IconName, label: string, cls = '', extra = '') =>
-  `<button id="${id}" class="pb ${cls}" role="menuitem" title="${escapeHtml(label)}" ${extra}>${icon(ic, 20)}<span class="lbl">${escapeHtml(label)}</span></button>`;
+  `<button id="${id}" class="pb ${cls}" role="menuitem" title="${esc(label)}" ${extra}>${icon(ic, 20)}<span class="lbl">${esc(label)}</span></button>`;
 const more = (id: string, menu: string, label: string) =>
-  `<button id="${id}" class="pb splitmore wonly" aria-haspopup="menu" aria-expanded="false" aria-controls="${menu}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon('dropDown', 20)}</button>`;
+  `<button id="${id}" class="pb splitmore wonly" aria-haspopup="menu" aria-expanded="false" aria-controls="${menu}" title="${esc(label)}" aria-label="${esc(label)}">${icon('dropDown', 20)}</button>`;
 /** The website's pages for this language (web/strings: the app, privacy, legal notice) – calm links, new tab. */
 const siteLink = (key: string, label: string, cls = '') =>
-  `<a class="${cls}" href="${t(key)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`;
+  `<a class="${cls}" href="${t(key)}" target="_blank" rel="noopener">${esc(label)}</a>`;
 
 document.title = t('web_page_title');
 // No WebGL2 (old browser, hardware acceleration off, some headless browsers): maplibre cannot draw and the page would
@@ -230,41 +231,41 @@ if (!hasWasmGc()) {
 }
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <header id="header">
-    <a class="brand" href="${t('web_url_app')}" target="_blank" rel="noopener" title="${escapeHtml(t('web_brand_title'))}">${logo(30)}<span class="wordmark">OnPath <span class="product">${escapeHtml(t('web_product'))}</span></span></a>
-    <button id="menuBtn" class="pb planmenubtn" aria-haspopup="menu" aria-expanded="false" aria-controls="mainMenu">${icon('route', 20)}<span class="lbl">${escapeHtml(t('web_plan_menu'))}</span>${icon('dropDown', 20)}</button>
+    <a class="brand" href="${t('web_url_app')}" target="_blank" rel="noopener" title="${esc(t('web_brand_title'))}">${logo(30)}<span class="wordmark">OnPath <span class="product">${esc(t('web_product'))}</span></span></a>
+    <button id="menuBtn" class="pb planmenubtn" aria-haspopup="menu" aria-expanded="false" aria-controls="mainMenu">${icon('route', 20)}<span class="lbl">${esc(t('web_plan_menu'))}</span>${icon('dropDown', 20)}</button>
     <button id="phoneMini" class="iconbtn phonemini" aria-haspopup="dialog" hidden>${icon('phone', 22)}<i class="syncdot" aria-hidden="true"></i></button>
-    <nav id="mainMenu" class="planbar" aria-label="${escapeHtml(t('web_plan_menu'))}">
+    <nav id="mainMenu" class="planbar" aria-label="${esc(t('web_plan_menu'))}">
       ${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}
-      <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}" aria-label="${escapeHtml(t('routes_import_gpx'))}">${icon('upload', 20)}<span class="lbl">GPX</span></button>
+      <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${esc(t('web_import_gpx_title'))}" aria-label="${esc(t('routes_import_gpx'))}">${icon('upload', 20)}<span class="lbl">GPX</span></button>
       ${hb('menuPlans', 'folder', t('routes_title'))}
-      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly noic" aria-hidden="true"></span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
-      <button id="menuPlanAsTour" class="pb ponly" role="menuitem" title="${escapeHtml(t('days_plan_as_tour'))}" disabled><span class="noic" aria-hidden="true"></span><span class="lbl">${escapeHtml(t('days_plan_as_tour'))}</span></button>
+      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${esc(t('days_plan_tour'))}"><span class="ponly noic" aria-hidden="true"></span><span class="lbl wonly">${esc(t('web_multiday_word'))}</span><span class="lbl ponly">${esc(t('days_plan_tour'))}</span></button>
+      <button id="menuPlanAsTour" class="pb ponly" role="menuitem" title="${esc(t('days_plan_as_tour'))}" disabled><span class="noic" aria-hidden="true"></span><span class="lbl">${esc(t('days_plan_as_tour'))}</span></button>
       ${hb('menuImportGpx', 'fileOpen', t('routes_import_gpx'), 'ponly')}
       <span class="split">${hb('menuSavePlan', 'save', t('common_save'), 'savebtn', 'data-state="empty" disabled')}${more('saveMore', 'saveMenu', t('web_save_more'))}</span>
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}
       ${hb('menuExportGpx', 'download', t('common_export_gpx'), 'ponly', 'disabled')}
-      ${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
-        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}
+      ${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + esc(t('web_to_phone')) + '</span>',
+        `<span class="lines"><span class="l1"><span class="lbl">${esc(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}
       ${hb('menuPhone', 'sync', t('web_phone_menu'), 'ponly')}
       <span class="sep ponly" aria-hidden="true"></span>
       ${hb('menuAboutP', 'help', t('web_nav_help'), 'ponly')}
-      <a class="pb navlink ponly" role="menuitem" href="${t('web_url_try')}" target="_blank" rel="noopener">${icon('download', 20)}<span class="lbl">${escapeHtml(t('web_link_app'))}</span></a>
+      <a class="pb navlink ponly" role="menuitem" href="${t('web_url_try')}" target="_blank" rel="noopener">${icon('download', 20)}<span class="lbl">${esc(t('web_link_app'))}</span></a>
     </nav>
     <div id="saveMenu" class="menu headmenu" role="menu" hidden>
-      <button id="saveAsItem" role="menuitem">${icon('edit', 20)}<span>${escapeHtml(t('web_save_as'))}</span></button>
-      <button id="exportGpxItem" role="menuitem">${icon('download', 20)}<span>${escapeHtml(t('common_export_gpx'))}</span></button>
+      <button id="saveAsItem" role="menuitem">${icon('edit', 20)}<span>${esc(t('web_save_as'))}</span></button>
+      <button id="exportGpxItem" role="menuitem">${icon('download', 20)}<span>${esc(t('common_export_gpx'))}</span></button>
     </div>
-    <span class="hint muted">${escapeHtml(t('web_header_hint'))}</span>
+    <span class="hint muted">${esc(t('web_header_hint'))}</span>
     <span id="headRight" class="headright">
-      <span class="testpill testpill-head" aria-hidden="true" hidden>${escapeHtml(t('web_test_pill'))}</span>
-      <button id="menuAbout" class="pb quietbtn" title="${escapeHtml(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${escapeHtml(t('web_nav_help'))}</span></button>
-      <span id="langSwitch" class="langswitch" role="group" aria-label="${escapeHtml(t('web_lang_switch'))}">${languages.map((l) =>
-        `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${escapeHtml(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
+      <span class="testpill testpill-head" aria-hidden="true" hidden>${esc(t('web_test_pill'))}</span>
+      <button id="menuAbout" class="pb quietbtn" title="${esc(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${esc(t('web_nav_help'))}</span></button>
+      <span id="langSwitch" class="langswitch" role="group" aria-label="${esc(t('web_lang_switch'))}">${languages.map((l) =>
+        `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${esc(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
     </span>
   </header>
   <div id="stage">
   <!-- the test planner's sign (Chriss 2026-12-12, as the app's TestPill: the word is the same in every language) -->
-  <span class="testpill testpill-map" aria-hidden="true" hidden>${escapeHtml(t('web_test_pill'))}</span>
+  <span class="testpill testpill-map" aria-hidden="true" hidden>${esc(t('web_test_pill'))}</span>
   <div id="map"></div>
   <!-- the pill row (Chriss 2026-12-11): on a wide screen the tool pill and the search pill side by side in the middle of the
        free map room; else it is no box of its own (display: contents) and the top bar stands where it always did -->
@@ -272,21 +273,21 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="topbar" class="topbar">
   <div id="searchbox"></div>
   <span class="barsep" aria-hidden="true"></span>
-  <div id="toolbar" class="toolbar" role="toolbar" aria-label="${escapeHtml(t('web_map_tools'))}">
+  <div id="toolbar" class="toolbar" role="toolbar" aria-label="${esc(t('web_map_tools'))}">
     <!-- the app's one order (MapFooter, owner 2026-11-26 Daumen-Karte): compass · locate · whole route · eye -->
     <button id="compass" class="tool"></button>
     <button id="locate" class="tool"></button>
-    <button id="fitRoute" class="tool" aria-label="${escapeHtml(t('web_fit_route'))}" disabled>${icon('fitScreen')}</button>
-    <button id="eye" class="tool" aria-label="${escapeHtml(t('plan_hold_hide_route'))}" title="${escapeHtml(t('plan_hold_hide_route'))}" disabled>${icon('eye')}</button>
-    <button id="terrain3d" class="tool three" aria-pressed="false" disabled>${escapeHtml(t('web_terrain_3d'))}</button>
+    <button id="fitRoute" class="tool" aria-label="${esc(t('web_fit_route'))}" disabled>${icon('fitScreen')}</button>
+    <button id="eye" class="tool" aria-label="${esc(t('plan_hold_hide_route'))}" title="${esc(t('plan_hold_hide_route'))}" disabled>${icon('eye')}</button>
+    <button id="terrain3d" class="tool three" aria-pressed="false" disabled>${esc(t('web_terrain_3d'))}</button>
     <span class="sep"></span>
-    <button id="mapContent" class="tool wide" aria-haspopup="dialog" title="${escapeHtml(t('web_map_content_title'))}">${icon('layers')}<span>${escapeHtml(t('web_map_content'))}</span>${icon('dropDown', 18)}</button>
+    <button id="mapContent" class="tool wide" aria-haspopup="dialog" title="${esc(t('web_map_content_title'))}">${icon('layers')}<span>${esc(t('web_map_content'))}</span>${icon('dropDown', 18)}</button>
   </div>
   <!-- undo / redo in their own pill under the bar's right end (the app's UndoPill, owner 2026-11-08: ↶ ↷ in the tool row read
        as „turn the map“) – two round buttons, shown only while something can be undone or redone, the other one greyed -->
   <div id="undoPill" class="undopill" role="group" hidden>
-    <button id="undo" class="tool" aria-label="${escapeHtml(t('plan_undo'))}" title="${escapeHtml(t('web_undo_title'))}" disabled>${icon('undo')}</button>
-    <button id="redo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button>
+    <button id="undo" class="tool" aria-label="${esc(t('plan_undo'))}" title="${esc(t('web_undo_title'))}" disabled>${icon('undo')}</button>
+    <button id="redo" class="tool" aria-label="${esc(t('plan_redo'))}" title="${esc(t('web_redo_title'))}" disabled>${icon('redo')}</button>
   </div>
   </div>
   <!-- a wide screen with the panel slid out: the search as its own pill at the top left (sheetpanel.ts, Chriss 2026-12-13) -->
@@ -294,18 +295,18 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </div>
   <div id="placecard" class="placecard" hidden></div>
   <div id="mapnotes" class="mapnotes" hidden></div>
-  <div id="threeDNote" class="threednote" hidden>${escapeHtml(t('web_terrain_view_only'))}<br><span class="turnhint">${
-    escapeHtml(t(matchMedia('(pointer: coarse)').matches ? 'web_terrain_turn_touch' : 'web_terrain_turn_mouse'))}</span></div>
-  <section id="bigProfile" class="bigprofile" aria-label="${escapeHtml(t('plan_elevation_profile'))}" hidden>
-    <div class="bphead"><b>${escapeHtml(t('plan_elevation_profile'))}</b><span class="bplegend muted small">${
-      ['< 5 %', '5–10 %', '10–15 %', '> 15 %'].map((l, i) => `<span><i style="background:${STEEP_COLOURS[i]}"></i>${escapeHtml(l)}</span>`).join('')}</span>
-      <button class="iconbtn bpclose" aria-label="${escapeHtml(t('common_close'))}" title="${escapeHtml(t('common_close'))}">${icon('close', 20)}</button></div>
+  <div id="threeDNote" class="threednote" hidden>${esc(t('web_terrain_view_only'))}<br><span class="turnhint">${
+    esc(t(matchMedia('(pointer: coarse)').matches ? 'web_terrain_turn_touch' : 'web_terrain_turn_mouse'))}</span></div>
+  <section id="bigProfile" class="bigprofile" aria-label="${esc(t('plan_elevation_profile'))}" hidden>
+    <div class="bphead"><b>${esc(t('plan_elevation_profile'))}</b><span class="bplegend muted small">${
+      ['< 5 %', '5–10 %', '10–15 %', '> 15 %'].map((l, i) => `<span><i style="background:${STEEP_COLOURS[i]}"></i>${esc(l)}</span>`).join('')}</span>
+      <button class="iconbtn bpclose" aria-label="${esc(t('common_close'))}" title="${esc(t('common_close'))}">${icon('close', 20)}</button></div>
     <div class="bpplot"></div>
   </section>
-  <div id="footer"><button id="credits" class="credit" aria-label="${escapeHtml(t('plan_map_credits'))}">© OpenStreetMap · OpenMapTiles</button>
+  <div id="footer"><button id="credits" class="credit" aria-label="${esc(t('plan_map_credits'))}">© OpenStreetMap · OpenMapTiles</button>
     <span class="sitelinks">${siteLink('web_url_privacy', t('web_link_privacy'))}<span aria-hidden="true">·</span>${siteLink('web_url_legal', t('web_link_legal'))}</span></div>
-  <section id="sheet" aria-label="${escapeHtml(t('web_plan_sheet'))}">
-    <button id="handle" aria-label="${escapeHtml(t('plan_resize_panel'))}" title="${escapeHtml(t('plan_resize_panel'))}" aria-controls="sheet"><span></span></button>
+  <section id="sheet" aria-label="${esc(t('web_plan_sheet'))}">
+    <button id="handle" aria-label="${esc(t('plan_resize_panel'))}" title="${esc(t('plan_resize_panel'))}" aria-controls="sheet"><span></span></button>
     <!-- the facts first of all (owner 2026-11-07: „Routenlänge und Höhen ↑/↓ als oberstes – das ist immer das Wichtigste“):
          length · ↑ · ↓ big, then the time, max and the difficulty -->
     <!-- the sheet in groups (Chriss 2026-12-10): the tour – its name with Share –, its numbers, how it is routed (difficulty,
@@ -313,9 +314,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <div class="planhead">
       <div id="summary"><span id="planName" class="planname" hidden></span><div class="headline"></div><div class="subline"></div>
         <div id="props" class="props" hidden><span id="diffBadge"></span>
-          <div id="ferryLine" class="ferryline" hidden>${icon('boat', 18)}<b>${escapeHtml(t('web_ferries_avoided'))}</b>
-            <button id="ferryOff" class="iconbtn" title="${escapeHtml(t('web_ferries_allow'))}" aria-label="${escapeHtml(t('web_ferries_allow'))}">${icon('close', 18)}</button></div></div></div>
-      <button id="share" class="sharebtn pill" aria-label="${escapeHtml(t('web_share_needs_two'))}" title="${escapeHtml(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${escapeHtml(t('web_share'))}</span></button>
+          <div id="ferryLine" class="ferryline" hidden>${icon('boat', 18)}<b>${esc(t('web_ferries_avoided'))}</b>
+            <button id="ferryOff" class="iconbtn" title="${esc(t('web_ferries_allow'))}" aria-label="${esc(t('web_ferries_allow'))}">${icon('close', 18)}</button></div></div></div>
+      <button id="share" class="sharebtn pill" aria-label="${esc(t('web_share_needs_two'))}" title="${esc(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${esc(t('web_share'))}</span></button>
       <button id="sheetStep" class="iconbtn" aria-controls="sheet"></button>
     </div>
     <!-- a GPX track under the plan (field B, Chriss 2026-12-10): how much the plan follows it and the stretches away, under
@@ -327,12 +328,12 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
            planen“ is the header's Mehrtagestour with a plan open (Chriss 2026-12-10) -->
       <span id="planActions" class="planactions" role="group" hidden>
         <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
-        <button id="reverse" class="textbtn pill">${icon('swap', 16)}${escapeHtml(t('plan_reverse'))}</button>
-        <button id="roundTrip" class="textbtn pill">${icon('loop', 16)}${escapeHtml(t('plan_round_trip'))}</button>
+        <button id="reverse" class="textbtn pill">${icon('swap', 16)}${esc(t('plan_reverse'))}</button>
+        <button id="roundTrip" class="textbtn pill">${icon('loop', 16)}${esc(t('plan_round_trip'))}</button>
       </span>
     </div>
     <!-- the empty plan (Chriss 2026-12-09): how to begin, and that a GPX file can be dropped on the map (gpximport.ts) -->
-    <p id="emptyHint" class="emptyhint muted small">${escapeHtml(t('web_empty_plan_hint'))}</p>
+    <p id="emptyHint" class="emptyhint muted small">${esc(t('web_empty_plan_hint'))}</p>
     <div id="savedLine" class="savedline muted small" hidden></div>
     <div id="notice" class="notice" hidden></div>
     <div id="offmap" class="offmap" hidden></div>
@@ -342,11 +343,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <div id="pointsSection" hidden>
       <!-- the phone's full sheet hides the map's undo pill: the same ↶ ↷ at the „Punkte“ title (the app's UndoPill inSheet,
            owner 2026-11-18 answer 4) – shown with the title only while the map's pill steps back (body.undo-crowded) -->
-      <div class="pointshead"><b>${escapeHtml(t('plan_points'))}</b><div id="sheetUndoPill" class="sheetundo" role="group" hidden>
-        <button id="sheetUndo" class="tool" aria-label="${escapeHtml(t('plan_undo'))}" title="${escapeHtml(t('web_undo_title'))}" disabled>${icon('undo')}</button>
-        <button id="sheetRedo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button></div></div>
+      <div class="pointshead"><b>${esc(t('plan_points'))}</b><div id="sheetUndoPill" class="sheetundo" role="group" hidden>
+        <button id="sheetUndo" class="tool" aria-label="${esc(t('plan_undo'))}" title="${esc(t('web_undo_title'))}" disabled>${icon('undo')}</button>
+        <button id="sheetRedo" class="tool" aria-label="${esc(t('plan_redo'))}" title="${esc(t('web_redo_title'))}" disabled>${icon('redo')}</button></div></div>
       <ol id="points"></ol>
-      <button id="addDest" class="adddest">${icon('add', 18)}<span>${escapeHtml(t('web_add_destination'))}</span></button>
+      <button id="addDest" class="adddest">${icon('add', 18)}<span>${esc(t('web_add_destination'))}</span></button>
     </div>
     <div id="profile"></div>
     <div id="infoline" class="infoline" hidden></div>
@@ -747,7 +748,7 @@ if (areas) {
     }
     el.className = 'bgsign ' + s.look.toLowerCase();
     el.dataset.opens = s.opens ? '1' : '';
-    el.innerHTML = (s.turning ? '<i class="sp"></i>' : s.look !== 'ORANGE' ? icon('check', 12) : '') + `<span>${escapeHtml(s.text)}</span>`;
+    el.innerHTML = (s.turning ? '<i class="sp"></i>' : s.look !== 'ORANGE' ? icon('check', 12) : '') + `<span>${esc(s.text)}</span>`;
     placeBgSign(el);
     clearTimeout(greenTimer);
     if (s.look === 'GREEN') greenTimer = window.setTimeout(() => draw(last, notice), 10_100); // the app's GREEN_MS, then grey
@@ -1149,11 +1150,11 @@ async function drawPoints() {
   $('points').innerHTML = r.rows.map((row) => {
     const color = row.loop ? COLORS.end : stopColor(row.i, n);
     return `<li data-i="${row.i}">
-      <button class="grip" title="${escapeHtml(t('web_grip_title'))}" aria-label="${escapeHtml(t('web_grip_move', row.name))}">${icon('drag', 20)}</button>
+      <button class="grip" title="${esc(t('web_grip_title'))}" aria-label="${esc(t('web_grip_move', row.name))}">${icon('drag', 20)}</button>
       <span class="num" style="background:${color}">${stopSign(row.i, n, row.loop)}</span>
-      <span class="txt"><span>${escapeHtml(row.name)}</span>${row.roleText ? `<span class="muted small">${escapeHtml(row.roleText)}</span>` : ''}</span>
-      ${row.legText ? `<span class="leg muted">${escapeHtml(row.legText)}</span>` : '<span class="leg"></span>'}
-      <button class="del iconbtn" aria-label="${escapeHtml(t('web_delete_point', row.name))}">${icon('close', 20)}</button></li>`;
+      <span class="txt"><span>${esc(row.name)}</span>${row.roleText ? `<span class="muted small">${esc(row.roleText)}</span>` : ''}</span>
+      ${row.legText ? `<span class="leg muted">${esc(row.legText)}</span>` : '<span class="leg"></span>'}
+      <button class="del iconbtn" aria-label="${esc(t('web_delete_point', row.name))}">${icon('close', 20)}</button></li>`;
   }).join('');
   // "↻ Rundtour" is a switch (the app's PlanAction on=, owner 2026-11-06, onpath.private#40): filled with ✓ on a round
   // trip, a click takes the way back out; "⇅ Umkehren" grey when backwards is the same plan (A → B → A)
@@ -1166,7 +1167,7 @@ async function drawPoints() {
   loop.classList.toggle('on', state.roundTrip);
   loop.setAttribute('aria-pressed', String(state.roundTrip));
   loop.title = state.roundTrip ? t('plan_round_trip_on_desc') : '';
-  loop.innerHTML = `${icon(state.roundTrip ? 'check' : 'loop', 18)}${escapeHtml(t('plan_round_trip'))}`;
+  loop.innerHTML = `${icon(state.roundTrip ? 'check' : 'loop', 18)}${esc(t('plan_round_trip'))}`;
   $<HTMLButtonElement>('reverse').hidden = n < 2 || !(r.canReverse ?? true);
   $('planActions').classList.toggle('none', loop.hidden === true && $('reverse').hidden === true); // no empty row
   $('pointsSection').hidden = n === 0;
@@ -1718,10 +1719,10 @@ async function pointMenu(i: number) {
   const night = multiDay?.pointNightItem(i);
   if (night) items.unshift({ ...night, group: 'ROUTE' });
   const color = state.roundTrip && i === 0 ? COLORS.end : stopColor(i, n);
-  const title = `<b>${escapeHtml(stopLabel(i, n, name))}</b>`;
+  const title = `<b>${esc(stopLabel(i, n, name))}</b>`;
   openMenu(new maplibregl.LngLat(lon, lat), items,
     `<span class="num" style="background:${color}">${stopSign(i, n, state.roundTrip && i === 0)}</span>` + (info
-      ? `<span class="txt">${title}<span class="small poidetails" style="color:${info.color}">${escapeHtml(info.sub)}</span></span>` : title));
+      ? `<span class="txt">${title}<span class="small poidetails" style="color:${info.color}">${esc(info.sub)}</span></span>` : title));
 }
 
 /**
@@ -1770,7 +1771,7 @@ async function placeRows(hit: Hit, info: { title: string; sub: string; color: st
     const stop = pv.kind === 'VIA_ON_LINE' || pv.kind === 'VIA_BEST_FIT';
     return { icon: stop ? 'addLocation' : 'flag', label, act: () => { fromPin(); void addPlace(hit, 'SMART', pin); } };
   };
-  const head = `<span class="txt"><b>${escapeHtml(info.title)}</b><span class="small" style="color:${info.color}">${escapeHtml(info.sub)}</span></span>`;
+  const head = `<span class="txt"><b>${esc(info.title)}</b><span class="small" style="color:${info.color}">${esc(info.sub)}</span></span>`;
   const googleRow: MenuItem = { icon: 'map', label: t('plan_open_google_maps'), leaves: true,
     act: () => { if (info.google) window.open(info.google, '_blank', 'noopener'); else google(hit.name ?? '', lat, lon, hit.name ? '' : hit.title); } };
   const main = await Promise.all(pm.main.map(row));
@@ -2725,7 +2726,7 @@ function render() {
   if (!p) {
     const n = state.points.length;
     const waiting = linkOpening && n >= 2 && !state.notRouted;
-    head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : n === 0 ? t('plan_hint_first_point_question') : t('plan_plan_a_route'))}</span>`; // the app's empty-plan title (PlanPanel EmptyPlanTitle)
+    head.innerHTML = `<span class="title">${esc(waiting && state.title ? state.title : n === 0 ? t('plan_hint_first_point_question') : t('plan_plan_a_route'))}</span>`; // the app's empty-plan title (PlanPanel EmptyPlanTitle)
     // no hint on an empty plan or with one point (owner 2026-11-27, hint list 1); while a plan runs the wait is the pill,
     // then the box on the map – no wait line in the sheet (Chriss 2026-11-29: one sign; the link's title stays above)
     sub.textContent = n < 2 ? '' : state.notRouted ? notRoutedTexts.line : '';
@@ -2748,11 +2749,11 @@ function render() {
     // only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): a leg drawn straight (no way, not
     // routed) leaves length, climb, time and difficulty out – the notice names the leg; what stands there: Chriss' choice
     const straight = p.legs.some((l) => l.straight);
-    head.innerHTML = straight ? '' : `<span class="big dist">${escapeHtml(p.texts.distance)}</span><span class="big updown">${escapeHtml(updown.trim())}</span>`;
-    sub.innerHTML = straight ? '' : `<span class="time">${escapeHtml(p.texts.time)}</span>` +
-      (rest.length ? `<span class="muted">${escapeHtml(rest.join('·').trim())}</span>` : '');
+    head.innerHTML = straight ? '' : `<span class="big dist">${esc(p.texts.distance)}</span><span class="big updown">${esc(updown.trim())}</span>`;
+    sub.innerHTML = straight ? '' : `<span class="time">${esc(p.texts.time)}</span>` +
+      (rest.length ? `<span class="muted">${esc(rest.join('·').trim())}</span>` : '');
     // how it is routed, under the numbers (Chriss 2026-12-10): the difficulty; „Fähren gemieden“ by renderProps
-    $('diffBadge').innerHTML = straight ? '' : `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
+    $('diffBadge').innerHTML = straight ? '' : `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${esc(p.because)}"` : ''}>${esc(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none
     routeProfile.update(p, t('plan_no_elevation'));
     multiDay?.remark(); // the new profile starts unmarked: a selected day marks its part again (owner 2026-11-27)
@@ -2781,7 +2782,7 @@ function render() {
     // the error colour like the app's red line (Chriss 2026-12-05 „rot“; the gap since 2026-12-06, captain – the app's
     // ErrorLine carries both); only the line after the user's own stop stays amber
     notice.classList.toggle('error', !state.notRouted && !!red);
-    notice.innerHTML = red ? `⚠ ${escapeHtml(red)}` : '';
+    notice.innerHTML = red ? `⚠ ${esc(red)}` : '';
     if (state.notRouted) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'planAnyway'; b.textContent = notRoutedTexts.button;
@@ -2811,7 +2812,7 @@ function render() {
   w.hidden = !p?.warning;
   w.textContent = p?.warning ? `⚠ ${p.warning}` : '';
   if (!p?.warning) { spots.hidden = true; w.setAttribute('aria-expanded', 'false'); }
-  spots.innerHTML = (p?.spots ?? []).map((s, i) => `<li><button data-spot="${i}"><b>${escapeHtml(s.title)}</b><span class="muted small">${escapeHtml(s.detail)}</span></button></li>`).join('');
+  spots.innerHTML = (p?.spots ?? []).map((s, i) => `<li><button data-spot="${i}"><b>${esc(s.title)}</b><span class="muted small">${esc(s.detail)}</span></button></li>`).join('');
   $('sheet').classList.toggle('busy', state.planning);
   renderOffMap();
   renderSaved();
@@ -2884,7 +2885,7 @@ async function renderSaved() {
   // a plain line (owner 2026-10-31): a new name comes with the next Save (its dialog) or My routes → ⋮ → Rename;
   // a saved plan without a name keeps its saved state, only the line has nothing to name
   line.hidden = !state.savedTitle;
-  if (!line.hidden) line.innerHTML = `${icon('check', 16)}<span class="savedname">${t(changed ? 'web_saved_as_changed' : 'web_saved_as', `<b>${escapeHtml(shownTitle(state.savedTitle, ''))}</b>`)}</span>`;
+  if (!line.hidden) line.innerHTML = `${icon('check', 16)}<span class="savedname">${t(changed ? 'web_saved_as_changed' : 'web_saved_as', `<b>${esc(shownTitle(state.savedTitle, ''))}</b>`)}</span>`;
   saveEntry(changed ? 'save' : 'saved');
   renderProps();
 }
@@ -2899,12 +2900,12 @@ function renderBreakdown(b: PlanResult['breakdown'] | undefined) {
   if (el.hidden || !b) { el.innerHTML = ''; return; }
   const bar = (title: string, parts: [string, string, string, number][]) => {
     const total = parts.reduce((s, p) => s + p[3], 0) || 1;
-    return `<div class="bdtitle muted small">${escapeHtml(title)}</div><div class="bdbar">${parts.map((p) =>
-      `<span style="flex:${Math.max(1, p[3])} 1 0;background:${p[2]}" title="${escapeHtml(p[1])}"></span>`).join('')}</div>
-      <ul class="bdlegend">${parts.map((p) => `<li><i style="background:${p[2]}"></i>${escapeHtml(p[1])} ${escapeHtml(km(p[3], total))}</li>`).join('')}</ul>`;
+    return `<div class="bdtitle muted small">${esc(title)}</div><div class="bdbar">${parts.map((p) =>
+      `<span style="flex:${Math.max(1, p[3])} 1 0;background:${p[2]}" title="${esc(p[1])}"></span>`).join('')}</div>
+      <ul class="bdlegend">${parts.map((p) => `<li><i style="background:${p[2]}"></i>${esc(p[1])} ${esc(km(p[3], total))}</li>`).join('')}</ul>`;
   };
-  el.innerHTML = `<button class="bdhead" aria-expanded="${breakdownOpen}"><span class="muted small">${escapeHtml(t('plan_way_types_surfaces'))}</span>
-    <span class="bdline">${escapeHtml(b.line)}</span>${icon(breakdownOpen ? 'expandLess' : 'expandMore', 20)}</button>` +
+  el.innerHTML = `<button class="bdhead" aria-expanded="${breakdownOpen}"><span class="muted small">${esc(t('plan_way_types_surfaces'))}</span>
+    <span class="bdline">${esc(b.line)}</span>${icon(breakdownOpen ? 'expandLess' : 'expandMore', 20)}</button>` +
     (breakdownOpen ? `<div class="bdbars">${bar(t('plan_way_types'), b.ways)}${bar(t('plan_surfaces'), b.surfaces)}</div>` : '');
   el.querySelector<HTMLButtonElement>('.bdhead')!.onclick = () => { breakdownOpen = !breakdownOpen; renderBreakdown(b); };
 }
@@ -2936,7 +2937,7 @@ function saveEntry(st: 'empty' | 'save' | 'saved') {
   b.title = tip;
   b.setAttribute('aria-label', label + ' – ' + tip);
   b.classList.toggle('tophone', paired);
-  b.innerHTML = `<span class="saveic">${icon(shown === 'done' ? 'check' : 'save', 20)}${paired ? `<span class="savephone" aria-hidden="true">${icon('phone', 12)}</span>` : ''}</span><span class="lbl">${escapeHtml(label)}</span>`;
+  b.innerHTML = `<span class="saveic">${icon(shown === 'done' ? 'check' : 'save', 20)}${paired ? `<span class="savephone" aria-hidden="true">${icon('phone', 12)}</span>` : ''}</span><span class="lbl">${esc(label)}</span>`;
 }
 /**
  * A click on Save (the app's Save since 2026-10-31, "wie Word"; web-sync.md rule 5 now): the shown route new or
@@ -3018,7 +3019,7 @@ async function setPace(group: 'hike' | 'bike', level: string) {
 engine.call('activities').then((t) => { picker.setRows(JSON.parse(t) as ActivityRow[]); renderChip(); }).catch((e) => { problem('engine', 'activity names not loaded', e, 'error'); status(t('web_activities_failed'), 'error'); });
 function renderChip() {
   const row = picker.row(state.activity);
-  $('activityChip').innerHTML = `${activityIcon(state.activity, 20)}<span>${escapeHtml(row?.chip ?? state.activity)}` +
+  $('activityChip').innerHTML = `${activityIcon(state.activity, 20)}<span>${esc(row?.chip ?? state.activity)}` +
     `${state.activity === 'HIKE' ? ' · T' + state.sac : ''}</span>${icon('dropDown', 18)}`;
   $('activityChip').setAttribute('aria-label', t('web_activity_chip_desc', `${row?.label ?? state.activity}${state.activity === 'HIKE' ? ' T' + state.sac : ''}`));
 }
@@ -3210,7 +3211,7 @@ function eyeMenu(open = !document.getElementById('eyeMenu')) {
   const m = document.createElement('div');
   m.id = 'eyeMenu'; m.className = 'eyemenu'; m.setAttribute('role', 'menu');
   const row = (id: string, colour: string, label: string, on: boolean) => `<button id="${id}" role="menuitemcheckbox" aria-checked="${on}"><span class="tick">${on ? icon('check', 18) : ''}</span>`
-    + `<svg width="22" height="10" aria-hidden="true"><line x1="2" y1="5" x2="20" y2="5" stroke="${colour}" stroke-width="5" stroke-linecap="round"/></svg><span>${escapeHtml(label)}</span></button>`;
+    + `<svg width="22" height="10" aria-hidden="true"><line x1="2" y1="5" x2="20" y2="5" stroke="${colour}" stroke-width="5" stroke-linecap="round"/></svg><span>${esc(label)}</span></button>`;
   m.innerHTML = row('eyeRoute', PLAN_LINE, t('web_gpx_field_plan'), !routeOff) + row('eyeTrack', TRACK_UNDER, t('web_gpx_field_title'), gpxImport.trackOn());
   $('stage').append(m);
   placeAtEye(m);
@@ -3423,8 +3424,8 @@ async function askReplace(): Promise<'keep' | 'bin' | null> {
   const choice = await new Promise<'save' | 'bin' | null>((done) => {
     const d = document.createElement('dialog');
     d.className = 'share replaceask';
-    d.innerHTML = `<h2>${escapeHtml(t('web_replace_ask_title'))}</h2>
-      <div class="row end"><button id="raCancel">${escapeHtml(t('common_cancel'))}</button><button id="raDiscard">${escapeHtml(t('web_replace_discard'))}</button><button class="primary" id="raSave">${escapeHtml(t('common_save'))}</button></div>`;
+    d.innerHTML = `<h2>${esc(t('web_replace_ask_title'))}</h2>
+      <div class="row end"><button id="raCancel">${esc(t('common_cancel'))}</button><button id="raDiscard">${esc(t('web_replace_discard'))}</button><button class="primary" id="raSave">${esc(t('common_save'))}</button></div>`;
     document.body.append(d);
     let out: 'save' | 'bin' | null = null;
     d.querySelector<HTMLButtonElement>('#raCancel')!.onclick = () => d.close();
@@ -3947,8 +3948,8 @@ function keysDialog() {
   const d = document.createElement('dialog');
   d.className = 'share keys';
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : t('web_key_ctrl');
-  const row = (keys: string[], what: string) => `<tr><td>${keys.map((k) => `<kbd>${escapeHtml(k)}</kbd>`).join(' ')}</td><td>${escapeHtml(what)}</td></tr>`;
-  d.innerHTML = `<h2>${escapeHtml(t('web_keys_title'))}</h2><table class="keystable">
+  const row = (keys: string[], what: string) => `<tr><td>${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join(' ')}</td><td>${esc(what)}</td></tr>`;
+  d.innerHTML = `<h2>${esc(t('web_keys_title'))}</h2><table class="keystable">
     ${row([t('web_key_space')], t('web_keys_hide'))}
     ${row(['/'], t('web_keys_search'))}
     ${row(['F'], t('web_fit_route'))}
@@ -3957,7 +3958,7 @@ function keysDialog() {
     ${row(['Esc'], t('web_keys_close'))}
     ${row(['+', '−', '← ↑ → ↓'], t('web_keys_map'))}
     ${row(['?'], t('web_keys_this'))}</table>
-    <div class="row"><button class="primary" id="closeKeys">${escapeHtml(t('common_close'))}</button></div>`;
+    <div class="row"><button class="primary" id="closeKeys">${esc(t('common_close'))}</button></div>`;
   document.body.append(d);
   d.querySelector<HTMLButtonElement>('#closeKeys')!.onclick = () => d.close();
   d.addEventListener('close', () => d.remove());
@@ -3983,19 +3984,19 @@ function aboutLinks(): [string, string][] {
 function credits() {
   const d = document.createElement('dialog');
   d.className = 'share';
-  const li = (k: string) => `<li>${escapeHtml(t(k))}</li>`;
-  d.innerHTML = `<h2>${escapeHtml(t('web_about_title'))}</h2>
-    <p class="muted">${escapeHtml(t('web_about_text'))}</p>
-    <b>${escapeHtml(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>
-    <b>${escapeHtml(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
+  const li = (k: string) => `<li>${esc(t(k))}</li>`;
+  d.innerHTML = `<h2>${esc(t('web_about_title'))}</h2>
+    <p class="muted">${esc(t('web_about_text'))}</p>
+    <b>${esc(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>
+    <b>${esc(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
       'settings_credit_ne', 'settings_credit_brouter', 'web_credit_photon', 'settings_credit_icons', 'web_credit_maplibre'].map(li).join('')}
-      <li>${escapeHtml(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
-    ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${escapeHtml(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
-    <b>${escapeHtml(t('settings_links'))}</b><ul class="credits aboutlinks">${aboutLinks().map(([k, href]) =>
-      `<li><a href="${href}" target="_blank" rel="noopener">${escapeHtml(t(k))}</a></li>`).join('')}
-      <li><a href="${thirdPartyLicences}" target="_blank" rel="noopener">${escapeHtml(t('settings_licences'))}</a></li></ul>
-    <p class="muted small">${escapeHtml(t('settings_about_licence'))}</p>
-    <div class="row"><button class="primary" id="closeCredits">${escapeHtml(t('common_close'))}</button></div>`;
+      <li>${esc(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
+    ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${esc(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
+    <b>${esc(t('settings_links'))}</b><ul class="credits aboutlinks">${aboutLinks().map(([k, href]) =>
+      `<li><a href="${href}" target="_blank" rel="noopener">${esc(t(k))}</a></li>`).join('')}
+      <li><a href="${thirdPartyLicences}" target="_blank" rel="noopener">${esc(t('settings_licences'))}</a></li></ul>
+    <p class="muted small">${esc(t('settings_about_licence'))}</p>
+    <div class="row"><button class="primary" id="closeCredits">${esc(t('common_close'))}</button></div>`;
   document.body.append(d);
   d.querySelector<HTMLButtonElement>('#closeCredits')!.onclick = () => d.close();
   d.querySelector<HTMLButtonElement>('#openKeys')?.addEventListener('click', () => { d.close(); keysDialog(); });
@@ -4076,7 +4077,6 @@ function status(t: string, kind: 'info' | 'error' | 'busy' = 'info') {
 /** [e] takes room on the page now – not hidden, and not set aside by a style (the big profile under the round-trip cards, suggest.css). */
 function shownBox(e: HTMLElement) { return !e.hidden && e.getClientRects().length > 0; }
 function empty(): FeatureCollection { return { type: 'FeatureCollection', features: [] }; }
-function escapeHtml(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); }
 function localStorageGet(k: string): string | null { try { return localStorage.getItem('onpath.' + k); } catch { return null; } } // expected: storage blocked
 function localStorageSet(k: string, v: string) { try { localStorage.setItem('onpath.' + k, v); } catch { /* expected: storage blocked */ } }
 
@@ -4104,7 +4104,7 @@ function arrowImage(): ImageData {
 /** One full-page message instead of the planner (no WebGL2, browser too old) – never a blank page. */
 function stopPage(title: string, text: string) {
   document.querySelector<HTMLDivElement>('#app')!.innerHTML = `<main class="nowebgl" role="alert"><div>${logo(40)}
-    <h1>${escapeHtml(title)}</h1><p>${escapeHtml(text)}</p></div></main>`;
+    <h1>${esc(title)}</h1><p>${esc(text)}</p></div></main>`;
 }
 function oldBrowserPage() {
   stopPage(t('web_old_browser_title'), t('web_old_browser_text'));

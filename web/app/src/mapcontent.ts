@@ -3,6 +3,7 @@
 // contour lines / hill shading switches. Applied live to the style's poi- layers with the app's rules: kinds and
 // defaults from poi/PoiKinds, the layer filter from poi/PoiFilter (both in the engine, as map/LayerSettings uses them);
 // group names are the app's Settings strings (engine call poiKinds). Remembered in this browser.
+import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
 import { icon } from './icons';
@@ -133,4 +134,3 @@ function load(): MapContent | null {
   } catch { return null; } // expected: storage blocked or an old value – the app's defaults apply
 }
 function save(s: MapContent) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* expected: storage blocked */ } }
-function esc(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!); }

@@ -6,6 +6,7 @@
 // one line says how much the plan follows it. Save keeps the plan (never the track as a tour); the track is the plan's
 // companion in this browser only (trackunder.ts), never sent. Cancel, a multi-day tour (trim first) and a synced track
 // opened from My routes show the track panel with "Plan a route from it" instead.
+import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
@@ -678,4 +679,3 @@ function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: str
 }
 
 const empty = () => ({ type: 'FeatureCollection' as const, features: [] });
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

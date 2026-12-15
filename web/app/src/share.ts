@@ -1,6 +1,7 @@
 // "Share" (the sheet's Share, My routes → ⋮ → Share plan): the plan as a QR code (the OnPath app scans it) and as a link
 // – and, from the sheet, Export GPX of the shown plan ([gpx]; the sheet has no ⋯ since 2026-10-31, owner). The plan sits after "#" in
 // the link, so it never reaches a server – whoever opens the link plans the same route in their browser or app.
+import { esc } from './html';
 import qrcode from 'qrcode-generator';
 import { t } from './i18n';
 import { icon } from './icons';
@@ -65,4 +66,3 @@ export function qrSvg(link: string): string | null {
   }
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
