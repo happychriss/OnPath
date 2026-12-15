@@ -20,6 +20,7 @@ fun RouteLayers.LineSpec.toLayer(): LineLayer {
     )
     dash?.let { props += PF.lineDasharray(it.toTypedArray()) }
     if (roundJoin) props += PF.lineJoin(Property.LINE_JOIN_ROUND)
+    opacity?.let { props += PF.lineOpacity(it) }
     if (roundCap) props += PF.lineCap(Property.LINE_CAP_ROUND)
     return layer.withProperties(*props.toTypedArray())
 }

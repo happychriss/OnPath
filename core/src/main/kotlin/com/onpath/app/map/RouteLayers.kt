@@ -30,6 +30,7 @@ object RouteLayers {
         val dash: List<Float>? = null,
         val roundJoin: Boolean = false,
         val roundCap: Boolean = false,
+        val opacity: Float? = null,
     )
 
     /** Routed legs solid, failed legs (straight fallback) dashed in the colour of the leg ([colorFromFeature] "c"). */
@@ -64,4 +65,33 @@ object RouteLayers {
     val suggestedLoop: List<LineSpec> = casedLine(SUGGEST_SOURCE, SUGGEST_COLOR, 5f)
     /** The live recording line during a tour. */
     val recordedTrack: List<LineSpec> = casedLine(REC_SOURCE, REC_COLOR, 4.5f)
+
+    // ---- the smaller lines of the map: rides, original route while navigating, proposal, guide, gaps, candidate join, spot
+    const val NAV_ORIGINAL_COLOR = "#8A8F98"  // grey: the original route while a new one is followed
+    const val GAP_COLOR = "#8A8A8A"
+    const val SPOT_COLOR = "#F2A000"
+    const val RIDES_SOURCE = "tour-rides"
+    const val LIFTS_SOURCE = "tour-lifts"
+    const val GAPS_SOURCE = "plan-gaps"
+    const val NAV_ORIGINAL_SOURCE = "nav-original"
+    const val NAV_PROPOSAL_SOURCE = "nav-proposal"
+    const val NAV_GUIDE_SOURCE = "nav-guide"
+    const val MARK_JOIN_SOURCE = "candidate-join"
+    const val SPOT_SOURCE = "route-spot"
+    const val JOIN_WIDTH = 2.5f
+    val JOIN_DASH: List<Float> = listOf(2f, 2f)
+
+    fun rideLine(source: String, color: String) =
+        LineSpec(source, source, color, 3.5f, dash = listOf(1.4f, 1.2f), roundJoin = true, opacity = 0.9f)
+    val rides = rideLine(RIDES_SOURCE, NAV_ORIGINAL_COLOR)
+    val lifts = rideLine(LIFTS_SOURCE, GPX_COLOR)
+    val navOriginal = LineSpec(NAV_ORIGINAL_SOURCE, NAV_ORIGINAL_SOURCE, NAV_ORIGINAL_COLOR, 3f, roundJoin = true, roundCap = true, opacity = 0.85f)
+    val navProposal = LineSpec(NAV_PROPOSAL_SOURCE, NAV_PROPOSAL_SOURCE, ROUTE_COLOR, 5f, dash = listOf(1.6f, 1.2f), roundJoin = true)
+    val navGuide = LineSpec(NAV_GUIDE_SOURCE, NAV_GUIDE_SOURCE, "#C62828", 3f, dash = listOf(1f, 1.5f), opacity = 0.9f)
+    /** The missing piece to an unreachable point. */
+    val gaps = LineSpec(GAPS_SOURCE, GAPS_SOURCE, GAP_COLOR, 4f, dash = listOf(1.2f, 1.2f), roundCap = true)
+    /** The candidate's thin dashed preview line to where it would join the route. */
+    val markJoin = LineSpec(MARK_JOIN_SOURCE, MARK_JOIN_SOURCE, ROUTE_COLOR, JOIN_WIDTH, dash = JOIN_DASH, roundCap = true, opacity = 0.9f)
+    /** The warning spot: its piece of route drawn wide amber. */
+    val spot = LineSpec(SPOT_SOURCE, SPOT_SOURCE, SPOT_COLOR, 10f, roundJoin = true, roundCap = true, opacity = 0.75f)
 }

@@ -30,8 +30,8 @@ object CandidateMarker {
     const val TIP_MARGIN_DP = SHADOW_DP + OUTLINE_DP + 1f
     const val HEIGHT_DP = PIN_HEIGHT_DP + TIP_MARGIN_DP + 1f
     /** The preview line (map line): width and dash in line widths (MapLibre line-dasharray). */
-    const val JOIN_WIDTH = 2.5f
-    val JOIN_DASH = arrayOf(2f, 2f)
+    const val JOIN_WIDTH = RouteLayers.JOIN_WIDTH
+    val JOIN_DASH = RouteLayers.JOIN_DASH.toTypedArray()
 
     /**
      * A finger at ([dxDp], [dyDp]) from the tip (screen dp, y down) holds the pin: near the place itself (26 dp, as the

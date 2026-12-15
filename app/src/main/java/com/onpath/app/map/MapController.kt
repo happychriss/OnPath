@@ -55,26 +55,26 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val TURN_HINT_COLOR = "#7C8FD0"
         const val GPX_COLOR = RouteLayers.GPX_COLOR       // purple
         const val REC_COLOR = RouteLayers.REC_COLOR       // orange
-        const val NAV_ORIGINAL_COLOR = "#8A8F98" // grey: the original route while a new one is followed
+        const val NAV_ORIGINAL_COLOR = RouteLayers.NAV_ORIGINAL_COLOR // grey: the original route while a new one is followed
         const val SRC_PLANNED = "planned-route"
         const val SRC_GPX = RouteLayers.GPX_SOURCE
         /** The chosen round-trip suggestion's loop (ui/suggest; only that one, owner) – the planner's colour. */
         const val SRC_SUGGEST = RouteLayers.SUGGEST_SOURCE
         const val SUGGEST_COLOR = RouteLayers.SUGGEST_COLOR
         /** Rides of a shown tour that are not counted (vehicle detection): grey dashed (bus / car), purple dashed (lift). */
-        const val SRC_RIDES = "tour-rides"
-        const val SRC_LIFTS = "tour-lifts"
+        const val SRC_RIDES = RouteLayers.RIDES_SOURCE
+        const val SRC_LIFTS = RouteLayers.LIFTS_SOURCE
         const val SRC_REC = RouteLayers.REC_SOURCE
         const val SRC_WPT = "waypoints"
         const val SRC_HL = "highlight"
         /** Route warnings: the spot shown from the list (amber). */
-        const val SRC_SPOT = "route-spot"
+        const val SRC_SPOT = RouteLayers.SPOT_SOURCE
         /** Multi-day tour: the day-end signs and the picked day's band (stage 4). */
-        const val SPOT_COLOR = "#F2A000"
+        const val SPOT_COLOR = RouteLayers.SPOT_COLOR
         const val LAYER_WPT = "waypoints-icons"
         /** Unreachable plan points: grey dashed missing piece from the route's end to the point. */
-        const val SRC_GAPS = "plan-gaps"
-        private const val GAP_COLOR = "#8A8A8A"
+        const val SRC_GAPS = RouteLayers.GAPS_SOURCE
+        private const val GAP_COLOR = RouteLayers.GAP_COLOR
         // --- Navigate: orientation + next-turn arrow ---
         const val SRC_TURN = "nav-turn"
         const val LAYER_TURN = "nav-turn-arrow"
@@ -83,17 +83,17 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         /** The found place's pin (search result / shared place, not yet taken – [CandidateMarker]) and its preview line. */
         const val SRC_MARK = "search-mark"
         const val LAYER_MARK = "search-mark"
-        const val SRC_MARK_JOIN = "candidate-join"
+        const val SRC_MARK_JOIN = RouteLayers.MARK_JOIN_SOURCE
         private const val IMG_CANDIDATE = "candidate-pin"
         /** MapLibre's own position layers (dot, accuracy circle, bearing) all start with this. */
         const val POSITION_LAYER_PREFIX = "mapbox-location"
         // --- Re-routing while navigating (navigation/Navigator) ---
         /** Thin grey original line while a new route is followed (below the followed line). */
-        const val SRC_NAV_ORIGINAL = "nav-original"
+        const val SRC_NAV_ORIGINAL = RouteLayers.NAV_ORIGINAL_SOURCE
         /** Dashed preview of the proposed new route while the question is open. */
-        const val SRC_NAV_PROPOSAL = "nav-proposal"
+        const val SRC_NAV_PROPOSAL = RouteLayers.NAV_PROPOSAL_SOURCE
         /** Dashed straight guide from the position to the route (no way found / original kept). */
-        const val SRC_NAV_GUIDE = "nav-guide"
+        const val SRC_NAV_GUIDE = RouteLayers.NAV_GUIDE_SOURCE
         /** All re-routing layer ids (hidden by the eye button too). */
         val NAV_LAYERS = listOf(SRC_NAV_ORIGINAL, SRC_NAV_PROPOSAL, SRC_NAV_GUIDE)
         /**
@@ -194,8 +194,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     init {
         addNavOriginal() // below the followed line
-        addRideLine(SRC_RIDES, NAV_ORIGINAL_COLOR)
-        addRideLine(SRC_LIFTS, GPX_COLOR)
+        addLines(listOf(RouteLayers.rides)); addLines(listOf(RouteLayers.lifts))
         addLines(RouteLayers.shownTrack); addLines(RouteLayers.suggestedLoop); addLines(RouteLayers.recordedTrack)
         addPlannedLayers()
         addDirectionArrows(); FerryLine.addTo(style, ::addBelowPosition) // the ferry pieces over the route and its arrows
@@ -205,10 +204,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         ))
         // the missing piece to an unreachable point: under the markers (its point is drawn grey and hollow, wp-g-N)
         style.addSource(GeoJsonSource(SRC_GAPS))
-        addBelowPosition(LineLayer(SRC_GAPS, SRC_GAPS).withProperties(
-            PF.lineColor(GAP_COLOR), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.2f, 1.2f)),
-            PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
+        addBelowPosition(RouteLayers.gaps.toLayer())
         style.addSource(GeoJsonSource(SRC_WPT))
         // A stop pinned on a POI shows the POI's own symbol in a route-blue ring with a small numbered badge (owner,
         // variant A – [poiMarker]); every other point is the plain numbered dot.
@@ -226,35 +222,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         for (spec in specs) addBelowPosition(spec.toLayer())
     }
 
-    private fun addRideLine(id: String, color: String) {
-        style.addSource(GeoJsonSource(id))
-        addBelowPosition(LineLayer(id, id).withProperties(
-            PF.lineColor(color), PF.lineWidth(3.5f), PF.lineOpacity(0.9f), PF.lineDasharray(arrayOf(1.4f, 1.2f)),
-            PF.lineJoin(Property.LINE_JOIN_ROUND),
-        ))
-    }
-
-    private fun addNavOriginal() {
-        style.addSource(GeoJsonSource(SRC_NAV_ORIGINAL))
-        addBelowPosition(LineLayer(SRC_NAV_ORIGINAL, SRC_NAV_ORIGINAL).withProperties(
-            PF.lineColor(NAV_ORIGINAL_COLOR), PF.lineWidth(3f), PF.lineOpacity(0.85f),
-            PF.lineJoin(Property.LINE_JOIN_ROUND), PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
-    }
+    private fun addNavOriginal() = addLines(listOf(RouteLayers.navOriginal))
 
     /** The proposed new route and the guide line – under the route points (owner: "Punkte unter der Bahn"). */
     private fun addNavOverlays() {
         fun under(l: org.maplibre.android.style.layers.Layer) =
             if (style.getLayer(LAYER_WPT) != null) style.addLayerBelow(l, LAYER_WPT) else addBelowPosition(l)
         style.addSource(GeoJsonSource(SRC_NAV_PROPOSAL))
-        under(LineLayer(SRC_NAV_PROPOSAL, SRC_NAV_PROPOSAL).withProperties(
-            PF.lineColor(ROUTE_COLOR), PF.lineWidth(5f), PF.lineDasharray(arrayOf(1.6f, 1.2f)),
-            PF.lineJoin(Property.LINE_JOIN_ROUND),
-        ))
+        under(RouteLayers.navProposal.toLayer())
         style.addSource(GeoJsonSource(SRC_NAV_GUIDE))
-        under(LineLayer(SRC_NAV_GUIDE, SRC_NAV_GUIDE).withProperties(
-            PF.lineColor("#C62828"), PF.lineWidth(3f), PF.lineDasharray(arrayOf(1f, 1.5f)), PF.lineOpacity(0.9f),
-        ))
+        under(RouteLayers.navGuide.toLayer())
     }
 
     fun setNavOriginals(lines: List<List<GeoPoint>>) = setTrack(SRC_NAV_ORIGINAL, lines)
@@ -873,9 +850,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun setCandidateJoin(from: GeoPoint?, to: GeoPoint?) = guarded("candidate join") {
         if (style.getSource(SRC_MARK_JOIN) == null) {
             style.addSource(GeoJsonSource(SRC_MARK_JOIN))
-            val l = LineLayer(SRC_MARK_JOIN, SRC_MARK_JOIN).withProperties(PF.lineColor(ROUTE_COLOR),
-                PF.lineWidth(CandidateMarker.JOIN_WIDTH), PF.lineDasharray(CandidateMarker.JOIN_DASH), PF.lineOpacity(0.9f),
-                PF.lineCap(Property.LINE_CAP_ROUND))
+            val l = RouteLayers.markJoin.toLayer()
             val below = style.layers.firstOrNull { it.id == LAYER_MARK || it.id == LAYER_WPT }?.id
             if (below != null) style.addLayerBelow(l, below) else addBelowPosition(l)
             applyRouteOverlaysVisibility()
@@ -891,8 +866,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         if (style.getSource(SRC_SPOT) == null) {
             style.addSource(GeoJsonSource(SRC_SPOT))
             val below = style.layers.firstOrNull { it.id == LAYER_WPT }?.id
-            val l = LineLayer(SRC_SPOT, SRC_SPOT).withProperties(PF.lineColor(SPOT_COLOR), PF.lineWidth(10f),
-                PF.lineOpacity(0.75f), PF.lineCap(Property.LINE_CAP_ROUND), PF.lineJoin(Property.LINE_JOIN_ROUND))
+            val l = RouteLayers.spot.toLayer()
             if (below != null) style.addLayerBelow(l, below) else addBelowPosition(l)
             applyRouteOverlaysVisibility() // the eye button hides it too
         }
