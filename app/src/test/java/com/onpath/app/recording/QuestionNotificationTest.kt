@@ -40,18 +40,6 @@ class QuestionNotificationTest {
         c.started(); assertTrue(c.visible)
     }
 
-    /** The wiring: the app feeds AppVisibility, the service picks the channel from it for the question. */
-    @Test fun wiring() {
-        val app = File("src/main/java/com/onpath/app/OnPathApp.kt").readText()
-        assertTrue(app.contains("registerActivityLifecycleCallbacks(com.onpath.app.recording.AppVisibility.callbacks)"))
-        val alert = File("src/main/java/com/onpath/app/recording/RecordingService.kt").readText()
-            .substringAfter("private fun updateAlert()").substringBefore("\n    }\n")
-        assertTrue(alert.contains("TourChannels.forQuestion(AppVisibility.visible)"))
-        assertTrue(alert.contains("NotificationCompat.Builder(this, channel)"))
-        // a change of visibility re-posts on the other channel
-        assertTrue(alert.contains("+ \"@\" + channel"))
-    }
-
     /**
      * Owner 2026-11-01 (replaces review H1): "Navigation Stopp" = the phone is quiet, also with the screen off; walking off
      * with the phone pocketed brings the guidance back (H1's worry, StopQuietTest). Owner 2026-11-03: Plan is silent for

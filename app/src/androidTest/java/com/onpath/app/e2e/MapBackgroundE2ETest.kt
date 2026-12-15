@@ -125,7 +125,18 @@ class MapBackgroundE2ETest : E2EBase() {
             note == Txt.s(com.onpath.strings.Res.string.maps_bg_areas_count, d.toInt(), a.toInt())
         }
         android.util.Log.i("ONPATH_COUNT", "window $window, notification $note")
-        ok.click()
+        // a switch of the mode closes the window; the sign is there in Navigate too and its tap opens the window there
+        val okText = Txt.s(Res.string.common_ok)
+        scenario.onActivity { vm(it).tourSession.enter(com.onpath.app.domain.AppMode.NAVIGATE) }
+        assertTrue("Plan → Navigate closes the window", device.wait(Until.gone(By.text(okText)), 5_000))
+        val navSign = device.wait(Until.findObject(By.text(sign)), 5_000)
+        assertNotNull("the sign in Navigate", navSign)
+        navSign.click()
+        assertNotNull("its tap opens the window in Navigate", device.wait(Until.findObject(By.text(okText)), 5_000))
+        scenario.onActivity { vm(it).tourSession.enter(com.onpath.app.domain.AppMode.PLAN) }
+        assertTrue("Navigate → Plan closes it", device.wait(Until.gone(By.text(okText)), 5_000))
+        device.wait(Until.findObject(By.text(sign)), 5_000)!!.click()
+        device.wait(Until.findObject(By.text(okText)), 5_000)!!.click()
         assertTrue("OK closes it", device.wait(Until.gone(By.text(Txt.s(Res.string.common_ok))), 5_000))
         assertNotNull("the sign stays", device.wait(Until.findObject(By.text(sign)), 5_000))
         // nothing of the search left: the map the user sent to the background is still theirs

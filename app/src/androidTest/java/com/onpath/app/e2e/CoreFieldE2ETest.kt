@@ -1612,6 +1612,18 @@ class CoreFieldE2ETest : E2EBase() {
                 findFresh(By.text(com.onpath.app.navigation.NavText.TAKE), 10_000))
             assertNotNull("the card stays with the question", findFresh(card, 5_000))
             shot("off-route-two-steps")
+            // the same question as a notification: quiet while the app is on screen (its box asks), a heads-up when it is not,
+            // and quiet again when the user comes back (owner 2026-10-31: no double question)
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            fun alertChannel() = nm.activeNotifications.firstOrNull { it.id == com.onpath.app.recording.RecordingService.ALERT_ID }?.notification?.channelId
+            waitUntil("the question's notification is on the quiet channel while the app is on screen", 20_000, { "channel ${alertChannel()}" }) {
+                alertChannel() == com.onpath.app.recording.TourChannels.NAVIGATION }
+            device.pressHome()
+            waitUntil("the question's notification is a heads-up while the app is not on screen", 30_000, { "channel ${alertChannel()}" }) {
+                alertChannel() == com.onpath.app.recording.TourChannels.QUESTION }
+            ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitUntil("back on screen the notification is quiet again", 30_000, { "channel ${alertChannel()}" }) {
+                alertChannel() == com.onpath.app.recording.TourChannels.NAVIGATION }
             val trace = com.onpath.app.debug.Problems.events().map { it.message }
             assertTrue("both steps traced: ${trace.take(20)}", trace.any { it.startsWith("Navigate: off the route (step 1) + question") })
             // back onto the line and along it: the card goes
