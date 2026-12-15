@@ -2,21 +2,14 @@
 // Usage: node test/ui-smoke.mjs [segmentsDir] [mapStoreDir (cells/f2/…, like the R2 bucket)] [screenshot.png]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitForDrawing } from './drawing.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/planner.png');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const { server, url, browser, page, errors } = await start({ segments, dataDir, viewport: { width: 1280, height: 800 } });
 await page.goto(url + 'index.html');
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 // Meran town centre → Schenna, one click each (map centred on 11.16 / 46.67 at z12)

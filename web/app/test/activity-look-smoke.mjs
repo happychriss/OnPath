@@ -4,22 +4,11 @@
 // (the hiking band's filter at T4), then a reload with the remembered Bike gets the bike look straight away.
 // Usage: node test/activity-look-smoke.mjs [segmentsDir] [mapStoreDir]
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const { server, url, browser, page, check, fails, errors } = await start({ segments, dataDir, viewport: { width: 1280, height: 800 } });
 
 /** Layer id → visible ('none' = hidden; a missing layer = null). */
 const vis = (ids) => page.evaluate((list) => Object.fromEntries(list.map((id) => {
@@ -86,7 +75,4 @@ await looked('MTB', 4);
 v = await vis(['greenway-mtb', 'greenway-foot', 'trails-mtb-label', 'trails-sac-label', 'routes-bike']);
 check(v['greenway-mtb'] && v['trails-mtb-label'] && v['routes-bike'] && !v['greenway-foot'] && !v['trails-sac-label'], 'reload with MTB remembered: the MTB look');
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

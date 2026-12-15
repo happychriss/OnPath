@@ -6,13 +6,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { answerReplace, replacing } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, metres } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const first = path.join(here, 'fixtures', 'komoot-hike.gpx'); // starts near 46.687, 11.235
 // the second file: the same walk's second half as its own track (starts near 46.6964, 11.2408) – a track, not a plan GPX
 const second = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gpx2-')), 'second-half.gpx');
@@ -22,12 +20,8 @@ const second = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gpx2-')), 'secon
   fs.writeFileSync(second, `<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Second half</name><type>hike</type><trkseg>${pts.slice(Math.floor(pts.length / 2)).join('')}</trkseg></trk></gpx>`);
 }
 const secondStart = [46.696402, 11.240836];
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { server, url, browser, check, fails } = await start({ segments });
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const metres = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r; return Math.sqrt(x * x + y * y) * 6371000; };
 
 const plan = () => page.evaluate(async () => { try { return (await window.__engine.parse(location.hash.slice(1)))?.points ?? []; } catch { return []; } });
 /** The GPX track lines on the map (the source's line features, deduplicated by their first point). */

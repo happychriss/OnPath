@@ -4,23 +4,14 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish, metres } from './harness.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const shot = process.argv[3] ?? path.join(here, '../../engine/build/share.png');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, mapDir: null });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const { server, url, browser, page, check, fails, errors } = await start({ segments, mapDir: null, viewport: { width: 1280, height: 800 } });
 
 // 1. open the app's code from a link
 await gotoLink(page, url + 'index.html#p=' + CODE);
@@ -35,10 +26,6 @@ check(await page.isHidden('#undoPill'), 'a plan opened from a link has nothing t
 await page.waitForTimeout(1500);
 const opened = await page.evaluate((c) => window.__engine.parse('p=' + c), CODE);
 const shown = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
-const metres = (a, b) => {
-  const k = Math.PI / 180, x = (b[1] - a[1]) * k * Math.cos(((a[0] + b[0]) / 2) * k), y = (b[0] - a[0]) * k;
-  return Math.sqrt(x * x + y * y) * 6371000;
-};
 const startMoved = metres(opened.points[0], shown.points[0]);
 check(JSON.stringify({ ...shown, points: null }) === JSON.stringify({ ...opened, points: null }) && metres(opened.points[1], shown.points[1]) < 1.5 && startMoved < 60,
   `the address holds the app's code of the plan: same activity, names, pins, title; Vellau exactly, the free start on the way (${startMoved.toFixed(0)} m)`);
@@ -146,7 +133,4 @@ check(await page.evaluate(() => !document.querySelector('dialog.share .qr') && !
 check((await page.inputValue('#shareLink')).length > 2400, 'too long for a QR code: the link is there');
 await page.click('#closeShare');
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

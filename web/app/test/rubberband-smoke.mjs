@@ -4,22 +4,13 @@
 // the band goes to the second and the second to last point. Usage: node test/rubberband-smoke.mjs [segmentsDir]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir: null });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const segments = segmentsDir(process.argv[2]);
+const { server, url, browser, page, check, fails, errors } = await start({ segments, dataDir: null, viewport: { width: 1280, height: 800 } });
 
 const band = () => page.evaluate(() => window.__dragBand?.() ?? null);
 const bandDrawn = () => page.evaluate(() => window.__map.queryRenderedFeatures({ layers: ['drag-band-casing'] }).length);

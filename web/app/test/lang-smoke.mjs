@@ -3,23 +3,14 @@
 // the one calm line about the app in the sheet (never over the route; once per session, ✕), the QR dialog has it only
 // when it was not shown yet; the language switch is remembered and reloads in English with the plan kept; noindex meta.
 // Usage: node test/lang-smoke.mjs [segmentsDir]
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish } from './harness.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, mapDir: null });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const segments = segmentsDir(process.argv[2]);
+const { server, url, browser, check, fails, errors } = await start({ segments, mapDir: null });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' });
 const page = await ctx.newPage();
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const text = (sel) => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', sel);
@@ -97,7 +88,4 @@ await page.reload();
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 check((await text('#syncBadge .lbl')).trim() === 'Connect phone', 'remembered after a reload (German browser, English chosen)');
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });
