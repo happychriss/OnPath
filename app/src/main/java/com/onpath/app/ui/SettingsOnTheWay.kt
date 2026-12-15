@@ -35,16 +35,8 @@ internal fun OnTheWaySection(settings: AppSettings, onChange: (AppSettings) -> U
     val missing = SettingRows.missing(phoneChecks).map { com.onpath.app.ui.setup.checkTitle(it, phone, row = true) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (place != SettingRows.PhoneRow.LAST) SettingsCard { PhoneSetupRow(place, missing, onPhoneSetup) }
-        SettingsGroupHeader(str(Res.string.settings_group_battery))
-        SettingsCard {
-            BatterySaveSwitch()
-        }
-        // „Hinweise entlang der Route“ (Chriss 2026-12-10): junctions and the off-route warning in one group
-        SettingsGroupHeader(str(Res.string.settings_group_along_route))
-        SettingsCard {
-            JunctionGuideRow(settings, onChange)
-            SwitchRow(str(Res.string.settings_nav_offroute), null, settings.offRouteWarning) { onChange(settings.copy(offRouteWarning = it)) }
-        }
+        // Akku · „Hinweise entlang der Route“ (Chriss 2026-12-10): the Navigation page's groups without its test and re-plan rows
+        BatteryAndAlongRouteGroups(settings, onChange)
         SettingsGroupHeader(str(Res.string.settings_group_screen))
         SettingsCard {
             if (ScreenRow.of(activity) == ScreenRow.HIKE) SwitchRow(str(Res.string.settings_nav_screen_on), str(Res.string.settings_nav_screen_on_sub), settings.keepScreenOn) {

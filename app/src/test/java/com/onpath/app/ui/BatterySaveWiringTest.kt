@@ -20,8 +20,10 @@ class BatterySaveWiringTest {
         assertTrue("[Sparen] opens ⚙, it does not switch", q.contains("if (save) vm.settingsSlice.openSettingsOnTheWay()"))
         assertTrue("the bold line", q.contains("Res.string.settings_battery_save_tour") && q.contains("FontWeight.Bold"))
         assertTrue("the switch writes through the watcher", q.contains("BatteryWatch.setSaving(it)"))
-        assertTrue("the group „Akku“ first in Navigation (⚙ on the way)", src("ui/SettingsScreen.kt").substringAfter("fun NavigationSection(")
-            .substringBefore("settings_group_along_route").contains("BatterySaveSwitch()"))
+        val screen = src("ui/SettingsScreen.kt")
+        assertTrue("the group „Akku“ first in Navigation (⚙ on the way)", screen.substringAfter("fun NavigationSection(").substringBefore("\n}\n")
+            .contains("BatteryAndAlongRouteGroups(settings, onChange, NavigationExtras(") &&
+            screen.substringAfter("fun BatteryAndAlongRouteGroups(").substringBefore("settings_group_along_route").contains("BatterySaveSwitch()"))
     }
 
     /** The pill (Chriss 12:56): under the card; a tap opens ⚙. */

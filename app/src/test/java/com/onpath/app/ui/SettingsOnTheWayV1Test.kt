@@ -32,7 +32,11 @@ class SettingsOnTheWayV1Test {
     private fun src(p: String) = File("src/main/java/com/onpath/app/$p").readText()
 
     @Test fun everyRowThatLeftIsStillReachableAndWorks() {
-        val nav = src("ui/SettingsScreen.kt").substringAfter("fun NavigationSection(").substringBefore("\n}\n")
+        val screen = src("ui/SettingsScreen.kt")
+        val page = screen.substringAfter("fun NavigationSection(").substringBefore("\n}\n")
+        // the groups „Akku“ + „Hinweise entlang der Route“ are shared with ⚙ on the way; the page passes its extras (test, re-plan)
+        assertTrue(page.contains("BatteryAndAlongRouteGroups(settings, onChange, NavigationExtras("))
+        val nav = page + screen.substringAfter("fun BatteryAndAlongRouteGroups(").substringBefore("\n}\n")
         for (change in listOf("settings.copy(autoReplan = it)", "settings.copy(positionOnRoute = it)",
                 "settings.copy(keepScreenOn = it)", "BikeScreenRow(settings, onChange)", "HoldTimeRow(settings, onChange)",
                 "settings_nav_voice_test", "JunctionGuideRow(settings, onChange)", "settings.copy(offRouteWarning = it)", "BatterySaveSwitch()"))
