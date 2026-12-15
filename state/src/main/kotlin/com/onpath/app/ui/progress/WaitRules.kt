@@ -6,13 +6,15 @@ import com.onpath.app.domain.OneBar
 import com.onpath.app.domain.RouteShares
 import com.onpath.app.domain.TimeLeft
 import com.onpath.app.domain.WaitStep
+import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
 import com.onpath.app.routing.PlanPointRow
+import com.onpath.app.routing.RouteCost
 import com.onpath.strings.*
 
 /**
- * The route's wait window (owner 2026-11-27, „realistischer … transparenter“): the legs + „prüfen“ as steps (at most 3
- * shown), how long it runs, and a bar in pieces – one per leg routed, the running one filling slowly (owner 2026-11-27
+ * The route's wait window (owner, „realistischer … transparenter“): the legs + „prüfen“ as steps (at most 3
+ * shown), how long it runs, and a bar in pieces – one per leg routed, the running one filling slowly (owner
  * evening, „Schritt-Balken“) – no percent: how long a route takes cannot be measured beforehand (2–5× apart on long
  * ones), a number crept to 99 % and stood there. [elapsedS] counts from the start of the wait, across a second try with
  * more time; [afterMap]: the map for the place was just loaded in its own window – „Karte geladen ✓“ is the first row, so
@@ -33,25 +35,25 @@ data class RouteWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsL
                         */
                        val pieceFill: Float = -1f) {
     val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_route), percent,
-        if (afterMap) WaitSteps.shown(listOf(WaitStep(Txt.s(Res.string.wait_step_map_loaded), com.onpath.app.domain.WaitStepState.DONE, null)) + steps) else steps,
+        if (afterMap) WaitSteps.shown(listOf(WaitStep(Txt.s(Res.string.wait_step_map_loaded), WaitStepState.DONE, null)) + steps) else steps,
         line, pieces = pieces.coerceAtLeast(1), piecesDone = piecesDone, pieceFill = pieceFill, barLabel = barLabel)
 
     /** The run's estimate when it is worth saying (above [com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S]). */
     private val shownEstimateS: Double? get() =
-        estimateS?.takeIf { it > com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() && !it.isNaN() }
+        estimateS?.takeIf { it > RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() && !it.isNaN() }
 
     /**
-     * The time left at the bar's right end (captain 2026-12-06, the owner's Fassung C everywhere – it was „läuft seit 0:42
+     * The time left at the bar's right end (captain, the owner's Fassung C everywhere – it was „läuft seit 0:42
      * · etwa 1–2 min“ in the sentence): the estimate's upper end ([com.onpath.app.routing.RouteCost.RANGE_HIGH], the „2“
      * of „1–2 min“) less the time it runs; null without an estimate or once past it.
      */
-    val barLeftS: Int? get() = shownEstimateS?.let { (it * com.onpath.app.routing.RouteCost.RANGE_HIGH).toInt() - elapsedS }?.takeIf { it > 0 }
+    val barLeftS: Int? get() = shownEstimateS?.let { (it * RouteCost.RANGE_HIGH).toInt() - elapsedS }?.takeIf { it > 0 }
 
     /** „2 Min.“ ([barLeftS]). */
-    val barLabel: String? get() = barLeftS?.let(com.onpath.app.domain.TimeLeft::barLabel)
+    val barLabel: String? get() = barLeftS?.let(TimeLeft::barLabel)
 
     /** No running number (Fassung C): nothing while the estimate holds or none is known, „dauert etwas länger…“ past it. */
-    val line: String? get() = if (shownEstimateS != null && barLeftS == null) com.onpath.app.domain.TimeLeft.LATE else null
+    val line: String? get() = if (shownEstimateS != null && barLeftS == null) TimeLeft.LATE else null
 }
 
 /**
@@ -67,7 +69,7 @@ object RouteEstimate {
 
 /**
  * The map wait and the route wait one after the other (search → „Hierhin“ → route): the map window's end, so the route's
- * window can say „Karte geladen ✓“ instead of starting anew (owner 2026-11-27). Uptime ms; -1 = none.
+ * window can say „Karte geladen ✓“ instead of starting anew (owner). Uptime ms; -1 = none.
  */
 object WaitChain {
     /** The route window follows the map's within this long. */
@@ -77,7 +79,7 @@ object WaitChain {
 }
 
 /**
- * Route calculation is form A too (owner 2026-11-19 „besser eher zu A als den Benutzer zu verunsichern“): the legs the
+ * Route calculation is form A too (owner „besser eher zu A als den Benutzer zu verunsichern“): the legs the
  * router works on are the steps – each the same share, its own progress the router's search ([com.onpath.app.domain.WaitBar])
  * –, „prüfen“ (times, warnings, what reaches a stop) the last step with its learned share ([RouteShares]). The ONE bar
  * never goes back and never stands ([OneBar]). Fed about every second while the plan screen is up, also when the run is
@@ -129,7 +131,7 @@ class RouteWait(private val memory: ProgressMemory) {
         val names = labels?.takeIf { it.size == total } ?: (1..total).map { Txt.s(Res.string.wait_leg, it) }
         val rows = names.map { it to null } + ((if (checking) Txt.s(Res.string.wait_step_checking) else Txt.s(Res.string.wait_step_check)) to null)
         // a time only while the router measures (its share within the legs, or the check with its learned share): a leg it
-        // reports nothing of promises none – the bar creeps on, the time is not read off the creep (owner 2026-11-19,
+        // reports nothing of promises none – the bar creeps on, the time is not read off the creep (owner,
         // „noch etwa 5 Sekunden“ and then minutes); the planner's WebWait has the same rule
         val left = if (checking || share != null) TimeLeft.seconds(bar.measured, gone, null) else null
         return RouteWaitUi(pct, WaitSteps.of(rows, if (checking) total else done), left, bar.late,
@@ -177,7 +179,7 @@ class RouteWait(private val memory: ProgressMemory) {
 enum class WaitSign { MAP, ROUTE, OFFLINE, FAILED }
 
 /**
- * Form A ("ich muss warten", owner 2026-11-19): one window over the map, always the same frame – sign + title, ONE bar
+ * Form A ("ich muss warten", owner): one window over the map, always the same frame – sign + title, ONE bar
  * 0–100 over all steps with its number beside it (never back, never standing – [com.onpath.app.domain.OneBar]), at most
  * 3 step rows with ticks ([WaitSteps]), the time left at the bar's right end („7 Min.“, [barLabel]), why it waits ([line]), the buttons
  * (Cancel). [paused]: the bar stands grey (offline, waiting for Wi-Fi); [bar] false: no bar (failed).
@@ -195,7 +197,7 @@ data class WaitWindowUi(
     /** A sentence under the title, e.g. why it takes minutes (the server builds the map first); null = none. */
     val note: String? = null,
     /**
-     * > 0: the bar in pieces without a number (the route, owner 2026-11-27: „ein Stück pro fertigem Abschnitt, keine Prozent“)
+     * > 0: the bar in pieces without a number (the route, owner: „ein Stück pro fertigem Abschnitt, keine Prozent“)
      * – one piece per leg routed, filled by real progress only ([pieceFill], [filledPieces]); 0: one plain bar (map loads).
      */
     val pieces: Int = 0,
@@ -204,7 +206,7 @@ data class WaitWindowUi(
     /**
      * With [pieces]: the part of the bar really done (0..1) – finished legs + the router's own share of the running one, 1
      * while „prüfen“ runs; < 0 = the router reports nothing for the running leg: no creep, Android's calm indeterminate bar
-     * in that piece (owner / VISION 2026-11-27: never a made-up progress). Never the time-driven [percent].
+     * in that piece (owner / VISION: never a made-up progress). Never the time-driven [percent].
      */
     val pieceFill: Float = 1f,
     /** What is counted: „28 von 45 Kartenbereichen · 290 von 470 MB“; null = nothing. Its own row under the steps. */
@@ -215,7 +217,7 @@ data class WaitWindowUi(
     val mobileLine: String? = null,
     /**
      * The time left at the right end of the bar, „7 Min.“ ([com.onpath.app.domain.TimeLeft.barLabel]) – the one place a
-     * running number stands (Chriss 2026-12-06, Fassung C: no sentence of the window carries one); null = none.
+     * running number stands (owner, Fassung C: no sentence of the window carries one); null = none.
      */
     val barLabel: String? = null,
 ) {

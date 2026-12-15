@@ -2,7 +2,7 @@ package com.onpath.app.ui
 
 /**
  * Where a box sits (one rule for every screen): 12 dp under the top element, below the status bar. Plan: 12 dp under the
- * status bar since the Daumen-Karte (owner 2026-11-26; the plan card is drawn over the box, so it never covers the primary button); Navigate: under the
+ * status bar since the Daumen-Karte (owner; the plan card is drawn over the box, so it never covers the primary button); Navigate: under the
  * turn card / status column (measured) – the re-route question too; My routes: under the title + tabs, over the list;
  * Settings: under the title row. Pure, unit-tested.
  */

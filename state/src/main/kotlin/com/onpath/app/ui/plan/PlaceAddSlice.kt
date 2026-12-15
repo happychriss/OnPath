@@ -1,6 +1,9 @@
 package com.onpath.app.ui.plan
 
+import com.onpath.app.domain.HoldMeasure
 import com.onpath.app.domain.HoldPaths
+import com.onpath.app.domain.PlaceAddMenu
+import com.onpath.app.routing.GeoPoint
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
@@ -24,10 +27,10 @@ class PlaceAddSlice(
 ) : PlaceAddState(plan, planEdit, planRun, host, router, GivenWayMeasure(HoldPaths(scope, holdWorker), planRun))
 
 /** A hold has 1.5 s for its measure: the router's other background work stops for it and may go on when it is over. */
-private class GivenWayMeasure(private val paths: HoldPaths, private val planRun: PlanRunSlice) : com.onpath.app.domain.HoldMeasure by paths {
-    override fun start(points: List<com.onpath.app.routing.GeoPoint>, s: com.onpath.app.routing.GeoPoint,
-                       straight: com.onpath.app.domain.PlaceAddMenu.Detours, router: com.onpath.app.domain.HoldMeasure.Router,
-                       done: (com.onpath.app.domain.HoldMeasure.Outcome) -> Unit) {
+private class GivenWayMeasure(private val paths: HoldPaths, private val planRun: PlanRunSlice) : HoldMeasure by paths {
+    override fun start(points: List<GeoPoint>, s: GeoPoint,
+                       straight: PlaceAddMenu.Detours, router: HoldMeasure.Router,
+                       done: (HoldMeasure.Outcome) -> Unit) {
         planRun.besideRoute?.holdMeasures(true)
         paths.start(points, s, straight, router) { done(it); planRun.besideRoute?.holdMeasures(false) }
     }

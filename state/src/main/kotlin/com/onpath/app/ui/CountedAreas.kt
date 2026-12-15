@@ -5,7 +5,7 @@ import com.onpath.app.cells.CellState
 
 /**
  * Which map areas „x von y Kartenbereichen“ counts – one set for the wait window, the sign's window, the notification and
- * Settings (Pixel 7, 2026-12-05: „0 von 13“ in the notification, „4 von 17“ in the window). It holds what the user waits for,
+ * Settings (Pixel 7: „0 von 13“ in the notification, „4 von 17“ in the window). It holds what the user waits for,
  * the areas already on the phone too, and what was seen loading since; it starts afresh when nothing loads any more. One for
  * the app: the window asks on the main thread, the notification's service on its own.
  */
@@ -40,7 +40,7 @@ class CountedAreas {
 
     companion object {
         /**
-         * (done, all) of [areas]: an area counts once downloaded – a join of 38 s showed „0 von 5“ (S10, Chriss 2026-12-04) –;
+         * (done, all) of [areas]: an area counts once downloaded – a join of 38 s showed „0 von 5“ (S10, owner) –;
          * one that failed is neither done nor one of all.
          */
         fun of(areas: Collection<CellId>, states: Map<CellId, CellState>, installed: Set<CellId>): Pair<Int, Int> {

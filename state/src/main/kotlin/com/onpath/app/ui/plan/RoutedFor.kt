@@ -13,7 +13,7 @@ import com.onpath.app.routing.PlannedRoute
 class RouteOwner(val points: List<GeoPoint>, val activity: Activity, val sac: Int, val stored: Boolean, val trails: Int? = null)
 
 /**
- * The plan points the shown [route] was worked out for, else null (flow 6, 2026-12-05: new points were stored with the old plan's
+ * The plan points the shown [route] was worked out for, else null (flow 6: new points were stored with the old plan's
  * km and line). Points and profile decide, never the identity of route objects or lists – identity was the gap twice (a pace copy;
  * donald's device: after „Plan computed again after routing data arrived“ the route shown was a new object of the same plan). During
  * a run after an edit the map keeps the route from before it (faded) – its owner names the old points: none. A profile change
@@ -33,8 +33,8 @@ object RoutedFor {
         o.activity == activity && o.sac == sac && (o.trails == null || trails == null || o.trails == trails)
 
     /**
-     * Why the route shown is not this plan's [points] – the line Save and Los geht's write to Problems (the field's watch, captain
-     * 2026-12-05). Null = it is this plan's. Never coordinates: counts, the first differing index and its distance in metres.
+     * Why the route shown is not this plan's [points] – the line Save and Los geht's write to Problems (the field's watch, captain).
+     * Null = it is this plan's. Never coordinates: counts, the first differing index and its distance in metres.
      */
     fun why(route: PlannedRoute?, owner: RouteOwner?, activity: Activity, sac: Int, trails: Int?, points: List<GeoPoint>): String? {
         if (route == null) return null

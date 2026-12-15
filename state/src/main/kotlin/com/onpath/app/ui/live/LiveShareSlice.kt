@@ -37,7 +37,7 @@ interface LiveShareHost {
 }
 
 /**
- * Live sharing as the Settings opened from Navigate show it (docs/design/live-tracking.md; owner 2026-11-20:
+ * Live sharing as the Settings opened from Navigate show it (docs/design/live-tracking.md; owner:
  * "in der Navigation bei den Einstellungen, als erster Eintrag mit Symbol"): the state, the actions, the name question –
  * over [LiveShareClient], whose snapshot the app hands in with [onSnapshot] (the lane publishes it; the slice never
  * touches the uploader) and the recording's state with [onRecording]; the app calls [tick] now and then so the 12-min
@@ -125,7 +125,7 @@ class LiveShareSlice(
         val n = name.trim().take(MAX_NAME)
         prefs.liveName = n; storedName = n
         if (!edit && recording && !sharingNow && !linkWanted) start(n)
-        if (edit && sharingNow) client.liveRename(n) // the shared page shows the new name (Chriss 2026-11-28 14:11)
+        if (edit && sharingNow) client.liveRename(n) // the shared page shows the new name (owner)
     }
 
     /** The name question closed without an answer: nothing is shared, nothing stored – it is asked again next time. */

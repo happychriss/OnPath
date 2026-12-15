@@ -1,8 +1,8 @@
 package com.onpath.app.ui
 
 /**
- * The plan sheet rises by itself once per plan (owner 2026-11-08, father's feedback: nobody found that the sheet pulls
- * up). Owner 2026-11-08 evening, on the Pixel: the profile step was too far – it rises only so far that the row
+ * The plan sheet rises by itself once per plan (owner, father's feedback: nobody found that the sheet pulls
+ * up). Owner evening, on the Pixel: the profile step was too far – it rises only so far that the row
  * "✕ Neu planen · ⇅ Umkehren · ↻ Rundtour" is fully in view: the summary step ([TO]), the row on top, the route's facts
  * under it. A sheet that already stands there (the usual case: the summary step grows with the route's lines) or higher
  * stays; a rolled-up sheet comes up to it once for a new plan. Never on a re-route of the same plan, never during a tour.

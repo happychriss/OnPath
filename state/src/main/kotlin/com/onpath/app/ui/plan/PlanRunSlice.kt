@@ -8,7 +8,10 @@ import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RunCause
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.LongAsk
+import com.onpath.app.routing.LongRule
 import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.SlowPlan
 import com.onpath.app.ui.Cancellable
 
 /** What [PlanRunSlice] asks from the rest of the app (main thread). */
@@ -26,7 +29,7 @@ interface PlanRunHost {
     /** Cancel of the question / of a running calculation: the change that started the run is taken back. */
     fun cancelRun(why: NotRouted)
     /** The long-plan question was put for [ask] (its leg, for the app's dialog); default: nothing. */
-    fun longAsked(ask: com.onpath.app.routing.LongAsk) = Unit
+    fun longAsked(ask: LongAsk) = Unit
 }
 
 /** Routing that runs beside the plan's route and gives way to what needs the router now (the app's detour check). */
@@ -38,7 +41,7 @@ interface BesideRoute {
 }
 
 /**
- * The plan's route run, second half, first part (rebuild phase 2 piece 9): the run's state ([RouteRun], changed only by
+ * The plan's route run, second half, first part: the run's state ([RouteRun], changed only by
  * [routeEvent]), what its effects do ([perform]), the run's handles (job, cancel signal, wait card progress) and the
  * entry points the user reaches while a run is open or asked about (Cancel, "Weiter warten?", "Plan anyway"). The coroutine
  * of the run itself (`recalc`) is still in the view model: it reaches all of this through the view model's forwarders.
@@ -50,7 +53,7 @@ class PlanRunSlice(
     private val host: PlanRunHost,
     /**
      * The run's start state: its rules ([RouteRun.longRule], [RouteRun.askSlow]) stay with every later state. Default =
-     * today's (the web planner); the app passes its phone rule (owner 2026-11-27).
+     * today's (the web planner); the app passes its phone rule (owner).
      */
     initial: RouteRun = RouteRun(),
 ) {
@@ -82,7 +85,7 @@ class PlanRunSlice(
     var routeShare by mutableStateOf<Float?>(null)
 
     /** The answer to the slow-plan question: wait one more period (the run again, longer) or stop like Cancel. */
-    fun answerSlowPlan(answer: com.onpath.app.routing.SlowPlan.Answer) {
+    fun answerSlowPlan(answer: SlowPlan.Answer) {
         val rounds = slowPlanAsk ?: return
         val effects = routeEvent(RouteRun.Event.SlowAnswer(answer))
         Problems.info("routing", "Slow plan: ${answer.name.lowercase()} after $rounds period(s)")
@@ -108,7 +111,7 @@ class PlanRunSlice(
             RouteRun.Effect.NoCorridor -> host.noCorridor() // nothing loads for a plan that is not routed
             is RouteRun.Effect.LongAsked -> Problems.trace("routing", when {
                 fx.estimateS.isInfinite() -> "A leg beyond the phone's capacity – asking first"
-                routeRun.longRule == com.onpath.app.routing.LongRule.DAY -> "Very long plan (${com.onpath.app.routing.LongRoute.describe(fx.estimateS)}) – asking first"
+                routeRun.longRule == LongRule.DAY -> "Very long plan (${com.onpath.app.routing.LongRoute.describe(fx.estimateS)}) – asking first"
                 else -> "Long leg (about ${fx.estimateS.toInt()} s on this phone) – asking first"
             }).also { routeRun.longAskLeg?.let(host::longAsked) }
             RouteRun.Effect.StopRun -> {

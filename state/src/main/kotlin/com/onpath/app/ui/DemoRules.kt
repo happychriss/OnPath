@@ -7,8 +7,8 @@ import java.util.Locale
 
 /**
  * The pure decisions of the developer-tools demo rides ([DemoRides] in `:app` rides them): which line "Demo: ride"
- * takes, which recorded tours are offered to ride again, and how they are labelled. Bodies as they were in `AppViewModel`
- * (inputs passed instead of read from the view model; [demoPrefix] = `DemoLocation.TOUR_PREFIX`).
+ * takes, which recorded tours are offered to ride again, and how they are labelled. The inputs are passed in
+ * (not read from the view model; [demoPrefix] = `DemoLocation.TOUR_PREFIX`).
  */
 object DemoRules {
     /** What "Demo: ride" would ride: the planned route, else the shown track (a GPX file / tour); null = nothing. */

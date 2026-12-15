@@ -24,12 +24,12 @@ interface TourRecorder {
 }
 
 /**
- * The tour's lifecycle state in the UI (audit package 4, stage 2 – out of AppViewModel, Google's "state holder"):
+ * The tour's lifecycle state in the UI (a "state holder"):
  * the end sheet ([endAsk]), the arrival box ([arrivalAsk]), the saved box ([finishedTour]), the interrupted tour after
  * a restart ([unfinished], its track and its ride summary), the "Neuer Plan" line ([newPlanNote]) and whether the tour that is ending goes to the recycle bin. Android-free: the service
  * sits behind [TourRecorder], so the whole flow is testable on the JVM (TourFlowPropertyTest).
  *
- * The plan is not here: the tour and the plan are two things (owner 2026-11-06); the view model joins them
+ * The plan is not here: the tour and the plan are two things (owner); the view model joins them
  * (followEditedPlan, the guidance end when the plan empties) and keeps its public names as thin forwarders.
  */
 class TourController(private val recorder: TourRecorder) {
@@ -38,7 +38,7 @@ class TourController(private val recorder: TourRecorder) {
     var endAsk by mutableStateOf<EndAsk?>(null)
     /** "You have arrived – end tour?" is open. */
     var arrivalAsk by mutableStateOf(false)
-    /** The tour just saved: the slim box "Tour gespeichert" while it is set (owner 2026-11-06, onpath.private#35). */
+    /** The tour just saved: the slim box "Tour gespeichert" while it is set (owner, onpath.private#35). */
     var finishedTour by mutableStateOf<Tour?>(null)
     /** Moving time / breaks / planned vs. needed of [finishedTour] (null = not known). */
     var finishedTimes by mutableStateOf<TourTimes?>(null)
@@ -54,13 +54,12 @@ class TourController(private val recorder: TourRecorder) {
      */
     var unfinishedPending by mutableStateOf(false)
     /**
-     * A new recording may start now: the start-up check has run and no interrupted tour waits for its answer (review
-     * 2026-11-12: ☰ → start recording in that window, the phone setup guide open, the question arriving behind it –
+     * A new recording may start now: the start-up check has run and no interrupted tour waits for its answer (☰ → start recording in that window, the phone setup guide open, the question arriving behind it –
      * a new tour would have started beside the old one still marked active). Continue ([continueTour]) is never held.
      */
     val canStartNew: Boolean get() = !unfinishedPending && unfinished == null && unfinishedRides == null
     /**
-     * A plan or a done tour was tapped in My routes during a tour and is followed now – no question (owner 2026-11-06
+     * A plan or a done tour was tapped in My routes during a tour and is followed now – no question (owner
      * 22:05): "Neuer Plan – deine Aufnahme läuft weiter" with "Rückgängig" when a plan was replaced. Null = no line.
      */
     var newPlanNote by mutableStateOf<NewPlanNote?>(null)
@@ -91,7 +90,7 @@ class TourController(private val recorder: TourRecorder) {
 
     /**
      * End tour with [delete] = false (Save) or true (Löschen – straight to the recycle bin, no summary): the sheet and the
-     * arrival box go, the service is asked to stop. The plan is not touched (owner 2026-11-06: two things).
+     * arrival box go, the service is asked to stop. The plan is not touched (owner: two things).
      */
     fun end(delete: Boolean) {
         Problems.trace("tour", if (delete) "End tour (delete)" else "End tour (save)")
@@ -107,7 +106,7 @@ class TourController(private val recorder: TourRecorder) {
     enum class Finished {
         /** The end sheet's Löschen: the recycle bin, nothing said. */
         DELETED,
-        /** A short recording (owner 2026-11-12, [ShortRecording]): the recycle bin with the box "Kurze Aufzeichnung" and Rückgängig. */
+        /** A short recording (owner, [ShortRecording]): the recycle bin with the box "Kurze Aufzeichnung" and Rückgängig. */
         SHORT,
         /** The saved box "Tour gespeichert". */
         SAVED,

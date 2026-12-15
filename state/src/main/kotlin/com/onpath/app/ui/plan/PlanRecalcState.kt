@@ -1,7 +1,10 @@
 package com.onpath.app.ui.plan
 
+import com.onpath.app.cells.CellId
+import com.onpath.app.data.RoutingDataCheck
 import com.onpath.app.data.RoutingDataNotice
 import com.onpath.app.debug.Problems
+import com.onpath.app.debug.UserText
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.PlanGap
 import com.onpath.app.domain.RouteRules
@@ -10,13 +13,26 @@ import com.onpath.app.domain.RouteWarnings
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.plan.RunCause
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.AnchorProfile
+import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.LegCache
+import com.onpath.app.routing.LegSplit
+import com.onpath.app.routing.LongAsk
+import com.onpath.app.routing.PlanAnchors
+import com.onpath.app.routing.PlanReach
+import com.onpath.app.routing.PlanResult
+import com.onpath.app.routing.PlanStitch
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.RoutingException
+import com.onpath.app.routing.SlowPlan
+import com.onpath.app.routing.StoredLine
+import com.onpath.app.routing.VisibleLines
 import com.onpath.app.routing.WaypointSnap
+import com.onpath.app.time.Factors
 import com.onpath.app.ui.Background
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
@@ -27,12 +43,12 @@ import com.onpath.strings.*
 import java.util.Locale
 
 /**
- * The map data and routing data the route run asks for (rebuild phase 2 piece 9b). The app implements it over `MapDataFlow`
- * (`:app`, a lazy of the view model: the adapter touches it at the moments the old code did, never at construction).
+ * The map data and routing data the route run asks for The app implements it over `MapDataFlow`
+ * (`:app`, a lazy of the view model: the adapter touches it when used, never at construction).
  */
 interface MapDataPort {
     /** What a computed route needs for its corridor: [routingKeys] / [cells] null = that check failed (reported by the app). */
-    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<com.onpath.app.cells.CellId>?)
+    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<CellId>?)
 
     /** The corridor work of a result, pure geometry and file checks (`MapDataFlow.postRoute`); blocking, called off the main thread. */
     fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): PostRoute
@@ -45,9 +61,9 @@ interface MapDataPort {
     /** The plan's route settled without a corridor ([line] null) or its corridor follows the plan's line (multi-day): nothing new loads. */
     fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity? = null)
     /** The plan's route is computed: its corridor (named after [dest]) loads. */
-    fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?)
+    fun routeComputed(line: List<GeoPoint>, corridor: List<CellId>?, dest: GeoPoint?, activity: Activity?)
     /** Newer map areas along a computed route. */
-    fun freshenAlong(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, activity: Activity?)
+    fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?)
 
     /** No map data on this side (a planner without offline maps): nothing is missing, nothing loads. */
     object None : MapDataPort {
@@ -55,8 +71,8 @@ interface MapDataPort {
         override fun routingForLine(keys: List<String>) = Unit
         override val routingLoading: Boolean get() = false
         override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = Unit
-        override fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?) = Unit
-        override fun freshenAlong(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, activity: Activity?) = Unit
+        override fun routeComputed(line: List<GeoPoint>, corridor: List<CellId>?, dest: GeoPoint?, activity: Activity?) = Unit
+        override fun freshenAlong(line: List<GeoPoint>, corridor: List<CellId>?, activity: Activity?) = Unit
     }
 }
 
@@ -73,9 +89,9 @@ interface PlanRecalcHost {
     /** The point the elevation profile's finger marks (null = none). */
     var highlight: GeoPoint?
     /** What reaches the first plan point the route does not reach ([com.onpath.app.routing.PlanReach]); null = all reached / not known. */
-    var planReach: com.onpath.app.routing.PlanReach?
+    var planReach: PlanReach?
     /** The last route result applied. */
-    var planResult: com.onpath.app.routing.PlanResult?
+    var planResult: PlanResult?
     /** The screen: Plan or Navigate (the tour session's). */
     val mode: AppMode
     /** The name of a plan point (a stop the user or a place named); null = none. */
@@ -103,8 +119,8 @@ interface PlanRecalcPorts {
     val trails: Int? get() = null
     /** [legCache] for a run of the level [trails]. */
     fun legCacheOf(trails: Int?): LegCache = legCache
-    fun planFactors(a: Activity): com.onpath.app.time.Factors
-    fun withModelTime(r: PlannedRoute, a: Activity, f: com.onpath.app.time.Factors): PlannedRoute
+    fun planFactors(a: Activity): Factors
+    fun withModelTime(r: PlannedRoute, a: Activity, f: Factors): PlannedRoute
     /** The route before an activity / T level change, compared with the run's result. */
     var activityBefore: PlannedRoute?
     var spotsOpen: Boolean
@@ -121,7 +137,7 @@ interface PlanRecalcPorts {
 
 /**
  * The tour's side of the route run ([PlanRecalcState]): the app's tour follows the plan, its recording keeps a failed run's line.
- * A planner without a tour passes [None] (laptop's ask 2026-11-20).
+ * A planner without a tour passes [None] (laptop's ask).
  */
 interface PlanTourPort {
     /** The tour's follow line of the old plan: stopped when a new run starts. */
@@ -154,10 +170,10 @@ interface PlanTourPort {
  * activity and T level: on the map at once while the run routes the legs it could not reuse. (`open`: the app's
  * `PlanRecalcSlice.StandIn` is one.)
  */
-open class PlanStandIn(val points: List<GeoPoint>, val activity: Activity, val sac: Int, val preview: com.onpath.app.routing.StoredLine.Preview)
+open class PlanStandIn(val points: List<GeoPoint>, val activity: Activity, val sac: Int, val preview: StoredLine.Preview)
 
 /**
- * The plan's route run in stages (rebuild phase 2 piece 9b, cut for the planner): plain state and one plain member per stage; the app
+ * The plan's route run in stages (for the app and the planner): plain state and one plain member per stage; the app
  * strings the stages together with coroutines, the planner with its routing worker and promises.
  *  1. [begin] (main): the synchronous head – the resets, the `Recalc` event, the stand-in line – gives the [Run] or null.
  *  2. [route] / [findReach] (the routing thread; pure: engine, leg cache and cancel signal are passed in).
@@ -182,10 +198,10 @@ open class PlanRecalcState(
     /** One run, as plain data (it crosses to the routing worker): what [begin] decided and the later stages need. */
     class Run(
         val gen: Int, val pts: List<GeoPoint>, val pins: Set<Int>, val act: Activity, val level: Int,
-        val rounds: Int, val askAtLimit: Boolean, val f: com.onpath.app.time.Factors,
+        val rounds: Int, val askAtLimit: Boolean, val f: Factors,
         val started: Long, val changeBefore: PlannedRoute?, val standBefore: List<GeoPoint>?,
         /** The plan's hidden via points by index of [pts] (docs/design/detour-stitch.md): routed too, never shown. */
-        val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+        val anchors: Map<Int, Anchors> = emptyMap(),
         /** The stand-in [standBefore] came from: armed again when this run could only draw straight legs (data missing). */
         val stand: PlanStandIn? = null,
         /** The plan's marked-trails level ([com.onpath.app.routing.MarkedTrails]); null = the engine's own (the web's engine has one). */
@@ -197,10 +213,10 @@ open class PlanRecalcState(
      * stitched from (§1). Handed to [PlanDocument.stitchLines] below; [linesFor] gives it back only for exactly the
      * plan it was routed for and the profile it was routed with.
      */
-    private var stitched: com.onpath.app.routing.VisibleLines? = null
+    private var stitched: VisibleLines? = null
 
     /** The lines of the plan [before] under [profile], or null (no route taken for exactly these points and this profile). */
-    fun linesFor(before: List<GeoPoint>, profile: com.onpath.app.routing.AnchorProfile): com.onpath.app.routing.VisibleLines? =
+    fun linesFor(before: List<GeoPoint>, profile: AnchorProfile): VisibleLines? =
         stitched?.takeIf { it.points == before && it.profile == profile }
 
     /**
@@ -209,13 +225,13 @@ open class PlanRecalcState(
      * no earlier wiring is needed, and no constructor or init does the work.
      */
     private fun offerLines() {
-        plan.stitchLines = { before -> linesFor(before, com.onpath.app.routing.AnchorProfile.of(activity, sac)) }
+        plan.stitchLines = { before -> linesFor(before, AnchorProfile.of(activity, sac)) }
     }
 
     /** What [route] gives back: the plan result and the planner's tries line (null = none). */
-    class Routed(val result: com.onpath.app.routing.PlanResult, val tries: String?)
+    class Routed(val result: PlanResult, val tries: String?)
 
-    // The names the moved bodies use: each forwards to the state's owner (the view model's old members were forwarders too).
+    // Short names for the members the stages use: each forwards to the state's owner.
     private val waypoints get() = plan.points
     private fun pinnedIndices(): Set<Int> = plan.pinnedIndices()
     private val linkName: String? get() = plan.linkName
@@ -225,8 +241,8 @@ open class PlanRecalcState(
     private val activity: Activity get() = ports.activity
     private val sac: Int get() = ports.sac
     private val legCache get() = ports.legCache
-    private fun planFactors(a: Activity = activity): com.onpath.app.time.Factors = ports.planFactors(a)
-    private fun withModelTime(r: PlannedRoute, a: Activity, f: com.onpath.app.time.Factors): PlannedRoute = ports.withModelTime(r, a, f)
+    private fun planFactors(a: Activity = activity): Factors = ports.planFactors(a)
+    private fun withModelTime(r: PlannedRoute, a: Activity, f: Factors): PlannedRoute = ports.withModelTime(r, a, f)
     private var activityBefore: PlannedRoute?
         get() = ports.activityBefore
         set(v) { ports.activityBefore = v }
@@ -275,10 +291,10 @@ open class PlanRecalcState(
     private var highlight: GeoPoint?
         get() = host.highlight
         set(v) { host.highlight = v }
-    private var planReach: com.onpath.app.routing.PlanReach?
+    private var planReach: PlanReach?
         get() = host.planReach
         set(v) { host.planReach = v }
-    private var planResult: com.onpath.app.routing.PlanResult?
+    private var planResult: PlanResult?
         get() = host.planResult
         set(v) { host.planResult = v }
     private fun stopName(p: GeoPoint): String? = host.nameOfStop(p)
@@ -297,7 +313,7 @@ open class PlanRecalcState(
     var routingDataBefore: List<GeoPoint>? = null
 
     /** After a route was computed in Plan: newer map areas along it ([MapDataPort.freshenAlong]) and newer routing data. */
-    private fun freshenAfterRoute(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, act: com.onpath.app.routing.Activity) {
+    private fun freshenAfterRoute(line: List<GeoPoint>, corridor: List<CellId>?, act: Activity) {
         mapData.freshenAlong(line, corridor, act)
         host.checkRoutingDataFor(line)
     }
@@ -312,7 +328,7 @@ open class PlanRecalcState(
      * A run's route was TAKEN as the plan's route, successful and current (main thread, after the run is done): the app's
      * slice starts the idle settling of a plan with detour points here. [run] is the run, [res] its result.
      */
-    protected open fun routeTaken(run: Run, res: com.onpath.app.routing.PlanResult) {}
+    protected open fun routeTaken(run: Run, res: PlanResult) {}
 
     /** The plan's points now (a copy; main thread) – for the slice's settling, which routes the plan as it stands. */
     protected fun planPointsNow(): List<GeoPoint> = waypoints.toList()
@@ -330,7 +346,7 @@ open class PlanRecalcState(
      * plan still is exactly the run's points and no run began or is going (else the newer run's line wins); false = dropped.
      * Points are never moved by it (no snap): a plan point sits where the run before put it.
      */
-    fun takeQuiet(run: Run, res: com.onpath.app.routing.PlanResult): Boolean {
+    fun takeQuiet(run: Run, res: PlanResult): Boolean {
         if (!routeRun.isCurrent(run.gen) || routing || waypoints.toList() != run.pts) return false
         if (recordingTour || navigating) return false // a tour began while it settled: the line stays under it
         show(withModelTime(res.route, run.act, planFactors(run.act)), RouteOwner(run.pts, run.act, run.level, stored = false, trails = run.trails)) // the pace now: a change during the settling stays
@@ -344,18 +360,18 @@ open class PlanRecalcState(
      * Stage 1 (main thread, synchronous): the resets, the `Recalc` event and the stored line shown at once; null = nothing is
      * routed (fewer than two points, or a plan far beyond a day is asked about first). With a [Run] given, the run's
      * [RouteCancel] is [PlanRunSlice.routeCancel]. [askLong] false: a plan beyond a day is routed without the question (the
-     * planner's multi-day tour – owner 2026-11-18: its day rows show a long day). Not kept: the host passes the same [askLong]
+     * planner's multi-day tour – owner: its day rows show a long day). Not kept: the host passes the same [askLong]
      * on every [begin] of that plan, also the reruns of [RouteRun.Effect.Rerun] ("Weiter warten", "Plan anyway").
      */
     /**
-     * The legs of [pts] as routed: support points / anchors cut a long visible leg into short ones (owner 2026-11-27) –
+     * The legs of [pts] as routed: support points / anchors cut a long visible leg into short ones (owner) –
      * (the expanded points, each one's visible leg), both null without any.
      */
-    private fun longLegsOf(pts: List<GeoPoint>, act: com.onpath.app.routing.Activity, level: Int, pins: Set<Int>): Pair<List<GeoPoint>?, List<Int>?> {
-        val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, plan.anchorsFor(act, level), pins)
-        // a point put in ON the known line (a stop, a night – owner 2026-11-27): its leg cut first, from memory, so the long-leg
+    private fun longLegsOf(pts: List<GeoPoint>, act: Activity, level: Int, pins: Set<Int>): Pair<List<GeoPoint>?, List<Int>?> {
+        val expanded = PlanAnchors.expand(pts, plan.anchorsFor(act, level), pins)
+        // a point put in ON the known line (a stop, a night – owner): its leg cut first, from memory, so the long-leg
         // rule and the wait estimate weigh the halves as routed (no question, no estimate) – app and planner alike
-        val cut = com.onpath.app.routing.LegSplit.seedBeforeRun(legCache, expanded, act, level)
+        val cut = LegSplit.seedBeforeRun(legCache, expanded, act, level)
         if (cut > 0) Problems.trace("routing", "$cut leg(s) cut at a point put in on the line before the run is weighed")
         if (!expanded.hasAnchors) return null to null
         return expanded.points to (0 until expanded.points.size - 1).map { e ->
@@ -363,7 +379,7 @@ open class PlanRecalcState(
     }
 
     /** The long-leg question [pts] would get now, weighed on the legs as routed (the maps of new points wait for it, T1). */
-    fun longAsk(pts: List<GeoPoint>): com.onpath.app.routing.LongAsk? {
+    fun longAsk(pts: List<GeoPoint>): LongAsk? {
         val (longPoints, longLegs) = longLegsOf(pts, activity, sac, pinnedIndices())
         return routeRun.asks(pts, activity, longPoints, longLegs)
     }
@@ -396,12 +412,12 @@ open class PlanRecalcState(
         // the route before an activity / T level change, compared with this run's result ("Route changed for …")
         val changeBefore = activityBefore.takeIf { start.compareActivity }
         val f = planFactors(act)
-        // a loaded route (owner 2026-11-07): its stored line at once while this run routes the legs it could not reuse;
+        // a loaded route (owner): its stored line at once while this run routes the legs it could not reuse;
         // replaced by the run's line (said only when the way differs) – never no line while routing
         val standBefore = stand?.let { s ->
-            // a trip's day: the day's numbers as its day sheet shows them, or none (field S10 2026-12-05, rule 2) – never a time
+            // a trip's day: the day's numbers as its day sheet shows them, or none (field S10, rule 2) – never a time
             // along the planner's overview line; any other route: its line's model time
-            show(s.preview.day?.let { com.onpath.app.routing.StoredLine.dayShown(s.preview.route, it) } ?: withModelTime(s.preview.route, act, f),
+            show(s.preview.day?.let { StoredLine.dayShown(s.preview.route, it) } ?: withModelTime(s.preview.route, act, f),
                 RouteOwner(s.points, s.activity, s.sac, stored = true, trails = ports.trails))
             Problems.trace("routing", "Route #$gen: the stored line shown at once (${s.preview.stale} legs on older routing data, " +
                 "${s.preview.fromLine} from the saved line) – routed again")
@@ -431,7 +447,7 @@ open class PlanRecalcState(
      * Stage 4 (main): the run's end. [result] is [route]'s (or its failure), [reach] what [findReach] found, [tries] the planner's
      * tries line, [post] the corridor work of the result, [active] = the run was not cancelled meanwhile.
      */
-    fun taken(run: Run, result: Result<com.onpath.app.routing.PlanResult>, reach: com.onpath.app.routing.PlanReach?, tries: String?,
+    fun taken(run: Run, result: Result<PlanResult>, reach: PlanReach?, tries: String?,
               post: MapDataPort.PostRoute?, active: Boolean) {
         val gen = run.gen; val pts = run.pts; val act = run.act; val level = run.level
         val changeBefore = run.changeBefore; val standBefore = run.standBefore; val started = run.started
@@ -451,11 +467,11 @@ open class PlanRecalcState(
             (tries?.let { "; tries: $it" } ?: ""))
         // what the tour does with this result, after it is taken ([RouteRun.Effect.FollowNewRoute] / FollowEditedPlan)
         var after = emptyList<RouteRun.Effect>()
-        var takenRes: com.onpath.app.routing.PlanResult? = null
+        var takenRes: PlanResult? = null
         result.onSuccess { res ->
             val it = res.route
-            // a loaded route whose run could only draw straight legs because routing data is still missing (field bug
-            // 2026-11-27): the saved line stays on the map and waits for the run after the data – no straight lines
+            // a loaded route whose run could only draw straight legs because routing data is still missing (field bug):
+            // the saved line stays on the map and waits for the run after the data – no straight lines
             // over a real route, and no "changed" compared with a fallback
             val keepStored = standBefore != null && post?.tilesMissing == true && it.legs.any { l -> l.straight }
             if (keepStored) {
@@ -466,7 +482,7 @@ open class PlanRecalcState(
             // the points this route belongs to after the snap (the plan's, moved onto the way); the run's when the plan changed meanwhile
             if (!keepStored && waypoints.toList() == res.points && res.points != pts) show(it, RouteOwner(res.points, act, level, stored = false, trails = run.trails))
             rememberLines(run, res)
-            // the plan's first route: the sheet rises once to its middle step (owner 2026-11-08, [SheetRise] – once per
+            // the plan's first route: the sheet rises once to its middle step (owner, [SheetRise] – once per
             // plan is the run's: [RouteRun.sheetRisen])
             after = routeEvent(RouteRun.Event.Succeeded(gen, planMode = mode == AppMode.PLAN,
                 sheetCanRise = SheetRise.rises(risen = false, planSize, mode == AppMode.PLAN, tour.recording)))
@@ -498,14 +514,14 @@ open class PlanRecalcState(
             // "newer map data" only when it is a fact: legs of the saved route were on older routing data, and the real
             // route (no straight leg) takes another way
             else if (standBefore != null && !keepStored && (run.stand?.preview?.stale ?: 0) > 0 && it.legs.none { l -> l.straight } &&
-                com.onpath.app.data.RoutingDataCheck.differs(standBefore, it.points))
+                RoutingDataCheck.differs(standBefore, it.points))
                 routeChangedNotice = Txt.s(Res.string.msg_route_updated_newer_data)
             // the plan re-computed for an activity switched while navigating: not an edit (Continue keeps the tour)
             if (take.adoptBaseline) planBaseline = it.points
         }
             .onFailure {
                 stitched = null // no line is shown from this run: a later edit must not stitch from an older one
-                if (it is com.onpath.app.routing.SlowPlan.TimeLimit) {
+                if (it is SlowPlan.TimeLimit) {
                     // the time limit in Plan: ask (the box stays until answered); the points and the line stay as
                     // they are – no straight lines, no error line
                     Problems.info("routing", "Plan reached its time limit after ${it.rounds} period(s) – asking to wait on")
@@ -518,8 +534,8 @@ open class PlanRecalcState(
                 Problems.error("routing", "Route calculation failed", it)
                 // during a tour one failed run must not take the whole plan line off the map (fix-tour-edit-line.md)
                 if (!tour.recording) show(null, null)
-                // our own routing texts only – never an exception's raw text (review Arch 4)
-                routeError = com.onpath.app.debug.UserText.of(it, Txt.s(Res.string.msg_routing_failed))
+                // our own routing texts only – never an exception's raw text
+                routeError = UserText.of(it, Txt.s(Res.string.msg_routing_failed))
                 mapData.corridorFollowsPlan(null)
             }
         for (fx in after) when (fx) {
@@ -540,26 +556,26 @@ open class PlanRecalcState(
      * the run's (or its snapped form: a snap moves visible points onto the way, never an anchor); else none, and a stitch
      * would have no line to lie on. A route that does not fit the expanded plan (a leg routed without its anchors, §8.5) gives none.
      */
-    private fun rememberLines(run: Run, res: com.onpath.app.routing.PlanResult) {
+    private fun rememberLines(run: Run, res: PlanResult) {
         val now = waypoints.toList()
         // after the snap the plan holds the NAMED result's points (a named stop keeps its place while res.points has it snapped)
         val ours = now == run.pts || (res.moved && (now == res.points || now == planResult?.points))
-        val expanded = com.onpath.app.routing.PlanAnchors.expand(run.pts, run.anchors, run.pins)
-        val got = if (ours) com.onpath.app.routing.PlanStitch.linesOf(res.route, expanded, com.onpath.app.routing.AnchorProfile.of(run.act, run.level)) else null
-        stitched = got?.let { com.onpath.app.routing.VisibleLines(now, it.profile, it.lines) }
+        val expanded = PlanAnchors.expand(run.pts, run.anchors, run.pins)
+        val got = if (ours) PlanStitch.linesOf(res.route, expanded, AnchorProfile.of(run.act, run.level)) else null
+        stitched = got?.let { VisibleLines(now, it.profile, it.lines) }
         stitched?.let { if (!recordingTour && !navigating) supports(run, it) }
     }
 
     /**
-     * Support points on every long leg of the route just taken (owner 2026-11-27, „Lange Browser-Touren auf dem Handy“):
+     * Support points on every long leg of the route just taken (owner, „Lange Browser-Touren auf dem Handy“):
      * saved and synced with the plan, so a device that did not route it (the browser after a reload, another phone) routes
      * short pieces. Here nothing is routed: the pieces are cut out of the legs just routed ([com.onpath.app.routing.LegSplit.seed])
      * and the plan runs once more from them ([supportsAdded]). Not during a tour (its followed plan stays as it is).
      */
-    private fun supports(run: Run, lines: com.onpath.app.routing.VisibleLines) {
+    private fun supports(run: Run, lines: VisibleLines) {
         if (!plan.addSupports(lines)) return
-        val expanded = com.onpath.app.routing.PlanAnchors.expand(lines.points, plan.anchorSet.forProfile(run.act, run.level), plan.pinnedIndices())
-        val cut = com.onpath.app.routing.LegSplit.seed(ports.legCacheOf(run.trails), expanded, run.act, run.level)
+        val expanded = PlanAnchors.expand(lines.points, plan.anchorSet.forProfile(run.act, run.level), plan.pinnedIndices())
+        val cut = LegSplit.seed(ports.legCacheOf(run.trails), expanded, run.act, run.level)
         Problems.trace("routing", "Route #${run.gen}: support points on long legs, ${expanded.points.size - lines.points.size} – $cut piece(s) cut from the line, nothing routed")
         supportsAdded()
     }
@@ -568,7 +584,7 @@ open class PlanRecalcState(
     protected open fun supportsAdded() {}
 
     /** Indices of the named stops of [pts] (they keep their coordinates when the route is snapped). */
-    private fun namedStops(pts: List<GeoPoint>): Set<Int> = com.onpath.app.routing.PlanResult.namedOf(pts, ::stopName)
+    private fun namedStops(pts: List<GeoPoint>): Set<Int> = PlanResult.namedOf(pts, ::stopName)
 
     /**
      * Takes the snapped plan points of [res0] ([com.onpath.app.routing.PlanResult.snap]: free points onto the way the
@@ -577,7 +593,7 @@ open class PlanRecalcState(
      * state (no undo step; history snapshots get the same values) and does not re-route: [route] already
      * belongs to the snapped points. Only for the newest result of exactly these points.
      */
-    private fun snapToRoute(routed: List<GeoPoint>, res0: com.onpath.app.routing.PlanResult, run: Run) {
+    private fun snapToRoute(routed: List<GeoPoint>, res0: PlanResult, run: Run) {
         if (waypoints.toList() != routed) { planResult = res0; return }
         // the named stops keep their place: their names are read here, on the main thread (a stop named while the
         // route was calculated counts too)
@@ -608,8 +624,8 @@ open class PlanRecalcState(
         val moved = (0 until routed.size - 1).filter { snapped[it] != routed[it] || snapped[it + 1] != routed[it + 1] }
         if (moved.isEmpty()) return
         if (run.anchors.isNotEmpty()) { // the legs are those of the expanded lists, old and new (detour-stitch.md)
-            val old = com.onpath.app.routing.PlanAnchors.expand(routed, run.anchors, run.pins)
-            val new = com.onpath.app.routing.PlanAnchors.expand(snapped, run.anchors, run.pins)
+            val old = PlanAnchors.expand(routed, run.anchors, run.pins)
+            val new = PlanAnchors.expand(snapped, run.anchors, run.pins)
             background.run("aliasSnappedLegs", { ports.legCacheOf(run.trails).aliasExpanded(old, new, act, level) }) { n ->
                 Problems.trace("routing", "$n legs of the plan with detour points kept under their points moved onto the line")
             }
@@ -621,11 +637,11 @@ open class PlanRecalcState(
     }
 
     /** The plan computed again on newer routing data: say so only when the way changed. */
-    private fun routingDataRouteChanged(r: com.onpath.app.routing.PlannedRoute) {
+    private fun routingDataRouteChanged(r: PlannedRoute) {
         val before = routingDataBefore ?: return
         routingDataBefore = null
         // the plan sheet's grey "changed" line (a tap shows the whole route), not a message (owner)
-        if (com.onpath.app.data.RoutingDataCheck.differs(before, r.points)) routeChangedNotice = Txt.s(Res.string.msg_route_updated_newer_data)
+        if (RoutingDataCheck.differs(before, r.points)) routeChangedNotice = Txt.s(Res.string.msg_route_updated_newer_data)
     }
 
     companion object {
@@ -637,20 +653,20 @@ open class PlanRecalcState(
         fun route(run: Run, eng: RoutingEngine, legs: LegCache, cancel: RouteCancel, progress: (done: Int, total: Int) -> Unit,
                   onPlanner: (Planner) -> Unit = {}): Routed {
             val gen = run.gen; val pts = run.pts; val act = run.act; val level = run.level
-            // a point put in ON the routed line (a night, a stop at a line point – owner 2026-11-20, as the
+            // a point put in ON the routed line (a night, a stop at a line point – owner, as the
             // planner does): its leg cut there from the known line, nothing routed for it
             // a plan with detour points is cut too (a point put on the line of a stitched leg, a night in an anchor span): the
             // cut leg is the editing device's stand-in, the idle settling (§8.15, piece W2) brings it back to the router's own
             // answer so every device ends on the same line
-            val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, run.anchors, run.pins)
-            val cut = if (expanded.hasAnchors) com.onpath.app.routing.LegSplit.seed(legs, expanded, act, level)
-                else com.onpath.app.routing.LegSplit.seed(legs, pts, act, level)
+            val expanded = PlanAnchors.expand(pts, run.anchors, run.pins)
+            val cut = if (expanded.hasAnchors) LegSplit.seed(legs, expanded, act, level)
+                else LegSplit.seed(legs, pts, act, level)
             if (cut > 0) Problems.trace("routing", "Route #$gen: $cut leg(s) cut at a point put in on the line – not routed")
             // route, model time, snapped points, gaps, warnings: the one computation the web planner shares
             // (named stops: read on the main thread when the result is taken – snapToRoute → PlanResult.withNamed)
             // askAtLimit: in Plan the time limit asks "Weiter warten?" (SlowPlan); a run for Navigate keeps the straight lines
             val planner = Planner(eng, cancel, askAtLimit = run.askAtLimit, rounds = run.rounds, legs = legs, progress = progress).also(onPlanner)
-            val result = com.onpath.app.routing.PlanResult.plan(planner, expanded, act, level, emptySet(), run.f)
+            val result = PlanResult.plan(planner, expanded, act, level, emptySet(), run.f)
             return Routed(result, planner.describeTries().takeIf { it.isNotEmpty() })
         }
 
@@ -660,15 +676,15 @@ open class PlanRecalcState(
          * "nicht erreichbar" from BUSY) and the caller asks again when the router is free.
          */
         fun findReach(g: PlanGap, act: Activity, level: Int, cancel: RouteCancel, engine: () -> RoutingEngine, elapsedMs: () -> Long,
-                      busy: () -> Unit = {}): com.onpath.app.routing.PlanReach? {
+                      busy: () -> Unit = {}): PlanReach? {
             val t0 = elapsedMs()
             return try {
-                com.onpath.app.routing.PlanReach.find(engine(), g, act, level, cancel).also { r ->
+                PlanReach.find(engine(), g, act, level, cancel).also { r ->
                     Problems.trace("routing", "Point ${g.index + 1} not reached at ${act.name} T$level: " +
                         "${r?.fix ?: "nothing gets closer to a point beside the way, or the search was cancelled"} after ${elapsedMs() - t0} ms")
                 }
-            } catch (e: com.onpath.app.routing.RoutingException) {
-                if (e.kind == com.onpath.app.routing.RoutingException.Kind.BUSY) {
+            } catch (e: RoutingException) {
+                if (e.kind == RoutingException.Kind.BUSY) {
                     // expected: the router is the user's now – asked again when it is free
                     Problems.trace("routing", "Point ${g.index + 1}: the reach search gave way to a user route after ${elapsedMs() - t0} ms – asked again when the router is free")
                     busy()

@@ -5,16 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.HoldMeasure
 import com.onpath.app.domain.PlaceAddMenu
 import com.onpath.app.domain.TakenPin
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.navigation.TourSplit
+import com.onpath.app.poi.Poi
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanEdits
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.WaypointInsertion
+import com.onpath.app.search.Place
 import com.onpath.app.ui.WholeRoute
 
 /**
@@ -31,12 +34,11 @@ fun interface HoldRouter {
 }
 
 /**
- * What [PlaceAddSlice] asks from the rest of the app (main thread): the map's menus and the place card ([PlaceMenusSlice],
- * piece 12; the view model's adapters call it), the tour (what a new point means during a tour in progress – pieces 16–19), the route
- * the plan shows and the search's found place. Every call is made at the point of the old code's sequence.
+ * What [PlaceAddSlice] asks from the rest of the app (main thread): the map's menus and the place card ([PlaceMenusSlice]; the view model's adapters call it), the tour (what a new point means during a tour in progress), the route
+ * the plan shows and the search's found place.
  */
 interface PlaceAddPorts {
-    // ---- map menus and the place card ([PlaceMenusSlice], piece 12)
+    // ---- map menus and the place card ([PlaceMenusSlice])
     /** Closes every map menu ([why] into the log) – the hold / place menu's own state is the slice's, the rest the view model's. */
     fun closeMapOverlays(why: String = "closed")
     /** The point menu of route point [index] opens ([via] = what opened it, for the gesture log). */
@@ -53,7 +55,7 @@ interface PlaceAddPorts {
     /** The route line of the plan now, null = none. */
     fun routeLine(): List<GeoPoint>?
 
-    // ---- the tour (pieces 16-19)
+    // ---- the tour
     /** A tour is recording. */
     fun touring(): Boolean
     /** Current position (the map's GPS), else the tour's last recorded point; null without either. */
@@ -68,33 +70,33 @@ interface PlaceAddPorts {
      * Where „Als Ziel“ from my position starts ([com.onpath.app.domain.FromMe.start] – the same rule as the menus'
      * [com.onpath.app.domain.MapGestures.fromMeBlockedAt]), null = no usable position (then nothing routes from here).
      */
-    fun fromMeStart(): com.onpath.app.domain.FromMe.Start?
+    fun fromMeStart(): FromMe.Start?
 
     // ---- search (the found place, the names)
     /** The found place on the map (its pin). */
-    fun searchMark(): com.onpath.app.search.Place?
+    fun searchMark(): Place?
     /** The found place's pin at ([lat], [lon]) goes into the plan: the pin goes; returns that place (null = no pin there). */
-    fun takePin(lat: Double, lon: Double): com.onpath.app.search.Place?
-    fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean
+    fun takePin(lat: Double, lon: Double): Place?
+    fun isCandidate(poi: Poi): Boolean
     fun rememberPlaceName(p: GeoPoint, name: String)
     fun rememberPoiKind(p: GeoPoint, kind: String?)
     /** Index of the plan point at ([lat], [lon]) – a POI, place or search mark that became a route point keeps its exact coordinate – or -1. */
     fun stopIndexAt(lat: Double, lon: Double): Int
     /** Index of [place] in the plan, null = not a point. */
-    fun routeIndexOf(place: com.onpath.app.search.Place): Int?
+    fun routeIndexOf(place: Place): Int?
 }
 
 /** What a place card's "add" does with the place ([PlaceAddSlice.addPlace]). */
 enum class AddRole { SMART, START, DESTINATION }
 
 /**
- * Adding points to the plan (rebuild phase 2 piece 11, core feature C2: the hold on the map every tour starts with): where a
+ * Adding points to the plan (core feature C2: the hold on the map every tour starts with): where a
  * new point goes ([insertionFor]), the add entries of a place / a held spot ("Als Stopp", "Als Ziel", "Start here", "Go here"
  * from my location), the hold on the map with its two-row menu and the measuring of a hold beside the plan on the router's
  * real paths, the places added from the menu / the card, and the first-point menu. Every add is ONE [PlanEditSlice.change]
  * and writes [PlanEditSlice.pinTaken] after it. The decisions are rules in :core (WaypointInsertion, PlaceAddMenu,
  * HoldPaths, TakenPin, WholeRoute). The POI / point / pin menus, the place card and the kept places are [PlaceMenusSlice] and
- * [KeptPlacesSlice] (piece 12); this slice reaches them behind [PlaceAddPorts]. Constructed with the view model (no work).
+ * [KeptPlacesSlice]; this slice reaches them behind [PlaceAddPorts]. Constructed with the view model (no work).
  * Coroutine-free (for the planner): the measure sits behind the port [HoldMeasure] ([holdPaths]; the app's [PlaceAddSlice] hands in core's `HoldPaths`, the planner its worker's).
  */
 open class PlaceAddState(
@@ -111,7 +113,7 @@ open class PlaceAddState(
     /** The view model ends: a running measure stops ([HoldPaths.cancel]). */
     fun close() { holdPaths.cancel() }
 
-    /** A hold on the empty map in a doubtful spot (owner 2026-11-15): the spot, its two rows and the hold's snap distance. */
+    /** A hold on the empty map in a doubtful spot (owner): the spot, its two rows and the hold's snap distance. */
     class HoldAdd(val p: GeoPoint, val menu: PlaceAddMenu.Menu, val lineSnapM: Double)
 
     /** The open „Als Stopp“ / „Als Ziel“ menu of a hold on the empty map; null = none ([holdOnMap]). The map's overlay closes it too. */
@@ -190,15 +192,15 @@ open class PlaceAddState(
     }
 
     /** Place menu → „Als Stopp“: where it fits best on the route ahead, never behind the goal (the goal stays). */
-    fun addPoiAsStop(poi: com.onpath.app.poi.Poi, lineSnapM: Double = 30.0) =
+    fun addPoiAsStop(poi: Poi, lineSnapM: Double = 30.0) =
         addPoiWith(poi, "as a stop") { p -> insertAsStop(p, lineSnapM) }
 
     /**
-     * Place menu → „Als Ziel“ (owner 2026-11-14): while planning (no tour) the route goes on to the place and the old
+     * Place menu → „Als Ziel“ (owner): while planning (no tour) the route goes on to the place and the old
      * goal stays as the last stop – planning forward; during a tour the place replaces the old goal (no detour back to a
-     * goal one changed one's mind about – flow map N3, owner 2026-11-07). [PlaceAddMenu.keepsOldGoal]; Undo either way.
+     * goal one changed one's mind about – flow map N3, owner). [PlaceAddMenu.keepsOldGoal]; Undo either way.
      */
-    fun poiAsNewDestination(poi: com.onpath.app.poi.Poi) = addPoiWith(poi, "as the new destination") { p -> asNewDestination(p) }
+    fun poiAsNewDestination(poi: Poi) = addPoiWith(poi, "as the new destination") { p -> asNewDestination(p) }
 
     /** „Als Stopp“ of a place or a held spot: the stop-only insertion on the route ahead (the goal stays). */
     private fun insertAsStop(p: GeoPoint, lineSnapM: Double) {
@@ -213,12 +215,12 @@ open class PlaceAddState(
     }
 
     /**
-     * A hold on the empty map in Plan ([MapGestures.Action.AddPoint], core feature C1), owner 2026-11-15 / 11-17. While
-     * planning [PlaceAddMenu.planningHold] decides (owner 2026-11-17 21:40: „die kürzere gewinnt; nur fast gleich →
+     * A hold on the empty map in Plan ([MapGestures.Action.AddPoint], core feature C1), owner. While
+     * planning [PlaceAddMenu.planningHold] decides (owner: „die kürzere gewinnt; nur fast gleich →
      * fragen“): on the line → the smart insertion, else the shorter of appending / inserting at once, within 20 % of each
      * other → the small menu „Als Stopp“ / „Als Ziel“, the cheaper first;
      * on a tour or a round trip the zone does ([PlaceAddMenu.asksOnHold]). Back / a tap elsewhere adds nothing.
-     * Not on the line, the detours are measured on the real paths first ([measureHold], owner 2026-11-17).
+     * Not on the line, the detours are measured on the real paths first ([measureHold], owner).
      */
     fun holdOnMap(p: GeoPoint, lineSnapM: Double) {
         host.closeMapOverlays("hold on the map (new point)")
@@ -226,7 +228,7 @@ open class PlaceAddState(
     }
 
     /**
-     * Which decision of one hold this is ([umbau]'s finding 2026-11-20, owner: never lose the user's input silently): the
+     * Which decision of one hold this is (owner: never lose the user's input silently): the
      * first measure, the one again after the plan changed under it (the first route's snap), then the straight lines.
      */
     private enum class HoldTry { FIRST, AGAIN, STRAIGHT }
@@ -274,13 +276,13 @@ open class PlaceAddState(
     }
 
     /**
-     * A hold beside the plan while planning, not on the line (owner 2026-11-17 „Always real paths“, F-PLAN-15): appending
+     * A hold beside the plan while planning, not on the line (owner „Always real paths“, F-PLAN-15): appending
      * and inserting are measured on the router's paths off the main thread ([HoldPaths], the legs from the leg cache and into
      * it – the plan run after the decision finds them); a ring turns on the spot meanwhile. Then [PlaceAddMenu.planningHold]
      * decides on those numbers. A timeout or a failure keeps the straight lines [straight]; a newer hold, Undo, an edit
      * or leaving Plan stops it. A result for a plan no longer shown (the first route snapped its points, another activity
      * or level, a tour started) is never applied: the hold is decided again on the plan now shown – measured once more,
-     * after a second such change on the straight lines – so it always ends in a point or the menu ([umbau] 2026-11-20).
+     * after a second such change on the straight lines – so it always ends in a point or the menu.
      */
     private fun measureHold(p: GeoPoint, lineSnapM: Double, lineDp: Double, straight: PlaceAddMenu.Detours, tryNo: HoldTry) {
         val pts = waypoints.toList()
@@ -349,13 +351,13 @@ open class PlaceAddState(
     }
 
     /** The bookkeeping of a place taken from its menu (name, pin, candidate fit), then [edit] with its point. */
-    private fun addPoiWith(poi: com.onpath.app.poi.Poi, how: String, edit: (GeoPoint) -> Unit) {
+    private fun addPoiWith(poi: Poi, how: String, edit: (GeoPoint) -> Unit) {
         val candidate = host.isCandidate(poi)
         host.closeMapOverlays()
         val idx = host.stopIndexAt(poi.lat, poi.lon)
         if (idx >= 0) { host.openPointMenu(idx, via = "POI that is a stop"); return }
         val p = GeoPoint(poi.lat, poi.lon)
-        host.rememberPlaceName(p, com.onpath.app.search.Place.fromPoi(poi).title())
+        host.rememberPlaceName(p, Place.fromPoi(poi).title())
         host.rememberPoiKind(p, poi.kind)
         val pin = host.takePin(poi.lat, poi.lon)
         plan.pin(p)
@@ -366,7 +368,7 @@ open class PlaceAddState(
     }
 
     /**
-     * The candidate marker's dashed preview line (owner 2026-10-31): from the search result / shared place to where
+     * The candidate marker's dashed preview line (owner): from the search result / shared place to where
      * adding it would join the route – the same decision as [addPoint] (WaypointInsertion.joinPoint). null = no line:
      * no candidate, not in Plan, no route yet or one being computed, or the place already is a route point.
      */
@@ -395,12 +397,12 @@ open class PlaceAddState(
     }
 
     /** POI menu on an empty plan → "Go here": start = position, the POI (pinned, named) = destination. */
-    fun poiFromMyLocation(poi: com.onpath.app.poi.Poi) {
+    fun poiFromMyLocation(poi: Poi) {
         host.closeMapOverlays()
         val start = host.fromMeStart() ?: return // the menu only offers this with a usable position
         if (waypoints.isNotEmpty()) { addPoiPoint(poi); return }
         val p = GeoPoint(poi.lat, poi.lon)
-        host.rememberPlaceName(p, com.onpath.app.search.Place.fromPoi(poi).title())
+        host.rememberPlaceName(p, Place.fromPoi(poi).title())
         host.rememberPoiKind(p, poi.kind)
         val pin = host.takePin(poi.lat, poi.lon)
         plan.pin(p)
@@ -410,15 +412,15 @@ open class PlaceAddState(
         Problems.trace("plan", "Go here from my location: \"${poi.name ?: poi.kind}\" (plan 0 → ${waypoints.size} points)")
     }
 
-    fun addPoiPoint(poi: com.onpath.app.poi.Poi, lineSnapM: Double = 30.0) {
+    fun addPoiPoint(poi: Poi, lineSnapM: Double = 30.0) {
         // the candidate marker's menu (a search result / shared place, maybe far off): the new route is fitted
         val candidate = host.isCandidate(poi)
         host.closeMapOverlays()
         val idx = host.stopIndexAt(poi.lat, poi.lon)
         if (idx >= 0) { host.openPointMenu(idx, via = "POI that is a stop"); return }
         val p = GeoPoint(poi.lat, poi.lon)
-        host.rememberPlaceName(p, com.onpath.app.search.Place.fromPoi(poi).title())
-        host.rememberPoiKind(p, poi.kind) // the symbol at once, not only after the 5 m index lookup ([umbau]'s finding 2026-11-19)
+        host.rememberPlaceName(p, Place.fromPoi(poi).title())
+        host.rememberPoiKind(p, poi.kind) // the symbol at once, not only after the 5 m index lookup
         val pin = host.takePin(poi.lat, poi.lon)
         val before = waypoints.size
         if (candidate) fittingPlaceAdd { addPoint(p, lineSnapM, onPoi = true) } else addPoint(p, lineSnapM, onPoi = true)
@@ -447,7 +449,7 @@ open class PlaceAddState(
     }
 
     /** Adds the place as a pinned stop (passed exactly), named after the place. Moves it when already planned. */
-    fun addPlace(place: com.onpath.app.search.Place, role: AddRole) = fittingPlaceAdd {
+    fun addPlace(place: Place, role: AddRole) = fittingPlaceAdd {
         val p = GeoPoint(place.lat, place.lon)
         val name = place.title()
         val idx = host.routeIndexOf(place)

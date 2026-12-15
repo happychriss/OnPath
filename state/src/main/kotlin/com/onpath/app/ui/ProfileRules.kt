@@ -1,5 +1,7 @@
 package com.onpath.app.ui
 
+import com.onpath.app.routing.ProfileData
+
 /**
  * Indices of the points to draw for [columns] pixel columns: all when there are few, else per column the first, the
  * lowest, the highest and the last point, in order (the line looks the same at that width). Pure, unit-tested.
@@ -46,7 +48,7 @@ object ProfileAxis {
     }
 
     /** The highest point of the line from [fromM] metres to the end (between two points too). */
-    fun highestFrom(d: com.onpath.app.routing.ProfileData, fromM: Double): Double {
+    fun highestFrom(d: ProfileData, fromM: Double): Double {
         var best = d.ele.last()
         for (i in d.dist.indices.reversed()) {
             if (d.dist[i] >= fromM) { if (d.ele[i] > best) best = d.ele[i]; continue }
@@ -62,7 +64,7 @@ object ProfileAxis {
 }
 
 /**
- * The profile's fill (owner 2026-11-06, polish 8): [BASE_ALPHA] of the line's colour at the top fading to nothing, and
+ * The profile's fill (owner, polish 8): [BASE_ALPHA] of the line's colour at the top fading to nothing, and
  * where the way is steep up to [MAX_EXTRA_ALPHA] more. The slope is taken over [WINDOW_M] around each point (so a DEM
  * bump or a short ramp does not paint a stripe) and turned into [LEVELS] fine steps from 5 % (nothing) to 15 % and more
  * (all) – neighbouring steps differ by a few per cent of colour, the fill shades along the way. Pure, unit-tested.

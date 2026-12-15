@@ -1,6 +1,6 @@
 package com.onpath.app.ui
 
-/** The strip at the top of the Plan map after a pairing was made or ended here (owner 2026-10-30), until OK. */
+/** The strip at the top of the Plan map after a pairing was made or ended here (owner), until OK. */
 enum class SyncNote {
     /** "Paired. What you save in the browser comes to your phone – …" */
     PAIRED,

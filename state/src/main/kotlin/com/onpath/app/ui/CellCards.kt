@@ -1,11 +1,13 @@
 package com.onpath.app.ui
 
-import com.onpath.strings.*
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellJob
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.CellWhy
 import com.onpath.app.cells.label
+import com.onpath.app.debug.Problems
+import com.onpath.app.routing.GeoPoint
+import com.onpath.strings.*
 import kotlin.math.atan2
 
 /**
@@ -223,26 +225,26 @@ object OverviewHintRule {
         } }
 
     /** The centre of the visible box (south, west, north, east, …) – where "Detailkarte laden" asks; null = unknown. */
-    fun centre(box: List<Double>?): com.onpath.app.routing.GeoPoint? =
-        if (box == null || box.size < 4) null else com.onpath.app.routing.GeoPoint((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+    fun centre(box: List<Double>?): GeoPoint? =
+        if (box == null || box.size < 4) null else GeoPoint((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
 
     /** [detailed]: per sample point whether the detailed map covers it. */
     fun show(zoom: Double, detailed: List<Boolean>): Boolean =
         zoom >= MIN_ZOOM && detailed.isNotEmpty() && detailed.count { !it } >= MIN_SHARE * detailed.size
 
     /** A large part of the box has no detailed map ([show], any zoom): the areas of those sample points; null = it has. */
-    fun without(south: Double, west: Double, north: Double, east: Double, detailed: (com.onpath.app.routing.GeoPoint) -> Boolean): Set<CellId>? = try {
-        val pts = samples(south, west, north, east).map { (lat, lon) -> com.onpath.app.routing.GeoPoint(lat, lon) }
+    fun without(south: Double, west: Double, north: Double, east: Double, detailed: (GeoPoint) -> Boolean): Set<CellId>? = try {
+        val pts = samples(south, west, north, east).map { (lat, lon) -> GeoPoint(lat, lon) }
         val has = pts.map(detailed)
         if (!show(MIN_ZOOM, has)) null else pts.filterIndexed { i, _ -> !has[i] }.mapNotNull { CellId.at(it) }.toSet()
     } catch (e: Exception) {
-        com.onpath.app.debug.Problems.warn("cells", "Detailed-map check failed; overview hint hidden", e); null
+        Problems.warn("cells", "Detailed-map check failed; overview hint hidden", e); null
     }
 
     /**
      * Every area of the view without detailed map ([missing]) is already on its way – asked, prepared, loading, joining,
      * or waiting for the network / Wi-Fi / a busy server: "Detailkarte laden" would offer what already happens, so the
-     * pill stays away; the loading sign / the wait window say it (owner 2026-11-27, one notice at a time). An area not
+     * pill stays away; the loading sign / the wait window say it (owner, one notice at a time). An area not
      * asked for or failed brings the pill back.
      */
     fun coming(missing: Set<CellId>, states: Map<CellId, CellState>): Boolean =

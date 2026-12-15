@@ -7,7 +7,7 @@ import com.onpath.app.ui.MapBackground
 import com.onpath.strings.*
 
 /**
- * Which days of the opened multi-day trip have their maps (Chriss 2026-11-29: „Tag 1 bis 3 Karten geladen“, at the place of
+ * Which days of the opened multi-day trip have their maps (owner: „Tag 1 bis 3 Karten geladen“, at the place of
  * „Offline verfügbar“, orange, turning while the rest loads – so nobody stands in a hut without tomorrow's map unknowingly).
  * A day counts only when every area of it is in the map ([OfflineReady.cell]). Held by the map server ([MapBackground.holding]) it
  * does not turn and says that it waits. Pure.

@@ -10,7 +10,7 @@ object DevToolsUnlock {
     fun unlocked(taps: Int): Boolean = taps >= TAPS
 
     /**
-     * Only after the unlock (review Arch H1): the releases testers install are debug builds, so "debug builds always"
+     * Only after the unlock (a tester's release is a debug build): the releases testers install are debug builds, so "debug builds always"
      * showed Diagnostics → Developer tools (demo location, test styles) to every user.
      */
     fun shown(unlocked: Boolean): Boolean = unlocked

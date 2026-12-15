@@ -7,6 +7,7 @@ import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.plansync.RouteItems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.ui.plan.MultiDaySlice
 import com.onpath.app.ui.plan.PlanRouteSlice
@@ -19,7 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 
 /**
- * My routes' day sheet of a saved multi-day route (owner 2026-11-27, "ja"; MD-2 2026-11-28): a tap on such a card opens it
+ * My routes' day sheet of a saved multi-day route (owner, "ja"; MD-2): a tap on such a card opens it
  * ([open]) – the days along the route's stored line ([DayPick]), the days done ticked off, the days begun marked, the next open
  * day highlighted; one tap on a day loads exactly that day as the plan ([ride]: worked out along the stored line by
  * [MultiDaySlice.prepareDay], opened as a route as My routes always does – the plan on the map goes under Zuletzt – and then
@@ -84,15 +85,15 @@ class DayPickSlice(
             val act = planRoute.activityOrNull(t.activity) ?: planRoute.activity
             val f = planRoute.planFactors(act)
             // the trip's days along its line (a trip not routed yet: at the planner's day ends) – worked out here, once, and kept:
-            // a tap on a day only cuts it out ([MultiDaySlice.tripDays], field 2026-12-09: 2.7 s per tap on a 33-day trip)
+            // a tap on a day only cuts it out ([MultiDaySlice.tripDays], field: 2.7 s per tap on a 33-day trip)
             val view = withContext(default) {
                 runCatching { multiDay.tripDays(t, stored, act, f) }.onFailure { Problems.warn("routes", "Days of \"${t.name}\" not worked out – said in My routes", it) }.getOrNull()
             }
             if (view == null) { failed(t, "days not worked out"); return@launchSafe }
             val line = view.line
             val days = view.days to view.pointAt
-            // a line that is no route of this phone: the planner's day numbers where it sent them, none elsewhere (night decision 2026-12-04)
-            val facts = if (DayPick.unrouted(t, stored)) withContext(default) { com.onpath.app.plansync.RouteItems.shownFacts(t) } else null
+            // a line that is no route of this phone: the planner's day numbers where it sent them, none elsewhere (night decision)
+            val facts = if (DayPick.unrouted(t, stored)) withContext(default) { RouteItems.shownFacts(t) } else null
             val rows = DayPick.withNumbers(t, stored, DayPick.rows(t, days.first, emptyList()), facts)
             ends = DayPick.dayEnds(line, rows)
             storedLine = stored
