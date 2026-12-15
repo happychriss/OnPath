@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.debug.Problems
@@ -11,6 +13,7 @@ import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.Share
 import com.onpath.app.routing.WayAttrs
+import org.teavm.jso.JSExport
 
 /**
  * The planner's leg store (owner 2026-11-18, „a long saved route opens again without routing every leg“): the web's
@@ -237,3 +240,14 @@ class WebLegStore(
         }
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// the browser's leg store (WebLegStore, worker.ts legs*): which legs to read, hand them over, take the new ones
+@JSExport fun legsWanted(points: String, activity: String, sac: Int): String = Engine.legsWanted(points, activity, sac)
+@JSExport fun legGive(name: String, text: String) = Engine.legStore.give(name, text)
+@JSExport fun legsTaken(): String = Engine.legStore.taken().joinToString(",", "[", "]") { Engine.str(it) }
+@JSExport fun legText(name: String): String = Engine.legStore.text(name)
+@JSExport fun legsLast(): String = Engine.lastLegs
+/** The browser store's bounds = the phone's leg store ([com.onpath.app.data.LegFiles]): `{"files":3000,"bytes":41943040}` (legstore.ts). */
+@JSExport fun legLimits(): String =
+    "{\"files\":${com.onpath.app.data.LegFiles.MAX_FILES},\"bytes\":${com.onpath.app.data.LegFiles.MAX_BYTES}}"

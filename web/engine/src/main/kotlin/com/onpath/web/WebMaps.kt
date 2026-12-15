@@ -1,8 +1,11 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.strings.*
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
+import org.teavm.jso.JSExport
 
 /**
  * The app's texts for map areas on demand and waits (docs/design/web-planner.md): the page's map strip mirrors the
@@ -39,3 +42,7 @@ object WebMaps {
         append('}')
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// the app's texts for map areas on demand and waits (WebMaps.kt, web-planner.md)
+@JSExport fun mapTexts(): String = WebMaps.texts()

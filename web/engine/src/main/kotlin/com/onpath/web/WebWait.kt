@@ -1,7 +1,8 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.cells.CellState
-import com.onpath.app.domain.ActionPercent
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.OneBar
 import com.onpath.app.domain.PrepareProgress
@@ -13,6 +14,7 @@ import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
 import com.onpath.strings.*
+import org.teavm.jso.JSExport
 
 /**
  * The planner's wait window (form A, owner 2026-11-19 „A, aber nie mehr als 3 Häkchen“) – the app's MapWait + RouteWait
@@ -476,43 +478,6 @@ class WebWait(private var shares: StepShares, private var check: Double, private
 }
 
 /**
- * Form B in the planner (owner 2026-11-19 „B: einfach nur Prozent, muss aber passen für die gesamte Aktion“): the map
- * areas the server prepares while the user plans on (along the route, around the position – the app's background
- * loads) – ONE percent over all of them ([ActionPercent]; each area's progress the server's own or its time left,
- * [PrepareProgress], as the app's sign). Null = nothing loads (the sign goes).
- */
-object WebSign {
-    private val action = ActionPercent()
-    private val prep = PrepareProgress()
-
-    /** [areas] lines "id<TAB>state<TAB>progress<TAB>eta" of the areas loading in the background; −1 = none. */
-    fun tick(now: Double, areas: String): Int {
-        val items = areas.split('\n').filter { it.isNotBlank() }.mapNotNull { l ->
-            val f = l.split('\t')
-            if (f.size < 4) return@mapNotNull null
-            val a = WebWait.Area(f[0], f[1], f[2].toDoubleOrNull() ?: 0.0, f[3].toIntOrNull()?.takeIf { it >= 0 })
-            val s = when (a.state) {
-                "queued" -> CellState.Queued(null, a.etaS, a.wait); "building" -> CellState.Building("", a.progress, a.etaS)
-                "ready" -> CellState.Ready(""); "failed" -> CellState.Failed(""); "offline" -> CellState.Offline("")
-                else -> CellState.Requested
-            }
-            val frac = when (s) {
-                is CellState.Ready, is CellState.Failed -> 1.0
-                else -> maxOf(prep.fraction(a.id, s, now.toLong()) ?: 0.0, if (s is CellState.Building) a.progress else 0.0).coerceIn(0.0, 0.99)
-            }
-            ActionPercent.Item(a.id, 0L, frac)
-        }
-        prep.keep(items.map { it.key }.toSet())
-        // every area done: the action is over
-        val open = items.filter { it.fraction < 1.0 }
-        return action.update(if (open.isEmpty()) emptyList() else items) ?: -1
-    }
-
-    /** The window handed over at [percent] (a wait turned into a background load). */
-    fun seed(percent: Int) = action.seed(percent)
-}
-
-/**
  * The three faces of waiting (Chriss 2026-11-29, docs/team/items/2026-11-29-three-ways-of-waiting.md) for the page: the app's
  * own rule and limits ([com.onpath.app.ui.progress.WaitForm], web-ready) – nothing, the loop (the white pill), the box. The
  * page holds no number of its own: it asks here what shows and where the pill stands ([com.onpath.app.ui.progress.WaitPillPlace]).
@@ -569,3 +534,22 @@ object WebBgSign {
     /** A new background wait: the green follows only what was seen loading. */
     fun reset() { done.seen(loading = false, done = false, now = 0L) }
 }
+
+// ---- the wait window (form A): WebWait.kt, the page's second engine (waitengine.ts) ----
+@JSExport fun waitStart(shares: String, check: String, part: String) = WebWait.start(shares, check, part)
+/** The search estimate of the run the page starts (runHead's estimateS; < 0 = none): the route wait's line. */
+@JSExport fun waitEstimate(seconds: Double) = WebWait.estimate(seconds)
+@JSExport fun waitTick(now: Double, areas: String, dlDone: Double, dlTotal: Double, map: Boolean, routing: Boolean, join: Double,
+                       routeDone: Int, routeTotal: Int, checking: Boolean, names: String, points: Int, paused: Boolean): String =
+    WebWait.tick(now, areas, dlDone, dlTotal, map, routing, join, routeDone, routeTotal, checking, names, points, paused)
+@JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
+/** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
+@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
+    WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
+/** The background map's sign (WebBgSign / the app's MapBackground): "text\tLOOK\tturning\topens", "" = none. */
+@JSExport fun bgSign(areas: String, notice: Boolean, now: Double): String = WebBgSign.label(areas, notice, now)
+/** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
+@JSExport fun waitLimits(): String = WebWaitFaces.limits()
+/** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */
+@JSExport fun waitPillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+    WebWaitFaces.pillTop(top, bottom, width, pillW, pillH, hasDot, dotX, dotY, gap)

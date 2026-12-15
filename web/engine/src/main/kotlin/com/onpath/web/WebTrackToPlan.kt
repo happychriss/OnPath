@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.data.Tour
@@ -29,6 +31,7 @@ import com.onpath.app.ui.routes.TrackToPlanPorts
 import com.onpath.app.ui.routes.TrackToPlanState
 import com.onpath.strings.*
 import org.json.JSONArray
+import org.teavm.jso.JSExport
 
 /**
  * „Als Plan übernehmen“ of the track panel (the app's RoutesSlice.planFromShown → [TrackToPlanState], web-ready): the app's
@@ -153,3 +156,14 @@ object WebTrackToPlan {
         override fun say(text: String, kind: NoticeKind, place: NoticePlace) = Unit
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// the track panel's „Als Plan übernehmen“: the app's TrackToPlanState on the page's points (WebTrackToPlan.kt)
+@JSExport fun trackToPlan(plan: String, segments: String, waypoints: String, activity: String, sac: Int): String =
+    WebTrackToPlan.plan(plan, segments, waypoints, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
+/** TrackToPlan's range (the trim handles): the track between [fromM] and [toM] along it, "lat,lon;…". */
+@JSExport fun trackCut(track: String, fromM: Double, toM: Double): String =
+    com.onpath.app.routing.TrackToPlan.cut(Engine.parsePoints(track), fromM, toM).joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }
+/** "An die Route anhängen": [add]'s route points after [points] (turned round when its end is nearer). */
+@JSExport fun trackAppend(points: String, add: String): String =
+    com.onpath.app.routing.TrackToPlan.append(Engine.parsePoints(points), Engine.parsePoints(add)).joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }

@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.poi.PoiKinds
@@ -26,6 +28,7 @@ import com.onpath.app.sync.PlanOverview
 import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
 import kotlin.math.roundToInt
+import org.teavm.jso.JSExport
 
 /**
  * Multi-day tours in the browser planner (docs/design/multi-day-tours.md, stages 2 + 3, owner 2026-11-17): the page
@@ -522,3 +525,14 @@ object WebDays {
     }
 }
 
+// ---- multi-day tours (WebDays.kt, docs/design/multi-day-tours.md stages 2 + 3, session „mehrtage“ 2026-11-17) ----
+// [tour] = the page's tour text (WebDays.parseTour), "" = a normal plan
+@JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String,
+                          trails: Int, ends: String, facts: Boolean): String =
+    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends, facts)
+@JSExport fun daysView(points: String, activity: String, sac: Int, pinned: String, names: String, tour: String): String =
+    WebDays.view(points, activity, sac, pinned, names, tour)
+@JSExport fun daysRule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
+                       n: Int, lat: Double, lon: Double, text: String): String =
+    WebDays.rule(op, points, activity, sac, pinned, names, tour, n, lat, lon, text)
+@JSExport fun hotelText(text: String): String = WebDays.hotelText(text)

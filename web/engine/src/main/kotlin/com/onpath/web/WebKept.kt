@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.data.Format
@@ -10,6 +12,7 @@ import com.onpath.app.search.SearchLines
 import com.onpath.app.ui.plan.KeptPlacesHost
 import com.onpath.app.ui.plan.KeptPlacesSlice
 import com.onpath.app.ui.plan.PlacesStore
+import org.teavm.jso.JSExport
 
 /**
  * Kept places in the planner (owner 2026-11-15, „Orte merken“, F-PLAN-14; docs/design/web-planner.md): the app's
@@ -125,3 +128,15 @@ object WebKept {
         append('"')
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// kept places (WebKept.kt – the app's search/SavedPlaces, owner 2026-11-15 „Orte merken“) and „Zuletzt gesucht“
+@JSExport fun keptState(home: String, favourites: String, code: String): String = WebKept.state(home, favourites, code)
+/** A named route point's kept-place line (its „Merken“ in the point menu, owner 2026-11-26 – the app's Place.ofRoutePoint). */
+@JSExport fun routePointCode(name: String, lat: Double, lon: Double): String =
+    WebKept.encode(com.onpath.app.search.Place.ofRoutePoint(name, lat, lon))
+@JSExport fun keptApply(home: String, favourites: String, op: String, code: String): String = WebKept.apply(home, favourites, op, code)
+@JSExport fun keptStart(home: String, favourites: String, recent: String, all: Boolean, lat: Double, lon: Double, fresh: Boolean): String =
+    WebKept.start(home, favourites, recent, all, lat, lon, fresh)
+@JSExport fun keptStarTapped(code: String, on: Boolean): String { WebKept.starTapped(code, on); return "" }
+@JSExport fun recentAdd(recent: String, code: String): String = WebKept.addRecent(recent, code)

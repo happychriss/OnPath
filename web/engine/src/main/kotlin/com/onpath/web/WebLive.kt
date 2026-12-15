@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.data.Format
@@ -11,6 +13,7 @@ import com.onpath.app.live.LivePolicy
 import com.onpath.app.live.LiveState
 import com.onpath.app.live.LiveStatusLine
 import com.onpath.app.routing.GeoPoint
+import org.teavm.jso.JSExport
 
 /**
  * Live tracking for the viewer page (docs/design/live-tracking.md): the app's own code
@@ -147,3 +150,16 @@ object WebLive {
     private fun pairs(text: String): List<List<Double>> = text.split(';').filter { it.isNotBlank() }
         .map { p -> p.split(',').map { it.trim().toDoubleOrNull() ?: Double.NaN } }.filter { it.size >= 2 && !it[0].isNaN() && !it[1].isNaN() }
 }
+
+// ---- live tracking, the viewer page (WebLive.kt, docs/design/live-tracking.md) ----
+@JSExport fun liveKeys(link: String): String = WebLive.keys(link)
+@JSExport fun liveOpen(link: String, name: String, blob: String): String = WebLive.open(link, name, blob)
+@JSExport fun liveStatus(link: String, headBlob: String, gone: Boolean, broken: Boolean, sinceLastWriteMs: Double, endedMs: Double): String =
+    WebLive.status(link, headBlob, gone, broken, sinceLastWriteMs, endedMs)
+@JSExport fun liveNext(sinceLastWriteMs: Double, nextS: Int, emptyAsks: Int, over: Boolean, retryAfterMs: Double): Double =
+    WebLive.next(sinceLastWriteMs, nextS, emptyAsks, over, retryAfterMs)
+// the phone's side for live-smoke.mjs (a fake phone) – the page never calls these
+@JSExport fun liveLink(random: String, base: String): String = WebLive.link(random, base)
+@JSExport fun liveSealHead(link: String, fields: String, nonce: String): String = WebLive.sealHead(link, fields, nonce)
+@JSExport fun liveSealRoute(link: String, line: String, nonce: String): String = WebLive.sealRoute(link, line, nonce)
+@JSExport fun liveSealChunk(link: String, n: Int, points: String, nonce: String): String = WebLive.sealChunk(link, n, points, nonce)

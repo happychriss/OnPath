@@ -107,18 +107,16 @@ class WebPlanChainTest {
         chain.end(gen, "ok", 1) { res }
         chain.record(pts, listOf(la, bulge(la, lb), lb))
         assertTrue("the line was taken: the point on it brought detour points", chain.plan.hasDetours(hike, 2))
-        assertTrue(chain.recalcRowShown(hike, 2))
-        assertFalse("another profile has none", chain.recalcRowShown(hike, 3))
+        assertFalse("another profile has none", chain.plan.hasDetours(hike, 3))
     }
 
     @Test
-    fun withoutATakenRunThereIsNoStitchAndNoRow() {
+    fun withoutATakenRunThereIsNoStitch() {
         val pts = listOf(la, lb)
         val chain = WebPlanChain(pts)
         run(chain, pts) // never ended
         chain.record(pts, listOf(la, bulge(la, lb), lb))
         assertFalse(chain.plan.hasDetours(hike, 2))
-        assertFalse(chain.recalcRowShown(hike, 2))
     }
 
     @Test
@@ -129,23 +127,6 @@ class WebPlanChainTest {
         chain.end(run(chain, pts), "failed", 1)
         chain.record(pts, listOf(la, bulge(la, lb), lb))
         assertFalse("no stitch from an older run", chain.plan.hasDetours(hike, 2))
-    }
-
-    /** The row's tap clears the detour points in one undo step and asks for a run; Undo brings them back. */
-    @Test
-    fun recalcFromScratchClearsAndUndoBringsThemBack() {
-        val pts = listOf(la, lb)
-        val chain = WebPlanChain(pts)
-        chain.end(run(chain, pts), "ok", 1) { routed(pts) }
-        val three = listOf(la, bulge(la, lb), lb)
-        chain.record(pts, three)
-        assertTrue(chain.recalcFromScratch(three, hike, 2))
-        assertFalse(chain.plan.hasDetours(hike, 2))
-        assertTrue("a run was asked for", "recalc" in chain.did)
-        assertFalse("no row any more", chain.recalcRowShown(hike, 2))
-        assertFalse("nothing to clear a second time", chain.recalcFromScratch(three, hike, 2))
-        chain.step(undo = true, now = three)
-        assertTrue(chain.plan.hasDetours(hike, 2))
     }
 
     /** The saved route's detour points ride in the store: a cleared saved route is unsaved again on a new document. */

@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.data.AppSettings
@@ -10,6 +12,7 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.time.Pace
 import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
+import org.teavm.jso.JSExport
 
 /**
  * The pace setting on the web (owner 2026-10-29: "like the app's Settings → Pace", in the activity drop-down). The
@@ -129,3 +132,11 @@ object WebPace {
 
     private const val SNAP_M = 0.1
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// pace setting (WebPace.kt – the app's Settings → Pace)
+@JSExport fun paceSet(hike: String, bike: String): String = WebPace.set(hike, bike)
+@JSExport fun paceChoices(activity: String): String = WebPace.choices(activity)
+@JSExport fun planTime(points: String, activity: String, sac: Int): String = WebPace.planTime(points, activity, sac)
+/** The big profile's marked range: length, time and climb of the last plan between two distances (WebPace.rangeStats). */
+@JSExport fun rangeStats(points: String, activity: String, sac: Int, fromM: Double, toM: Double): String = WebPace.rangeStats(points, activity, sac, fromM, toM)

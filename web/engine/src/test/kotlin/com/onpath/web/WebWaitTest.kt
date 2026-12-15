@@ -15,7 +15,7 @@ import org.junit.Test
 /**
  * The planner's wait window (WebWait, owner 2026-11-19 „A, aber nie mehr als 3 Häkchen“): a new place's map, its routing
  * data and the route as steps of ONE bar – never back, never standing, at most 3 rows, 100 only at the end; the learned
- * shares stored and read back; the sign beside (WebSign) one percent over the whole action.
+ * shares stored and read back.
  */
 class WebWaitTest {
     @Before fun en() { Txt.setLanguage("en") }
@@ -377,17 +377,6 @@ class WebWaitTest {
         assertNull(WebWait.legLabels(mapOf(0 to "Algund", 1 to "Meran", 2 to "Lana"), 3, 1)) // a leg from the cache: counted
         assertNull(WebWait.legLabels(mapOf(0 to "Algund", 2 to "Lana"), 3, 2)) // a point without a name: counted
         assertEquals(listOf("Algund → Algund"), WebWait.legLabels(mapOf(0 to "Algund"), 2, 1)) // a round trip's closing point
-    }
-
-    @Test fun theSignIsOnePercentForTheWholeAction() {
-        var last = -1
-        val seen = ArrayList<Int>()
-        for (s in 0..60) {
-            val p = WebSign.tick(s * 1000.0, "a\tbuilding\t${s / 60.0 * 0.9}\t60\nb\tqueued\t0\t${120 - s}")
-            assertTrue("never back: $seen $p", p >= last); last = p; seen += p
-        }
-        assertTrue(seen.last() in 1..99)
-        assertFalse(WebSign.tick(61_000.0, "a\tready\t1\t-1\nb\tready\t1\t-1") >= 0)
     }
 
     // ---- the three faces of waiting (Chriss 2026-11-29, the app's WaitForm – one rule, one place for the limits) ----

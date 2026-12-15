@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.debug.Problems
@@ -7,6 +9,8 @@ import com.onpath.app.poi.PoiKinds
 import com.onpath.strings.*
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.RouteNamer
+import org.teavm.jso.JSExport
+import com.onpath.app.routing.Activity
 
 /**
  * Small UI rules of the web page (docs/design/web-planner.md) – the app's own code: the route name proposed when a
@@ -55,3 +59,24 @@ object WebUi {
     private fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// names of saved routes and when a route is fitted (the app's routing/PlanNames.kt – was mirrored in plans.ts / main.ts);
+// [taken] = names, one per line
+@JSExport fun planNewRouteName(proposed: String, dated: String, taken: String): String =
+    com.onpath.app.routing.PlanNames.newRouteName(proposed, dated, taken.split('\n').filter { it.isNotEmpty() })
+@JSExport fun planCopyName(name: String, taken: String): String =
+    com.onpath.app.routing.PlanNames.copyName(name, taken.split('\n').filter { it.isNotEmpty() })
+@JSExport fun routeFirst(before: Int, after: Int): Boolean = com.onpath.app.routing.RouteFit.firstRoute(before, after)
+@JSExport fun routeFitAfterPlace(before: String, after: String): Boolean =
+    com.onpath.app.routing.RouteFit.fitAfterPlace(Engine.parsePoints(before), Engine.parsePoints(after))
+// ---- web UI rules (WebUi.kt): route name proposal, POI kind filters ----
+@JSExport fun routeName(line: String, names: String): String = WebUi.routeName(line, names)
+@JSExport fun poiKinds(): String = WebUi.poiKinds()
+@JSExport fun poiFilter(original: String, hidden: String): String = WebUi.poiFilter(original, hidden)
+/**
+ * The map look for the activity (the app's map/ActivityLayers, as MapController.setOverlay / setSacLimit apply it):
+ * `{"visibility":{"<layer id>":true|false,…},"filters":{"routes-hike":[…],"routes-hike-over":[…]}}` for the style's
+ * layer ids [layerIds] (comma-separated, style order).
+ */
+@JSExport fun activityLayers(activity: String, sac: Int, layerIds: String): String =
+    com.onpath.app.map.ActivityLayers.toJson(Activity.valueOf(activity), sac, layerIds.split(',').filter { it.isNotEmpty() })

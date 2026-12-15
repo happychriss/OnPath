@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.debug.Problems
@@ -20,6 +22,7 @@ import com.onpath.app.suggest.TourSuggester
 import com.onpath.app.suggest.Wish
 import com.onpath.strings.*
 import java.io.File
+import org.teavm.jso.JSExport
 
 /**
  * Round-trip suggestions in the browser planner (docs/design/tour-suggestions.md "Stage 3 – the ready brief"): the
@@ -170,3 +173,7 @@ object WebSuggest {
         b.append("]}")
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// round-trip suggestions (WebSuggest.kt, docs/design/tour-suggestions.md stage 3): op need | run, the wish as JSON
+@JSExport fun suggest(op: String, json: String): String = WebSuggest.call(op, json)

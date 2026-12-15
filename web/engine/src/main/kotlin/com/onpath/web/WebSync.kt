@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.debug.Problems
@@ -17,6 +19,8 @@ import com.onpath.app.sync.SyncTrack
 import com.onpath.app.sync.TrackCode
 import com.onpath.app.sync.TrackMark
 import com.onpath.app.sync.TrackPt
+import org.teavm.jso.JSExport
+import kotlin.math.roundToLong
 
 /**
  * The plan sync for the page (docs/design/web-sync.md): the app's own sync code (com.onpath.app.sync) behind small
@@ -441,3 +445,101 @@ object WebSync {
         append('"')
     }
 }
+
+// ---- plan sync (WebSync.kt, docs/design/web-sync.md) ----
+@JSExport fun syncPairNew(random: String): String = WebSync.pairNew(random)
+@JSExport fun syncPairParse(text: String): String = WebSync.pairParse(text)
+@JSExport fun syncKeys(pair: String): String = WebSync.keys(pair)
+@JSExport fun syncNewId(random: String): String = WebSync.newId(random)
+@JSExport fun syncNewDevice(random: String): String = WebSync.newDevice(random)
+@JSExport fun syncList(ledger: String, device: String): String = WebSync.list(ledger, device)
+@JSExport fun syncDevices(ledger: String, device: String): String = WebSync.devices(ledger, device)
+@JSExport fun syncPhoneGone(ledger: String, phone: String): Boolean = WebSync.phoneGone(ledger, phone)
+@JSExport fun syncState(ledger: String): String = WebSync.state(ledger)
+@JSExport fun syncLimits(): String = WebSync.limits()
+@JSExport fun syncSave(ledger: String, id: String, plan: String, title: String, now: Double, device: String,
+                       routing: String, routingData: String): String =
+    WebSync.save(ledger, id, plan, title, now, device, routing, routingData)
+/**
+ * What the phone will read of the plan item [id] in [ledger] – the shared readers it runs too (captain 2026-12-05 „the day is
+ * the unit“: tag 11 / field 13 by day key): `{"facts":[{"m":…,"up":…,"down":…,"s":…}|null,…]|null,"overview":{"segments":[n,…],
+ * "tol":30,"bytes":…,"days":[[n,…]|null,…],"hash":["…"|null,…],"tips":[[lat,lon,lat,lon],…]}|null,"nights":[i,…],"ends":k}` – per
+ * day its piece's point counts and a short hash of its points (null = no piece for that day), each segment's first and last
+ * point, the plan points with a night mark and the count of open ends (tag 9). For the tests and the diagnostics.
+ */
+@JSExport fun syncItemDerived(ledger: String, id: String): String = try {
+    val item = com.onpath.app.sync.SyncLedger.read(ledger).get(id)
+    val facts = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }?.dayFacts
+    val line = com.onpath.app.sync.PlanOverview.read(item?.plan, item?.overview)
+    val days = com.onpath.app.sync.PlanOverview.readDays(item?.plan, item?.overview)?.second
+    val plan = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }
+    buildString {
+        append("{\"facts\":")
+        append(facts?.joinToString(",", "[", "]") { f -> f?.let { "{\"m\":${it.distanceM},\"up\":${it.ascentM},\"down\":${it.descentM},\"s\":${it.timeS}}" } ?: "null" } ?: "null")
+        append(",\"overview\":")
+        append(line?.let { l -> "{\"segments\":" + l.segments.joinToString(",", "[", "]") { it.size.toString() } + ",\"tol\":${l.toleranceM},\"bytes\":${item?.overview?.length ?: 0}" +
+            ",\"days\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.joinToString(",", "[", "]") { it.size.toString() } ?: "null" } +
+            ",\"hash\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.let { "\"" + pieceHash(it) + "\"" } ?: "null" } +
+            ",\"tips\":" + l.segments.joinToString(",", "[", "]") { s -> listOf(s.first(), s.last()).joinToString(",", "[", "]") { "${it.lat},${it.lon}" } } + "}" } ?: "null")
+        append(",\"nights\":"); append(plan?.nights?.keys?.sorted()?.joinToString(",", "[", "]") ?: "[]")
+        append(",\"ends\":"); append(plan?.openEnds?.size ?: 0)
+        append('}')
+    }
+} catch (e: Exception) {
+    com.onpath.app.debug.Problems.warn("sync", "Reading a plan item's derived parts failed", e); "{\"facts\":null,\"overview\":null}"
+}
+/** A short hash of a day's piece (FNV-1a over its points in 1e-5°) – the same piece, the same hash. */
+internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): String {
+    var h = 0x811c9dc5L
+    fun mix(v: Long) { h = ((h xor (v and 0xffffffffL)) * 0x01000193L) and 0xffffffffL }
+    for (s in segs) { mix(0x7fL); for (g in s) { mix((g.lat * 1e5).roundToLong()); mix((g.lon * 1e5).roundToLong()) } }
+    return h.toString(16)
+}
+/** Save (Speichern) of the page's plan: with this engine's routing fingerprint and rd5 dates (fields 7 / 8, §5.2). */
+@JSExport fun syncSaveRouted(ledger: String, id: String, plan: String, title: String, now: Double, device: String): String =
+    WebSync.saveRouted(ledger, id, plan, title, now, device)
+@JSExport fun syncRename(ledger: String, id: String, title: String, now: Double, device: String): String =
+    WebSync.rename(ledger, id, title, now, device)
+@JSExport fun syncSetFavourite(ledger: String, id: String, favourite: Int, now: Double, device: String): String =
+    WebSync.setFavourite(ledger, id, favourite != 0, now, device)
+@JSExport fun syncPlanFacts(plan: String): String = WebSync.planFacts(plan)
+@JSExport fun syncDelete(ledger: String, id: String, now: Double, device: String): String = WebSync.delete(ledger, id, now, device)
+@JSExport fun syncHello(ledger: String, device: String, name: String, now: Double): String = WebSync.hello(ledger, device, name, now)
+@JSExport fun syncForget(ledger: String): String = WebSync.forget(ledger)
+/** The mailbox lost its history (review sync M4, the app's SyncRound): read from 0, every live item to send again. */
+@JSExport fun syncRestart(ledger: String): String = com.onpath.app.sync.SyncLedger.read(ledger).also { it.restart() }.write()
+/** Save over a saved route that sync changed meanwhile → a copy (review sync H3, the app's sync/SaveRule). */
+@JSExport fun saveKeepsOtherEdit(opened: String, stored: String): Boolean =
+    com.onpath.app.sync.SaveRule.keepsOtherEdit(opened.ifEmpty { null }, stored.ifEmpty { null })
+@JSExport fun syncApply(ledger: String, pair: String, page: String, upTo: Double): String = WebSync.apply(ledger, pair, page, upTo)
+@JSExport fun syncOutbox(ledger: String, pair: String, random: String): String = WebSync.outbox(ledger, pair, random)
+@JSExport fun syncAcked(ledger: String, sent: String, rev: Double): String = WebSync.acked(ledger, sent, rev)
+// A-017 (web-sync.md folders): JOIN redirect, device role, tracks, push only on Save, read again from the start
+@JSExport fun syncOutboxOf(ledger: String, pair: String, random: String, only: String): String =
+    WebSync.outbox(ledger, pair, random, only)
+@JSExport fun syncHelloAs(ledger: String, device: String, name: String, now: Double, role: Int): String =
+    WebSync.hello(ledger, device, name, now, role)
+/** A hello with the tour count (field 14) as the phone app writes it – for the page's tests that play the phone. */
+@JSExport fun syncHelloTours(ledger: String, device: String, name: String, now: Double, role: Int, tours: Int): String =
+    WebSync.hello(ledger, device, name, now, role, tours)
+@JSExport fun syncPeek(pair: String, page: String): String = WebSync.peek(pair, page)
+@JSExport fun syncJoinBlob(pair: String, device: String, phoneCode: String, now: Double, nonce: String): String =
+    WebSync.joinBlob(pair, device, phoneCode, now, nonce)
+@JSExport fun syncHelloId(device: String): String = WebSync.helloId(device)
+@JSExport fun syncRebase(ledger: String, sameMailbox: Int): String = WebSync.rebase(ledger, sameMailbox != 0)
+/** Tours of folder [from] moved into folder [into] – never stamped newer, nothing in [into] pushed away (owner 2026-11-12). */
+@JSExport fun syncTake(into: String, from: String): String = WebSync.take(into, from)
+@JSExport fun syncSaveTrack(ledger: String, id: String, track: String, title: String, now: Double, device: String): String =
+    WebSync.saveTrack(ledger, id, track, title, now, device)
+@JSExport fun syncTrackFit(segments: String, marks: String, activity: String, sac: Int): String = WebSync.trackFit(segments, marks, activity, sac)
+@JSExport fun syncTrackGpx(track: String, title: String): String = WebSync.trackGpx(track, title)
+/** A synced track's line and numbers for its row in Meine Touren (WebSync.trackLine). */
+@JSExport fun syncTrackLine(track: String): String = WebSync.trackLine(track)
+// kept places ⇄ the sync (web-sync.md: kind 5, the shared PlaceSync with WebKept's line codec)
+@JSExport fun syncPlacesExport(ledger: String, home: String, favourites: String, now: Double, device: String, waiting: String): String =
+    WebSync.placesExport(ledger, home, favourites, now, device, waiting)
+@JSExport fun syncPlacesImport(ledger: String, ids: String, home: String, favourites: String, seenHome: String, seenFavourites: String,
+    seenKnown: Int): String = WebSync.placesImport(ledger, ids, home, favourites, seenHome, seenFavourites, seenKnown != 0)
+@JSExport fun syncPlacesChanged(before: String, after: String): String = WebSync.placesChanged(before, after)
+@JSExport fun syncPlaceItems(ledger: String): String = WebSync.placeItems(ledger)
+@JSExport fun syncPlacesForget(ledger: String): String = WebSync.placesForget(ledger)
