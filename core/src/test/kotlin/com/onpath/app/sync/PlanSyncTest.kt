@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanCode
@@ -105,7 +106,7 @@ class PlanSyncTest {
         assertEquals(SyncItem.JOIN, join.kind)
         assertEquals(PairCode.encode(secret), join.pairCode)
         val bytes = SyncFormat.encode(join)
-        assertEquals(FROZEN_JOIN_ITEM, B64.encode(bytes))
+        assertEquals(FROZEN_JOIN_ITEM, Base64Url.encode(bytes))
         val back = SyncFormat.decode(bytes)!!
         assertEquals(join, back)
         assertTrue(secret.contentEquals(SyncJoin.secretOf(back)!!))
@@ -194,7 +195,7 @@ class PlanSyncTest {
         val it = SyncItem(id(9), 1_793_000_000_000, web, title = "Waalweg", routing = fp, routingData = data)
         val bytes = SyncFormat.encode(it)
         // also built by hand in Python: …, 7 = "r1-…" (15 bytes), 8 = "E10_N45:20752,E5_N45:20750" (26 bytes)
-        assertEquals(FROZEN_ROUTING_ITEM, B64.encode(bytes))
+        assertEquals(FROZEN_ROUTING_ITEM, Base64Url.encode(bytes))
         assertEquals(it, SyncFormat.decode(bytes))
     }
 

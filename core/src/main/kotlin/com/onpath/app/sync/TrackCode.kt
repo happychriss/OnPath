@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
@@ -90,11 +91,11 @@ object TrackCode {
     }
 
     /** The track in an item's [SyncItem.track] text, or null. */
-    fun of(text: String?): SyncTrack? = text?.let(B64::decode)?.let(::decode)
+    fun of(text: String?): SyncTrack? = text?.let(Base64Url::decode)?.let(::decode)
 
     /** Activity and SAC level of an item's track text without reading the points (cheap compare), or null. */
     fun header(text: String?): Pair<Activity, Int>? {
-        val b = text?.let(B64::decode) ?: return null
+        val b = text?.let(Base64Url::decode) ?: return null
         if (b.size < 4 || b[0].toInt() != VERSION) return null
         val a = PlanCode.activityOf(b[1].toInt() and 0xff) ?: return null
         return a to (b[2].toInt() and 0xff).coerceIn(1, 5)
@@ -106,17 +107,17 @@ object TrackCode {
      */
     fun fit(t: SyncTrack, maxBytes: Int = SyncFormat.MAX_TRACK): String? {
         if (t.segments.none { it.isNotEmpty() }) return null
-        encode(t).let { if (it.size <= maxBytes) return B64.encode(it) }
+        encode(t).let { if (it.size <= maxBytes) return Base64Url.encode(it) }
         for (tol in TOLERANCES) {
             val b = encode(t.copy(segments = t.segments.map { simplify(it, tol) }))
-            if (b.size <= maxBytes) return B64.encode(b)
+            if (b.size <= maxBytes) return Base64Url.encode(b)
         }
         // still too long (a very long track): every n-th point of the most thinned line, then fewer waypoints
         var segs = t.segments.map { simplify(it, TOLERANCES.last()) }
         var marks = t.marks
         repeat(40) {
             val b = encode(SyncTrack(segs, t.activity, t.sac, marks))
-            if (b.size <= maxBytes) return B64.encode(b)
+            if (b.size <= maxBytes) return Base64Url.encode(b)
             if (marks.size > 20) marks = marks.take(marks.size / 2)
             else segs = segs.map { s -> if (s.size <= 2) s else s.filterIndexed { i, _ -> i % 2 == 0 || i == s.size - 1 } }
         }

@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,7 +16,7 @@ class PairCodeMarkerTest {
         val t = text.trim()
         if (t.isEmpty() || t.length > 4000) return null
         val c = regex.find(t)?.groupValues?.get(1) ?: return null
-        val b = B64.decode(c) ?: return null
+        val b = Base64Url.decode(c) ?: return null
         if (b.size < 1 + PairCode.SECRET_BYTES || b[0].toInt() != PairCode.VERSION) return null
         return b.copyOfRange(1, 1 + PairCode.SECRET_BYTES)
     }

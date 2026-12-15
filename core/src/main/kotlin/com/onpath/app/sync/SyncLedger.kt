@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.routing.PlanCode
 
 /**
@@ -244,7 +245,7 @@ class SyncLedger private constructor(
         append(HEADER).append(' ').append(VERSION).append(' ').append(since).append('\n')
         for (e in entries.values) {
             append(e.rev).append(' ').append(if (e.dirty) 'd' else '-').append(' ')
-                .append(B64.encode(SyncFormat.encode(e.item))).append('\n')
+                .append(Base64Url.encode(SyncFormat.encode(e.item))).append('\n')
         }
         for (l in unread) append(l).append('\n')
     }
@@ -274,7 +275,7 @@ class SyncLedger private constructor(
             for (l in lines.drop(1)) {
                 val p = l.split(' ')
                 val rev = p.getOrNull(0)?.toLongOrNull()
-                val item = p.getOrNull(2)?.let(B64::decode)?.let(SyncFormat::decode)
+                val item = p.getOrNull(2)?.let(Base64Url::decode)?.let(SyncFormat::decode)
                 if (p.size != 3 || rev == null || rev < 0 || item == null || !SyncFormat.isId(item.id)) { unread += l; continue }
                 entries[item.id] = SyncEntry(item, rev, dirty = p[1] == "d")
             }

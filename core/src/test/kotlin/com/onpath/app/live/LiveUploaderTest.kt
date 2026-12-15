@@ -1,6 +1,7 @@
 package com.onpath.app.live
 
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.wire.Base64Url
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -633,7 +634,7 @@ class LiveUploaderTest {
         assertEquals(s, LiveShare.parse(s.toText()))
         assertEquals(
             "onpath-live 1 AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o wHErkFiAjM3dUXVy18TJETV0arl4vvuSa21gZUBEpjE 42 1 1234 7 3 99 1 " +
-                "Q2hyaXN0aWFuIE4u " + com.onpath.app.sync.B64.encode(s.lastHead!!),
+                "Q2hyaXN0aWFuIE4u " + Base64Url.encode(s.lastHead!!),
             s.toText(),
         )
         assertEquals(s, LiveShare.parse(s.toText() + " future-field 5\n"))

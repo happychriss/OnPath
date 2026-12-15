@@ -1,7 +1,7 @@
 package com.onpath.app.live
 
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.sync.B64
+import com.onpath.app.wire.Base64Url
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -54,7 +54,7 @@ class LiveFormatTest {
         for (t in listOf(LiveCode.link(secret), "  t=$code ", code, "https://x/live/?a=1&t=$code", "https://plan.onpath.earth/live/#t=${code}AAAA"))
             assertArrayEquals(t, secret, LiveCode.parse(t))
         for (t in listOf("", " ", "t=", "t=!!", "#t=" + code.dropLast(2), code.dropLast(2), "#t=A", "hello world",
-            "https://plan.onpath.earth/#pair=$code", "https://plan.onpath.earth/#p=$code", B64.encode(byteArrayOf(2) + secret)))
+            "https://plan.onpath.earth/#pair=$code", "https://plan.onpath.earth/#p=$code", Base64Url.encode(byteArrayOf(2) + secret)))
             assertNull(t, LiveCode.parse(t))
         assertNotNull(LiveKeys.of(LiveCode.link(secret)))
         assertNull(LiveKeys.of("nothing"))

@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.routing.Activity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,7 +68,7 @@ class SyncTrackTest {
         val t = long(20_000)
         assertTrue(TrackCode.encode(t).size > SyncFormat.MAX_TRACK)
         val text = TrackCode.fit(t)!!
-        val bytes = B64.decode(text)!!
+        val bytes = Base64Url.decode(text)!!
         assertTrue(bytes.size <= SyncFormat.MAX_TRACK)
         val back = TrackCode.decode(bytes)!!
         val pts = back.segments.single()
@@ -87,7 +88,7 @@ class SyncTrackTest {
     @Test fun anExtremeTrackStillFits() {
         val t = SyncTrack(List(30) { s -> long(8_000, ele = s % 2 == 0).segments[0].map { it.copy(lat = it.lat + s * 0.01) } },
             Activity.BIKE_TOURING, 1, List(300) { TrackMark(46.0 + it * 0.001, 11.0, "Point $it with a long name ".repeat(3)) })
-        val b = B64.decode(TrackCode.fit(t)!!)!!
+        val b = Base64Url.decode(TrackCode.fit(t)!!)!!
         assertTrue(b.size <= SyncFormat.MAX_TRACK)
         assertNotNull(TrackCode.decode(b))
     }
