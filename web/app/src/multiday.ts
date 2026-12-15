@@ -3,6 +3,7 @@
 // day-end symbols on the map (grey dashed moon = night not decided, blue moon = Übernachtung, green bed = Hotel), the
 // night menus and the hotel dialog. Every rule is the engine's (WebDays.kt → the app's shared PlanDays); this file only
 // shows what the engine says and hands each change to the page as one undo step (host.apply).
+import { metres } from './geo';
 import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
@@ -789,10 +790,4 @@ export class MultiDay {
     d.showModal();
     q.focus();
   }
-}
-
-/** Metres between two points (display only). */
-function metres(a: [number, number], b: [number, number]): number {
-  const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r;
-  return Math.sqrt(x * x + y * y) * 6371000;
 }

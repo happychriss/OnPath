@@ -6,6 +6,7 @@
 // Web addition (owner 2026-10-30, "war in Meran, suche nach Hilden, gebe als Start"): when one new point is what makes
 // the plan long – it is far from every point the plan already had (a single point left from earlier, or a route in
 // another region the user no longer sees) – the question says so and offers to start a new route there instead.
+import { metres } from './geo';
 import { esc } from './html';
 import type { EngineClient } from './engine/client';
 import type { Activity } from './engine/types';
@@ -115,12 +116,6 @@ function farPoint(a: Ask, points: LatLon[], before: Before, names: (string | und
   const title = name ? t('web_far_title_named', name, n) : t('web_far_title_unnamed', n);
   const text = a.beyond ? a.text ?? '' : t('web_far_calc', a.words ?? ''); // beyond: the shared RouteCost.askText (one source, owner 2026-11-28)
   return { point: p, title, text, beyond: !!a.beyond };
-}
-
-/** Straight distance in metres (only to find the nearest point). */
-function metres([a1, o1]: LatLon, [a2, o2]: LatLon): number {
-  const r = Math.PI / 180, x = (o2 - o1) * r * Math.cos(((a1 + a2) / 2) * r), y = (a2 - a1) * r;
-  return Math.hypot(x, y) * 6371000;
 }
 
 /**

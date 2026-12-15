@@ -7,12 +7,12 @@
 //     the same files as the relief, a flat tile where none is), tilted, with a sky. Only on demand (the toolbar's 3D);
 //     view only – a click on the map does not plan while it is on (one quiet line says so). Off: flat, north kept,
 //     tilt 0, maxPitch 0 again (the app: turn yes, tilt no).
+import { empty } from './geo';
 import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { PlanResult } from './engine/types';
 import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
-import type { FeatureCollection } from 'geojson';
 import { t } from './i18n';
 import { problem } from './diag';
 
@@ -379,7 +379,6 @@ export class Terrain3D {
   }
 }
 
-function empty(): FeatureCollection { return { type: 'FeatureCollection', features: [] }; }
 
 const HIDDEN_KEY = 'onpath.profileHidden';
 /** The profile along the bottom hidden by the user (wide screens), remembered; storage blocked → shown. */

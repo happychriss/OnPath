@@ -13,6 +13,7 @@
 //   new picture. In memory decoded-size capped (the app's RouteThumbImages 8 MB, w × h × 4) and in IndexedDB capped by
 //   bytes (oldest use first out) – both made again when gone. A failure is an INFO and the row keeps its line (that
 //   line is not tried again until the page reloads – the app: until the next start).
+import { tileLat, tileLon } from './geo';
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import type { Seg } from './routeshape';
@@ -42,8 +43,8 @@ const IDLE_MS = 20_000;
 // ---- ThumbRules.region / project (pure, Web Mercator in 0..1, y down) ----
 const mx = (lon: number) => (lon + 180) / 360;
 const my = (lat: number) => { const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
-const lonOf = (x: number) => x * 360 - 180;
-const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+const lonOf = (x: number) => tileLon(x, 0);
+const latOf = (y: number) => tileLat(y, 0);
 
 /**
  * ThumbRules.region: the map region for a picture of [points] ([lat, lon]) as [south, west, north, east] – square in

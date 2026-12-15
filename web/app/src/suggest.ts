@@ -7,6 +7,7 @@
 // with one card in front and the next looking in – swiping to a card or clicking it shows its loop. The method runs in
 // the engine worker (WebSuggest.kt). On for everyone since 2026-11-18 (owner); ?debug → „Tourvorschläge: an“ is the
 // off-switch (this browser only).
+import { empty } from './geo';
 import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
@@ -573,5 +574,3 @@ export function setupSuggest(host: SuggestHost) {
 }
 
 export type SuggestUi = ReturnType<typeof setupSuggest>;
-
-const empty = (): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: [] });

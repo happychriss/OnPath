@@ -6,6 +6,7 @@
 // one line says how much the plan follows it. Save keeps the plan (never the track as a tour); the track is the plan's
 // companion in this browser only (trackunder.ts), never sent. Cancel, a multi-day tour (trim first) and a synced track
 // opened from My routes show the track panel with "Plan a route from it" instead.
+import { empty, metres } from './geo';
 import { esc } from './html';
 import type * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
@@ -86,12 +87,6 @@ const DEVIATION_M = 40;
 const TRIM_OUT = '#B8BDB5';
 /** The trim handles never come closer than this along the track. */
 const TRIM_MIN_M = 200;
-
-/** Distance in metres between two points (display only: the handles' place; the cut itself is the engine's TrackToPlan.cut). */
-function metres(a: LatLon, b: LatLon): number {
-  const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r;
-  return Math.sqrt(x * x + y * y) * 6371000;
-}
 
 /**
  * A test "within DEVIATION_M of [route]" for many points: the route's pieces in a grid of DEVIATION_M cells (local
@@ -677,5 +672,3 @@ function busyBox(onCancel: () => void): HTMLDialogElement & { progress(text: str
   d.showModal();
   return Object.assign(d, { progress: (s: string) => { pct = s; show(); } });
 }
-
-const empty = () => ({ type: 'FeatureCollection' as const, features: [] });

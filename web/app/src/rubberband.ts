@@ -1,5 +1,5 @@
+import { empty } from './geo';
 import type * as maplibregl from 'maplibre-gl';
-import type { FeatureCollection } from 'geojson';
 
 /**
  * The rubber band while a plan point is dragged (the app's ui/PointDragLayer, Chriss 2026-12-13: „diese coole Linie, die
@@ -8,7 +8,6 @@ import type { FeatureCollection } from 'geojson';
  * drag, so no band either.
  */
 const SRC = 'drag-band';
-const empty = (): FeatureCollection => ({ type: 'FeatureCollection', features: [] });
 
 /**
  * The points the moved one is joined to (the app's PointDrag.neighbours over PlanPoints.movesWith): [own] = the points that

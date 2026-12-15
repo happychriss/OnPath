@@ -5,11 +5,11 @@
 // screen. The app's own code decides and plans (compiled to Wasm, in a Web Worker): Planner + BRouter, RouteTimes,
 // WaypointInsertion, PlanEdits, PlanPoints, PlanHistory (undo / redo), MapGestures (hold and point menus), PoiLinks
 // (Google Maps link-out), GpxWriter. The map is the app's style + the same map files, drawn by maplibre-gl JS.
+import { empty } from './geo';
 import { esc } from './html';
 import { linkPage } from './linkpage';
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification, GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
-import type { FeatureCollection } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -4076,7 +4076,6 @@ function status(t: string, kind: 'info' | 'error' | 'busy' = 'info') {
 }
 /** [e] takes room on the page now – not hidden, and not set aside by a style (the big profile under the round-trip cards, suggest.css). */
 function shownBox(e: HTMLElement) { return !e.hidden && e.getClientRects().length > 0; }
-function empty(): FeatureCollection { return { type: 'FeatureCollection', features: [] }; }
 function localStorageGet(k: string): string | null { try { return localStorage.getItem('onpath.' + k); } catch { return null; } } // expected: storage blocked
 function localStorageSet(k: string, v: string) { try { localStorage.setItem('onpath.' + k, v); } catch { /* expected: storage blocked */ } }
 
