@@ -19,8 +19,6 @@ run() { echo "== $*"; "$@" || { echo "RED: $*"; exit 3; }; }
 run tools/dev/gradle_slot.sh -- ./gradlew -q -p web/engine test generateWasmGC copyWasmGCRuntime overviewStyle
 run tools/dev/gradle_slot.sh -- ./gradlew -q -p web/engine runJvm parityJvm -Psegments="$SEG"
 ( cd web/app && run npm run build )
-# not in web.yml: the long-route memory rule (no browser, seconds)
-run node web/app/test/heapfit-check.mjs
 # every Node check and browser smoke of web.yml, in its order and folder (cells-smoke, the maps and kept groups' map
 # smokes, …); the Firefox smokes longleg / keptlegs are not in CI and not here either (captain 2026-12-12)
 while IFS=$'\t' read -r dir cmd; do

@@ -646,7 +646,6 @@ web/app/test/areas-smoke.mjs	Overview only – set a point here to load the deta
 web/app/test/areas-smoke.mjs	Uhr. Fertige Karten laden weiter	1
 web/app/test/areas-smoke.mjs	being prepared	5
 web/app/test/areas-smoke.mjs	not reachable	1
-web/app/test/cancel-smoke.mjs	Route nicht berechnet	1
 web/app/test/cells-smoke.mjs	Map for your area	2
 web/app/test/cells-smoke.mjs	Map server not reachable – trying again	1
 web/app/test/cells-smoke.mjs	Short pause loading maps – continues in	1
@@ -843,9 +842,6 @@ web/app/test/sort-smoke.mjs	longest first	3
 web/app/test/sort-smoke.mjs	meiste zuerst	1
 web/app/test/sort-smoke.mjs	shortest first	3
 web/app/test/sort-smoke.mjs	Älteste zuerst	1
-web/app/test/suggest-smoke.mjs	Rundtouren vorschlagen	10
-web/app/test/suggest-smoke.mjs	Rundtouren werden gesucht	1
-web/app/test/suggest-smoke.mjs	Suggest round trips	1
 web/app/test/sync-smoke.mjs	Also delete from this browser	2
 web/app/test/sync-smoke.mjs	Connect again	2
 web/app/test/sync-smoke.mjs	Connect phone	1
