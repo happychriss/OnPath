@@ -344,7 +344,9 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   const keptN = () => p3.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length);
   const rowsN = () => p3.locator('#results .favrow').count();
   await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
-  const cameIn = await p3.waitForSelector('#results:not([hidden]) .favrow', { timeout: 20_000 }).then(() => true, () => false);
+  // waited as long as the other engine-backed steps (60 s): at 4× CPU on a loaded CI runner the row took longer than 20 s
+  // to come (train run 49521066036, engine ready at open, 0 rows after 20 s; 10 of 10 green locally, also under load)
+  const cameIn = await p3.waitForSelector('#results:not([hidden]) .favrow', { timeout: 60_000 }).then(() => true, () => false);
   check(cameIn, `the search opened at once (engine ready then: ${engineReadyAtOpen}), a letter typed and deleted: the favourite row comes in by itself (${await rowsN()} row)`);
   await cdp3.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const star = p3.locator('#results .favrow .favstar').first();
