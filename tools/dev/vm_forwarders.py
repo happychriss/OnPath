@@ -62,7 +62,7 @@ KEEP = {
 
 # Forwarders left completely alone (never renamed, never deleted)
 KEEP_ALL = {
-    "recalc": "RecalcStartOrderTest finds `init { recalc() }` and its hosts' `this@AppViewModel.recalc()` lines; ViewModelInitOrderTest walks them",
+    "recalc": "the big init calls `recalc()` first and the hosts' `this@AppViewModel.recalc()` lines; ViewModelInitOrderTest walks them",
 }
 
 MOD = r"(?:(?:private|internal|public|override)\s+)*"

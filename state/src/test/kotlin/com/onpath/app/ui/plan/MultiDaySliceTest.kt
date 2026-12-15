@@ -92,7 +92,8 @@ import kotlin.math.sin
  * Tests that use Compose state write it in `Snapshot.withMutableSnapshot` ([ui]): the slice's collectors are `snapshotFlow`s,
  * and a write applied to the global snapshot is what wakes them (no `OwnComposeSnapshot` here, as in `RoutesGoWaitTest`).
  *
- * What these flows do NOT prove: the view model's own members behind the host ([MultiDayWiringTest] pins the adapters), the
+ * What these flows do NOT prove: the view model's own members behind the host (`MultiDayTourE2ETest` runs them in the real app; `PrefsMultiDayTest` the
+ * preferences), the
  * sheets' Compose code, My routes' real openTour (RoutesSlice; [App.open] does what it does to the plan). Not provable (named, not
  * claimed): the order of the two preference writes after a load (nothing reads between them); the order of the start's hook /
  * cells / collector lines (nothing runs between them).

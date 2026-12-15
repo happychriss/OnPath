@@ -9,7 +9,7 @@ import java.io.File
  * Declaration order in AppViewModel (a property declared below an init block is still null while it runs):
  * - `init { recalc() }` routes the saved plan at once, so every property recalc()'s head touches before its background job
  *   must be declared above that init block (else a NullPointerException in the constructor): since the route run lives
- *   in `PlanRecalcSlice` (rebuild phase 2 piece 9b) that guard is [RecalcStartOrderTest] (the owner's yes 2026-11-19);
+ *   in `PlanRecalcSlice` (rebuild phase 2 piece 9b) the app start with a saved plan guards it (`StartSmokeE2ETest.opensWithASavedPlan`);
  * - a `by lazy` property reachable from an init block (directly, through the class's own functions, or from a coroutine
  *   it launches, which may run before the constructor got there) must be declared above that init block.
  */

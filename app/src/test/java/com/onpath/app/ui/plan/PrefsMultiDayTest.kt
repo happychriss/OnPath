@@ -26,8 +26,9 @@ class PrefsMultiDayTest {
 
     @Test fun everyPropertyWritesItsOwnRawKeyAndReadsItBack() {
         adapter.planMultiDay = "tour-json"; adapter.planDayFollow = "day-json"
-        adapter.multiDayMapCells = setOf("10-1-1", "10-1-2")
+        adapter.multiDayMapCells = setOf("10-1-1", "10-1-2"); adapter.multiDayTripMaps = "trip-json"
         assertEquals("tour-json", sp.getString("planMultiDay", null))
+        assertEquals("trip-json", sp.getString("multiDayTripMaps", null))
         assertEquals("day-json", sp.getString("planDayFollow", null))
         assertEquals(setOf("10-1-1", "10-1-2"), sp.getStringSet("multiDayMapCells", null))
     }
