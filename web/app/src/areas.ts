@@ -15,6 +15,7 @@ import type * as maplibregl from 'maplibre-gl';
 import type { Cells } from './cells';
 import type { MapNotices, Notice } from './mapnotice';
 import { t, tp, fill } from './i18n';
+import { prefGet, prefSet } from './prefs';
 
 export type Why = 'here' | 'planned' | 'searched';
 type Reason = 'point' | 'near' | 'corridor';
@@ -39,14 +40,12 @@ const BROWSER_KEY = 'onpath.browserId';
  * can limit new builds per browser and day / month. Nothing else: no position, no name, never joined with anything.
  */
 export function browserId(): string {
-  try {
-    const have = localStorage.getItem(BROWSER_KEY);
-    if (have && /^[0-9a-f]{32}$/.test(have)) return have;
-  } catch { /* expected: storage blocked – a new id per page load (the per-IP limits still apply) */ }
+  const have = prefGet(BROWSER_KEY); // storage blocked: a new id per page load (the per-IP limits still apply)
+  if (have && /^[0-9a-f]{32}$/.test(have)) return have;
   const b = new Uint8Array(16);
   crypto.getRandomValues(b);
   const id = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  try { localStorage.setItem(BROWSER_KEY, id); } catch { /* expected: storage blocked */ }
+  prefSet(BROWSER_KEY, id);
   return id;
 }
 

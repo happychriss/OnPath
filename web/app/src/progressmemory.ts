@@ -3,6 +3,7 @@
 // the learning, bounded, in its stored forms "v1:…" / "r1:…" / "p1:…"). Robust first: storage blocked or full, a value
 // damaged – the engine reads anything it does not know as the start values; nothing here ever throws.
 import { problem } from './diag';
+import { prefGet, prefSet } from './prefs';
 
 const KEY = { shares: 'onpath.progress.mapSteps', check: 'onpath.progress.routeCheck', part: 'onpath.progress.routePart' } as const;
 type Name = keyof typeof KEY;
@@ -12,10 +13,7 @@ const mem: Partial<Record<Name, string>> = {};
 export function readProgress(): Record<Name, string> {
   const out = { shares: '', check: '', part: '' };
   for (const k of Object.keys(KEY) as Name[]) {
-    try { out[k] = localStorage.getItem(KEY[k]) ?? mem[k] ?? ''; } catch (e) {
-      out[k] = mem[k] ?? '';
-      problem('progress', 'Learned shares of the wait window not readable; the start values are used', e);
-    }
+    out[k] = prefGet(KEY[k], (e) => problem('progress', 'Learned shares of the wait window not readable; the start values are used', e)) ?? mem[k] ?? '';
     if (out[k].length > 40) out[k] = ''; // never a stranger value than the engine writes
   }
   return out;
@@ -26,8 +24,6 @@ export function writeProgress(v: Partial<Record<Name, string>>) {
     const s = v[k];
     if (typeof s !== 'string' || !s || s.length > 40) continue;
     mem[k] = s;
-    try { localStorage.setItem(KEY[k], s); } catch (e) {
-      problem('progress', 'Learned shares of the wait window not stored; kept for this session', e);
-    }
+    prefSet(KEY[k], s, (e) => problem('progress', 'Learned shares of the wait window not stored; kept for this session', e));
   }
 }

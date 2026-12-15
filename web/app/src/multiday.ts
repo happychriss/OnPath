@@ -6,7 +6,7 @@
 import { metres } from './geo';
 import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
-import type { EngineClient } from './engine/client';
+import { encPoints as enc, type EngineClient } from './engine/client';
 import type { Activity, Hit, PlanResult } from './engine/types';
 import type { MenuItem } from './menus';
 import { icon } from './icons';
@@ -90,7 +90,6 @@ export interface DaysHost {
   dayProfile(r: [number, number] | null): void;
 }
 
-const enc = (pts: LatLon[]) => pts.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
 const clean = (s: string | null | undefined) => (s ?? '').replace(/[\t\n]/g, ' ').trim();
 
 /** A day end's symbol (owner 2026-11-17, round 3 A): grey dashed moon, blue moon, green bed. */

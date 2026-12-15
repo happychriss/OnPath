@@ -20,13 +20,14 @@ import { problem } from './diag';
 import { expander } from './sgexpand';
 import { SuggestWaitBox, type WaitFaces } from './waitfaces';
 import './suggest.css';
+import { prefGet, prefRemove, prefSet } from './prefs';
 
 type LatLon = [number, number];
 
 const KEY = 'onpath.suggestTest';
 /** The switch (this browser only): on unless the ?debug setting turned it off ('0'; an old '1' = on). */
 export function suggestOn(): boolean {
-  try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } // expected: storage blocked = the default, on
+  return prefGet(KEY) !== '0'; // storage blocked: the default, on
 }
 
 /** ?debug: one small button that switches the feature on / off (reloads – the page sets it up at start). */
@@ -38,8 +39,8 @@ export function installSuggestSwitch(debug: boolean) {
   b.className = 'suggestswitch';
   b.textContent = t(suggestOn() ? 'suggest_ui_test_on' : 'suggest_ui_test_off');
   b.onclick = () => {
-    try { if (suggestOn()) localStorage.setItem(KEY, '0'); else localStorage.removeItem(KEY); }
-    catch (e) { problem('suggest', 'test setting not stored', e); }
+    const failed = (e: unknown) => problem('suggest', 'test setting not stored', e);
+    if (suggestOn()) prefSet(KEY, '0', failed); else prefRemove(KEY, failed);
     location.reload();
   };
   document.body.append(b);

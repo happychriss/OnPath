@@ -9,6 +9,7 @@ import type { EngineClient } from './engine/client';
 import { icon } from './icons';
 import { t } from './i18n';
 import { problem } from './diag';
+import { prefJson, prefSet } from './prefs';
 
 interface Kind { key: string; group: string; en: string; glyph: string; color: string }
 export interface MapContent { hidden: string[]; contours: boolean; hillshade: boolean }
@@ -128,9 +129,7 @@ export class MapContentPanel {
 }
 
 function load(): MapContent | null {
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return j && Array.isArray(j.hidden) ? { hidden: j.hidden, contours: j.contours !== false, hillshade: j.hillshade !== false } : null;
-  } catch { return null; } // expected: storage blocked or an old value – the app's defaults apply
+  const j = prefJson(KEY); // storage blocked or an old value: null – the app's defaults apply
+  return j && Array.isArray(j.hidden) ? { hidden: j.hidden, contours: j.contours !== false, hillshade: j.hillshade !== false } : null;
 }
-function save(s: MapContent) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* expected: storage blocked */ } }
+function save(s: MapContent) { prefSet(KEY, JSON.stringify(s)); }

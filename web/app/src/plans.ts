@@ -16,6 +16,7 @@ import { filterSaved, keepActivity, favouritesPill, favChipHtml, actChipHtml, ac
 import { thumbKey, type RouteThumbs } from './routethumbs';
 import type { Activity } from './engine/types';
 import type { ActivityRow } from './activity';
+import { prefGet, prefSet } from './prefs';
 
 export interface PlanHost {
   /** Meine Touren's map pictures (routethumbs.ts); none = every row keeps its drawn line. */
@@ -111,10 +112,10 @@ let persistAsked = false;
 function askPersist() {
   if (persistAsked) return;
   persistAsked = true;
-  try { if (localStorage.getItem(PERSIST_KEY)) return; } catch { /* expected: storage blocked – asked at most once on this page */ }
+  if (prefGet(PERSIST_KEY)) return; // storage blocked: asked at most once on this page
   const st = navigator.storage;
   if (!st?.persist) return;
-  const remember = () => { try { localStorage.setItem(PERSIST_KEY, '1'); } catch { /* expected: storage blocked */ } };
+  const remember = () => { prefSet(PERSIST_KEY, '1'); };
   void (async () => {
     try {
       if (await st.persisted?.()) { remember(); return; }

@@ -15,6 +15,7 @@ import type { PlanResult } from './engine/types';
 import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
 import { t } from './i18n';
 import { problem } from './diag';
+import { prefGet, prefSet } from './prefs';
 
 const STEEP = 'profile-steep', RANGE = 'profile-range';
 /** The plan's own route layers (main.ts) faded while a range is marked, and how much of them stays. */
@@ -176,7 +177,7 @@ export class RouteProfile {
   private setHidden(h: boolean) {
     if (h === this.hiddenByUser) return;
     this.hiddenByUser = h;
-    try { localStorage.setItem(HIDDEN_KEY, h ? '1' : '0'); } catch { /* expected: storage blocked – for this page only */ }
+    prefSet(HIDDEN_KEY, h ? '1' : '0'); // storage blocked: for this page only
   }
 
   /** [byUser]: the ✕ / the button / a hide on purpose – may close the pinned profile too. */
@@ -383,5 +384,5 @@ export class Terrain3D {
 const HIDDEN_KEY = 'onpath.profileHidden';
 /** The profile along the bottom hidden by the user (wide screens), remembered; storage blocked → shown. */
 function readHidden(): boolean {
-  try { return localStorage.getItem(HIDDEN_KEY) === '1'; } catch { return false; /* expected: storage blocked – the default */ }
+  return prefGet(HIDDEN_KEY) === '1'; // storage blocked: false, the default
 }

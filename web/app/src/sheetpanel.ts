@@ -5,6 +5,7 @@
 // The collapsed state is remembered in localStorage (a per-browser convenience, like the sheet's step).
 import { icon } from './icons';
 import { t } from './i18n';
+import { prefGet, prefSet } from './prefs';
 
 const KEY = 'onpath.sheetHidden';
 const phone = () => matchMedia('(max-width: 700px)').matches;
@@ -25,8 +26,7 @@ export interface SheetPanel {
  */
 export function setupSheetPanel(sheet: HTMLElement, search: HTMLElement, bar: HTMLElement, sep: HTMLElement, stage: HTMLElement,
   pill: HTMLElement, changed: () => void): SheetPanel {
-  let hidden = false;
-  try { hidden = localStorage.getItem(KEY) === '1'; } catch { /* expected: storage blocked – the panel shows */ }
+  let hidden = prefGet(KEY) === '1'; // storage blocked: the panel shows
   const tab = document.createElement('button');
   tab.id = 'sheetTab'; tab.className = 'sheettab'; tab.type = 'button';
   tab.setAttribute('aria-controls', 'sheet');
@@ -58,7 +58,7 @@ export function setupSheetPanel(sheet: HTMLElement, search: HTMLElement, bar: HT
   function set(h: boolean) {
     if (h === hidden) return;
     hidden = h;
-    try { localStorage.setItem(KEY, h ? '1' : '0'); } catch { /* expected: storage blocked – kept for this page only */ }
+    prefSet(KEY, h ? '1' : '0'); // storage blocked: kept for this page only
     place();
     changed();
   }

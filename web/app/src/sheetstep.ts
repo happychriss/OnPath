@@ -7,6 +7,7 @@
 // chevron. The step is remembered in localStorage (onpath.sheetStep; an old 'profile' = points); nothing remembered = points.
 import { icon } from './icons';
 import { t } from './i18n';
+import { prefGet, prefSet } from './prefs';
 
 export type SheetStep = 'small' | 'points';
 const KEY = 'onpath.sheetStep';
@@ -25,8 +26,7 @@ const phone = () => matchMedia('(max-width: 700px)').matches;
  */
 export function setupSheetSteps(sheet: HTMLElement, handle: HTMLElement, chev: HTMLButtonElement, summary: HTMLElement, changed: () => void,
   points: () => number = () => 0) {
-  let stored: string | null = null;
-  try { stored = localStorage.getItem(KEY); } catch { /* expected: storage blocked – the default step */ }
+  const stored = prefGet(KEY); // storage blocked: the default step
   // remembered; an old 'profile' counts as the full sheet; nothing remembered → points (open: points and profile)
   let step: SheetStep = stored === 'small' ? 'small' : 'points';
 
@@ -44,7 +44,7 @@ export function setupSheetSteps(sheet: HTMLElement, handle: HTMLElement, chev: H
   function set(s: SheetStep, remember = true) {
     if (s === step) return;
     step = s;
-    if (remember) { try { localStorage.setItem(KEY, s); } catch { /* expected: storage blocked – kept for this page only */ } }
+    if (remember) prefSet(KEY, s); // storage blocked: kept for this page only
     render();
     changed();
   }
