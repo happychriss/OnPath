@@ -1,12 +1,13 @@
 package com.onpath.app.ui
 
 import com.onpath.app.domain.AppMode
+import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 
 /** The app's [MapViewHost]: each member hands the call to the view model member the slice's old body called. */
 class AppMapViewHost(private val vm: AppViewModel) : MapViewHost {
     override val mode: AppMode get() = vm.tourSession.mode
-    override val activity: com.onpath.app.routing.Activity get() = vm.planRoute.activity
+    override val activity: Activity get() = vm.planRoute.activity
     override val headingUp: Boolean get() = vm.settingsSlice.settings.navHeadingUp
     override var navStartZoom: Double?
         get() = vm.tourSession.navStartZoom
