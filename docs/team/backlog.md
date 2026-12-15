@@ -110,7 +110,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **A recording that runs for hours without a single…** → [detail](items/2026-12-05-a-recording-that-runs-for-hours-without.md)
 - **[hp] poipin-smoke (c) "the stop dragged off the…** → [detail](items/2026-12-05-poipin-smoke-c-the-stop-dragged-off-the.md)
 - **Moving an Übernachtung along the route routes both…** → [detail](items/2026-12-05-moving-an-ubernachtung-along-the-route-r.md)
-- **[hp] cancel-smoke: "the wait window shows alone"…** → [detail](items/2026-12-05-cancel-smoke-the-wait-window-shows-alone.md)
 - **Phone day sheet: "Tag N lässt sich nicht berechnen"** → [detail](items/2026-12-05-phone-day-sheet-tag-n-lasst-sich-nicht-b.md)
 - **Pace of a browser trip** → [detail](items/2026-12-05-pace-of-a-browser-trip.md)
 - **[laptop + donald] Elevation profile: a gap instead…** → [detail](items/2026-12-05-elevation-profile-a-gap-instead-of-a-lin.md)
@@ -132,8 +131,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Enforce the test inputs** → [detail](items/2026-11-30-enforce-the-test-inputs.md)
 - **[hp] Six planner smokes run nowhere** → [detail](items/2026-12-01-six-planner-smokes-run-nowhere.md)
 - **[hp] Smokes run silently without routing data** → [detail](items/2026-11-30-smokes-run-silently-without-routing-data.md)
-- **[hp] suggest-smoke runs nowhere regularly** → [detail](items/2026-11-30-suggest-smoke-runs-nowhere-regularly.md)
-- **Finding (laptop 2026-11-30): suggest-smoke stopped…** → [detail](items/2026-11-30-finding-laptop-2026-11-30-suggest-smoke.md)
 - **[hp] Planner: remove the unused `WebSign`** (+ its WebWaitTest case) once „no background sign“ is final (captain 2026-11-29 23:35).
 - Picture first (owner 2026-11-29 21:56 "ja"): one block → [detail](items/2026-11-29-picture-first-owner-2026-11-29-21-56-ja.md)
 - **[donald] A map tile can stay coarse after „map::at: key not found“**: MapLibre 13.7.1 bug, only modelled. Report upstream? (owner)
@@ -223,6 +220,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Later
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
+- [ ] **[donald] A net for `AppSyncedRoutingHost.tourChanged`** – the only backup/sync hook still guarded by a text pin (SyncWiringTest); a flow step needs a router stub under Robolectric (captain 2026-12-15)
+- [ ] **[hp] Planner: activity.ts OWN fallback names have no direct test** since WebActivityNamesTest went (W-3) (captain 2026-12-15)
+- [ ] **[hp] Planner: keep the detour worker warm** – an edit during a detour check starts a fresh worker, 3 s locally, up to 11 s under load (captain 2026-12-15)
+- [ ] **CI: robolectric nativeruntime download fails often in unit.yml** (4× on 2026-12-15) – cache it (workflow PR) (captain 2026-12-15)
+- [ ] **A2 tour store port, A3 BRouter module, A4 one multiplatform JSON library, A7 TourRunner** – each a class-1 rebuild with its own plan; not part of the 2026-12-15 cleanup (captain 2026-12-15)
 - [ ] **[hp] Planner: areas.ts tells „no network“ by its text** – an area's offline state is recognised by `message === maps_err_no_connection` (heldBy, the background sign, the strip); an own field in the state (e.g. `net: false`) would not hang on a wording (captain 2026-12-14)
 - [ ] **[hp] Planner: Save grey for a few seconds after a reload under load** – after a reload the page knows the saved route only once `restoreDraft` gets the engine's encode (`draftsRestored`); until then Save stands „empty“ (safe, never a duplicate), on a busy machine 5–10 s (gpx smoke, train 2026-12-14 run 49273030428). Shorter: read the draft's saved state before the plan is routed, or compare without the engine (captain 2026-12-14)
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
