@@ -276,7 +276,8 @@ function segmentsSlot(signal?: AbortSignal | null): Promise<void> {
       await wait(segmentsSent[0] + 60_000 - now + 5, signal);
     }
   });
-  segmentsQueue = turn.catch(() => {}); // an aborted wait gives its place to the next
+  // expected: only an aborted wait rejects (its run was stopped) – it gives its place to the next; the caller gets [turn] itself
+  segmentsQueue = turn.catch(() => {});
   return turn;
 }
 
@@ -415,6 +416,8 @@ function layout(e: WasmEngine, tile: string, signal?: AbortSignal): Promise<numb
  */
 async function newDataBytes(e: WasmEngine, points: string, activity: string, signal?: AbortSignal): Promise<number> {
   const need: [string, number][] = JSON.parse(e.partsNeeded(points, activity));
+  // expected: a layout not fetched only leaves its parts out of this estimate – the plan's own download ([ensureParts])
+  // fetches it again and reports a failure there (noPart)
   const ends = await Promise.all(need.map(([tile]) => layout(e, tile, signal).catch(() => null)));
   let sum = 0;
   need.forEach(([tile, i], k) => {
@@ -439,6 +442,8 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
     // what is still to download (the layouts are small and fetched first), so the page can say how far it is (the load
     // overlay's percent): the sizes come from the files' own index – an honest total, no guess. A part another request
     // is downloading (the prefetch) counts too: this plan waits for it as well.
+    // expected: a layout not fetched only leaves its parts out of the total – the download below fetches it again and
+    // reports a failure (noPart)
     const ends = await Promise.all(need.map(([tile]) => layout(e, tile, signal).catch(() => null)));
     const open = new Map<string, number>();
     need.forEach(([tile, i], k) => {
