@@ -6,12 +6,10 @@ import org.junit.Test
 
 /**
  * Phase 2 piece 7: GPX import / export and backup / restore moved from AppViewModel to the plain class [ImportExport] in
- * :app. What covers them today: the codecs and rules by GpxParserTest, PlanGpxTest, GpxWriterNameTest, SportTypeTest (:core),
- * BackupTest (backup files), DataImporterTest (map-data zip), ImportRulesTest (:state, the three decisions cut out), and the
- * restore path end to end by CoreBackupE2ETest. NO behaviour test exists for: importGpx's effects (insert, backup, sync,
- * activity switch, show), exportAll / exportTour / share, importData's restart-or-reload rule, the checkRestoreOffer condition
- * - these are held by the TEXT pins below only (what the view model hands in and forwards, each host adapter member, the
- * guards, stored places, thread hops and the order of effects).
+ * :app. The codecs and rules are tested in :core / :state (GpxParserTest, PlanGpxTest, BackupTest, DataImporterTest, ImportRulesTest,
+ * RestoreOfferRule); what the user sees of the import, the exports, the data import, the restore offer and the restore is walked by
+ * CoreBackupE2ETest (each check named there). What no functional test can see stays pinned here: the restore's own guards and its
+ * effects on kept places and sync, the order of the effects, the thread of the state writes, and the host adapter's members.
  */
 class ImportExportWiringTest {
     private val vm = sourceFile("ui/AppViewModel.kt").readText()
@@ -62,23 +60,14 @@ class ImportExportWiringTest {
     @Test fun theBackupAndRestoreGuardsAndWritesAreAsTheyWere() {
         // a second restore / import while one runs is ignored; the progress line only while it runs
         has(body(ie, "fun restoreFrom("), "if (host.restoreProgress != null) return")
-        has(body(ie, "fun importData("), "if (host.dataBusy != null) return")
         has(ie, "if (host.restoreProgress != null) host.restoreProgress = line")
         // a restore may have brought kept places (Zuhause, favourites): read again; sync told only on a result
         has(ie, "host.savedPlaces = null")
         has(ie, "if (r != null) host.sync.changed(\"restored from the backup folder\")")
-        // the restore offer: once, only with an empty database
-        has(ie, "RestoreOfferRule.offer(Backups.restoreOffered(app), db.countAll(), com.onpath.app.backup.BackupFolder.documentsOnPathExists())")
-        // Export all / GPX share: the cache folder, the file provider authority, the mime types
-        has(ie, "File(app.cacheDir, \"export\")")
-        has(ie, "app.packageName + \".files\"")
-        has(ie, "type = \"application/zip\"")
-        has(ie, "type = \"application/gpx+xml\"")
         // the busy marker is cleared on every way out of Export all and GPX import
         assertTrue(body(ie, "fun exportAll(").split("host.busy = null").size - 1 == 3)
         assertTrue(body(ie, "fun importGpx(").split("host.busy = null").size - 1 == 2)
         // an imported tour is backed up and synced; the file's own name needs no rename (owner: its track panel is the feedback)
-        has(ie, "Backups.tourChanged(app, id)")
         has(ie, "host.sync.changed(\"GPX imported\")")
         has(ie, "// something odd in the file: a grey line in the track panel, never a message (owner)")
         // new .pmtiles: restart (never during a tour), else the style reloads
@@ -99,8 +88,6 @@ class ImportExportWiringTest {
         has(body(ie, "fun importData("), "withContext(Dispatchers.Main) {\n                host.dataBusy = null")
         has(body(ie, "fun checkRestoreOffer("), "if (offer) withContext(Dispatchers.Main) { host.restoreOffer = true }")
         has(body(ie, "fun restoreFrom("), "scope.launchSafe(\"app\", \"restoreFrom\", Dispatchers.Main) { if (host.restoreProgress != null)")
-        has(ie.substringAfter("suspend fun share("), "addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)")
-        has(body(ie, "fun exportAll("), "addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)")
     }
 
     @Test fun theOrderOfEffectsIsAsItWas() {

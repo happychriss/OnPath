@@ -87,30 +87,11 @@ class SyncWiringTest {
     }
 
     /**
-     * The pairing window (owner 2026-11-28 10:54, A-018): every pairing path lands in it ([SettingsPage.SYNC], its own page),
-     * never on Backup & browser – a `#pair=` link (scanned, shared, pasted: all through PlanLinkFlow → receivePairing), a
-     * broken pairing link (openSyncSettings), the row in Meine Touren → Geplant and the Settings card (Chriss 2026-11-30).
+     * Every way into the pair window is walked by a functional test (BrowserRowE2ETest: the card in Meine Touren, the card at the top of
+     * the Settings list, ← back, a broken link; PairFromToursE2ETest: a link; PlanLinkFlowTest: what a link does); what none of them can
+     * see is an entry that is NOT there: ☰ has no browser entry (Chriss 2026-11-30).
      */
-    @Test fun everyPairingPathLandsInThePairWindow() {
-        val flow = sourceFile("ui/PairingFlow.kt").readText()
-        val opens = Regex("screens\\.openSettings\\(([^)]*)\\)").findAll(flow).map { it.groupValues[1] }.toList()
-        assertEquals("the row in Meine Touren, a pairing link", listOf("SettingsPage.SYNC", "SettingsPage.SYNC"), opens)
-        assertTrue("a link by itself is not the row's window", flow.contains("if (!startedInRoutes) fromRoutes = false"))
-        assertTrue(vm.contains("override fun openSyncSettings() { settingsSlice.openSettings(SettingsPage.SYNC) }"))
-        val links = sourceFile("ui/sync/PlanLinkFlow.kt").readText()
-        assertTrue(links.contains("is PlanLinks.Found.Pairing -> { host.receivePairing(found.secret, via); return }"))
-        assertTrue(links.substringAfter("is PlanLinks.Found.BrokenPairing ->").substringBefore("return").contains("host.openSyncSettings()"))
-        assertTrue("pasted text goes the same way", links.substringAfter("fun pasted(").substringBefore("\n    }").contains("receive(found, \"pasted\")"))
-        // the window draws only the browser part, and ← there is the slice's back (it closes the window opened from outside)
-        val screen = sourceFile("ui/SettingsScreen.kt").readText()
-        assertTrue(screen.contains("SettingsPage.SYNC -> if (sync != null) pairWindow(sync, syncCb, now)"))
-        // and the card at the top of the Settings list (owner 2026-11-28, P1) opens it
-        assertTrue(screen.contains("PairTopicCard(sy, top = if (gi > 0) 20.dp else 4.dp) { onPage(SettingsPage.SYNC) }"))
-        val main = sourceFile("MainActivity.kt").readText()
-        assertTrue(main.contains("onUp = vm.settingsSlice::settingsBack,"))
-        // the row in Meine Touren → Geplant opens the same window; ☰ has no browser entry (Chriss 2026-11-30)
-        assertTrue(main.contains("LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen("))
-        assertTrue(sourceFile("ui/BrowserRow.kt").readText().contains("onOpen = vm.pairing::openFromRoutes"))
+    @Test fun theMapMenuHasNoBrowserEntry() {
         assertFalse(sourceFile("ui/MapScreen.kt").readText().contains("pairing.startPairing"))
     }
 }
