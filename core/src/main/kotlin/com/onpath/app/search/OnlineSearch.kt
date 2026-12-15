@@ -5,8 +5,8 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
-import java.net.HttpURLConnection
-import java.net.URL
+import com.onpath.app.net.Http
+import com.onpath.app.net.HttpRequest
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -52,17 +52,9 @@ class PhotonProvider(
     }
 
     private fun get(u: String): List<Place> {
-        val c = URL(u).openConnection() as HttpURLConnection
-        try {
-            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
-            c.setRequestProperty("User-Agent", userAgent)
-            c.setRequestProperty("Accept", "application/json")
-            if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
-            val body = c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-            return PhotonParser.parse(body)
-        } finally {
-            c.disconnect()
-        }
+        val r = Http.request(HttpRequest(u, headers = mapOf("User-Agent" to userAgent, "Accept" to "application/json"), timeoutMs = timeoutMs))
+        if (r.code != 200) throw java.io.IOException("HTTP ${r.code}")
+        return PhotonParser.parse(r.text())
     }
 
     companion object {
