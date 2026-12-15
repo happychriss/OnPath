@@ -1,7 +1,7 @@
 # Photon watch (owner 2026-12-12): once a day, does photon.komoot.io still answer OnPath?
 # The online search of the app and of the planner uses the public Photon instance; if Komoot blocks OnPath, the owner
 # wants to know and then sets up another Photon instance. Two requests for one fixed public place name (no user data):
-#   app     – with the app's User-Agent (PhotonProvider.userAgent in core/.../search/OnlineSearch.kt, version from
+#   app     – with the app's User-Agent (core/.../net/UserAgent.of – the one OnPath user agent, version from
 #             app/build.gradle.kts)
 #   planner – with Referer / Origin https://plan.onpath.earth, as the browser sends them for the planner
 #             (Referrer-Policy strict-origin-when-cross-origin, web/app/public/_headers)
@@ -35,7 +35,7 @@ jobs:
         run: |
           version=$(sed -n 's/.*?: "\([0-9][0-9.]*\)".*/\1/p' app/build.gradle.kts | head -1)
           [ -n "$version" ] || { echo "::error::app version not found in app/build.gradle.kts"; exit 1; }
-          ua="OnPath-Android/$version (github.com/happychriss/OnPath)"
+          ua="OnPath/$version (+https://onpath.earth)"
           url='https://photon.komoot.io/api?q=Meran&limit=1'
           ask() { # $1 = case; the rest = curl header args; prints "status features"
             local name=$1; shift
