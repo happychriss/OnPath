@@ -2,11 +2,9 @@ package com.onpath.app.search
 
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellStore
-import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
 import com.onpath.app.search.OfflineIndex.Companion.TrailPart
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * One searchable map area: an installed map cell (key "cell-<id>", version = the cell's version, read from the
@@ -53,14 +51,12 @@ object SearchArea {
  * The offline search index as the union of per-area parts, kept in ONE SQLite file ([FILE] in [dir]; a full rebuild
  * after every map store generation takes close to a minute). Each area's names are extracted ONCE (from the joined map
  * files, only that area's tiles / points) into the file; a new generation only extracts the added or changed areas and
- * drops the removed ones. After an app start nothing is read into memory until a search runs ([DiskIndex]). Old
- * installs migrate: the per-area files of 0.12 (`<key>@<version hash>.tsv` in [dir]) are read instead of the map
- * files, then deleted. A damaged index file is deleted and built again (reported, never a crash). Thread-safe (one
+ * drops the removed ones. After an app start nothing is read into memory until a search runs ([DiskIndex]). Files
+ * of older versions in [dir] are deleted. A damaged index file is deleted and built again (reported, never a crash). Thread-safe (one
  * build at a time; searches on the previous index go on meanwhile).
  */
 class SearchAreas(
     val dir: File,
-    private val legacyCache: File? = null,
     /** Opens (creates) the index file; JDBC in unit tests. */
     private val opener: (File) -> SearchDb = { AndroidSearchDb(it) },
 ) {
@@ -71,7 +67,7 @@ class SearchAreas(
     /** Areas (key → version) this process knows are in the file. */
     private var loaded: Map<String, String> = emptyMap()
 
-    /** What the last [build] did (for the log and tests). [fromFiles]: areas already on disk (index or 0.12 file). */
+    /** What the last [build] did (for the log and tests). [fromFiles]: areas already in the index. */
     data class Stats(val added: Int, val removed: Int, val extracted: Int, val fromFiles: Int, val entries: Int, val ms: Long)
 
     @Volatile var lastStats: Stats? = null
@@ -107,8 +103,7 @@ class SearchAreas(
         for (s in need) {
             val st = stored[s.key]
             if (st != null && st.first == s.version && st.second) { fromFiles++; continue }
-            val legacy = readLegacy(s)
-            if (legacy != null) { write(d, s, legacy, complete = true); fromFiles++ } else missing += s
+            missing += s
         }
         for (s in missing.filter { it.isRegion }) extractRegion(d, s)
         for ((dd, specs) in missing.filter { !it.isRegion }.groupBy { it.dir }) extractCells(d, dd, specs)
@@ -278,32 +273,15 @@ class SearchAreas(
         }
     }
 
-    // ------------------------------------------------------------------------------------------- 0.12 files
-
-    /** The 0.12 per-area file name (`<key>@<version hash>.tsv`). */
-    fun fileOf(s: AreaSpec) = File(dir, "${s.key.replace(Regex("[^A-Za-z0-9_-]"), "_")}@${hash(s.version)}.tsv")
-
-    /** The area's content from its 0.12 file, or null (none, another version, damaged – then it is extracted). */
-    private fun readLegacy(s: AreaSpec): Content? {
-        val f = fileOf(s)
-        if (!f.isFile) return null
-        return try { read(f, s) } catch (e: Exception) {
-            Problems.warn("search", "Search index file of ${s.key} unreadable; extracted again", e); null
-        }
-    }
-
-    /** Deletes the 0.12 per-area files (and the single cache file of older versions): everything but the index. */
+    /** Deletes the files of older versions: everything but the index. */
     private fun cleanUp() {
         val keep = SearchDb.files(file).map { it.name }.toSet()
         dir.listFiles().orEmpty().forEach { f ->
             if (f.name !in keep && !f.delete() && f.exists()) Problems.warn("search", "Old search index file ${f.name} could not be deleted")
         }
-        legacyCache?.takeIf { it.exists() }?.let { if (!it.delete()) Problems.warn("search", "Old search place cache could not be deleted") }
     }
 
     companion object {
-        private const val MAGIC = "onpath-search-area 1"
-
         /** The index file in [dir]; another [SCHEMA] = built again. */
         const val FILE = "places.sqlite"
         const val SCHEMA = "1"
@@ -311,60 +289,5 @@ class SearchAreas(
         /** Entries of the last index built in this process (0 = none yet) – cheap, for the health line. */
         @Volatile var entryCount: Int = 0
             private set
-
-        private fun hash(v: String) = MessageDigest.getInstance("SHA-1").digest(v.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
-
-        private fun clean(s: String?) = s?.replace('\t', ' ')?.replace('\n', ' ')?.replace('\r', ' ') ?: ""
-        private fun opt(s: String) = s.ifEmpty { null }
-
-        /** 0.12 per-area file (now only read, for the migration – and written by tests). Compact TSV: header, one line per POI (P), base-map place (M), trail piece (T), end line with the count. */
-        fun write(f: File, s: AreaSpec, c: Content) {
-            f.parentFile?.mkdirs()
-            val tmp = File(f.parentFile, ".${f.name}.tmp")
-            var n = 0
-            tmp.bufferedWriter().use { w ->
-                w.write("$MAGIC\t${clean(s.key)}\t${clean(s.version)}\n")
-                for (p in c.pois) {
-                    val o = p.poi ?: p.toPoi()
-                    w.write(listOf("P", o.id, o.kind, clean(o.name), o.lat.toString(), o.lon.toString(), o.ele?.toString() ?: "",
-                        clean(o.openingHours), clean(o.phone), clean(o.website), clean(o.wikipedia), clean(o.cuisine)).joinToString("\t", transform = ::clean))
-                    w.write("\n"); n++
-                }
-                for (i in c.places) { w.write("M\t"); w.write(OfflineIndex.cacheLine(i)); w.write("\n"); n++ }
-                for (t in c.trails) { w.write("T\t${clean(t.name)}\t${t.lat}\t${t.lon}\t${t.len}\n"); n++ }
-                w.write("END\t$n\n")
-            }
-            try { AtomicFiles.replace(tmp, f) } catch (e: java.io.IOException) { tmp.delete(); throw e } // a cache: rebuilt next time
-        }
-
-        /** The file's content, or null when it belongs to another area / version. Throws when it is incomplete. */
-        fun read(f: File, s: AreaSpec): Content? {
-            val pois = ArrayList<Place>(); val places = ArrayList<BaseMapPlaces.Item>(); val trails = ArrayList<TrailPart>()
-            var n = 0; var end = -1
-            f.bufferedReader().useLines { lines ->
-                val it = lines.iterator()
-                if (!it.hasNext() || it.next() != "$MAGIC\t${clean(s.key)}\t${clean(s.version)}") return null
-                for (l in it) {
-                    val p = l.split('\t')
-                    when (p[0]) {
-                        "P" -> {
-                            if (p.size < 12) continue
-                            val poi = com.onpath.app.poi.Poi(p[1], p[2], opt(p[3]), p[4].toDoubleOrNull() ?: continue, p[5].toDoubleOrNull() ?: continue,
-                                p[6].toIntOrNull(), opt(p[7]), opt(p[8]), opt(p[9]), opt(p[10]), opt(p[11]))
-                            pois += Place.fromPoi(poi); n++
-                        }
-                        "M" -> { OfflineIndex.parseCacheLine(l.substring(2))?.let { places += it; n++ } }
-                        "T" -> {
-                            if (p.size < 5) continue
-                            trails += TrailPart(p[1], p[2].toDoubleOrNull() ?: continue, p[3].toDoubleOrNull() ?: continue, p[4].toDoubleOrNull() ?: 0.0); n++
-                        }
-                        "END" -> end = p.getOrNull(1)?.toIntOrNull() ?: -1
-                    }
-                }
-            }
-            // cut short or damaged lines (should not happen: written via rename) → the caller reports it and extracts again
-            if (end != n) throw java.io.IOException("search area file ${f.name} incomplete ($n of $end lines)")
-            return Content(pois, places, trails)
-        }
     }
 }
