@@ -4,7 +4,7 @@ import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
 
 /**
- * What [CellStore.apply] does once the rename committed generation [gen] (repair of today's path, captain 2026-12-04).
+ * What [CellStore.apply] does once the rename committed generation [gen] (repair of today's path, captain).
  * From the rename on the generation is in use, so nothing here fails the join: every step is guarded on its own, a
  * failure is reported naming the map area it concerns, and the next step runs anyway – one area's broken address file
  * never keeps another area's addresses, the suggest files or the clean-up from running. [gone] = the areas removed
@@ -16,7 +16,7 @@ internal fun CellStore.finishCommit(gen: CellStore.Generation, add: List<CellSto
     fun step(what: String, block: () -> Unit) = try { commitStep?.invoke(what); block() } catch (e: Exception) {
         Problems.error("cells", "Map store $name is in use; $what failed (the next step runs anyway)", e)
     }
-    // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
+    // the generation's folder and the store's entry for it on disk too (captain); reported, never thrown
     step("syncing its folders") { AtomicFiles.syncDir(gen.dir); AtomicFiles.syncDir(storeDir) }
     step("the finish trace") {
         Problems.trace("cells", "Join part finish of $name: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)")

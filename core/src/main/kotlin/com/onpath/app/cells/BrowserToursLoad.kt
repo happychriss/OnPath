@@ -1,7 +1,7 @@
 package com.onpath.app.cells
 
 /**
- * Browser tours load their maps by themselves – build step 2 (owner + captain 2026-12-06): the rules of the background queue,
+ * Browser tours load their maps by themselves – build step 2 (owner + captain): the rules of the background queue,
  * pure. After a sync pass that brought tours, every browser tour whose corridor ([BrowserToursMaps.corridorOf]) lacks detail
  * areas is asked for here, one tour after the other:
  *  1. at most [BrowserToursMaps.NEW_AREAS_PER_PHONE_DAY] areas per phone and day ([leftToday]) – the rest waits for the next day;
@@ -13,7 +13,7 @@ package com.onpath.app.cells
  * `BrowserToursLoadTest`.
  */
 object BrowserToursLoad {
-    /** Free storage a background load leaves at least (owner 2026-12-06: 2 GB). */
+    /** Free storage a background load leaves at least (owner: 2 GB). */
     const val RESERVE_BYTES = 2L * 1024 * 1_048_576
 
     /** The network as the rules see it: the setting „Karten nur im WLAN“ and whether the phone is on Wi-Fi / unmetered now. */

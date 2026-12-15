@@ -1,7 +1,9 @@
 package com.onpath.app.cells
 
+import com.onpath.app.debug.Problems
+
 /**
- * The server's first estimate against the real build time of each area (captain 2026-12-04, after 525 s said and 390 s
+ * The server's first estimate against the real build time of each area (captain, after 525 s said and 390 s
  * taken): from the first Queued / Building with an estimate to the moment the area leaves the server's hands (it loads,
  * is joined or is there). [seen] returns the one line for the trace when a build ends; null otherwise. A failed build
  * ends without a line. Pure, one owner (MapCells calls it under its state lock).
@@ -24,6 +26,6 @@ class BuildTimes {
 
     /** Every area whose state changed from [before] to [after]: a finished build's line goes to the trace (Problems.trace). */
     fun trace(before: Map<CellId, CellState>, after: Map<CellId, CellState>, now: Long) {
-        for ((c, st) in after) if (before[c] != st) seen(c, st, now)?.let { com.onpath.app.debug.Problems.trace("cells", it) }
+        for ((c, st) in after) if (before[c] != st) seen(c, st, now)?.let { Problems.trace("cells", it) }
     }
 }

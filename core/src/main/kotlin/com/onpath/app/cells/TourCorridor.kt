@@ -1,5 +1,6 @@
 package com.onpath.app.cells
 
+import com.onpath.app.data.Geo
 import com.onpath.app.routing.GeoPoint
 
 /**
@@ -37,7 +38,7 @@ object TourCorridor {
     }
 
     /**
-     * A trip's areas in the load order (owner Chriss 2026-12-09 „Alle Tage, mit Vorrang“): the open day [open] (1-based), the
+     * A trip's areas in the load order (owner „Alle Tage, mit Vorrang“): the open day [open] (1-based), the
      * days after it to the last, then the days before it from day 1 on (12, 13 … 33, 1 … 11) – the trip is ridden forward,
      * the days before the open one are behind the user. Every area once (at its first day in this order); no day is left out
      * (MD-11). [perDay] = each day's areas, day 1 first.
@@ -54,7 +55,7 @@ object TourCorridor {
         var d = 0.0
         val out = ArrayList<GeoPoint>()
         for (i in line.indices) {
-            if (i > 0) d += com.onpath.app.data.Geo.distance(line[i - 1], line[i])
+            if (i > 0) d += Geo.distance(line[i - 1], line[i])
             if (d >= fromM - 0.5 && d <= toM + 0.5) out += line[i]
             if (d > toM + 0.5) break
         }

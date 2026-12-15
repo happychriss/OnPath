@@ -5,7 +5,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.OfflineCorridor
 
 /**
- * Browser tours load their maps by themselves – build step 1 (captain 2026-12-06, flow page "Browser-Touren laden ihre
+ * Browser tours load their maps by themselves – build step 1 (captain, flow page "Browser-Touren laden ihre
  * Karten von selbst" §2h): only the **count**, into the event log, before anything loads. For every browser tour on the
  * phone its corridor areas (z10 cells): how many are on the phone, how many missing, about how many bytes – and the
  * number of DIFFERENT missing areas over all tours (shared areas load once). Asks the server nothing, requests nothing.

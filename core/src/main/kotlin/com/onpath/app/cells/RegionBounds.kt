@@ -7,7 +7,7 @@ import java.io.File
 /**
  * Where the region package's base map in [dataDir] really is a map: its box ([get]) and the cells it has detail tiles in
  * ([covers]) – read once per file version. A file that is broken, or holds no detail tile (a world overview, the tests'
- * placeholder), is no map anywhere: the downloaded areas load as without it, said once in Problems (field 2026-12-13, Chriss'
+ * placeholder), is no map anywhere: the downloaded areas load as without it, said once in Problems (field, Chriss'
  * Pixel 7: one empty world tile counted as „there is a map here“ everywhere, no area was loaded and nothing said why).
  */
 internal class RegionBounds(private val dataDir: File) {

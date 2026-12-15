@@ -1,8 +1,8 @@
 package com.onpath.app.cells
 
+import com.onpath.app.net.HttpDownload
+import com.onpath.app.net.UserAgent
 import com.onpath.strings.*
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -15,6 +15,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.net.ssl.SSLException
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Client of the doorman API (docs/design/map-cells.md, docs/design/map-hosting.md): request, status, manifest,
@@ -79,21 +81,21 @@ class CellApi(
      * The caller renames [part] when it returns.
      */
     fun download(f: CellManifest.File, part: File, onBytes: (Long) -> Unit = {}) {
-        // the one resumable download (net/HttpDownload, review Arch 6): resume, https-only redirects, fsync, size + sha256
+        // the one resumable download (net/HttpDownload): resume, https-only redirects, fsync, size + sha256
         guard {
             try {
-                com.onpath.app.net.HttpDownload.resume("$apiUrl/files/${f.url}", part, f.size, f.sha256,
+                HttpDownload.resume("$apiUrl/files/${f.url}", part, f.size, f.sha256,
                     open = { u -> open("GET", u.toString()) },
                     failure = { code, conn -> failureFor(code, conn) },
                     onBytes = { done, _ -> onBytes(done) },
                     allowHttp = apiUrl.startsWith("http://"), // a local test server only
                 )
-            } catch (e: com.onpath.app.net.HttpDownload.Restart) {
+            } catch (e: HttpDownload.Restart) {
                 // our part is not a prefix of the server's file: deleted, start over
                 throw ApiException(Failure.BAD_ANSWER, Txt.s(Res.string.maps_err_restart, f.name), cause = e)
-            } catch (e: com.onpath.app.net.HttpDownload.Incomplete) {
+            } catch (e: HttpDownload.Incomplete) {
                 throw ApiException(Failure.UNREACHABLE, Txt.s(Res.string.maps_err_stopped_at, e.have * 100 / maxOf(1, f.size)), cause = e)
-            } catch (e: com.onpath.app.net.HttpDownload.ChecksumMismatch) {
+            } catch (e: HttpDownload.ChecksumMismatch) {
                 throw ChecksumException(Txt.s(Res.string.maps_err_checksum))
             }
         }
@@ -110,7 +112,7 @@ class CellApi(
             instanceFollowRedirects = true
             setRequestProperty("X-OnPath-Key", appKey)
             setRequestProperty("X-OnPath-App", appVersion)
-            setRequestProperty("User-Agent", com.onpath.app.net.UserAgent.of(appVersion))
+            setRequestProperty("User-Agent", UserAgent.of(appVersion))
             setRequestProperty("Accept", "application/json")
         }
 
@@ -166,7 +168,7 @@ class CellApi(
         /**
          * Content schema this app's style needs (tools/cells/cells.py CELL_SCHEMA): 2 = overlays layer "streets"
          * (small streets at z13+), 3 = router classes per way, blocking barriers, SAC on hiking route pieces
-         * (docs/map-style-notes.md "Router classes"). Installed cells of an older schema are requested again
+         * (docs/design/map-style.md §40–44). Installed cells of an older schema are requested again
          * (MapCells.outdated); until then the style draws them with the tag rules. Schema 4 (POI priority "pr") is not
          * required: s3 cells only place same-kind POIs in tile order and get s4 on the normal refresh; newer schemas are
          * accepted as any version. Cells whose router classes come from other routing profiles than the app's are found
@@ -184,7 +186,7 @@ class CellApi(
         fun isDevVersion(version: String?): Boolean = Regex("""-dev\d+(-s\d+)?$""").containsMatchIn(version.orEmpty())
 
         /**
-         * The text for a 429 (owner 2026-12-02, choices 1B / 2B / 3A – never "the server is busy" when it is a limit):
+         * The text for a 429 (owner, choices 1B / 2B / 3A – never "the server is busy" when it is a limit):
          * the doorman's `code` says which limit – "rate" (calls a minute of the network), "ip-day" (new map areas a
          * day, with `limit` and `retry_at`, shown as the local clock time), "queue" (build queue full); Retry-After
          * gives the minutes. A doorman without `code`: its queue answer by its error text, everything else a pause.

@@ -1,7 +1,7 @@
 package com.onpath.app.cells
 
 /**
- * The load order of map areas in [MapCells] (owner Chriss 2026-12-09 „Alle Tage, mit Vorrang“) – who is sent to the server
+ * The load order of map areas in [MapCells] (owner „Alle Tage, mit Vorrang“) – who is sent to the server
  * first, downloaded first and joined into the map without waiting for a batch:
  *
  * 0. the own position and the points the user waits at (POINT / NEAR, the own-point rule);
@@ -14,7 +14,7 @@ package com.onpath.app.cells
  * Nothing is dropped by it (MD-11): it only orders. Ties: own point first, then the reason, then the asking time.
  * Ranks 0 and 1 are "urgent": once downloaded they are joined as soon as no other urgent area (or region package) is about to
  * download, and a join of only background areas waits – at most [URGENT_HOLD_BATCHES] batch windows – while an urgent area is on
- * its way, so the urgent one goes into that generation instead of waiting behind it (field, Pixel 7 2026-12-09: the own area
+ * its way, so the urgent one goes into that generation instead of waiting behind it (field, Pixel 7: the own area
  * waited 113 s behind a 146-area join of a 33-day trip). A running join is never interrupted (it rewrites the whole store).
  */
 internal object CellLoadOrder {
