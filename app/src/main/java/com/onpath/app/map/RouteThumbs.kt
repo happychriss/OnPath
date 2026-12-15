@@ -5,7 +5,7 @@ import com.onpath.app.debug.Problems
 import java.io.File
 
 /**
- * The small map pictures of My routes' rows (owner 2026-11-13, layout L1: a square map + the route left of the name).
+ * The small map pictures of My routes' rows (owner, layout L1: a square map + the route left of the name).
  * One file per tour, by uuid, under the app's files (`files/thumbs/<uuid>.webp`, not in any backup – they are made
  * again), plus `<uuid>.key`: the line the picture shows ([ThumbRules.key]). A picture whose line changed (a route saved
  * over, routed again after a sync) is made anew; a tour deleted for good loses its picture. Reading never throws.

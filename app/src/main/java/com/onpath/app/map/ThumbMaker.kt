@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Makes My routes' map pictures ([RouteThumbs], owner 2026-11-13 L1) in the background: one at a time, a pause between
+ * Makes My routes' map pictures ([RouteThumbs], owner L1) in the background: one at a time, a pause between
  * two, never while [busy] (navigating or recording – the snapshot shares the GPU with the live map). [kick] with the list
  * My routes just read (after a save / overwrite, a tour's end, a sync, an import, a restore, My routes opening): a pass
  * compares each tour's cheap signature ([ThumbRules.sig], from the row – no database work) with the key its picture was
@@ -93,7 +93,7 @@ class ThumbMaker(
             val segs = line(t).filter { it.size >= 2 }
             if (segs.isEmpty()) { if (thumbs.write(t.uuid, key, null)) keys[t.uuid] = key; continue } // the row's sign stays
             // the map as it is now, for every picture: a pass outlives a map update (areas joined, the folder the first
-            // style named deleted) – the pictures after it showed the line on an empty map (field report 2026-11-19)
+            // style named deleted) – the pictures after it showed the line on an empty map
             val json = style() ?: return
             val t0 = clock()
             val bytes = snap(json, segs, t)
@@ -138,7 +138,7 @@ class ThumbMaker(
         }
 
         /**
-         * Start and end on the picture (owner 2026-11-13): a dot in the line's colour at the start and the goal red, each
+         * Start and end on the picture (owner): a dot in the line's colour at the start and the goal red, each
          * in a white ring – the signs of the rows' drawn line. Drawn on a copy the snapshot's bitmap can be read from.
          */
         private fun withEnds(shot: RouteSnapshot.Shot, color: Int, density: Float): Bitmap {

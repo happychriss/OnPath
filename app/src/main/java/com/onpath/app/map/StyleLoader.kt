@@ -53,7 +53,7 @@ object StyleLoader {
     // ------------------------------------------------------------------------------------------- developer test style
 
     /**
-     * Developer test style (tools/dev/push_style.sh, docs/map-style-notes.md): a format-2 style at `<dataDir>/dev/style.json`
+     * Developer test style (tools/dev/push_style.sh, docs/design/map-style.md §60): a format-2 style at `<dataDir>/dev/style.json`
      * is used instead of every other style – only while the developer tools are shown (debug builds, or 7 taps on the
      * version). Map tweaks reach the phone in a minute, without a release.
      */

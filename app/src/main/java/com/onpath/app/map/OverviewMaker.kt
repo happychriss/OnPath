@@ -1,6 +1,7 @@
 package com.onpath.app.map
 
 import com.onpath.app.data.Tour
+import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.routing.GeoPoint
@@ -12,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 
 /**
- * Makes the large overview pictures ([OverviewPictures]) in the background (owner 2026-11-15: swiping through the tours is
+ * Makes the large overview pictures ([OverviewPictures]) in the background (owner: swiping through the tours is
  * smooth from the start) for [OverviewRules.wanted] – the newest 20 tours and every favourite – at the size the overview
  * had at its last opening (none before the first opening). Called where the row pictures are made ([ThumbMaker.kick]:
  * a save, a tour's end, a sync, My routes opening). One at a time, a pause between two, never while [busy]; a picture
@@ -62,8 +63,8 @@ class OverviewMaker(
         val th = theme()
         for (t in wanted) {
             if (busy()) { Problems.trace("routes", "Overview pictures wait: a tour runs"); return }
-            // a done tour's overview has its own picture size (its look back, owner 2026-11-15); never opened: not known yet
-            val (w, h, pad) = pics.size(done = t.kind == com.onpath.app.data.TourKind.RECORDED) ?: continue
+            // a done tour's overview has its own picture size (its look back, owner); never opened: not known yet
+            val (w, h, pad) = pics.size(done = t.kind == TourKind.RECORDED) ?: continue
             val sig = ThumbRules.sig(t) + ThumbRules.dottedTag(t) + " ${w}x$h $th"
             if (checked[t.uuid] == sig) continue
             val u = under(t)
