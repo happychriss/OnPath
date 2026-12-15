@@ -149,16 +149,14 @@ class TourWiringTest {
         assertEquals("the end, the session (piece 19) and the route run (piece 9b) name the main part, nothing else does", 3, count(vm, "main = Dispatchers.Main,"))
     }
 
-    /** Each host call hands over to the member the old body used, with the old arguments (each on the thread the slice calls it on). */
+    /** Each host call hands over to the member the old body used, with the old arguments (each on the thread the slice calls it on). `enterMode` and `refreshTours` are not pinned here: CoreFieldE2ETest endTourSavesTheTourKeepsThePlanAndClearsTheMap / arrivalEndTourBringsTheStartScreen go red without them. */
     @Test fun theEndHostHandsEachCallToTheViewModelMemberTheOldBodyUsed() {
         for (line in listOf(
             "override val activity: Activity get() = this@AppViewModel.planRoute.activity",
             "override fun activityOrNull(name: String?): Activity? = this@AppViewModel.planRoute.activityOrNull(name)",
             "override fun tourTimes(t: Tour): com.onpath.app.time.TourTimes? = this@AppViewModel.planRoute.tourTimes(t)",
             "override fun nameRecordedTour(t: Tour) = this@AppViewModel.nameRecordedTour(t)",
-            "override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()",
             "override fun clearFollow() = tourFollow.clearFollow()",
-            "override fun enterMode(m: AppMode) = tourSession.enter(m)",
             "override fun endGuidanceFlag() { tourFollow.guidanceEndedByEmptyPlan = false }",
             "override fun kickThumbs() = this@AppViewModel.pictures.kickThumbs()",
             "override fun demoEndedWithTour() { if (com.onpath.app.recording.DemoLocation.endWithTour()) demo.navSimLine = null }",
