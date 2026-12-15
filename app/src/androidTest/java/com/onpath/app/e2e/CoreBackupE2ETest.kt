@@ -226,6 +226,25 @@ class CoreBackupE2ETest : E2EBase() {
             var ok = false; scenario.onActivity { ok = vm(it).styleVersion > style && !vm(it).restartForData }; ok
         }
         java.io.File(dataDir, "e2e-pins.geojson").delete()
+        // a second data import while one runs is ignored: nothing is written, the running one's line stays
+        soft("a data import asked while one runs is ignored") {
+            scenario.onActivity { vm(it).dataBusy = "e2e: running" }
+            scenario.onActivity { vm(it).importExport.importData(android.net.Uri.fromFile(data)) }
+            pause(1_500, "an ignored call does nothing; a taken one would write the file")
+            var busy: String? = null; scenario.onActivity { busy = vm(it).dataBusy; vm(it).dataBusy = null }
+            val wrote = java.io.File(dataDir, "e2e-pins.geojson").exists(); java.io.File(dataDir, "e2e-pins.geojson").delete()
+            busy == "e2e: running" && !wrote
+        }
+
+        // the restore offer (after a wipe): once, only for an empty list and an existing backup folder (the tour's backup is there now)
+        fun offered(): Boolean { var o = false; scenario.onActivity { o = vm(it).restoreOffer }; return o }
+        fun ask() { scenario.onActivity { vm(it).restoreOffer = false; vm(it).importExport.checkRestoreOffer() } }
+        ctx.getSharedPreferences("backup", 0).edit().putBoolean("restoreOffered", false).commit()
+        soft("no restore offer while there are tours") { ask(); pause(2_000, "the check runs off the main thread"); !offered() }
+        (db.listTours()).forEach { db.deleteTour(it.id) }
+        soft("an empty list with a backup folder is offered the restore") { ask(); waitUntil("the offer", 8_000) { offered() }; true }
+        ctx.getSharedPreferences("backup", 0).edit().putBoolean("restoreOffered", true).commit()
+        soft("the offer is made once: not again after it was answered") { ask(); pause(2_000, "the check runs off the main thread"); !offered() }
         assertSeen()
     }
 }
