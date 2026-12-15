@@ -13,7 +13,7 @@ data class HttpHop(val code: Int, val location: String?)
  * redirect, only the status and the `Location` header are read – off the main thread, ≤ [maxHops] redirects, no
  * cookies. What the resolved link itself says is taken (a coordinate `!3d…!4d…` / `@lat,lon` / `?q=lat,lon`, the
  * place name and address in its path, a `q=` text). A Google Maps page is never requested and no page content is
- * read (owner 2026-10-31, A-020: the former read of the place marker from the page's HTML is gone).
+ * read (owner, A-020: the former read of the place marker from the page's HTML is gone).
  * [fetch] is replaced in tests. Never throws: null = nothing in the link (offline, unknown link).
  */
 class ShortLinkResolver(

@@ -55,11 +55,11 @@ object AddPreview {
     /** The button text for adding a point to a plan of [n] points ([d] from [WaypointInsertion.decide]). */
     fun label(d: WaypointInsertion.Decision, n: Int): String = when (d.kind) {
         WaypointInsertion.Kind.START -> Txt.s(Res.string.search_card_set_start)
-        // a round trip led to: before the loop, the loop stays (owner 2026-11-03)
+        // a round trip led to: before the loop, the loop stays (owner)
         WaypointInsertion.Kind.ON_THE_WAY -> Txt.s(Res.string.search_card_on_the_way)
         WaypointInsertion.Kind.DESTINATION -> if (n <= 1) Txt.s(Res.string.search_card_set_destination)
             else Txt.s(Res.string.search_card_new_destination)
-        // no stop number: "Stopp 2" confused the owner (2026-11-07) – the same words as the place menu
+        // no stop number: "Stopp 2" confused the owner – the same words as the place menu
         WaypointInsertion.Kind.VIA_ON_LINE, WaypointInsertion.Kind.VIA_BEST_FIT -> Txt.s(Res.string.plan_add_as_stop)
     }
 
