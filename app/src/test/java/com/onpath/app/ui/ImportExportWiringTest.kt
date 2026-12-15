@@ -23,6 +23,10 @@ class ImportExportWiringTest {
         return src.substring(a).substringBefore("\n    }\n")
     }
 
+    @Test fun theViewModelBuildsTheHelperLazilyWithItsScopeIoAndStore() {
+        has(vm, """val importExport: ImportExport by lazy \{\s+ImportExport\(app, viewModelScope, Dispatchers\.IO, db, object : ImportExportHost""", true)
+    }
+
     @Test fun theHostAdapterForwardsEachMemberToItsOwn() {
         val a = vm.indexOf("object : ImportExportHost {"); assertTrue("adapter not found", a >= 0)
         val b = vm.substring(a, vm.indexOf("        })\n", a))
@@ -76,6 +80,7 @@ class ImportExportWiringTest {
         // an imported tour is backed up and synced; the file's own name needs no rename (owner: its track panel is the feedback)
         has(ie, "Backups.tourChanged(app, id)")
         has(ie, "host.sync.changed(\"GPX imported\")")
+        has(ie, "// something odd in the file: a grey line in the track panel, never a message (owner)")
         // new .pmtiles: restart (never during a tour), else the style reloads
         has(ie, "if (newTiles && host.recState.value == null) host.restartForData = true else host.styleVersion++")
     }

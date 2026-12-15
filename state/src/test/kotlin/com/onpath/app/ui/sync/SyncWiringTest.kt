@@ -26,6 +26,12 @@ class SyncWiringTest {
     private val driverEngine get() = between("engine = object : com.onpath.app.ui.sync.SyncEngine {", "        host = object")
     private val driverHost get() = between("host = object : com.onpath.app.ui.sync.SyncHost {", "        recording = recState")
 
+    /** The routing slice is given the plan, the route slice and the one tours store (the same TourDb calls as Save and Routes). */
+    @Test fun theRoutingSliceGetsTheSameStoreAsSaveAndRoutesAndRunsOnTheViewModelScopeAndIo() {
+        assertTrue(vm.contains("SyncedRoutingSlice(plan, planRoute, toursStore,"))
+        assertTrue(vm.contains("}, viewModelScope, Dispatchers.IO)"))
+    }
+
     @Test fun theRoutingHostHandsEachCallToTheMemberTheOldBodyUsed() {
         for (line in listOf(
             "override fun opened(uuid: String, points: List<GeoPoint>) = sync.opened(uuid, points)",
@@ -35,6 +41,7 @@ class SyncWiringTest {
             "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
             "override fun loadRoutingData(points: List<GeoPoint>) = SyncedPlanData.load(points, cells, mapData.routingData, mapData.mapsLocked)",
         )) assertTrue("routing host: $line", routingHost.contains(line))
+        assertEquals("nothing else is handed over", 6, Regex("override fun ").findAll(routingHost).count())
     }
 
     @Test fun theForwardersTheScreensAndTheOtherSlicesCallStayAndTheArrivedDataRoutesWhatWaited() {
@@ -62,6 +69,7 @@ class SyncWiringTest {
             "override fun request(why: String, manual: Boolean) { sync.request(why, manual) }",
             "override fun poll(why: String) = sync.poll(why)",
         )) assertTrue("engine: $line", driverEngine.contains(line))
+        assertEquals(9, Regex("override ").findAll(driverEngine).count())
         assertTrue(vm.contains("recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) }, followed = { plan.linkId })"))
         assertTrue(vm.contains("recording = recState.map { it != null }, isRecording = { recState.value != null },"))
         assertTrue(vm.contains("scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })"))
