@@ -134,20 +134,24 @@ class CoreBackupE2ETest : E2EBase() {
 
     // ---------------- GPX import, export, data import ----------------
 
-    private fun lastShare(): android.content.Intent? {
-        var send: android.content.Intent? = null
-        scenario.onActivity { a ->
-            val e = vm(a).events.filterIsInstance<com.onpath.app.ui.UiEvent.Share>().lastOrNull() ?: return@onActivity
-            @Suppress("DEPRECATION") send = e.intent.getParcelableExtra(android.content.Intent.EXTRA_INTENT)
-            vm(a).events.clear()
+    /** The share sheets the app starts (MapScreen starts them at once, so the event list is empty by then): taken, not shown. */
+    private val chooser = java.util.concurrent.LinkedBlockingQueue<android.content.Intent>()
+    private fun watchShares(): android.app.Instrumentation.ActivityMonitor {
+        val m = object : android.app.Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: android.content.Intent): android.app.Instrumentation.ActivityResult? {
+                if (intent.action != android.content.Intent.ACTION_CHOOSER) return null
+                chooser.add(intent)
+                return android.app.Instrumentation.ActivityResult(android.app.Activity.RESULT_CANCELED, null)
+            }
         }
-        return send
+        InstrumentationRegistry.getInstrumentation().addMonitor(m)
+        return m
     }
 
-    private fun waitShare(what: String): android.content.Intent {
-        var s: android.content.Intent? = null
-        waitUntil(what, 20_000) { s = lastShare(); s != null }
-        return s!!
+    /** What the app handed to the share sheet (the intent inside the chooser), or null when nothing came. */
+    private fun waitShare(): android.content.Intent? {
+        val c = chooser.poll(20, java.util.concurrent.TimeUnit.SECONDS) ?: return null
+        @Suppress("DEPRECATION") return c.getParcelableExtra(android.content.Intent.EXTRA_INTENT)
     }
 
     /**
@@ -161,14 +165,13 @@ class CoreBackupE2ETest : E2EBase() {
         val pts = (0 until 5).joinToString("") { """<trkpt lat="${46.6714 + it * 0.0002}" lon="${11.1700 + it * 0.0002}"></trkpt>""" }
         file.writeText("""<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="e2e" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>$name</name><trkseg>$pts</trkseg></trk></gpx>""")
         (db.listTours() + db.listDeleted()).forEach { db.deleteTour(it.id) }
-        scenario.onActivity { vm(it).routes.open = true; vm(it).events.clear() }
+        scenario.onActivity { vm(it).routes.open = true }
         scenario.onActivity { vm(it).importExport.importGpx(android.net.Uri.fromFile(file)) }
         waitUntil("the import ended", 30_000) { var b = true; scenario.onActivity { b = vm(it).notices.busy != null }; !b && db.listTours().any { it.name == name } }
         val tour = db.listTours().single { it.name == name }
         soft("the tour is an imported one with its points") { tour.kind == com.onpath.app.data.TourKind.IMPORTED && db.loadSegments(tour.id).sumOf { it.size } == 5 }
-        soft("My routes is left and the track is shown on the map") {
-            var ok = false; scenario.onActivity { ok = !vm(it).routes.open && vm(it).routesFlow.shown?.tourId == tour.id && vm(it).routesFlow.shown?.imported == true }; ok
-        }
+        soft("My routes is left after the import") { var ok = false; scenario.onActivity { ok = !vm(it).routes.open }; ok }
+        soft("the track is shown on the map") { var ok = false; scenario.onActivity { ok = vm(it).routesFlow.shown?.tourId == tour.id && vm(it).routesFlow.shown?.imported == true }; ok }
         soft("the imported tour is backed up as a GPX file") {
             var f = ""
             waitUntil("backup file of the import", 20_000) {
@@ -184,12 +187,14 @@ class CoreBackupE2ETest : E2EBase() {
         }
 
         // Export all: a zip of every tour, readable through the share sheet's grant
+        val monitor = watchShares()
         scenario.onActivity { vm(it).importExport.exportAll() }
-        val all = waitShare("Export all reached the share sheet")
-        soft("Export all is a zip") { all.type == "application/zip" }
-        soft("Export all grants reading to the receiver") { all.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0 }
+        val all = waitShare()
+        soft("Export all reached the share sheet") { all != null }
+        soft("Export all is a zip") { all!!.type == "application/zip" }
+        soft("Export all grants reading to the receiver") { all!!.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0 }
         soft("Export all: the file of this app's provider, in its export folder, with the tour inside") {
-            @Suppress("DEPRECATION") val uri = all.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!
+            @Suppress("DEPRECATION") val uri = all!!.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!
             val names = mutableListOf<String>(); var text = ""
             java.util.zip.ZipInputStream(ctx.contentResolver.openInputStream(uri)!!).use { z ->
                 while (true) { val e = z.nextEntry ?: break; names += e.name; text += String(z.readBytes()) }
@@ -198,11 +203,14 @@ class CoreBackupE2ETest : E2EBase() {
         }
         soft("the busy marker of Export all ended") { var b = true; scenario.onActivity { b = vm(it).notices.busy != null }; !b }
         scenario.onActivity { vm(it).importExport.exportTour(db.getTour(tour.id)!!) }
-        val one = waitShare("Export GPX reached the share sheet")
-        soft("Export GPX is a gpx file with the tour, readable") {
-            @Suppress("DEPRECATION") val uri = one.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!
-            one.type == "application/gpx+xml" && one.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0 &&
-                uri.authority == ctx.packageName + ".files" && String(ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }).contains("<gpx")
+        val one = waitShare()
+        InstrumentationRegistry.getInstrumentation().removeMonitor(monitor)
+        soft("Export GPX reached the share sheet") { one != null }
+        soft("Export GPX is a gpx file") { one!!.type == "application/gpx+xml" }
+        soft("Export GPX grants reading to the receiver") { one!!.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0 }
+        soft("Export GPX: the file of this app's provider, readable, with the tour") {
+            @Suppress("DEPRECATION") val uri = one!!.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!
+            uri.authority == ctx.packageName + ".files" && String(ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes() }).contains(name)
         }
 
         // map data: a file that is no new map reloads the style; the busy line ends and says so
