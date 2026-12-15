@@ -1,13 +1,14 @@
 package com.onpath.app.ui
 
 import com.onpath.app.data.AppSettings
+import com.onpath.app.map.ReliefAuto
 
 /** The app's [SettingsStore]: the settings in the preferences, the routing files and the routing fingerprint. */
 class AppSettingsStore(private val vm: AppViewModel) : SettingsStore {
     override var settings: AppSettings
         get() = vm.prefs.settings
         set(v) { vm.prefs.settings = v }
-    override var reliefAuto: com.onpath.app.map.ReliefAuto.State
+    override var reliefAuto: ReliefAuto.State
         get() = vm.prefs.reliefAuto
         set(v) { vm.prefs.reliefAuto = v }
     override var devToolsUnlocked: Boolean

@@ -5,8 +5,10 @@ import com.onpath.app.data.DataFiles
 import com.onpath.app.domain.AppMode
 import com.onpath.app.recording.LocationTracker
 import com.onpath.app.recording.RecState
+import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
+import com.onpath.app.search.Place
 import kotlinx.coroutines.flow.StateFlow
 
 /** The app's [MapDataFlow.Host]: each member hands the call to the view model member the slice's old body called. */
@@ -19,8 +21,8 @@ class AppMapDataHost(private val vm: AppViewModel) : MapDataFlow.Host {
     override val settings: AppSettings get() = vm.settingsSlice.settings
     override val missing: List<DataFiles.Check> get() = vm.missing
     override val startModeKnown: Boolean get() = vm.map.startModeKnown
-    override val searchMark: com.onpath.app.search.Place? get() = vm.searchFlow.searchMark
-    override val activity: com.onpath.app.routing.Activity get() = vm.planRoute.activity
+    override val searchMark: Place? get() = vm.searchFlow.searchMark
+    override val activity: Activity get() = vm.planRoute.activity
     override var routeError: String?
         get() = vm.routeError
         set(v) { vm.routeError = v }

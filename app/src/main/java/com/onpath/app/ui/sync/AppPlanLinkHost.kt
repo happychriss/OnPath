@@ -2,10 +2,11 @@ package com.onpath.app.ui.sync
 
 import android.content.Intent
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.SharedPlan
 import com.onpath.app.ui.AppViewModel
-import com.onpath.app.ui.UiEvent
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.SettingsPage
+import com.onpath.app.ui.UiEvent
 import com.onpath.strings.*
 import kotlinx.coroutines.flow.first
 
@@ -24,7 +25,7 @@ class AppPlanLinkHost(private val vm: AppViewModel) : PlanLinkHost {
     override fun navigating(): Boolean = vm.routesGo.navigating(vm.recState.value != null)
     override fun planPoints(): List<GeoPoint> = vm.plan.points.toList()
     override fun savedPoints(): List<GeoPoint>? = vm.plan.savedPoints
-    override fun open(plan: com.onpath.app.routing.SharedPlan, via: String) { if (vm.routesFlow.shown != null) vm.routesFlow.closeShown(); vm.routesGo.openSharedPlan(plan, via) }
+    override fun open(plan: SharedPlan, via: String) { if (vm.routesFlow.shown != null) vm.routesFlow.closeShown(); vm.routesGo.openSharedPlan(plan, via) }
     override fun share(link: String, title: String?) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"

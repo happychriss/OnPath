@@ -9,6 +9,7 @@ import com.onpath.app.domain.PlaceAddMenu
 import com.onpath.app.domain.PlaceMenuMeasure
 import com.onpath.app.domain.PointMenuTarget
 import com.onpath.app.poi.PinnedPoiKinds
+import com.onpath.app.poi.Poi
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanEdits
@@ -69,10 +70,10 @@ open class PlaceMenusState(
     private val waypoints: List<GeoPoint> get() = plan.points
 
     /** Search result shown in the place card (search, ui/search); map-held POIs use [poiMenu]. */
-    var planPoi by mutableStateOf<com.onpath.app.poi.Poi?>(null)
+    var planPoi by mutableStateOf<Poi?>(null)
 
     /** POI held on the map in Plan: its menu "Add to route · Open in Google Maps". */
-    var poiMenu by mutableStateOf<com.onpath.app.poi.Poi?>(null)
+    var poiMenu by mutableStateOf<Poi?>(null)
 
     /** The route point whose point menu is open (hold on its marker, MapGestures): index when opened + position. */
     var pointMenuTarget by mutableStateOf<PointMenuTarget?>(null)
@@ -85,7 +86,7 @@ open class PlaceMenusState(
     fun followSnapped(moves: Map<GeoPoint, GeoPoint>) { pointMenuTarget = pointMenuTarget?.afterSnap(moves) }
 
     /** The add rows decided for an open place menu while planning ([openPoiMenu]): for [poi] beside the plan [points]. */
-    private class PoiRows(val poi: com.onpath.app.poi.Poi, val points: List<GeoPoint>, val menu: PlaceAddMenu.Menu, val lineSnapM: Double)
+    private class PoiRows(val poi: Poi, val points: List<GeoPoint>, val menu: PlaceAddMenu.Menu, val lineSnapM: Double)
     private var poiMenuRows: PoiRows? = null
 
     /**
@@ -96,7 +97,7 @@ open class PlaceMenusState(
      * between – the rows [openPoiMenu] decided on the paths ([PlaceMenuMeasure]); for a plan changed since (or a menu not
      * opened by it) the same rule on straight lines.
      */
-    fun placeMenu(poi: com.onpath.app.poi.Poi): PlaceAddMenu.Menu {
+    fun placeMenu(poi: Poi): PlaceAddMenu.Menu {
         val p = GeoPoint(poi.lat, poi.lon)
         val touring = host.touring()
         if (!touring && !PlanEdits.isRoundTrip(waypoints) && waypoints.size >= 2) {
@@ -139,13 +140,13 @@ open class PlaceMenusState(
      * is never applied: the menu is decided again on the plan now shown – measured once more, after a second such change
      * opened with its rows on the straight lines – so it always opens; only leaving Plan drops it (the hold's rule, 62e7064c5).
      */
-    fun openPoiMenu(poi: com.onpath.app.poi.Poi, lineSnapM: Double = 30.0) {
+    fun openPoiMenu(poi: Poi, lineSnapM: Double = 30.0) {
         closeMapOverlays("POI menu opened")
         decidePoiMenu(poi, lineSnapM, again = false)
     }
 
     /** [openPoiMenu]'s decision on the plan shown now; [again] = this is the second measure after the plan changed under the first. */
-    private fun decidePoiMenu(poi: com.onpath.app.poi.Poi, lineSnapM: Double, again: Boolean) {
+    private fun decidePoiMenu(poi: Poi, lineSnapM: Double, again: Boolean) {
         val p = GeoPoint(poi.lat, poi.lon)
         val pts = waypoints.toList()
         if (pts.size < 2 || host.touring() || PlanEdits.isRoundTrip(waypoints) || !host.planMode()) { poiMenu = poi; return }
@@ -211,7 +212,7 @@ open class PlaceMenusState(
      * promises something else (field: the label was decided on the whole plan and read "Als Start setzen" while
      * the tour ran).
      */
-    fun poiAdd(poi: com.onpath.app.poi.Poi, lineSnapM: Double = 30.0): AddPreview.Add {
+    fun poiAdd(poi: Poi, lineSnapM: Double = 30.0): AddPreview.Add {
         val ins = placeAdd.insertionFor(GeoPoint(poi.lat, poi.lon), lineSnapM)
         return AddPreview.add(WaypointInsertion.Decision(ins.index, ins.decision.kind), waypoints.size)
     }
