@@ -3,7 +3,7 @@ package com.onpath.app.debug
 import com.onpath.app.BuildConfig
 
 /**
- * Which app this is, in one line (Chriss 2026-12-12: the closed test's app and „OnPath Test“ stand side by side on one
+ * Which app this is, in one line (owner: the closed test's app and „OnPath Test“ stand side by side on one
  * phone, and a problem report must say where it comes from). First line of `diagnostics.json` ([Diagnostics.export]).
  */
 object BuildName {

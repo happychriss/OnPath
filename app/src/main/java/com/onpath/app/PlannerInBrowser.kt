@@ -4,17 +4,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.onpath.app.debug.Problems
+import com.onpath.app.routing.PlanLinks
 
 /**
  * A planner link OnPath can't use (the planner page itself, a code it can't read – routing/PlanLinks.toBrowser) opened in
  * the phone's browser, never in OnPath again (no loop: the browser's package is set, OnPath is never asked). No browser:
- * nothing happens, a line in Problems (owner's Pixel 2026-11-28: the planner page opened OnPath with an error).
+ * nothing happens, a line in Problems (owner's Pixel: the planner page opened OnPath with an error).
  */
 object PlannerInBrowser {
     /** True when [found] for the opened ([viewed]) [uri] goes to the browser ([PlanLinks.toBrowser]) – then it is sent there. */
-    fun takes(context: Context, viewed: Boolean, uri: Uri?, found: com.onpath.app.routing.PlanLinks.Found?): Boolean {
-        val via = if (viewed) com.onpath.app.routing.PlanLinks.Via.OPENED else null
-        if (!com.onpath.app.routing.PlanLinks.toBrowser(via, uri?.toString(), found)) return false
+    fun takes(context: Context, viewed: Boolean, uri: Uri?, found: PlanLinks.Found?): Boolean {
+        val via = if (viewed) PlanLinks.Via.OPENED else null
+        if (!PlanLinks.toBrowser(via, uri?.toString(), found)) return false
         open(context, uri)
         return true
     }

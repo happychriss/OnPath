@@ -46,7 +46,7 @@ class BRouterEngine(
      */
     private val markedTrails: () -> Int = { MarkedTrails.STANDARD },
     /**
-     * The app's search cost (owner 2026-11-27, [RouteCost]): the time limit becomes at least twice the leg's phone
+     * The app's search cost (owner, [RouteCost]): the time limit becomes at least twice the leg's phone
      * estimate, and each searched leg teaches the phone's factor. Null (the web planner, the JVM tests) = today's limit.
      */
     private val searchCost: SearchCost? = null,
@@ -62,7 +62,7 @@ class BRouterEngine(
     @Volatile private var running: Running? = null
 
     /**
-     * How far the search running on [thread] is, 0..1 – null when none runs there (owner 2026-11-05: the wait bar moves
+     * How far the search running on [thread] is, 0..1 – null when none runs there (owner: the wait bar moves
      * within one long leg, not only from leg to leg). From BRouter's own open set (`getOpenSet()`, public and synced on
      * the open set – BRouter's app draws its search area from it): the frontier node nearest the goal, against the
      * straight distance start → goal. BRouter searches twice – a fast guide pass (`airDistanceCostFactor` > 0, ~20 % of
@@ -422,7 +422,7 @@ class BRouterEngine(
             }
             else -> Unit
         }
-        // „Markierten Wegen folgen“ (Settings → Plan, owner 2026-11-27): how strongly marked trails are preferred
+        // „Markierten Wegen folgen“ (Settings → Plan, owner): how strongly marked trails are preferred
         kv.putAll(MarkedTrails.keyValues(activity, trails))
         return kv
     }
@@ -562,9 +562,9 @@ class BRouterEngine(
         }
 
         /** BRouter 5x5 degree tile name, e.g. E10_N45.rd5 for lon 10..15, lat 45..50. */
-        /** The rd5 tile of [p] – one namer for the app (review Arch 8): [Rd5Parts.tileName]. */
+        /** The rd5 tile of [p] – one namer for the app: [Rd5Parts.tileName]. */
         fun segmentName(p: GeoPoint): String = Rd5Parts.tileName(p.lat, p.lon)
 
-        private fun distM(a: GeoPoint, b: GeoPoint): Double = com.onpath.app.data.Geo.fastDistance(a, b)
+        private fun distM(a: GeoPoint, b: GeoPoint): Double = Geo.fastDistance(a, b)
     }
 }

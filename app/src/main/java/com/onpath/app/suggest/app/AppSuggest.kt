@@ -9,6 +9,7 @@ import com.onpath.app.data.AppRouting
 import com.onpath.app.data.DataFiles
 import com.onpath.app.data.MapServer
 import com.onpath.app.debug.Problems
+import com.onpath.app.routing.EngineProvider
 import java.io.File
 
 /**
@@ -52,7 +53,7 @@ object AppSuggest {
             suggestFileOf = { x, y -> store.suggestFile(CellId(x, y)) },
             settingsText = { settingsText },
             routingMissing = { AppRouting.get(app).missing(it) },
-            markedTrails = com.onpath.app.routing.EngineProvider.markedTrails(app),
+            markedTrails = EngineProvider.markedTrails(app),
         )
     }
 

@@ -6,7 +6,9 @@ import android.os.Build
 import android.os.Process
 import com.onpath.app.BuildConfig
 import com.onpath.app.data.DataFiles
+import com.onpath.app.data.MapServer
 import com.onpath.app.data.Prefs
+import com.onpath.app.map.ReliefAuto
 import com.onpath.app.map.StyleLoader
 import org.json.JSONArray
 import org.json.JSONObject
@@ -113,7 +115,7 @@ object Diagnostics {
 
     private fun app() = JSONObject().put("version", BuildConfig.VERSION_NAME).put("build", BuildConfig.VERSION_CODE)
         .put("debug", BuildConfig.DEBUG).put("package", BuildConfig.APPLICATION_ID)
-        .put("map_server", com.onpath.app.data.MapServer.describe()) // masked key only
+        .put("map_server", MapServer.describe()) // masked key only
 
     private fun device() = JSONObject().put("model", Build.MODEL).put("manufacturer", Build.MANUFACTURER)
         .put("sdk", Build.VERSION.SDK_INT).put("release", Build.VERSION.RELEASE)
@@ -128,7 +130,7 @@ object Diagnostics {
     }
 
     /** Relief now, whether the app switched it off on a slow phone (map/ReliefAuto) or the user set it by hand. */
-    internal fun relief(st: com.onpath.app.map.ReliefAuto.State, on: Boolean): JSONObject =
+    internal fun relief(st: ReliefAuto.State, on: Boolean): JSONObject =
         JSONObject().put("on", on).put("autoSwitchedOff", st.autoOff).put("setByUser", st.byUser)
 
     private fun data(context: Context): JSONObject {

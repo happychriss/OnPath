@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onpath.app.ui.OnPathShapes
 import com.onpath.strings.*
 
 /**
@@ -55,10 +56,10 @@ import com.onpath.strings.*
  */
 @Composable
 fun PoiDetails(poi: Poi, onClose: () -> Unit, modifier: Modifier = Modifier,
-               /** The map's symbol of the POI's kind (the sprite badge, owner 2026-11-17); the glyph when it is missing. */
+               /** The map's symbol of the POI's kind (the sprite badge, owner); the glyph when it is missing. */
                symbol: PoiSymbol = rememberPoiSymbol(poi.kind),
                /**
-                * Plan only (Chriss 2026-11-28 10:02, picture ort-info-aktionen): the hold menu's rows of this place in
+                * Plan only (owner, picture ort-info-aktionen): the hold menu's rows of this place in
                 * place of the Google button (Google Maps is their last, calm row); null = read-only, Google Maps alone.
                 */
                actions: (@Composable () -> Unit)? = null) {
@@ -139,10 +140,10 @@ fun PoiDetails(poi: Poi, onClose: () -> Unit, modifier: Modifier = Modifier,
         }) { actions() } else Button(
             onClick = { PoiIntents.openInGoogleMaps(context, poi) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            shape = com.onpath.app.ui.OnPathShapes.Pill,
+            shape = OnPathShapes.Pill,
             colors = ButtonDefaults.buttonColors(),
         ) {
-            // „Google Maps ↗“ (owner 2026-11-27): the one Google link, no line under it
+            // „Google Maps ↗“ (owner): the one Google link, no line under it
             Icon(Icons.Outlined.Map, contentDescription = null)
             Spacer(Modifier.width(10.dp))
             Text(str(Res.string.poi_open_google), style = MaterialTheme.typography.bodyLarge,

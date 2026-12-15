@@ -3,11 +3,12 @@ package com.onpath.app.backup
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.GpxWriter
+import com.onpath.app.search.Place
 import com.onpath.app.search.SavedPlaces
 import com.onpath.app.search.SearchStore
 
 /**
- * Zuhause and the favourite places ([SavedPlaces], owner 2026-11-15) in the backup folder: one file [FILE_NAME] beside
+ * Zuhause and the favourite places ([SavedPlaces], owner) in the backup folder: one file [FILE_NAME] beside
  * the tours. Other apps see the places as waypoints; OnPath reads them back from its record
  * `<onpath:places version="1">` (the same lines as on the phone, [SearchStore.encode]) – never mistaken for a tour (a
  * tour's record is `<onpath:backup>`). Pure, never throws on reading.
@@ -34,8 +35,8 @@ object PlacesBackup {
     /** The places of a places file; null when it is none or its record cannot be read (reported). */
     fun decode(text: String): SavedPlaces? = try {
         val body = recordRe.find(text)?.groupValues?.get(1) ?: return null
-        var home: com.onpath.app.search.Place? = null
-        val favs = ArrayList<com.onpath.app.search.Place>()
+        var home: Place? = null
+        val favs = ArrayList<Place>()
         for (l in unescape(body).lines()) when {
             l.startsWith(HOME) -> home = SearchStore.decode(l.removePrefix(HOME)) ?: home
             l.startsWith(FAV) -> SearchStore.decode(l.removePrefix(FAV))?.let { favs += it }

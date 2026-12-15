@@ -1,6 +1,7 @@
 package com.onpath.app.routing
 
 import android.content.Context
+import com.onpath.app.data.Prefs
 import com.onpath.app.debug.Problems
 import java.io.File
 
@@ -23,7 +24,7 @@ object EngineProvider {
      * same level, and a change counts from the next route on.
      */
     fun markedTrails(context: Context): () -> Int {
-        val prefs = com.onpath.app.data.Prefs(context)
+        val prefs = Prefs(context)
         return { prefs.markedTrails }
     }
 
@@ -49,7 +50,7 @@ object EngineProvider {
     }
 
     fun create(context: Context, segmentsDir: File): RoutingEngine = try {
-        // the BRouter classes load here, not first in a request (review routing L7: broken jars showed only per leg and
+        // the BRouter classes load here, not first in a request (broken jars would show only per leg and
         // this fallback never ran)
         Class.forName(BROUTER_CLASS); Class.forName(BROUTER_CONTEXT)
         BRouterEngine(context.applicationContext, segmentsDir, markedTrails(context), searchCost(context)).also { isRealRouter = true }

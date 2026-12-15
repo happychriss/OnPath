@@ -11,6 +11,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
+import com.onpath.app.BuildConfig
 import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
 import java.io.File
@@ -107,7 +108,7 @@ internal class MediaStoreBackupStore(private val context: Context) : BackupStore
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/" + BackupFolder.NAME + "/" + if (deleted) "Deleted/" else "")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        // the primary volume when MediaStore lists it, else the generic one (field bug 2026-11-08, BackupVolumes)
+        // the primary volume when MediaStore lists it, else the generic one (BackupVolumes)
         val names = try { MediaStore.getExternalVolumeNames(context) } catch (e: Exception) {
             Problems.info("backup", "Storage volumes not readable – using the generic one", e); emptySet<String>()
         }
@@ -210,7 +211,7 @@ object BackupFolder {
     data class Doc(val uri: Uri, val name: String, val isDir: Boolean, val size: Long)
 
     /** The backup folder below Documents, one per app (BuildConfig.BACKUP_FOLDER): two apps never share a folder. */
-    val NAME: String = com.onpath.app.BuildConfig.BACKUP_FOLDER
+    val NAME: String = BuildConfig.BACKUP_FOLDER
     /** The default folder's label. */
     val DOCUMENTS: String = "Documents/$NAME"
 
@@ -220,7 +221,7 @@ object BackupFolder {
     fun rootDoc(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
     /**
-     * Documents/OnPath is on the phone (owner 2026-11-27: ask „restore?“ only then). An app sees the folders of the
+     * Documents/OnPath is on the phone (owner: ask „restore?“ only then). An app sees the folders of the
      * shared storage (Android 11+), not the files a former install wrote – so the folder, not its content, is the sign.
      * Android 10 hides it: false there, the restore stays in Settings → Backup.
      */

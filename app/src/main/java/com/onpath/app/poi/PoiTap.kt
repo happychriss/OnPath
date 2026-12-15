@@ -16,9 +16,9 @@ import kotlin.math.abs
  * Which POI a tap or hold at a screen point means – pure, so it is unit tested. [Candidate]s are the POIs the map
  * shows (screen position, symbol drawn or not). A POI is hit only through its drawn symbol: the finger's box ([pick]
  * boxPx, 24 dp) touches its icon; the nearest POI point wins. A name the map drew without its symbol (an older style,
- * or any case the style check missed) is no POI – the hold is a plain map hold (owner 2026-11-15, Hilden: a bus stop's
+ * or any case the style check missed) is no POI – the hold is a plain map hold (owner, Hilden: a bus stop's
  * bare name „Dorothea-Erxleben-Straße" read like a street name and a hold on it opened the place menu). Since
- * 2026-11-17 the style draws POI names only from z17, beside their icon in the same symbol (owner); a name is never a
+ *  the style draws POI names only from z17, beside their icon in the same symbol (owner); a name is never a
  * tap target of its own – only the symbol's finger box counts.
  */
 object PoiHit {
@@ -42,7 +42,7 @@ object PoiHit {
 
     /**
      * How long a press the list has no POI for waits for a drawn frame; after that it is a plain press. A frame normally comes
-     * in a few ms, so this only counts on a map that draws nothing (GitHub's slow emulator 2026-11-21: up to 770 ms).
+     * in a few ms, so this only counts on a map that draws nothing (GitHub's slow emulator: up to 770 ms).
      */
     const val PRESS_WAIT_MS = 1_000L
 
@@ -57,7 +57,7 @@ object PoiHit {
     fun moreWaitMs(asked: Boolean, waitedMs: Long): Long? = if (!asked && waitedMs < NO_FRAME_MORE_MS) NO_FRAME_STEP_MS else null
 
     /**
-     * When a waiting press asks the map (owner's Pixel 2026-11-22, 19:16 and 19:21: no idle for 30 s and more, while the
+     * When a waiting press asks the map (owner's Pixel, 19:16 and 19:21: no idle for 30 s and more, while the
      * compass on the position dot keeps the map repainting). Not at an idle, which may never come, but right after a drawn
      * frame: the first one, and once more at a fully drawn one if tiles were still coming. At most twice per press: each
      * question runs on the main thread.
@@ -111,7 +111,7 @@ object PoiHit {
 
     /**
      * The one press waiting for the map's next frame – it is never asked inside the press, because a query there can
-     * wait for a busy render thread (1447 ms, owner's Pixel 2026-11-13). Whoever takes it finishes it, exactly once.
+     * wait for a busy render thread (1447 ms, owner's Pixel). Whoever takes it finishes it, exactly once.
      */
     class PressWait<P : Any> {
         private var press: P? = null
@@ -167,7 +167,7 @@ object PoiHit {
     /**
      * When [ShownPois] reads what the map shows: once, on the first map idle (all tiles in, render thread done) after
      * the camera stopped or the map changed (style / data reload, POI settings) – never on a timer while nothing moves
-     * (owner's Pixel 2026-11-13: a read every 2 s on a still map cost battery). The map's own idle events (the
+     * (owner's Pixel: a read every 2 s on a still map cost battery). The map's own idle events (the
      * position dot redraws it every second) read nothing by themselves.
      */
     class ReadTrigger {
@@ -190,7 +190,7 @@ object PoiHit {
         /**
          * The map became idle: true = read now (once). [ready] = the style is fully loaded, so a read can work: an idle
          * while it is not (the new style still loading after a reload) keeps the wish for the next idle – it must not
-         * use it up and leave the list empty until the next camera move (owner's Pixel 2026-11-21, 0.18.6: a tap on
+         * use it up and leave the list empty until the next camera move (owner's Pixel, 0.18.6: a tap on
          * a drawn symbol showed nothing).
          */
         fun mapIdle(ready: Boolean = true): Boolean = (wanted && ready).also { if (it) wanted = false }
@@ -210,7 +210,7 @@ object PoiHit {
         if (!hasRing) "none" else if (fingerMs < RING_SHOWS_MS) "hidden" else "seen"
 
     /**
-     * The field log of one press, one line in Diagnostics (owner 2026-11-22: a tap on a symbol sometimes waits and a
+     * The field log of one press, one line in Diagnostics (owner: a tap on a symbol sometimes waits and a
      * second tap gets no answer). All times are ms; no place, no POI name. `wait` = the time the press waited with
      * nothing on the screen: the ring is gone by then. Pure, written once.
      */
@@ -274,12 +274,12 @@ object PoiHit {
 /**
  * The POIs the map shows, read from MapLibre at its idle, or at a fully drawn frame if no idle comes ([PoiHit.ReadTrigger]), so a tap or
  * hold looks them up ([at]) without queryRenderedFeatures: that call waits for the render thread – a hold waited
- * 1447 ms for a busy frame in central London (owner's Pixel 2026-11-13); a hold must never block the main thread.
+ * 1447 ms for a busy frame in central London (owner's Pixel); a hold must never block the main thread.
  * The read: queryRenderedFeatures has to run on the main thread (MapLibre Android), once per camera stop;
  * turning the features into POIs runs on a background thread, the list is swapped in on the main thread. Until a read
  * is done a hold uses the last list. Positions are kept as coordinates and projected at the hold (no render thread
  * involved). A press the list has no POI for waits for the map's next drawn frame ([askMapAtNextFrame]) and asks the map
- * right after it, so a stale list cannot lose a drawn symbol – also while the map never goes idle (owner's Pixel 2026-11-22).
+ * right after it, so a stale list cannot lose a drawn symbol – also while the map never goes idle (owner's Pixel).
  * Main thread only. Never throws.
  */
 class ShownPois {
@@ -584,7 +584,7 @@ class ShownPois {
             val style = map.style ?: return false
             if (!style.isFullyLoaded) return false
             // symbol layers by their id (PoiHit.symbolLayer): reading a layer's icon image at runtime said "no icon" for
-            // every POI layer on the owner's Pixel (2026-11-16 23:35, no POI hit any more) – the id rule is the style's own
+            // every POI layer on the owner's Pixel (no POI hit any more) – the id rule is the style's own
             val (iconIds, nameIds) = style.layers.map { it.id }.filter { it.startsWith(POI_LAYER_PREFIX) }
                 .partition { PoiHit.symbolLayer(it) }
             symbolLayers = style to iconIds
