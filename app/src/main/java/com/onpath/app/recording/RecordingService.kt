@@ -1,18 +1,17 @@
 package com.onpath.app.recording
 
+import com.onpath.strings.*
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationManager
-import android.location.altitude.AltitudeConverter
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -26,85 +25,84 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.onpath.app.MainActivity
 import com.onpath.app.R
-import com.onpath.app.backup.Backups
-import com.onpath.app.cells.AppCells
-import com.onpath.app.cells.CellTriggers
-import com.onpath.app.data.AppRouting
-import com.onpath.app.data.AppSettings
-import com.onpath.app.data.DataFiles
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
-import com.onpath.app.data.JunctionGuide
-import com.onpath.app.data.LastActivity
 import com.onpath.app.data.Prefs
-import com.onpath.app.data.RoutingTiles
-import com.onpath.app.data.TerrainHeights
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
-import com.onpath.app.debug.Problems
-import com.onpath.app.debug.enumOr
-import com.onpath.app.domain.tour.BatterySave
-import com.onpath.app.domain.tour.SaveRate
 import com.onpath.app.gpx.TrackPoint
-import com.onpath.app.navigation.FollowMemory
-import com.onpath.app.navigation.FollowStore
-import com.onpath.app.navigation.JogRule
-import com.onpath.app.navigation.JunctionCues
+import com.onpath.app.data.DataFiles
+import com.onpath.app.debug.Problems
 import com.onpath.app.navigation.NavKind
-import com.onpath.app.navigation.NavNotification
 import com.onpath.app.navigation.NavPrompt
 import com.onpath.app.navigation.NavSession
+import com.onpath.app.navigation.FollowMemory
+import com.onpath.app.navigation.FollowStore
 import com.onpath.app.navigation.NavState
 import com.onpath.app.navigation.NavText
 import com.onpath.app.navigation.Navigator
-import com.onpath.app.navigation.OffRouteDetector
-import com.onpath.app.navigation.OffRouteSteps
-import com.onpath.app.navigation.Phrase
-import com.onpath.app.navigation.Rerouter
-import com.onpath.app.navigation.SpeedWindow
-import com.onpath.app.navigation.VoiceGuide
-import com.onpath.app.navigation.VoiceText
 import com.onpath.app.navigation.offRoute
-import com.onpath.app.rides.RideApply
-import com.onpath.app.rides.TourDbRides
-import com.onpath.app.rides.TourStats
-import com.onpath.app.routing.Activity
-import com.onpath.app.routing.ArrivalGate
+import com.onpath.app.navigation.OffRouteDetector
+import com.onpath.app.navigation.Rerouter
 import com.onpath.app.routing.EngineProvider
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.JunctionCue
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.RoutingEngine
 import com.onpath.app.routing.StraightLineEngine
-import com.onpath.app.setup.LocationSaverMode
-import com.onpath.app.time.EstimateState
-import com.onpath.app.time.Factors
-import com.onpath.app.time.PauseReason
-import com.onpath.app.time.RouteTimes
-import com.onpath.app.time.TimeEstimate
-import com.onpath.app.time.TourTimes
-import com.onpath.app.time.TourTimesStore
-import com.onpath.app.time.TripPace
-import com.onpath.app.time.TripTime
-import com.onpath.strings.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileNotFoundException
 import java.util.concurrent.Executors
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.onpath.app.routing.JunctionCue
+import com.onpath.app.navigation.JunctionCues
 import org.json.JSONObject
+import android.location.altitude.AltitudeConverter
+import com.onpath.app.time.RouteTimes
+import android.content.BroadcastReceiver
+import com.onpath.app.time.TourTimesStore
+import com.onpath.app.data.RoutingTiles
+import com.onpath.app.setup.LocationSaverMode
+import kotlinx.coroutines.CancellationException
+import java.io.FileNotFoundException
+import com.onpath.app.backup.Backups
+import com.onpath.app.time.TourTimes
+import com.onpath.app.data.JunctionGuide
+import com.onpath.app.navigation.VoiceGuide
+import com.onpath.app.data.LastActivity
+import com.onpath.app.routing.Activity
+import com.onpath.app.time.TripTime
+import com.onpath.app.time.TripPace
+import com.onpath.app.rides.TourDbRides
+import com.onpath.app.routing.ArrivalGate
+import com.onpath.app.navigation.SpeedWindow
+import com.onpath.app.rides.TourStats
+import com.onpath.app.time.PauseReason
+import com.onpath.app.navigation.NavNotification
+import android.content.IntentFilter
+import com.onpath.app.cells.CellTriggers
+import com.onpath.app.time.TimeEstimate
+import com.onpath.app.cells.AppCells
+import com.onpath.app.time.EstimateState
+import com.onpath.app.rides.RideApply
+import com.onpath.app.data.AppSettings
+import com.onpath.app.navigation.Phrase
+import com.onpath.app.time.Factors
+import com.onpath.app.navigation.OffRouteSteps
+import com.onpath.app.data.TerrainHeights
+import com.onpath.app.navigation.JogRule
+import com.onpath.app.navigation.VoiceText
+import com.onpath.app.data.AppRouting
 
 /**
  * The fixes a tour records and navigates on: GPS only (owner, robust first – a clean track, and no "off route" from a
@@ -557,7 +555,7 @@ class RecordingService : Service() {
         // the motion sensor while recording (owner: it decides the standing-still rate and GPS off – an accelerometer
         // costs far less than GPS); without a fix "still" = nothing about GPS (owner)
         motion.listen(tourId >= 0 && !paused)
-        if (tourId >= 0 && !paused) { BatterySave.bike = recorded.activity != Activity.HIKE; restGps.onTick(now) }
+        if (tourId >= 0 && !paused) { com.onpath.app.domain.tour.BatterySave.bike = recorded.activity != Activity.HIKE; restGps.onTick(now) }
         if (gpsLost()) navigator?.onGpsLost() // no alarms without GPS (R-04)
         if (gpsLost()) navigator?.state?.let { voiceStep(it, now) } // "No GPS signal" comes without fixes
         arrivalVoiceTick(now)
@@ -1120,7 +1118,7 @@ class RecordingService : Service() {
      * where one could go wrong, timed by the speed of [loc] ([com.onpath.app.navigation.SpeedWindow]; bike and on foot).
      */
     private fun junctionCue(loc: Location, nowEl: Long) {
-        val st = navigator?.state ?: run { BatterySave.fast = false; return } // no route: the slow rate holds
+        val st = navigator?.state ?: run { com.onpath.app.domain.tour.BatterySave.fast = false; return } // no route: the slow rate holds
         junctionSpeeds.note(if (loc.hasSpeed()) loc.speed.toDouble() else null, nowEl)
         junctions.bike = navigator?.session?.activity != Activity.HIKE
         // Plan is silent (owner), also with the screen off: the voice follows without a word (stops passed,
@@ -1136,7 +1134,7 @@ class RecordingService : Service() {
                 (if (junctions.bike) "bike" else "hike") + " cue" +
                 (if (n == 0) " (GPX track or straight line: no junction cues)" else ""))
         }
-        val onRoute = st.prompt?.offRoute != true && st.shownAlongM != null; BatterySave.fast = SaveRate.fast(st.shownAlongM, st.offM, SaveRate.junctionsAlong(st.line), junctionSpeeds.speedOrNull(nowEl), junctions.bike) // a switch question is no reason to be quiet; Akku sparen: every second near a junction / off it
+        val onRoute = st.prompt?.offRoute != true && st.shownAlongM != null; com.onpath.app.domain.tour.BatterySave.fast = com.onpath.app.domain.tour.SaveRate.fast(st.shownAlongM, st.offM, com.onpath.app.domain.tour.SaveRate.junctionsAlong(st.line), junctionSpeeds.speedOrNull(nowEl), junctions.bike) // a switch question is no reason to be quiet; Akku sparen: every second near a junction / off it
         val cue = junctions.update(st.line, st.version, st.shownAlongM, onRoute, junctionSpeeds.speedOrNull(nowEl)) ?: return
         // either – or (owner): the voice tells the turn, else the vibration (also while the voice is not set up)
         val guide = (settings ?: Prefs(this).settings).junctionGuide
@@ -1458,7 +1456,7 @@ class RecordingService : Service() {
 
     /** The tour's stored activity; nothing stored → Hike, an unknown name → Hike with a warning . */
     private fun activityOf(name: String?) =
-        enumOr(name, Activity.HIKE, "recording")
+        com.onpath.app.debug.enumOr(name, Activity.HIKE, "recording")
 
     /** Activity the times are computed for: the navigated session's, else the recording's. */
     private fun timeActivity() = recorded.timeActivity(navigator?.session?.activity)
