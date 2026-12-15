@@ -572,7 +572,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "d87a5c2ca41eb87d46637253f5fe7a8396a5bf9e"
+      "blob": "f5a87256a326d21361c7bd8d740f68c67139103d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
