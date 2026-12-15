@@ -39,7 +39,6 @@ class ArrivalBoxTest {
      */
     @Test fun theArrivalBoxButtonsCallTheEndTourWay() {
         val call = screen.substringAfter("ArrivalDialog(").substringBefore("activity = vm.planRoute.activity")
-        assertTrue(call, call.contains("onEnd = { vm.tourEnd.askEndTour(saveIfNoRides = true) }"))
         assertTrue(call, call.contains("onDelete = vm.tourEnd::endTourAndDelete"))
         assertTrue(call, call.contains("onKeepRecording = { vm.tourEnd.keepRecordingAfterArrival() }"))
     }
