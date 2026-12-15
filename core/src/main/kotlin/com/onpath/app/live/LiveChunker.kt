@@ -1,5 +1,7 @@
 package com.onpath.app.live
 
+import com.onpath.app.wire.Wire
+
 /**
  * Cuts recorded points into track chunks (docs/design/live-tracking.md): whole points only, each chunk within the
  * size an item may have. After hours without network the uploader calls [next] again and again from its cursor until
@@ -28,7 +30,7 @@ object LiveChunker {
 
     /** How many of the first [cap] points fit (at least one: a single point is always sent). */
     private fun fitting(points: List<LivePoint>, cap: Int, maxBytes: Int, ele: Boolean): Int {
-        val out = LiveOut()
+        val out = Wire.Out()
         val w = LiveItem.PointWriter(out, ele)
         val header = 3 + 3 // version, kind, flags + the count's varint (≤ MAX_POINTS → 2 bytes, one spare)
         var n = 0

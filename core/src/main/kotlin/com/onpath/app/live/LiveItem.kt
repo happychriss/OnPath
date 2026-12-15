@@ -6,6 +6,7 @@ import com.onpath.app.sync.AesGcm
 import com.onpath.app.sync.B64
 import com.onpath.app.sync.TrackCode
 import com.onpath.app.sync.TrackPt
+import com.onpath.app.wire.Wire
 import kotlin.math.roundToLong
 
 /** What the shared tour does right now. */
@@ -123,11 +124,11 @@ object LiveItem {
     // ---- head ----
 
     fun head(h: LiveHead): ByteArray {
-        val out = LiveOut()
+        val out = Wire.Out()
         out.byte(VERSION); out.byte(KIND_HEAD)
         out.number(1, h.state.code.toLong())
         h.fix?.let { f ->
-            val o = LiveOut()
+            val o = Wire.Out()
             o.zigzag(deg(f.lat, 90.0)); o.zigzag(deg(f.lon, 180.0)); o.varint(f.timeMs.coerceAtLeast(0))
             o.byte((if (f.eleM != null) 1 else 0) or (if (f.accuracyM != null) 2 else 0))
             f.eleM?.let { o.zigzag(it.coerceIn(-1000, 10_000).toLong()) }
@@ -153,18 +154,18 @@ object LiveItem {
     }
 
     fun readHead(bytes: ByteArray): LiveHead? = guarded {
-        val r = LiveIn(bytes)
+        val r = Wire.In(bytes)
         if (r.byte() != VERSION || r.byte() != KIND_HEAD) return@guarded null
         var h = LiveHead(LiveState.RECORDING)
         var state: LiveState? = null
         while (r.more()) {
             val (tag, raw) = r.field()
-            fun num() = LiveIn(raw).varint().also { require(it >= 0) }
+            fun num() = Wire.In(raw).varint().also { require(it >= 0) }
             fun int() = num().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             when (tag) {
                 1L -> state = LiveState.of(int())
                 2L -> {
-                    val f = LiveIn(raw)
+                    val f = Wire.In(raw)
                     val lat = f.zigzag() / SCALE; val lon = f.zigzag() / SCALE; val t = f.varint()
                     val fl = f.byte()
                     val ele = if (fl and 1 != 0) f.zigzag().toInt() else null
@@ -214,7 +215,7 @@ object LiveItem {
 
     private fun routeBytes(pts: List<TrackPt>): ByteArray {
         val ele = pts.isNotEmpty() && pts.all { it.ele != null }
-        val out = LiveOut()
+        val out = Wire.Out()
         out.byte(VERSION); out.byte(KIND_ROUTE); out.byte(if (ele) 1 else 0)
         out.varint(pts.size.toLong())
         var lat = 0L; var lon = 0L; var h = 0L
@@ -227,7 +228,7 @@ object LiveItem {
     }
 
     fun readRoute(bytes: ByteArray): List<GeoPoint>? = guarded {
-        val r = LiveIn(bytes)
+        val r = Wire.In(bytes)
         if (r.byte() != VERSION || r.byte() != KIND_ROUTE) return@guarded null
         val ele = r.byte() and 1 != 0
         val n = r.varint()
@@ -249,7 +250,7 @@ object LiveItem {
     /** The [points] as one chunk item (the caller cuts them to size with [LiveChunker]). Elevation only when every point has one. */
     fun chunk(points: List<LivePoint>): ByteArray {
         val ele = points.isNotEmpty() && points.all { it.eleM != null }
-        val out = LiveOut()
+        val out = Wire.Out()
         out.byte(VERSION); out.byte(KIND_CHUNK); out.byte(if (ele) 1 else 0)
         out.varint(points.size.toLong())
         val w = PointWriter(out, ele)
@@ -258,7 +259,7 @@ object LiveItem {
     }
 
     /** Writes points in the chunk's delta coding – also used by [LiveChunker] to measure as it goes. */
-    internal class PointWriter(private val out: LiveOut, private val ele: Boolean) {
+    internal class PointWriter(private val out: Wire.Out, private val ele: Boolean) {
         private var seg = 0L; private var lat = 0L; private var lon = 0L; private var h = 0L; private var t = 0L
         fun add(p: LivePoint) {
             val s = maxOf(seg, p.seg.toLong())
@@ -272,7 +273,7 @@ object LiveItem {
     }
 
     fun readChunk(bytes: ByteArray): List<LivePoint>? = guarded {
-        val r = LiveIn(bytes)
+        val r = Wire.In(bytes)
         if (r.byte() != VERSION || r.byte() != KIND_CHUNK) return@guarded null
         val ele = r.byte() and 1 != 0
         val n = r.varint()
@@ -315,7 +316,7 @@ object LiveItem {
 
     private fun deg(v: Double, max: Double): Long = (v.coerceIn(-max, max) * SCALE).roundToLong()
 
-    private fun skipFields(r: LiveIn) { while (r.more()) r.field() }
+    private fun skipFields(r: Wire.In) { while (r.more()) r.field() }
 
     private fun clean(s: String?, max: Int): String? =
         s?.filter { it >= ' ' }?.trim()?.take(max)?.trim()?.takeIf { it.isNotEmpty() }
