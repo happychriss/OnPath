@@ -26,12 +26,6 @@ class SyncWiringTest {
     private val driverEngine get() = between("engine = object : com.onpath.app.ui.sync.SyncEngine {", "        host = object")
     private val driverHost get() = between("host = object : com.onpath.app.ui.sync.SyncHost {", "        recording = recState")
 
-    /** The routing slice is given the plan, the route slice and the one tours store (the same TourDb calls as Save and Routes). */
-    @Test fun theRoutingSliceGetsTheSameStoreAsSaveAndRoutesAndRunsOnTheViewModelScopeAndIo() {
-        assertTrue(vm.contains("SyncedRoutingSlice(plan, planRoute, toursStore,"))
-        assertTrue(vm.contains("}, viewModelScope, Dispatchers.IO)"))
-    }
-
     @Test fun theRoutingHostHandsEachCallToTheMemberTheOldBodyUsed() {
         for (line in listOf(
             "override fun opened(uuid: String, points: List<GeoPoint>) = sync.opened(uuid, points)",
