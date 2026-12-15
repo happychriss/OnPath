@@ -181,53 +181,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * My routes' state and decisions ([com.onpath.app.ui.routes.RoutesState], audit package 4 stage 3): open, tab, the
      * list, Zuletzt, the "✓ Gerade gespeichert" mark; the database behind a small store.
      */
-    private val routesStore = object : com.onpath.app.ui.routes.RoutesStore {
-        override fun listTours() = db.listTours()
-        override fun listDeleted() = db.listDeleted()
-        override fun setDraft(id: Long, draft: Boolean) = db.setDraft(id, draft)
-        override fun setDeleted(id: Long, deletedMs: Long?) = db.setDeleted(id, deletedMs)
-        override fun loadSegments(id: Long) = db.loadSegments(id)
-        override fun deleteForGood(id: Long) { db.deleteTour(id) }
-        override fun rename(id: Long, name: String) = db.rename(id, name)
-    }
+    private val routesStore = com.onpath.app.ui.routes.AppRoutesStore(this)
     val routes: com.onpath.app.ui.routes.RoutesState = com.onpath.app.ui.routes.RoutesState(routesStore, recent = prefs.zuletztId).also {
         it.onClosed = { notices.routesNote = null } // the line at the top lasts until My routes is left
         it.onRecent = { id -> prefs.zuletztId = id } // the Zuletzt row survives an app start
     }
     /** Zuletzt and the recycle bin as the user's actions ([com.onpath.app.ui.routes.RecentPlans]): keep, save, delete, restore. */
-    val recent: com.onpath.app.ui.routes.RecentPlans = com.onpath.app.ui.routes.RecentPlans(routes, routesStore, object : com.onpath.app.ui.routes.RecentPlansHost {
-        override fun insertDraft(row: com.onpath.app.ui.routes.DraftRow) =
-            db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS,
-                row.segments, row.waypoints, pinned = row.pinned, draft = true, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails, draftOf = row.draftOf)
-        override fun updateDraft(id: Long, row: com.onpath.app.ui.routes.DraftRow) =
-            db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
-                row.pinned, row.difficulty, row.days, clearDays = row.days == null, anchors = row.anchors, trails = row.trails)
-        override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) = planRoute.storePlanTimes(id, route, activity)
-        override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?) = this@AppViewModel.proposeName(points, route)
-        override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)
-        override fun purged(uuid: String) = Backups.purge(getApplication(), listOf(uuid))
-        override fun syncChanged(why: String) = sync.changed(why)
-        override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()
-        override fun problem(text: String) { save.problem = text }
-        override var trimmed: Boolean
-            get() = prefs.zuletztTrimmed
-            set(v) { prefs.zuletztTrimmed = v }
-    }, viewModelScope, Dispatchers.IO)
+    val recent: com.onpath.app.ui.routes.RecentPlans = com.onpath.app.ui.routes.RecentPlans(routes, routesStore, com.onpath.app.ui.routes.AppRecentPlansHost(this), viewModelScope, Dispatchers.IO)
     /**
      * My routes' row pictures and the large overviews' map pictures (owner 2026-11-13 / 2026-11-15): files, makers and the
      * snapshot live in [RoutePictures] (`:app`); the screens read it as `vm.<slice>` (piece 21).
      */
     val pictures: RoutePictures by lazy {
-        RoutePictures(getApplication(), viewModelScope, Dispatchers.IO, db, routes, object : RoutePicturesHost {
-            override val mode: AppMode get() = this@AppViewModel.tourSession.mode
-            override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState
-            override val settings: AppSettings get() = this@AppViewModel.settingsSlice.settings
-            override val dataFiles: DataFiles get() = this@AppViewModel.dataFiles
-            override val devToolsShown: Boolean get() = this@AppViewModel.settingsSlice.devToolsShown
-            override fun detailedAreas() = this@AppViewModel.mapData.detailedAreas()
-            override fun packageAreas() = this@AppViewModel.mapData.packageAreas()
-            override suspend fun followedPlanLine(t: Tour) = this@AppViewModel.followedPlanLine(t)
-        })
+        RoutePictures(getApplication(), viewModelScope, Dispatchers.IO, db, routes, com.onpath.app.ui.AppRoutePicturesHost(this))
     }
     suspend fun overviewShot(t: Tour, segments: List<List<GeoPoint>>, tint: RouteShape.Tint, widthPx: Int, heightPx: Int,
                              paddingPx: Int, under: List<GeoPoint> = emptyList()): com.onpath.app.map.RouteSnapshot.Shot? =
