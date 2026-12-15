@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.testkit.sourceFile
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,7 +30,7 @@ class SettingsOnTheWayV1Test {
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2400, xdpi = 420, ydpi = 420, density = Density.create(420)),
         showSystemUi = false,
     )
-    private fun src(p: String) = File("src/main/java/com/onpath/app/$p").readText()
+    private fun src(p: String) = sourceFile(p).readText()
 
     @Test fun everyRowThatLeftIsStillReachableAndWorks() {
         val screen = src("ui/SettingsScreen.kt")

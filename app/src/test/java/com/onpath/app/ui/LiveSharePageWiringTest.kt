@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.testkit.sourceFile
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,7 +11,7 @@ import java.io.File
  * a new name reaches the shared page, and nothing else of the sharing stays as loose rows in Settings.
  */
 class LiveSharePageWiringTest {
-    private fun src(p: String) = File("src/main/java/com/onpath/app/$p").readText()
+    private fun src(p: String) = sourceFile(p).readText()
 
     @Test fun everyWayInLandsOnThePage() {
         val w = src("ui/LiveShareWiring.kt")

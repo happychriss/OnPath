@@ -444,7 +444,7 @@
       "blob": "ba7cef4617e360b5c9d9307462b86e6084cbdb66"
     },
     {
-      "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
+      "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
       "what": "the route draws itself: DURATION_MS, MAX_POINTS, ease, Line.cut – routereveal.ts",
       "web": [
         "web/app/src/routereveal.ts",
@@ -3462,7 +3462,7 @@
       "blob": "b19cf17055bf06fb8824fb1f47a8664f8c983933",
       "perf": []
     },
-    "app/src/main/java/com/onpath/app/map/ActivityLayers.kt": {
+    "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": {
       "blob": "8aa0d60c52de6f78ffe8a3a080df6d1f944e85cb",
       "perf": [
         "* Filters of the hiking band for the T level [limit] (SAC T1–T5): [HIKE_BAND_LAYERS] id → MapLibre style",
@@ -4370,6 +4370,43 @@
       "blob": "0e51ff57903d48595c0085f3f9f51864431bc7d8",
       "perf": []
     },
+    "core/src/main/kotlin/com/onpath/app/map/MapEvents.kt": {
+      "blob": "0ab6875bcd6ac9861dacbc9cc2063337110a1ab9",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/MapPictureGuard.kt": {
+      "blob": "fa4aa229433ad40d4420ef378ead98ce3df0186a",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/OverviewPictures.kt": {
+      "blob": "18f5c39fc8a3497f42240b5e5c3ab01eb80caa0c",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/PositionDot.kt": {
+      "blob": "20f2e26e0da056f003ab508669a5d902c8682ae3",
+      "perf": [
+        "const val JUMP_AFTER_MS = 3_000L",
+        "const val MAX_SCALE = 1.3f",
+        "lastFeedElapsed == 0L || nowElapsed - lastFeedElapsed > JUMP_AFTER_MS"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/map/RouteLook.kt": {
+      "blob": "2182c9d3b2edcea36598e7638f84c05f7997f81c",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt": {
+      "blob": "2e92e85108607f748f8c678716ef452148ac1f2c",
+      "perf": [
+        "* [DURATION_MS], then a short haptic. The line is revealed by distance – the source gets the first part of the legs",
+        "const val DURATION_MS = 500L",
+        "const val MAX_POINTS = 4_000",
+        "!firstDraw && !sameRoute && planMode && pointCount in 2..MAX_POINTS && animationsOn"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/map/RouteThumbs.kt": {
+      "blob": "e17e9031899004c67b846a4ee3a5db9c9299791e",
+      "perf": []
+    },
     "core/src/main/kotlin/com/onpath/app/wire/Wire.kt": {
       "blob": "55385feb8eb838e332ed5a35f5767774a9c9909a",
       "perf": [
@@ -4457,7 +4494,7 @@
     },
     "web/app/src/main.ts": {
       "app/src/main/java/com/onpath/app/debug/Diagnostics.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
-      "app/src/main/java/com/onpath/app/map/ActivityLayers.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "app/src/main/java/com/onpath/app/poi/PoiTap.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",

@@ -45,7 +45,7 @@ class SharedFilesRuleTest {
     }
 
     @Test fun theListNamesOnlyFilesThatAreStillInTheApp() {
-        val bad = files.filter { f -> !File("src/main/java/com/onpath/app/$f").isFile || File("../core/src/main/kotlin/com/onpath/app/$f").isFile }
+        val bad = files.filter { f -> !sourceFile(f).isFile || File("../core/src/main/kotlin/com/onpath/app/$f").isFile }
         assertTrue("a listed file must be in :app (a file that moved to :core is covered by the folder – drop it from [files]): $bad", bad.isEmpty())
     }
 
