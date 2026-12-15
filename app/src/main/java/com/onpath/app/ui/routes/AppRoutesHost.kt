@@ -44,9 +44,9 @@ class AppRoutesHost(private val vm: AppViewModel) : RoutesHost {
     override fun followShownNow() = vm.tourEdits.followShownNow()
     override fun ensureRoutingData(parts: List<String>) = vm.mapData.routingData.ensure(parts)
     override fun routingParts(track: List<GeoPoint>, act: Activity) = RoutingTiles.forLine(track, act)
-    override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)
-    override fun syncForget(uuid: String) { vm.sync.files.marks.remove(uuid) }
-    override fun syncChanged(why: String) = vm.sync.changed(why)
+    override fun tourChanged(id: Long) { }
+    override fun syncForget(uuid: String) { }
+    override fun syncChanged(why: String) { }
     override val route: PlannedRoute? get() = vm.route
     override val routedFor get() = RoutedFor.of(route, vm.planRecalc.routeOwner, vm.planRoute.activity, vm.planRoute.sac, vm.planRoute.trails) // Save stores the route only for its points
     override val routing: Boolean get() = vm.planRun.routing
