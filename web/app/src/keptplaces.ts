@@ -1,9 +1,9 @@
-// Kept places (owner 2026-11-15, „Orte merken“ – the app's b2504c3d, F-PLAN-14): „⌂ Zuhause“ (one place or none) and
+// Kept places (owner, „Orte merken“ – the app's F-PLAN-14): „⌂ Zuhause“ (one place or none) and
 // „★ Favoriten“ (newest first, never fall out), set in a held place's menu, shown on top of the empty search; and
 // „Zuletzt gesucht“ (the last 20 picks, SearchStore.addRecent). The rules are the app's own (search/SavedPlaces, shared
 // code, run in the engine – WebKept.kt); this module only keeps what they return.
 //
-// Kept in this browser (localStorage) and, while a phone is paired, synced with it (owner 2026-11-15 „Ja, mit Abgleich“,
+// Kept in this browser (localStorage) and, while a phone is paired, synced with it (owner: „Ja, mit Abgleich“,
 // web-sync.md): the UI goes through the small KeptStore interface below (list / keep / unkeep / setHome / clearHome
 // / onChange), the sync (sync.ts) through KeptSync (forExport / needsRestore / merge). A place is kept as ONE opaque
 // line, the app's SearchStore line (id, name, kind, … tab-separated) – exactly what the phone stores and the sync carries.

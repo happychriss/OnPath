@@ -1,4 +1,4 @@
-// "Zuletzt" in Meine Touren – the app's one-plan rule (owner 2026-11-12: "exactly one plan under Zuletzt – the one
+// "Zuletzt" in Meine Touren – the app's one-plan rule (owner: "exactly one plan under Zuletzt – the one
 // worked on last, saved or not"), decided by the app's own slice: state/…/ui/routes/RoutesState.kt (keepDraft,
 // takePlace, afterSaved, toBin, restore, trimDrafts, renameDraft) and :core's LivePlanRows, run on the page
 // (slices.ts, WebState.kt). This file is the slice's store (the port RoutesStore): the drafts in this browser's
@@ -36,7 +36,7 @@ export type Place = { kind: 'draft'; id: string } | { kind: 'saved'; id: string 
 const KEY = 'onpath.recent';
 const PLACE = 'onpath.zuletzt';
 const TRIMMED = 'onpath.zuletztTrimmed';
-/** The unpair dialog's „Auch aus diesem Browser löschen“ (owner 2026-12-04): Zuletzt with its bin and the place go. */
+/** The unpair dialog's „Auch aus diesem Browser löschen“ (owner): Zuletzt with its bin and the place go. */
 export function wipeRecent() {
   for (const k of [KEY, PLACE]) { try { localStorage.removeItem(k); } catch (e) { console.warn('[Problems] WARN recent: not removed', e); } }
 }
@@ -172,7 +172,7 @@ function samePoints(x: string, y: string): boolean {
     return Math.abs(la - lb) < 1e-5 && Math.abs(lo - ob) < 1e-5; });
 }
 /**
- * „Plan speichern?“ → Verwerfen (Chriss 2026-12-10): the replaced plan goes straight into the recycle bin – its 30 days
+ * „Plan speichern?“ → Verwerfen (owner): the replaced plan goes straight into the recycle bin – its 30 days
  * like any draft there, Restore brings it back under Zuletzt. Zuletzt keeps what it holds (nothing moves there).
  */
 export function binPlan(p: { code: string; title: string; points: string }, now = Date.now()): string | null {
@@ -317,7 +317,7 @@ export type RecentRow = { live: true; saved: boolean } | { live: false; draft: R
  * [live.unsaved] = changed since – "Gespeichert" only as it is). An empty map: what the place names, if still there –
  * unless a draft outside the bin is newer, or the place is a saved route and a draft is there (a draft never hides);
  * no place known → the newest draft; else nothing. [drafts] newest first, [savedIds] = the saved routes in the list shown.
- * Entwurf (Chriss 2026-12-03, assumption 6): never a saved route – LivePlanRows.of(…, showSaved = false) in the engine.
+ * Entwurf (owner): never a saved route – LivePlanRows.of(…, showSaved = false) in the engine.
  * Without the slice: the plan on the map (not a saved one as it is), else the newest draft.
  */
 export function recentRow(live: { savedId: string | null; unsaved: boolean } | null, drafts: RecentPlan[], savedIds: string[]): RecentRow {

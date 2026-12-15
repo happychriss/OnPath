@@ -3,12 +3,12 @@
 // item format, the conflict rule (newer wins, the older stays as a copy). This file only stores the ledger texts
 // (IndexedDB) and talks to the mailbox (/sync/v1/, same host – encrypted blobs only).
 //
-// One list (owner 2026-12-04, docs/team/items/2026-12-04-planner-pairing-model.md – replaces A-017's folders per phone): the
+// One list (owner, docs/team/items/2026-12-04-planner-pairing-model.md – replaces A-017's folders per phone): the
 // tours of the last phone stay open and visible after Unpair (it only stops the sync); pairing the same phone again
 // goes on with them; another phone takes them along after a question. "Without phone" is only the list of a browser
 // never paired. Earlier hidden folders join the list once (joinHidden). Phone → browser comes by
 // itself (pull on load, when the tab is visible again, online, every 30 s); browser → phone with Save (push) – and once
-// right after a pairing (owner field 2026-11-12: "erst Speichern drücken ist keine gute Idee"): everything waiting in
+// right after a pairing (owner, from the field: "erst Speichern drücken ist keine gute Idee"): everything waiting in
 // the folder that opened goes up at once, retried every tick until it is there (offline loses nothing).
 // Routes planned while no phone was paired belong to the next phone that is paired (§14.6 rule 2): they join its folder
 // and go up with that first round.
@@ -38,7 +38,7 @@ export interface SavedPlan {
   days?: number | null;
 }
 /**
- * A saved route in this browser's recycle bin (deleted while no phone was paired, owner 2026-11-15): the whole item, so
+ * A saved route in this browser's recycle bin (deleted while no phone was paired, owner): the whole item, so
  * Wiederherstellen brings it back as it was. [at] = when it was saved last, [folder] = where it was.
  */
 export interface BinnedRoute {
@@ -58,7 +58,7 @@ export interface SyncStatus {
   /** How far the phone app has read the mailbox (the host's appRev: the revision; exact); null = not known / not yet. */
   phoneRev: number | null;
   /**
-   * Tours of the open folder the phone has not fetched yet (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): waiting in this
+   * Tours of the open folder the phone has not fetched yet (owner: „Zustand statt Knopf“): waiting in this
    * browser (not sent), or put in the mailbox after the phone's last visit (the server's time of our write ≥ its appSeen,
    * the minute the phone was last there). Without the host's appSeen: only the unsent ones.
    */
@@ -90,7 +90,7 @@ export interface SyncStatus {
   /** Tours of earlier phones that joined the list once (joinHidden): the one quiet line in Meine Touren; null = none. */
   joined: { tours: number; names: string } | null;
   /**
-   * The last pairing was refused: browser and phone together hold more than [maxTours] (owner 2026-12-06 09:40, „250 touren
+   * The last pairing was refused: browser and phone together hold more than [maxTours] (owner: „250 touren
    * sind hart und gelten für beide zusammen“). [over] = how many tours must go – only when the number is certain (the phone's
    * mailbox read whole, JOIN), null when the phone may still be uploading (a first pairing); null = nothing refused.
    */
@@ -98,7 +98,7 @@ export interface SyncStatus {
 }
 /** The open route's unsaved state, kept per folder (A-017 point 1): it comes back with its folder. */
 export interface Draft { code: string; savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder?: string | null;
-  /** The saved route's stored plan code when it was opened / last saved here (sync/SaveRule, review sync H3). */
+  /** The saved route's stored plan code when it was opened / last saved here (sync/SaveRule). */
   storedCode?: string | null;
   /** The plan link this plan came from while nobody changed it (main.ts state.linkCode): the same link again keeps nothing. */
   linkCode?: string | null }
@@ -111,20 +111,20 @@ export const PHONE_NEAR_MS = 120_000;
 /** While a tour comes „in about a minute“ (pill state soon) the browser asks this often, for at most [SOON_FOR_MS]. */
 const SOON_EVERY_MS = 15_000;
 const SOON_FOR_MS = 180_000;
-/** A first pairing waiting for the phone's tours decides on what it read when none came for this long (captain 2026-12-06). */
+/** A first pairing waiting for the phone's tours decides on what it read when none came for this long (captain). */
 const STALL_MS = 120_000;
 /**
- * A first pairing opened before all the phone's tours were read (its hello came first, the tours a moment later – Chriss's
- * first install 2026-12-13: the browser showed only its own route for a minute): a round every [FOLLOW_MS] until the
+ * A first pairing opened before all the phone's tours were read (its hello came first, the tours a moment later – the owner's
+ * first install: the browser showed only its own route for a minute): a round every [FOLLOW_MS] until the
  * hello's number came and the phone has fetched what this browser sent, at most [STALL_MS].
  */
 const FOLLOW_MS = 3_000;
 /**
  * … after [FOLLOW_QUICK_MS] only every [FOLLOW_SLOW_MS]: a phone that stays away costs about 20 rounds per pairing, then the
- * 30 s tick (Chriss 2026-12-13: „wir wollen ja nicht Millionen von Requests machen“). The app does the same (SyncDriver).
+ * 30 s tick (owner: „wir wollen ja nicht Millionen von Requests machen“). The app does the same (SyncDriver).
  */
 const FOLLOW_QUICK_MS = 30_000, FOLLOW_SLOW_MS = 10_000;
-/** Store key: the pairing that just opened a folder still has to send what waits there (owner 2026-11-12). */
+/** Store key: the pairing that just opened a folder still has to send what waits there (owner). */
 const SEND_AFTER_PAIR = 'sendAfterPair';
 const TIMEOUT_MS = 15_000;
 /** Device roles in a hello (web-sync.md). */
@@ -182,7 +182,7 @@ class Gone extends Error {}
 class Full extends Error {}
 /**
  * The server is busy, not refusing (SyncRound.busy: 429 rate limit, 5xx except 507): a quiet retry after
- * [retryAfterS] (0 = the back-off decides) – no red line (field bug 2026-11-12).
+ * [retryAfterS] (0 = the back-off decides) – no red line (field bug).
  */
 class Busy extends Error { constructor(readonly status: number, readonly retryAfterS: number) { super(`server busy (${status})`); } }
 /** A NEW tour beyond the limit (SyncLimits.MAX_TOURS) – refused before anything is stored. */
@@ -206,7 +206,7 @@ export class PlanSync {
   private chain: Promise<unknown> = Promise.resolve();
   private timer = 0;
   /**
-   * Pacing and back-off (field bug 2026-11-12, web-sync.md – the same numbers as the app, from the engine's
+   * Pacing and back-off (field bug, web-sync.md – the same numbers as the app, from the engine's
    * SyncRound): at most [Pace.writes] PUTs a round, the rest in the next round [Pace.batchMs] later; after a busy
    * answer (429 / 5xx) nothing is asked before [busyUntil]. Public for the browser tests (shorter times).
    */
@@ -226,7 +226,7 @@ export class PlanSync {
   private dir: Dir = { open: NONE, list: [] };
   status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null, phoneRev: null, notOnPhone: 0, unsent: 0, serverOffset: 0,
     folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null, refused: null,
-    // until the engine's limits() came (the shared SyncLimits, the one place for the number – 500 since 2026-12-06)
+    // until the engine's limits() came (the shared SyncLimits, the one place for the number)
     tours: 0, maxTours: 500, warnTours: 400, use: null };
   /** [status.full] came from the tour cap (not a 507): it goes again as soon as there is room. */
   private tourCapped = false;
@@ -238,7 +238,7 @@ export class PlanSync {
   private soonSince: number | null = null;
 
   /**
-   * The other tabs of this browser (incident 2026-10-31: a tab kept the folders it read at its start – paired in one
+   * The other tabs of this browser (incident: a tab kept the folders it read at its start – paired in one
    * tab, the other still wrote into Without phone; unpaired in one, the other wrote back). Every finished change of the
    * pairing, the folders or the saved routes is announced; a tab that hears it reads them again.
    */
@@ -275,7 +275,7 @@ export class PlanSync {
     this.dir = await this.readDir();
     // paired from before §14.6 (a Without phone list beside the phone's folder): those routes join it as waiting now
     if (this.dir.open !== NONE) { const key = this.dir.open; await this.locked(() => this.adoptNone(key, false)); }
-    await this.locked(() => this.joinHidden()); // the per-phone folders of before 2026-12-04 join the list once
+    await this.locked(() => this.joinHidden()); // the earlier per-phone folders join the list once
     await this.refresh();
     if (!this.store.persistent) this.say(t('web_sync_not_kept'), 'warning');
     const tick = () => { if (document.visibilityState === 'visible') this.syncNow(); };
@@ -301,7 +301,7 @@ export class PlanSync {
 
   /**
    * True = one more NEW tour may go into [folder]: a phone's folder keeps [SyncStatus.maxTours] (the shared SyncLimits,
-   * owner 2026-11-07); Without phone has no limit (its tours join the phone at pairing). Changes to existing tours always work.
+   * owner); Without phone has no limit (its tours join the phone at pairing). Changes to existing tours always work.
    */
   async hasRoom(folder = this.dir.open): Promise<boolean> {
     return folder === NONE || (await this.count(folder)) < this.status.maxTours;
@@ -367,7 +367,7 @@ export class PlanSync {
   }
 
   /**
-   * The star on a saved route / track (owner 2026-11-13, the shared SyncLedger.setFavourite): an edit like [rename] –
+   * The star on a saved route / track (owner, the shared SyncLedger.setFavourite): an edit like [rename] –
    * stored at once, it goes to the phone with the next Save; a star never makes a copy (a star-only version, field 10).
    */
   async setFavourite(id: string, on: boolean, folder = this.dir.open) {
@@ -394,7 +394,7 @@ export class PlanSync {
   }
 
   /**
-   * Löschen on a saved route while no phone is paired (owner 2026-11-15): into this browser's recycle bin – no question,
+   * Löschen on a saved route while no phone is paired (owner): into this browser's recycle bin – no question,
    * kept [BIN_DAYS] days (the app's RoutesState.toBin; paired, the phone's bin keeps it – [remove]). The whole item is
    * written to the bin first, then the route leaves the folder: a failure in between leaves it in both, never in none.
    */
@@ -490,8 +490,8 @@ export class PlanSync {
    * open until the phone answered (then its folder opens). The pairing link (QR code) and check digits.
    */
   async pairing(page: string): Promise<{ link: string; check: string } | { error: string } | { paired: true }> {
-    // the phone may already have answered the code shown before (a slow first pass, an impatient second click – review
-    // 2026-11-01, sync M7): look first, and finish that pairing instead of ending the mailbox the phone uses now
+    // the phone may already have answered the code shown before (a slow first pass, an impatient second click):
+    // look first, and finish that pairing instead of ending the mailbox the phone uses now
     if (await this.pending()) {
       const before = this.dir.open;
       await this.syncNow();
@@ -511,7 +511,7 @@ export class PlanSync {
     await this.store.set('pending', JSON.stringify({ pair, ledger: '' } satisfies Pending));
     if (old) this.endMailbox(old.pair); // the code shown before is never used now
     await this.refresh();
-    return { link: linkPage(page) + '#pair=' + pair, check: k.check }; // the own path /p/ (owner 2026-11-28)
+    return { link: linkPage(page) + '#pair=' + pair, check: k.check }; // the own path /p/ (owner)
   }
 
   /** Joins the pairing in [text] (a #pair= link opened in this browser); the phone's hello then opens its folder. */
@@ -526,7 +526,7 @@ export class PlanSync {
   }
 
   /**
-   * Unpair in the browser (owner 2026-12-04): it only stops the sync – the code is forgotten here, this browser's hello is
+   * Unpair in the browser (owner): it only stops the sync – the code is forgotten here, this browser's hello is
    * written as deleted (so the phone stops naming it); every tour stays here, visible. [wipe] (the dialog's „Auch aus
    * diesem Browser löschen“, shared computers): afterwards every tour, track, favourite, home and recent search goes from
    * this browser only – the phone keeps them (the page asks first when [unsent] finds some).
@@ -569,7 +569,7 @@ export class PlanSync {
   }
 
   /**
-   * "Pair again" (the phone silent for long, owner 2026-11-12): unpair, and remember the folder that closes – when the
+   * "Pair again" (the phone silent for long, owner): unpair, and remember the folder that closes – when the
    * next pairing answers with ANOTHER device id (a reinstalled phone: no backup of its device id), that folder's tours
    * come along into the new one and go up with the pairing's first round (robust first: never hide a tour). The same
    * phone brings its own folder back as before; older closed folders are never touched.
@@ -580,7 +580,7 @@ export class PlanSync {
 
   /**
    * Routes and tracks of [folder] saved here but never sent to its phone (dirty in its ledger) – Remove asks first
-   * when there are any (owner 2026-11-02, changes A-017 rule 16: they exist nowhere else).
+   * when there are any (owner, changes A-017 rule 16: they exist nowhere else).
    */
   async unsent(folder: string): Promise<number> { return (await this.list(folder)).filter((p) => p.dirty).length; }
 
@@ -611,7 +611,7 @@ export class PlanSync {
   private sync(all: boolean): Promise<void> {
     if (this.paused) return Promise.resolve();
     // the server said busy: nothing goes out before its time (the tick, Sync now, the tab coming back all wait) – the
-    // round at [busyUntil] runs by itself and remembers a Save meanwhile (field bug 2026-11-12: the open tab kept the
+    // round at [busyUntil] runs by itself and remembers a Save meanwhile (field bug: the open tab kept the
     // household's IP over the limit)
     const wait = this.busyUntil - Date.now();
     if (wait > 0) { this.later(wait, all); return Promise.resolve(); }
@@ -650,7 +650,7 @@ export class PlanSync {
         this.status.lastSync = Date.now();
         if (!this.tourCapped) this.status.full = false; // a 507 cleared by a good round; the tour cap clears in refresh()
         await this.refresh(); // the pairing / folders as this round left them (also another tab's change)
-        // a good round clears the line – not the tour cap's while it holds (Save stays amber with its reason; train 2026-12-08)
+        // a good round clears the line – not the tour cap's while it holds (Save stays amber with its reason)
         if (this.tourCapped) this.say(t('web_sync_tour_cap', this.status.maxTours), 'warning'); else this.say('', 'info');
         this.soonPace();
       } catch (e) {
@@ -705,7 +705,7 @@ export class PlanSync {
     return full;
   }
 
-  // ---- kept places (Zuhause + Favoriten) ⇄ the open folder's ledger (owner 2026-11-15, web-sync.md) ----
+  // ---- kept places (Zuhause + Favoriten) ⇄ the open folder's ledger (owner, web-sync.md) ----
 
   private places: KeptSync | null = null;
   /** The sync's own import is being stored: its change event starts no round. */
@@ -812,7 +812,7 @@ export class PlanSync {
 
   /**
    * After a pairing ([expect]): another round in [FOLLOW_MS] while fewer of the phone's tours are here than its hello said,
-   * or while the phone has not fetched all of ours (the host's appRev – 2026-12-13: the pill „not on the phone yet“ stayed
+   * or while the phone has not fetched all of ours (the host's appRev – the pill „not on the phone yet“ stayed
    * until the minute's tick although the phone had them), at most until [STALL_MS] (a tour deleted meanwhile, a track the
    * server refuses, the phone away: never without end). Inside the lock, after a good round.
    */
@@ -829,7 +829,7 @@ export class PlanSync {
   }
 
   /**
-   * The pill says a tour comes „in about a minute“ (Chriss 2026-12-13, variant A): a round every [SOON_EVERY_MS] so its ✓
+   * The pill says a tour comes „in about a minute“ (owner): a round every [SOON_EVERY_MS] so its ✓
    * comes soon after the phone read it – at most [SOON_FOR_MS], then the normal tick. After a good round.
    */
   private soonPace() {
@@ -856,7 +856,7 @@ export class PlanSync {
     for (let page = 0; page < 50; page++) {
       const before = JSON.parse(await this.call('syncState', await this.ledger())).since as number;
       const body = await this.read(k, before);
-      // the mailbox lost its history (review sync M4, the app's SyncRound): claimed again although this browser had read
+      // the mailbox lost its history (the app's SyncRound): claimed again although this browser had read
       // from it, or a revision below the one read up to → start over from 0, every live item to send again (nothing dropped)
       if (!restarted && before > 0 && (body.claimed || body.rev < before)) {
         restarted = true;
@@ -944,14 +944,14 @@ export class PlanSync {
     }
     const phone = phoneHello(peek.hellos, device) ?? p.phone ?? null;
     if (phone) {
-      // over the 250 together (owner 2026-12-06): the phone uploads its tours in batches (30 per pass) – what is read now
+      // over the 250 together (owner): the phone uploads its tours in batches (30 per pass) – what is read now
       // is at least what it holds, so a refusal on it is certain, the number is not (said without it). Its hello says how
       // many it holds (field 14): browser + that ≤ 250 is certainly fine; else wait until they all came up and count
       // exactly (twins once). A hello without the count (an older app): decide on what is read, as before.
       const n = await this.together(ledger);
       const read = await this.phoneTours(ledger);
       // the tours stopped coming before the hello's number (deleted on the phone after its hello was stored, a track the
-      // server refuses for good – captain 2026-12-06: never wait without end): after [STALL_MS] and 2 rounds without a new
+      // server refuses for good – captain: never wait without end): after [STALL_MS] and 2 rounds without a new
       // one, decide on what is read
       const grew = p.seen == null || read > p.seen;
       const grewAt = grew ? Date.now() : p.grewAt ?? Date.now();
@@ -1045,7 +1045,7 @@ export class PlanSync {
   }
 
   /**
-   * Case 6 (owner 2026-12-04): another phone than the last one answered and this browser holds that phone's tours – the
+   * Case 6 (owner): another phone than the last one answered and this browser holds that phone's tours – the
    * question first ([SyncStatus.ask], [answerOther]); true = asked, nothing opens yet. The same phone, a first pairing or
    * an empty list: no question (case 2).
    */
@@ -1084,13 +1084,13 @@ export class PlanSync {
     await this.writeDir();
     await this.adoptNone(key, true);
     // another phone (or a reinstalled one: a new device id) after the question (case 6): the last phone's tours come along
-    // as waiting and go up with the first round – no hidden folder stays behind (owner 2026-12-04)
+    // as waiting and go up with the first round – no hidden folder stays behind (owner)
     if (from !== NONE && from !== key && this.dir.list.some((x) => x.key === from)) {
       await this.adopt(from, key, true);
       await this.dropFolder(from);
     }
     await this.store.set('carry', null); // (the old "Pair again" mark – no longer used)
-    // the first round of this pairing sends everything waiting (owner 2026-11-12) – [sync] runs it, a failed one retries
+    // the first round of this pairing sends everything waiting (owner) – [sync] runs it, a failed one retries
     await this.store.set(SEND_AFTER_PAIR, '1');
     this.status.phoneSeen = null; this.status.phoneRev = null;
     // the next rounds follow soon, not only with the 30 s tick ([followPhone])
@@ -1107,7 +1107,7 @@ export class PlanSync {
   }
 
   /**
-   * Hidden folders of earlier phones (the per-phone folders before 2026-12-04) join the open list once – never deleted
+   * Hidden folders of earlier phones (the earlier per-phone folders) join the open list once – never deleted
    * silently, never sent by themselves: they come as waiting, so a paired browser sends them with the next Save. Unpaired
    * with Without phone open: the newest phone folder opens again instead (its ledger, tombstones and all), the others join
    * it. The one quiet line says it ([SyncStatus.joined]). Inside the lock.
@@ -1173,7 +1173,7 @@ export class PlanSync {
     const src = await this.ledgerOf(from);
     const items = JSON.parse(await this.call('syncList', src, await this.device())) as SavedPlan[];
     if (items.length) {
-      // moving is not an edit (owner 2026-11-12, after the „Bad Honnef“ field bug): the shared SyncLedger.take keeps
+      // moving is not an edit (owner, after the „Bad Honnef“ field bug): the shared SyncLedger.take keeps
       // each tour's time and device – never stamped newer – and a tour already here with other content stays; the
       // moved one comes as a copy. (It used to save them again: an old version then replaced the phone's tour.)
       await this.setLedgerOf(key, await this.call('syncTake', await this.ledgerOf(key), src));
@@ -1188,7 +1188,7 @@ export class PlanSync {
     } else if (own?.savedFolder === from) await this.setDraft(moved(own), key);
   }
 
-  /** The sync stops (Unpair, or the phone ended the pairing): the code goes, the tours stay open and visible (owner 2026-12-04). */
+  /** The sync stops (Unpair, or the phone ended the pairing): the code goes, the tours stay open and visible (owner). */
   private async dropPair() {
     await this.store.set('pair', null);
     await this.store.set(SEND_AFTER_PAIR, null);
@@ -1420,7 +1420,7 @@ interface Keys { mailbox: string; token: string; check: string }
 /** Pacing (SyncRound, web-sync.md): PUTs per round, ms to the next batch, back-off start and cap (ms). */
 interface Pace { writes: number; batchMs: number; retryMs: number; maxRetryMs: number }
 
-/** The refusal's sentence (owner 2026-12-06 09:42/09:47): with the number of tours to delete when it is certain, else without. */
+/** The refusal's sentence (owner): with the number of tours to delete when it is certain, else without. */
 export function refusedText(over: number | null, max: number): string {
   return over == null ? t('web_pair_over_cap_plain', max) : tp('web_pair_over_cap', over, over, max);
 }
@@ -1458,7 +1458,7 @@ function fromB64url(s: string): Uint8Array {
 }
 
 /**
- * The pill's state of the tours this browser sent (Chriss 2026-12-13, variant A): 'waiting' = some saved here, not sent
+ * The pill's state of the tours this browser sent (owner): 'waiting' = some saved here, not sent
  * yet (they go with Save); 'soon' = sent, the phone was here within [PHONE_NEAR_MS] – it fetches once a minute while open;
  * 'later' = sent, the phone away – they come when OnPath opens; 'done' = the phone read every one (its appRev).
  */
