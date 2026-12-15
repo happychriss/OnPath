@@ -52,25 +52,24 @@ class ImportExportWiringTest {
             val target = mapOf("busy" to "notices.busy", "sac" to "planRoute.sac", "routesOpen" to "routes.open")[name] ?: name // the slice each one is read from (piece 21)
             has(b, "override var $v\n        get() = vm.$target\n        set(v) { vm.$target = v }")
         }
-        // the kept places live in their slice (piece 12): a restore sets its cache to null through the host
-        has(b, "override var savedPlaces: com.onpath.app.search.SavedPlaces?\n        get() = vm.keptPlaces.savedPlaces\n        set(v) { vm.keptPlaces.savedPlaces = v }")
     }
 
     @Test fun theBackupAndRestoreGuardsAndWritesAreAsTheyWere() {
         // a second restore / import while one runs is ignored; the progress line only while it runs
         has(body(ie, "fun restoreFrom("), "if (host.restoreProgress != null) return")
         has(ie, "if (host.restoreProgress != null) host.restoreProgress = line")
-        // a restore may have brought kept places (Zuhause, favourites): read again; sync told only on a result
-        has(ie, "host.savedPlaces = null")
-        has(ie, "if (r != null) host.sync.changed(\"restored from the backup folder\")")
         // the busy marker is cleared on every way out of Export all and GPX import
         assertTrue(body(ie, "fun exportAll(").split("host.busy = null").size - 1 == 3)
         assertTrue(body(ie, "fun importGpx(").split("host.busy = null").size - 1 == 2)
-        // an imported tour is backed up and synced; the file's own name needs no rename (owner: its track panel is the feedback)
-        has(ie, "host.sync.changed(\"GPX imported\")")
+        // the file's own name needs no rename (owner: its track panel is the feedback)
         has(ie, "// something odd in the file: a grey line in the track panel, never a message (owner)")
         // new .pmtiles: restart (never during a tour), else the style reloads
         has(ie, "if (newTiles && host.recState.value == null) host.restartForData = true else host.styleVersion++")
+        // the order of the effects (what the restore / import tell backup and sync, and the kept places' cache, is BackupSyncHooksThroughViewModelTest)
+        inOrder(body(ie, "fun importGpx("), "host.busy = Busy.IMPORT", "db.insertTour(", "host.routesOpen = false", "host.refreshTours()", "host.selectActivity(",
+            "host.showTrack(ShownTrack(", "host.busy = null")
+        inOrder(body(ie, "fun restoreFrom("), "host.restoreProgress = Txt.s(Res.string.msg_restore_looking)", "Backups.restore(app, tree)",
+            "host.restoreProgress = null", "host.sayInfo(", "host.sayError(", "host.refreshTours()")
     }
 
     private fun inOrder(src: String, vararg parts: String) {
@@ -87,16 +86,5 @@ class ImportExportWiringTest {
         has(body(ie, "fun importData("), "withContext(Dispatchers.Main) {\n                host.dataBusy = null")
         has(body(ie, "fun checkRestoreOffer("), "if (offer) withContext(Dispatchers.Main) { host.restoreOffer = true }")
         has(body(ie, "fun restoreFrom("), "scope.launchSafe(\"app\", \"restoreFrom\", Dispatchers.Main) { if (host.restoreProgress != null)")
-    }
-
-    @Test fun theOrderOfEffectsIsAsItWas() {
-        inOrder(body(ie, "fun importGpx("), "host.busy = Busy.IMPORT", "db.insertTour(", "Backups.tourChanged(app, id)",
-            "host.sync.changed(\"GPX imported\")", "host.routesOpen = false", "host.refreshTours()", "host.selectActivity(",
-            "host.showTrack(ShownTrack(", "host.busy = null")
-        inOrder(body(ie, "fun restoreFrom("), "host.restoreProgress = Txt.s(Res.string.msg_restore_looking)", "Backups.restore(app, tree)",
-            "host.restoreProgress = null", "host.savedPlaces = null", "host.sync.changed(\"restored from the backup folder\")",
-            "host.sayInfo(", "host.sayError(", "host.refreshTours()")
-        // the restore's change is told to the sync only with a result
-        has(body(ie, "fun restoreFrom("), "if (r != null) host.sync.changed(")
     }
 }
