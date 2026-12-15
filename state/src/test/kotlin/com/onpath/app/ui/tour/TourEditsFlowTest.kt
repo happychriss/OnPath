@@ -548,6 +548,8 @@ class TourEditsFlowTest {
         assertTrue("asked", planEdit.routeBackAsk)
         routeArrives()
         assertEquals("only the sentence, no new line", listOf("SAY"), client.actions)
+        // the sentence is „no destination ahead“ (the service speaks RecordingWire.SAY_NO_DESTINATION as Phrase.NoDestination)
+        assertEquals(RecordingWire.SAY_NO_DESTINATION, client.sent.single().extras[RecordingWire.EXTRA_SAY])
         assertEquals("abcde", ids(follow.followLine!!.filter { it in letters }))
         assertEquals(1, pcEx.size)
     }
