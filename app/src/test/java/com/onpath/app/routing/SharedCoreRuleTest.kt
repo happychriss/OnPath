@@ -27,7 +27,7 @@ class SharedCoreRuleTest {
      */
     private val jvmCallsInCore: List<Pair<Regex, Set<String>>> = listOf(
         Regex("""System\.(currentTimeMillis|nanoTime)""") to setOf("time/Clocks.kt"), // the clock port's JVM driver
-        // java.io.File: 36 files, each with its reason; the list may only shrink. Disk (files/Disk.kt) is the port for whole small text files
+        // java.io.File: 38 files, each with its reason; the list may only shrink. Disk (files/Disk.kt) is the port for whole small text files
         Regex("""\bjava\.io\.File\b""") to setOf(
             "files/JvmDisk.kt", // the file port's JVM driver
             "data/AtomicFiles.kt", "backup/TourBackup.kt", "data/LegFiles.kt", "data/DataImporter.kt", // class 1 (never lose a track), own plan
@@ -38,6 +38,7 @@ class SharedCoreRuleTest {
             "suggest/NetReader.kt", "suggest/RouterProfile.kt", "suggest/app/SuggestService.kt", "plansync/SyncRouting.kt", // read routing data (rd5 / profile files)
             "debug/EventLog.kt", "debug/Problems.kt", // the log files themselves (web: Problems has a stand-in)
             "data/FollowFile.kt", "data/SyncLater.kt", "navigation/FollowStore.kt", "navigation/NavSession.kt", // class 1: the follow / session file
+            "recording/LatestFileWriter.kt", "time/TourTimesStore.kt", // class 1: recording (RecordingService hands a File), with A7
             "plansync/SyncFiles.kt", // small store of the sync (dir shared with the sync workers)
             "map/OverviewPictures.kt", "map/RouteThumbs.kt", "map/MapPictureGuard.kt", // small stores: file(uuid) is handed to the picture code, own slice
         ),

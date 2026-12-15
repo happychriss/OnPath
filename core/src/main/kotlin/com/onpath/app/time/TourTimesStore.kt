@@ -10,6 +10,9 @@ import org.json.JSONObject
  * (the summary then falls back to [BreakDetector.breaksIn] on the stored points).
  */
 class TourTimesStore(private val file: String) {
+    /** RecordingService's way in (it hands a File; recording moves onto [com.onpath.app.files.Disk] with A7). */
+    constructor(file: java.io.File) : this(file.path)
+
 
     fun get(tourId: Long): TourTimes? = try {
         read().optJSONObject(tourId.toString())?.let { TourTimes.fromJson(it) }

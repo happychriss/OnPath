@@ -1,6 +1,7 @@
 package com.onpath.app.recording
 
-import com.onpath.app.files.Disk
+import com.onpath.app.data.AtomicFiles
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.FutureTask
@@ -15,7 +16,7 @@ import java.util.concurrent.atomic.AtomicReference
  * main thread every 30 s; on a busy phone one fsync can take hundreds of ms. [exec] must run one task at a time.
  */
 class LatestFileWriter(
-    private val file: String,
+    private val file: File,
     private val exec: Executor,
     private val onError: (Exception) -> Unit,
 ) {
@@ -31,7 +32,7 @@ class LatestFileWriter(
         pending.set(null)
         submit {
             pending.set(null)
-            if (Disk.exists(file) && !Disk.delete(file)) onError(IOException("${Disk.nameOf(file)} not deleted"))
+            if (file.exists() && !file.delete()) onError(IOException("${file.name} not deleted"))
         }
     }
 
@@ -56,7 +57,7 @@ class LatestFileWriter(
     }
 
     private fun writeNow(text: String): Boolean = try {
-        Disk.writeText(file, text); true
+        AtomicFiles.writeText(file, text); true
     } catch (e: Exception) {
         onError(e); false
     }
