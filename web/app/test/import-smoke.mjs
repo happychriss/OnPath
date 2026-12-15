@@ -623,9 +623,9 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
     null, { timeout: 60_000 }).then(() => true, () => false);
   check(over && await page.isHidden('#notice'), `T2: no detour line once its check is over (${over})`);
 
-  // an edit while the check runs long (?slowDetour: each step held 8 s) stops it at once – the app's detourCheck.stop():
+  // an edit while the check runs long (?slowDetour: each step held 30 s) stops it at once – the app's detourCheck.stop():
   // the new route comes within a few seconds, not after the check
-  await gotoLink(page, url + 'index.html?slowDetour=8000#p=' + await plan(1));
+  await gotoLink(page, url + 'index.html?slowDetour=30000#p=' + await plan(1));
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await planned();
   await page.waitForFunction(() => document.body.dataset.detour === `${window.__state.latest}:running`, null, { timeout: 30_000 }).catch(() => {});
@@ -635,9 +635,11 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   const back = await page.waitForFunction(() => window.__state.points.length === 2 && !!window.__state.plan && document.body.dataset.planning !== '1'
     && window.__state.plan.points.length === 2, null, { timeout: 60_000 }).then(() => true, () => false);
   const ms = Date.now() - t0;
-  // each check step is held 8 s: anything clearly under that proves the edit did not wait for the check. 7 s, not 5 s – a
-  // shared runner's noise (typical 0.8–1.5 s, outliers 4.2 s and 5.0 s on the same commits, 2026-11-28)
-  check(back && ms < 7000, `an edit during a long detour check: the new route in ${ms} ms (not after the check)`);
+  // each check step is held 30 s: anything clearly under that proves the edit did not wait for the check. The edit gets a
+  // fresh worker (the old one is still in the step), whose start is most of the time: on HP under load 1.7–11.2 s, on a
+  // CI runner up to 7.6 s (run 49572111851, with the step held 8 s then – too close to tell apart). Waiting for the step
+  // takes ≥ 29 s; the bound 20 s keeps 9 s between both (the stop taken out locally: red, 41 s with 20 s steps)
+  check(back && ms < 20000, `an edit during a long detour check: the new route in ${ms} ms (not after the check)`);
 }
 
 // Chriss 2026-12-06 20:22 (captain, 8c): a track shown, then another route opened – the track gives way as in the app (its
