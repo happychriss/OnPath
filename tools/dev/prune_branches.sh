@@ -11,6 +11,8 @@
 #   tools/dev/prune_branches.sh restore <branch>     brings a deleted branch back from the log
 # A branch is a candidate when: not main / web-spike / HEAD; no open pull request; last commit older than 12 h (a
 # session may still be on it); and every commit of it is in main or in web-spike (ancestor, or the same patch – git cherry).
+# Throw-away mutation branches `ci/sync-mut*` (a test mutation pushed only to run E2E on GitHub, never merged) are candidates
+# without the "in main" check; age and open pull request still count.
 # Every deletion goes to docs/team/deleted-branches.md (date, branch, last commit) – commit and push that file after.
 # Exit: 0 ok, 2 usage, 3 refused (a branch is not safe – nothing of it is deleted).
 set -uo pipefail
@@ -33,6 +35,7 @@ why_kept() {
     || { echo "could not check for an open pull request"; return; }
   [[ $open != 0 ]] && { echo "open pull request"; return; }
   [[ -n $by_hand ]] && return
+  [[ $b == ci/sync-mut* ]] && return # throw-away mutation branch: never merged by design
   local base
   for base in main web-spike; do
     git merge-base --is-ancestor "$ref" "origin/$base" && return
@@ -62,6 +65,7 @@ case ${1:-} in
     for b in "$@"; do
       sha=$(git rev-parse "origin/$b")
       if [[ -n $why ]]; then in="checked by hand: ${why//|/\\|}"
+      elif [[ $b == ci/sync-mut* ]]; then in="throw-away mutation branch"
       elif git merge-base --is-ancestor "$sha" origin/main || [[ -z $(git cherry origin/main "$sha" | grep '^+') ]]; then in=main
       else in=web-spike; fi
       echo "| $(date +%F) | \`$b\` | \`$sha\` | $in |" >> "$LOG"
