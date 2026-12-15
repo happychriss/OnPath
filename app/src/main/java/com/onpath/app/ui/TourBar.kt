@@ -130,16 +130,7 @@ private fun EndTourContent(
                 Column(Modifier.verticalScroll(rememberScrollState())
                     .padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 16.dp)) {
                     // icon and ✕ at the title's first line: a long title wraps under itself, nothing floats between lines
-                    Row(verticalAlignment = Alignment.Top) {
-                        if (activity != null) {
-                            Icon(activity.icon, null, tint = OnPathColors.ActionGo, modifier = Modifier.padding(top = 2.dp).size(28.dp))
-                            Spacer(Modifier.width(12.dp))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            Text(title, style = MaterialTheme.typography.headlineSmall)
-                            if (activity != null) Text(activity.navName, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    EndHead(activity, title) {
                         androidx.compose.material3.IconButton(onClick = close.onClick, interactionSource = close.source,
                             modifier = Modifier.offset(y = (-8).dp).size(48.dp)) {
                             Icon(Icons.Filled.Close, contentDescription = keepLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -288,6 +279,23 @@ fun ArrivalDialog(onEnd: () -> Unit, onDelete: () -> Unit, onKeepRecording: () -
                   activity: com.onpath.app.routing.Activity? = null, stats: EndStats? = null, inline: Boolean = false) =
     EndSheet(onKeepRecording, inline, answerOnly = true) { ArrivalContent(onEnd, onDelete, onKeepRecording, activity, stats) }
 
+/** The head of the end sheet and the arrival box: the activity's icon, the title, the activity's name; [end] at the right. */
+@Composable
+private fun EndHead(activity: com.onpath.app.routing.Activity?, title: String, end: @Composable () -> Unit = {}) {
+    Row(verticalAlignment = Alignment.Top) {
+        if (activity != null) {
+            Icon(activity.icon, null, tint = OnPathColors.ActionGo, modifier = Modifier.padding(top = 2.dp).size(28.dp))
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            if (activity != null) Text(activity.navName, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        end()
+    }
+}
+
 @Composable
 private fun ArrivalContent(onEnd: () -> Unit, onDelete: () -> Unit, onKeep: () -> Unit,
                            activity: com.onpath.app.routing.Activity?, stats: EndStats?) {
@@ -298,17 +306,7 @@ private fun ArrivalContent(onEnd: () -> Unit, onDelete: () -> Unit, onKeep: () -
     val keep = guardedTap("Weiter aufzeichnen (arrival)", shownAt, onKeep)
     val delete = guardedTap("Tour löschen (arrival)", shownAt, onDelete)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 16.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            if (activity != null) {
-                Icon(activity.icon, null, tint = OnPathColors.ActionGo, modifier = Modifier.padding(top = 2.dp).size(28.dp))
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall)
-                if (activity != null) Text(activity.navName, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        EndHead(activity, title)
         if (stats != null) { Spacer(Modifier.height(8.dp)); EndStatsLine(stats) }
         Spacer(Modifier.height(16.dp))
         ArrivalAnswers(keep, end)
