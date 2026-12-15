@@ -29,7 +29,7 @@ class SyncWiringTest {
     /** The routing slice is given the plan, the route slice and the one tours store (the same TourDb calls as Save and Routes). */
     @Test fun theRoutingSliceGetsTheSameStoreAsSaveAndRoutesAndRunsOnTheViewModelScopeAndIo() {
         assertTrue(vm.contains("SyncedRoutingSlice(plan, planRoute, toursStore,"))
-        assertTrue(vm.contains("}, viewModelScope, Dispatchers.IO)"))
+        assertTrue(vm.contains("AppSyncedRoutingHost(this), viewModelScope, Dispatchers.IO)"))
     }
 
     @Test fun theRoutingHostHandsEachCallToTheMemberTheOldBodyUsed() {
