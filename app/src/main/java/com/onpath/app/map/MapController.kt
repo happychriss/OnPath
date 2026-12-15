@@ -53,18 +53,18 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val POINT_GOAL_COLOR = "#A32020"
         /** Turn badge / U-turn sign: a soft blue, clearly lighter than the position dot (owner). */
         const val TURN_HINT_COLOR = "#7C8FD0"
-        const val GPX_COLOR = "#8E24AA"       // purple
-        const val REC_COLOR = "#EF6C00"       // orange
+        const val GPX_COLOR = RouteLayers.GPX_COLOR       // purple
+        const val REC_COLOR = RouteLayers.REC_COLOR       // orange
         const val NAV_ORIGINAL_COLOR = "#8A8F98" // grey: the original route while a new one is followed
         const val SRC_PLANNED = "planned-route"
-        const val SRC_GPX = "gpx-track"
+        const val SRC_GPX = RouteLayers.GPX_SOURCE
         /** The chosen round-trip suggestion's loop (ui/suggest; only that one, owner) – the planner's colour. */
-        const val SRC_SUGGEST = "suggest-loop"
-        const val SUGGEST_COLOR = "#335A85"
+        const val SRC_SUGGEST = RouteLayers.SUGGEST_SOURCE
+        const val SUGGEST_COLOR = RouteLayers.SUGGEST_COLOR
         /** Rides of a shown tour that are not counted (vehicle detection): grey dashed (bus / car), purple dashed (lift). */
         const val SRC_RIDES = "tour-rides"
         const val SRC_LIFTS = "tour-lifts"
-        const val SRC_REC = "recorded-track"
+        const val SRC_REC = RouteLayers.REC_SOURCE
         const val SRC_WPT = "waypoints"
         const val SRC_HL = "highlight"
         /** Route warnings: the spot shown from the list (amber). */
@@ -196,9 +196,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         addNavOriginal() // below the followed line
         addRideLine(SRC_RIDES, NAV_ORIGINAL_COLOR)
         addRideLine(SRC_LIFTS, GPX_COLOR)
-        addLine(SRC_GPX, GPX_COLOR, 5f, casing = true)
-        addLine(SRC_SUGGEST, SUGGEST_COLOR, 5f, casing = true)
-        addLine(SRC_REC, REC_COLOR, 4.5f, casing = true)
+        addLines(RouteLayers.shownTrack); addLines(RouteLayers.suggestedLoop); addLines(RouteLayers.recordedTrack)
         addPlannedLayers()
         addDirectionArrows(); FerryLine.addTo(style, ::addBelowPosition) // the ferry pieces over the route and its arrows
         style.addSource(GeoJsonSource(SRC_HL))
@@ -222,16 +220,10 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         PointsOverDot.add(style, SRC_WPT) // visible = Plan; the controller is made in Plan, setNavigateMode hides it
     }
 
-    private fun addLine(id: String, color: String, width: Float, casing: Boolean) {
-        style.addSource(GeoJsonSource(id))
-        if (casing) addBelowPosition(LineLayer("$id-casing", id).withProperties(
-            PF.lineColor("#FFFFFF"), PF.lineWidth(width + 4f),
-            PF.lineJoin(Property.LINE_JOIN_ROUND), PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
-        addBelowPosition(LineLayer(id, id).withProperties(
-            PF.lineColor(color), PF.lineWidth(width),
-            PF.lineJoin(Property.LINE_JOIN_ROUND), PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
+    /** A cased line from core data ([RouteLayers.casedLine]): its source, then casing and line just below the position. */
+    private fun addLines(specs: List<RouteLayers.LineSpec>) {
+        style.addSource(GeoJsonSource(specs.last().source))
+        for (spec in specs) addBelowPosition(spec.toLayer())
     }
 
     private fun addRideLine(id: String, color: String) {
