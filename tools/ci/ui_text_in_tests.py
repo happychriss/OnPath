@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Red when a test file holds a UI text word for word (owner 2026-12-11, docs/team/testing.md „Rules that always hold“).
+"""Red when a test file holds a UI text word for word (owner, docs/team/testing.md „Rules that always hold“).
 
 Tests check behaviour and read every UI text through its key – the app's Txt.s / Res.string, the planner's t() /
-Strings. A text written out in a test breaks with every wording change (the EN review of 2026-12-11 turned 50 % into
+Strings. A text written out in a test breaks with every wording change (one EN review turned 50 % into
 50%) and hides whether the test meant the text or the behaviour.
 
 What counts: a piece of a text from strings/…/values*/ or web/strings/values*/ (split at its placeholders) of at least
@@ -88,7 +88,7 @@ def hits(files, pieces):
         try:
             code = strip_comments(f.read_text(encoding='utf-8'))
         except (OSError, UnicodeDecodeError):
-            continue
+            continue  # expected: a file gone or binary – no test text in it
         for m in LITERAL.finditer(code):
             lit = m.group(0)
             for p, key in pieces.items():

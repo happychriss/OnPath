@@ -69,7 +69,7 @@ def stops(key):
             try:
                 out.append((float(k[len(pre):]), v))
             except ValueError:
-                pass
+                pass  # expected: a key under this prefix that is no zoom stop
     return sorted(out)
 
 
