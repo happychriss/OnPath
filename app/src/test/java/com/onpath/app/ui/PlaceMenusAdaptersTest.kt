@@ -13,17 +13,13 @@ import org.junit.Test
  */
 class PlaceMenusAdaptersTest {
     private val vm = sourceFile("ui/AppViewModel.kt").readText()
-    private val keptHead = "    val keptPlaces: com.onpath.app.ui.plan.KeptPlacesSlice = com.onpath.app.ui.plan.KeptPlacesSlice("
-    private val keptEnd = "\n    )\n    /** The point the last edit added or moved: the map's spinner"
-    private val keptBlock = vm.substringAfter(keptHead).substringBefore(keptEnd)
+    private val store = sourceFile("ui/plan/AppPlacesStore.kt").readText()
 
     @Test fun theStoreOfTheKeptPlacesPassesTheOldArgumentsOn() {
-        assertTrue("the keptPlaces block", vm.contains(keptHead) && vm.substringAfter(keptHead).contains(keptEnd) &&
-            keptBlock.contains("object : com.onpath.app.ui.plan.PlacesStore"))
         listOf(
-            "override fun backupChanged() = com.onpath.app.backup.Backups.placesChanged(getApplication())",
-            "override fun syncChanged() = sync.changed(\"kept places\")",
-        ).forEach { assertTrue("the keptPlaces block must have: $it", keptBlock.contains(it)) }
+            "override fun backupChanged() = Backups.placesChanged(vm.getApplication())",
+            "override fun syncChanged() = vm.sync.changed(\"kept places\")",
+        ).forEach { assertTrue("AppPlacesStore must have: $it", store.contains(it)) }
         // the restore and the browser sync drop the cache of the kept places through their hosts
         assertTrue(vm.contains("            override var savedPlaces: com.onpath.app.search.SavedPlaces?\n                get() = keptPlaces.savedPlaces\n                set(v) { keptPlaces.savedPlaces = v }"))
         assertTrue(vm.contains("            override fun placesChanged() { keptPlaces.savedPlaces = null }"))

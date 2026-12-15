@@ -358,7 +358,7 @@ class TourWiringTest {
         assertEquals(1, count(editsSlice, "val splitRequests = SplitRequests()"))
         assertTrue("the routing thread is the plan route's", vm.contains("routingDispatcher = planRoute.threads.routing"))
         assertTrue("myPosition is the old body: the phone's fix, else the tour's last point", flat(vm).contains(
-            "private fun myPosition(): GeoPoint? = tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) } ?: recState.value?.track?.lastOrNull()?.lastOrNull()"))
+            "internal fun myPosition(): GeoPoint? = tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) } ?: recState.value?.track?.lastOrNull()?.lastOrNull()"))
     }
 
     /** Each host call goes to the view model member the old body used (the names differ from the view model's functions on purpose). */
