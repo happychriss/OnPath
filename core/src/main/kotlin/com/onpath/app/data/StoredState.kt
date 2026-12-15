@@ -1,7 +1,6 @@
 package com.onpath.app.data
 
 import com.onpath.app.debug.Problems
-import com.onpath.app.debug.enumOrNull
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.map.ReliefAuto
 import com.onpath.app.routing.GeoPoint
@@ -173,16 +172,16 @@ object StoredState {
     fun setReliefAuto(s: KeyValueStore, v: ReliefAuto.State) =
         s.edit().putBoolean(StateKeys.RELIEF_AUTO_OFF, v.autoOff).putBoolean(StateKeys.RELIEF_BY_USER, v.byUser).apply()
 
-    fun voiceHeard(s: KeyValueStore): Felt = enumOrNull<Felt>(s.getString(StateKeys.VOICE_HEARD, null), "settings") ?: Felt.UNKNOWN
+    fun voiceHeard(s: KeyValueStore): Felt = com.onpath.app.debug.enumOrNull<Felt>(s.getString(StateKeys.VOICE_HEARD, null), "settings") ?: Felt.UNKNOWN
     fun setVoiceHeard(s: KeyValueStore, v: Felt) = s.putStr(StateKeys.VOICE_HEARD, v.name)
     fun voiceStatus(s: KeyValueStore): VoiceStatus =
-        enumOrNull<VoiceStatus>(s.getString(StateKeys.VOICE_STATUS, null), "settings") ?: VoiceStatus.UNKNOWN
+        com.onpath.app.debug.enumOrNull<VoiceStatus>(s.getString(StateKeys.VOICE_STATUS, null), "settings") ?: VoiceStatus.UNKNOWN
     fun setVoiceStatus(s: KeyValueStore, v: VoiceStatus) = s.putStr(StateKeys.VOICE_STATUS, v.name)
     fun voiceFix(s: KeyValueStore): VoiceSetup.Fix? = VoiceSetup.decode(s.getString(StateKeys.VOICE_FIX, null))
     fun setVoiceFix(s: KeyValueStore, v: VoiceSetup.Fix?) = s.putStr(StateKeys.VOICE_FIX, VoiceSetup.encode(v))
     fun voiceDetail(s: KeyValueStore): String = s.getString(StateKeys.VOICE_DETAIL, null) ?: "voice not checked yet"
     fun setVoiceDetail(s: KeyValueStore, v: String) = s.putStr(StateKeys.VOICE_DETAIL, v)
-    fun vibrationFelt(s: KeyValueStore): Felt = enumOrNull<Felt>(s.getString(StateKeys.VIBRATION_FELT, null), "settings") ?: Felt.UNKNOWN
+    fun vibrationFelt(s: KeyValueStore): Felt = com.onpath.app.debug.enumOrNull<Felt>(s.getString(StateKeys.VIBRATION_FELT, null), "settings") ?: Felt.UNKNOWN
     fun setVibrationFelt(s: KeyValueStore, v: Felt) = s.putStr(StateKeys.VIBRATION_FELT, v.name)
 
     fun brandStepsDone(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.BRAND_STEPS_DONE, false)
@@ -206,7 +205,7 @@ object StoredState {
     fun lastSeen(s: KeyValueStore): LastSeen? {
         val at = s.getLong(StateKeys.LAST_SEEN_AT, 0L).takeIf { it > 0 } ?: return null
         val ok = s.getString(StateKeys.LAST_SEEN_OK, "").orEmpty().split(',').filter { it.isNotEmpty() }.mapNotNull { n ->
-            enumOrNull<CheckId>(n, "settings") }.toSet()
+            com.onpath.app.debug.enumOrNull<CheckId>(n, "settings") }.toSet()
         return LastSeen(ok, at)
     }
 
