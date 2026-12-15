@@ -45,7 +45,7 @@ class TourWiringTest {
             "scope = viewModelScope, io = Dispatchers.IO, cpu = Dispatchers.Default,",
         )) assertTrue("the constructor says: $line", check.contains(line))
         assertEquals("one recording client in the view model", 1, count(vm, "ServiceRecordingClient(app)"))
-        assertTrue(vm.contains("private val recording: RecordingClient = ServiceRecordingClient(app)"))
+        assertTrue(vm.contains("internal val recording: RecordingClient = ServiceRecordingClient(app)"))
         assertEquals("one FollowStore in the view model", 1, count(vm, "FollowStore(app.filesDir)"))
     }
 
@@ -87,7 +87,7 @@ class TourWiringTest {
     /** Declared where its readers are (no work at construction, so any place after its constructor arguments); the init blocks never touch it. */
     @Test fun theSliceIsDeclaredAfterWhatItIsGiven() {
         val at = vm.indexOf("val activityCheckSlice: com.onpath.app.ui.tour.ActivityCheckSlice = ")
-        for (dep in listOf("val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "private val followStore = FollowStore(", "private val recording: RecordingClient", "val tracker = LocationTracker(",
+        for (dep in listOf("val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "private val followStore = FollowStore(", "internal val recording: RecordingClient", "val tracker = LocationTracker(",
             "val prefs = Prefs(", "private val db = TourDb.get(")) {
             assertEquals("declared once: $dep", 1, count(vm, dep))
             assertTrue("$dep must be declared before the slice", vm.indexOf(dep) < at)
@@ -168,7 +168,7 @@ class TourWiringTest {
         assertEquals("the one collector of `finished` is the slice's", 1, count(endSlice, "recording.finished.collect"))
         val at = vm.indexOf("    init {\n        recalc()\n")
         for (dep in listOf("val tourEnd: com.onpath.app.ui.tour.TourEndSlice = ", "private val tourRows = ", "val tour: com.onpath.app.ui.tour.TourController = ", "val routes: com.onpath.app.ui.routes.RoutesState = ", "private val toursStore = ",
-            "val notices: NoticeBoard = ", "private val recording: RecordingClient")) {
+            "val notices: NoticeBoard = ", "internal val recording: RecordingClient")) {
             assertEquals("declared once: $dep", 1, count(vm, dep))
             assertTrue("$dep must be declared above the big init", vm.indexOf(dep) < at)
         }
@@ -302,7 +302,7 @@ class TourWiringTest {
         assertEquals("the big init only reads the follow state for its trace", setOf("tourFollow.followName", "tourFollow.followLine"),
             Regex("""tourFollow\.\w+""").findAll(bigInit).map { it.value }.toSet())
         assertFalse(Regex("""with\(tourFollow\)|tourFollow\.(run|apply|let|also)\b""").containsMatchIn(bigInit))
-        for (dep in listOf("val plan: com.onpath.app.ui.plan.PlanDocument = ", "val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "private val recording: RecordingClient", "private val followStore = FollowStore(",
+        for (dep in listOf("val plan: com.onpath.app.ui.plan.PlanDocument = ", "val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "internal val recording: RecordingClient", "private val followStore = FollowStore(",
             "private val tourRows = ", "private val db = TourDb.get(", "val prefs = Prefs(")) {
             assertEquals("declared once: $dep", 1, count(vm, dep))
             assertTrue("$dep must be declared before the slice", vm.indexOf(dep) < declared)
@@ -457,7 +457,7 @@ class TourWiringTest {
         val declared = vm.indexOf("val tourSession: com.onpath.app.ui.tour.TourSession = ")
         assertEquals(1, count(vm, "val tourSession: com.onpath.app.ui.tour.TourSession = "))
         for (dep in listOf("val plan: com.onpath.app.ui.plan.PlanDocument = ", "val planEdit: ", "val planRun: com.onpath.app.ui.plan.PlanRunSlice = ", "val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "val save: com.onpath.app.ui.routes.SaveSlice = ", "val map: com.onpath.app.ui.MapViewSlice = ",
-            "val tour: com.onpath.app.ui.tour.TourController = ", "val tourFollow: com.onpath.app.ui.tour.TourFollow = ", "private val recording: RecordingClient", "private val tourRows = ", "private val toursStore = ", "private val followHistory = ",
+            "val tour: com.onpath.app.ui.tour.TourController = ", "val tourFollow: com.onpath.app.ui.tour.TourFollow = ", "internal val recording: RecordingClient", "private val tourRows = ", "private val toursStore = ", "private val followHistory = ",
             "val notices: NoticeBoard = ", "val tracker = LocationTracker(", "val mapData: MapDataFlow by lazy")) {
             assertEquals("declared once: $dep", 1, count(vm, dep))
             assertTrue("$dep must be declared above the session", vm.indexOf(dep) < declared)

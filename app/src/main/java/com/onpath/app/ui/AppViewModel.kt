@@ -161,7 +161,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val blockingMissing: List<DataFiles.Check> get() = DataFiles.blocking(missing, overviewBundled, cells.downloadsAvailable)
 
     /** Everything the app asks of the recording service and reads from it (the typed contract, cleanup piece 5). */
-    private val recording: RecordingClient = ServiceRecordingClient(app)
+    internal val recording: RecordingClient = ServiceRecordingClient(app)
 
     // --- the tour's lifecycle state (audit package 4 stage 2: a focused state holder, the VM forwards) ---
     /** End sheet, arrival box, saved box, interrupted tour, "Neuer Plan" line – see [TourController]. */
@@ -296,32 +296,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * on-the-way list, relief auto, developer tools, the last visit to Diagnostics, the routing fingerprint. The preferences and
      * files behind [settingsStore], the rest of the app behind [settingsHost]; the screens read it as `vm.<slice>` (piece 21).
      */
-    private val settingsStore = object : com.onpath.app.ui.SettingsStore {
-        override var settings: AppSettings
-            get() = prefs.settings
-            set(v) { prefs.settings = v }
-        override var reliefAuto: com.onpath.app.map.ReliefAuto.State
-            get() = prefs.reliefAuto
-            set(v) { prefs.reliefAuto = v }
-        override var devToolsUnlocked: Boolean
-            get() = prefs.devToolsUnlocked
-            set(v) { prefs.devToolsUnlocked = v }
-        override var diagnosticsSeenMs: Long
-            get() = prefs.diagnosticsSeenMs
-            set(v) { prefs.diagnosticsSeenMs = v }
-        override fun rd5Files(): List<java.io.File> = dataFiles.segmentsDir.listFiles { f -> f.name.endsWith(".rd5") }.orEmpty().toList()
-        override fun fingerprint(): String = routingFingerprint
-    }
-    private val settingsHost = object : com.onpath.app.ui.SettingsHost {
-        override val planMapShown: Boolean get() = tourSession.mode == AppMode.PLAN && !searchFlow.searchOpen
-        override fun clearOfflineResult() { mapData.offlineResult = null }
-        override fun syncEndedSeen() = sync.endedSeen()
-        override fun mapsWifiOnly(on: Boolean) { cells.wifiOnly = on }
-        override fun retime() = this@AppViewModel.planRoute.retime()
-        override val tourRecording: Boolean get() = recState.value != null
-        override fun recordingSettingsChanged() = recording.settingsChanged()
-        override fun markedTrailsChanged() = this@AppViewModel.planRoute.markedTrailsChanged()
-    }
+    private val settingsStore = com.onpath.app.ui.AppSettingsStore(this)
+    private val settingsHost = com.onpath.app.ui.AppSettingsHost(this)
     val settingsSlice: com.onpath.app.ui.SettingsSlice = com.onpath.app.ui.SettingsSlice(notices, settingsStore, settingsHost, viewModelScope, Dispatchers.IO)
     /**
      * A pairing was just made (first browser or another one, A-017) or ended here: the Plan map shows "Paired. …" /
@@ -336,7 +312,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         set(v) { settingsSlice.showSettings = v }
 
     /** The routing fingerprint with the engines' „Markierten Wegen folgen“ level (EngineProvider). */
-    private val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())
+    internal val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())
 
     /** Round trips („Rundtour von hier“, tour-suggestions.md stage 4) – ui/suggest/SuggestSlice; Übernehmen → [planFromLine]; planMark = the plan's own edits + profile (Back after a take goes to the cards only while both are as taken). */
     val suggest = com.onpath.app.ui.suggest.SuggestSlice(viewModelScope, com.onpath.app.ui.suggest.AppSuggestHost(app, prefs, { mapData.routingData },
@@ -346,34 +322,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // --- Navigate orientation + next turn (see NavigateScreen, MapController.setCamera) ---
 
     /** Camera, compass, scrub, the fits and the start camera's flags (rebuild phase 2 piece 5); the screens read it as `vm.<slice>` (piece 21). */
-    private val mapCamera = object : com.onpath.app.ui.Camera {
-        override fun fit(points: List<GeoPoint>) { events += UiEvent.Fit(points) }
-        override fun centerOn(point: GeoPoint, zoom: Double) { events += UiEvent.CenterOn(point, zoom) }
-        override fun panTo(point: GeoPoint) { events += UiEvent.PanTo(point) }
-    }
-    private val mapHost = object : com.onpath.app.ui.MapViewHost {
-        override val mode: AppMode get() = this@AppViewModel.tourSession.mode
-        override val activity: com.onpath.app.routing.Activity get() = this@AppViewModel.planRoute.activity
-        override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp
-        override var navStartZoom: Double?
-            get() = this@AppViewModel.tourSession.navStartZoom
-            set(v) { this@AppViewModel.tourSession.navStartZoom = v }
-        override val routePoints: List<GeoPoint>? get() = route?.points
-        override val waypoints: List<GeoPoint> get() = this@AppViewModel.plan.points
-        override val shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown
-        override val followLine: List<GeoPoint>? get() = this@AppViewModel.tourFollow.followLine
-        override val navOriginal: List<GeoPoint>? get() = recState.value?.nav?.original
-        override val touring: Boolean get() = recState.value != null
-        override val keepCameraUntilMs: Long get() = searchFlow.keepCameraUntil
-        override fun highlight(at: GeoPoint?) { this@AppViewModel.highlight = at }
-        override fun closeSpots() { planRoute.spotsOpen = false }
-        override fun spotLine(piece: List<GeoPoint>) { this@AppViewModel.planRoute.spotLine = piece }
-        override fun appReturned(inPlan: Boolean) {
-            mapData.onReturn(inPlan = inPlan) // T3 in Plan: the next usable fix checks the own area
-            sync.request("back in the app")
-        }
-        override fun appLeft() { mapData.onLeave() }
-    }
+    private val mapCamera = com.onpath.app.ui.AppCamera(this)
+    private val mapHost = com.onpath.app.ui.AppMapViewHost(this)
     val map: com.onpath.app.ui.MapViewSlice = com.onpath.app.ui.MapViewSlice(notices, mapCamera,
         { tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) } }, mapHost, viewModelScope,
         uptimeMs = { android.os.SystemClock.uptimeMillis() }, elapsedMs = { android.os.SystemClock.elapsedRealtime() })
