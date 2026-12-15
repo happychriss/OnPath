@@ -15,7 +15,7 @@ import android.os.Process
  * Where the offline data lives (map cells, styles, routing parts, the search's address files – `…/Android/data/
  * com.onpath.app/files/onpath`) and whether that shared storage is there yet.
  *
- * Field 2026-11-08 (Galaxy S10, Android 12, the app started right after a phone restart): for about a minute Android
+ * On a Galaxy S10 (Android 12, the app started right after a phone restart): for about a minute Android
  * has no external files folder for the app (`Failed to ensure /dev/null/Android/data/com.onpath.app/files`,
  * `getExternalFilesDir` = null) or the folder cannot be read yet. Before, the data folder then fell back to the app's
  * internal folder for the whole process – an empty map store, routing parts and map areas loaded again into the wrong

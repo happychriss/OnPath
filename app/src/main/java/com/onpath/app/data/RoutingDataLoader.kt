@@ -84,7 +84,7 @@ class RoutingDataLoader(
     /** Size of [name] on the server (network; null = unknown). Asked once per key before loading. */
     private val remoteSize: (String) -> Long? = { n -> Rd5Parts.Part.parse(n)?.let { store.remoteSize(it) } },
     /**
-     * The storage of [segmentsDir] (field 2026-11-08: not readable for about a minute after a phone restart – every part
+     * The storage of [segmentsDir] (not readable for about a minute after a phone restart – every part
      * then looks missing). Until it is ready nothing is downloaded; then the parts found on the phone are reported
      * installed ([onInstalled], the plan is computed again) and only the really missing ones load.
      */
@@ -248,7 +248,7 @@ class RoutingDataLoader(
 
     /**
      * „Karten nur im WLAN“ holds the routing data now (F-OFF-03): no Wi-Fi, not loaded anyway by the user. Asked when a run starts,
-     * before every batch and within a batch (its cancel signal – flow 7, captain 2026-12-05: the Wi-Fi may go while it runs).
+     * before every batch and within a batch (its cancel signal – flow 7, captain: the Wi-Fi may go while it runs).
      */
     private fun wifiHolds(): Boolean = wifiOnly() && !wifiOverride && !network.unmetered()
 

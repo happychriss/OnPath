@@ -3,6 +3,7 @@ package com.onpath.app.data
 import android.content.Context
 import android.content.res.Resources
 import com.onpath.app.debug.Problems
+import com.onpath.strings.Txt
 import java.util.Locale
 
 /** Language of the app's texts: the phone's, or fixed in Developer tools (owner). Stored by [name]. */
@@ -58,7 +59,7 @@ object AppLanguage {
     /** Diagnostics line: "English (phone language)", "Deutsch (Developer tools)". */
     fun describe(ctx: Context): String {
         val c = choice(ctx)
-        val lang = if (com.onpath.strings.Txt.language() == "de") "Deutsch" else "English"
+        val lang = if (Txt.language() == "de") "Deutsch" else "English"
         return if (c == LanguageChoice.SYSTEM) "$lang (phone language)" else "$lang (Developer tools)"
     }
 }
