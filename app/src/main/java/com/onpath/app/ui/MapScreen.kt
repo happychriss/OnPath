@@ -322,7 +322,7 @@ fun MapScreen(
     if (vm.routesFlow.planFromTrackBusy) PlanFromTrackDialog(onCancel = vm.routesFlow::cancelPlanFromTrack)
     // arrival "Tour beenden" goes the End tour way: a bus / car / lift found → the ride summary, else saved at once
     // Plan is silent (owner): "Du bist angekommen" waits for Navigate
-    if (com.onpath.app.domain.tour.TourEndFlow.arrivalBoxShows(vm.tour.arrivalAsk, rec != null, vm.tourSession.mode == AppMode.NAVIGATE)) ArrivalDialog(onEnd = { vm.tourEnd.askEndTour(saveIfNoRides = true) }, onDelete = vm.tourEnd::endTourAndDelete,
+    if (com.onpath.app.domain.tour.TourEndFlow.arrivalBoxShows(vm.tour.arrivalAsk, rec != null, vm.tourSession.mode == AppMode.NAVIGATE)) ArrivalDialog(onEnd = { }, onDelete = vm.tourEnd::endTourAndDelete,
         onKeepRecording = { vm.tourEnd.keepRecordingAfterArrival() },
         activity = vm.planRoute.activity, stats = rec?.let { EndStats(it.distanceM, it.elapsedS, it.ascentM) })
     // Navigate → ⚙ opens Settings "on the way" (owner) – MainActivity draws it like Plan's Settings

@@ -864,7 +864,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      */
     private fun addBelowPosition(l: org.maplibre.android.style.layers.Layer) {
         val firstPosition = style.layers.firstOrNull { it.id.startsWith(POSITION_LAYER_PREFIX) }?.id
-        if (firstPosition != null) style.addLayerBelow(l, firstPosition) else style.addLayer(l)
+        if (firstPosition != null) style.addLayer(l) else style.addLayer(l)
     }
 
     /**
