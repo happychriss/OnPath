@@ -1,10 +1,11 @@
 package com.onpath.app.search
 
-import com.google.gson.JsonElement
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import org.json.JSONTokener
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -169,19 +170,19 @@ class PhotonProvider(
 object PhotonParser {
 
     fun parse(json: String): List<Place> {
-        val root = try { JsonParser.parseString(json) } catch (e: Exception) {
+        val root = try { JsonAnswer.parse(json) } catch (e: Exception) {
             Problems.warn("search", "Online search answer unreadable; no online results", e); return emptyList()
         }
-        val feats = (root as? JsonObject)?.get("features") as? com.google.gson.JsonArray ?: return emptyList()
+        val feats = (root as? JSONObject)?.opt("features") as? JSONArray ?: return emptyList()
         val out = ArrayList<Place>()
-        for (f in feats) {
-            val o = f as? JsonObject ?: continue
-            val coords = ((o.get("geometry") as? JsonObject)?.get("coordinates") as? com.google.gson.JsonArray) ?: continue
-            if (coords.size() < 2) continue
-            val lon = coords[0].asDoubleOrNull() ?: continue
-            val lat = coords[1].asDoubleOrNull() ?: continue
-            val p = o.get("properties") as? JsonObject ?: JsonObject()
-            fun s(k: String) = p.get(k)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotEmpty() }
+        for (i in 0 until feats.length()) {
+            val o = feats.opt(i) as? JSONObject ?: continue
+            val coords = ((o.opt("geometry") as? JSONObject)?.opt("coordinates") as? JSONArray) ?: continue
+            if (coords.length() < 2) continue
+            val lon = JsonAnswer.number(coords.opt(0)) ?: continue
+            val lat = JsonAnswer.number(coords.opt(1)) ?: continue
+            val p = o.opt("properties") as? JSONObject ?: JSONObject()
+            fun s(k: String) = JsonAnswer.text(p.opt(k))?.trim()?.takeIf { it.isNotEmpty() }
             val key = s("osm_key") ?: ""; val value = s("osm_value") ?: ""
             // Not places you can go to: an administrative area's "centre" is just a point somewhere inside it (the
             // province's centroid lies in a forest, not in the town), likewise traffic signs. National parks and
@@ -200,15 +201,12 @@ object PhotonParser {
     }
 
     /** Photon's „extent“ [minLon, maxLat, maxLon, minLat] as [west, south, east, north]; null when missing or not 4 numbers. */
-    private fun extentOf(p: JsonObject): List<Double>? {
-        val a = p.get("extent") as? com.google.gson.JsonArray ?: return null
-        if (a.size() != 4) return null
-        val v = (0 until 4).map { a[it].asDoubleOrNull()?.takeIf { d -> d.isFinite() } ?: return null }
+    private fun extentOf(p: JSONObject): List<Double>? {
+        val a = p.opt("extent") as? JSONArray ?: return null
+        if (a.length() != 4) return null
+        val v = (0 until 4).map { JsonAnswer.number(a.opt(it))?.takeIf { d -> d.isFinite() } ?: return null }
         return listOf(minOf(v[0], v[2]), minOf(v[1], v[3]), maxOf(v[0], v[2]), maxOf(v[1], v[3]))
     }
-
-    // expected: a feature with a non-numeric coordinate is skipped
-    private fun JsonElement.asDoubleOrNull(): Double? = try { asDouble } catch (_: Exception) { null }
 
     private val SKIP_HIGHWAY = setOf("traffic_signals", "traffic_sign", "stop", "give_way", "crossing")
 
@@ -343,4 +341,27 @@ object GoogleSearchLink {
     /** Google ranks by the device's location itself; the documented search URL has no bias parameter. */
     fun url(query: String): String =
         "https://www.google.com/maps/search/?api=1&query=" + URLEncoder.encode(query.trim(), "UTF-8").replace("+", "%20")
+}
+
+/** Reading a Photon / Nominatim answer with org.json: the whole text one value, nothing after it; numbers and text read as they were written. */
+internal object JsonAnswer {
+    /** The answer's root value (null for an empty answer); throws when the text is not one JSON value. */
+    fun parse(json: String): Any? {
+        if (json.isBlank()) return null
+        val t = JSONTokener(json)
+        val v = t.nextValue()
+        if (t.nextClean() != '\u0000') throw JSONException("text after the JSON value")
+        return v
+    }
+
+    /** A string, number or boolean as text; null for everything else (null, object, array). */
+    fun text(v: Any?): String? = if (v is String || v is Number || v is Boolean) v.toString() else null
+
+    /** A number, or text that reads as one; null for everything else. */
+    fun number(v: Any?): Double? = when (v) {
+        is Number -> v.toDouble()
+        // expected: text that is no number is no coordinate; that feature is skipped
+        is String -> try { v.toDouble() } catch (_: NumberFormatException) { null }
+        else -> null
+    }
 }
