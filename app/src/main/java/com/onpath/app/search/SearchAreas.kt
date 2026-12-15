@@ -4,6 +4,7 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellStore
 import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
+import com.onpath.app.poi.Poi
 import com.onpath.app.search.OfflineIndex.Companion.TrailPart
 import java.io.File
 import java.security.MessageDigest
@@ -349,7 +350,7 @@ class SearchAreas(
                     when (p[0]) {
                         "P" -> {
                             if (p.size < 12) continue
-                            val poi = com.onpath.app.poi.Poi(p[1], p[2], opt(p[3]), p[4].toDoubleOrNull() ?: continue, p[5].toDoubleOrNull() ?: continue,
+                            val poi = Poi(p[1], p[2], opt(p[3]), p[4].toDoubleOrNull() ?: continue, p[5].toDoubleOrNull() ?: continue,
                                 p[6].toIntOrNull(), opt(p[7]), opt(p[8]), opt(p[9]), opt(p[10]), opt(p[11]))
                             pois += Place.fromPoi(poi); n++
                         }
