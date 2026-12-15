@@ -41,7 +41,7 @@ import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseT
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
-import { PLAN_LINE, TRACK_UNDER } from './gpxfield';
+import { PLAN_LINE, TRACK_UNDER } from './trackcolours';
 import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { RubberBand, bandNeighbours } from './rubberband';

@@ -17,7 +17,7 @@ import './gpximport.css';
 import { elapsed } from './msgcard';
 import { t, tp, distance, number } from './i18n';
 import { keepUnder, readUnder } from './trackunder';
-import { TRACK_UNDER, TRACK_DEV } from './gpxfield';
+import { TRACK_UNDER, TRACK_DEV } from './trackcolours';
 import * as maplibre from 'maplibre-gl';
 
 const text = t; // inside panel() the track is called t
@@ -75,7 +75,7 @@ export interface Track {
 
 /** The app's GPX colour (OnPathColors.Gpx). */
 const GPX = '#8E24AA';
-/** A track under the plan made from it (gpxfield.ts draws the same in its legend). */
+/** A track under the plan made from it (its colour: trackcolours.ts). */
 const UNDER = TRACK_UNDER;
 /** The track's stretches away from the plan: red, solid (Chriss 2026-12-09 – purple is the map's hiking routes). */
 const DEV = TRACK_DEV;
