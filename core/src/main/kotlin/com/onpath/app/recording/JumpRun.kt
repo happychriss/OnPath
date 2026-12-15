@@ -4,7 +4,7 @@ import com.onpath.app.data.Geo
 import com.onpath.app.gpx.TrackPoint
 
 /**
- * When the „GPS jumps" are right and the last point is the wrong one (captain 2026-12-12; core „never lose a track").
+ * When the „GPS jumps" are right and the last point is the wrong one (captain; core „never lose a track").
  * [PointFilter] compares every fix with the last accepted point. Was that one a wrong far position – the first fix of a
  * tour, the first after a GPS gap – every real fix after it was a jump and dropped, for as long as the distance divided
  * by the time stayed above [PointFilter.MAX_SPEED_MS]: 50 km off = 24 minutes without track, navigation, arrival.

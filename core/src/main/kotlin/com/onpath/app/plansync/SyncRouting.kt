@@ -41,7 +41,7 @@ class FileRoutingStamp(private val read: (String) -> ByteArray, private val segm
 }
 
 /**
- * The plan sync's routing rules (owner 2026-10-31: browser and app route identically – and say so quietly when they
+ * The plan sync's routing rules (owner: browser and app route identically – and say so quietly when they
  * cannot). Pure.
  */
 object SyncRouting {

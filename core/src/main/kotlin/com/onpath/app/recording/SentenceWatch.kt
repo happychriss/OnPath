@@ -46,16 +46,16 @@ class SentenceWatch(private val silentAfterMs: Long) {
 
     companion object {
         /**
-         * No `onStart` / no init answer this long = silent. Measured 2026-12-11 (`Speech started after N ms`, the voice
+         * No `onStart` / no init answer this long = silent. Measured (`Speech started after N ms`, the voice
          * check's init): Pixel 7 4–1089 ms (the first sentence after an idle engine ~1.0–1.1 s), init ~0.5 s; emulator
-         * 1–495 ms, init ~0.3 s; the owner's field ride 2026-11-07 0.1–0.9 s, 1.5 s at the first sentence. 2× the worst
+         * 1–495 ms, init ~0.3 s; the owner's field ride 0.1–0.9 s, 1.5 s at the first sentence. 2× the worst
          * seen – and inside [VoiceOutage]'s 6 s, so the turn the sentence was for is still vibrated.
          */
         const val SILENT_AFTER_MS = 3_000L
 
         /**
          * The engine answered its start and is asked for its voices (off the main thread): a slow reading is waited for,
-         * as when it held the main thread; only one this long counts as hung. Measured 2026-12-14: Pixel 7 0.1–0.5 s,
+         * as when it held the main thread; only one this long counts as hung. Measured: Pixel 7 0.1–0.5 s,
          * S10 1 s, slow emulators up to 1.8 s; GitHub's emulator once more than 2.5 s (E2E run 49396929598 – a watch of
          * 2.5 s gave the voice up there: three engines, the first sentence 20 s late, the voice failed for the tour).
          * A direction that waits meanwhile is not: after [SILENT_AFTER_MS] its turn is vibrated and it is dropped (Speaker).

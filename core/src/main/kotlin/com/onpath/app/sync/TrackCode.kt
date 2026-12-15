@@ -12,7 +12,7 @@ data class TrackPt(val lat: Double, val lon: Double, val ele: Double? = null)
 /** A named point of a synced track (a GPX waypoint). */
 data class TrackMark(val lat: Double, val lon: Double, val name: String? = null)
 
-/** An imported GPX track as it is synced (owner 2026-10-29): the line, its activity and its waypoints. */
+/** An imported GPX track as it is synced: the line, its activity and its waypoints. */
 data class SyncTrack(
     val segments: List<List<TrackPt>>,
     val activity: Activity,

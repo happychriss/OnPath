@@ -3,26 +3,26 @@ package com.onpath.app.plansync
 import com.onpath.app.sync.SyncRound
 
 /**
- * Sync while the app stays open (owner 2026-10-30: "fully automatic, like WhatsApp Web"): a route saved in the browser
+ * Sync while the app stays open (owner: "fully automatic, like WhatsApp Web"): a route saved in the browser
  * arrives without leaving the app. Pure rule, the clock comes from outside (`AppViewModel` drives it).
  *
  * - **When:** the app is on screen and paired; while a tour records only on My routes and Browser sync ([everyMs]). The app
  *   in the background polls nothing.
- * - **How often:** on My routes and Settings → Browser sync every [BASE_MS] (15 s, owner 2026-11-13: "a minute is blöd"
+ * - **How often:** on My routes and Settings → Browser sync every [BASE_MS] (15 s, owner: "a minute is blöd"
  *   when a tour is saved in the browser while My routes is open), on every other screen, the Plan map too, every [OTHER_MS]
- *   (30 s, Chriss 2026-12-13: the browser said for minutes that a tour is not on the phone yet; until then nothing there)
+ *   (30 s, owner: the browser said for minutes that a tour is not on the phone yet; until then nothing there)
  *   after the last pass (any pass counts: after a change, back in the app …). A pass that finds nothing is one request: 4 a
  *   minute per phone at most. The server's busy back-off ([PlanSync] quiet time) wins over every trigger.
  * - **Back-off:** a pass that did not reach the server (offline, refused, files not written) doubles the interval up to
  *   [MAX_MS]; a pass that reached it resets it ([passEnded]).
  * - One pass at a time: the driver skips while a pass runs or waits ([com.onpath.app.plansync.PlanSync.busy]).
- * - **Right away on open** (owner 2026-10-30, "can it pull when My routes is opened?"): My routes opens, its Planned tab
+ * - **Right away on open** (owner, "can it pull when My routes is opened?"): My routes opens, its Planned tab
  *   is chosen or Settings → Browser sync opens ([opened]) → a pass at once ([openDue]) – not if one ran, runs or waits
- *   within [OPEN_DEBOUNCE_MS]; during a tour too (Chriss 2026-12-13). The poll then counts from there.
- * - **Pull to refresh** / the browser row's ⟳ on My routes → Planned (owner 2026-11-13, Chriss 2026-12-06; only when
+ *   within [OPEN_DEBOUNCE_MS]; during a tour too (owner). The poll then counts from there.
+ * - **Pull to refresh** / the browser row's ⟳ on My routes → Planned (owner, Chriss; only when
  *   paired): a pass at once ([pullStarts]), the spinner until it ends; while the server asked for quiet nothing is asked,
  *   the spinner stops. During a tour it runs too ([PassGate.Step.HALF]).
- * - **During a recording** (Chriss 2026-12-06, 2026-12-13 „solange meine Touren geöffnet ist, kann es ja ruhig … checken“):
+ * - **During a recording** (Chriss, „solange meine Touren geöffnet ist, kann es ja ruhig … checken“):
  *   the ⟳ / pull, the phone's own changes, and My routes / Browser sync while they are open – at once and every [BASE_MS];
  *   on every other screen and in the pocket nothing (battery). The tour's end runs the full pass.
  */
@@ -61,7 +61,7 @@ class SyncPoll(private val baseMs: Long = BASE_MS, private val maxMs: Long = MAX
 
     companion object {
         const val BASE_MS = 15_000L
-        /** On every screen but My routes / Browser sync (Chriss 2026-12-13). */
+        /** On every screen but My routes / Browser sync (owner). */
         const val OTHER_MS = 30_000L
         const val MAX_MS = 10 * 60_000L
         /** 15 s doubled so often is over [MAX_MS]. */
@@ -94,7 +94,7 @@ class SyncPoll(private val baseMs: Long = BASE_MS, private val maxMs: Long = MAX
         /**
          * Pull to refresh / the ⟳ on My routes → Planned: ask for a pass now (true – the spinner shows until it ends) or
          * not (false – the spinner stops at once): never unpaired (no gesture then) or while the server asked for quiet
-         * ([PlanSync.quiet] – its back-off wins). During a tour yes (Chriss 2026-12-06).
+         * ([PlanSync.quiet] – its back-off wins). During a tour yes (owner).
          */
         fun pullStarts(paired: Boolean, quiet: Boolean): Boolean = paired && !quiet
 

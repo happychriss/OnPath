@@ -7,7 +7,7 @@ import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.RouteCost
 
 /**
- * A route from the browser is routed on the phone before it is stored (review routing M5): only a real route goes into
+ * A route from the browser is routed on the phone before it is stored: only a real route goes into
  * My routes and the backup. Without routing data there (a holiday region) the planner gives straight legs – ascent 0,
  * flat time – so the route keeps just its points and is routed when the data arrives or when it is opened. Pure.
  */
@@ -20,7 +20,7 @@ object SyncedRouting {
     /**
      * A planned route without days (a browser trip keeps its own rules, [RouteItems.browserTrip]) longer than the phone's
      * [RouteCost.PHONE_CAP_KM] – the sum of the straight lines between its points ([straightKm]): never routed whole in the
-     * background, only when it is opened, after the long-route question over the whole route (field 2026-12-09, Pixel 7:
+     * background, only when it is opened, after the long-route question over the whole route (field, Pixel 7:
      * 2 936 km in ~200 short legs were routed twice unasked, 2 min 14 s and 1 min 13 s; captain variant A). App only: the
      * planner routes itself up to 1 500 km.
      */

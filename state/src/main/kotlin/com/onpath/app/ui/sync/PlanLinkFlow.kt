@@ -5,6 +5,7 @@ import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.LinkOpen
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanLinks
 import com.onpath.app.routing.SharedPlan
 import com.onpath.app.ui.NoticePlace
@@ -74,7 +75,7 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
      * says so in one red line.
      */
     fun receive(found: PlanLinks.Found, via: String) {
-        // a pairing link: the host decides what stays open (the window opened in Meine Touren does, Chriss 2026-11-30)
+        // a pairing link: the host decides what stays open (the window opened in Meine Touren does, owner)
         if (found !is PlanLinks.Found.Pairing) host.backToMap()
         val plan = when (found) {
             is PlanLinks.Found.Broken -> {
@@ -100,7 +101,7 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
                     Problems.info("plan", "Plan link ($via, ${plan.points.size} points) not opened: a tour is running")
                     host.sayError(Txt.s(Res.string.msg_plan_link_after_tour), NoticePlace.MAP)
                 }
-                // the current plan goes under "Zuletzt" (owner 2026-11-06) – no question any more
+                // the current plan goes under "Zuletzt" – no question any more
                 LinkOpen.ASK_FIRST, LinkOpen.NOW -> host.open(plan, via)
             }
         }
@@ -117,8 +118,8 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
     /** [plan] ([count] points) as a plan.onpath.earth link into the share sheet. */
     fun share(plan: SharedPlan, count: Int, title: String?) {
         // more points than a plan holds: no link (never its first points alone) – said where the user acted
-        if (com.onpath.app.routing.PlanCode.tooManyPoints(plan)) {
-            host.sayError(Txt.p(Res.plurals.plan_too_many_points, plan.points.size - com.onpath.app.routing.PlanCode.MAX_POINTS, com.onpath.app.routing.PlanCode.MAX_POINTS, plan.points.size - com.onpath.app.routing.PlanCode.MAX_POINTS), NoticePlace.MAP)
+        if (PlanCode.tooManyPoints(plan)) {
+            host.sayError(Txt.p(Res.plurals.plan_too_many_points, plan.points.size - PlanCode.MAX_POINTS, PlanCode.MAX_POINTS, plan.points.size - PlanCode.MAX_POINTS), NoticePlace.MAP)
             return
         }
         val link = PlanLinks.link(plan)

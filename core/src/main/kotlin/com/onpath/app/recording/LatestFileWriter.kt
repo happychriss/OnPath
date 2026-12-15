@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference
  * Writes one small state file (the trip file) on [exec], not on the caller's thread: the newest content wins, writes
  * and a [delete] happen in the order they were asked for.
  *
- * Field 2026-11-07 ("Main thread blocked 695 ms" in the recording tick): the trip file was written with an fsync on the
+ * Field ("Main thread blocked 695 ms" in the recording tick): the trip file was written with an fsync on the
  * main thread every 30 s; on a busy phone one fsync can take hundreds of ms. [exec] must run one task at a time.
  */
 class LatestFileWriter(

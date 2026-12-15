@@ -1,12 +1,12 @@
 package com.onpath.app.plansync
 
 /**
- * Which pass a sync run makes ([PlanSync]): no tour → the full pass. During a tour (Chriss 2026-12-06, „Ja, so, vor dem
+ * Which pass a sync run makes ([PlanSync]): no tour → the full pass. During a tour (Chriss, „Ja, so, vor dem
  * Release“; captain's go on C): a run asked for by the phone's own change ([PlanSync.changed]) or the manual ⟳ / pull
- * ([send]), and by My routes / Browser sync being open (Chriss 2026-12-13: „wenn ich meine Touren öffne, dann checkt das Handy
+ * ([send]), and by My routes / Browser sync being open (owner: „wenn ich meine Touren öffne, dann checkt das Handy
  * immer“), makes the [HALF][Step.HALF] pass – the phone's changes go up, the browser's tours come in, only the followed
  * route waits for the tour's end; every other trigger (the app back, the network back) does nothing – battery.
- * The pairing handshake right after a scan (field bug 2026-10-31: paired during a tour, the browser waited for the phone's
+ * The pairing handshake right after a scan (field bug: paired during a tour, the browser waited for the phone's
  * hello forever) wins over a half pass: a scan [arm]s the gate once, the next run takes it – one per scan, never a loop.
  * Thread-safe, pure.
  */

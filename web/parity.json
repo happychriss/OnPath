@@ -1994,7 +1994,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/BrowserLink.kt": {
-      "blob": "9b89ec69048519d6c4bd46bc8cbfca255ec66b00",
+      "blob": "c3e0611c547a93e6cc5c8901ca29630cdff90ef2",
       "perf": [
         "* [CLOCK_SLACK_MS] before [at] – browsers' clocks differ a little, an old hello the phone had not pulled yet is older)",
         "* unpair, and [expired] after [WAIT_MS] with a good pass meanwhile (a browser that was live already and scanned again",
@@ -2015,46 +2015,56 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/PassGate.kt": {
-      "blob": "6858c0bb4835807294ddb17a5d15ffd6ea763e2d",
+      "blob": "033a1f93f37a826ec60a21bdadd2861302148f84",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/RouteItems.kt": {
-      "blob": "d36d8292774cdf0c98772c3fe20a8c621b41c9b1",
-      "perf": []
+      "blob": "fc0bcbd7d568035e1ea3799b9ccbd0469fbd7aff",
+      "perf": [
+        "Problems.warn(\"sync\", \"Route ${t.id} has ${full.points.size} points – over ${PlanCode.MAX_POINTS}, not synced\")"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/StuckOutbox.kt": {
-      "blob": "2807e21c2d9cd7b4c36899c42a1f7d801e63b166",
+      "blob": "b5dd9a27977e7d30d3a845cff3929121a4019bca",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncFiles.kt": {
-      "blob": "72ed09fb10ceac97186565cd3e554aa7af80843b",
+      "blob": "0f5a820378d19cca6c94a06ce82699acc3a9e92a",
       "perf": [
         "val d = SyncFormat.newDevice(random(SyncFormat.DEVICE_BYTES))"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncMarks.kt": {
-      "blob": "3009f71ea649f1592be52b47b41e7815ed08234e",
+      "blob": "9eb5e35b3eadb472f0bd6640d0b8dbd4ffd2641c",
       "perf": [
         "* (storage full) is reported and the mark kept in memory for this run."
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncPassResult.kt": {
-      "blob": "89f4f53c1c6e9c55112389e50ffa3f0668ca543d",
+      "blob": "8730fc8cfc9357591b37a8b67e00bf37aaee118c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncPoll.kt": {
-      "blob": "94e42a155ea0e50bda38d1f271711ea1bc347c9a",
+      "blob": "604ad196271abde301a0454e8ac5ddaeffe55503",
       "perf": [
-        "* - **How often:** every [BASE_MS] (15 s, owner 2026-11-13: \"a minute is blöd\" when a tour is saved in the browser",
-        "*   [MAX_MS]; a pass that reached it resets it to [BASE_MS] ([passEnded]).",
-        "*   within [OPEN_DEBOUNCE_MS]; never during a tour. The poll then counts from there.",
+        "* - **How often:** on My routes and Settings → Browser sync every [BASE_MS] (15 s, owner: \"a minute is blöd\"",
+        "*   when a tour is saved in the browser while My routes is open), on every other screen, the Plan map too, every [OTHER_MS]",
+        "*   [MAX_MS]; a pass that reached it resets it ([passEnded]).",
+        "*   within [OPEN_DEBOUNCE_MS]; during a tour too (owner). The poll then counts from there.",
+        "*   the ⟳ / pull, the phone's own changes, and My routes / Browser sync while they are open – at once and every [BASE_MS];",
         "class SyncPoll(private val baseMs: Long = BASE_MS, private val maxMs: Long = MAX_MS) {",
+        "failed = if (ok) 0 else (failed + 1).coerceAtMost(MAX_DOUBLINGS)",
         "* waiting ([busy]) and none asked for / ended within [OPEN_DEBOUNCE_MS].",
-        "paired && !recording && !busy && (lastMs == 0L || nowMs - lastMs >= OPEN_DEBOUNCE_MS)",
+        "paired && !busy && (lastMs == 0L || nowMs - lastMs >= OPEN_DEBOUNCE_MS)",
         "const val BASE_MS = 15_000L",
+        "const val OTHER_MS = 30_000L",
         "const val MAX_MS = 10 * 60_000L",
+        "/** 15 s doubled so often is over [MAX_MS]. */",
+        "private const val MAX_DOUBLINGS = 6",
         "const val BUSY_RECHECK_MS = 5_000L",
-        "const val OPEN_DEBOUNCE_MS = 10_000L"
+        "const val OPEN_DEBOUNCE_MS = 10_000L",
+        "if (!visible || !paired || (recording && !routesScreen)) 0 else if (routesScreen) BASE_MS else OTHER_MS",
+        "* (not the Plan map: [OTHER_MS] there)."
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncReport.kt": {
@@ -2062,15 +2072,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncRouting.kt": {
-      "blob": "732d7bd3c8b02644772c09a255accb60ef6ed9f3",
+      "blob": "bf0791485106e45d803c563d382129bc5c20ee70",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncState.kt": {
-      "blob": "8a65c73faf6f60e17047563db945aa12d3d6c0e2",
+      "blob": "e83c6942e7799a97f09427ece2b9ff619ac42dcd",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncedRouting.kt": {
-      "blob": "745074390d3a7333ef5f1e920db4d04657fe141e",
+      "blob": "60cf6bb2dd40fb965e5ce3bdda604cfe441d470e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt": {
@@ -2090,11 +2100,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/AscentCounter.kt": {
-      "blob": "e2940176a90c26ad6ffef7e097fd7374a4812cb0",
+      "blob": "d7cc9b799e5588f621c0d3cda7b047337a31f9fe",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/DemoPath.kt": {
-      "blob": "9eea405a3d9fad2bcb5d7e4c709a881fbf5d4c8e",
+      "blob": "6843cc3baf6975d7ab578898e202b6b2e66ee37d",
       "perf": [
         "var best = Double.MAX_VALUE; var bestI = 0",
         "var pick = bestI; var pickDiff = Double.MAX_VALUE",
@@ -2113,7 +2123,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/GapSplit.kt": {
-      "blob": "9d8e1594bf96504a0cf6caeb3aec5b9a7ceb2898",
+      "blob": "b1eb62b65c4185da00a79d92597f0aa8713dd5ce",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt": {
@@ -2121,7 +2131,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/GpsWatchdog.kt": {
-      "blob": "92f93d32861cd3b6b346e24dfd9b15505922d10a",
+      "blob": "d83471445e4bafac9cd3c051345b44a60f26c18e",
       "perf": [
         "* for such a restart (never for a tour started indoors – owner: quiet while standing still): no GPS fix within [AFTER_MS]",
         "companion object { const val AFTER_MS = 5 * 60_000L }",
@@ -2129,27 +2139,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/GrowingTrack.kt": {
-      "blob": "00e9bbde879f139549678d35cf70cf51d34bb152",
+      "blob": "7281a7ca99f289c4d89c2c0f5816901336ab74fc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/GuidanceGate.kt": {
-      "blob": "f6dcbf31833f18e8e5140657094528d8ea4c58a6",
+      "blob": "f85d9a757ce2230133dfba5d2e0aaebe3076cdd1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/InterruptedLog.kt": {
-      "blob": "c9e16a80db9b8ba3cd0b883b39f7ac6e4377d9bc",
+      "blob": "6847616f528b9e6208c14d1cd855237d70bae8bc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/LatestFileWriter.kt": {
-      "blob": "98a160ecfc1c76f814dd1d938a4d169d83fec123",
+      "blob": "d824f98edb7f095014b73726c6739ded4eaf3ad1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/ModeQuiet.kt": {
-      "blob": "a439e7cae4829b14af069cfed5f199f85a4202e6",
+      "blob": "b16aedd0bfdb477ce3b8c5ee2a9d38b03b707251",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/MoveWatch.kt": {
-      "blob": "29b84c24d9b4c8d033db9e9f97d8bff3f96e6d00",
+      "blob": "b3e955dcc3043be35662bfa30a931b457c7dc921",
       "perf": [
         "* again and again): moving = a track point was accepted ([PointFilter] drops standing-still fixes) within [WINDOW_MS].",
         "const val WINDOW_MS = 120_000L",
@@ -2167,7 +2177,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PlanWalkWatch.kt": {
-      "blob": "0a0a72e59589fd9fb981edfa40540a139b91f4d1",
+      "blob": "c5ba0f40890fc184a4e53f993deaf8135409f51d",
       "perf": [
         "/** Fixes worse than this are ignored (as [PauseWatch.MAX_ACCURACY_M]). */",
         "const val MAX_ACCURACY_M = PauseWatch.MAX_ACCURACY_M",
@@ -2175,7 +2185,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PointFilter.kt": {
-      "blob": "0a66e355fd56bbe62afce7df652b1f2223481396",
+      "blob": "85d0e541c8b5287506de96bc3c4d37b85c4be604",
       "perf": [
         "* - Fixes worse than [MAX_ACCURACY_M] are dropped. 50 m keeps the track whole in gorges and under forest, where",
         "* - An impossible speed since the previous point ([MAX_SPEED_MS]) is a GPS jump: dropped –",
@@ -2190,17 +2200,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PointQueue.kt": {
-      "blob": "677bccb3e996dc36894d124e03eeb535aad3d303",
+      "blob": "4a59a3ea1429c68fe6c3a989d6daa7e16c5f492c",
       "perf": [
         "/** ~5 h at one point a second: beyond that the oldest unwritten point is given up (memory). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/RecNotifText.kt": {
-      "blob": "1f53d332ba9bfea2bcfaeec7276d7bd256c8cd9e",
+      "blob": "ba345a80813982bc6955d9cd7d664c16a0e71450",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/RecState.kt": {
-      "blob": "bc22d1567bdb1b3e1e2c101ea3a5495427f5a22f",
+      "blob": "07d090868164961e86932a989db0a42efec5ff0c",
       "perf": [
         "* for less than [com.onpath.app.navigation.VoiceGuide.GPS_LOST_MS] – the warning comes with the spoken one."
       ]
@@ -2214,7 +2224,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/RestWatch.kt": {
-      "blob": "81da7d0d0756fc8b3f1ffb59d4d66ed67a98f51d",
+      "blob": "f54b30ebde2b9e6d4a4552428d3c15ce81fdbb38",
       "perf": [
         "* - Resting: all good fixes (≤ [REST_MAX_ACCURACY_M]) for [REST_AFTER_MS] stayed within [STILL_M] of the first one, none",
         "*   reported a speed above [STILL_SPEED_MS], and there was no gap longer than [MAX_GAP_MS] between them. So never while",
@@ -2232,12 +2242,15 @@
         "fun lostAfterMs(resting: Boolean): Long = if (resting) REST_MS * 2 + 5_000L else maxOf(8_000L, normalMs() * 2 + 5_000L)",
         "/** GPS switched off: still by the sensor for [OFF_AFTER_MS] ([resting] stays true). */",
         "val intervalMs: Long get() = if (resting) REST_MS else normalMs()",
-        "if (!resting && nowMs - since >= SENSOR_REST_AFTER_MS) { resting = true; anchorLat = Double.NaN; return Change.REST }",
+        "* The last good fix that moved (faster than [STILL_SPEED_MS], or a wake): the sensor's \"still\" alone rests only",
+        "* [SENSOR_REST_AFTER_MS] after it – movement by GPS beats the sensor (owner: a phone lying still in a",
+        "val gpsQuiet = gpsMovedMs == Long.MIN_VALUE || nowMs - gpsMovedMs >= SENSOR_REST_AFTER_MS",
+        "if (!resting && gpsQuiet && nowMs - since >= SENSOR_REST_AFTER_MS) { resting = true; anchorLat = Double.NaN; return Change.REST }",
         "if (resting && !off && nowMs - since >= OFF_AFTER_MS) { off = true; return Change.OFF }",
         "val gap = lastMs != Long.MIN_VALUE && timeMs - lastMs > MAX_GAP_MS",
         "if (anchorLat.isNaN() && good && (speedMs == null || speedMs <= WAKE_SPEED_MS)) { anchor(timeMs, lat, lon); return null }",
         "if (!far && (speedMs == null || speedMs <= WAKE_SPEED_MS)) return null",
-        "if (speedMs != null && speedMs > STILL_SPEED_MS) { anchorLat = Double.NaN; return null }",
+        "if (speedMs != null && speedMs > STILL_SPEED_MS) { anchorLat = Double.NaN; gpsMovedMs = timeMs; return null }",
         "if (timeMs - anchorMs < REST_AFTER_MS) return null"
       ]
     },
@@ -2250,25 +2263,25 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/StillDot.kt": {
-      "blob": "d3bd8dfedd0ac96d6618159eb7cbf74834c9475a",
+      "blob": "ec9588ff1550a653ba230d0a8b4cee44109dd3df",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/StopQuiet.kt": {
-      "blob": "9b07c2d27fc5e674c0301c873019105b7aa143ac",
+      "blob": "cfd7f81a99ae45ffa56df11ff01f23ea3571cbb1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/TourChannels.kt": {
-      "blob": "a699efa7423c95314cac107b4209b1422ad9a12a",
+      "blob": "c653725a8b84cf4af25725e12fb213526f925dc4",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/TourRun.kt": {
-      "blob": "47764be263f535b145b1dcddbc9ed4402406703c",
+      "blob": "039a37fe499b502561aef6d4bfb9ef3fb13bbb9d",
       "perf": [
         "* Kept out on purpose: the voice memory ([com.onpath.app.navigation.VoiceGuide]) and the pace ([com.onpath.app.time.TripPace])"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/VoiceReady.kt": {
-      "blob": "9b62c95fd7859faee1f25bbb0df1fc9cc1cdd55d",
+      "blob": "81fdfa3aae020dd06244d43467197124eb552c97",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/rides/RideApply.kt": {
@@ -3147,7 +3160,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/PlanOverview.kt": {
-      "blob": "89f2fb2724f7819bbf0dfbf172b39a897b5fb1dc",
+      "blob": "bcc92c0ea62bd8a98bd512f61e13feb189825bb5",
       "perf": [
         "* Format 1 (bytes): varint format (1), varint tolerance in metres, varint entry count (≤ [PlanCode.MAX_DAYS]), then per",
         "* ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km). Longer than [MAX_BYTES] even at 100 m (beyond ~2 800 km): whole",
@@ -3167,7 +3180,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SaveRule.kt": {
-      "blob": "7bb98ba5026d477bc2ff90438075932a70100a6f",
+      "blob": "d78537a0be5bee21d6ceed8a05f16f7e5b4ec54a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncCrypto.kt": {
@@ -3177,7 +3190,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncItem.kt": {
-      "blob": "4ec9131865495838d1a6af53c456e94d70dd2573",
+      "blob": "36b8fd438fc19270cd0a8ba21806d3dccf261bde",
       "perf": [
         "* only, missing = unknown), 7 = routing fingerprint (ASCII, \"r1-\" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),",
         "* 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no",
@@ -3232,11 +3245,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLedger.kt": {
-      "blob": "443e9fef268cb1bf93373060d8478b32a9a417dc",
+      "blob": "743d9658a197e30a0fb5ca88da02f1a1ff1432be",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLimits.kt": {
-      "blob": "77490489004fb0474c387a8d78f6cc899d63058e",
+      "blob": "ea50109a58419cfe816c6b29ae507a73a4f32cfc",
       "perf": [
         "* deleted ones (tombstones) and the history of copies do not count. Saving a NEW tour beyond [MAX_TOURS] is refused on",
         "const val MAX_TOURS = 500",
@@ -3245,7 +3258,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncMerge.kt": {
-      "blob": "97bb02f371869e1e64bdd7fc6b0514bdfcb55939",
+      "blob": "ac388e23690aad8b3e6767368d9c845e4c09a8f2",
       "perf": [
         "val seed = \"OnPath copy \".encodeToByteArray() + (B64.decode(loser.id) ?: ByteArray(0)) +",
         "val base = (loser.title ?: \"Plan\").take(SyncFormat.MAX_TITLE - COPY.length)",
@@ -3253,7 +3266,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncRound.kt": {
-      "blob": "c0dff1eaa3d19a729f71bb07f60ac7a73b8c2d91",
+      "blob": "04726d0d560ef69a91e50ba28ed10fb85fb23944",
       "perf": [
         "* answer at all: no network, timeout, DNS) and never throws.",
         "* a 409 (someone wrote first) means read again and push once more ([MAX_PASSES]). At most [WRITES_PER_ROUND] writes",
@@ -3277,7 +3290,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/TrackCode.kt": {
-      "blob": "85c48041b37cfe9fc56f10642f24f0702c143f5d",
+      "blob": "4b723d3808180053cba09fc55ad12ad4d37ec2e5",
       "perf": [
         "const val MAX_POINTS = 200_000",
         "const val MAX_SEGMENTS = 2_000",
@@ -4288,7 +4301,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
-      "blob": "ad0f075fd44b10d498f2c0f140483495ed1c618e",
+      "blob": "617b1f16604ded2e8e0ed39d9523ff5a117441a6",
       "perf": [
         "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
         "const val SILENT_AFTER_MS = 3_000L",
@@ -4297,7 +4310,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/JumpRun.kt": {
-      "blob": "77b79e870462c00f850ea0a705d829f369843e8b",
+      "blob": "3fd65f6e9c7e04e7e7d34ef409e2e60802a18848",
       "perf": [
         "* by the time stayed above [PointFilter.MAX_SPEED_MS]: 50 km off = 24 minutes without track, navigation, arrival.",
         "return dt > 0 && Geo.distance(a.lat, a.lon, b.lat, b.lon) / dt <= PointFilter.MAX_SPEED_MS"

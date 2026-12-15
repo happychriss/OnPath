@@ -1,7 +1,7 @@
 package com.onpath.app.recording
 
 /**
- * Plan mode is silent (owner 2026-11-03: "wenn ich im Planmodus bin, soll die Stimme auf jeden Fall schweigen zu allem …
+ * Plan mode is silent (owner: "wenn ich im Planmodus bin, soll die Stimme auf jeden Fall schweigen zu allem …
  * keine Meldungen, die von Bewegung, von der Navigation kommen … Plan only"). While the app is in Plan during a tour
  * ([StopQuiet.quiet] – also with the screen off) nothing that comes from movement or navigation is said, vibrated or
  * shown; the recording goes on and still tells about itself. Back in Navigate the state is checked afresh – nothing
@@ -31,7 +31,7 @@ object ModeQuiet {
         RECORDING_PROBLEM,
         /** Paused, but walked off: "resume?" – about the recording, not the guidance. */
         PAUSE_WALK_OFF,
-        /** In Plan with the screen off, walked on: „zurück zur Navigation?“ (Chriss 2026-12-03, [PlanWalkWatch]) – made for Plan. */
+        /** In Plan with the screen off, walked on: „zurück zur Navigation?“ (Chriss, [PlanWalkWatch]) – made for Plan. */
         PLAN_WALK_REMINDER,
     }
 

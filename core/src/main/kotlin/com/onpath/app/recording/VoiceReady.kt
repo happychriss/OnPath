@@ -5,7 +5,7 @@ import com.onpath.app.setup.Felt
 import com.onpath.app.setup.VoiceStatus
 
 /**
- * Whether the spoken directions speak now (Chriss 2026-11-29: the voice speaks as soon as it is ready, nothing to set; any
+ * Whether the spoken directions speak now (owner: the voice speaks as soon as it is ready, nothing to set; any
  * trouble with it, or the media volume at 0 → the turns are vibrated). Pure; the recording service asks it at every cue.
  */
 object VoiceReady {
