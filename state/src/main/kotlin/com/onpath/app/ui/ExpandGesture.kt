@@ -18,9 +18,6 @@ object ExpandGesture {
         else -> open
     }
 
-    /** A tap anywhere on the card (not only the chevron) toggles it. */
-    fun cardAfterTap(open: Boolean): Boolean = !open
-
     /** The sheet handle's tap makes the sheet bigger – except on the largest step, where it goes one back ([PlanSize.tapped]). */
     fun handleGrows(size: PlanSize): Boolean = size.tapped().step > size.step
 }

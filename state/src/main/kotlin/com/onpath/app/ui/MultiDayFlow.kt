@@ -125,13 +125,6 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         save()
     }
 
-    /** Save gave the tour a new id (it was deleted meanwhile: saved anew) – the days go with it. */
-    fun rebind(id: Long) {
-        tour = tour?.copy(id = id)
-        day = day?.let { it.copy(tour = it.tour.copy(id = id)) }
-        save()
-    }
-
     // ---- the plan's edits -----------------------------------------------------------------------------------------
 
     /** The night mark of a plan point (by value). */

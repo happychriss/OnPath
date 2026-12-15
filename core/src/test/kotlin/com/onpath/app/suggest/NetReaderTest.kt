@@ -153,7 +153,7 @@ class NetReaderTest {
     private fun pos(ilon: Int, ilat: Int): Long = (ilon.toLong() shl 32) or (ilat.toLong() and 0xffffffffL)
 
     /** Keep routes away from the edge of the read network (a route may leave it there). */
-    private fun far(net: WayNet, v: Int) = NetSearch.dist(net.lon(v), net.lat(v), hilden.first, hilden.second) > 1500.0
+    private fun far(net: WayNet, v: Int) = SuggestGeo.dist(net.lon(v), net.lat(v), hilden.first, hilden.second) > 1500.0
 
     /** The link as the object walk sees it: ends (lower position first), metres, cost factors and verdict both ways. */
     private fun key(net: WayNet, e: Int): String {

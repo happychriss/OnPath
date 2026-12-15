@@ -54,9 +54,6 @@ class PlanSheetLayoutTest {
     @Test fun planRowWordsOrSigns() {
         assertTrue(PlanRow.wordsFit(190f, 358f))
         assertFalse(PlanRow.wordsFit(260f, 358f))
-        // the facts on one line → the difficulty sits on the profile; else at the end of the facts
-        assertTrue(PlanRow.factsOneLine(320f, 390f))
-        assertFalse(PlanRow.factsOneLine(360f, 390f))
         // fewer pills leave more room for the words
         assertTrue(PlanRow.wordsFit(250f, 358f, count = 2))
     }

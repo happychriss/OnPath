@@ -48,7 +48,7 @@ class UpdateChoiceTest {
         for ((tag, offered) in cases) {
             val r = release(tag)
             val got = UpdateChoice.choose(false, running, { r }, { listRead = true; "[]" })
-            val old = if (AppUpdater.isNewer(r.version, running.versionName)) r else null // the old code's line
+            val old = if (AppVersions.isNewer(r.version, running.versionName)) r else null // the old code's line
             assertEquals(old, got)
             assertEquals(tag, offered, got != null)
         }

@@ -3,7 +3,6 @@ package com.onpath.app.ui.routes
 import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.GpxWaypoint
-import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
@@ -19,12 +18,12 @@ import kotlinx.coroutines.CoroutineScope
  */
 interface RecentPlansHost {
     /** Writes [row] as a plan under Zuletzt (TourDb.insertTour, kind PLANNED, draft); returns its id (blocking, may throw). */
-    fun insertDraft(row: RecentPlans.DraftRow): Long
+    fun insertDraft(row: DraftRow): Long
     /**
      * Writes [row] over the draft [id] – points, line, stats; its name and date stay (TourDb.replacePlanned). False when
      * the draft is gone (blocking, may throw).
      */
-    fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean
+    fun updateDraft(id: Long, row: DraftRow): Boolean
     /** Keeps the model times of the kept plan [id] for the route list (blocking; reports its own failures). */
     fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity)
     /** The place name proposed for a plan ("Algund → Meran"); null = none. */
@@ -82,20 +81,6 @@ class RecentPlans(
         val trails: Int? = null,
     )
 
-    /** The row of a plan kept under Zuletzt ([RecentPlansHost.insertDraft]). */
-    class DraftRow(
-        val name: String, val activity: String?, val sac: Int,
-        val distanceM: Double, val ascentM: Double, val descentM: Double, val durationS: Double,
-        val segments: List<List<TrackPoint>>, val waypoints: List<GpxWaypoint>, val pinned: Set<Int>, val difficulty: String?,
-        /** A multi-day tour's days; null = a normal plan. */
-        val days: com.onpath.app.data.MultiDay? = null,
-        /** The hidden via points by index of [waypoints]. */
-        val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
-        val trails: Int? = null,
-        /** The saved route this Entwurf was made from; null = none. */
-        val draftOf: Long? = null,
-    )
-
     /** [RecentPlansState.keep] for a plan as [Leaving]. */
     fun keep(plan: Leaving, why: String): Long? =
         keep(LeavingPlan(plan.points, plan.unsaved, plan.savedId, plan.route, plan.activity, plan.sac, plan.stops, plan.pins,
@@ -107,13 +92,10 @@ class RecentPlans(
     }
 }
 
-/** [RecentPlansHost] as the [RecentPlansPorts] of [RecentPlansState] (the row converted field by field). */
+/** [RecentPlansHost] as the [RecentPlansPorts] of [RecentPlansState]. */
 private class HostAsPorts(private val host: RecentPlansHost) : RecentPlansPorts {
-    private fun DraftRow.toApp() = RecentPlans.DraftRow(name, activity, sac, distanceM, ascentM, descentM, durationS,
-        segments, waypoints, pinned, difficulty, days, anchors, trails, draftOf)
-
-    override fun insertDraft(row: DraftRow): Long = host.insertDraft(row.toApp())
-    override fun updateDraft(id: Long, row: DraftRow): Boolean = host.updateDraft(id, row.toApp())
+    override fun insertDraft(row: DraftRow): Long = host.insertDraft(row)
+    override fun updateDraft(id: Long, row: DraftRow): Boolean = host.updateDraft(id, row)
     override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) = host.storeTimes(id, route, activity)
     override fun tourChanged(id: Long) = host.tourChanged(id)
     override fun purged(uuid: String) = host.purged(uuid)

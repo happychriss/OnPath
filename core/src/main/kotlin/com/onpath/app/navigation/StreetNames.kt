@@ -1,19 +1,19 @@
 package com.onpath.app.navigation
 
+import com.onpath.app.cells.CellId
 import com.onpath.app.cells.PmTiles
+import com.onpath.app.cells.ProtoReader
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
-import kotlin.math.sinh
 import kotlin.math.tan
 
 /**
@@ -103,7 +103,7 @@ object StreetNames {
     /** The named lines of one MVT tile's layer [LAYER] (decompressed bytes) whose name [pick] says in [lang]. */
     fun decode(tile: ByteArray, z: Int, x: Int, y: Int, lang: String): List<Line> {
         val out = ArrayList<Line>()
-        val r = Proto(tile, 0, tile.size)
+        val r = ProtoReader(tile, 0, tile.size)
         while (r.more()) {
             val (field, wire) = r.key()
             if (field != 3 || wire != 2) { r.skip(wire); continue }
@@ -112,7 +112,7 @@ object StreetNames {
             val keys = ArrayList<String>(); val values = ArrayList<Any?>()
             val feats = ArrayList<Long>()
             var extent = 4096
-            val lr = Proto(tile, start, end)
+            val lr = ProtoReader(tile, start, end)
             while (lr.more()) {
                 val (f, w) = lr.key()
                 when {
@@ -126,7 +126,7 @@ object StreetNames {
             }
             if (name != LAYER) continue
             for (fe in feats) {
-                val fr = Proto(tile, (fe ushr 32).toInt(), (fe and 0xffffffffL).toInt())
+                val fr = ProtoReader(tile, (fe ushr 32).toInt(), (fe and 0xffffffffL).toInt())
                 var type = 0; var tags: IntArray? = null; var geom: IntArray? = null
                 while (fr.more()) {
                     val (f, w) = fr.key()
@@ -143,8 +143,8 @@ object StreetNames {
                 val said = pick(props, lang) ?: continue
                 for (part in parts(geom)) {
                     if (part.size < 2) continue
-                    val lat = DoubleArray(part.size) { latOf(y + part[it].second.toDouble() / extent, z) }
-                    val lon = DoubleArray(part.size) { lonOf(x + part[it].first.toDouble() / extent, z) }
+                    val lat = DoubleArray(part.size) { CellId.latOf(y + part[it].second.toDouble() / extent, z) }
+                    val lon = DoubleArray(part.size) { CellId.lonOf(x + part[it].first.toDouble() / extent, z) }
                     out += Line(said, lat, lon)
                 }
             }
@@ -161,7 +161,7 @@ object StreetNames {
             if (cmd != 1 && cmd != 2) break
             repeat(count) {
                 if (i + 1 >= geom.size) return out // truncated geometry
-                cx += zigzag(geom[i]); cy += zigzag(geom[i + 1]); i += 2
+                cx += ProtoReader.zigzag(geom[i]); cy += ProtoReader.zigzag(geom[i + 1]); i += 2
                 if (cmd == 1) out += ArrayList<Pair<Int, Int>>()
                 out.lastOrNull()?.add(cx to cy)
             }
@@ -177,12 +177,8 @@ object StreetNames {
         return x to y
     }
 
-    private fun lonOf(x: Double, z: Int) = x / (1 shl z) * 360.0 - 180.0
-    private fun latOf(y: Double, z: Int) = Math.toDegrees(atan(sinh(PI * (1 - 2 * y / (1 shl z)))))
-    private fun zigzag(n: Int) = (n ushr 1) xor -(n and 1)
-
     private fun value(b: ByteArray, s: Int, e: Int): Any? {
-        val r = Proto(b, s, e)
+        val r = ProtoReader(b, s, e)
         var v: Any? = null
         while (r.more()) {
             val (field, wire) = r.key()
@@ -194,40 +190,6 @@ object StreetNames {
             }
         }
         return v
-    }
-
-    /** Tiny protobuf reader over a byte range (as in search/BaseMapPlaces). */
-    private class Proto(val b: ByteArray, var pos: Int, val end: Int) {
-        fun more() = pos < end
-        fun varint(): Long {
-            var shift = 0; var v = 0L
-            while (true) {
-                val c = b[pos++].toInt() and 0xff
-                v = v or ((c and 0x7f).toLong() shl shift)
-                if (c < 0x80) return v
-                shift += 7
-                if (shift > 63) throw IllegalStateException("bad varint")
-            }
-        }
-        fun key(): Pair<Int, Int> { val k = varint(); return (k ushr 3).toInt() to (k and 7).toInt() }
-        fun slice(): Pair<Int, Int> { val len = varint().toInt(); val s = pos; pos += len; if (pos > end || len < 0) throw IllegalStateException("truncated"); return s to pos }
-        fun string(): String { val (s, e) = slice(); return String(b, s, e - s, Charsets.UTF_8) }
-        fun packed(): IntArray {
-            val (s, e) = slice()
-            val sub = Proto(b, s, e)
-            val out = ArrayList<Int>()
-            while (sub.more()) out += sub.varint().toInt()
-            return out.toIntArray()
-        }
-        fun skip(wire: Int) {
-            when (wire) {
-                0 -> varint()
-                1 -> pos += 8
-                2 -> pos += varint().toInt()
-                5 -> pos += 4
-                else -> throw IllegalStateException("wire type $wire")
-            }
-        }
     }
 }
 

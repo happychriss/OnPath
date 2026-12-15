@@ -97,12 +97,6 @@ object RouteRules {
     fun newRouteName(proposed: String?, dated: String, taken: Collection<String>): String =
         com.onpath.app.routing.PlanNames.newRouteName(proposed, dated, taken)
 
-    /**
-     * Proposed name of Save as copy of [name]: "Name (2)" – the next free number, and a copy of "Name (2)" is
-     * "Name (3)", not "Name (2) (2)".
-     */
-    fun copyName(name: String, taken: Collection<String>): String = com.onpath.app.routing.PlanNames.copyName(name, taken)
-
     /** ☰ → "Save route" as the top item (owner 2026-10-31, the sheet has no Save any more): whenever there is a plan. */
     fun saveInMenu(pointCount: Int): Boolean = pointCount >= 2
 

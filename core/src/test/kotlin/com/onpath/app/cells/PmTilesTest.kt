@@ -108,11 +108,9 @@ class PmTilesTest {
         try { PmTiles.verify(t); fail("expected an error") } catch (e: java.io.IOException) { assertTrue(e.message!!.contains("truncated")) }
     }
 
-    /** The search's own PMTiles reader (BaseMapPlaces) reads what the writer produced. */
+    /** The search's reader (BaseMapPlaces) reads what the writer produced. */
     @Test fun searchReaderUnderstandsWrittenFiles() {
         val f = File(tmp.root, "dir.pmtiles")
-        val e = PmTiles.decodeDirectory(PmTiles.encodeDirectory(listOf(PmTiles.Entry(1, 0, 4, 2))))
-        assertEquals(e, com.onpath.app.search.BaseMapPlaces.decodeDirectory(PmTiles.encodeDirectory(e)).map { PmTiles.Entry(it.tileId, it.offset, it.length, it.runLength) })
         PmTiles.write(mapOf(Triple(14, 8710, 5781) to PmTiles.gzip(ByteArray(0))), f)
         assertEquals(emptyList<Any>(), com.onpath.app.search.BaseMapPlaces.read(f))
     }

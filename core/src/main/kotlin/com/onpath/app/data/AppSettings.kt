@@ -19,9 +19,6 @@ enum class JunctionGuide {
 enum class JunctionVibration {
     OFF, ALWAYS, LOCKED;
 
-    /** Whether a junction cue vibrates now; [locked] = screen off or the lock screen showing. */
-    fun plays(locked: Boolean): Boolean = this == ALWAYS || (this == LOCKED && locked)
-
     companion object {
         /** Stored name → value; older installs stored a boolean "junctionVibrate" (false = off, else always). */
         fun of(stored: String?, oldOn: Boolean): JunctionVibration =

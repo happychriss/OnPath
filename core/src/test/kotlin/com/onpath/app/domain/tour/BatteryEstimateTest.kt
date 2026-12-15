@@ -35,11 +35,6 @@ class BatteryEstimateTest {
         assertTrue(walk(60, everyMin = 10, steps = 3).usePerHour() != null) // 30 min, 3 %
     }
 
-    @Test fun levelAtTheGoal() {
-        val e = walk(40, everyMin = 6, steps = 6) // 10 %/h, now 34 %
-        assertEquals(34 - 25.0, e.levelAtGoal(toGoS = 2.5 * 3600)!!, 0.01)
-    }
-
     @Test fun asksOnceWhenTheGoalIsReachedWithLessThanTenPercent() {
         val e = walk(40, everyMin = 6, steps = 6) // 34 %, 10 %/h
         assertTrue("9 % at the goal", BatteryEstimate.asks(e, toGoS = 2.5 * 3600, saving = false, askedThisTour = false))

@@ -80,7 +80,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         if (gapFrom != null) { rateAt = -1L; joinAt = -1L; speedAt = -1L }
         lastMs = now
         if (routing != null) { routingSeen = true; routingBytes = maxOf(routingBytes, routing.totalBytes) }
-        fun st(c: CellId): CellState = states[c] ?: if (c in sizes) CellState.Ready("") else CellState.Requested
+        fun st(c: CellId): CellState = CellCards.areaState(states[c], c in sizes)
         fun ready(s: CellState) = s is CellState.Ready || held && s == CellState.Downloaded
         val open = focus.filter { !ready(st(it)) }
         if (open.isEmpty() && routing == null) {

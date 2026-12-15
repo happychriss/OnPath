@@ -116,11 +116,6 @@ object OnPathColors {
     val RestInk = Color(0xFFB3B3B3)
     /** Direction, time left, arrival, the tap hint: 6:1 on black (above the 4.5:1 text minimum). */
     val RestDim = Color(0xFF8A8A8A)
-    /**
-     * Small secondary text on the dark Navigate slider track ("Change route · Pause · End"): the rest view's grey,
-     * ≥ 5:1 on the track even over a white map.
-     */
-    val OnDarkMuted = RestInk
 
     // ---- Actions: one colour = one kind of action (owner 2026-11-02, docs/design/ui-style.md "Colour rule") ----
     /**
@@ -173,10 +168,6 @@ object OnPathColors {
      * dann auch blau"; one rule: in Plan every go button blue, in Navigate everything green). [ActionButtons.planGo].
      */
     val PlanGo = ActionEdit
-    /** The "Ohne Netz ✓" sign on the plan's mode pill ([PlanAccent]): a light green, ≥ 4.5:1 on it (OfflineReady). */
-    val OnPlanGood = Color(0xFFB9F6CA)
-    /** The "Ohne Netz ⚠" sign on the plan's mode pill: a light amber, ≥ 4.5:1 on [PlanAccent]. */
-    val OnPlanWarn = Color(0xFFFFE082)
 
     // ---- Message kinds (docs/design/ui-style.md): one colour = one meaning ----
     /** FRAGE: the blue left edge of a question box (MessageCard) – the ink blue ([ActionEdit], variant C), never a status. */
@@ -247,9 +238,6 @@ object ActionButtons {
     @Composable fun goText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionGo)
     @Composable fun editText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionEdit)
     @Composable fun editOutlined() = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.ActionEdit)
-    /** Pause in the plan's tour row: the light green of Navigate's Pause ([TourActions.GoTonal]). */
-    @Composable fun goTonal() = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-        containerColor = TourActions.GoTonal, contentColor = TourActions.OnGoTonal)
 }
 
 private val scheme = lightColorScheme(

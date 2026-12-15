@@ -1,8 +1,5 @@
 package com.onpath.app.suggest
 
-import kotlin.math.cos
-import kotlin.math.hypot
-
 /**
  * The graph searches of the tour suggestions on a [WayNet] – a port of the POC's `net.py` (`dijkstra`, `path`,
  * `seat_start`, `climb`) and of `generate.py`'s loop assembly (`assemble`, `cut_spurs`), same results for the same
@@ -180,12 +177,6 @@ class NetSearch(
             return out
         }
 
-        /** net.py `dist`: metres between two points given in degrees (flat earth, fine for a few kilometres). */
-        fun dist(lon1: Double, lat1: Double, lon2: Double, lat2: Double): Double {
-            val kx = cos(Math.toRadians((lat1 + lat2) / 2.0)) * 111320.0
-            return hypot((lon1 - lon2) * kx, (lat1 - lat2) * 111320.0)
-        }
-
         /**
          * net.py `seat_start`: a start on a dead piece of way (connected over links with [ok] only) moves to the nearest
          * node of the biggest piece, unless its own piece has at least a fifth of that size. → the start and the metres
@@ -221,7 +212,7 @@ class NetSearch(
             var bestD = INF
             for (v in 0 until n) {
                 if (comp[v] != big) continue
-                val d = dist(lon, lat, net.lon(v), net.lat(v))
+                val d = SuggestGeo.dist(lon, lat, net.lon(v), net.lat(v))
                 if (d < bestD) { bestD = d; best = v }
             }
             return best to bestD.toInt()

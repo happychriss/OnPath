@@ -42,10 +42,6 @@ object ControlsPlacement {
     /** The fixed top: [SCREEN_FRACTION] of [screenPx], never above [minTopPx] (the band's bottom + air). */
     fun fixedTop(screenPx: Int, minTopPx: Int): Int = maxOf((screenPx * SCREEN_FRACTION).toInt(), minTopPx)
 
-    /** The column's fixed top with the pill's slot above it: never closer to the band ([limitPx]) than slot + gap. */
-    fun fixedTopWithPill(screenPx: Int, limitPx: Int, slotPx: Int, gapPx: Int): Int =
-        fixedTop(screenPx, limitPx + slotPx + gapPx)
-
     /**
      * The column's top (px): [fixedTopPx] – or higher only when the sheet's top edge [sheetTopPx] would come closer than
      * [gapPx] to the column's bottom; null = no room between [limitPx] (the band) and the sheet: the column is not placed.

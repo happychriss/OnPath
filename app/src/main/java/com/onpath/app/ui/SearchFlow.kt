@@ -167,7 +167,7 @@ class SearchFlow(
             // coordinate in the link → offline index / Photon → the phone's Geocoder → "Place not clear":
             // search/SharedPlaceResolve + SharedPlaceLookup (unit-tested). The Google page is never loaded (A-020).
             val http = com.onpath.app.search.ShortLinkResolver.http(
-                com.onpath.app.search.PhotonProvider.userAgent(com.onpath.app.BuildConfig.VERSION_NAME))
+                com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))
             val outcome = com.onpath.app.search.SharedPlaceResolve(http) { name, address, query ->
                 try {
                     search.findShared(name, address, query)

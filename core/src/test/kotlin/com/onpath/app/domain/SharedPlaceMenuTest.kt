@@ -72,7 +72,7 @@ class SharedPlaceMenuTest {
         assertEquals(Step.OPEN, m.at(0.0))
     }
 
-    /** The labels the menu shows: what a hold on the ring shows (PoiMenu + vm.poiAddLabel → AddPreview.label). */
+    /** The labels the menu shows: what a hold on the ring shows (PoiMenu + placeMenus.poiAdd → AddPreview.label). */
     @Test fun labelsEmptyPlanVsPlanWithPoints() {
         val p = GeoPoint(place.lat, place.lon)
         // empty plan: the menu's "Set as start" on the real map is CorePoiTapE2ETest.holdOnADrawnPoiSymbolOpensItsMenu,

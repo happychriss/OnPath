@@ -101,8 +101,10 @@ class PaceModelTest {
         assertEquals(t.total(), t.remainingFrom(-50.0), 1e-6)
         // the climb is slower than the flat half, and it is in group "up"
         assertTrue(g[PaceModel.UP] > g[PaceModel.FLAT])
-        assertEquals(PaceModel.UP, t.groupAt(1000.0))
-        assertEquals(PaceModel.FLAT, t.groupAt(t.lengthM - 1000))
+        val climb = t.between(900.0, 1100.0)
+        assertTrue(climb[PaceModel.UP] > 0); assertEquals(0.0, climb[PaceModel.FLAT], 0.0)
+        val flat = t.between(t.lengthM - 1100, t.lengthM - 900)
+        assertTrue(flat[PaceModel.FLAT] > 0); assertEquals(0.0, flat[PaceModel.UP], 0.0)
         // remaining falls steadily
         var last = Double.MAX_VALUE
         for (d in 0..t.lengthM.toInt() step 37) { val r = t.remainingFrom(d.toDouble()); assertTrue(r <= last + 1e-9); last = r }

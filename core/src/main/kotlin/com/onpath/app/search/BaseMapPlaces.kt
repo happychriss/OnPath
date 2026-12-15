@@ -1,13 +1,11 @@
 package com.onpath.app.search
 
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.PmTiles
+import com.onpath.app.cells.ProtoReader
 import com.onpath.app.debug.Problems
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.RandomAccessFile
-import java.util.zip.GZIPInputStream
-import kotlin.math.PI
-import kotlin.math.atan
-import kotlin.math.sinh
 
 /**
  * Reads peaks, passes and place names (towns, villages, hamlets) from the base map (base.pmtiles,
@@ -77,21 +75,21 @@ object BaseMapPlaces {
             val maxZoom = h[101].toInt()
             if (tileType != 1) return // not MVT
             val z = maxZoom
-            val zStart = zoomStart(z); val zEnd = zoomStart(z + 1)
+            val zStart = PmTiles.zoomStart(z); val zEnd = PmTiles.zoomStart(z + 1)
             fun readBytes(off: Long, len: Long): ByteArray { val b = ByteArray(len.toInt()); raf.seek(off); raf.readFully(b); return b }
             fun walk(off: Long, len: Long, depth: Int) {
                 if (depth > 4) return
-                val dir = decodeDirectory(decompress(readBytes(off, len), internalComp))
+                val dir = PmTiles.decodeDirectory(PmTiles.decompress(readBytes(off, len), internalComp))
                 for (e in dir) {
                     if (e.runLength == 0L) { walk(leafOff + e.offset, e.length, depth + 1); continue }
                     if (e.tileId + e.runLength <= zStart || e.tileId >= zEnd) continue
                     val wanted = ArrayList<Pair<Triple<Int, Int, Int>, K>>()
                     for (id in maxOf(e.tileId, zStart) until minOf(e.tileId + e.runLength, zEnd)) {
-                        val t = tileIdToZxy(id)
+                        val t = PmTiles.tileIdToZxy(id)
                         group(t.first, t.second, t.third)?.let { wanted += t to it }
                     }
                     if (wanted.isEmpty()) continue
-                    val tile = try { decompress(readBytes(dataOff + e.offset, e.length), tileComp) } catch (ex: Exception) {
+                    val tile = try { PmTiles.decompress(readBytes(dataOff + e.offset, e.length), tileComp) } catch (ex: Exception) {
                         Problems.warn("search", "Map tile (${file.name}) unreadable; its names are missing from search", ex); continue
                     }
                     for ((t, k) in wanted) onTile(tile, t.first, t.second, t.third, k)
@@ -103,7 +101,7 @@ object BaseMapPlaces {
 
     /** Trail-name lines (layer "trailnames", t = "n") of one tile → [out]. */
     fun decodeTrailNames(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<TrailName>) {
-        val r = Proto(b, 0, b.size)
+        val r = ProtoReader(b, 0, b.size)
         while (r.more()) {
             val (field, wire) = r.key()
             if (field != 3 || wire != 2) { r.skip(wire); continue }
@@ -112,7 +110,7 @@ object BaseMapPlaces {
             val keys = ArrayList<String>(); val values = ArrayList<Any?>()
             val feats = ArrayList<Long>()
             var extent = 4096
-            val lr = Proto(b, start, end)
+            val lr = ProtoReader(b, start, end)
             while (lr.more()) {
                 val (f, w) = lr.key()
                 when {
@@ -126,7 +124,7 @@ object BaseMapPlaces {
             }
             if (name != "trailnames") continue
             for (fe in feats) {
-                val fr = Proto(b, (fe ushr 32).toInt(), (fe and 0xffffffffL).toInt())
+                val fr = ProtoReader(b, (fe ushr 32).toInt(), (fe and 0xffffffffL).toInt())
                 var type = 0; var tags: IntArray? = null; var geom: IntArray? = null
                 while (fr.more()) {
                     val (f, w) = fr.key()
@@ -147,7 +145,7 @@ object BaseMapPlaces {
                 val (px, py) = pts[pts.size / 2]
                 if (px < 0 || py < 0 || px >= extent || py >= extent) continue // middle in the buffer: neighbour's piece
                 val len = (props["len"] as? Number)?.toDouble() ?: 0.0
-                out += TrailName(label, latOf(y + py.toDouble() / extent, z), lonOf(x + px.toDouble() / extent, z), len)
+                out += TrailName(label, CellId.latOf(y + py.toDouble() / extent, z), CellId.lonOf(x + px.toDouble() / extent, z), len)
             }
         }
     }
@@ -162,7 +160,7 @@ object BaseMapPlaces {
             if (cmd != 1 && cmd != 2) break
             repeat(count) {
                 if (i + 1 >= geom.size) return pts // truncated geometry
-                cx += zigzag(geom[i]); cy += zigzag(geom[i + 1]); i += 2
+                cx += ProtoReader.zigzag(geom[i]); cy += ProtoReader.zigzag(geom[i + 1]); i += 2
                 pts += cx to cy
             }
         }
@@ -180,65 +178,10 @@ object BaseMapPlaces {
         return out
     }
 
-    // ---------------- PMTiles ----------------
-
-    data class Entry(val tileId: Long, val offset: Long, val length: Long, val runLength: Long)
-
-    private fun decompress(b: ByteArray, comp: Int): ByteArray = when (comp) {
-        2 -> GZIPInputStream(ByteArrayInputStream(b)).use { it.readBytes() }
-        0, 1 -> b // unknown / none
-        else -> throw IllegalStateException("compression $comp not supported")
-    }
-
-    fun decodeDirectory(b: ByteArray): List<Entry> {
-        val r = Proto(b, 0, b.size)
-        val n = r.varint().toInt()
-        val ids = LongArray(n); val runs = LongArray(n); val lens = LongArray(n); val offs = LongArray(n)
-        var last = 0L
-        for (i in 0 until n) { last += r.varint(); ids[i] = last }
-        for (i in 0 until n) runs[i] = r.varint()
-        for (i in 0 until n) lens[i] = r.varint()
-        for (i in 0 until n) {
-            val v = r.varint()
-            offs[i] = if (v == 0L && i > 0) offs[i - 1] + lens[i - 1] else v - 1
-        }
-        return List(n) { Entry(ids[it], offs[it], lens[it], runs[it]) }
-    }
-
-    /** First tile id of zoom [z]: sum of 4^k for k < z. */
-    fun zoomStart(z: Int): Long { var acc = 0L; for (k in 0 until z) acc += 1L shl (2 * k); return acc }
-
-    /** PMTiles tile id (Hilbert order per zoom) → z, x, y. */
-    fun tileIdToZxy(id: Long): Triple<Int, Int, Int> {
-        var acc = 0L
-        for (z in 0..30) {
-            val num = 1L shl (2 * z)
-            if (acc + num > id) {
-                var t = id - acc
-                val n = 1L shl z
-                var x = 0L; var y = 0L
-                var s = 1L
-                while (s < n) {
-                    val rx = 1L and (t / 2)
-                    val ry = 1L and (t xor rx)
-                    if (ry == 0L) {
-                        if (rx == 1L) { x = s - 1 - x; y = s - 1 - y }
-                        val tmp = x; x = y; y = tmp
-                    }
-                    x += s * rx; y += s * ry
-                    t /= 4; s *= 2
-                }
-                return Triple(z, x.toInt(), y.toInt())
-            }
-            acc += num
-        }
-        throw IllegalArgumentException("tile id too large")
-    }
-
     // ---------------- Mapbox Vector Tile (points of two layers) ----------------
 
     fun decodeTile(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<Item>) {
-        val r = Proto(b, 0, b.size)
+        val r = ProtoReader(b, 0, b.size)
         while (r.more()) {
             val (field, wire) = r.key()
             if (field == 3 && wire == 2) { val (s, e) = r.slice(); decodeLayer(b, s, e, z, x, y, out) } else r.skip(wire)
@@ -251,7 +194,7 @@ object BaseMapPlaces {
         val keys = ArrayList<String>(); val values = ArrayList<Any?>()
         val feats = ArrayList<Long>()
         var extent = 4096
-        val r = Proto(b, start, end)
+        val r = ProtoReader(b, start, end)
         while (r.more()) {
             val (field, wire) = r.key()
             when {
@@ -270,7 +213,7 @@ object BaseMapPlaces {
         if (name == null) return
         for (f in feats) {
             val s = (f ushr 32).toInt(); val e = (f and 0xffffffffL).toInt()
-            val fr = Proto(b, s, e)
+            val fr = ProtoReader(b, s, e)
             var type = 0
             var tags: IntArray? = null
             var geom: IntArray? = null
@@ -284,11 +227,11 @@ object BaseMapPlaces {
                 }
             }
             if (type != 1 || geom == null || geom.size < 3 || (geom[0] and 7) != 1) continue
-            val px = zigzag(geom[1]); val py = zigzag(geom[2])
+            val px = ProtoReader.zigzag(geom[1]); val py = ProtoReader.zigzag(geom[2])
             if (px < 0 || py < 0 || px >= extent || py >= extent) continue // tile buffer: belongs to a neighbour
             val props = HashMap<String, Any?>()
             tags?.let { t -> var i = 0; while (i + 1 < t.size) { keys.getOrNull(t[i])?.let { k -> props[k] = values.getOrNull(t[i + 1]) }; i += 2 } }
-            val item = toItem(props, isPeak, lonOf(x + px.toDouble() / extent, z), latOf(y + py.toDouble() / extent, z)) ?: continue
+            val item = toItem(props, isPeak, CellId.lonOf(x + px.toDouble() / extent, z), CellId.latOf(y + py.toDouble() / extent, z)) ?: continue
             out += item
         }
     }
@@ -308,12 +251,8 @@ object BaseMapPlaces {
         return Item(display, alt, kind, sub, lat, lon, ele)
     }
 
-    private fun lonOf(x: Double, z: Int) = x / (1 shl z) * 360.0 - 180.0
-    private fun latOf(y: Double, z: Int) = Math.toDegrees(atan(sinh(PI * (1 - 2 * y / (1 shl z)))))
-    private fun zigzag(n: Int) = (n ushr 1) xor -(n and 1)
-
     private fun decodeValue(b: ByteArray, s: Int, e: Int): Any? {
-        val r = Proto(b, s, e)
+        val r = ProtoReader(b, s, e)
         var v: Any? = null
         while (r.more()) {
             val (field, wire) = r.key()
@@ -328,41 +267,5 @@ object BaseMapPlaces {
             }
         }
         return v
-    }
-
-    /** Tiny protobuf reader over a byte range. */
-    private class Proto(val b: ByteArray, var pos: Int, val end: Int) {
-        fun more() = pos < end
-        fun varint(): Long {
-            var shift = 0; var v = 0L
-            while (true) {
-                val c = b[pos++].toInt() and 0xff
-                v = v or ((c and 0x7f).toLong() shl shift)
-                if (c < 0x80) return v
-                shift += 7
-                if (shift > 63) throw IllegalStateException("bad varint")
-            }
-        }
-        fun key(): Pair<Int, Int> { val k = varint(); return (k ushr 3).toInt() to (k and 7).toInt() }
-        fun slice(): Pair<Int, Int> { val len = varint().toInt(); val s = pos; pos += len; if (pos > end) throw IllegalStateException("truncated"); return s to pos }
-        fun string(): String { val (s, e) = slice(); return String(b, s, e - s, Charsets.UTF_8) }
-        fun fixed32(): Int { var v = 0; for (i in 3 downTo 0) v = (v shl 8) or (b[pos + i].toInt() and 0xff); pos += 4; return v }
-        fun fixed64(): Long { var v = 0L; for (i in 7 downTo 0) v = (v shl 8) or (b[pos + i].toLong() and 0xff); pos += 8; return v }
-        fun packed(): IntArray {
-            val (s, e) = slice()
-            val sub = Proto(b, s, e)
-            val out = ArrayList<Int>()
-            while (sub.more()) out += sub.varint().toInt()
-            return out.toIntArray()
-        }
-        fun skip(wire: Int) {
-            when (wire) {
-                0 -> varint()
-                1 -> pos += 8
-                2 -> pos += varint().toInt()
-                5 -> pos += 4
-                else -> throw IllegalStateException("wire type $wire")
-            }
-        }
     }
 }

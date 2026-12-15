@@ -10,8 +10,7 @@ import kotlin.math.hypot
  *
  * Nodes: position as BRouter's integer micro-degrees (`ilon` = (lon + 180) · 10⁶, `ilat` = (lat + 90) · 10⁶) and the
  * height in BRouter's quarter metres ([NO_ELE] = none). Node 0 is not special; [start] is the node next to the start.
- * Links: from [linkA] to [linkB] (the direction the walk found them), length in metres, metres up / down in that
- * direction (link geometry included), the way kind ([WayKinds]: profile cost factors and the few way tags), [linkFlags]
+ * Links: from [linkA] to [linkB] (the direction the walk found them), length in metres, the way kind ([WayKinds]: profile cost factors and the few way tags), [linkFlags]
  * and the shape points between the two nodes ([geo], lon / lat pairs from a to b).
  *
  * Pure Kotlin (shared with the web planner): no BRouter, no Android.
@@ -26,8 +25,6 @@ class WayNet(
     val linkA: IntArray,
     val linkB: IntArray,
     val linkLen: FloatArray,
-    val linkUp: FloatArray,
-    val linkDown: FloatArray,
     val linkKind: IntArray,
     val linkFlags: ByteArray,
     /** Shape points of link e: geo[2·geoOff[e] until 2·geoOff[e + 1]] as lon, lat pairs (a → b). */
@@ -110,8 +107,6 @@ class WayNet(
         private var lA = IntArray(1024)
         private var lB = IntArray(1024)
         private var lLen = FloatArray(1024)
-        private var lUp = FloatArray(1024)
-        private var lDown = FloatArray(1024)
         private var lKind = IntArray(1024)
         private var lFlags = ByteArray(1024)
         private var gOff = IntArray(1025)
@@ -131,7 +126,7 @@ class WayNet(
         fun beginLink(a: Int, b: Int, kind: Int, flags: Int): Int {
             if (linkCount + 1 >= lA.size) {
                 val c = grow(linkCount + 1)
-                lA = lA.copyOf(c); lB = lB.copyOf(c); lLen = lLen.copyOf(c); lUp = lUp.copyOf(c); lDown = lDown.copyOf(c)
+                lA = lA.copyOf(c); lB = lB.copyOf(c); lLen = lLen.copyOf(c)
                 lKind = lKind.copyOf(c); lFlags = lFlags.copyOf(c); gOff = gOff.copyOf(c + 1)
             }
             lA[linkCount] = a; lB[linkCount] = b; lKind[linkCount] = kind; lFlags[linkCount] = flags.toByte()
@@ -144,37 +139,33 @@ class WayNet(
             g[gN++] = ilon; g[gN++] = ilat
         }
 
-        fun endLink(len: Float, up: Float, down: Float) {
-            lLen[linkCount] = len; lUp[linkCount] = up; lDown[linkCount] = down
+        fun endLink(len: Float) {
+            lLen[linkCount] = len
             linkCount++
             gOff[linkCount] = gN / 2
         }
 
         /** A link without shape points (tests). */
-        fun addLink(a: Int, b: Int, len: Float, kind: Int = 0, flags: Int = ALLOWED_AB or ALLOWED_BA or WAY_AB or WAY_BA,
-                    up: Float = 0f, down: Float = 0f): Int {
+        fun addLink(a: Int, b: Int, len: Float, kind: Int = 0, flags: Int = ALLOWED_AB or ALLOWED_BA or WAY_AB or WAY_BA): Int {
             val e = beginLink(a, b, kind, flags)
-            endLink(len, up, down)
+            endLink(len)
             return e
         }
 
         fun ilonOf(v: Int) = nLon[v]
         fun ilatOf(v: Int) = nLat[v]
 
-        /** Heap of the arrays so far, with their spare room (bytes). */
-        fun capacityBytes(): Long = nLon.size * 10L + lA.size * 25L + gOff.size * 4L + g.size * 4L
-
         /** The network; the arrays are trimmed to size one by one (never a second set of all of them at once – the
          *  growing left up to a third spare). Do not use the builder afterwards. */
         fun build(start: Int): WayNet {
             if (nLon.size > nodeCount + 64) { nLon = nLon.copyOf(nodeCount); nLat = nLat.copyOf(nodeCount); nEle = nEle.copyOf(nodeCount) }
             if (lA.size > linkCount + 64) {
-                lA = lA.copyOf(linkCount); lB = lB.copyOf(linkCount); lLen = lLen.copyOf(linkCount); lUp = lUp.copyOf(linkCount)
-                lDown = lDown.copyOf(linkCount); lKind = lKind.copyOf(linkCount); lFlags = lFlags.copyOf(linkCount)
+                lA = lA.copyOf(linkCount); lB = lB.copyOf(linkCount); lLen = lLen.copyOf(linkCount)
+                lKind = lKind.copyOf(linkCount); lFlags = lFlags.copyOf(linkCount)
                 gOff = gOff.copyOf(linkCount + 1)
             }
             if (g.size > gN + 128) g = g.copyOf(gN)
-            return WayNet(start, nodeCount, nLon, nLat, nEle, linkCount, lA, lB, lLen, lUp, lDown, lKind, lFlags, gOff, g, kinds)
+            return WayNet(start, nodeCount, nLon, nLat, nEle, linkCount, lA, lB, lLen, lKind, lFlags, gOff, g, kinds)
         }
 
         private fun grow(n: Int) = n + (n shr 1) + 16

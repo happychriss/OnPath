@@ -214,9 +214,6 @@ open class PlaceMenusState(
         return com.onpath.app.search.AddPreview.add(WaypointInsertion.Decision(ins.index, ins.decision.kind), waypoints.size)
     }
 
-    /** [poiAdd]'s words ("Als Ziel", "Als Stopp", …). */
-    fun poiAddLabel(poi: com.onpath.app.poi.Poi, lineSnapM: Double = 30.0): String = poiAdd(poi, lineSnapM).label
-
     /** Point menu → "Start here" (drops earlier points) / round trip "Start & finish here" (rotates the loop). */
     fun makeStartFromMenu() {
         val index = menuAction("Start here") ?: return

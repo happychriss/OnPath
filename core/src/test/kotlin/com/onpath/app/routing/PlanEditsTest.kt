@@ -62,14 +62,6 @@ class PlanEditsTest {
         assertEquals(listOf(a, b), PlanEdits.replace(listOf(a, b), 9, p))
     }
 
-    @Test fun bestViaIsNeverTheEnd() {
-        // a point far beyond c still goes between existing points
-        val far = GeoPoint(46.85, 11.20)
-        assertEquals(2, PlanEdits.bestViaIndex(listOf(a, b, c), far))
-        // beside the a→b leg → index 1
-        assertEquals(1, PlanEdits.bestViaIndex(listOf(a, b, c), GeoPoint(46.68, 11.15)))
-    }
-
     // --- start here drops points, round trip rotates ---
     private val r = listOf(GeoPoint(46.0, 11.0), GeoPoint(46.01, 11.0), GeoPoint(46.02, 11.0), GeoPoint(46.03, 11.0), GeoPoint(46.04, 11.0))
     private val loop = listOf(GeoPoint(46.0, 11.0), GeoPoint(46.01, 11.0), GeoPoint(46.01, 11.01), GeoPoint(46.0, 11.01), GeoPoint(46.0, 11.0))

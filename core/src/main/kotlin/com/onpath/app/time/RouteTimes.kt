@@ -83,10 +83,6 @@ class RouteTimes private constructor(
         return out
     }
 
-    /** Gradient group of the segment at [alongM] (for tests and debugging). */
-    fun groupAt(alongM: Double): Int =
-        if (seconds.isEmpty()) PaceModel.FLAT else groups[min(seconds.size - 1, floor(alongM.coerceAtLeast(0.0) / step).toInt())]
-
     companion object {
         /** Empty line (fewer than two points): zero time. */
         fun of(points: List<GeoPoint>, activity: Activity): RouteTimes {

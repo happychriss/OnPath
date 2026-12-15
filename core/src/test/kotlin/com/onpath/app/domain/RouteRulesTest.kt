@@ -130,9 +130,9 @@ class RouteRulesTest {
     }
 
     @Test fun copyNameIsTheNextNumber() {
-        assertEquals("Hirzer (2)", RouteRules.copyName("Hirzer", listOf("Hirzer")))
-        assertEquals("Hirzer (3)", RouteRules.copyName("Hirzer (2)", listOf("Hirzer", "Hirzer (2)")))
-        assertEquals("the original renamed away: still a copy name", "Hirzer (2)", RouteRules.copyName("Hirzer", emptyList()))
+        assertEquals("Hirzer (2)", com.onpath.app.routing.PlanNames.copyName("Hirzer", listOf("Hirzer")))
+        assertEquals("Hirzer (3)", com.onpath.app.routing.PlanNames.copyName("Hirzer (2)", listOf("Hirzer", "Hirzer (2)")))
+        assertEquals("the original renamed away: still a copy name", "Hirzer (2)", com.onpath.app.routing.PlanNames.copyName("Hirzer", emptyList()))
     }
 
     @Test fun cleanName() {

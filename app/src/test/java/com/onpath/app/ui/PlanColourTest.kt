@@ -48,8 +48,6 @@ class PlanColourTest {
         assertTrue("pill words", contrast(PillBlueInk, PillBlueLight) >= 5.5) // 5.7:1 with #335A85 on PaperDeep #E4E8DD
         assertTrue("tonal plan button", contrast(OnPathColors.OnEditTonal, OnPathColors.EditTonal) >= 7.0)
         assertTrue("tags", contrast(OnPathColors.TagInk, OnPathColors.TagContainer) >= 7.0)
-        assertTrue("Ohne Netz ✓ on the pill", contrast(OnPathColors.OnPlanGood, OnPathColors.PlanAccent) >= 4.5)
-        assertTrue("Ohne Netz ⚠ on the pill", contrast(OnPathColors.OnPlanWarn, OnPathColors.PlanAccent) >= 4.5)
     }
 
     @Test fun planAndGoAreTwoHues() {

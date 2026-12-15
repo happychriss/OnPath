@@ -25,11 +25,6 @@ class SheetGestureTest {
         assertFalse("pushing the closed card up keeps it closed", ExpandGesture.cardAfterDrag(false, -200f, t))
     }
 
-    @Test fun aTapToggles() {
-        assertTrue(ExpandGesture.cardAfterTap(false))
-        assertFalse(ExpandGesture.cardAfterTap(true))
-    }
-
     @Test fun theHandleTapWalksTheSteps() {
         // rolled → one row → profile → points → back to profile (the established order, PlanSize.tapped); Material 3: a tap on the drag handle grows the sheet one step, the top step goes back to the middle (the old SheetRiseTest.aTapOnTheHandleStepsUpOneStep had the same four asserts)
         assertEquals(PlanSize.MINI, PlanSize.COLLAPSED.tapped())

@@ -23,9 +23,6 @@ object SuggestText {
     /** The shown word of a sight kind (its German word in the core). */
     fun sight(what: String): String = SIGHT_KEYS[what]?.let { Txt.s(it) } ?: what
 
-    /** A sight's shown name: its own name, or the word of its kind when it has none. */
-    private fun sightName(what: String, name: String) = if (name == what) sight(what) else name
-
     /** "Norden" … "Nordwesten" (SuggestGeo.DIRS order) in the text language. */
     fun direction(lon1: Double, lat1: Double, lon2: Double, lat2: Double): String {
         val i = SuggestGeo.DIRS.indexOf(SuggestGeo.direction(lon1, lat1, lon2, lat2))

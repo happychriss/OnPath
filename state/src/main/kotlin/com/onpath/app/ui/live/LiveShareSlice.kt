@@ -79,9 +79,6 @@ class LiveShareSlice(
     var editingName by mutableStateOf(false)
         private set
 
-    /** The name was asked before (the "Name" row is shown then). */
-    val nameKnown: Boolean get() = storedName != null
-
     /** The name as stored (empty when none). */
     val name: String get() = storedName.orEmpty()
 

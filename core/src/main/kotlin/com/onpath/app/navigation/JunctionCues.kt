@@ -67,19 +67,10 @@ class JunctionCues {
         return if (alongs[i] - prevNeeded[i] < merge) null else cues[i]
     }
 
-    /** Next junction ahead of [alongM] within [maxM] and its distance (lock screen "Left in 120 m"). */
-    fun nextAhead(line: List<GeoPoint>, version: Int, alongM: Double?, maxM: Double = 1_000.0): Pair<JunctionCue, Double>? {
-        load(line, version)
-        if (alongM == null) return null
-        for (i in alongs.indices) {
-            val d = alongs[i] - alongM
-            if (d < -PASSED_M) continue
-            return if (d <= maxM) cues[i] to d.coerceAtLeast(0.0) else null
-        }
-        return null
-    }
-
-    /** Like [nextAhead], as the lock screen says it: "Roundabout · exit 2" / "Left" and the distance. */
+    /**
+     * Next junction ahead of [alongM] within [maxM], as the lock screen says it: "Roundabout · exit 2" / "Left" and the
+     * distance ("Left in 120 m").
+     */
     fun nextAheadText(line: List<GeoPoint>, version: Int, alongM: Double?, maxM: Double = 1_000.0): Pair<String, Double>? {
         load(line, version)
         if (alongM == null) return null
@@ -90,13 +81,6 @@ class JunctionCues {
         }
         return null
     }
-
-    /**
-     * Next roundabout ahead within [maxM]: its exit (0 = unknown) and distance – the on-screen hint shows a roundabout
-     * sign instead of the plain arrow.
-     */
-    fun roundaboutAhead(line: List<GeoPoint>, version: Int, alongM: Double?, maxM: Double = 500.0): Pair<Int, Double>? =
-        roundabout(line, version, alongM, maxM)?.let { it.exit to it.distanceM }
 
     /** The next roundabout ahead within [maxM] with exit, angle and distance (the drawn roundabout sign). */
     fun roundabout(line: List<GeoPoint>, version: Int, alongM: Double?, maxM: Double = 500.0): Roundabout? {

@@ -77,6 +77,7 @@ import com.onpath.app.ui.plan.RoutedFor
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
 import com.onpath.app.ui.plan.TimesStore
+import com.onpath.app.ui.routes.DraftRow
 import com.onpath.app.ui.routes.DayPickRow
 import com.onpath.app.ui.routes.DayPickSlice
 import com.onpath.app.ui.routes.PlannedRow
@@ -489,10 +490,10 @@ class MultiDayRandomStepsFlowTest {
         val routes = RoutesState(routesStore, clock = { 5_000L })
         var draftCreated = 1_000L
         val recent = RecentPlans(routes, routesStore, object : RecentPlansHost {
-            override fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean =
+            override fun updateDraft(id: Long, row: DraftRow): Boolean =
                 db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                     row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null, anchors = row.anchors)
-            override fun insertDraft(row: RecentPlans.DraftRow): Long =
+            override fun insertDraft(row: DraftRow): Long =
                 db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM,
                     ascent = row.ascentM, descent = row.descentM, duration = row.durationS, createdMs = draftCreated++, draft = true,
                     pinned = row.pinned, days = row.days, anchors = row.anchors)

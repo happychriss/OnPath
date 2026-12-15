@@ -4,7 +4,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanEdits
 import com.onpath.app.domain.PlanAutoSave
 import com.onpath.app.domain.PlanGuidance
-import com.onpath.app.domain.RouteRequests
+import com.onpath.app.routing.Activity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -42,7 +42,7 @@ class PlanFlowPropertyTest {
         var followed: List<GeoPoint>? = null
         var endedByEmpty = false
         val position = GeoPoint(51.1650, 6.9350)
-        val requests = RouteRequests()
+        var run = RouteRun()
         var pending: Pair<Int, List<GeoPoint>>? = null
         var line: List<GeoPoint>? = null
         val steps = ArrayList<String>()
@@ -58,12 +58,10 @@ class PlanFlowPropertyTest {
             if (PlanGuidance.endsGuidance(points.size, recording, followed != null, false)) {
                 followed = null; endedByEmpty = true
             }
-            requests.invalidate()
+            run = run.on(RouteRun.Event.Recalc(points.toList(), Activity.HIKE, planMode = true, newPlan = false, askLong = false)).state
             pending = null
-            if (points.size >= 2) {
-                val g = requests.next()
-                pending = g to points.toList()
-            } else line = null
+            if (points.size >= 2) pending = run.gen to points.toList()
+            else line = null
         }
 
         /** The stub router answers: the newest request wins; an old answer arriving late must be dropped. */
@@ -71,8 +69,8 @@ class PlanFlowPropertyTest {
             val p = pending ?: return
             // a stale answer first (a slow old request): never applied
             val stale = p.first - 1
-            if (stale > 0) check(!requests.isCurrent(stale)) { "an older request is still current" }
-            if (requests.isCurrent(p.first)) {
+            if (stale > 0) check(!run.isCurrent(stale)) { "an older request is still current" }
+            if (run.isCurrent(p.first)) {
                 line = p.second
                 pending = null
                 // the view model's followEditedPlan: a tour that follows the plan follows the new route; a guidance
@@ -133,7 +131,7 @@ class PlanFlowPropertyTest {
                 Op.ADD -> edit("add") { add(point()) }
                 // a point right where I stand (≤ 50 m, never [position] itself): the one-point rule's "here" case
                 Op.ADD_HERE -> edit("add here") { add(GeoPoint(position.lat + 0.0001 + rnd.nextDouble() * 0.0002, position.lon + 0.0001)) }
-                Op.INSERT -> if (n >= 2) { val p = point(); edit("insert") { add(PlanEdits.bestViaIndex(this, p), p) } }
+                Op.INSERT -> if (n >= 2) { val p = point(); val at = 1 + rnd.nextInt(n - 1); edit("insert $at") { add(at, p) } }
                 Op.DELETE -> if (n >= 1) { val i = rnd.nextInt(n); edit("delete $i") { removeAt(i) } }
                 Op.MOVE -> if (n >= 2) {
                     val from = rnd.nextInt(n); val to = rnd.nextInt(n)

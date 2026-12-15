@@ -3,6 +3,7 @@ package com.onpath.app.domain.routes
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.SaveAsk
 import com.onpath.app.domain.SaveMode
+import com.onpath.app.routing.PlanNames
 
 /**
  * Save's dialog (owner 2026-10-31, core feature C18): every Save opens it – prefilled with the proposal (else the date
@@ -16,12 +17,12 @@ object SaveFlow {
             then: (() -> Unit)?, copyOf: String? = null): SaveAsk =
         if (mode == SaveMode.OVERWRITE && savedName != null) SaveAsk(SaveAsk.Kind.OVERWRITE, savedName, savedId, then)
         // a new route made of a saved one ([RouteRules.kindChanged]): its name as a copy's, "<name> (2)"
-        else if (copyOf != null) SaveAsk(SaveAsk.Kind.NEW, RouteRules.copyName(copyOf, taken), -1L, then)
+        else if (copyOf != null) SaveAsk(SaveAsk.Kind.NEW, PlanNames.copyName(copyOf, taken), -1L, then)
         else SaveAsk(SaveAsk.Kind.NEW, RouteRules.newRouteName(proposal, dated, taken), -1L, then)
 
     /** My routes → ⋮ → Save as copy of [routeName] (id [routeId]). */
     fun askCopy(routeName: String, routeId: Long, taken: List<String>): SaveAsk =
-        SaveAsk(SaveAsk.Kind.COPY, RouteRules.copyName(routeName, taken), routeId, null)
+        SaveAsk(SaveAsk.Kind.COPY, PlanNames.copyName(routeName, taken), routeId, null)
 
     sealed interface Write {
         val name: String

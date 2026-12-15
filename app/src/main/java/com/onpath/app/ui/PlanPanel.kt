@@ -686,36 +686,6 @@ private fun SavedLine(ui: PlanUi) {
     }
 }
 
-/** First line: time + distance (or "Plan a route"); a tap on them = Time details (how the time was calculated). */
-@Composable
-private fun Title(ui: PlanUi, route: PlannedRoute?, onTimeDetails: () -> Unit) {
-    if (route == null) {
-        Text(str(EmptyPlanTitle.of(ui)), style = MaterialTheme.typography.titleLarge, maxLines = 1)
-        return
-    }
-    Row(Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
-        .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = onTimeDetails),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
-            style = MaterialTheme.typography.titleLarge, maxLines = 1)
-        Spacer(Modifier.width(8.dp))
-        Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
-            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 1.dp))
-    }
-}
-
-/**
- * The title of a plan without a route (owner 2026-11-06, start screen): an empty plan with no tour asks
- * "Wohin soll’s gehen?" – the question is the title, "Neuer Plan" was a label nobody needed; otherwise (one point,
- * during a tour) "Neuer Plan" as before.
- */
-internal object EmptyPlanTitle {
-    fun asks(pointCount: Int, touring: Boolean): Boolean = pointCount == 0 && !touring
-    fun of(ui: PlanUi) = if (asks(ui.pointCount, ui.tour != null || ui.tourRunning)) Res.string.plan_hint_first_point_question
-        else Res.string.plan_plan_a_route
-}
-
 /**
  * A tap on the open map in Plan sets nothing (hold-only gestures, owner): ✋ "Gedrückt halten, um hier einen Punkt zu
  * setzen." (owner 2026-11-03, novice fix) – an ANZEIGE line, it stays until the user acts ([AppViewModel.tapHoldHint]).

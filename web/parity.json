@@ -122,7 +122,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "18dd6a36b47b0f6105bdd58f11653fd679e48066"
+      "blob": "5fade69079640a1b0dd6580e3694bc3195929011"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -146,7 +146,7 @@
       "web": [
         "web/app/src/longroute.ts"
       ],
-      "blob": "f554de190c79f50e2336a7c87b9c1b7279bc3fb2"
+      "blob": "cc31bd110e5d71d1eaa7aac18ac872e34360e178"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
@@ -156,7 +156,7 @@
         "web/app/src/main.ts",
         "web/app/src/recent.ts"
       ],
-      "blob": "abc2c67adbd2aba0fbe7fc280d40272f04a0ed7a"
+      "blob": "6530fefaada1f208cee91ff27f14fe629508eb9e"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "83babe5d8603153f4aafcce861f9d9ff6a36e587"
+      "blob": "333bb7dfafaef6aca64047b47155180202a9a3f4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "01b21ad38e928545cdb3e9cf4cf4f571ff1a7769"
+      "blob": "b93d1e9cf5ae68c5294878e78fb88d1fe3e81dd4"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "58542a966d0ebb3c7d835577b5adb81ec82c8b63"
+      "blob": "c864a95d362e644b52e5d5b9aa5c390fb8a6eb00"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -589,7 +589,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "18dd6a36b47b0f6105bdd58f11653fd679e48066"
+      "blob": "5fade69079640a1b0dd6580e3694bc3195929011"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt",
@@ -805,7 +805,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "18dd6a36b47b0f6105bdd58f11653fd679e48066",
+      "blob": "5fade69079640a1b0dd6580e3694bc3195929011",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
@@ -3687,7 +3687,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt": {
-      "blob": "abc2c67adbd2aba0fbe7fc280d40272f04a0ed7a",
+      "blob": "6530fefaada1f208cee91ff27f14fe629508eb9e",
       "perf": [
         "if (pts.size > com.onpath.app.routing.PlanCode.MAX_POINTS) {",
         "host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS, com.onpath.app.routing.PlanCode.MAX_POINTS, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)"
@@ -3983,7 +3983,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "01b21ad38e928545cdb3e9cf4cf4f571ff1a7769",
+      "blob": "b93d1e9cf5ae68c5294878e78fb88d1fe3e81dd4",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",
@@ -4321,6 +4321,14 @@
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FollowMemory.kt": {
       "blob": "5e9a8e8fd8e48c853d0223f33e5d8614c0fbc084",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/ProtoReader.kt": {
+      "blob": "662b1fa0225aba7179e487fa5cefacb7db89af46",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/net/UserAgent.kt": {
+      "blob": "0e51ff57903d48595c0085f3f9f51864431bc7d8",
       "perf": []
     }
   },

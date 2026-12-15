@@ -62,11 +62,11 @@ class RecentPlansTest {
         /** The place name: answered when the test says so (null = no name fits). */
         var name = CompletableDeferred<String?>()
         var neverNames = false
-        override fun insertDraft(row: RecentPlans.DraftRow): Long =
+        override fun insertDraft(row: DraftRow): Long =
             db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM,
                 createdMs = created++, draft = true)
         var updateFails = false
-        override fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean =
+        override fun updateDraft(id: Long, row: DraftRow): Boolean =
             if (updateFails) throw IllegalStateException("database or disk is full") else db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                 row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null)
         override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) { log += "times $id" }

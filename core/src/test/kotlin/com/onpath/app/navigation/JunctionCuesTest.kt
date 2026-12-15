@@ -191,9 +191,9 @@ class JunctionCuesTest {
     @Test fun nextAheadForTheLockScreen() {
         val l = line(2000, mapOf(300 to JunctionCue.LEFT, 1800 to JunctionCue.RIGHT))
         val c = JunctionCues()
-        val (cue, d) = c.nextAhead(l, 1, 180.0)!!
-        assertEquals(JunctionCue.LEFT, cue); assertEquals(120.0, d, 1.0)
-        assertNull("beyond 1 km", c.nextAhead(l, 1, 400.0))
+        val (text, d) = c.nextAheadText(l, 1, 180.0)!!
+        assertEquals(JunctionCue.LEFT.text(0), text); assertEquals(120.0, d, 1.0)
+        assertNull("beyond 1 km", c.nextAheadText(l, 1, 400.0))
     }
 
     @Test fun patternsLeftOneRightTwo() {
@@ -240,8 +240,8 @@ class JunctionCuesTest {
         val i = l.indexOfFirst { it.turn == JunctionCue.ROUNDABOUT }
         l[i] = l[i].copy(exit = 3)
         val c = JunctionCues()
-        assertEquals(3 to 250.0, c.roundaboutAhead(l, 1, 50.0)!!.let { it.first to Math.round(it.second / 10) * 10.0 })
-        assertNull("passed", c.roundaboutAhead(l, 1, 320.0))
+        assertEquals(3 to 250.0, c.roundabout(l, 1, 50.0)!!.let { it.exit to Math.round(it.distanceM / 10) * 10.0 })
+        assertNull("passed", c.roundabout(l, 1, 320.0))
         assertEquals("Left", c.nextAheadText(l, 1, 50.0)!!.first)
         assertEquals("Roundabout · exit 3", c.nextAheadText(l, 1, 150.0)!!.first)
     }

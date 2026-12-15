@@ -53,17 +53,6 @@ class PlanStateTest {
         assertEquals(3, n)
     }
 
-    @Test fun clearMakesRunningRouteRequestStale() {
-        val r = RouteRequests()
-        val running = r.next()
-        assertTrue(r.isCurrent(running))
-        r.invalidate() // Clear / fewer than two points
-        assertFalse(r.isCurrent(running))
-        val newer = r.next()
-        assertFalse(r.isCurrent(running))
-        assertTrue(r.isCurrent(newer))
-    }
-
     /** The browser planner moves the history into a fresh engine (snapshot → restore): undo / redo go on the same. */
     @Test fun aHistoryRestoredFromItsSnapshotUndoesAndRedoesTheSame() {
         val a = GeoPoint(51.0, 7.0); val b = GeoPoint(51.01, 7.0); val c = GeoPoint(51.02, 7.0)

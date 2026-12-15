@@ -27,9 +27,7 @@ class HoldRuleTest {
     }
 
     @Test fun aSecondTouchWhileTheBandRunsBackContinuesFromThere() {
-        assertEquals(600, HoldRule.remainingMs(0.4f))
         assertEquals(1f, HoldRule.progress(600, from = 0.4f), 0.001f)
-        assertEquals(0, HoldRule.remainingMs(1f))
     }
 
     @Test fun theBandRunsBackQuicklyAndShorterFromLess() {
@@ -43,12 +41,10 @@ class HoldRuleTest {
         assertEquals(0.5f, HoldRule.progress(1_000, holdMs = 2_000), 0.001f)
         assertFalse(HoldRule.fires(HoldRule.progress(1_999, holdMs = 2_000)))
         assertTrue(HoldRule.fires(HoldRule.progress(2_000, holdMs = 2_000)))
-        assertEquals(1_000, HoldRule.remainingMs(0.5f, holdMs = 2_000))
         // 0,5 s
         assertTrue(HoldRule.fires(HoldRule.progress(500, holdMs = 500)))
         // 0 never divides by zero: full at once
         assertEquals(1f, HoldRule.progress(0, holdMs = 0), 0.001f)
-        assertEquals(0, HoldRule.remainingMs(0f, holdMs = 0))
     }
 
     @Test fun theHintSitsRightAboveTheTappedButtonAndInsideTheBar() {

@@ -110,7 +110,7 @@ class CellApi(
             instanceFollowRedirects = true
             setRequestProperty("X-OnPath-Key", appKey)
             setRequestProperty("X-OnPath-App", appVersion)
-            setRequestProperty("User-Agent", "OnPath-Android/$appVersion")
+            setRequestProperty("User-Agent", com.onpath.app.net.UserAgent.of(appVersion))
             setRequestProperty("Accept", "application/json")
         }
 
