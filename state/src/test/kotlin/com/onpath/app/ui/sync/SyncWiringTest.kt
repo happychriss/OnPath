@@ -46,7 +46,7 @@ class SyncWiringTest {
 
     @Test fun theForwardersTheScreensAndTheOtherSlicesCallStayAndTheArrivedDataRoutesWhatWaited() {
         for (line in listOf(
-            "private fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)",
+            "internal fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)",
         )) assertTrue("forwarder: $line", vm.contains(line))
         // review routing M5: the routes that waited for routing data are routed after the batch of arriving parts (once)
         val arrived = between("private fun routingDataArrived", "\n    }\n")
