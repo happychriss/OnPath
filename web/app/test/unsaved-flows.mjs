@@ -42,9 +42,17 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
     const { c, open } = await fresh();
     const P1 = await open('#p=' + A);
     await two(P1);
-    const before = await P1.evaluate(enc);
     // the folder's draft holds the plan (written with every change, read back as the next visit reads it)
     await waitTrue(P1, async () => !!(await window.__sync.draft())?.code, null, 30_000).catch(() => {});
+    // the plan's points as kept: read once they rest – the link's points are snapped onto the way a moment after the route
+    // (CI run 49568360112 read them before: 46.671700,11.150000, kept 46.671520,11.149710 – the same plan, ~20 m apart)
+    let before = await P1.evaluate(enc);
+    for (let same = 0, end = Date.now() + 30_000; same < 3 && Date.now() < end;) {
+      await P1.waitForTimeout(500);
+      const now = await P1.evaluate(enc);
+      same = now === before && await P1.evaluate(() => document.body.dataset.planning !== '1') ? same + 1 : 0;
+      before = now;
+    }
     await P1.close();
     const P2 = await open('#p=' + B);
     await two(P2);
