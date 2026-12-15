@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * The map's POI symbols for the UI (owner 2026-11-17: the details sheet shows the symbol the map draws – fast food was
+ * The map's POI symbols for the UI (owner: the details sheet shows the symbol the map draws – fast food was
  * ♨ in the sheet but a burger on the map): the badge "poi-<kind>" cut from the bundled sprite
  * (assets/sprites/onpath@2x, tools/make_sprite.py), read once, kept per kind. Never throws: a symbol that cannot be
  * read is reported to Problems and the caller shows the kind's glyph instead.

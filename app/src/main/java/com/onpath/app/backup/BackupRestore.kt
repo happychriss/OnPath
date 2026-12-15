@@ -1,6 +1,7 @@
 package com.onpath.app.backup
 
 import com.onpath.app.data.TourKind
+import com.onpath.app.search.SavedPlaces
 import com.onpath.strings.*
 
 /** A backup file found in the picked folder: its entry plus where it lies (handle, file name). */
@@ -23,7 +24,7 @@ object BackupRestore {
     data class Result(val tours: Int, val plans: Int, val skipped: Int, val failed: Int, val places: Int = 0)
 
     /** How many kept places a restore added: new favourites, and a home where the phone had none. */
-    fun placesAdded(before: com.onpath.app.search.SavedPlaces, after: com.onpath.app.search.SavedPlaces): Int =
+    fun placesAdded(before: SavedPlaces, after: SavedPlaces): Int =
         after.favourites.size - before.favourites.size + (if (before.home == null && after.home != null) 1 else 0)
 
     /** "23 tours and 5 plans restored." (+ kept places / already there / unreadable). */

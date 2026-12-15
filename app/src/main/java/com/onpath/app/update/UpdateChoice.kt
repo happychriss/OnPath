@@ -5,7 +5,7 @@ import org.json.JSONArray
 
 /**
  * Which release the updater offers – the one decision for the automatic (24 h) and the manual check
- * (Developer tools → „Interne Updates“, captain 2026-12-05). Pure: the two GitHub reads come in as functions, so the
+ * (Developer tools → „Interne Updates“, captain). Pure: the two GitHub reads come in as functions, so the
  * JVM tests drive every case without a network.
  *
  * - Switch OFF: exactly the old path – `/releases/latest`, offered iff [AppVersions.isNewer]; its errors go up as before.
@@ -83,7 +83,7 @@ object UpdateChoice {
     /**
      * Rules (a) and (c) for a `test-…` release published at [publishedAtMs] with the release text [body]. No tag is
      * remembered at the tap: an update stopped in Android's dialogs (Play Protect, Cancel) is offered again, and after a
-     * real install (a) alone keeps the same build from coming back (captain 2026-12-06, Pixel 7 test-725c9f7c2).
+     * real install (a) alone keeps the same build from coming back (captain, Pixel 7 test-725c9f7c2).
      */
     fun testFits(tag: String, publishedAtMs: Long, body: String, running: Running): Boolean {
         val installed = running.installedAtMs ?: return false
@@ -99,7 +99,7 @@ object UpdateChoice {
     /** The versionCode of the `base: 0.18.19 (77)` line, or null when there is none. */
     fun baseVersionCode(body: String): Int? = BASE_LINE.find(body)?.groupValues?.get(2)?.toIntOrNull()
 
-    /** GitHub's `published_at` ("2026-12-05T10:00:00Z") in ms; null when missing or unreadable. */
+    /** GitHub's `published_at` (":00Z") in ms; null when missing or unreadable. */
     fun publishedMs(s: String?): Long? =
         if (s.isNullOrBlank() || s == "null") null
         else try { java.time.Instant.parse(s).toEpochMilli() } catch (e: java.time.format.DateTimeParseException) {

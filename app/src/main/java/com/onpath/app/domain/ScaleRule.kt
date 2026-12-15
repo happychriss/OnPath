@@ -8,9 +8,9 @@ import kotlin.math.pow
  * The map's scale bar: a round length (1 / 2 / 5 × 10ⁿ) that fits in [MAX_DP].
  *
  * MapLibre's `Projection.getMetersPerPixelAtLatitude` gives metres per **dp** (a logical pixel – the native map works in
- * them; MapLibre's own scale bar divides by the pixel ratio for screen pixels). The bar used to multiply it by the
- * density once more, so it read 2–3 × too long (field A-019 add-on: Navigate's hike zoom 17 read "50 m" for ~22 m and
- * looked like a wrong, far too close zoom).
+ * them; MapLibre's own scale bar divides by the pixel ratio for screen pixels). Multiplying it by the
+ * density once more would read 2–3 × too long (Navigate's hike zoom 17 would read "50 m" for ~22 m and
+ * look like a wrong, far too close zoom).
  */
 internal object ScaleRule {
     const val MAX_DP = 100.0
@@ -18,7 +18,7 @@ internal object ScaleRule {
     /**
      * Label ("200 m", "1 km" – only 1 / 2 / 5 steps) and bar width in whole dp; null for a broken scale. Whole dp: the
      * metres per dp change with the latitude, so an unrounded width changed on every frame of a north–south pan and
-     * redrew the screen's controls with it (smooth map 2026-11-12); a bar a fraction of a dp off is not visible.
+     * redrew the screen's controls with it (smooth map); a bar a fraction of a dp off is not visible.
      */
     fun of(metersPerDp: Double): Pair<String, Double>? {
         if (!(metersPerDp > 0.0) || metersPerDp.isInfinite()) return null
