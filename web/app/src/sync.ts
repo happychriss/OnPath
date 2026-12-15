@@ -633,7 +633,7 @@ export class PlanSync {
         else if (early && (all || afterPair)) this.later(this.batchAt - Date.now(), true);
         this.busyCount = 0;
         if (afterPair && !early) {
-          // done when nothing waits; also when a good round moved nothing (e.g. the 250-tour cap) – Save is still there
+          // done when nothing waits; also when a good round moved nothing (e.g. the tour cap) – Save is still there
           const left = this.dir.open === NONE ? 0 : await this.unsent(this.dir.open);
           if (left === 0 || left >= before) await this.store.set(SEND_AFTER_PAIR, null);
           if (left > 0 && left < before) console.warn(`[Problems] INFO sync: after pairing: ${left} still to send – the next batch goes on`);
@@ -929,7 +929,7 @@ export class PlanSync {
     if (peek.join) {
       const to = await this.keys(peek.join.code);
       await this.store.set('pending', null);
-      // over the 250 together: the phone's mailbox read whole – the number is certain
+      // over [maxTours] together: the phone's mailbox read whole – the number is certain
       const theirs = await this.readWhole(to, peek.join.code);
       const n = await this.together(theirs);
       if (n > this.status.maxTours) {
@@ -944,12 +944,10 @@ export class PlanSync {
     }
     const phone = phoneHello(peek.hellos, device) ?? p.phone ?? null;
     if (phone) {
-      // over the 250 together (owner 2026-12-06): the phone uploads its tours in batches (30 per pass) – what is read now
-      // is at least what it holds, so a refusal on it is certain, the number is not (said without it). Its hello says how
-      // many it holds (field 14): browser + that ≤ 250 is certainly fine; else wait until they all came up and count
-      // exactly (twins once). A hello without the count (an app before 2026-12-06, the handshake during a recording):
-      // what is read is never certain – wait until nothing more came for [STALL_MS] (CI run 49577177510: paired on the
-      // part read so far, 450 + a part of 51, and merged to 501).
+      // over [maxTours] together (owner 2026-12-06): the phone uploads its tours in batches – what is read is at least what
+      // it holds, so a refusal on it is certain at once. Its hello's count (field 14): browser + count ≤ [maxTours] pairs at
+      // once, else wait until all came up and count exactly (twins once). Without the count (an older app, the handshake
+      // during a recording) what is read is never certain: wait until nothing more came for [STALL_MS] (CI run 49577177510).
       const n = await this.together(ledger);
       const read = await this.phoneTours(ledger);
       // the tours stopped coming before the hello's number (deleted on the phone after its hello was stored, a track the
@@ -1020,7 +1018,7 @@ export class PlanSync {
   }
 
   /**
-   * The pairing is refused (over the 250 together): this browser's hello goes into [pair]'s mailbox as deleted, so the phone
+   * The pairing is refused (over [maxTours] together): this browser's hello goes into [pair]'s mailbox as deleted, so the phone
    * does not show this browser as connected (as case 6's „No“); nothing is merged, nothing sent, both keep their tours. The
    * pairing window and the phone window say why ([SyncStatus.refused]).
    */
