@@ -62,7 +62,7 @@ class SentenceWatchTest {
 
     @Test fun theMeasuredLimitLeavesTheTurnTimeToBeVibrated() {
         assertTrue("worst start seen 1.5 s (field), 2× that", SentenceWatch.SILENT_AFTER_MS >= 3_000)
-        assertTrue("slowest reading of the voices seen 1.8 s", SentenceWatch.VOICES_AFTER_MS > 1_800)
-        assertTrue("VoiceOutage vibrates the turn within 6 s", SentenceWatch.SILENT_AFTER_MS + SentenceWatch.VOICES_AFTER_MS < 6_000)
+        assertTrue("a slow reading of the voices is waited for (GitHub's emulator > 2.5 s)", SentenceWatch.VOICES_HUNG_MS >= 10_000)
+        assertTrue("VoiceOutage vibrates the turn within 6 s", SentenceWatch.SILENT_AFTER_MS < 6_000)
     }
 }

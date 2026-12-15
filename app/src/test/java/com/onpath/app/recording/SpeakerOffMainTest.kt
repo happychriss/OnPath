@@ -162,7 +162,7 @@ class SpeakerOffMainTest {
         speaker.start()
         speaker.say("turn left")
         phone.engines[0].answers()
-        phone.advance(SentenceWatch.VOICES_AFTER_MS - 1)
+        phone.advance(SentenceWatch.VOICES_HUNG_MS - 1)
         assertFalse(speaker.failed)
         phone.advance(1)
         assertTrue("the turn is vibrated", speaker.failed)
@@ -172,6 +172,25 @@ class SpeakerOffMainTest {
         ready()
         assertEquals("the sentence goes to the new engine, once", listOf("turn left"), phone.engines[1].said)
         assertEquals(emptyList<String>(), phone.engines[0].said)
+    }
+
+    /**
+     * GitHub's emulator, E2E run 49396929598: a cold engine took more than 2.5 s for its voices; given up, started again
+     * twice, each new start slower – the first sentence came 20 s late and the voice counted as failed for the tour. A
+     * slow reading is waited for, as when it ran on the main thread; only one that never ends counts as silence.
+     */
+    @Test fun aSlowReadingIsWaitedFor_theVoiceStays() {
+        val gate = hangs()
+        speaker.start()
+        speaker.say("turn left")
+        phone.engines[0].answers()
+        phone.advance(8_000) // the slowest reading seen on GitHub's emulator, and more
+        gate.countDown()
+        ready()
+        phone.settle()
+        assertFalse("no turn vibrated for a slow engine", speaker.failed)
+        assertEquals("no second engine", 1, phone.engines.size)
+        assertEquals(listOf("turn left"), phone.engines[0].said)
     }
 
     @Test fun aReadVoiceIsNotReportedAsSilentLater() {

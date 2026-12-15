@@ -4288,11 +4288,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
-      "blob": "f6e69e56cfff3e3185dea31f5d5f037f9b267c1a",
+      "blob": "86f151dc90b5a6a41ce9521b95b682cea00d7a0a",
       "perf": [
         "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
         "const val SILENT_AFTER_MS = 3_000L",
-        "const val VOICES_AFTER_MS = 2_500L"
+        "const val VOICES_HUNG_MS = 20_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/JumpRun.kt": {

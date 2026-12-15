@@ -160,7 +160,7 @@ class Speaker(private val phone: SpeechPhone) {
 
     /** The engine answered its start: what it says is read on its own thread ([read]), then the voice is chosen. */
     private fun inited(engine: String?, status: Int) {
-        watchEngine("for its voices", SentenceWatch.VOICES_AFTER_MS)
+        watchEngine("for its voices", SentenceWatch.VOICES_HUNG_MS)
         val t = tts; val known = engines
         offMain({ read(t, engine, status, known) }) { a ->
             engines = a.engines

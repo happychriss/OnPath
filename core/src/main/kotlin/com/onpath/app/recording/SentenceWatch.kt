@@ -54,10 +54,11 @@ class SentenceWatch(private val silentAfterMs: Long) {
         const val SILENT_AFTER_MS = 3_000L
 
         /**
-         * The engine answered its start and is asked for its voices: its own time, so that a slow start does not count
-         * twice. Measured 2026-12-14: Pixel 7 0.1–0.5 s, S10 1 s, slow emulators up to 1.8 s. Both together stay inside
-         * [VoiceOutage]'s 6 s.
+         * The engine answered its start and is asked for its voices (off the main thread): a slow reading is waited for,
+         * as when it held the main thread; only one this long counts as hung. Measured 2026-12-14: Pixel 7 0.1–0.5 s,
+         * S10 1 s, slow emulators up to 1.8 s; GitHub's emulator once more than 2.5 s (E2E run 49396929598 – a watch of
+         * 2.5 s gave the voice up there: three engines, the first sentence 20 s late, the voice failed for the tour).
          */
-        const val VOICES_AFTER_MS = 2_500L
+        const val VOICES_HUNG_MS = 20_000L
     }
 }
