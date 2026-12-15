@@ -89,8 +89,7 @@ class FarStartGuardTest {
         assertTrue(NavText.state(far), NavText.state(far).endsWith("\n" + Txt.s(Res.string.nav_far_too_far)))
         val near = NavPrompt.FarStart(1, 20_000.0, 180.0)
         assertTrue(!near.tooFar && !NavText.state(near).contains("\n"))
-        val ui = java.io.File("../app/src/main/java/com/onpath/app/ui/NavStartMessages.kt").readText()
-        assertTrue("the box", ui.contains("MessageButton(NavText.LEAD, onLead).takeUnless { p.tooFar }"))
+        // the box without „Guide me“: ScreenshotTest.navigateFarStartTooFar (verifyPaparazziDebug)
         val svc = java.io.File("../app/src/main/java/com/onpath/app/recording/RecordingService.kt").readText()
         assertTrue("the lock screen", svc.contains("if (!pr.tooFar) b.addAction(0, NavText.LEAD"))
     }
