@@ -5,7 +5,7 @@ import com.onpath.app.routing.GeoPoint
 import kotlin.math.abs
 
 /**
- * Where the goal lies from the rider, relative to the way they are going (owner 2026-11-07, bike: "Das Ziel ist rechts von
+ * Where the goal lies from the rider, relative to the way they are going (owner, bike: "Das Ziel ist rechts von
  * dir", "Ziel in 50 m, schräg rechts"). The heading is the bearing of the last metres actually ridden ([heading]) – never
  * the compass – and only while moving; pure, unit-tested (`GoalSideTest`).
  */

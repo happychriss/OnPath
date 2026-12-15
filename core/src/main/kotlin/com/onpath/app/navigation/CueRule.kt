@@ -5,17 +5,17 @@ import com.onpath.app.routing.JunctionShape
 import kotlin.math.abs
 
 /**
- * Does the phone vibrate at this junction – could one go wrong here? (owner 2026-10-30: the bike, then the hike the same
+ * Does the phone vibrate at this junction – could one go wrong here? (owner: the bike, then the hike the same
  * way). Pure, unit-tested (`CueRuleTest`). Reads the ways at the junction BRouter saw ([JunctionShape], angles in
  * degrees, 0 = straight on):
  *
  * - Roundabouts and U-turns: always.
  * - No other way one could take (only oneways against the direction / ways without access): no – the road simply bends.
- *   But onto another kind of way with a turn of at least [ONTO_DEG]: yes (owner 2026-11-01, Rosellen replay: off a
+ *   But onto another kind of way with a turn of at least [ONTO_DEG]: yes (owner, Rosellen replay: off a
  *   quiet street right onto Benrather Straße, a dual carriageway – its other half is a oneway against us, so BRouter
  *   saw "no other way", and the rider heard nothing at a real turn onto the main road).
  * - Leaving the way one is on for a smaller one while that way goes on: yes, even straight on – the classic missed
- *   turn. On foot off the forest road onto a path; on the bike (owner 2026-10-30, after the hike) off the street onto a
+ *   turn. On foot off the forest road onto a path; on the bike (owner, after the hike) off the street onto a
  *   field track / path, off the cycleway onto a path, off the main road into a side street ([bikeKind]).
  * - Straight on along the clearly straightest way: no. The route goes within [STRAIGHT_DEG] of straight on and every
  *   other way bends at least [MARGIN_DEG] more (a crossing straight on; the road bends 30° right, the other way 70° left).

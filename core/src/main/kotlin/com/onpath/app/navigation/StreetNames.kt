@@ -17,7 +17,7 @@ import kotlin.math.ln
 import kotlin.math.tan
 
 /**
- * Where the voice gets a way's name (captain 2026-12-09, Developer tools → „Straßennamen ansagen“, default off):
+ * Where the voice gets a way's name (captain, Developer tools → „Straßennamen ansagen“, default off):
  * "rechts in die Laurinstraße" ([VoiceGuide.Input.names], [Phrase.Junction.name]). Without a name the sentence of
  * today. The junction announcement (crossing a bigger road) is not part of it.
  */
@@ -28,12 +28,12 @@ fun interface StreetNameSource {
 
 /**
  * The rules for a street name from the base map (OpenMapTiles layer "transportation_name", z14 – the cells keep the
- * names of path / track / cycleway / service there since 2026-12-09, `tools/trim_base.sh`):
+ * names of path / track / cycleway / service there since, `tools/trim_base.sh`):
  * - only ways one turns onto by name ([CLASSES]); no motorway exits, ferries, railways, ways under construction;
  * - never a route's name (captain): a way named like a route relation on it (`route_N_name`, "Neanderlandsteig") is
  *   not said; a road's number (`ref`) never;
  * - bilingual names ("Laurinstraße - Via Laurino"): only the part in the app's language (`name:<lang>`), else the first
- *   part as it stands on the sign ("Bozen - Bolzano" → "Bozen", "Bolzano / Bozen" → "Bolzano"; captain 2026-12-09) –
+ *   part as it stands on the sign ("Bozen - Bolzano" → "Bozen", "Bolzano / Bozen" → "Bolzano"; captain) –
  *   also when the parts are not tagged;
  * - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its
  *   direction; two different names about as close ([AMBIGUOUS_M]) – nothing (a wrong name is worse than none).

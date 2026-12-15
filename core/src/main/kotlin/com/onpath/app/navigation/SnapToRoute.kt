@@ -10,7 +10,7 @@ import com.onpath.app.routing.GeoPoint
  */
 object SnapToRoute {
     /**
-     * Within this of the line the dot sits on it. Owner 2026-11-06: 25 m put the dot on the cycle path while he rode the
+     * Within this of the line the dot sits on it. Owner: 25 m put the dot on the cycle path while he rode the
      * road beside it, 10–15 m away – "5 oder 6 Meter dürfen es sein". Beyond it the dot is the real fix.
      */
     const val MAX_OFF_M = 6.0

@@ -27,7 +27,7 @@ import java.io.File
  * files takes them in one look ([load]) – never the line of one session with the stops of another.
  * Today both writers run on the main thread; the lock is what makes this hold when the recording gets its own thread.
  *
- * **No write waits for the storage** (captain 2026-12-14): the files are written and renamed at once, in that order, and
+ * **No write waits for the storage** (captain): the files are written and renamed at once, in that order, and
  * synced a moment later on a thread of their own ([SyncLater]) – what a reader in this process or after a crash sees is as
  * before. The phone going off within that moment can lose them; [FollowMemory] notices and builds the guidance again.
  */
