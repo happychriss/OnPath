@@ -329,7 +329,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * paired" or a failure ([PairLanding]).
      */
     var syncNote by mutableStateOf<SyncNote?>(null)
-        private set
+        internal set
 
     var showSettings: Boolean
         get() = settingsSlice.showSettings
@@ -526,33 +526,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * last link brought (its name, its points), a plan sent as a link. [receivePlanLink] … forward to it.
      * Declared up here, above the init blocks: a route result at start reaches it ([com.onpath.app.ui.sync.PlanLinkFlow.snapped]).
      */
-    val links: com.onpath.app.ui.sync.PlanLinkFlow = com.onpath.app.ui.sync.PlanLinkFlow(object : com.onpath.app.ui.sync.PlanLinkHost {
-        override fun backToMap() {
-            routes.open = false; settingsSlice.showSettings = false; mapData.offlineResult = null; planRoute.timeDetails = null; planEdit.routeDetailsOpen = false; searchFlow.searchOpen = false
-            placeMenus.closeMapOverlays()
-        }
-        override fun sayError(text: String, place: NoticePlace) { this@AppViewModel.notices.sayError(text, place) }
-        override fun receivePairing(secret: ByteArray, via: String) { if (!pairing.startedInRoutes) backToMap(); this@AppViewModel.pairing.receivePairing(secret, via) }
-        override fun openSyncSettings() { settingsSlice.openSettings(SettingsPage.SYNC) }
-        override suspend fun startModeKnown() {
-            if (!this@AppViewModel.map.startModeKnown) androidx.compose.runtime.snapshotFlow { this@AppViewModel.map.startModeKnown }.first { it }
-        }
-        override fun navigating(): Boolean = routesGo.navigating(recState.value != null)
-        override fun planPoints(): List<GeoPoint> = plan.points.toList()
-        override fun savedPoints(): List<GeoPoint>? = this@AppViewModel.plan.savedPoints
-        override fun open(plan: com.onpath.app.routing.SharedPlan, via: String) { if (routesFlow.shown != null) routesFlow.closeShown(); routesGo.openSharedPlan(plan, via) }
-        override fun share(link: String, title: String?) {
-            val send = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, link)
-                title?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
-            }
-            events += UiEvent.Share(Intent.createChooser(send, Txt.s(Res.string.plan_share_plan)))
-        }
-        override var storedLinkPoints: List<GeoPoint>?
-            get() = prefs.planLinkPoints
-            set(v) { prefs.planLinkPoints = v }
-    }, viewModelScope)
+    val links: com.onpath.app.ui.sync.PlanLinkFlow = com.onpath.app.ui.sync.PlanLinkFlow(com.onpath.app.ui.sync.AppPlanLinkHost(this), viewModelScope)
     /** Followed routes replaced by plan edits during the tour (Undo takes them back exactly, Bug 02). */
     private val followHistory = FollowHistory()
 
@@ -805,13 +779,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     /** Routes from the browser on the phone ([com.onpath.app.ui.sync.SyncedRoutingSlice], rebuild phase 2 piece 15); screens read it as `vm.<slice>` (declared here: `recalc()` of the init reaches it). */
     internal val syncedRouting: com.onpath.app.ui.sync.SyncedRoutingSlice = com.onpath.app.ui.sync.SyncedRoutingSlice(plan, planRoute, toursStore,
-        object : com.onpath.app.ui.sync.SyncedRoutingHost {
-            override fun opened(uuid: String, points: List<GeoPoint>) = sync.opened(uuid, points)
-            override fun refreshRoutingTiles(tiles: List<String>, why: String) = this@AppViewModel.refreshRoutingTiles(tiles, why)
-            override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()
-            override fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) = this@AppViewModel.tourFollow.setSaved(name, id, points)
-            override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id); override fun loadRoutingData(points: List<GeoPoint>) = SyncedPlanData.load(points, cells, mapData.routingData, mapData.mapsLocked)
-        }, viewModelScope, Dispatchers.IO)
+        com.onpath.app.ui.sync.AppSyncedRoutingHost(this), viewModelScope, Dispatchers.IO)
 
     internal val multiDay = com.onpath.app.ui.plan.MultiDaySlice(plan, planRoute, toursStore, com.onpath.app.ui.plan.PrefsMultiDay(prefs),
         com.onpath.app.ui.plan.AppMultiDayHost(this) { mapData }, { n, i, p -> tourFollow.setSaved(n, i, p) }, viewModelScope, Dispatchers.IO, Dispatchers.Default) // :state, piece 20; after toursStore
@@ -1644,31 +1612,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver]): triggers, pull to refresh, the marks, the report. */
     val syncDriver: com.onpath.app.ui.sync.SyncDriver = com.onpath.app.ui.sync.SyncDriver(
-        engine = object : com.onpath.app.ui.sync.SyncEngine {
-            override val state get() = sync.state
-            override val marks get() = sync.files.marks.state
-            override fun loadMarks() { sync.files.marks.all() }
-            override fun markSeen(uuid: String) { sync.files.marks.remove(uuid) }
-            override fun start() { sync.start() }
-            override fun quiet() = sync.quiet()
-            override fun busy() = sync.busy()
-            override fun request(why: String, manual: Boolean) { sync.request(why, manual) }
-            override fun poll(why: String) = sync.poll(why)
-        },
-        host = object : com.onpath.app.ui.sync.SyncHost {
-            override val screen = androidx.compose.runtime.snapshotFlow {
-                map.appOnScreen to com.onpath.app.plansync.SyncPoll.routesScreen(routes.open, settingsSlice.showSettings, settingsSlice.settingsPage?.showsSync == true)
-            }
-            override val shown = androidx.compose.runtime.snapshotFlow {
-                com.onpath.app.plansync.SyncPoll.shown(map.appOnScreen, routes.open, routes.tab == RoutesTab.PLANNED, settingsSlice.showSettings,
-                    settingsSlice.settingsPage?.showsSync == true)
-            }
-            override fun ended() { notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }
-            override fun placesChanged() { keptPlaces.savedPlaces = null }
-            override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) { toursMapCount.recheck() } }
-            override fun newerData(tiles: List<String>) { refreshRoutingTiles(tiles, "a plan from the browser was routed with newer data") }
-            override fun passEnded(toursChanged: Boolean) { toursMapCount.afterPass(toursChanged) }
-        },
+        engine = com.onpath.app.ui.sync.AppSyncEngine(this),
+        host = com.onpath.app.ui.sync.AppSyncHost(this),
         recording = recState.map { it != null }, isRecording = { recState.value != null },
         scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })
 
@@ -1681,22 +1626,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pairing with a browser: [PairingFlow] (the pairing half of the sync), forwarded member by member. */
     val pairing: PairingFlow by lazy {
-        PairingFlow(sync, helperScope, { this@AppViewModel.syncDriver.awaitFirst() }, object : PairingFlow.Screens {
-            override var showSettings: Boolean
-                get() = this@AppViewModel.settingsSlice.showSettings
-                set(v) { this@AppViewModel.settingsSlice.showSettings = v }
-            override var settingsPage: SettingsPage?
-                get() = this@AppViewModel.settingsSlice.settingsPage
-                set(v) { this@AppViewModel.settingsSlice.settingsPage = v }
-            override var routesOpen: Boolean
-                get() = this@AppViewModel.routes.open
-                set(v) { this@AppViewModel.routes.open = v }
-            override var syncNote: SyncNote?
-                get() = this@AppViewModel.syncNote
-                set(v) { this@AppViewModel.syncNote = v }
-            override fun openSettings(page: SettingsPage?) = this@AppViewModel.settingsSlice.openSettings(page)
-            override fun say(text: String, kind: NoticeKind, place: NoticePlace) = this@AppViewModel.notices.say(text, kind, place)
-        })
+        PairingFlow(sync, helperScope, { this@AppViewModel.syncDriver.awaitFirst() }, com.onpath.app.ui.AppPairingScreens(this))
     }
     /** The camera for the pairing code (no camera app: Settings → Browser sync with the line). */
     fun openPairCamera(start: (String) -> Unit) = pairing.openPairCamera(start)
@@ -1770,7 +1700,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * or a synced plan without that date was opened (plansync/SyncRouting). The rules of [checkRoutingData]: never
      * during a tour, maps only on Wi-Fi respected, quiet (INFO); at most once per tile in [ROUTING_CHECK_MS].
      */
-    private fun refreshRoutingTiles(tiles: List<String>, why: String) {
+    internal fun refreshRoutingTiles(tiles: List<String>, why: String) {
         if (routingDataBusy || recState.value != null) return
         val due = syncRoutingThrottle.take(tiles.filter { java.io.File(dataFiles.segmentsDir, "$it.rd5").isFile }, System.currentTimeMillis())
         if (due.isEmpty()) return
