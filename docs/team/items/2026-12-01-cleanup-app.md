@@ -26,7 +26,7 @@ How: every top-level and member name of `app|core|state/src/main` and every stri
 22. Test helper: own `private fun src(p) = File("src/main/java/…").readText()` in many tests beside `testkit/Sources.kt` – backlog „Enforce the test inputs“ – sicher as a clean-up, own item
 **4 Tests that check nothing any more** (a test of a behaviour is never on this list)
 23. `NoSyncRoutingLineTest.noLineInThePlanSheet`, `RestoreRowTest.nothingAboutABackupOpensAtTheStart` (first asserts) – pin that a removed text/function is absent – unsicher, they guard a decision
-24. The asserts in `SyncWiringTest` / `TourWiringTest` / `MultiDayWiringTest` / `StartBoxTest` / `SavePathsTest` that read source text – pins instead of behaviour where no flow test stands beside – unsicher, each needs a flow test first
+24. The asserts in `SyncWiringTest` / `TourWiringTest` / `StartBoxTest` / `SavePathsTest` that read source text – pins instead of behaviour where no flow test stands beside – unsicher, each needs a flow test first
 25. Snapshots: 718 tracked, 0 without a test (checked by class and method); 1 `@Ignore` (`ClockJumpFlowTest.kt:189`, a known minor bug) – leave
 **5 Comments and docs that describe something gone**
 26. `MainActivity.kt:658`, `MapScreen.kt:478`, `PlanSync.kt:298`, `PairingFlow.kt:15` – „☰ → Pair with browser“, the amber ☰ item: gone since ac9fb59b0 – sicher (mine)
