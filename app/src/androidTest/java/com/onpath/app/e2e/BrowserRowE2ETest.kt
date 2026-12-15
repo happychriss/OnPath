@@ -41,6 +41,12 @@ class BrowserRowE2ETest : E2EBase() {
             waitUntil("the Settings list again", 8_000) { read { it.settingsSlice.showSettings && it.settingsSlice.settingsPage == null } }; true
         }
         scenario.onActivity { vm(it).settingsSlice.showSettings = false; vm(it).settingsSlice.settingsPage = null }
+        // a pairing link that cannot be read (cut off, a newer version) lands in the same window, with the error said
+        scenario.onActivity { vm(it).links.receive(com.onpath.app.routing.PlanLinks.Found.BrokenPairing, "camera") }
+        soft("a pairing link that cannot be read opens the pair window") {
+            waitUntil("the pair window after a broken link", 8_000) { read { it.settingsSlice.showSettings && it.settingsSlice.settingsPage == SettingsPage.SYNC } }; true
+        }
+        scenario.onActivity { vm(it).settingsSlice.showSettings = false; vm(it).settingsSlice.settingsPage = null }
         scenario.onActivity { vm(it).routesGo.openRoutes() }
         val card = Txt.s(Res.string.routes_browser_plan)
         waitUntil("the card in Geplant", 5_000) { device.findObject(By.text(card)) != null && device.findObject(By.text(Txt.s(Res.string.routes_browser_connect))) != null }

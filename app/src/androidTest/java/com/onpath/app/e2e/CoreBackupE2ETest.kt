@@ -161,13 +161,18 @@ class CoreBackupE2ETest : E2EBase() {
         val name = "E2E Import Walk"
         val file = java.io.File(ctx.cacheDir, "e2e-import.gpx")
         val pts = (0 until 5).joinToString("") { """<trkpt lat="${46.6714 + it * 0.0002}" lon="${11.1700 + it * 0.0002}"></trkpt>""" }
-        file.writeText("""<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="e2e" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>$name</name><trkseg>$pts</trkseg></trk></gpx>""")
+        file.writeText("""<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="e2e" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>$name</name><type>Cycling</type><trkseg>$pts</trkseg></trk></gpx>""")
         (db.listTours() + db.listDeleted()).forEach { db.deleteTour(it.id) }
-        scenario.onActivity { vm(it).routes.open = true }
+        scenario.onActivity { vm(it).planRoute.selectActivity(com.onpath.app.routing.Activity.HIKE, false); vm(it).routes.open = true }
         scenario.onActivity { vm(it).importExport.importGpx(android.net.Uri.fromFile(file)) }
         waitUntil("the import ended", 30_000) { var b = true; scenario.onActivity { b = vm(it).notices.busy != null }; !b && db.listTours().any { it.name == name } }
         val tour = db.listTours().single { it.name == name }
         soft("the tour is an imported one with its points") { tour.kind == com.onpath.app.data.TourKind.IMPORTED && db.loadSegments(tour.id).sumOf { it.size } == 5 }
+        soft("the file's sport is the tour's activity and the planning activity") {
+            val want = com.onpath.app.gpx.SportType.activityOf("Cycling")!!.activity
+            var now: com.onpath.app.routing.Activity? = null; scenario.onActivity { now = vm(it).planRoute.activity }
+            tour.activity == want.name && now == want && want != com.onpath.app.routing.Activity.HIKE
+        }
         soft("My routes is left after the import") { var ok = false; scenario.onActivity { ok = !vm(it).routes.open }; ok }
         soft("the track is shown on the map") { var ok = false; scenario.onActivity { ok = vm(it).routesFlow.shown?.tourId == tour.id && vm(it).routesFlow.shown?.imported == true }; ok }
         soft("the imported tour is backed up as a GPX file") {
