@@ -103,10 +103,13 @@ class PlanSyncPass(
         export(ledger, links, now, device)
         val seen = exportPlaces(ledger, links, now, device, recording)
         // the hello says how many tours this phone brings into a mailbox (field 14): a browser pairing for the first time
-        // knows the 250 together before all of them came up (owner). Only until the mailbox has stored this
-        // hello – later changes do not rewrite it (a later browser comes by JOIN and reads the whole mailbox); the
-        // handshake during a tour exports nothing and says none
-        val tours = if ((ledger.entries[SyncFormat.deviceItemId(device)]?.rev ?: 0L) == 0L) ledger.plans().size + ledger.tracks().size else null
+        // knows the 500 together before all of them came up (owner). Only until the mailbox has stored a hello with
+        // it – later changes do not rewrite it (a later browser comes by JOIN and reads the whole mailbox). The handshake
+        // during a tour reads no tours and says none: the first full pass after the tour says it. Counted: the
+        // items linked to a tour of this phone – not a browser's route still waiting to come in
+        val hello = ledger.entries[SyncFormat.deviceItemId(device)]
+        val tours = if ((hello?.rev ?: 0L) == 0L || hello?.item?.tours == null)
+            (ledger.plans() + ledger.tracks()).count { links.tourOf(it.id) != null } else null
         ledger.hello(device, deviceName, now, SyncItem.ROLE_PHONE, tours = tours)
         val before = ledger.entries.mapValues { it.value.item }
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger)

@@ -527,6 +527,9 @@ class CorePlanSyncTest {
         assertEquals(setOf("Waalweg", "From the browser"), store.live().map { it.name }.toSet())
         browserSync()
         assertEquals(setOf("Waalweg", "From the browser"), browser.plans().map { it.title }.toSet())
+        // the handshake's hello said no tour count (the tours are not read during a tour): the first full pass says it –
+        // the phone's own route, not the browser's (owner 2026-12-06, the 500 together)
+        assertEquals(1, browser.devices(web).single { it.role == SyncItem.ROLE_PHONE }.tours)
     }
 
     /**
