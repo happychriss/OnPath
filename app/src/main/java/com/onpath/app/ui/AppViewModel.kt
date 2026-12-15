@@ -579,9 +579,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // `by lazy` used from init (also from its IO jobs: refreshTours → withModelTime → planTimes) is declared here,
     // above that init – below it the delegate is still null (ViewModelInitOrderTest)
     /** Model times of saved planned routes (with way attributes), stored at save. */
-    internal val planTimes by lazy {
-        com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE))
-    }
     internal val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
     val search by lazy {
         com.onpath.app.ui.search.SearchSession(helperScope, dataFiles.dir, getApplication<Application>().filesDir, searchStore,
@@ -697,6 +694,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         tourSession.start()
         // the tour's end (the `finished` collector) – TourEndSlice, launched at the place the collector always was
         tourEnd.start()
+    }
+    internal val planTimes by lazy {
+        com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE))
     }
 
     fun initialCamera(): Triple<Double, Double, Double> = prefs.camera ?: Triple(46.67, 11.16, 12.0)
