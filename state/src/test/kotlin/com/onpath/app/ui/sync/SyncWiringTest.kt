@@ -43,7 +43,7 @@ class SyncWiringTest {
             "internal fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)",
         )) assertTrue("forwarder: $line", vm.contains(line))
         // review routing M5: the routes that waited for routing data are routed after the batch of arriving parts (once)
-        val arrived = between("private fun routingDataArrived", "\n    }\n")
+        val arrived = between("internal fun routingDataArrived", "\n    }\n")
         assertTrue(arrived.contains("syncedRouting.routeWaiting()"))
         // rule 1 (S10 field case 0.18.19: the user's route waited ~23 s behind them): the user's route first, then the browser's
         assertTrue("after the gate: inside the batch's lambda, after the recalc of the open plan",

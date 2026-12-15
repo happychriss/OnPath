@@ -34,16 +34,16 @@ class RoutePicturesWiringTest {
     }
 
     @Test fun theDemoHostAdapterForwardsEachMemberToItsOwn() {
-        val b = block("object : DemoRidesHost {")
+        val b = sourceFile("ui/AppDemoRidesHost.kt").readText()
         for (l in listOf(
-            "override val route: PlannedRoute? get() = this@AppViewModel.route",
-            "override val shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown",
-            "override val activity: Activity get() = this@AppViewModel.planRoute.activity",
-            "override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState",
-            "override val tours: List<Tour> get() = this@AppViewModel.routes.tours",
-            "override fun planFactors() = this@AppViewModel.planRoute.planFactors()",
-            "override fun sayInfo(text: String, place: NoticePlace) = this@AppViewModel.notices.sayInfo(text, place)",
-            "override fun sayError(text: String, place: NoticePlace) = this@AppViewModel.notices.sayError(text, place)",
-            "override fun initialCamera() = this@AppViewModel.initialCamera()")) has(b, l)
+            "override val route: PlannedRoute? get() = vm.route",
+            "override val shown: ShownTrack? get() = vm.routesFlow.shown",
+            "override val activity: Activity get() = vm.planRoute.activity",
+            "override val recState: StateFlow<RecState?> get() = vm.recState",
+            "override val tours: List<Tour> get() = vm.routes.tours",
+            "override fun planFactors() = vm.planRoute.planFactors()",
+            "override fun sayInfo(text: String, place: NoticePlace) = vm.notices.sayInfo(text, place)",
+            "override fun sayError(text: String, place: NoticePlace) = vm.notices.sayError(text, place)",
+            "override fun initialCamera() = vm.initialCamera()")) has(b, l)
     }
 }
