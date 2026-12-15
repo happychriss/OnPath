@@ -22,7 +22,4 @@ object PlanRow {
             Pill.LOOP.takeIf { !multiDay && (roundTrip || (two && canRoundTrip)) },
         )
     }
-
-    /** Time + km + ↑ ↓ ([textWidthDp] together, 18 dp between them) fit one line of the sheet (16 dp sides). */
-    fun factsOneLine(textWidthDp: Float, screenWidthDp: Float): Boolean = textWidthDp + 18f <= screenWidthDp - 32f
 }

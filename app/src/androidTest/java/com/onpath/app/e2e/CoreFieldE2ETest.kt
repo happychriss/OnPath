@@ -690,7 +690,7 @@ class CoreFieldE2ETest : E2EBase() {
         val poi = com.onpath.app.poi.Poi("e2e-shelter", "shelter", "Unterstand E2E", mid.lat, mid.lon)
         var label = ""
         var menu: com.onpath.app.domain.PlaceAddMenu.Menu? = null
-        scenario.onActivity { label = vm(it).placeMenus.poiAddLabel(poi); menu = vm(it).placeMenus.placeMenu(poi) }
+        scenario.onActivity { label = vm(it).placeMenus.poiAdd(poi).label; menu = vm(it).placeMenus.placeMenu(poi) }
         assertFalse("never a new start during a tour: \"$label\"", label == Txt.s(Res.string.search_card_set_start))
         // beside the middle: a clear stop – the menu offers „Als Stopp“ first (owner 2026-11-07 / 2026-11-15), no start
         assertEquals("the menu: $menu", com.onpath.app.domain.PlaceAddMenu.Item.ADD_STOP, menu?.emphasised)

@@ -226,7 +226,7 @@ class LiveShareSliceTest {
     @Test
     fun editingTheNameSharesNothing() {
         val w = World(name = "Christian")
-        assertTrue(w.slice.nameKnown)
+        assertEquals("Christian", w.slice.name)
         w.slice.editName()
         assertTrue(w.slice.askName); assertTrue(w.slice.editingName)
         w.slice.nameGiven("Chris")
@@ -235,7 +235,6 @@ class LiveShareSliceTest {
         w.slice.editName(); w.slice.nameCancelled()
         assertEquals("Chris", w.prefs.liveName)
         assertFalse(w.slice.editingName)
-        assertFalse("never asked: no Name row yet", World().slice.nameKnown)
     }
 
     /** Guards: a long name cannot blow up the viewer page's title. */

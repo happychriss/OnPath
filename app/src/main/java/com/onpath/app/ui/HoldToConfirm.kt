@@ -64,10 +64,6 @@ object HoldRule {
         if (holdMs <= 0) 1f
         else (from.coerceIn(0f, 1f) + heldMs.coerceAtLeast(0) / holdMs.toFloat()).coerceIn(0f, 1f)
 
-    /** The rest of a hold of [holdMs] from a band already at [from] (a second touch while it still runs back). */
-    fun remainingMs(from: Float, holdMs: Int = HOLD_MS): Int =
-        ((1f - from.coerceIn(0f, 1f)) * holdMs.coerceAtLeast(0)).toInt()
-
     /** The button fires when the band is full – the finger may still be down. */
     fun fires(progress: Float): Boolean = progress >= 1f
 

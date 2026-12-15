@@ -650,18 +650,18 @@ class PlaceMenusFlowTest {
         // 2 km south of the start, 6.7 km from the goal: on the whole plan it fits best between a and b
         val south = cafe.copy(lat = a.lat - 0.02, lon = a.lon)
         val plain = App(listOf(a, b, c))
-        assertEquals(stop, plain.menus.poiAddLabel(south, 30.0))
-        assertEquals(newGoal, plain.menus.poiAddLabel(cafe, 30.0))
+        assertEquals(stop, plain.menus.poiAdd(south, 30.0).label)
+        assertEquals(newGoal, plain.menus.poiAdd(cafe, 30.0).label)
         // during a tour only the points ahead count, from the position (field 2026-11-07: the label was decided on the whole
         // plan and promised something else than the add did): the same spot is the new goal then
         val tour = App(listOf(a, b, c)); tour.touring = true; tour.passed = setOf(0, 1); tour.position = at(b, 0.0, 300.0)
-        assertEquals(newGoal, tour.menus.poiAddLabel(south, 30.0))
-        assertEquals(newGoal, tour.menus.poiAddLabel(cafe, 30.0))
+        assertEquals(newGoal, tour.menus.poiAdd(south, 30.0).label)
+        assertEquals(newGoal, tour.menus.poiAdd(cafe, 30.0).label)
         // the label's decision is the add's: the same place added as a stop goes where the label said
-        assertEquals(stop, plain.menus.poiAddLabel(hut.copy(lat = a.lat + 0.01, lon = a.lon + 0.002), 30.0))
+        assertEquals(stop, plain.menus.poiAdd(hut.copy(lat = a.lat + 0.01, lon = a.lon + 0.002), 30.0).label)
         // an empty plan: the first point is the start; one point: the destination
-        assertEquals(Txt.s(Res.string.search_card_set_start), App().menus.poiAddLabel(hut))
-        assertEquals(Txt.s(Res.string.search_card_set_destination), App(listOf(a)).menus.poiAddLabel(hut))
+        assertEquals(Txt.s(Res.string.search_card_set_start), App().menus.poiAdd(hut).label)
+        assertEquals(Txt.s(Res.string.search_card_set_destination), App(listOf(a)).menus.poiAdd(hut).label)
     }
 
     @Test fun thePlaceCardOfAPlannedPlaceSaysItsRoleAndReadsNoWayThereAndAPlaceNotPlannedSaysWhatAddingDoes() {

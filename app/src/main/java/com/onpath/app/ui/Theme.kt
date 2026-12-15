@@ -168,10 +168,6 @@ object OnPathColors {
      * dann auch blau"; one rule: in Plan every go button blue, in Navigate everything green). [ActionButtons.planGo].
      */
     val PlanGo = ActionEdit
-    /** The "Ohne Netz ✓" sign on the plan's mode pill ([PlanAccent]): a light green, ≥ 4.5:1 on it (OfflineReady). */
-    val OnPlanGood = Color(0xFFB9F6CA)
-    /** The "Ohne Netz ⚠" sign on the plan's mode pill: a light amber, ≥ 4.5:1 on [PlanAccent]. */
-    val OnPlanWarn = Color(0xFFFFE082)
 
     // ---- Message kinds (docs/design/ui-style.md): one colour = one meaning ----
     /** FRAGE: the blue left edge of a question box (MessageCard) – the ink blue ([ActionEdit], variant C), never a status. */
