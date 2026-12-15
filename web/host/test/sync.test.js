@@ -118,8 +118,11 @@ test("unpair deletes everything; the mailbox then answers 410 and cannot be clai
 });
 
 test("rate limit binding (when bound) answers 429", async () => {
-  const env = { ...fresh(), SYNC_RATE: { limit: async () => ({ success: false }) } };
-  assert.equal((await client(env).claim()).status, 429);
+  let key = null;
+  const env = { ...fresh(), SYNC_RATE: { limit: async (o) => { key = o.key; return { success: false }; } } };
+  const r = await handleSync(new Request(H + BOX, { method: "POST", headers: { authorization: "Bearer " + TOKEN, "cf-connecting-ip": "203.0.113.7" } }), env);
+  assert.equal(r.status, 429);
+  assert.ok(/^[0-9a-f]{32}$/.test(key) && !key.includes("203"), "the limiter never sees the plain IP");
   assert.equal((await handleSync(new Request(H + BOX), {})).status, 503, "no database bound");
 });
 

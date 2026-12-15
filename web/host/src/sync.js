@@ -89,9 +89,11 @@ async function mailbox(request, env, now) {
   if (!m || !ID.test(m[1]) || (m[2] !== undefined && !ID.test(m[2]))) return fail(404, "not found");
   if (!env.SYNC) return fail(503, "sync is not set up on this server");
   const ip = request.headers.get("cf-connecting-ip") ?? "?";
+  const day = new Date(now).toISOString().slice(0, 10);
   if (env.SYNC_RATE) {
     let success = true;
-    try { ({ success } = await env.SYNC_RATE.limit({ key: ip })); } catch (e) {
+    // the limiter's key is the daily salted hash, never the plain IP (as live.js, maps.js, index.js)
+    try { ({ success } = await env.SYNC_RATE.limit({ key: await ipHash(env, ip, day) })); } catch (e) {
       // the limiter itself failed: let the request through (the mailbox's own size limits still hold), and say so
       console.warn(`sync: rate limiter failed (${String(e?.message ?? e).slice(0, 120)}) – request let through`);
     }
@@ -107,7 +109,6 @@ async function mailbox(request, env, now) {
 
   if (request.method === "POST" && !item) {
     if (!row) {
-      const day = new Date(now).toISOString().slice(0, 10);
       const k = "sync:" + await ipHash(env, ip, day);
       const cap = Number(env.SYNC_NEW_PER_IP_DAY) || LIMITS.newPerIpDay;
       const made = (await db.prepare("SELECT n FROM map_quota WHERE k = ?1 AND period = ?2").bind(k, day).first("n")) ?? 0;
