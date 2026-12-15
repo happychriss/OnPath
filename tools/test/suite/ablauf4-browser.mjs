@@ -90,8 +90,14 @@ const list = [
     const days = await page.evaluate(() => window.__days.lastView.days);
     say(`  ${days} Tage`);
     // one night at a hotel: the grey moon nearest the place → „Hotel hinterlegen“, a Google Maps link of the hotel
+    // as a person does: the place in the middle of the map first, then the moon that is really there to click – one under
+    // the top bar was clicked through onto „Speichern“ (19:36 run: „Plan speichern“ open, no menu)
+    await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la] }), C.hotel.nightNear);
+    await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
+    await page.waitForTimeout(500); // the moons follow the map's next frame
     const moon = await page.evaluate(([la, lo]) => {
-      const ms = [...document.querySelectorAll('.dayend.proposal')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      const ms = [...document.querySelectorAll('.dayend.proposal')].map((e) => { const r = e.getBoundingClientRect(); return { e, x: r.x + r.width / 2, y: r.y + r.height / 2 }; })
+        .filter((m) => m.e.contains(document.elementFromPoint(m.x, m.y))).map(({ x, y }) => ({ x, y }));
       const q = window.__map.project([lo, la]); const r0 = window.__map.getCanvas().getBoundingClientRect();
       return ms.sort((a, b) => Math.hypot(a.x - r0.left - q.x, a.y - r0.top - q.y) - Math.hypot(b.x - r0.left - q.x, b.y - r0.top - q.y))[0] ?? null;
     }, C.hotel.nightNear);
