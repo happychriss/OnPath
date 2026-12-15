@@ -88,7 +88,7 @@ class TourWiringTest {
     @Test fun theSliceIsDeclaredAfterWhatItIsGiven() {
         val at = vm.indexOf("val activityCheckSlice: com.onpath.app.ui.tour.ActivityCheckSlice = ")
         for (dep in listOf("val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "private val followStore = FollowStore(", "private val recording: RecordingClient", "val tracker = LocationTracker(",
-            "val prefs = Prefs(", "private val db = TourDb.get(")) {
+            "val prefs = Prefs(", "internal val db = TourDb.get(")) {
             assertEquals("declared once: $dep", 1, count(vm, dep))
             assertTrue("$dep must be declared before the slice", vm.indexOf(dep) < at)
         }
@@ -303,7 +303,7 @@ class TourWiringTest {
             Regex("""tourFollow\.\w+""").findAll(bigInit).map { it.value }.toSet())
         assertFalse(Regex("""with\(tourFollow\)|tourFollow\.(run|apply|let|also)\b""").containsMatchIn(bigInit))
         for (dep in listOf("val plan: com.onpath.app.ui.plan.PlanDocument = ", "val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = ", "private val recording: RecordingClient", "private val followStore = FollowStore(",
-            "private val tourRows = ", "private val db = TourDb.get(", "val prefs = Prefs(")) {
+            "private val tourRows = ", "internal val db = TourDb.get(", "val prefs = Prefs(")) {
             assertEquals("declared once: $dep", 1, count(vm, dep))
             assertTrue("$dep must be declared before the slice", vm.indexOf(dep) < declared)
         }

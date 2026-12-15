@@ -21,16 +21,16 @@ class RoutePicturesWiringTest {
     }
 
     @Test fun thePicturesHostAdapterForwardsEachMemberToItsOwn() {
-        val b = block("object : RoutePicturesHost {")
+        val b = sourceFile("ui/AppRoutePicturesHost.kt").readText()
         for (l in listOf(
-            "override val mode: AppMode get() = this@AppViewModel.tourSession.mode",
-            "override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState",
-            "override val settings: AppSettings get() = this@AppViewModel.settingsSlice.settings",
-            "override val dataFiles: DataFiles get() = this@AppViewModel.dataFiles",
-            "override val devToolsShown: Boolean get() = this@AppViewModel.settingsSlice.devToolsShown",
-            "override fun detailedAreas() = this@AppViewModel.mapData.detailedAreas()",
-            "override fun packageAreas() = this@AppViewModel.mapData.packageAreas()",
-            "override suspend fun followedPlanLine(t: Tour) = this@AppViewModel.followedPlanLine(t)")) has(b, l)
+            "override val mode: AppMode get() = vm.tourSession.mode",
+            "override val recState: StateFlow<RecState?> get() = vm.recState",
+            "override val settings: AppSettings get() = vm.settingsSlice.settings",
+            "override val dataFiles: DataFiles get() = vm.dataFiles",
+            "override val devToolsShown: Boolean get() = vm.settingsSlice.devToolsShown",
+            "override fun detailedAreas() = vm.mapData.detailedAreas()",
+            "override fun packageAreas() = vm.mapData.packageAreas()",
+            "override suspend fun followedPlanLine(t: Tour) = vm.followedPlanLine(t)")) has(b, l)
     }
 
     @Test fun theDemoHostAdapterForwardsEachMemberToItsOwn() {
