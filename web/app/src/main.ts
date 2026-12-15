@@ -1220,7 +1220,7 @@ function openMenu(at: maplibregl.LngLat, items: MenuItem[], head: string) {
       box.style.maxHeight = `${most}px`; box.style.overflowY = 'auto';
     }
     const r = m.getElement().getBoundingClientRect(); // with its tail
-    const fit = menuAnchor(s.x, s.y, r.width, r.height, w, room);
+    const fit = menuAnchor(s.x, s.y, r.width, r.height, w, room, sheetEdge(s.y, r.height));
     if (fit.anchor !== anchorOf(m)) { m.remove(); m = make(fit.anchor); }
     if (fit.panY) map.panBy([0, fit.panY], { duration: 200 });
   }
@@ -1233,16 +1233,16 @@ const anchorOf = (m: maplibregl.Popup) => /maplibregl-popup-anchor-([a-z-]+)/.ex
 /**
  * Where a point's menu [mw × mh] goes for a point at [px, py] (map pixels, map [w] wide): below it („top“ anchor) when it
  * fits above [room]'s bottom, else above it, else on the side with more room and the map moved by [panY] so it fits; to
- * the left / right edge when it would leave the map sideways.
+ * the left / right edge when it would leave the map sideways – or slip under the side panel ([left]: its right edge).
  */
-function menuAnchor(px: number, py: number, mw: number, mh: number, w: number, room: { top: number; bottom: number }):
+function menuAnchor(px: number, py: number, mw: number, mh: number, w: number, room: { top: number; bottom: number }, left = 0):
   { anchor: maplibregl.PositionAnchor; panY: number } {
   const air = 8, need = MENU_OFFSET + mh + air;
   const below = room.bottom - py, above = py - room.top;
   const v = below >= need ? 'top' : above >= need ? 'bottom' : below >= above ? 'top' : 'bottom';
   // neither fits: the map goes up (menu below) or down (menu above) just enough, never past the other side
   const panY = below >= need || above >= need ? 0 : v === 'top' ? Math.min(need - below, Math.max(0, above - 24)) : -Math.min(need - above, Math.max(0, below - 24));
-  const h = px - mw / 2 < air ? '-left' : px + mw / 2 > w - air ? '-right' : '';
+  const h = px - mw / 2 < left + air ? '-left' : px + mw / 2 > w - air ? '-right' : '';
   return { anchor: (v + h) as maplibregl.PositionAnchor, panY: Math.round(panY) };
 }
 
@@ -1578,6 +1578,18 @@ function holdAddMenu(at: maplibregl.LngLat, a: { main: string[]; stop: number },
  * sheet): the found place's pin and its name chip (search.ts) and the hold menu never go under it (the app's
  * PinMenuOverlay / HoldAddOverlay bottomPx = the bottom panel with its footer).
  */
+/**
+ * The side panel's right edge (map pixels) when a menu of [mh] at a point at map height [py] could reach into the panel's
+ * height (planner only – the phone's sheet lies below the map, menuRoom): a short panel leaves map under it, and a menu
+ * centred on a point just right of it went under the panel (CI run 49597815385: its first row covered); else 0.
+ */
+function sheetEdge(py: number, mh: number): number {
+  const sh = $('sheet');
+  if (phoneWidth() || !shownBox(sh)) return 0;
+  const st = $('stage').getBoundingClientRect(), b = sh.getBoundingClientRect();
+  const y = st.top + py;
+  return y - mh - MENU_OFFSET < b.bottom && y + mh + MENU_OFFSET > b.top ? Math.max(0, b.right - st.left) : 0;
+}
 function menuRoom(x: number): { top: number; bottom: number } {
   const st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), bp = $('bigProfile');
   const top = bar.height > 0 ? bar.bottom - st.top : 0;

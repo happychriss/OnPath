@@ -37,7 +37,10 @@ async function menuAt(i, x, y) {
   await page.waitForTimeout(400);
   await page.locator('.pin').nth(i).click();
   await page.waitForSelector('.holdpopup .pointmenu', { timeout: 10_000 });
-  await page.waitForTimeout(500); // a pan to make room
+  // a pan to make room (200 ms): waited until the map stands (CI run 49572111851 read it moving: 4 px into the profile)
+  await page.waitForTimeout(100);
+  await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
+  await page.waitForTimeout(100);
   return page.evaluate(() => {
     const box = (s) => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && b.height > 0 ? { top: b.top, bottom: b.bottom, left: b.left, right: b.right } : null; };
     return { menu: box('.holdpopup .maplibregl-popup-content'), profile: box('#bigProfile'), bar: box('#topbar'), stage: box('#stage'), sheet: box('#sheet') };
@@ -47,8 +50,10 @@ const inside = (b, what) => {
   const m = b.menu, lo = b.profile ? b.profile.top : b.stage.bottom, hi = b.bar ? b.bar.bottom : b.stage.top;
   const sheetRight = b.sheet ? b.sheet.right : b.stage.left;
   check(!!m && m.bottom <= lo + 1 && m.top >= hi - 1 && m.left >= Math.max(b.stage.left, 0) - 1 && m.right <= b.stage.right + 1,
-    `${what}: the menu ${m && Math.round(m.top)}–${m && Math.round(m.bottom)} lies between the top bar (${Math.round(hi)}) and the profile (${Math.round(lo)})` +
-    (m && m.left < sheetRight ? ' (beside the sheet edge)' : ''));
+    `${what}: the menu ${m && Math.round(m.top)}–${m && Math.round(m.bottom)} lies between the top bar (${Math.round(hi)}) and the profile (${Math.round(lo)})`);
+  // never under the side panel (CI run 49597815385: a menu centred on a point just right of a short panel, its first row covered)
+  const under = !!m && !!b.sheet && m.left < sheetRight - 1 && m.top < b.sheet.bottom && m.bottom > b.sheet.top;
+  check(!!m && !under, `${what}: the menu ${m && Math.round(m.left)}–${m && Math.round(m.right)} is not under the side panel (its edge ${Math.round(sheetRight)})`);
 };
 const geo = await page.evaluate(() => ({ prof: document.getElementById('bigProfile').getBoundingClientRect().top,
   bar: document.getElementById('topbar').getBoundingClientRect().bottom, sheet: document.getElementById('sheet').getBoundingClientRect().right }));
@@ -57,6 +62,7 @@ inside(await menuAt(5, midX, geo.prof - 40), 'a stop just above the profile');
 for (const d of [80, 120, 160, 200]) inside(await menuAt(5, midX, geo.prof - d), `a stop ${d} px above the profile`);
 inside(await menuAt(5, midX, geo.bar + 30), 'a stop just under the top bar');
 inside(await menuAt(5, midX, Math.round((geo.bar + geo.prof) / 2)), 'a stop in the middle');
+inside(await menuAt(5, Math.round(geo.sheet + 40), Math.round((geo.bar + geo.prof) / 2)), 'a stop just right of the side panel');
 
 // a low window (laptop, owner's screenshot): neither below nor above the point has room for the whole menu – the map
 // moves so it fits
