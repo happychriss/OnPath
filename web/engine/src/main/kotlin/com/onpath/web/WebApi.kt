@@ -1174,12 +1174,6 @@ object Engine {
         return "{\"points\":" + (if (after == w) "null" else str(after.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) })) + "}"
     }
 
-    /** How far [p] is from the drawn line in dp ([lineSnapM] = metres in 24 dp): the last route for [w], else the straight legs. */
-    private fun lineDp(w: List<GeoPoint>, p: GeoPoint, route: List<GeoPoint>?, lineSnapM: Double): Double {
-        val mPerDp = lineSnapM / com.onpath.app.domain.PlaceAddMenu.LINE_SNAP_DP
-        return Geo.distanceToLine(p, route?.takeIf { it.size >= 2 } ?: w) / mPerDp
-    }
-
     /** The whole measure of a hold on the paths (the app's HoldPaths.TIMEOUT_MS, owner ~1.5 s): after it the straight lines decide. */
     internal const val HOLD_PATHS_MS = 1_500L
 
