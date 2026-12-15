@@ -1,9 +1,8 @@
 package com.onpath.app.search
 
-import com.google.gson.JsonArray
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import com.onpath.app.debug.Problems
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -109,17 +108,17 @@ class NominatimGate(private val now: () -> Long = { System.currentTimeMillis() }
 /** Nominatim's jsonv2 answer (with addressdetails) → [Place]s, the same kinds and lines as [PhotonParser]. Pure. */
 object NominatimParser {
     fun parse(json: String): List<Place> {
-        val root = try { JsonParser.parseString(json) } catch (e: Exception) {
+        val root = try { JsonAnswer.parse(json) } catch (e: Exception) {
             Problems.warn("search", "Nominatim answer unreadable; no online results", e); return emptyList()
         }
-        val rows = root as? JsonArray ?: return emptyList()
+        val rows = root as? JSONArray ?: return emptyList()
         val out = ArrayList<Place>()
-        for (r in rows) {
-            val o = r as? JsonObject ?: continue
-            fun s(obj: JsonObject?, k: String) = obj?.get(k)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotEmpty() }
+        for (i in 0 until rows.length()) {
+            val o = rows.opt(i) as? JSONObject ?: continue
+            fun s(obj: JSONObject?, k: String) = JsonAnswer.text(obj?.opt(k))?.trim()?.takeIf { it.isNotEmpty() }
             val lat = s(o, "lat")?.toDoubleOrNull() ?: continue
             val lon = s(o, "lon")?.toDoubleOrNull() ?: continue
-            val a = o.get("address") as? JsonObject
+            val a = o.opt("address") as? JSONObject
             fun ad(k: String) = s(a, k)
             val key = s(o, "category") ?: ""; val value = s(o, "type") ?: ""
             if (PhotonParser.skipped(key, value)) continue // the same rule as Photon's: parks stay
