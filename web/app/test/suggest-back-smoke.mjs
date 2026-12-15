@@ -273,8 +273,9 @@ try {
     const box = await page.locator('#suggestStrip .sgcards').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 300);
-    await page.waitForTimeout(1_200); // the smooth scroll and the snap to a card have come to rest
-    const wheeled = await page.evaluate(() => document.querySelector('#suggestStrip .sgcards').scrollLeft > 0);
+    // the smooth scroll and the snap to a card take their time on a busy machine: waited for, not a fixed 1.2 s (red on two
+    // GitHub runners at once, 2026-12-15, green 3× locally on the same build)
+    const wheeled = await waitTrue(page, () => document.querySelector('#suggestStrip .sgcards').scrollLeft > 0, null, 5_000, 100).then(() => true, () => false);
     check(wheeled, `the mouse wheel scrolls the cards sideways (${JSON.stringify(await row())})`);
     // a scrollbar under the cards to drag with the mouse (Chriss 2026-12-13 21:53)
     await page.evaluate(() => { document.querySelector('#suggestStrip .sgcards').scrollLeft = 0; });
