@@ -2,11 +2,11 @@ package com.onpath.app.suggest
 
 
 /**
- * Level 2 – what the place offers (the POC's `place.py`, frozen 2026-11-16): per way the absolute value on Natur, Ruhe,
+ * Level 2 – what the place offers (the POC's `place.py`, frozen): per way the absolute value on Natur, Ruhe,
  * Weg, Besonderes for this character; the place's yardstick (low / high quantile – the search's measure – and `top`,
  * what a loop's mean counts full at); "how good is this way here" and the search cost; one search from the start;
  * what stands out (areas, lines); the unavoidable way out ([access]); what a loop can lead to ([aims]). Since the batch
- * of 2026-11-17: a natural shore counts as nature (`water_natur`), on foot a narrow path is worth more on Weg than a
+ * of: a natural shore counts as nature (`water_natur`), on foot a narrow path is worth more on Weg than a
  * wide track of the same ground (quality trails).
  */
 class Place(
@@ -108,7 +108,7 @@ class Place(
         val accessBuilt = P["access_built"].d
         val first = bands.keys.sorted().firstOrNull { bands.getValue(it)[0] < accessBuilt * bands.getValue(it)[1] } ?: 0L
         access = minOf(first * step, P["access_max"].d * target)
-        // --- the yardstick a loop is judged on (frozen 2026-11-16: the place alone, never the other loops)
+        // --- the yardstick a loop is judged on (frozen: the place alone, never the other loops)
         val core = reach.filter { core(it) }.toIntArray().let { if (it.isEmpty()) reach else it }
         val ring = S["form"]["ring"].d
         for (a in 0 until 4) {

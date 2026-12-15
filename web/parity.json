@@ -2966,7 +2966,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Aims.kt": {
-      "blob": "d6daf88240f3c9de20dd76e462dadb8773af8c5f",
+      "blob": "fb98768e09d9f059036bd5fe3971ca21ab5763ac",
       "perf": [
         "var d = Double.MAX_VALUE",
         "var hit = Double.MAX_VALUE"
@@ -2979,8 +2979,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Character.kt": {
-      "blob": "6715e0d08981ffb1f153c4578da5963a927e26f8",
-      "perf": []
+      "blob": "8487f9fc61223d2701d7114ceceefb673e0af147",
+      "perf": [
+        "/** „egal“: no limit to the ascent at all (owner); false with no [ascent] = up to what is usual (the POC) */",
+        "* is then that length on the flat, for what is usual), [anyUp] no ascent limit.",
+        "/** a loop may climb up to here: the end of [up], for „egal“ no limit */"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Facts.kt": {
       "blob": "aee13012d2fba1cd844602ba54d03b278f23e65a",
@@ -2995,7 +2999,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Generate.kt": {
-      "blob": "f31388ac1bac1c5b75b8e5c6429bea24731f5193",
+      "blob": "e3c0fdff410c2c71bc6a028a2e180ade5784aa5e",
       "perf": [
         "* Building loops – one pool, one assembly routine (the POC's `generate.py`). Every loop is a list of turning points",
         "* quarter turn away, two in a chain; a wished Ziel's aims always). When the pool stays small (mountains: few ways, most",
@@ -3027,7 +3031,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/NetReader.kt": {
-      "blob": "a843be8b5c8b92552a0acbfbd6d004f818dcdb99",
+      "blob": "e5357355a06bc2f2b906cfd9d0f5ffe04d4198e7",
       "perf": [
         "private inner class Tiles(val rc: RoutingContext, private val budget: Long) {",
         "if (bytes > budget) evict(key)",
@@ -3049,11 +3053,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Official.kt": {
-      "blob": "6632c739fc0c452e5422e27716d7707666bd6995",
+      "blob": "b497369c719bdb9ecaf07544208fc26d9223db78",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Place.kt": {
-      "blob": "05c12b18beefef1481e3b8e8235e8704b114ef57",
+      "blob": "0ff14b0b9b18bba2739e63fb61ae6efb69aa9028",
       "perf": [
         "/** loops that fit but climb more than wished (generate.pool) */"
       ]
@@ -3063,7 +3067,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/RouterProfile.kt": {
-      "blob": "540e9e61bfcdc8d775bd8c6ad1119545da02d46c",
+      "blob": "14b9178157a20c1500ccdc37d5ac7167a58d7379",
       "perf": [
         "* the same parameters (SAC limit, e-bike power …), so the network's \"allowed\" is the router's verdict (a suggestion must",
         "private const val MAX_SNAP_M = 1000.0",
@@ -3073,15 +3077,16 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Score.kt": {
-      "blob": "2348949c2110775776804dd802bf378cb67821da",
+      "blob": "0d27f1b81320a89726a0207d5693ab7e8d17f839",
       "perf": [
         "if (s.length > 40 && \" · \" in s) s = s.split(\" · \", limit = 2)[1]"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/SuggestCards.kt": {
-      "blob": "9df06d2bdf046b0aca61ff0080c297ffa6ccaef7",
+      "blob": "e6c9421c68653913b4b1d7e344df87312dbb57a0",
       "perf": [
         "/** loops the method built and judged (the pool) */",
+        "/** null = „egal“: no limit to the metres up */",
         "var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE; var sum = 0.0",
         "var best = causes[0].first; var top = -Double.MAX_VALUE"
       ]
@@ -3103,7 +3108,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/TourSuggester.kt": {
-      "blob": "e49b21f80ae124005692de7e6b720780b99e9b8e",
+      "blob": "f6810e21b3c2b9f0f227cfeed8d98c8521d484e3",
       "perf": [
         "/** What one wish gave: the shown suggestions first (in list order), then the rest of the pool by points. */",
         "* `ensureActive`, so a newer wish stops this one at the next phase instead of letting two runs hold memory at once.",
@@ -3131,7 +3136,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/app/SuggestService.kt": {
-      "blob": "ae23482aeb30635ffa2541e1a0119883b8aae0be",
+      "blob": "246050286751daed55883087b9b328e910442118",
       "perf": [
         "* Memory: everything a run reads (network, place, parsed suggest files ~45 MB for a 3 h bike wish) is local to [suggest]"
       ]
@@ -4312,7 +4317,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/SuggestAbout.kt": {
-      "blob": "b76cd3c971060a356b0447253fefc2b827cbad0c",
+      "blob": "1fe6bbc86bd1ac619ada65d0fc601db46ffa338b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/SyncLater.kt": {

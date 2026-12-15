@@ -11,7 +11,7 @@ import kotlin.math.cos
  * exactly), lines followed and left, aims ([Aims]: a summit, a lake, a viewpoint, a hut … alone, with a turning point a
  * quarter turn away, two in a chain; a wished Ziel's aims always). When the pool stays small (mountains: few ways, most
  * points too high for the time) the turning points are tried again in twice as many directions across the whole
- * wished range. Not ported (build plan, review 2026-11-16): the guessed order of a signed route with gaps ("Rundweg"
+ * wished range. Not ported: the guessed order of a signed route with gaps ("Rundweg"
  * by 24 directions) – the suggest files' signed loops ([Official]) replace it.
  */
 class Generate(private val P: Place, private val S: SuggestSettings) {
@@ -43,7 +43,7 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
         val out = ArrayList<Candidate>()
         val seen = HashSet<List<Int>>()
         P.steep.clear()
-        // a loop longer than this along a road with cars is built once more without it (wheels since 2026-11-17 too)
+        // a loop longer than this along a road with cars is built once more without it (wheels since too)
         val roadMax = fam["road_repair_m"].d
         val shortZero = form["short_zero"].d; val longZero = form["long_zero"].d; val maxCross = form["max_cross"].d
 

@@ -4,8 +4,8 @@ import kotlin.math.cos
 
 /**
  * The signed circular routes near a start (the POC's `official.py` near / lay_on / covered): from the suggest files'
- * LOOP sections, of the wish's kind, wholly inside the loaded network – each as a ride FROM the wished start (owner
- * 2026-11-17): the cheapest way to the loop's best joining point, once round in its own order, home – candidates beside
+ * LOOP sections, of the wish's kind, wholly inside the loaded network – each as a ride FROM the wished start (owner):
+ * the cheapest way to the loop's best joining point, once round in its own order, home – candidates beside
  * ours, judged on the same yardstick as a whole ride, chosen in the same selection.
  */
 object Official {

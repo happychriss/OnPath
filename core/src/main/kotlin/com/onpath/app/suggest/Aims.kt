@@ -2,9 +2,9 @@ package com.onpath.app.suggest
 
 /**
  * Aims – what a loop can lead to: a summit, a lake, a viewpoint, a hut or a café, a castle or a chapel, a waterfall (the
- * POC's `aims.py`, batch of 2026-11-17).
+ * POC's `aims.py`, batch of).
  *
- * One mechanism for every kind (owner 2026-11-17): an aim in reach is a turning point ([Generate]), the loop is built
+ * One mechanism for every kind (owner): an aim in reach is a turning point ([Generate]), the loop is built
  * around it; a loop that really reaches one (not 110 m beside it) counts more on Besonderes ([Score.judge]), the more
  * when the wish names its Ziel; the card names it. Where an aim lies:
  * - a point (peak, viewpoint, hut, castle …): the ways within `reach_m` of it (a peak: `peak_reach_m`, and the way not

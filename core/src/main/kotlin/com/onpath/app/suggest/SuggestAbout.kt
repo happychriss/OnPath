@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The wish's time, length and ascent as one value each, set with − / + (owner 2026-12-13, tester feedback point 3,
+ * The wish's time, length and ascent as one value each, set with − / + (owner, tester feedback point 3,
  * variant A; the length and „egal“ the same day): „etwa 2 h“ in ½-h steps, „etwa 8 km“ in 1-km steps on foot and 5-km
  * steps on wheels, „etwa 400 m“ in 50-m steps. 0 = „egal“, the bottom of every scale and what all three start with. The
  * first + on the time or the length jumps to what is usual. A search needs the time **or** the length ([valid]); setting
