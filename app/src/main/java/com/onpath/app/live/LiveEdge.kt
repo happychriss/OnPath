@@ -60,9 +60,9 @@ object LiveEdge {
             state = { RecordingService.state.value },
             batteryPct = { battery(app) },
             now = System::currentTimeMillis,
-            plannedStore = LiveFiles(File(app.filesDir, DIR), LiveFiles.PLANNED),
+            plannedStore = LiveFiles(File(app.filesDir, DIR).path, LiveFiles.PLANNED),
         )
-        val uploader = LiveUploader(HttpLiveBoxes(PlanSync.SERVER), track, LiveFiles(File(app.filesDir, DIR)),
+        val uploader = LiveUploader(HttpLiveBoxes(PlanSync.SERVER), track, LiveFiles(File(app.filesDir, DIR).path),
             random = { n -> ByteArray(n).also(random::nextBytes) })
         val made = LiveLane(uploader, { RecordingService.state.value }, track::over, SystemClock::elapsedRealtime, System::currentTimeMillis,
             AndroidLiveNetwork(app)) { _snapshot.value = it }
