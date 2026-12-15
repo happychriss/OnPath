@@ -49,7 +49,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
     override fun toString(): String = id
 
     /**
-     * [at] for many points in a row (a store's POIs lie cell by cell: S10 2026-12-04, 1.8 s for 355 000 points): the
+     * [at] for many points in a row (a store's POIs lie cell by cell: S10, 1.8 s for 355 000 points): the
      * last answer is kept with its cell's edges and given again while a point lies inside them – the same rule as
      * [at] (`west ≤ lon < east` by the same x formula, `latOf(y + 1) < lat ≤ latOf(y)`); any other point asks [at].
      * One per thread (it keeps state).

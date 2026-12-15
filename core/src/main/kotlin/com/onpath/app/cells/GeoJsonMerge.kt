@@ -4,6 +4,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import com.onpath.app.debug.Problems
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStreamReader
@@ -18,7 +19,7 @@ object GeoJsonMerge {
 
     /**
      * [own]: the file was written by [merge] (a map store generation): its features are passed on as text, read without a
-     * tree (S10 2026-12-04: parsing a 68 MB store's POIs took 41 of a 51 s join). The output is byte for byte the same.
+     * tree (S10: parsing a 68 MB store's POIs took 41 of a 51 s join). The output is byte for byte the same.
      */
     class Input(val file: File, val own: Boolean = false, val keep: (lat: Double, lon: Double) -> Boolean)
 
@@ -33,7 +34,7 @@ object GeoJsonMerge {
         try { write(inputs, out, progress, fast) }
         catch (e: NotOwnException) {
             // a store file of another shape (an older app?): read the slow way, the same result
-            com.onpath.app.debug.Problems.warn("cells", "Map POIs of the store read the slow way", e)
+            Problems.warn("cells", "Map POIs of the store read the slow way", e)
             write(inputs, out, progress, fast = false)
         }
 
@@ -64,7 +65,7 @@ object GeoJsonMerge {
                         w.write(f.bytes, 0, f.size); n++
                         perInput[idx] += f.chars().toLong()
                     }
-                    if (parsed > 0) com.onpath.app.debug.Problems.warn("cells",
+                    if (parsed > 0) Problems.warn("cells",
                         "$parsed map POIs of ${input.file.parentFile?.name}/${input.file.name} not in the usual point shape: read the slow way")
                     return@forEachIndexed
                 }

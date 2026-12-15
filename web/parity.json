@@ -122,7 +122,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "5fade69079640a1b0dd6580e3694bc3195929011"
+      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -253,7 +253,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "2e4e311ba036cd8151fd6e2f85dc6a3a219e2a43"
+      "blob": "5280f974bd1fa9d84ac2bb3b3e3857d0ab37c2a6"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "3adba4080e67b2ecdcaf23f81264764c4da8a14e"
+      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -366,7 +366,7 @@
         "web/app/src/poidensity.ts",
         "web/app/src/cells.ts"
       ],
-      "blob": "119013824f3bf96da80afca16c7279da1039575a"
+      "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
@@ -589,7 +589,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "5fade69079640a1b0dd6580e3694bc3195929011"
+      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt",
@@ -711,7 +711,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt",
       "why": "doorman request / status shapes the web proxy and areas.ts use (web/host/src/maps.js)",
-      "blob": "47253a9ad433b5f8a0fcb9d2d0b5060b1d1506d5"
+      "blob": "98ecd22ed3b58ca79c4973b298f0eafe7683e714"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
@@ -757,42 +757,42 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/AddressFetch.kt": {
-      "blob": "64e58cecc0b90aa658a17742f611e13dd847cc89",
+      "blob": "68db97e38085d26ddb15fefb75519a0e60be364e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/BrowserTourCells.kt": {
-      "blob": "d62ee13f27a42df11738d095094055c12e093732",
+      "blob": "dde56e2295babfdc2682ec794d13ac5e6ae99b05",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/BrowserToursLoad.kt": {
-      "blob": "244eda3efb2ca8c337cd83492bc280851bb9681f",
+      "blob": "256b873e2aa3829c22cc7143ac857f20e4d37ce4",
       "perf": [
         "*  3. a tour of [CellTriggers.ASK_BYTES] or more loads by itself only on Wi-Fi; a user tap ([decide]'s `tapped`) loads at once on",
         "*  4. a load starts only when at least [RESERVE_BYTES] of storage stay free after it, else it waits until space is free.",
         "const val RESERVE_BYTES = 2L * 1024 * 1_048_576",
         "/** Rule 4: less than [RESERVE_BYTES] would stay free. */",
-        "if (!tapped && !net.unmetered && (net.wifiOnly || tourBytes >= CellTriggers.ASK_BYTES)) return Go(emptyList(), Wait.WIFI)",
+        "if (!tapped && !net.unmetered && tourBytes >= CellTriggers.ASK_BYTES) return Go(emptyList(), Wait.WIFI)",
         "if (freeBytes != null && freeBytes - bytesOf(take) < RESERVE_BYTES) return Go(emptyList(), Wait.STORAGE)",
         "/** In memory (tests, and until the app gives its own). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/BrowserToursMaps.kt": {
-      "blob": "57993c72f8bd04564d4810176f9ede9569be6e71",
+      "blob": "5d2058551177daf07c7f726ca3e0b5568747348f",
       "perf": [
         "* of browser tours (flow page §2g.3, open question 4: the IP limit is 150, so 110 stay for planning). Used by the",
         "areas.sumOf { cells.knownSize(it)?.takeIf { s -> s > 0 } ?: TourCorridor.CELL_BYTES }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/BuildTimes.kt": {
-      "blob": "69b7306556a34228b8b2e78bacf2f62856e64a9e",
+      "blob": "d61b14d5c98d0b538395d043b953376cc6cad610",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": {
-      "blob": "47253a9ad433b5f8a0fcb9d2d0b5060b1d1506d5",
+      "blob": "98ecd22ed3b58ca79c4973b298f0eafe7683e714",
       "perf": [
         "* A queued cell a limit holds (map-hosting.md „Why a queued cell waits“): \"hour\", \"day\", \"off\"; null = none",
         "/** When the limit makes room (the doorman's `retry_at`, epoch ms); null = not known. */",
-        "* The text for a 429 (owner 2026-12-02, choices 1B / 2B / 3A – never \"the server is busy\" when it is a limit):",
+        "* The text for a 429 (owner, choices 1B / 2B / 3A – never \"the server is busy\" when it is a limit):",
         "* the doorman's `code` says which limit – \"rate\" (calls a minute of the network), \"ip-day\" (new map areas a",
         "* day, with `limit` and `retry_at`, shown as the local clock time), \"queue\" (build queue full); Retry-After",
         "val limit = o?.optInt(\"limit\", 0) ?: 0",
@@ -805,13 +805,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "5fade69079640a1b0dd6580e3694bc3195929011",
+      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "2e4e311ba036cd8151fd6e2f85dc6a3a219e2a43",
+      "blob": "5280f974bd1fa9d84ac2bb3b3e3857d0ab37c2a6",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -822,7 +822,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "3adba4080e67b2ecdcaf23f81264764c4da8a14e",
+      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
@@ -840,7 +840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/GeoJsonMerge.kt": {
-      "blob": "09fab6dfe77392ea04b5635dae54296a6ed305da",
+      "blob": "72893b0074fcedaaad0bfd1b594a3a382caa6e30",
       "perf": [
         "private const val REPORT_BYTES = 64L * 1024",
         "* [progress]: the inputs' bytes read so far, every [REPORT_BYTES].",
@@ -855,7 +855,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "266c03fc113d1c2e78af9062c09a2030c529e3ad",
+      "blob": "9be823f67eac1e91c90535bf58d7234283b67402",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
@@ -865,7 +865,7 @@
         "/** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */",
         "val answer = cells.chunked(MAX_PER_CALL).map { a.status(it.map { c -> c.id }) }",
         "// storage not ready: the request waits in memory and is asked again once the store is read ([start])",
-        "// wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found 2026-11-19, flaky test)",
+        "// wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found, flaky test)",
         "* [PACKAGE_CHECK_MS] is asked for again (the server answers \"ready\" with the same version when nothing is newer).",
         "val want = CellId.packagesFor(cells).filter { p -> have[p]?.let { t - it.installedAt > PACKAGE_CHECK_MS } ?: true }",
         "* server's pace like cells being built, not after [IDLE_MS].",
@@ -901,7 +901,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/PmTiles.kt": {
-      "blob": "95b79e780bfc423cfe21ec42c1bf0241bc2053eb",
+      "blob": "6994217385bc50e26b09792da41dabf685122e91",
       "perf": [
         "const val HEADER_SIZE = 127",
         "const val ROOT_LIMIT = 16_384 - HEADER_SIZE",
@@ -921,18 +921,18 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt": {
-      "blob": "119013824f3bf96da80afca16c7279da1039575a",
+      "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61",
       "perf": [
-        "* The density limit for city POIs (owner 2026-11-13, central London: „Vielleicht ab einer bestimmten Zahl Restaurants",
+        "* The density limit for city POIs (owner, central London: „Vielleicht ab einer bestimmten Zahl Restaurants",
         "/** From this zoom every POI is drawn (no limit). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTiles.kt": {
-      "blob": "9579013e700deeb127e493010cf4583d19352b97",
+      "blob": "3510d306b75d89aafd801231e902128b2bee2ad8",
       "perf": [
         "* cut – ~5.5 KB per POI, 0.8 GB native heap for 145 k POIs (19 cells), more after each join. From PMTiles MapLibre only",
         "const val MAX_ZOOM = 14",
-        "* 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity], 2026-11-13); 3 = every kind",
+        "* 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity]); 3 = every kind",
         "val METADATA = \"\"\"{\"name\":\"OnPath POIs\",\"format\":\"pbf\",\"vector_layers\":[{\"id\":\"$LAYER\",\"minzoom\":$MIN_ZOOM,\"maxzoom\":$MAX_ZOOM,\"fields\":{}}]}\"\"\"",
         "* cell's tiles are encoded on their own and the cells joined with [PmTiles.merge] – memory stays at one cell's POIs.",
         "// the density limit (PoiDensity): drawn only from its first zoom – left out of the tiles below it",
@@ -941,19 +941,19 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTilesJoin.kt": {
-      "blob": "f23fc063047bfa2777acf156899116bda9ba0728",
+      "blob": "585c4afbbd1b1f0ea6e8510bbd95b13fdd05db5c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/RouterClassCheck.kt": {
-      "blob": "2db8dcde90ae03e81f78649f23418c9d77a02899",
+      "blob": "017eb424a295335373f5ef6b28c29cb6d290ad6e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/StoreCommit.kt": {
-      "blob": "99f65a06ed5734062e8f4b51d55095ab663ff91b",
+      "blob": "063ac73d5ba57a0117197c46978c6d80da4663e9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/TourCorridor.kt": {
-      "blob": "861ab0f3751989d253e2ebf914dec1071ee03e8c",
+      "blob": "6ef1c62c979875fb9c8d617eea40dc7b05227c12",
       "perf": [
         "const val CELL_BYTES = 12_500_000L",
         "* size of an area, null = not known yet ([CELL_BYTES] then).",
@@ -961,7 +961,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/WifiRule.kt": {
-      "blob": "e1df3f67fc9611b65f12ccd651ddfc4501b3b73e",
+      "blob": "a5845e64d51a2fc20560fb128431e0a4e1e1e30e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/AnchorsJson.kt": {
@@ -4266,13 +4266,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellLoadOrder.kt": {
-      "blob": "294a8f407865463e62fc6bd51b8b825e0a2cd59c",
+      "blob": "f6eecdfbe5ce4b1587f43649a336d356864b393d",
       "perf": [
         "/** An area on its way to the phone: sent, building, ready on the server or downloading (not held by a server limit). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/RegionBounds.kt": {
-      "blob": "77adea994bcd6315851f18b42e3d0b84f208eaf2",
+      "blob": "9234adee0d1a3abb7d52a1b468dc04798c8e9137",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/CrossingCues.kt": {
