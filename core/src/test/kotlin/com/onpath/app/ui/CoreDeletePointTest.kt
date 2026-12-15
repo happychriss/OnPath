@@ -2,7 +2,8 @@ package com.onpath.app.ui
 
 import com.onpath.app.domain.PlanHistory
 import com.onpath.app.domain.PointMenuTarget
-import com.onpath.app.domain.RouteRequests
+import com.onpath.app.domain.plan.RouteRun
+import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanPoints
 import com.onpath.app.routing.WaypointSnap
@@ -15,7 +16,7 @@ import org.junit.Test
 /**
  * CORE FEATURE C1 (docs/core-features.md): point menu → Delete always deletes the held point – never "Delete tapped,
  * nothing happened". Each test is one way the plan can change while a menu is open
- * or a route is still being calculated; the steps are the ones AppViewModel takes (PointMenuTarget, RouteRequests,
+ * or a route is still being calculated; the steps are the ones AppViewModel takes (PointMenuTarget, RouteRun,
  * PlanHistory, WaypointSnap).
  */
 class CoreDeletePointTest {
@@ -90,24 +91,27 @@ class CoreDeletePointTest {
 
     /**
      * Delete while the route is still being calculated (a newer request supersedes older ones): the older result must
-     * never bring the deleted point back – not as a line (RouteRequests) and not by snapping (the plan differs from
+     * never bring the deleted point back – not as a line (RouteRun) and not by snapping (the plan differs from
      * the routed points, so nothing is snapped) and not through the undo history.
      */
     @Test fun deleteWhileAnOlderRouteIsCalculated() {
-        val requests = RouteRequests()
+        fun recalc(run: RouteRun, plan: List<GeoPoint>) =
+            run.on(RouteRun.Event.Recalc(plan, Activity.HIKE, planMode = true, newPlan = false, askLong = false)).state
         val history = PlanHistory()
         var plan = listOf(a, b, c)
-        val g1 = requests.next() // route for [a, b, c] running
+        var run = recalc(RouteRun(), plan) // route for [a, b, c] running
+        val g1 = run.gen
         history.record(plan)
         plan = delete(plan, PointMenuTarget(1, b)) // Delete → plan [a, c] → recalc
-        val g2 = requests.next()
+        run = recalc(run, plan)
+        val g2 = run.gen
         // the old result arrives first
-        assertFalse("older result ignored", requests.isCurrent(g1))
+        assertFalse("older result ignored", run.isCurrent(g1))
         val routed = listOf(a, b, c)
         assertFalse("its snapping is not applied (AppViewModel.snapToRoute guard)", plan == routed)
         // the old result's snapping is not mapped into the history either (moves only of the routed list)
         assertEquals(listOf(a, c), plan)
-        assertTrue(requests.isCurrent(g2))
+        assertTrue(run.isCurrent(g2))
     }
 
     /** Delete right after the route finished and snapped: history keeps the snapped points, undo brings back b' . */

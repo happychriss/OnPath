@@ -141,19 +141,4 @@ object PlanEdits {
 
     fun replace(w: List<GeoPoint>, index: Int, p: GeoPoint): List<GeoPoint> =
         if (index !in w.indices) w else w.toMutableList().also { it[index] = p }
-
-    /**
-     * Best stop position for point [p] that must NOT become the destination:
-     * the leg with the cheapest straight-line detour; returns the insert index (1..size-1).
-     */
-    fun bestViaIndex(w: List<GeoPoint>, p: GeoPoint): Int {
-        if (w.size < 2) return w.size
-        var best = 1
-        var bestCost = Double.MAX_VALUE
-        for (i in 0 until w.size - 1) {
-            val cost = Geo.distance(w[i], p) + Geo.distance(p, w[i + 1]) - Geo.distance(w[i], w[i + 1])
-            if (cost < bestCost) { bestCost = cost; best = i + 1 }
-        }
-        return best
-    }
 }

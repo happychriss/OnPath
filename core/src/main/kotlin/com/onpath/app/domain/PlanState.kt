@@ -89,18 +89,6 @@ class PlanHistory(private val limit: Int = 100) {
 }
 
 /**
- * Generation counter for routing requests: a result is applied only while its generation is the
- * newest one. [invalidate] (e.g. on Clear or when fewer than two points are left) makes every
- * running request stale, so a late BRouter result can never bring an old line back.
- */
-class RouteRequests {
-    private var gen = 0
-    fun next(): Int = ++gen
-    fun invalidate() { gen++ }
-    fun isCurrent(g: Int): Boolean = g == gen
-}
-
-/**
  * The route point a point menu is open for: its index when opened AND its position (core feature C1). The menu acts
  * on the point the user held, not on whatever sits at that index later – the plan can change underneath an open menu
  * (route ⋯ → Points… delete, a tour opened, a snapped point moving).

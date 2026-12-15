@@ -2,7 +2,6 @@ package com.onpath.app.routing
 
 import com.onpath.app.data.Geo
 import com.onpath.app.domain.PlanHistory
-import com.onpath.app.domain.RouteRequests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -194,17 +193,6 @@ class PlanPointsTest {
         assertEquals(listOf(d, a, b, c), plan)
         plan = h.undo(plan)!!
         assertEquals(listOf(a, b, c, d), plan)
-    }
-
-    /** Reorder while a route is still calculated, then delete: only the newest request's route counts. */
-    @Test fun newerEditSupersedesARunningRoute() {
-        val req = RouteRequests()
-        var plan = listOf(a, b, c, d)
-        plan = PlanPoints.move(plan, 1, 3); val g1 = req.next()
-        plan = PlanPoints.delete(plan, 0); val g2 = req.next()
-        assertFalse("the reorder's route is stale", req.isCurrent(g1))
-        assertTrue(req.isCurrent(g2))
-        assertEquals(listOf(c, d, b), plan)
     }
 
     private fun interp(p: GeoPoint, q: GeoPoint, n: Int) =

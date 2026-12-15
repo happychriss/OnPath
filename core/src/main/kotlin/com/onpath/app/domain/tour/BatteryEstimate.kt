@@ -41,9 +41,6 @@ class BatteryEstimate {
         return (firstStepLevel - lastStepLevel) * 3_600_000.0 / ms
     }
 
-    /** The level expected at the goal, [toGoS] seconds from now; null = no estimate. */
-    fun levelAtGoal(toGoS: Double): Double? = usePerHour()?.let { nowLevel - it * toGoS / 3600.0 }
-
     companion object {
         /** The tour runs this long before anything is estimated (Chriss: „nach 30 min Wanderung“). */
         const val MIN_MS = 30 * 60_000L
