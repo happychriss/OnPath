@@ -1940,6 +1940,8 @@ function linkOpened() { linkOpening = false; }
 let placeFit = false;
 /** The next route is the plan's first: fit it whole (the app's fitNextRoute); when it was asked; the last map gesture. */
 let fitNextRoute = false, fitAskedAt = 0, lastMapTouch = 0;
+/** Last section the user asked to see (a spot of the list, the reach line's „Show“) – the app's lastPieceMs (the map slice). */
+let lastPieceAt = 0;
 /** A plan link's title and the points it was for (moved along when they are snapped) – the app's AppViewModel.linkTitle. */
 let linkTitle: { title: string; at: string } | null = null;
 
@@ -2411,8 +2413,12 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
     fitNextRoute = false;
     const asked = fitAskedAt, plan = state.plan;
     // the app's WholeRoute.SETTLE_MS (slices.ts; 500 until its instance is there): a moment for the map; not when the
-    // user moved it meanwhile or the plan moved on (MapViewSlice.fitFirstRoute)
-    setTimeout(() => { if (fitsFirstRoute(lastMapTouch > asked, state.plan === plan)) fitRoute(); else console.info(`[map] route fit left out: ${lastMapTouch > asked ? 'the map was touched' : 'another plan'}`); }, settleMs());
+    // user moved it meanwhile, asked to see a section (like a touch) or the plan moved on (MapViewSlice.fitFirstRoute)
+    setTimeout(() => {
+      const touched = lastMapTouch > asked || lastPieceAt > asked;
+      if (fitsFirstRoute(touched, state.plan === plan)) fitRoute();
+      else console.info(`[map] route fit left out: ${touched ? 'the map was touched' : 'another plan'}`);
+    }, settleMs());
   }
   drawPoints(); // leg distances along the new route line (the engine now has this plan)
   engine.call('routingInfo').then((l) => { routingLine = l; }, (e) => problem('routing', 'routing fingerprint line not read', e));
@@ -2802,7 +2808,7 @@ function render() {
     if (gapLine) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');
-      b.onclick = () => planGaps.show(fitPadding());
+      b.onclick = () => { lastPieceAt = performance.now(); planGaps.show(fitPadding()); };
       notice.append(' ', b);
     }
   }
@@ -3934,6 +3940,7 @@ $('spots').addEventListener('click', (e) => {
   const i = (e.target as HTMLElement).closest<HTMLElement>('[data-spot]')?.dataset.spot;
   const s = i != null ? state.plan?.spots[Number(i)] : null;
   if (!s || !s.line.length) return;
+  lastPieceAt = performance.now(); // a section asked to see: the first route's fit does not come after it
   if (s.zoom != null) { const [la, lo] = s.line[Math.floor(s.line.length / 2)]; map.easeTo({ center: [lo, la], zoom: s.zoom, ...roomFor(map, fitPadding()) }); return; }
   const b = new maplibregl.LngLatBounds();
   s.line.forEach(([la, lo]) => b.extend([lo, la]));

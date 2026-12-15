@@ -716,7 +716,7 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
       "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute)",
-      "blob": "a659ef3fba6f7b00ac9298f98ef9bb9028759256"
+      "blob": "7471ec9f8c9fc8f7e70e92897d8059933aba7a02"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
