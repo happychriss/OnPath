@@ -101,7 +101,7 @@ const code = await A.evaluate(async () => { const r = await window.__sync.pairin
 check(!!code, 'a pairing code');
 phone.pair = code;
 phone.ledger = await call('syncRebase', phone.ledger, 0);
-phone.ledger = await call('syncHelloAs', phone.ledger, phone.device, phone.name, Date.now(), 1);
+phone.ledger = await call('syncHelloTours', phone.ledger, phone.device, phone.name, Date.now(), 1, await phonePlans()); // its count as the app says it (field 14)
 await phoneRound();
 const t0 = Date.now();
 await A.evaluate(() => window.__sync.syncNow());

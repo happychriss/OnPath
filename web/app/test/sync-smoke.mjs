@@ -157,7 +157,7 @@ class Phone {
   async init() { this.device = await call('syncNewDevice', rnd(8)); return this; }
   async keys(pair = this.pair) { return JSON.parse(await call('syncKeys', pair)); }
   /** Not paired yet: scans a browser's code → that mailbox is the phone's (hello role 1, then its routes). */
-  async pairDirect(code) { this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0); this.ledger = await call('syncHelloAs', this.ledger, this.device, this.name, Date.now(), 1); await this.round(); }
+  async pairDirect(code) { this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0); this.ledger = await call('syncHelloTours', this.ledger, this.device, this.name, Date.now(), 1, (await this.list()).length); await this.round(); } // its count as the app says it (field 14)
   /** Already paired: scans another browser's code → one JOIN with its own code into that browser's fresh mailbox. */
   async redirect(code) {
     const k = await this.keys(code);

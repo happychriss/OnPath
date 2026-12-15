@@ -130,8 +130,17 @@ class Phone {
   constructor(name) { this.name = name; this.ledger = ''; this.pair = null; }
   async init() { this.device = await call('syncNewDevice', rnd(8)); return this; }
   async keys(pair = this.pair) { return JSON.parse(await call('syncKeys', pair)); }
-  /** Not paired yet: scans a browser's code → that mailbox is the phone's (hello role 1, then its routes). */
-  async pairDirect(code) { this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0); this.ledger = await call('syncHelloAs', this.ledger, this.device, this.name, Date.now(), 1); await this.round(); }
+  /**
+   * Not paired yet: scans a browser's code → that mailbox is the phone's (hello role 1, then its routes). The hello says how
+   * many tours it holds (field 14, PlanSyncPass.run) – [says] null: none, as an app before 2026-12-06 or the handshake
+   * during a recording (PlanSyncPass.handshake).
+   */
+  async pairDirect(code, says) {
+    this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0);
+    this.ledger = says === null ? await call('syncHelloAs', this.ledger, this.device, this.name, Date.now(), 1)
+      : await call('syncHelloTours', this.ledger, this.device, this.name, Date.now(), 1, says ?? (await this.list()).length);
+    await this.round();
+  }
   /** Already paired: scans another browser's code → one JOIN with its own code into that browser's fresh mailbox. */
   async redirect(code) {
     const k = await this.keys(code);
@@ -200,12 +209,6 @@ class Phone {
  * first): a phone with many tours uploads them over several rounds – the browser sees only part of them at first.
  */
 class AppPhone extends Phone {
-  /** The app's hello says how many tours it holds (field 14, PlanSyncPass.run). */
-  async pairDirect(code, says = null) {
-    this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0);
-    this.ledger = await call('syncHelloTours', this.ledger, this.device, this.name, Date.now(), 1, says ?? (await this.list()).length);
-    await this.round();
-  }
   async roundOnly() {
     const k = await this.keys();
     for (let pass = 0; pass < 2; pass++) {
@@ -263,10 +266,10 @@ async function phoneWith(n, name = 'Pixel 8', app = false, label = `${name} Tour
 const listCount = (P) => P.evaluate(async () => (await window.__sync.list()).length);
 const pairText = (P) => P.evaluate(() => document.querySelector('dialog.pair[open] #pairBody')?.textContent.trim() ?? '');
 
-/** Pairs [ph] (not paired before) with [P]'s code; returns what both sides show afterwards. */
-async function pairDirect(P, ph) {
+/** Pairs [ph] (not paired before) with [P]'s code ([says]: its hello's count, null = none); returns what both sides show afterwards. */
+async function pairDirect(P, ph, says) {
   const c = await showCode(P);
-  await ph.pairDirect(c.code);
+  await ph.pairDirect(c.code, says);
   // the browser's next rounds see the phone's hello (and the routes the phone uploaded); a few more phone rounds
   for (let r = 0; r < 4; r++) { await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(800); await ph.round(); }
   await P.waitForTimeout(1000);
@@ -279,15 +282,17 @@ async function pairDirect(P, ph) {
   };
 }
 
-// 1. (M − 50) + 51 = M + 1: refused
+// 1. (M − 100) + 101 = M + 1, the phone's hello without its count (an app before 2026-12-06, the handshake during a recording)
+//    and its tours coming up 60 a round: refused – never paired on the part read so far (CI run 49577177510: the plain
+//    phone's hello came before its 51 tours, the browser read 450 + a part, paired and merged to 501)
 {
-  const { P, ctx } = await browserWith(M - 50);
-  const ph = await phoneWith(51);
-  const r = await pairDirect(P, ph);
-  check(!r.paired, `${M + 1} (${M - 50} here + 51 on the phone): the pairing is refused (${JSON.stringify({ paired: r.paired })})`);
-  check(SENTENCE.en.test(r.text), `251: the pairing window says the sentence („${r.text}“)`);
-  check(r.browserTours === M - 50 && r.phoneTours === 51, `${M + 1}: nothing merged, nothing sent – browser ${r.browserTours}, phone ${r.phoneTours}`);
-  check(r.phoneSees.length === 0, `251: the phone does not see this browser as connected (${JSON.stringify(r.phoneSees)})`);
+  const { P, ctx } = await browserWith(M - 100);
+  const ph = await phoneWith(101, 'Pixel 8', true);
+  const r = await pairDirect(P, ph, null);
+  check(!r.paired, `${M + 1} (${M - 100} here + 101 on a phone whose hello has no count, 60 a round): the pairing is refused (${JSON.stringify({ paired: r.paired })})`);
+  check(SENTENCE.en.test(r.text), `${M + 1}: the pairing window says the sentence („${r.text}“)`);
+  check(r.browserTours === M - 100 && r.phoneTours === 101, `${M + 1}: nothing merged, nothing sent – browser ${r.browserTours}, phone ${r.phoneTours}`);
+  check(r.phoneSees.length === 0, `${M + 1}: the phone does not see this browser as connected (${JSON.stringify(r.phoneSees)})`);
   await ctx.close();
 }
 // 2. (M − 50) + 50 = M: paired as ever
