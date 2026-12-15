@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.testkit.sourceFile
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.MapLoadService
@@ -81,7 +82,7 @@ class SameAreaCountTest {
     }
 
     @Test fun everyPlaceAsksTheOneCount() {
-        fun src(f: String) = java.io.File("src/main/java/com/onpath/app/$f").readText()
+        fun src(f: String) = sourceFile(f).readText()
         assertTrue(src("cells/MapLoadService.kt").contains("BackgroundAction.areas(cells.states.value"))
         assertTrue(src("ui/MapDataFlow.kt").contains("BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet())"))
         assertTrue(src("ui/MapBackgroundState.kt").contains("focus = counted.background("))
