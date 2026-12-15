@@ -62,7 +62,6 @@ dialog.daysbox .row.end button.primary { background: var(--plan); color: #fff; }
 
 /* the overview in the plan sheet */
 .touroverview { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
-.touroverview .tohead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .touroverview .toname { font: inherit; font-size: 16px; font-weight: 700; background: none; border: none; padding: 0; text-align: left; color: inherit; cursor: pointer; }
 /* the tour's settings as tonal chips (owner 2026-11-27 variant 2): a tap opens the days box at that field */
 /* compact so „Planung · 12 Tage ✎ · 4,5 h / Tag · 1.500 m ↑ / Tag“ fits one row at 384 px (owner 2026-11-28 „in eine Zeile,
@@ -73,7 +72,6 @@ dialog.daysbox .row.end button.primary { background: var(--plan); color: #fff; }
 .touroverview .tochip:hover { background: var(--plan-edge); }
 .touroverview .tochip .ic, .touroverview .tochip svg { fill: currentColor; }
 .touroverview .tochip.add { background: none; border-style: dashed; color: var(--muted); }
-.touroverview .tohint { color: var(--muted); }
 .touroverview .todays { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 /* the table of days (owner 2026-11-27, mehrtage-tabelle.png): „Tag N“ + grey „von – nach“, then km · Σ km · ↑ m · time in
    aligned columns (units behind the numbers, tabular figures, right-aligned), the night's symbol, ›; a total row */
@@ -131,9 +129,6 @@ body.tourtable #sheet > #pointsSection { display: none; }
 .touroverview .dvstats b { font-size: 18px; }
 .touroverview .dvover { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-small); background: var(--warn-bg); color: var(--warn); font-size: 13px; }
 .touroverview .dvover svg { fill: currentColor; flex: none; }
-.touroverview .dvadd { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; margin-top: 4px; border-radius: 20px;
-  border: none; background: var(--paper-deep); color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
-.touroverview .dvadd svg { fill: currentColor; }
 
 /* day borders in the profiles */
 .profplot .dayborder { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed #9AA096; pointer-events: none; }

@@ -94,10 +94,6 @@ object WebSync {
             com.onpath.app.routing.PlanEdits.isRoundTrip(p.points) + ",\"days\":" + p.days + "}"
     }
 
-    /** The app's [com.onpath.app.domain.routes.RoundTrip.guess] on one line (kept for the tests). */
-    internal fun roundTripGuess(pts: List<com.onpath.app.routing.GeoPoint>): Boolean =
-        com.onpath.app.domain.routes.RoundTrip.guess(listOf(pts))
-
     /** The other devices: [{name, device, updatedAt}], newest first. */
     /**
      * The phone [phone] (the open folder's key) unpaired itself: its hello is in the ledger and written as deleted (the

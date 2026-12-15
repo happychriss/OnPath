@@ -144,7 +144,6 @@
     <string name="web_copy_by_hand">Press Ctrl+C to copy the selected link.</string>
 
     <!-- My plans -->
-    <string name="web_plans_sync_now">Sync now</string>
     <string name="web_sync_paired">Connected</string>
     <string name="web_saved_short">Saved</string>
     <string name="web_plans_new_name">New plan name</string>
@@ -302,7 +301,6 @@
         <item quantity="one">%1$d tour is not on the phone yet.</item>
         <item quantity="other">%1$d tours are not on the phone yet.</item>
     </plurals>
-    <string name="web_phone_synced_ago">synced %1$s</string>
     <string name="web_pair_again">Connect again</string>
     <plurals name="web_phone_away">
         <item quantity="one">not connected for %1$d day</item>

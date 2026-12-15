@@ -235,7 +235,7 @@ export class Cells {
   /** current.json of [c] read again after a file of it was gone: a new version → switched to it (true). */
   private async recheck(c: Cell): Promise<boolean> {
     const key = cellKey(c.z, c.x, c.y);
-    const r = await fetch(`${this.root}cells/f2/${c.z}/${c.x}/${c.y}/current.json`, { cache: 'no-cache' }).catch(() => null);
+    const r = await fetch(`${this.root}cells/f2/${c.z}/${c.x}/${c.y}/current.json`, { cache: 'no-cache' }).catch(() => null); // expected: offline – no new version known, the cell stays as it was
     const version = r?.ok ? await r.json().then((j: { version?: string }) => j.version, () => undefined) : undefined;
     if (!version || version === c.version) return false;
     problem('cells', `map cell ${key}: new version ${version} (the page had ${c.version}) – switched`, null);

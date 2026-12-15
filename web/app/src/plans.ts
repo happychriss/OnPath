@@ -1009,7 +1009,7 @@ const propose = (ask: SaveAsk, name: string | null): string | null =>
   name && ask.no >= 0 ? slice<SaveAsk | null>('saveProposed', ask.no, name)?.name ?? null : null;
 /** The place proposal for a new route's name, waited for [NAME_WAIT_MS] at most (the app's proposeName). */
 const placeProposal = (host: PlanHost) =>
-  Promise.race([host.suggestName().catch(() => ''), new Promise<string>((r) => setTimeout(() => r(''), NAME_WAIT_MS))]);
+  Promise.race([host.suggestName().catch(() => ''), new Promise<string>((r) => setTimeout(() => r(''), NAME_WAIT_MS))]); // expected: comfort only – an empty name field (suggestName reports its own failure)
 type Decided = Promise<SaveWrite | null>;
 /** Shows [ask]; Save → what the slice decided ([linked] = the saved route the plan is linked to now), Cancel → null. */
 async function askName(kind: boolean | 'as', ask: SaveAsk, linked: string | null, later?: ReturnType<typeof placeProposal>): Decided {
@@ -1244,11 +1244,6 @@ export function openAppStep(href: string): OpenAppStep {
   next.searchParams.set('openapp', step === 'p' ? 'none' : 'p');
   const path = step === 'p' ? '/p/' : '/';
   return { intent: `intent://plan.onpath.earth${path}${u.hash}#Intent;scheme=https;package=com.onpath.app;S.browser_fallback_url=${encodeURIComponent(next.href)};end` };
-}
-
-/** The pairing link as an Android intent for OnPath – step 1 of [openAppStep] (kept for its callers). */
-export function openInAppIntent(link: string): string {
-  return openAppStep(link).intent!;
 }
 
 /**

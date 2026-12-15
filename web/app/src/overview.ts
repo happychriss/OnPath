@@ -21,12 +21,12 @@ const ASSET = 'pmtiles://asset://overview/';
  */
 export async function overviewStyle(base: string, protocol: Protocol): Promise<StyleSpecification | null> {
   const dir = new URL(base + 'overview/', location.href).href;
-  const there = await Promise.all(FILES.map((f) => fetch(dir + f, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)));
+  const there = await Promise.all(FILES.map((f) => fetch(dir + f, { method: 'HEAD' }).then((r) => r.ok).catch(() => false))); // expected: not deployed here or offline – the plain style
   if (!there.every(Boolean)) return null;
-  let r = await fetch(base + 'style/onpath-overview-packages.json').catch(() => null);
+  let r = await fetch(base + 'style/onpath-overview-packages.json').catch(() => null); // expected: offline – the style without packages
   if (!r || !r.ok) {
     console.info('no region-package style (onpath-overview-packages.json): the overview style without packages is used');
-    r = await fetch(base + 'style/onpath-overview.json').catch(() => null);
+    r = await fetch(base + 'style/onpath-overview.json').catch(() => null); // expected: offline – the plain style
   }
   if (!r || !r.ok) return null;
   const s = (await r.json()) as StyleSpecification;

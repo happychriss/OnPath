@@ -27,7 +27,7 @@ export class MemorySource implements Source {
 
 /** Registers the packed area files and the glyph protocol; returns whether a packed file exists. */
 export async function usePacked(protocol: Protocol, url: string): Promise<boolean> {
-  const ok = await fetch(url + '.b64.txt', { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+  const ok = await fetch(url + '.b64.txt', { method: 'HEAD' }).then((r) => r.ok).catch(() => false); // expected: no packed file or offline – the plain file
   if (ok) protocol.add(new PMTiles(new MemorySource(url)));
   return ok;
 }

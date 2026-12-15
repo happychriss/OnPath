@@ -530,7 +530,7 @@ async function loadStyle(): Promise<StyleSpecification> {
     if (typeof x.data === 'string') x.data = fix(x.data);
     const file = (x.url ?? (x.data as string)).replace('pmtiles://', '');
     const ok = PACKED && file.endsWith('.pmtiles') ? await usePacked(pmtiles, file)
-      : await fetch(file, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+      : await fetch(file, { method: 'HEAD' }).then((r) => r.ok).catch(() => false); // expected: offline – left out and named in the status line below
     if (!ok) missing.add(id);
   }));
   for (const id of missing) delete s.sources[id];
@@ -671,7 +671,7 @@ void tab.claimed.then(() => zuletztStartUp());
 syncBadge(); // the header entry with its full tooltip at once – sync.init waits for the engine (CI race in sync-smoke)
 const syncReady = ready.then(async (ok) => {
   if (!ok) return false;
-  const claim = await tab.claimed;
+  await tab.claimed;
   await sync.init();
   await keepHandedOver(); // a link in the address never overwrites the open plan kept from before (another tab or the last visit)
   // the saved routes in the recycle bin (deleted without a phone, owner 2026-11-15): older than 30 days → gone
@@ -3108,7 +3108,7 @@ $('sheetRedo').onclick = () => step('redo');
 // („790 km“) and a tap frames the plan and me together; in view / without a position the tap does what it did
 async function updateLocateLabel() {
   const f = position.fix, v = map.getBounds();
-  const label = await engine.call('locateLabel', !!f, f?.[0] ?? 0, f?.[1] ?? 0, v.getSouth(), v.getWest(), v.getNorth(), v.getEast()).catch(() => '');
+  const label = await engine.call('locateLabel', !!f, f?.[0] ?? 0, f?.[1] ?? 0, v.getSouth(), v.getWest(), v.getNorth(), v.getEast()).catch(() => ''); // expected: comfort only – the button without the distance
   const l = $('locate');
   if (label === (l.dataset.far ?? '')) return;
   l.dataset.far = label; // the label lives on the button: renderFabs draws it again after every redraw

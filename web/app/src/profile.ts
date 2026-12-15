@@ -251,7 +251,7 @@ export function mountProfile(host: HTMLElement, p: Profile, onCursor: (m: number
   };
   svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !press) off(); });
   svg.addEventListener('pointerup', (e) => { end(e); if (e.pointerType !== 'mouse') off(); });
-  svg.addEventListener('pointercancel', (e) => { if (press) { clearTimeout(press.timer); press = null; marking = false; svg.classList.remove('marking'); } off(); });
+  svg.addEventListener('pointercancel', () => { if (press) { clearTimeout(press.timer); press = null; marking = false; svg.classList.remove('marking'); } off(); });
   return { show: draw, range: paint };
 }
 

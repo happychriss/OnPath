@@ -80,7 +80,7 @@ class WebSyncFavouriteTest {
         val short = (0..10).map { i -> "${46.67 + 0.0002 * (if (i <= 5) i else 10 - i)},11.16" }.joinToString(";")
         l = WebSync.saveTrack(l, id(4), WebSync.trackFit(short, "", "HIKE", 2), "Kurz", 1000.0, dev)
         assertTrue(row(l, id(4)).contains("\"roundTrip\":false"))
-        assertFalse(WebSync.roundTripGuess(listOf(meran, vellau)))
+        assertFalse(com.onpath.app.domain.routes.RoundTrip.guess(listOf(listOf(meran, vellau))))
         // tracks star like plans
         l = WebSync.setFavourite(l, id(3), true, 2000.0, dev)
         assertTrue(row(l, id(3)).contains("\"favourite\":true"))

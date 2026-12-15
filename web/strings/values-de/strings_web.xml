@@ -131,7 +131,6 @@
     <string name="web_link_copied">Link kopiert.</string>
     <string name="web_copy_by_hand">Drücke Strg+C, um den markierten Link zu kopieren.</string>
 
-    <string name="web_plans_sync_now">Jetzt abgleichen</string>
     <string name="web_sync_paired">Verbunden</string>
     <string name="web_saved_short">Gespeichert</string>
     <string name="web_plans_new_name">Neuer Name des Plans</string>
@@ -287,7 +286,6 @@
         <item quantity="one">%1$d Tour ist noch nicht auf dem Handy.</item>
         <item quantity="other">%1$d Touren sind noch nicht auf dem Handy.</item>
     </plurals>
-    <string name="web_phone_synced_ago">abgeglichen %1$s</string>
     <string name="web_pair_again">Neu verbinden</string>
     <plurals name="web_phone_away">
         <item quantity="one">seit %1$d Tag nicht verbunden</item>
