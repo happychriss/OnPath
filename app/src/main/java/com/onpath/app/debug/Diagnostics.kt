@@ -50,7 +50,7 @@ object Diagnostics {
         o.put("sources", JSONArray(style.sources.map { it.id }))
         val layers = JSONArray()
         for (l in style.layers) {
-            layers.put(JSONObject().put("id", l.id).put("visibility", runCatching { l.visibility.value }.getOrNull())
+            layers.put(JSONObject().put("id", l.id).put("visibility", runCatching { l.visibility.value }.getOrNull() /* expected: layer visibility unreadable -> null in the export */)
                 .put("minzoom", finite(l.minZoom)).put("maxzoom", finite(l.maxZoom)))
         }
         o.put("layers", layers)
@@ -69,7 +69,7 @@ object Diagnostics {
         for (l in style.layers) {
             val n = runCatching {
                 map.queryRenderedFeatures(RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat()), l.id).size
-            }.getOrDefault(-1)
+            }.getOrDefault(-1) // expected: a layer that cannot be queried is shown as -1 in the export
             if (n != 0) perLayer[l.id] = n
         }
         o.put("renderedPerLayer", JSONObject(perLayer as Map<*, *>))

@@ -543,7 +543,8 @@ class MultiDaySlice(
         }
         val line = if (stored.isNullOrEmpty()) points else DayFollow.spliceAt(stored, startAt, endAt, dayLine)
         val (up, down) = Geo.routeClimbAlong(line.map { it.ele }, Planner.ELE_FILTER_M)
-        val time = runCatching { TimeEstimate.planSeconds(line, act, f) }.getOrDefault(0.0)
+        val time = runCatching { TimeEstimate.planSeconds(line, act, f) }
+            .onFailure { Problems.warn("plan", "Day time not worked out – shown as 0", it) }.getOrDefault(0.0)
         return Whole(line.map { TrackPoint.of(it) }, doubleArrayOf(Geo.length(line), up.lastOrNull() ?: 0.0, down.lastOrNull() ?: 0.0, time))
     }
 

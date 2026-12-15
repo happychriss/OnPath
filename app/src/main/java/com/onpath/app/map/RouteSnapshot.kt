@@ -98,7 +98,7 @@ object RouteSnapshot {
                             .withStyleJson(json).withRegion(bounds).withPadding(p, p, p, p)
                         opts.showLogo = false
                         val snap = MapSnapshotter(context, opts)
-                        cont.invokeOnCancellation { runCatching { snap.cancel() } }
+                        cont.invokeOnCancellation { runCatching { snap.cancel() } } // expected: cancelling a snapshot that already finished or whose map is gone may throw; nothing is left to undo
                         snap.start({ shot ->
                             // pixelForLatLng answers in the bitmap's pixels already (pixel ratio applied; emulator)
                             val s = shot.pixelForLatLng(LatLng(all.first().lat, all.first().lon))

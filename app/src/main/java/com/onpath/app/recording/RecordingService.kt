@@ -1723,7 +1723,7 @@ class RecordingService : Service() {
                     if (nav.lockScreenPublic) lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
             )
-            runCatching { nm.deleteNotificationChannel(CHANNEL_ALERT_OLD) } // expected to be harmless: old channel may not exist
+            runCatching { nm.deleteNotificationChannel(CHANNEL_ALERT_OLD) } // expected: the old channel may not exist; nothing to delete then
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_NAV, Txt.s(Res.string.nav_channel_off_route), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = Txt.s(Res.string.nav_channel_off_route_desc)

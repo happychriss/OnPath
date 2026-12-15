@@ -78,7 +78,7 @@ object Problems {
                     val a = JSONObject(f.readText()).optJSONArray("problems") ?: JSONArray()
                     for (i in 0 until a.length()) {
                         val o = a.getJSONObject(i)
-                        val e = Entry(runCatching { Level.valueOf(o.getString("level")) }.getOrDefault(Level.WARN),
+                        val e = Entry(runCatching { Level.valueOf(o.getString("level")) }.getOrDefault(Level.WARN), // expected: a level written by a newer version reads as WARN
                             o.optString("area"), o.optString("message"), o.optString("detail").ifEmpty { null },
                             o.optLong("first"), o.optLong("last"), o.optInt("count", 1))
                         entries[e.key] = e
