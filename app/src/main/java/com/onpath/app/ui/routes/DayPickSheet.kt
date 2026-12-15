@@ -45,25 +45,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.Format
+import com.onpath.app.data.LastActivity
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.DayRowText
+import com.onpath.app.routing.DayTable
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.ui.DayTableView
 import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.OnPathShapes
+import com.onpath.app.ui.OverviewMapPicture
 import com.onpath.app.ui.OverviewSnapshot
 import com.onpath.app.ui.TopBarRow
 import com.onpath.strings.*
 
 /**
- * My routes' day sheet of a saved multi-day route (owner 2026-11-27, "ja"; rows as the planner's day overview, owner
- * 2026-11-27 later): drawn in place over the list like the overview. The route's name with its ⋮ ([menu]: rename, copy,
+ * My routes' day sheet of a saved multi-day route (owner, "ja"; rows as the planner's day overview, owner):
+ * drawn in place over the list like the overview. The route's name with its ⋮ ([menu]: rename, copy,
  * export, share, delete – as on the card), the facts line, the whole line (display only), „Welchen Tag möchtest du fahren?“
- * and the planner's day table ([DayTableView], owner 2026-11-27): pill „Tag 3“, „Koblenz → Mainz“ when the plan names both
- * ends, aligned columns km · ↑ m · time (no Σ km on the phone, owner 2026-11-28 09:52), the night sign (open night / Übernachtung / Hotel; the goal flag at the
- * finish) and the total row. One tap on the row loads that day ([onRide]); no › and no day overview any more (owner
- * 2026-11-28 09:58: „die Pfeile brauchen wir nicht“). The next open day has the filled pill; under the day's row a day ridden to its goal says
- * „✓ gefahren 2.12.“, one whose recording stopped before the goal „angefangen 2.12.“ (MD-5 / MD-6 / MD-9, owner 2026-11-28) –
+ * and the planner's day table ([DayTableView], owner): pill „Tag 3“, „Koblenz → Mainz“ when the plan names both
+ * ends, aligned columns km · ↑ m · time (no Σ km on the phone, owner), the night sign (open night / Übernachtung / Hotel; the goal flag at the
+ * finish) and the total row. One tap on the row loads that day ([onRide]); no › and no day overview any more (owner:
+ * „die Pfeile brauchen wir nicht“). The next open day has the filled pill; under the day's row a day ridden to its goal says
+ * „✓ gefahren 2.12.“, one whose recording stopped before the goal „angefangen 2.12.“ (MD-5 / MD-6 / MD-9, owner) –
  * on a line of its own across the row that wraps between words, never cut with „…“ ([stateLaidOut]: the screenshot tests check it).
  * During a tour ([canRide] false) rows load nothing and a line says why.
  */
@@ -83,24 +86,24 @@ fun DayPickSheet(ui: DayPickUi, canRide: Boolean, snapshot: OverviewSnapshot?, o
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 Text(com.onpath.app.ui.instrument(factsLine(ui), MaterialTheme.typography.bodyMedium, muted), style = MaterialTheme.typography.bodyMedium, color = muted)
                 val segs = ui.segments // an overview line's gaps stay gaps (rule 2)
-                com.onpath.app.ui.OverviewMapPicture(t, segs, snapshot, emptyList(), null,
+                OverviewMapPicture(t, segs, snapshot, emptyList(), null,
                     Modifier.padding(top = 10.dp).fillMaxWidth().height(180.dp).clip(OnPathShapes.Small))
                 Text(str(Res.string.daypick_question), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                 if (!canRide) Text(str(Res.string.daypick_touring), style = MaterialTheme.typography.bodySmall, color = OnPathColors.Warn,
                     modifier = Modifier.padding(bottom = 6.dp))
-                // the planner's day table (owner 2026-11-27): the shared DayTable columns, the total row; one tap loads the day, › its overview
+                // the planner's day table (owner): the shared DayTable columns, the total row; one tap loads the day, › its overview
                 val table = remember(ui.rows) { DayPick.table(ui.rows) }
                 val byN = remember(ui.rows) { ui.rows.associateBy { it.n } }
                 val nextDesc = str(Res.string.daypick_next)
                 DayTableView(table, picked = { it == ui.next }, onTap = if (canRide) onRide else null,
                     title = { l -> byN[l.n]?.let { r -> DayName(r, r.n == ui.next, nextDesc) } },
                     below = { l -> byN[l.n]?.let { r -> DayState(r, stateLaidOut) } }, placesLaidOut = placesLaidOut,
-                    showSum = false, // the phone's day sheet: no Σ km (owner 2026-11-28 09:52) – the planner keeps it
+                    showSum = false, // the phone's day sheet: no Σ km (owner) – the planner keeps it
                     // each row its own numbers when known (a route's or the planner's, DayPickRow.known); the total only when every
-                    // day is known – a trip not routed yet shows none at all (captain 2026-12-04 / 2026-12-05)
+                    // day is known – a trip not routed yet shows none at all (captain)
                     total = ui.routed,
-                    cards = true) // each day a card like My routes' tour cards (owner 2026-11-28 09:58, built 10:20 „sieht gut aus“)
+                    cards = true) // each day a card like My routes' tour cards (owner: „sieht gut aus“)
             }
         }
     }
@@ -112,10 +115,10 @@ private fun factsLine(ui: DayPickUi): String {
     val t = ui.tour
     val a = t.activity?.let { n -> Activity.entries.firstOrNull { it.name == n } }
     val days = t.days?.days ?: ui.rows.size
-    // the days' sum, the table's „Gesamt“ (captain 2026-12-05) – never the stored 0 of a trip being routed
+    // the days' sum, the table's „Gesamt“ (captain) – never the stored 0 of a trip being routed
     val f = DayPick.facts(ui)
-    return listOfNotNull(a?.let { com.onpath.app.data.LastActivity.chipText(it, t.sac) }, plural(Res.plurals.multiday_days_count, days, days),
-        f?.let { Format.distance(it.first) }, f?.let { com.onpath.app.routing.DayTable.up(it.second) } /* „↑ 4.210 m“ as „Gesamt“ writes it */).joinToString(" · ")
+    return listOfNotNull(a?.let { LastActivity.chipText(it, t.sac) }, plural(Res.plurals.multiday_days_count, days, days),
+        f?.let { Format.distance(it.first) }, f?.let { DayTable.up(it.second) } /* „↑ 4.210 m“ as „Gesamt“ writes it */).joinToString(" · ")
 }
 
 /** „Koblenz → Mainz“ when the plan names both ends of the day (the shared DayRowText); null otherwise (the row says „Tag 3“ only). */

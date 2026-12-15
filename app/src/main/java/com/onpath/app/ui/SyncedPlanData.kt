@@ -8,7 +8,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Rd5Parts
 
 /**
- * A plan from the browser could not be routed yet (owner's Pixel 2026-11-29, München → Hilden): its routing data along its
+ * A plan from the browser could not be routed yet (owner's Pixel, München → Hilden): its routing data along its
  * points loads in the background – on Wi-Fi only (a long plan is 100 MB, nobody asked for it); on mobile data it waits until
  * the plan is opened, as before. Not during a tour ([locked]).
  */

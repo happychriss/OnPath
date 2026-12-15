@@ -11,8 +11,8 @@ import com.onpath.app.ui.MapDataFlow
 import com.onpath.app.ui.TourMapAreas
 
 /**
- * The app's [MultiDayHost] (rebuild phase 2 piece 20): each member hands the call to the view model member (or the map data flow
- * [mapData], a lazy the view model keeps private) that the slice's old body called – the Android edge of the multi-day slice
+ * The app's [MultiDayHost]: each member hands the call to the view model member (or the map data flow
+ * [mapData], a lazy the view model keeps private) – the Android edge of the multi-day slice
  * (`Backups`, the offline index, the map data). The slice itself knows neither this class nor the view model.
  */
 class AppMultiDayHost(private val vm: AppViewModel, private val mapData: () -> MapDataFlow) : MultiDayHost {

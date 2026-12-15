@@ -99,11 +99,11 @@ import kotlin.math.roundToInt
 
 /*
  * The round-trip suggestions' screens (docs/design/tour-suggestions.md stage 4; the planner's web/app/src/suggest.ts
- * is the model): the wish sheet of sketch 5 B as a Material 3 dialog – activity as plain labels (no icons, owner
- * 2026-11-17), time and ascent as one value each with − / + (owner 2026-12-13, variant A), the Ziel chips, Abbrechen · OK
+ * is the model): the wish sheet of sketch 5 B as a Material 3 dialog – activity as plain labels (no icons, owner),
+ * time and ascent as one value each with − / + (owner, variant A), the Ziel chips, Abbrechen · OK
  * – and the panel in the plan
  * sheet: the wait, then the cards of sketch 4 A with the pills of sketch 7 (≤ 2 green + ≤ 2 yellow, no bars), side by side
- * in one row to swipe (sketch 8, owner 2026-11-18).
+ * in one row to swipe (sketch 8, owner).
  */
 
 /** Time text of the wish: „etwa 2 h“, halves with the language's mark („etwa 2,5 h“), at the bottom „egal“. */
@@ -139,7 +139,7 @@ fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCanc
     AlertDialog(
         onDismissRequest = onCancel, // a tap beside it: as Abbrechen
         title = { Text(str(Res.string.suggest_ui_from_here)) },
-        // Back is its own step (owner 2026-12-13): the dialog's window hears it here, not as a dismiss
+        // Back is its own step (owner): the dialog's window hears it here, not as a dismiss
         text = { androidx.activity.compose.BackHandler(onBack = onBack); WishFields(wish, sizeMissing, onChange) },
         confirmButton = {
             TextButton(colors = ActionButtons.editText(), onClick = onOk, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_ok)) }
@@ -166,7 +166,7 @@ internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChang
                     Choice("T${wish.sac}", (1..5).map { "T$it" }) { i -> onChange(wish.copy(sac = i + 1)) }
             }
         }
-        // one value each with − / + (owner 2026-12-13, variant A), „egal“ at the bottom, holding counts on; time and
+        // one value each with − / + (owner, variant A), „egal“ at the bottom, holding counts on; time and
         // length exclude each other, OK without both marks both rows red (the hint under them, no toast)
         val edge = if (sizeMissing) MaterialTheme.colorScheme.error else null
         Column {
@@ -204,7 +204,7 @@ internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChang
     }
 }
 
-/** „Länge oder Zeit festlegen“ under the two red rows (owner 2026-12-13); TalkBack reads it when it comes, and it is scrolled to. */
+/** „Länge oder Zeit festlegen“ under the two red rows (owner); TalkBack reads it when it comes, and it is scrolled to. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SizeMissing() {
@@ -227,7 +227,7 @@ private fun FieldHead(name: String, value: String?) {
     }
 }
 
-/** A plain label with ▾ that opens its choices (no icons on the activity, owner 2026-11-17). */
+/** A plain label with ▾ that opens its choices (no icons on the activity, owner). */
 @Composable
 private fun Choice(label: String, choices: List<String>, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -241,7 +241,7 @@ private fun Choice(label: String, choices: List<String>, onPick: (Int) -> Unit) 
 }
 
 /**
- * One value with − / + (owner 2026-12-13, variant A, in the normal 48-dp size): the value in the middle, a tap steps once,
+ * One value with − / + (owner, variant A, in the normal 48-dp size): the value in the middle, a tap steps once,
  * holding steps on ([HOLD_FIRST_MS], then every [HOLD_EVERY_MS]). At the scale's end the button rests (disabled).
  * [edge]: the row asks for a value (red).
  */
@@ -306,7 +306,7 @@ class SuggestPanelCallbacks(
 )
 
 /**
- * Which card of the row shows its whole text (owner 2026-11-19, V1 „die Karte wächst“): at most one. A tap on a card's
+ * Which card of the row shows its whole text (owner, V1 „die Karte wächst“): at most one. A tap on a card's
  * text opens it (the text takes a tap only when something on the card is cut), „▴ weniger“ closes it, and the row
  * settling on another card closes it (a swipe, a tap on the card beside).
  */
@@ -326,7 +326,7 @@ enum class CardPart { TAKE, TEXT, REST }
 enum class CardTap { TAKE, OPEN, CHOOSE }
 
 /**
- * The card's taps (owner 2026-11-28 15:36, variant A): on the card in front the whole text block opens the card when
+ * The card's taps (owner, variant A): on the card in front the whole text block opens the card when
  * something on it is cut – „⌄ mehr“ at the text line's end says so; nothing cut, or the peeking card: the text is part
  * of the card and chooses it. „Im Plan öffnen“ answers only its own button.
  */
@@ -355,7 +355,7 @@ private val ROW_PAD = 14.dp
 private val CARD_GAP = 8.dp
 
 /**
- * The suggestions in the plan sheet's place (like the place card). The cards (sketch 8, owner 2026-11-18 „Ja, so
+ * The suggestions in the plan sheet's place (like the place card). The cards (sketch 8, owner „Ja, so
  * bauen“): a low strip along the bottom – a small head „3 Rundtouren · Wunsch ändern · ✕“, the cards side by side in
  * one row that snaps card by card (the next one looks in at the right), dots for where one is. The card in front is the
  * chosen one: swiping to a card shows its loop on the map, alone, and the camera fits it above the strip. The wait and
@@ -472,7 +472,7 @@ fun cardStats(c: SuggestCard): String =
 /**
  * One compact card (sketch 8): badge and „Im Plan öffnen“ on top (filled on the chosen card, outlined on the others), the
  * title, km · h · ↑ (and the part on the signed loop), the text in one line, the pills. Where something is cut, „⌄ mehr“
- * ends the text line and a tap on the text block grows the card in place ([open], owner 2026-11-19 V1, 2026-11-28
+ * ends the text line and a tap on the text block grows the card in place ([open], owner V1, 
  * variant A): title, line and text in full, „⌃ weniger“ under them.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -518,7 +518,7 @@ private fun statsText(c: SuggestCard) = buildAnnotatedString {
 /**
  * The card as it sits in the row: one line each. Where any of them is cut, „⌄ mehr“ ends the text line (the counterpart
  * of „⌃ weniger“) and, on the card in front, the whole text block – at least 48 dp – takes the tap that grows the card
- * (owner 2026-11-28 15:36, variant A); else a tap there is the card's own (it chooses the card).
+ * (owner, variant A); else a tap there is the card's own (it chooses the card).
  */
 @Composable
 private fun ShortText(c: SuggestCard, front: Boolean, onOpen: () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {

@@ -45,17 +45,17 @@ import com.onpath.strings.*
 import kotlinx.coroutines.delay
 
 /**
- * The browser in Meine Touren → Geplant (Chriss 2026-11-30 14:09, picture V1; F-PLAN-28): the first row of the list, it
+ * The browser in Meine Touren → Geplant (owner, picture V1; F-PLAN-28): the first row of the list, it
  * scrolls away with it. Not connected: the light green card „Am Computer planen · Browser verbinden“. Connected: a quiet
  * row. A problem that once made the amber dot on ☰ ([SyncTrouble.attention]): the same row in amber with its reason. A tap
  * opens the pairing window; its card in Settings stays. Never in Gemacht: import and sync only bring planned tours.
- * Paired (Chriss 2026-12-06, „Ja, so, vor dem Release“): a ⟳ beside › syncs now – what pull to refresh does ([sync]); grey
+ * Paired (owner, „Ja, so, vor dem Release“): a ⟳ beside › syncs now – what pull to refresh does ([sync]); grey
  * while offline or while the server asked for quiet, on during a tour (the half pass). Changes of the phone not in the
  * mailbox yet: the line says how many („1 Änderung noch nicht im Browser“).
  */
 data class BrowserRowUi(val kind: Kind, val title: String, val line: String?, val sync: Sync = Sync.NONE) {
     enum class Kind { OFFER, CONNECTED, PROBLEM }
-    /** The ⟳: none (not paired), on, or grey – offline (TalkBack says sync_offline, captain 2026-12-06) or the server's quiet; a tap could not reach it. */
+    /** The ⟳: none (not paired), on, or grey – offline (TalkBack says sync_offline, captain) or the server's quiet; a tap could not reach it. */
     enum class Sync { NONE, ON, OFFLINE, QUIET }
 
     companion object {
@@ -88,7 +88,7 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?, va
 
 /** The sync state and what a tap does; null = no browser row (screenshots of other things). [now] fixed = screenshots. */
 class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {},
-    /** Just paired, the browser's plans not here yet (captain 2026-12-03, variant B): „Geplante Touren werden geladen …“ beside the ring. */
+    /** Just paired, the browser's plans not here yet (captain, variant B): „Geplante Touren werden geladen …“ beside the ring. */
     val arriving: Boolean = false,
     /** The server asked for quiet: the ⟳ is grey. */
     val quiet: Boolean = false,
@@ -98,8 +98,8 @@ class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: Sync
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 
 /**
- * The app's entry: a tap opens the pairing window over Meine Touren. After pairing or disconnecting back here (Chriss
- * 2026-11-30 21:15): everything shows – Geplant, no filter that could hide a new tour – and the spinner waits for the first
+ * The app's entry: a tap opens the pairing window over Meine Touren. After pairing or disconnecting back here (owner):
+ * everything shows – Geplant, no filter that could hide a new tour – and the spinner waits for the first
  * ([PairingFlow] starts that for every landing).
  */
 @Composable
@@ -116,7 +116,7 @@ fun BrowserLanded(show: () -> Unit) {
 
 /**
  * The row for [tab], nothing where it does not show. [busy] = the pass after pairing (or a pull / the ⟳) runs: its one sign
- * turns in the row in place of the ⟳ (captain 2026-12-02, variant A: it moves nothing and covers nothing – the pull's ring
+ * turns in the row in place of the ⟳ (captain, variant A: it moves nothing and covers nothing – the pull's ring
  * covered the row and the first tour).
  */
 @Composable

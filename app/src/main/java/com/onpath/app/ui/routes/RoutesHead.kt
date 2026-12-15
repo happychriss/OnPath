@@ -50,7 +50,7 @@ import com.onpath.app.ui.OnPathShapes
 import com.onpath.strings.*
 
 /**
- * Meine Touren's search box (Chriss 2026-11-30, his own sketch): one line, a magnifier, ✕ clears; at its end ☆ (only
+ * Meine Touren's search box (owner, his own sketch): one line, a magnifier, ✕ clears; at its end ☆ (only
  * favourites) and the sliders sign with the activity and the sorting. What is set stands under it as chips with ×
  * ([RoutesActiveFilters], F-PLAN-27); another order than the usual one puts a dot on the sliders sign.
  */

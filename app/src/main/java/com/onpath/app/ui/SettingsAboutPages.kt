@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onpath.app.data.Licences
 import com.onpath.strings.*
 
 // Settings → Privacy and Settings → About OnPath (logo + version, credits, licences); split out of SettingsScreen.kt.
@@ -41,7 +42,7 @@ internal fun AboutSection(version: String, devTools: Boolean = false, onUnlockDe
     var taps by remember { mutableStateOf(0) }
     Section(SettingsPage.ABOUT.title) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // big logo + name on top (owner 2026-11-07)
+            // big logo + name on top (owner)
             Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 OnPathLogo(80.dp)
                 Spacer(Modifier.height(12.dp))
@@ -60,7 +61,7 @@ internal fun AboutSection(version: String, devTools: Boolean = false, onUnlockDe
             if (devTools && taps > 0) Text(str(Res.string.settings_about_devtools_on), style = MaterialTheme.typography.bodySmall,
                 color = OnPathColors.Green)
         }
-        update() // the update state and its one button, in the same card (owner 2026-11-27)
+        update() // the update state and its one button, in the same card (owner)
     }
 }
 
@@ -80,7 +81,7 @@ internal fun CreditsSection() {
  * offline (data/Licences). Closed: one row; open: the ODbL line, then one block per project.
  */
 @Composable
-internal fun LicencesSection(given: List<com.onpath.app.data.Licences.Entry>?, initiallyOpen: Boolean) {
+internal fun LicencesSection(given: List<Licences.Entry>?, initiallyOpen: Boolean) {
     var open by remember { mutableStateOf(initiallyOpen) }
     val assets = androidx.compose.ui.platform.LocalContext.current.assets
     Section(str(Res.string.settings_licences)) {
@@ -94,13 +95,13 @@ internal fun LicencesSection(given: List<com.onpath.app.data.Licences.Entry>?, i
             Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
         }
         if (open) {
-            val entries = remember(given) { given ?: com.onpath.app.data.Licences.load(assets) }
+            val entries = remember(given) { given ?: Licences.load(assets) }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(str(Res.string.settings_licences_lead), style = MaterialTheme.typography.bodySmall)
                 Text(str(Res.string.settings_licences_odbl), style = MaterialTheme.typography.bodySmall)
                 entries.forEach { e ->
                     HorizontalDivider()
-                    LicenceEntry(e) { asset -> com.onpath.app.data.Licences.text(assets, asset) }
+                    LicenceEntry(e) { asset -> Licences.text(assets, asset) }
                 }
             }
         }
@@ -108,7 +109,7 @@ internal fun LicencesSection(given: List<com.onpath.app.data.Licences.Entry>?, i
 }
 
 @Composable
-private fun LicenceEntry(e: com.onpath.app.data.Licences.Entry, read: (String) -> String?) {
+private fun LicenceEntry(e: Licences.Entry, read: (String) -> String?) {
     var shown by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(e.project.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.strings.*
 
 /**
- * Settings → Privacy by what the user does (Chriss 2026-12-04 „so bauen“): two sentences, then „Automatically“ and
+ * Settings → Privacy by what the user does (owner „so bauen“): two sentences, then „Automatically“ and
  * „Only when you start it“, one row per activity (title + what leaves, to whom); a tap opens only what the row does not
  * say (to whom exactly, server place, when, storage time). Below: device backup, IP
  * address and time, the full notice on the website. Checked against the code's network calls: CellApi (map server),

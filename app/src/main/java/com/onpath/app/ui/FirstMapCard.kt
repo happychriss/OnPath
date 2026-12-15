@@ -28,7 +28,7 @@ import com.onpath.app.cells.CellState
 import com.onpath.app.cells.CellWhy
 
 /**
- * The first map of the user's area (owner 2026-11-08, sketch A2; since 2026-11-19 „ich muss warten“ = form A): after the
+ * The first map of the user's area (owner, sketch A2; „ich muss warten“ = form A): after the
  * phone setup the map for here may still be loading – then the wait window shows ([MapLoadModal], its content was this
  * card's) – or it cannot load without network: then this small ANZEIGE card on the map beside the activity button
  * (docs/design/ui-style.md) – no button, goes by itself when the map is there. While it shows, the grey offline pill,
@@ -82,7 +82,7 @@ fun FirstMapCardView(ui: FirstMapCard.Ui, modifier: Modifier = Modifier) {
     val large = LocalDensity.current.fontScale >= FIRST_MAP_CARD_LARGE_FONT
     val title = str(Res.string.maps_first_offline)
     val detail = str(Res.string.maps_first_offline_line)
-    // over the map: paper (owner 2026-11-06); narrow at normal font, wider at a large font
+    // over the map: paper (owner); narrow at normal font, wider at a large font
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper.copy(alpha = 0.97f),
         modifier = modifier.widthIn(max = if (large) 320.dp else 220.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$title. $detail" }

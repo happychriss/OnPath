@@ -5,7 +5,7 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
-/** A done tour's date on its card: "12. Nov" this year, "12. Nov 2025" another one (Chriss' sketch, 2026-11-30). */
+/** A done tour's date on its card: "12. Nov" this year, "12. Nov 2025" another one (Chriss' sketch). */
 object RouteRowDate {
     fun text(ms: Long, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): String? {
         if (ms <= 0) return null

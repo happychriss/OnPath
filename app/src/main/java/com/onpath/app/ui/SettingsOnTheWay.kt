@@ -1,5 +1,7 @@
 package com.onpath.app.ui
 
+import com.onpath.app.setup.Check
+import com.onpath.app.setup.PhoneState
 import com.onpath.strings.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,9 +11,9 @@ import com.onpath.app.data.AppSettings
 import com.onpath.app.routing.Activity
 
 /**
- * ⚙ on the way, variant V1 (Chriss 2026-11-28 10:59: „V1 ist prima, und man kann ja immer noch in die anderen
- * Einstellungen“; item 2026-11-28-settings-on-the-way): without scrolling – Akku sparen · Hinweise entlang der Route
- * (Hinweise an Abzweigungen + Warnung abseits der Route, one group since Chriss 2026-12-10) · the screen row of the tour's
+ * ⚙ on the way, variant V1 (owner: „V1 ist prima, und man kann ja immer noch in die anderen
+ * Einstellungen“; V1): without scrolling – Akku sparen · Hinweise entlang der Route
+ * (Hinweise an Abzweigungen + Warnung abseits der Route, one group since owner) · the screen row of the tour's
  * activity only; „Handy einrichten“ on top only while something is missing. The rows are the Navigation page's own (no
  * text changed); everything else of that page – Stimme testen, Automatisch neu planen, the other activity's screen row,
  * Position auf der Route, Knöpfe während der Tour halten – stays on it, reached through „Alle Einstellungen“ ([NavigationSection]).
@@ -29,8 +31,8 @@ fun tourActivity(navActivity: Activity?, planActivity: Activity): Activity = nav
 
 @Composable
 internal fun OnTheWaySection(settings: AppSettings, onChange: (AppSettings) -> Unit, activity: Activity, onPhoneSetup: () -> Unit,
-                             phoneChecks: List<com.onpath.app.setup.Check>? = null,
-                             phone: com.onpath.app.setup.PhoneState = com.onpath.app.setup.PhoneState(sdk = 35)) {
+                             phoneChecks: List<Check>? = null,
+                             phone: PhoneState = PhoneState(sdk = 35)) {
     val place = SettingRows.phoneRow(phoneChecks)
     val missing = SettingRows.missing(phoneChecks).map { com.onpath.app.ui.setup.checkTitle(it, phone, row = true) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -39,7 +41,7 @@ internal fun OnTheWaySection(settings: AppSettings, onChange: (AppSettings) -> U
         SettingsCard {
             BatterySaveSwitch()
         }
-        // „Hinweise entlang der Route“ (Chriss 2026-12-10): junctions and the off-route warning in one group
+        // „Hinweise entlang der Route“ (owner): junctions and the off-route warning in one group
         SettingsGroupHeader(str(Res.string.settings_group_along_route))
         SettingsCard {
             JunctionGuideRow(settings, onChange)

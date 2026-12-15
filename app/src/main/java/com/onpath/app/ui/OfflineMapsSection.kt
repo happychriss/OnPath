@@ -1,5 +1,9 @@
 package com.onpath.app.ui
 
+import com.onpath.app.cells.CellId
+import com.onpath.app.data.Format
+import com.onpath.app.ui.progress.BesideCount
+import com.onpath.app.ui.progress.BesideSign
 import com.onpath.strings.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,7 +76,7 @@ object OfflineResult {
 
 /** Offline maps → "Clean up": the areas that would go, their size and what is kept. */
 data class CleanupPreview(
-    val remove: List<com.onpath.app.cells.CellId>,
+    val remove: List<CellId>,
     val bytes: Long,
     /** "your current plan", "saved routes", "running tour", "where you are now" – those that apply. */
     val keeps: List<String>,
@@ -132,11 +136,11 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             // no intro: the page shows what is there
             if (!ui.available) Text(str(Res.string.maps_not_available), style = small, color = variant)
             ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
-            // what loads (owner 2026-11-19): the same sign and number as in Navigate, tap → its details
+            // what loads (owner): the same sign and number as in Navigate, tap → its details
             ui.action?.let {
                 val (done, all) = ui.actionAreas
-                com.onpath.app.ui.progress.BesideSign(com.onpath.app.ui.progress.BesideCount.fraction(done, all),
-                    com.onpath.app.ui.progress.BesideCount.line(done, all), cb.onLoads, Modifier.align(Alignment.End))
+                BesideSign(BesideCount.fraction(done, all),
+                    BesideCount.line(done, all), cb.onLoads, Modifier.align(Alignment.End))
             }
             if (ui.areas.isEmpty()) Text(str(Res.string.maps_no_areas), style = body)
             ui.areas.forEach { a ->
@@ -240,4 +244,4 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
 }
 
 internal fun mbText(bytes: Long): String =
-    if (bytes < 10 * 1_048_576L) com.onpath.app.data.Format.number(bytes / 1_048_576.0, 1) + " MB" else "${mb(bytes)} MB"
+    if (bytes < 10 * 1_048_576L) Format.number(bytes / 1_048_576.0, 1) + " MB" else "${mb(bytes)} MB"

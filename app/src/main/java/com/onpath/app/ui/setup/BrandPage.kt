@@ -13,7 +13,7 @@ import org.jetbrains.compose.resources.StringResource
 import java.io.File
 
 /**
- * The brand page's steps and its button (captain 2026-12-12 for Chriss: the app knows it runs on a Samsung, so the steps
+ * The brand page's steps and its button (captain for Chriss: the app knows it runs on a Samsung, so the steps
  * stand in the app, not on a website). The button opens the brand's own page where it documents one and the phone has it
  * ([intents], asked with resolveActivity), else Android's App info. No permission, no exemption dialog.
  */

@@ -43,7 +43,7 @@ class MapBackgroundState(
     fun clear() { areas = emptySet(); counted.ask(areas); open = false }
     /** The sign tapped in [where] (Plan / Navigate): the window opens. */
     fun tapped(where: String) { Problems.trace("cells", "Map sign tapped in $where: the loading window opens"); open = true }
-    /** Plan ⇄ Navigate: a window tapped open in the other mode never pops up here (Chriss 2026-12-04, Samsung). */
+    /** Plan ⇄ Navigate: a window tapped open in the other mode never pops up here (owner, Samsung). */
     fun modeChanged() { open = false }
     /** The user touched the map: the grey „Karte geladen“ goes. */
     fun touched(now: Long) { if (areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }

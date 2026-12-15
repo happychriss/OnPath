@@ -3,14 +3,14 @@ package com.onpath.app.ui
 import com.onpath.app.routing.ProfileData
 
 /**
- * What the elevation profile says under the finger (owner 2026-11-26, Daumen-Karte round 3): "1,2 km · noch 3,4 km ·
+ * What the elevation profile says under the finger (owner, Daumen-Karte): "1,2 km · noch 3,4 km ·
  * ↑ 200 m · 8 %" – the distance there, what is left, the climb up to there and the grade at that spot. Pure, unit-tested.
  */
 object ProfileScrub {
     /**
      * Metres climbed from the profile's start up to point [i] – the plan's climb: BRouter's 10 m filter
      * ([com.onpath.app.routing.Planner.ELE_FILTER_M]) along the whole line, as the head, the day rows and the planner's
-     * marked stretch count it (Pixel 7 check 2026-12-05: every up summed, unfiltered, said more than the route's climb).
+     * marked stretch count it (Pixel 7 check: every up summed, unfiltered, said more than the route's climb).
      */
     fun ascentTo(d: ProfileData, i: Int): Double {
         if (d.ele.isEmpty()) return 0.0

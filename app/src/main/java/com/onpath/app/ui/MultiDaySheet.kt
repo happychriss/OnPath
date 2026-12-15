@@ -45,9 +45,9 @@ import com.onpath.app.routing.DayRowText
 import com.onpath.app.routing.GeoPoint
 import com.onpath.strings.*
 
-// DayHeadUi: :state, ui/MultiDayUi.kt (phase 2 piece 20). The day-end signs are drawn in My routes' day table and on the map.
+// DayHeadUi: :state, ui/MultiDayUi.kt. The day-end signs are drawn in My routes' day table and on the map.
 
-/** The day-end signs (round 3, variant A): grey dashed moon = night open, blue moon = Übernachtung, green bed = Hotel. */
+/** The day-end signs (variant A): grey dashed moon = night open, blue moon = Übernachtung, green bed = Hotel. */
 object DayEndLook {
     val Blue = Color(0xFF2E6A9E)
     val Green = Color(0xFF245F46)
@@ -100,7 +100,7 @@ fun DrawScope.drawDayEnd(kind: DayEndKind?) {
 }
 
 /**
- * A followed day: „Tag 4 von 6“ as plain information – no „‹ Alle Tage“ on the phone (owner 2026-11-28 10:20 „der link kann
+ * A followed day: „Tag 4 von 6“ as plain information – no „‹ Alle Tage“ on the phone (owner „der link kann
  * weg“; another day comes from Meine Touren → the trip → the day, MD-2; the browser planner keeps its „‹ Alle Tage“) – and,
  * when it leaves its trip, the line saying why before saving (MD-4 / MD-12).
  */

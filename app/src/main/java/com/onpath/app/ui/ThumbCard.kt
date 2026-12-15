@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.data.LastActivity
 import com.onpath.strings.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.onpath.app.routing.Activity
 
-// The Daumen-Karte (owner 2026-11-26, docs/team/items/2026-11-26-daumen-karte.md): the pieces of the floating card at the
+// The Daumen-Karte (owner, docs/team/items/2026-11-26-daumen-karte.md): the pieces of the floating card at the
 // bottom – Plan's search row and chips (PlanPanel's ThumbHead) and Navigate's card round Anhalten · Planen.
 
 /**
@@ -88,13 +89,13 @@ internal fun ThumbChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 /**
- * The activity in the card (replaces the round button on the map, owner 2026-11-26): the selection's light green, a
+ * The activity in the card (replaces the round button on the map, owner): the selection's light green, a
  * green sign; [words] "Wandern · T2" in the empty card, else the sign + "T2" only (the facts need the room). Tap = the
  * activity picker; TalkBack: "Aktivität: Wandern · T2. Tippen zum Ändern".
  */
 @Composable
 internal fun ThumbActivityChip(activity: Activity, sac: Int, onClick: () -> Unit, words: Boolean) {
-    val name = com.onpath.app.data.LastActivity.chipText(activity, sac)
+    val name = LastActivity.chipText(activity, sac)
     val desc = str(Res.string.plan_activity_chip_desc, name)
     Surface(onClick = onClick, shape = CircleShape, color = OnPathColors.GreenLight,
         modifier = Modifier.heightIn(min = 40.dp).clearAndSetSemantics { contentDescription = desc; role = Role.Button }) {
@@ -112,7 +113,7 @@ internal fun ThumbActivityChip(activity: Activity, sac: Int, onClick: () -> Unit
 
 
 /**
- * Only the start is set (owner 2026-11-27: the card looked empty): the activity, the field „Ziel suchen“ filling the row
+ * Only the start is set (owner: the card looked empty): the activity, the field „Ziel suchen“ filling the row
  * (like the empty plan's „Wohin soll’s gehen?“), ☰ ([menu]).
  */
 @Composable

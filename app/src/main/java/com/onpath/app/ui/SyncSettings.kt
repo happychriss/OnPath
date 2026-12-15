@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.plansync.BrowserLink
 import com.onpath.app.plansync.PlanSync
+import com.onpath.app.routing.PlanLinks
 import com.onpath.strings.*
 import kotlinx.coroutines.delay
 import com.onpath.app.plansync.SyncState
@@ -65,10 +66,10 @@ data class SyncUi(
     /** When the pairing was made (ms; 0 = unknown): "Verbunden seit 3 Tagen" ([SyncStatusText.since]). */
     val sinceMs: Long = 0,
 ) {
-    /** Paired here, but the browser unpaired itself (owner 2026-10-31): not "connected", a grey line, the camera again. */
+    /** Paired here, but the browser unpaired itself (owner): not "connected", a grey line, the camera again. */
     val unpairedInBrowser: Boolean get() = paired && browser == BrowserLink.UNPAIRED
 
-    /** Paired, the scanned browser has not said hello yet (field bug 2026-10-31): grey "Waiting for the browser …". */
+    /** Paired, the scanned browser has not said hello yet: grey "Waiting for the browser …". */
     val waiting: Boolean get() = paired && browser == BrowserLink.WAITING
 
     companion object {
@@ -93,10 +94,10 @@ enum class PairResult {
 }
 
 /**
- * Where the app goes after Pair / Unpair (owner 2026-10-30: unpairing as simple as pairing): a pairing made (first
+ * Where the app goes after Pair / Unpair (owner: unpairing as simple as pairing): a pairing made (first
  * browser or another one) or ended → straight back to the Plan screen (Settings and My routes closed) with its strip and
  * OK at the top of the map, until OK; anything else stays where it is, without a strip. Started from the row in Meine Touren
- * (Chriss 2026-11-30 21:15) and that page still open: back there, where the tours arrive.
+ * (owner) and that page still open: back there, where the tours arrive.
  */
 object PairLanding {
     data class Screens(val settingsOpen: Boolean, val settingsPage: SettingsPage?, val routesOpen: Boolean, val note: SyncNote?)
@@ -131,7 +132,7 @@ fun syncNoteText(note: SyncNote): String = Txt.s(when (note) {
 })
 
 /**
- * A pairing just made or ended, at the top of the Plan map (owner 2026-10-30): what it means + OK – a HINWEIS box
+ * A pairing just made or ended, at the top of the Plan map (owner): what it means + OK – a HINWEIS box
  * ("Paired." + what it means). Stays until OK (never by itself); the map below stays usable.
  */
 @Composable
@@ -165,10 +166,10 @@ class SyncCallbacks(
     val onUnpair: () -> Unit = {},
 )
 
-/** Why the browser sync needs a look (owner 2026-10-30): only what needs the user – never plain offline. */
+/** Why the browser sync needs a look (owner): only what needs the user – never plain offline. */
 enum class SyncAttention { FULL, REFUSED, STORAGE, ENDED, STALE }
 
-/** The rule for the amber browser row in Meine Touren (Chriss 2026-11-30; before that the dot on ☰) and its reason. */
+/** The rule for the amber browser row in Meine Touren (owner; before that the dot on ☰) and its reason. */
 object SyncTrouble {
     /** Paired and online, passes run, but none ended well for this long: worth a look. */
     const val STALE_MS = 6 * 3_600_000L
@@ -222,7 +223,7 @@ fun syncAgo(lastMs: Long, now: Long): String {
 }
 
 /**
- * The paired status block on Browser sync (owner 2026-11-07: "wie lange man mit dem Browser verbunden ist"): since when
+ * The paired status block on Browser sync (owner: "wie lange man mit dem Browser verbunden ist"): since when
  * ("seit heute 09:12", "seit gestern 09:12", "seit 3 Tagen") and the last good pass as a clock time ("10:12",
  * "gestern 09:12", "21. Okt. 18:40"). Calendar days in [zone]. Pure, unit-tested.
  */
@@ -264,11 +265,11 @@ object SyncStatusText {
     }
 
     /** The planner's address as people type it ("plan.onpath.earth"). */
-    val plannerHost: String get() = com.onpath.app.routing.PlanLinks.HOST
+    val plannerHost: String get() = PlanLinks.HOST
 }
 
 /**
- * Settings → Browser sync. No "Sync now" (owner 2026-10-30: automatic like WhatsApp Web – the app syncs about every
+ * Settings → Browser sync. No "Sync now" (owner: automatic like WhatsApp Web – the app syncs about every
  * 15 s while it is open, plansync/SyncPoll); the status line "Last synced: 1 min ago" moves on by itself.
  */
 @Composable
@@ -299,7 +300,7 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
                     }
                     !ui.paired -> PairSteps(cb.onOpenCamera)
                     ui.unpairedInBrowser -> {
-                        // the browser unpaired itself (owner 2026-10-31): a grey line, pair again (a scanned code joins this
+                        // the browser unpaired itself (owner): a grey line, pair again (a scanned code joins this
                         // phone's mailbox, A-017), and the normal Unpair – no "Last synced" (no browser at the other end)
                         SyncStatusLine(str(Res.string.sync_menu_unpaired_browser) to NoticeKind.INFO)
                         PairSteps(cb.onOpenCamera)
@@ -307,13 +308,13 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
                         UnpairButton { askUnpair = true }
                     }
                     else -> {
-                        // the status block (owner 2026-11-07): with whom, since when, last pass, the planner – then Trennen
+                        // the status block (owner): with whom, since when, last pass, the planner – then Trennen
                         Text(peerLine(ui), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                         SyncStatusText.since(ui.sinceMs, shownNow)?.let {
                             Text(SyncStatusText.sinceText(it), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        // ANZEIGE lines while the state holds (field bug 2026-10-31): the browser not seen yet; a tour defers the routes
+                        // ANZEIGE lines while the state holds: the browser not seen yet; a tour defers the routes
                         if (ui.waiting) SyncStatusLine(str(Res.string.sync_waiting_browser) to NoticeKind.INFO)
                         if (ui.afterTour) SyncStatusLine(str(Res.string.sync_during_tour) to NoticeKind.INFO)
                         ui.problem?.let { p -> SyncStatusLine(syncProblemText(p)) }
@@ -341,7 +342,7 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
 private const val AGO_TICK_MS = 20_000L
 
 /**
- * Not paired (and unpaired in the browser): three numbered steps (owner 2026-12-06 13:12, „Kurz, Knopfname berichtigt“,
+ * Not paired (and unpaired in the browser): three numbered steps (owner, „Kurz, Knopfname berichtigt“,
  * picture verbinden-vorschlag-3) – the planner's address large, its header button by name, Kamera öffnen under step 3.
  */
 @Composable
@@ -408,7 +409,7 @@ private fun SyncInfoRow(title: String, value: String) {
     }
 }
 
-/** "Trennen": neutral (owner 2026-11-07 – no red, it loses nothing: the plans stay), outlined Walnuss; asks first. */
+/** "Trennen": neutral (owner – no red, it loses nothing: the plans stay), outlined Walnuss; asks first. */
 @Composable
 private fun UnpairButton(onClick: () -> Unit) =
     OutlinedButton(onClick = onClick, Modifier.heightIn(min = 48.dp),

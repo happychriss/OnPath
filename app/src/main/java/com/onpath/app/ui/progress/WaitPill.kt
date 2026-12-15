@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.onpath.app.data.Prefs
+import com.onpath.app.debug.Problems
 import com.onpath.app.map.MapController
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.ui.AppViewModel
@@ -64,7 +66,7 @@ private fun waitText(vm: AppViewModel): String? = when {
 }
 
 /**
- * The loop (Chriss 2026-11-29, picture warten-vorschlag-3.png): the one white pill with a spinner while the user waits a few
+ * The loop (owner, picture warten-vorschlag-3.png): the one white pill with a spinner while the user waits a few
  * seconds on the Plan map ([WaitForm.LOOP]) – for a route, a map, a round trip, a shared place. It goes when the box opens
  * ([WaitMotion]: one thing moves). Not over a menu ([com.onpath.app.ui.plan.PlaceMenusState.mapOverlayOpen]), not beside a
  * question or box ([question]). Place: [WaitPillPlace] between [topPx] and [bottomPx] (the sheet), never over the own position.
@@ -117,7 +119,7 @@ fun PressBlocker() = Box(Modifier.fillMaxSize().pointerInput(Unit) {
     awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
 })
 
-/** The map wait box's sentence why a route waits – two versions until the owner chose (Developer tools, night answer 2026-11-30). */
+/** The map wait box's sentence why a route waits – two versions until the owner chose (Developer tools, night answer). */
 object RouteWhy {
     private var saved by mutableStateOf<Boolean?>(null)
 
@@ -125,15 +127,15 @@ object RouteWhy {
     fun long(): Boolean {
         if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { com.onpath.app.data.Prefs(ctx).waitWhyLong } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("ui", "Wait sentence switch not read – the short one", e); false
+        return saved ?: try { Prefs(ctx).waitWhyLong } catch (e: Exception) {
+            Problems.warn("ui", "Wait sentence switch not read – the short one", e); false
         }.also { saved = it }
     }
 
     fun set(ctx: android.content.Context, on: Boolean) {
         saved = on
-        try { com.onpath.app.data.Prefs(ctx).waitWhyLong = on }
-        catch (e: Exception) { com.onpath.app.debug.Problems.warn("ui", "Wait sentence switch not kept", e) }
+        try { Prefs(ctx).waitWhyLong = on }
+        catch (e: Exception) { Problems.warn("ui", "Wait sentence switch not kept", e) }
     }
 
     @Composable

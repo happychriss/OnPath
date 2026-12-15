@@ -25,9 +25,9 @@ internal const val NEW_PLAN_LINE_MS = 8_000L
 internal val NEW_PLAN_LINE_END = 16.dp + MAP_FAB + 8.dp
 
 /**
- * A plan or a done tour tapped in My routes during a tour is followed at once, without a question (owner 2026-11-06
+ * A plan or a done tour tapped in My routes during a tour is followed at once, without a question (owner
  * 22:05): this light card above the bottom bar says "Neuer Plan – deine Aufnahme läuft weiter" for [NEW_PLAN_LINE_MS]
- * (no dark message bar – owner; paper like every floating card, owner 2026-11-06) and, when a plan was replaced, "Rückgängig" (blue: it
+ * (no dark message bar – owner; paper like every floating card, owner) and, when a plan was replaced, "Rückgängig" (blue: it
  * plans) brings that plan back ([AppViewModel.undoNewPlan]; it is also under My routes → Zuletzt).
  */
 @Composable
@@ -47,7 +47,7 @@ internal fun NewPlanLine(onUndo: (() -> Unit)?, modifier: Modifier = Modifier, t
 }
 
 /**
- * Settings → Navigation „Abseits der Route automatisch neu planen“ on (owner + captain 2026-12-10, picture B2): the found
+ * Settings → Navigation „Abseits der Route automatisch neu planen“ on (owner + captain, picture B2): the found
  * way back was taken without the question – „Neue Route · 300 m länger“ in [NewPlanLine]'s card above the bottom bar for
  * [NEW_PLAN_LINE_MS] ([com.onpath.app.navigation.AutoReplan.line]). [line] = the taken line's version and the text; a
  * line once gone stays gone (also after turning the phone).

@@ -28,8 +28,8 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Map cells and routing data on the phone (docs/design/map-cells.md) – out of AppViewModel (review Arch 3, owner
- * 2026-11-01), the same code: the triggers (a point, the position, a route, a tap, a search, a tour start), the map card,
+ * Map cells and routing data on the phone (docs/design/map-cells.md) (owner):
+ * the triggers (a point, the position, a route, a tap, a search, a tour start), the map card,
  * the loading modal, the background strip, Settings → Offline maps and the routing data loader. What it reads and changes
  * of the plan and the screens comes through [Host] (the ViewModel's own properties – no copies). The ViewModel keeps the
  * plan's answer to arriving routing data (routingDataArrived, gated), the freshness check of the route's routing data,
@@ -155,7 +155,7 @@ class MapDataFlow(
     val routingLoading: Boolean get() = routingData.loading; val routingComing: Boolean get() = routingData.coming // coming: loading, or online with nothing open (W1)
 
     /**
-     * Can the route [line] be ridden without a network ("Ohne Netz ✓ / ⟳ / ⚠" in the plan's pill, owner 2026-11-03,
+     * Can the route [line] be ridden without a network ("Ohne Netz ✓ / ⟳ / ⚠" in the plan's pill, owner,
      * [OfflineReady]): the map regions along it and the corridor's routing parts on the phone, loading, or missing.
      * Blocking (file checks) – call off the main thread. Null for no route or when it cannot tell (reported).
      */
@@ -174,7 +174,7 @@ class MapDataFlow(
         safeRouting("track") { routingForLine(com.onpath.app.data.RoutingTiles.forLine(line, activity)) }
     }
 
-    /** A large route's question is open (from 300 MB, Chriss 2026-11-29): Laden = all of its corridor, Später = nothing now. */
+    /** A large route's question is open (from 300 MB, owner): Laden = all of its corridor, Später = nothing now. */
     var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set
     fun answerRouteAsk(load: Boolean) = safeCells("route") {
         val dest = routeAsk?.line?.lastOrNull()
@@ -222,7 +222,7 @@ class MapDataFlow(
         }
     }
 
-    /** The map style loaded from [dir]: when it is a cell store generation, older generations can go (R-16). [onMapIdle]: it is drawn – the wait window stays at 100 until then ([MapReadyHold], Chriss 2026-12-03: no white). */
+    /** The map style loaded from [dir]: when it is a cell store generation, older generations can go (R-16). [onMapIdle]: it is drawn – the wait window stays at 100 until then ([MapReadyHold], owner: no white). */
     fun onMapStyleLoaded(dir: java.io.File?) {
         com.onpath.app.cells.CellStore.generationOf(dir).also { readyHold.styled(it ?: cells.generation.value) }?.let { gen -> scope.launch(Dispatchers.IO) { cells.confirmLoaded(gen) } }
     }
@@ -295,7 +295,7 @@ class MapDataFlow(
     private fun showCellJob(j: com.onpath.app.cells.CellJob?) {
         j ?: return
         if (j.cells.isEmpty()) return // only a route's margin: quiet (the background chip shows it), no card
-        val waits = MapLoadWait.waits(j, viewWithoutDetail) // never the map for here (field bug 2026-11-08)
+        val waits = MapLoadWait.waits(j, viewWithoutDetail) // never the map for here
         routingForCells(j.cells, wait = waits) // routing data comes with the map
         if (!cells.downloadsAvailable) {
             if (notAvailableShown) return
@@ -339,7 +339,7 @@ class MapDataFlow(
     /**
      * What the wait window shows now ([now]: uptime ms; called about every second): in Plan, while some of the regions the
      * user waits for are not there yet – or the first map of their area ([FirstMapCard.waits]: the first-map card's
-     * content is this window, owner 2026-11-19) –, with the routing data waited for in the same window. Null = no window
+     * content is this window, owner) –, with the routing data waited for in the same window. Null = no window
      * (and the wait is over when everything is there: the learned shares take its step times, [StepShares.learn]).
      */
     fun mapLoadUi(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>, now: Long): MapLoadUi? {
@@ -408,7 +408,7 @@ class MapDataFlow(
     }
 
     /**
-     * The map areas of a multi-day trip along [line] load with their routing data (MD-11: a day was opened; Chriss 2026-11-29): the
+     * The map areas of a multi-day trip along [line] load with their routing data (MD-11: a day was opened; owner): the
      * window waits for the [day]'s, the [rest] follows in the background without a sign over the map. The areas asked for.
      */
     fun loadTourMaps(day: List<com.onpath.app.cells.CellId>, rest: List<com.onpath.app.cells.CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>): List<com.onpath.app.cells.CellId> { var asked = emptyList<com.onpath.app.cells.CellId>()
@@ -488,7 +488,7 @@ class MapDataFlow(
                 else sayError(Txt.s(Res.string.msg_routing_data_stopped), NoticePlace.SETTINGS)
             }
             s.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING -> {
-                // real bytes of a known size only (captain / VISION 2026-11-27: facts, never an estimated percent) –
+                // real bytes of a known size only (captain / VISION: facts, never an estimated percent) –
                 // „12 von 40 MB“; the size not known yet: „wird vorbereitet“
                 dataBusy = com.onpath.app.ui.progress.BesideCount.bytes(s.doneBytes, s.totalBytes, s.writing)
                     ?: Txt.s(Res.string.maps_notif_preparing)
@@ -502,9 +502,9 @@ class MapDataFlow(
     }
 
     /**
-     * The window's „Abbrechen“ (Chriss 2026-11-29 22:10: „dann lädt es halt im Hintergrund weiter“): only the window goes. Map areas,
-     * a trip's other days and routing data load on, the found place and the points stay; another place may show it again. (Until
-     * 2026-11-30 it stopped them, "Cancel = stop" of 2026-10-21 – Pixel 7: nothing came any more, the box before the start stayed.)
+     * The window's „Abbrechen“ (owner: „dann lädt es halt im Hintergrund weiter“): only the window goes. Map areas,
+     * a trip's other days and routing data load on, the found place and the points stay; another place may show it again. (Cancel does not stop the loads: on the Pixel 7 nothing came any more
+     * and the box before the start stayed.)
      */
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
@@ -530,7 +530,7 @@ class MapDataFlow(
     fun answerLoadAsk(load: Boolean) {
         val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at)
     }
-    /** The overview pill tapped (Chriss 2026-11-29, 2b): loads at once; the loading window says the size, Abbrechen stops it. */
+    /** The overview pill tapped (owner, 2b): loads at once; the loading window says the size, Abbrechen stops it. */
     fun loadArea(p: GeoPoint) {
         if (mode == AppMode.PLAN && cells.downloadsAvailable) safeCells("tap") { showCellJob(cellTriggers.pointSet(p, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, p))) }
     }
@@ -705,7 +705,7 @@ class MapDataFlow(
     /** Boxes of the installed region packages (z7–9, map-cells.md): the style's region view there. */
     fun packageAreas(): List<DoubleArray> = cells.packageAreas()
 
-    /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner 2026-11-27). */
+    /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner). */
     var loadWindowShown by mutableStateOf(false)
 
     /** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
@@ -900,7 +900,7 @@ class MapDataFlow(
             OfflineArea(c.id.id, areaNames[c.id] ?: coordName(c.id), c.totalBytes + (routingBytes[c.id] ?: 0L),
                 fmt.format(built ?: Date(c.installedAt)),
                 if (c.id in removing) Txt.s(Res.string.msg_area_removed_after_tour) else st?.takeIf { it !is com.onpath.app.cells.CellState.Ready && it != com.onpath.app.cells.CellState.None }
-                    // the same three texts everywhere (owner 2026-11-19): wird vorbereitet · lädt · fast fertig – the number is the sign's
+                    // the same three texts everywhere (owner): wird vorbereitet · lädt · fast fertig – the number is the sign's
                     ?.let { if (BackgroundProgress.loading(it) && it != com.onpath.app.cells.CellState.Requested) LoadNames.phaseOf(it).text else it.label() })
         }
         val ids = installed.map { it.id }.toSet()

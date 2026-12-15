@@ -25,7 +25,7 @@ import com.onpath.strings.*
 val LocalRestoreRow = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
- * „OnPath-Sicherung gefunden“ in the empty My routes (Chriss 2026-11-29 18:34 / 18:40, A): why Android asks stands where one
+ * „OnPath-Sicherung gefunden“ in the empty My routes (ownerA): why Android asks stands where one
  * taps; „Wiederherstellen“ opens Android's folder window, × puts the row away for good (Settings → Backup stays). Never at the
  * start and never over another window; shown as [RestoreOfferRule.offer] says.
  */

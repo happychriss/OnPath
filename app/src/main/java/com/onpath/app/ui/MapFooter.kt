@@ -1,5 +1,7 @@
 package com.onpath.app.ui
 
+import com.onpath.app.domain.OfflineReady
+import com.onpath.app.ui.plan.TripMaps
 import com.onpath.strings.*
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -67,13 +69,13 @@ import com.onpath.app.recording.GpsStatus
  */
 @Composable
 fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolean = false,
-              /** The OnPath logo left of the scale (owner 2026-11-27, variant C – Plan only): a tap opens About OnPath; null = none. */
+              /** The OnPath logo left of the scale (owner, variant C – Plan only): a tap opens About OnPath; null = none. */
               onLogo: (() -> Unit)? = null,
               /** false: no scale / credit here (Plan draws them top right, [MapCreditTop]); only the buttons. */
               credits: Boolean = true,
-              /** Navigate: the map buttons sit this much higher than the scale, closer to the thumb (owner 2026-11-27). */
+              /** Navigate: the map buttons sit this much higher than the scale, closer to the thumb (owner). */
               fabsLift: Dp = 0.dp,
-              /** Navigate (Chriss 2026-12-04, place A): the offline sign above the scale, over the credit ([OfflineSignSlot]); null = none. */
+              /** Navigate (owner, place A): the offline sign above the scale, over the credit ([OfflineSignSlot]); null = none. */
               above: (@Composable () -> Unit)? = null,
               fabs: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
@@ -114,13 +116,13 @@ fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolea
  */
 const val MAP_CREDIT = "©\u00A0OpenStreetMap\u00A0· OpenMapTiles"
 
-/** The map footer's OnPath logo (owner 2026-11-27, variant C): small, beside the scale bar. */
+/** The map footer's OnPath logo (owner, variant C): small, beside the scale bar. */
 const val MAP_LOGO_DP = 26
 
 /** The credit line's largest font scale (the phone's own scale up to this; the rest of the screen takes it all). */
 const val CREDIT_MAX_FONT = 1.3f
 
-/** Size of one map control (owner 2026-11-03: "trifft man kaum" – 56 dp in both modes, was 48 in Plan). */
+/** Size of one map control (owner: "trifft man kaum" – 56 dp in both modes, was 48 in Plan). */
 val MAP_FAB = MAP_FAB_DP.dp
 
 fun gpsColor(status: GpsStatus): Color = when (status) {
@@ -158,11 +160,11 @@ data class CompassSpec(val headingUp: Boolean?, val bearing: Float, val onClick:
  * compass on top (always), the eye in the middle (only when there is a route,
  * track or followed line – hold to hide them, position stays), "Show whole route" under it (same lines, see
  * [WholeRoute]; the browser planner's ⛶), locate at the bottom (always, GPS dot).
- * ONE column card with dividers in both modes (owner 2026-11-03, onpath.private#22 B – Navigate had separate round
- * buttons): Navigate ⚙ · compass · eye · ⛶ · locate (white). Plan (owner 2026-11-06, onpath.private#43 – the column
+ * ONE column card with dividers in both modes (owner, onpath.private#22 B – Navigate had separate round
+ * buttons): Navigate ⚙ · compass · eye · ⛶ · locate (white). Plan (owner, onpath.private#43 – the column
  * stands at one fixed place, [PlanControlsLayer], and only grows downwards, so no button changes its height): what is
  * always there first, compass · locate, then eye · ⛶ (with a route) – blue tint. Undo / redo are no longer in the column
- * (owner 2026-11-08, father's feedback: ↶ ↷ read as "turn the map"): their own pill with words, [UndoPill].
+ * (owner, father's feedback: ↶ ↷ read as "turn the map"): their own pill with words, [UndoPill].
  */
 @Composable
 fun MapControls(
@@ -177,11 +179,11 @@ fun MapControls(
     onFitRoute: (() -> Unit)? = null,
     /** Navigate: the navigation settings on the way – a gear on top of the controls. */
     onSettings: (() -> Unit)? = null,
-    /** Plan is blue (owner 2026-11-03): light blue pill, blue icons ([OnPathColors.PlanTint] / [OnPathColors.PlanAccent]). */
+    /** Plan is blue (owner): light blue pill, blue icons ([OnPathColors.PlanTint] / [OnPathColors.PlanAccent]). */
     plan: Boolean = false,
     /** Plan without a position: locate looks greyed (still tappable – it follows the position when it comes). */
     locateGreyed: Boolean = false,
-    /** Plan, my position off the map: the distance under the locate icon ([LocateDistance], owner 2026-11-07). */
+    /** Plan, my position off the map: the distance under the locate icon ([LocateDistance], owner). */
     locateLabel: String? = null,
     /** Screenshot tests: the tooltip of this control (its index from the top) is open. */
     tipShown: Int = -1,
@@ -191,22 +193,22 @@ fun MapControls(
     // Navigate: the column gives way to a short screen ([ControlsRoom]); Plan stays as it is
     val tier = if (onSettings != null) LocalControlsTier.current else ControlsTier.FULL
     val size = tier.slot
-    // Navigate is green (Daumen-Karte, owner 2026-11-26: "alle Zeichen grün"), Plan blue
+    // Navigate is green (Daumen-Karte, owner: "alle Zeichen grün"), Plan blue
     val tint = if (plan) OnPathColors.PlanAccent else OnPathColors.NavAccent
     val onTint = if (plan) OnPathColors.Route else OnPathColors.NavAccent
-    // the light sage over the map in both modes (owner 2026-11-12, [OnPathColors.MapGround]); Plan differs by its blue icons
+    // the light sage over the map in both modes (owner, [OnPathColors.MapGround]); Plan differs by its blue icons
     val bg = OnPathColors.MapGround
-    // every control says its name on a long press (owner 2026-11-03, novice fix: "what does the eye do?")
+    // every control says its name on a long press (owner, novice fix: "what does the eye do?")
     val tips = buildList<Pair<String, @Composable () -> Unit>> {
         val locate: Pair<String, @Composable () -> Unit> = locateTip(gps) to { LocateControl(gps, following, onLocate, size, tint, onTint = onTint, dot = PlanGps.showDot(plan), greyed = locateGreyed, label = locateLabel) }
-        // Navigate (owner 2026-11-24): the "tour" bubble on top – share (only while sharing is offered) and ⚙ – over the map bubble
+        // Navigate (owner): the "tour" bubble on top – share (only while sharing is offered) and ⚙ – over the map bubble
         if (onSettings != null) {
             if (tourShare != null) add(str(Res.string.live_share) to { tourShare(size) })
             add(str(Res.string.nav_settings_cd) to { IconControl(Icons.Outlined.Settings, Res.string.nav_settings_cd, onSettings, size, tint) })
         }
         if (compass != null) add(compassText(compass) to { CompassControl(compass, size, onTint, north = if (plan) OnPathColors.CompassNorth else OnPathColors.NavAccent) })
-        // one order in both modes (owner 2026-11-26, Daumen-Karte): compass · locate · whole route · eye – the eye always at
-        // the bottom; eye and whole route are always there, greyed when they cannot act (owner 2026-11-06)
+        // one order in both modes (owner, Daumen-Karte): compass · locate · whole route · eye – the eye always at
+        // the bottom; eye and whole route are always there, greyed when they cannot act (owner)
         add(locate)
         add(str(Res.string.plan_show_whole_route) to { IconControl(Icons.Filled.FitScreen, Res.string.plan_show_whole_route,
             onFitRoute ?: {}, size, tint, enabled = onFitRoute != null) })
@@ -245,14 +247,14 @@ fun MapControls(
 private fun iconSize(size: Dp): Dp = 28.dp
 
 /**
- * Plan's undo / redo in their own small pill (owner 2026-11-08, father's feedback: ↶ ↷ in the map column read as "turn
+ * Plan's undo / redo in their own small pill (owner, father's feedback: ↶ ↷ in the map column read as "turn
  * the map"): "↶ Rückgängig | ↷ Wiederholen" – sign and word together, in the plan blue like the column. Shown only while
  * there is something to undo or redo ([MapControlsEnabled.undoPill]); then both halves are there, the one that cannot act
- * greyed. It stands right above the map column, right-aligned with it ([PlanControlsLayer], owner 2026-11-08 evening:
- * not "mitten im Bild"); always one row – two round signs since 2026-11-08 (815b2c0b0);
+ * greyed. It stands right above the map column, right-aligned with it ([PlanControlsLayer], owner:
+ * not "mitten im Bild"); always one row – two round signs;
  * TalkBack hears both names in every case.
  *
- * [inSheet] (owner 2026-11-18, answer 4: "Undo auch im vollen Punkte-Blatt"): the full points sheet hides the map
+ * [inSheet] (owner, answer 4: "Undo auch im vollen Punkte-Blatt"): the full points sheet hides the map
  * controls, so the same two buttons stand side by side at the right of the sheet's "Punkte" title ([PointsSection]) –
  * 48 dp (the title row's height, nothing grows), on the plan row's deeper sage like its pills, no shadow (it lies in the
  * sheet, not over the map). Same actions, same rule: only while one can act, the other greyed.
@@ -260,7 +262,7 @@ private fun iconSize(size: Dp): Dp = 28.dp
 @Composable
 fun UndoPill(onUndo: (() -> Unit)?, onRedo: (() -> Unit)?, inSheet: Boolean = false) {
     if (onUndo == null && onRedo == null) return
-    // owner 2026-11-08 late: the worded pill took too much room – two plain round buttons stacked under the map column,
+    // owner: the worded pill took too much room – two plain round buttons stacked under the map column,
     // same look as the column, only while something can be undone or redone (the one that cannot act is greyed)
     val size = if (inSheet) SHEET_UNDO else MAP_FAB
     val shape = RoundedCornerShape(size / 2)
@@ -282,7 +284,7 @@ fun UndoPill(onUndo: (() -> Unit)?, onRedo: (() -> Unit)?, inSheet: Boolean = fa
 val SHEET_UNDO = 48.dp
 
 /**
- * A map control's name on a long press (Material 3 plain tooltip, owner 2026-11-03): the signs alone (eye, ⛶, ↶ ↷)
+ * A map control's name on a long press (Material 3 plain tooltip, owner): the signs alone (eye, ⛶, ↶ ↷)
  * do not explain themselves to a first-time user. A tap still does what it did; the eye's hold still hides the route.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -322,7 +324,7 @@ private fun IconControl(icon: ImageVector, desc: StringResource, onClick: () -> 
     }
 }
 
-/** A map control that is there but cannot act now (no route yet): its sign greyed (owner 2026-11-06). */
+/** A map control that is there but cannot act now (no route yet): its sign greyed (owner). */
 object MapControlState {
     const val DISABLED_ALPHA = 0.38f
     fun tint(tint: Color, enabled: Boolean): Color = if (enabled) tint else tint.copy(alpha = DISABLED_ALPHA)
@@ -378,7 +380,7 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
                           tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
                           /** The icon's colour while following: the route blue in Plan, green in Navigate. */
                           onTint: Color = OnPathColors.Route,
-                          /** The GPS colour dot – Navigate only; Plan is quiet about GPS (owner 2026-11-06 23:35, [PlanGps]). */
+                          /** The GPS colour dot – Navigate only; Plan is quiet about GPS (owner, [PlanGps]). */
                           dot: Boolean = true, greyed: Boolean = false,
                           /** The distance to me while I am off the map ([LocateDistance]); the icon steps up to make room. */
                           label: String? = null) {
@@ -410,15 +412,15 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
 }
 
 /**
- * Plan's map credit and scale, top right (owner 2026-11-27, layout 2 – the bottom stays free for the plan card): the
+ * Plan's map credit and scale, top right (owner, layout 2 – the bottom stays free for the plan card): the
  * credit on top (the longer line), the scale right-aligned under it; DEMO beside the scale. A tap on the credit opens
  * Legal & credits. Reads the camera's scale itself, so a zoom recomposes only this block.
  */
 @Composable
 internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> Unit,
-                          /** The route's offline state (owner 2026-11-27: map information, top right); null = no route. */
-                          offline: com.onpath.app.domain.OfflineReady.State? = null, onOffline: () -> Unit = {},
-                          modifier: Modifier = Modifier, trip: com.onpath.app.ui.plan.TripMaps.Ui? = null, onTripMobile: () -> Unit = {},
+                          /** The route's offline state (owner: map information, top right); null = no route. */
+                          offline: OfflineReady.State? = null, onOffline: () -> Unit = {},
+                          modifier: Modifier = Modifier, trip: TripMaps.Ui? = null, onTripMobile: () -> Unit = {},
                           /** A map loads in the background ([mapBackgroundLabel]): its label in place of the route's own – one sign at this place. */
                           label: (@Composable () -> Unit)? = null) {
     Column(modifier, horizontalAlignment = Alignment.End) {
@@ -441,31 +443,31 @@ internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> U
 }
 
 /**
- * The ONE offline sign (Plan top right, Navigate bottom left over the scale – Chriss 2026-12-04 „offline A“): what loads in
+ * The ONE offline sign (Plan top right, Navigate bottom left over the scale – owner „offline A“): what loads in
  * the background ([label], orange), else the trip's maps, else the route's own state ([OfflineStateLabel]). Same words,
  * colours and rules in both modes.
  */
 @Composable
-internal fun OfflineSignSlot(offline: com.onpath.app.domain.OfflineReady.State?, onOffline: () -> Unit,
-                             trip: com.onpath.app.ui.plan.TripMaps.Ui?, onTripMobile: () -> Unit, label: (@Composable () -> Unit)?) {
+internal fun OfflineSignSlot(offline: OfflineReady.State?, onOffline: () -> Unit,
+                             trip: TripMaps.Ui?, onTripMobile: () -> Unit, label: (@Composable () -> Unit)?) {
     if (label != null) label() else if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { OfflineStateLabel(it, onOffline) }
 }
 
 /** The route's offline state as Plan shows it beside the credit: „Offline verfügbar ✓“ / amber when incomplete. */
 @Composable
-internal fun OfflineStateLabel(st: com.onpath.app.domain.OfflineReady.State, onClick: () -> Unit) {
-    val warn = st == com.onpath.app.domain.OfflineReady.State.MISSING
+internal fun OfflineStateLabel(st: OfflineReady.State, onClick: () -> Unit) {
+    val warn = st == OfflineReady.State.MISSING
     val ink = if (warn) OnPathColors.Warn else Color(0xFF333333)
     Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
         .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(OfflineSign.of(st) ?: Icons.Filled.Check, null, tint = ink, modifier = Modifier.size(12.dp))
         Spacer(Modifier.width(3.dp))
-        Text(com.onpath.app.domain.OfflineReady.pillWord(st), style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
+        Text(OfflineReady.pillWord(st), style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
     }
 }
 
 /**
- * Plan's credit block, top right (owner 2026-11-27: „OpenStreetMap etwas höher, die Aufnahme darunter“): it stands
+ * Plan's credit block, top right (owner: „OpenStreetMap etwas höher, die Aufnahme darunter“): it stands
  * [TOP_DP] under the status bar and is Plan's top element – boxes, the recording pill, the notice pill and the download
  * chip start 12 dp under its bottom ([blockDp], via [creditBlockDp]). The height follows the font (the credit's
  * own cap [CREDIT_MAX_FONT], the scale's labelSmall 15 sp line), so nothing overlaps at any width or font size. Pure.

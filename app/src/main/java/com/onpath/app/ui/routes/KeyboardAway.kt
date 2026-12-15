@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 
 /**
  * For what is drawn in place over My routes' list (the overview, the day sheet): the search box under it keeps the focus and
- * its keyboard, which lay over „Los geht's“ until Back closed it (emulator round 0.18.18, 2026-12-04). When it opens, the
+ * its keyboard, which lay over „Los geht's“ until Back closed it (emulator round 0.18.18). When it opens, the
  * focus goes and the keyboard with it; the words typed stay in the list.
  */
 @Composable

@@ -48,9 +48,9 @@ import com.onpath.app.setup.Need
 import com.onpath.strings.*
 
 /**
- * Settings in "value rows" (owner 2026-11-06 23:05, variant C of the Settings → Navigation round: "Ich mag Wertezeilen
+ * Settings in "value rows" (owner, variant C of the Settings → Navigation round: "Ich mag Wertezeilen
  * am meisten, das sollten wir auch bei allen anderen Einstellungen so machen"): a choice is one row – title, the current
- * value in bold ink, a chevron – and a tap opens a small menu anchored at the row (owner 2026-11-27, one control standard:
+ * value in bold ink, a chevron – and a tap opens a small menu anchored at the row (owner, one control standard:
  * Material 3 DropdownMenu, no sheet, no sub page, no segmented buttons); the tap on one applies it and closes the menu.
  * Not a dialog: docs/design/ui-style.md keeps dialogs for decisions that can lose something, and picking a setting loses
  * nothing (the old value is one tap away). Switches stay switches. NOT for the hiking T1–T5 choice (owner: those stay
@@ -76,7 +76,7 @@ object SettingRows {
     }
 
     /**
-     * "Handy einrichten" on the Navigation page (owner 2026-11-06 23:05: "muss nach oben oder markiert werden, wenn
+     * "Handy einrichten" on the Navigation page (owner: "muss nach oben oder markiert werden, wenn
      * irgendwas von den Sachen nicht eingerichtet ist"): at the top while a required or recommended check is not ok –
      * optional ones never move it (the ☰ menu and the Settings list mark only the required ones, unchanged).
      */
@@ -126,18 +126,18 @@ data class Choice<T>(val value: T, val label: String, val line: String? = null)
 
 /**
  * A group heading above a settings card ("Abseits der Route"): as Android's own settings – sentence case, the accent green
- * (owner 2026-11-27, variant B: the grey-brown capitals were the faintest text on the page). [top]: extra room above it.
+ * (owner, variant B: the grey-brown capitals were the faintest text on the page). [top]: extra room above it.
  */
 @Composable
 internal fun SettingsGroupHeader(text: String, top: androidx.compose.ui.unit.Dp = 8.dp) = Text(text,
     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = OnPathColors.Green,
     modifier = Modifier.padding(start = 16.dp, top = top, bottom = 0.dp))
 
-/** The ground of the settings pages: the deeper sage, so the light rows stand out (variant B, 2026-11-27). */
+/** The ground of the settings pages: the deeper sage, so the light rows stand out (variant B). */
 internal val SettingsGround get() = OnPathColors.PaperDeep
 
 /**
- * One group of settings rows, as Android 16's settings draw them (owner 2026-11-27, variant B „Android-16-Gruppen“):
+ * One group of settings rows, as Android 16's settings draw them (owner, variant B „Android-16-Gruppen“):
  * every row its own light tile, [TILE_GAP_DP] of ground between them, the group's outer corners round
  * ([OnPathShapes.CARD_DP]), the inner ones nearly square – no shadow, no dividers. A child thinner than 3 dp (a
  * HorizontalDivider of the older cards) is not drawn: the gap is the divider now. Ripples stay inside the tiles.

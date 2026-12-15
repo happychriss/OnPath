@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import com.onpath.app.debug.Problems
+import com.onpath.app.domain.tour.BatterySave
+import com.onpath.app.recording.RecordingService
 import com.onpath.strings.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryAlert
@@ -20,7 +23,7 @@ import androidx.compose.ui.unit.dp
 data class BatteryAskUi(val toGo: String, val level: Int, val lasts: String)
 
 /**
- * The battery question's state for Navigate (Chriss 2026-11-28 10:38, picture akku-varianten.png, R-10): shown when the
+ * The battery question's state for Navigate (owner, picture akku-varianten.png, R-10): shown when the
  * estimate ([BatteryWatch], [BatteryEstimate.asks]) reaches the goal with less than 10 % – once per tour, not while „Akku
  * sparen“ is on; null otherwise. [toGoS] = Navigate's time still to go.
  */
@@ -29,7 +32,7 @@ fun batteryAsk(vm: AppViewModel, tourId: Long?, toGoS: Double?): BatteryAskUi? {
     val now by BatteryWatch.now.collectAsState()
     if (tourId == null || now.tourId != tourId) return null
     val mark by BatteryWatch.saveMark.collectAsState()
-    val saving = com.onpath.app.domain.tour.BatterySave.effective(mark, tourId)
+    val saving = BatterySave.effective(mark, tourId)
     if (!BatteryEstimate.asks(now.level, now.usePerHour, toGoS, saving, BatteryWatch.askedTour == tourId)) return null
     val lasts = BatteryEstimate.lastsS(now.level, now.usePerHour) ?: return null
     return BatteryAskUi(Format.durationShort(toGoS ?: return null), now.level ?: return null, Format.durationShort(lasts))
@@ -37,12 +40,12 @@ fun batteryAsk(vm: AppViewModel, tourId: Long?, toGoS: Double?): BatteryAskUi? {
 
 /**
  * Either answer ends the question for this tour; „Sparen“ opens ⚙ on the way with „Akku sparen“ on top – the user switches
- * there and reads that it holds for this tour only (Chriss 2026-11-28 12:55).
+ * there and reads that it holds for this tour only (owner).
  */
 fun answerBattery(vm: AppViewModel, tourId: Long?, save: Boolean) {
     BatteryWatch.askedTour = tourId
     if (save) vm.settingsSlice.openSettingsOnTheWay()
-    com.onpath.app.debug.Problems.trace("battery", "Battery question answered: ${if (save) "Sparen" else "Nein danke"}")
+    Problems.trace("battery", "Battery question answered: ${if (save) "Sparen" else "Nein danke"}")
 }
 
 /**
@@ -57,13 +60,13 @@ internal fun batteryMessage(b: BatteryAskUi, onAnswer: (Boolean) -> Unit): Messa
 
 /**
  * The „Akku sparen“ switch in ⚙ (Navigation page and on the way): „an“ while it holds for the running tour or waits for the
- * next one; under its name in bold „Gilt nur für die aktuelle Tour“ (Chriss 2026-11-28 12:55), then the line what it does.
+ * next one; under its name in bold „Gilt nur für die aktuelle Tour“ (owner), then the line what it does.
  */
 @Composable
 internal fun BatterySaveSwitch() {
-    val running by com.onpath.app.recording.RecordingService.state.collectAsState()
+    val running by RecordingService.state.collectAsState()
     val mark by BatteryWatch.saveMark.collectAsState()
-    val on = com.onpath.app.domain.tour.BatterySave.effective(mark, running?.tourId)
+    val on = BatterySave.effective(mark, running?.tourId)
     androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxWidth().heightIn(min = 56.dp)
         .toggleable(value = on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { BatteryWatch.setSaving(it) })
         .padding(start = 16.dp, end = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -79,9 +82,9 @@ internal fun BatterySaveSwitch() {
     }
 }
 
-/** „Akku sparen an“ in Navigate: saving holds for the running tour (Chriss 2026-11-28 12:56). */
+/** „Akku sparen an“ in Navigate: saving holds for the running tour (owner). */
 @Composable
 fun batterySaving(tourId: Long?): Boolean {
     val mark by BatteryWatch.saveMark.collectAsState()
-    return tourId != null && com.onpath.app.domain.tour.BatterySave.effective(mark, tourId)
+    return tourId != null && BatterySave.effective(mark, tourId)
 }

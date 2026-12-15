@@ -41,7 +41,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.strings.*
 
 /**
- * The website onpath.earth and the project's other addresses (owner 2026-11-08: the app had no way back to the site).
+ * The website onpath.earth and the project's other addresses (owner: the app had no way back to the site).
  * The site's pages follow the app language: German under /de/ with German slugs, English at the root (onpath.earth
  * build.py / footer).
  */
@@ -57,8 +57,8 @@ object OnPathLinks {
     fun legal(lang: String = Txt.language()) = if (de(lang)) "$SITE/de/impressum/" else "$SITE/legal/"
 
     /**
-     * The phone-setup help for the brand page's „Mehr Infos ›“ (owner 2026-11-08): the help topic "Akku und Sicherung"
-     * / "Battery and backup" at its Samsung section (anchor `#samsung`, live since 2026-11-08, onpath.earth 6d827f1).
+     * The phone-setup help for the brand page's „Mehr Infos ›“ (owner): the help topic "Akku und Sicherung"
+     * / "Battery and backup" at its Samsung section (anchor `#samsung`, onpath.earth 6d827f1).
      */
     fun phoneSetupHelp(lang: String = Txt.language()) =
         if (de(lang)) "$SITE/de/hilfe/akku-sicherung/#samsung" else "$SITE/help/battery-backup/#samsung"
