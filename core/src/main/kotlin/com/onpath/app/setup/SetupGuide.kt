@@ -29,7 +29,7 @@ data class SetupGuide(
     fun next(done: CheckId? = current): SetupGuide = copy(index = index + 1, justDone = done, vibrationPlayed = false,
         vibrationAnswer = Felt.UNKNOWN, note = null)
 
-    /** "Later": go on without it – the notifications before a tour say one sentence first ([note], Chriss 2026-11-29). */
+    /** "Later": go on without it – the notifications before a tour say one sentence first ([note], owner). */
     fun putOff(): SetupGuide = current?.let {
         if (purpose == Purpose.BEFORE_TOUR && it == CheckId.NOTIFICATIONS && note == null) copy(later = later + it, note = it)
         else copy(later = later + it).next(done = null)
@@ -42,7 +42,7 @@ data class SetupGuide(
     fun vibrationAnswer(f: Felt): SetupGuide = copy(vibrationAnswer = f)
 
     /**
-     * The first start's voice page (Chriss 2026-12-12): the voice just came onto the phone – the app says the sample sentence
+     * The first start's voice page (owner): the voice just came onto the phone – the app says the sample sentence
      * by itself, once, and the page asks whether it was heard.
      */
     fun sampleDue(s: PhoneState): Boolean = purpose == Purpose.FIRST_SETUP && current == CheckId.VOICE && s.voice == VoiceStatus.READY &&
@@ -51,7 +51,7 @@ data class SetupGuide(
     /** It was said: the page asks „Hast du den Satz gehört?“. */
     val sampleAsked: Boolean get() = sampleSaid && vibrationPlayed && vibrationAnswer == Felt.UNKNOWN
 
-    /** Fine now – the first start's voice page only once the sentence was heard, too (Chriss 2026-12-12). */
+    /** Fine now – the first start's voice page only once the sentence was heard, too (owner). */
     private fun done(id: CheckId, s: PhoneState): Boolean = PhoneCheck.guideOk(purpose, id, s) &&
         (purpose != Purpose.FIRST_SETUP || id != CheckId.VOICE || vibrationAnswer == Felt.YES)
 
@@ -71,7 +71,7 @@ data class SetupGuide(
     }
 
     /**
-     * The first start (Chriss 2026-11-30: no welcome page, the first missing step is the first page) opens before the quiet
+     * The first start (owner: no welcome page, the first missing step is the first page) opens before the quiet
      * voice check has answered. A missing voice joins when the user goes on from a page – „Schritt 1 von N“ never changes
      * while its page stands.
      */
@@ -97,7 +97,7 @@ data class SetupGuide(
     /**
      * „Schritt 1 von 2“ as the user sees it: location and precise location after it are ONE ask of Android (the precise
      * page comes only when „ungefähr“ was chosen), so they count as one step – the first start reads as one step
-     * (shorter setup, owner 2026-11-27). [shownCount] ≤ 1: no counter.
+     * (shorter setup, owner). [shownCount] ≤ 1: no counter.
      */
     private val preciseFollowsLocation: Boolean get() =
         steps.indexOf(CheckId.LOCATION).let { l -> l >= 0 && steps.indexOf(CheckId.PRECISE) == l + 1 }

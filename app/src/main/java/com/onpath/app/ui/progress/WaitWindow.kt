@@ -66,8 +66,8 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
     val large = LocalDensity.current.fontScale >= WAIT_WINDOW_LARGE_FONT
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper,
         modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
-        // at the largest font the window is taller than the screen (S10 2026-12-05: „Im Hintergrund laden“ cut off): what it says
-        // scrolls, a fade at its lower edge while more follows (captain 2026-12-14); the buttons stand under it and are never cut
+        // at the largest font the window is taller than the screen (S10: „Im Hintergrund laden“ cut off): what it says
+        // scrolls, a fade at its lower edge while more follows (captain); the buttons stand under it and are never cut
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 6.dp)) {
             val lineBeside = !(large || buttons.size > 1 || ui.line != null && buttons.any { it.label.length > LONG_BUTTON })
             Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.Paper, above = false).verticalScroll(scroll)) {
@@ -83,13 +83,13 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                     Text(ui.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink)
                 }
                 ui.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.padding(top = 8.dp, end = 8.dp)) }
-                // the route's piece bar: the run estimate's time left at its right end too (captain 2026-12-06, Fassung C everywhere)
+                // the route's piece bar: the run estimate's time left at its right end too (captain, Fassung C everywhere)
                 if (ui.bar && ui.shownPieces > 0) Row(Modifier.padding(top = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PieceBar(ui, Modifier.weight(1f))
                     ui.barLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                         maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp)) }
                 }
-                // the map's bar: no percent beside it (VISION 2026-11-27: never a made-up percent – the share mixes the server's
+                // the map's bar: no percent beside it (VISION: never a made-up percent – the share mixes the server's
                 // build estimate and learned step shares), only the time left at its end; TalkBack hears the range
                 else if (ui.bar) Row(Modifier.padding(top = 14.dp, end = 8.dp).semantics(mergeDescendants = true) {
                     progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(ui.percent / 100f, 0f..1f)
@@ -97,7 +97,7 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                     LinearProgressIndicator(progress = { ui.percent / 100f },
                         color = if (ui.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f).clip(CircleShape))
-                    // the time left stands only here, at the bar's right end – no sentence carries it (Chriss 2026-12-06, Fassung C)
+                    // the time left stands only here, at the bar's right end – no sentence carries it (owner, Fassung C)
                     ui.barLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                         maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp)) }
                 }
@@ -107,7 +107,7 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                 ui.count?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink,
                     modifier = Modifier.padding(top = 10.dp, end = 8.dp)) }
                 ui.hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 4.dp, end = 8.dp)) }
-                // „Lädt über Mobilfunk. Einstellung ändern“ (Chriss 2026-11-29): only on mobile data
+                // „Lädt über Mobilfunk. Einstellung ändern“ (owner): only on mobile data
                 ui.mobileLine?.let { l ->
                     FlowRow(Modifier.padding(top = 4.dp, end = 8.dp)) {
                         Text(l, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.align(Alignment.CenterVertically))
@@ -142,7 +142,7 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
 }
 
 /**
- * The route's bar in pieces (owner 2026-11-27 evening): one piece per leg routed, 3 dp apart, rounded; the finished ones
+ * The route's bar in pieces (owner): one piece per leg routed, 3 dp apart, rounded; the finished ones
  * green; the running one filled by the router's search share, or – when the router reports none – Android's calm
  * indeterminate bar (captain / VISION: never a made-up progress, no creep). No number – TalkBack hears the range.
  */

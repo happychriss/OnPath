@@ -18,7 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * What [OfflineReady] says about a route: the map regions and routing parts of its **whole margin** (10 km on foot, 20 km by
- * bike; Chriss 2026-11-29 22:14) – the word top right in Plan and the check before a tour starts are this one answer.
+ * bike; owner) – the word top right in Plan and the check before a tour starts are this one answer.
  */
 object RouteOffline {
     /** A start never waits longer for the check than this; then the box asks. */
@@ -51,7 +51,7 @@ object RouteOffline {
     fun missing(scope: CoroutineScope, known: OfflineReady.Result?, check: () -> OfflineReady.Result?, done: (Boolean) -> Unit, limitMs: Long = CHECK_MS) {
         if (known != null) { done(known.state != OfflineReady.State.READY); return }
         scope.launch {
-            // the check never throws out of here: a check that broke is „cannot tell“ – the box asks (Pixel 7, 2026-12-04: a lost answer
+            // the check never throws out of here: a check that broke is „cannot tell“ – the box asks (Pixel 7: a lost answer
             // made every later „Los geht's“ silent)
             val answer = scope.async(Dispatchers.IO) {
                 try { check() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {

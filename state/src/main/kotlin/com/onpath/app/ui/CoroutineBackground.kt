@@ -11,7 +11,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The app's [Background]: a coroutine on the view model's [scope] (failures reported under `app` / [Background.run]'s `what`),
- * the blocking [work] on [io]. A `run` called from inside a `then` is the next step of the same flow – it used to be the next
+ * the blocking [work] on [io]. A `run` called from inside a `then` is the next step of the same flow – it stands for the next
  * lines of one coroutine, so it starts undispatched (no extra hop through the scope's dispatcher); one called from anywhere
  * else – also from a [NameProposal]'s `got`, which runs in the proposal's own coroutine – is a new, dispatched coroutine.
  */

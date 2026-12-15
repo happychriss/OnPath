@@ -5,7 +5,7 @@ import com.onpath.app.routing.GeoPoint
 /**
  * The recorded track of the running tour, append-only, with cheap read-only snapshots for [RecState].
  *
- * Field 2026-11-07 ("Main thread blocked 695 ms" in the recording tick): the service copied the whole track for the app
+ * Field ("Main thread blocked 695 ms" in the recording tick): the service copied the whole track for the app
  * after every point (`track.map { it.toList() }`, on the main thread) – O(points) per second. Here points go into
  * fixed-size chunks that are never moved or overwritten, so a snapshot is only "these chunks, this many points":
  * O(pieces), no copy, and it never changes once taken (later points land behind its size). Written on one thread (the

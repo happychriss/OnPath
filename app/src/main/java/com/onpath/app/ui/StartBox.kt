@@ -16,13 +16,13 @@ import com.onpath.strings.*
 import kotlinx.coroutines.delay
 
 /**
- * The ONE box before a tour starts (Chriss 2026-11-29 22:14 / 22:25): maps of the route or its margin missing, straight parts in
+ * The ONE box before a tour starts (owner): maps of the route or its margin missing, straight parts in
  * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything came
  * while it was open: it says so, with the plan's blue „Los geht’s“ – the tour never starts by itself.
  */
 fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null): Message {
     val go = Txt.s(Res.string.plan_bar_go)
-    // everything came while it was open (Chriss 2026-12-03, sentence A): the plan's blue „Los geht’s“ – never a start by itself
+    // everything came while it was open (owner, sentence A): the plan's blue „Los geht’s“ – never a start by itself
     if (!box.straight && box.maps == StartMaps.READY) return Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_all_here),
         buttons = listOf(MessageButton(go, onGo)), tone = ButtonTone.EDIT)
     val missing = box.maps == StartMaps.MISSING
@@ -35,7 +35,7 @@ fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: St
         buttons, tone = ButtonTone.WARN, progress = progress)
 }
 
-/** From 300 MB of missing maps (Chriss 2026-11-29 22:28): asked once per route. */
+/** From 300 MB of missing maps (owner): asked once per route. */
 fun routeAskMessage(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit): Message =
     Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_ask_title), Txt.s(Res.string.plan_maps_ask_text, "${(bytes + 524_288) / 1_048_576} MB"),
         listOf(MessageButton(Txt.s(Res.string.setup_later), onLater), MessageButton(Txt.s(Res.string.maps_btn_load), onLoad)), tone = ButtonTone.EDIT)

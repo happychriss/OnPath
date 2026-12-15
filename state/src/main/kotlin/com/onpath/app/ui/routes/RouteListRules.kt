@@ -10,10 +10,10 @@ import org.jetbrains.compose.resources.StringResource
 // (state/web-ready.txt); the chips and the star are the app's Compose (ActivityFilter.kt, Favourites.kt, RouteSortChips.kt).
 
 /**
- * My routes filtered by activity (owner 2026-11-13, after the sketches): a chip after "☆ Favoriten" always names one
+ * My routes filtered by activity (owner, after the sketches): a chip after "☆ Favoriten" always names one
  * choice – preset with the planning activity every time My routes opens ("🚶 Wandern ▾"), a pick holds until My routes
  * closes. Its menu: the six activities (single choice) and "Alle" under a line ("Alle ▾"). An activity shows exactly its
- * own tours (owner 2026-11-13 on the Pixel: „wenn ich E-Bike anklicke, will ich nur E-Bike sehen“). Combines with
+ * own tours (owner on the Pixel: „wenn ich E-Bike anklicke, will ich nur E-Bike sehen“). Combines with
  * Favoriten, the search and the sort, in both tabs; Zuletzt (the plan worked on) always shows. Tours without a known activity
  * show only under "Alle". Pure rules here.
  */
@@ -27,7 +27,7 @@ object ActivityFilter {
     /**
      * The saved routes / done tours My routes shows (no drafts – they show only as the Zuletzt row): only favourites when
      * [onlyFavourites], only [act] (null = all), in the order [sort]. One function, so the screen recomputes it with every
-     * input as a key (field bug 2026-11-13: the activity was not one – a choice did not always filter the list).
+     * input as a key (field bug: the activity was not one – a choice did not always filter the list).
      */
     fun saved(shown: List<Tour>, sort: RouteSort.Choice, onlyFavourites: Boolean, act: Activity?): List<Tour> =
         RouteSort.sort(Favourites.shown(shown.filter { !it.draft }, onlyFavourites).filter { keep(it, act) }, sort)
@@ -37,7 +37,7 @@ object ActivityFilter {
 
     /**
      * The tours [act] hides from [shown] (with the same star filter) – the list header says „1 weitere mit Rad“ and a tap
-     * shows all (owner 2026-11-27, variant A: a bike route from the browser hid behind the preset „Wandern“). Null = none.
+     * shows all (owner, variant A: a bike route from the browser hid behind the preset „Wandern“). Null = none.
      */
     fun hidden(shown: List<Tour>, onlyFavourites: Boolean, act: Activity?): Hidden? {
         if (act == null) return null
@@ -49,7 +49,7 @@ object ActivityFilter {
 }
 
 /**
- * Favourites in My routes (owner 2026-11-13, variant C after the sketches on `sketch/favourites-2026-11-13`): a star on
+ * Favourites in My routes (owner, variant C after the sketches on `sketch/favourites-2026-11-13`): a star on
  * each saved row (tap toggles; filled gold = favourite) and a "☆ Favoriten" filter pill at the start of the sort chips –
  * on, both tabs show only the favourites, in the chosen order; Zuletzt (the plan worked on) always shows. Several favourites. Pure rules here.
  */

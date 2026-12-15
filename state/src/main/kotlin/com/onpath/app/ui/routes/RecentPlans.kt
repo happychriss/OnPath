@@ -1,9 +1,11 @@
 package com.onpath.app.ui.routes
 
+import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.ui.CoroutineBackground
@@ -73,9 +75,9 @@ class RecentPlans(
         /** The date name it is kept under until a place name comes ("Route 26 Oct, 10:12"). */
         val dated: String,
         /** A multi-day tour's days (stage 4) – kept with it; null = a normal plan. */
-        val days: com.onpath.app.data.MultiDay? = null,
+        val days: MultiDay? = null,
         /** The hidden via points by index of its points. */
-        val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+        val anchors: Map<Int, Anchors> = emptyMap(),
         /** The difficulty level stored with it; asked only when a row is written. */
         val difficulty: () -> String?,
         val trails: Int? = null,

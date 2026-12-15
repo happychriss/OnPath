@@ -11,7 +11,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * Background work never dies silently and never takes the app down (owner 2026-11-07: "keine Fehlermeldungen
+ * Background work never dies silently and never takes the app down (owner: "keine Fehlermeldungen
  * verschlucken – alles muss im Log erscheinen"; robust first). Before, an exception in a `launch` on viewModelScope or
  * an app-wide scope reached the global crash handler, was logged – and the process ended.
  *

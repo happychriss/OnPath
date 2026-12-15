@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.domain.Countdown
 import com.onpath.strings.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +27,7 @@ import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.app.ui.progress.WaitWindowView
 
 /**
- * One wait for the map of a place, updated about every second (owner 2026-11-19 „each step measures itself“): the server
+ * One wait for the map of a place, updated about every second (owner „each step measures itself“): the server
  * prepares the regions – its own time left ([PrepareProgress]) –, the bytes download – real bytes of the map and the
  * routing data –, the map is joined in – the bytes of the pieces in ([MapCells.joining]) – and the routing file is
  * rewritten – the bytes written ([RoutingDataLoader.Status.written]). Each step weighs with its learned share
@@ -36,8 +37,8 @@ import com.onpath.app.ui.progress.WaitWindowView
  */
 class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val defaultBuildS: Int = DEFAULT_BUILD_S) {
     private val bar = OneBar()
-    /** The time left as said: only down, +10 s at first (owner 2026-11-27). */
-    private val countdown = com.onpath.app.domain.Countdown()
+    /** The time left as said: only down, +10 s at first (owner). */
+    private val countdown = Countdown()
     private val clock = StepClock()
     private val prep = PrepareProgress(defaultBuildS)
     /** The server builds an area of this wait: the shares by the build's time, taken once ([StepShares.forBuild]). */
@@ -66,7 +67,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
      * waited for, or there), [joining] (what is joined into the map now) at [now] (uptime ms). Everything there: one
      * last picture at 100 %, then null. [known] = the server's size of a region (null = not said yet); [besideLeft] = bytes
      * that load beside the wait on the same line (region packages, routing data not waited for): they cost its time.
-     * An area is there only when it is joined – visible (owner's variant A 2026-12-04) –; [held]: a tour holds the join
+     * An area is there only when it is joined – visible (owner's variant A) –; [held]: a tour holds the join
      * ([MapCells.holdUpdates]), downloaded is all there is then.
      */
     fun update(
@@ -96,7 +97,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val sized = focus.all { it in seen }
         val mapBytes = focus.sumOf(::size)
         // the server builds an area (queued / building): the shares by the build's time, once per wait – its estimate against
-        // the bytes still to load and join (field 2026-12-05, Kuusamo: the window opened at 40 % with nothing built)
+        // the bytes still to load and join (Kuusamo: the window opened at 40 % with nothing built)
         val joinS = (sizes.filterKeys { it !in seen }.values.sum() + mapBytes) / joinBytesPerS
         if (buildShares == null && map) open.map(::st).filter { it is CellState.Queued || it is CellState.Building }.takeIf { it.isNotEmpty() }
             ?.let { b -> buildShares = shares.forBuild(b.maxOf { s -> eta(s) ?: defaultBuildS },
@@ -148,7 +149,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val raw = steps.sumOf { share(it) * counted.getValue(it) }
         val many = focus.size > 1
         // several areas: the step that really runs (the batch being joined, else a download, else the server prepares) – an
-        // area not asked for yet must not hold the window at „wird vorbereitet“ (Chriss 2026-11-29, München → Hilden)
+        // area not asked for yet must not hold the window at „wird vorbereitet“ (owner, München → Hilden)
         val busy = open.map(::st)
         val unprepared = busy.any { it.preparing }
         val step = (if (!many) null else when {
@@ -180,7 +181,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
             else -> MapLoadUi.Kind.LOADING
         }
         // the server's limit that holds the areas (doorman `wait` + `retry_at`): the longest hold, of it the latest time;
-        // "day" / "off" start no build – the window pauses, its bar stands (MapLoadUi.serverHold, Chriss 2026-12-05)
+        // "day" / "off" start no build – the window pauses, its bar stands (MapLoadUi.serverHold, owner)
         val (serverWait, retryAtMs) = MapLoadUi.serverWaitOf(openStates.filterIsInstance<CellState.Queued>()
             .mapNotNull { q -> q.wait?.let { it to q.retryAtMs } })
         val running = kind != MapLoadUi.Kind.FAILED && kind != MapLoadUi.Kind.OFFLINE && kind != MapLoadUi.Kind.WIFI && kind != MapLoadUi.Kind.SERVER &&
@@ -190,7 +191,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         else { rateAt = -1L; joinAt = -1L; speedAt = -1L }
         clock.at(step, now, running)
         // a number only from facts: every size said, every area's build time said by the server
-        // the areas the server still builds: with several, said from the first picture, whatever step runs (owner 2026-12-04)
+        // the areas the server still builds: with several, said from the first picture, whatever step runs (owner)
         val etaAll = busy.filter { it.preparing }.all { eta(it) != null }
         val inBuild = open.filter { st(it).let { s -> s is CellState.Queued || s is CellState.Building } }
         val buildLeftS = if (!etaAll) null else inBuild.mapNotNull { c -> prep.leftS(c.id, st(c), now) }.maxOrNull()
@@ -216,7 +217,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val tailS = if (many && step != LoadStep.PREPARE && unprepared) buildLeftS?.let { b ->
             b + (inBuild.sumOf(::size) / lastRate + joinS).toInt() } else null
         val stepStart = steps.takeWhile { it != step }.sumOf { share(it) }
-        // the bar belongs to the loading, not to the window (Boston 2026-12-06: hidden, reopened from the pill a minute later –
+        // the bar belongs to the loading, not to the window (Boston: hidden, reopened from the pill a minute later –
         // it stood where it had been): the seconds it was not asked go by as if it had been – the measurement moving evenly from
         // where it was to what is measured now, the creep running where it would have stood
         if (gapFrom != null && running) {
@@ -232,7 +233,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val left = countdown.next(if (running && told) listOfNotNull(TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS), tailS).maxOrNull() else null, now, paused = !running)
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
-        // past its time: „dauert etwas länger…“ – with several areas too (S10 2026-12-04: a 38 s join stood at „noch etwa
+        // past its time: „dauert etwas länger…“ – with several areas too (S10: a 38 s join stood at „noch etwa
         // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,
             reason = if (kind == MapLoadUi.Kind.SERVER) openStates.firstNotNullOfOrNull { (it as? CellState.Offline)?.message }
@@ -311,13 +312,13 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
     }
 }
 
-/** Which areas the window still waits for when the plan's route changes (Chriss 2026-11-29 20:13). Pure. */
+/** Which areas the window still waits for when the plan's route changes (owner). Pure. */
 object RouteWaitRule {
     /** Of [waited]: the areas no route asked for (a searched place, a point), and those of the route that [keep] still needs. */
     fun left(waited: Set<CellId>, route: (CellId) -> Boolean, keep: Set<CellId>): Set<CellId> = waited.filterTo(HashSet()) { !route(it) || it in keep }
 }
 
-/** What loads beside a wait on the same line and so costs its time (Chriss 2026-11-29: „alles Laufende zählt“). Pure. */
+/** What loads beside a wait on the same line and so costs its time (owner: „alles Laufende zählt“). Pure. */
 object MapBeside {
     /** Bytes still to come of the region packages of [focus] and of [routing] (routing data the window does not wait for). */
     fun left(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?): Long =

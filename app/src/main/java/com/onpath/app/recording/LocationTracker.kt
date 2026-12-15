@@ -117,7 +117,7 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
 
     @SuppressLint("MissingPermission")
     private fun lastKnownReal(): Location? = listOfNotNull(
-        // expected: a provider may be missing or have no last fix; the next real fix follows from the listener
+        // expected (both providers below): no permission, provider off or missing, or no last fix; the next real fix follows from the listener
         runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull(),
         if (useNetwork) runCatching { lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull() else null,
     ).maxByOrNull { it.elapsedRealtimeNanos }

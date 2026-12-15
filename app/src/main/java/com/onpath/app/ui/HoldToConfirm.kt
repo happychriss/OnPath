@@ -35,17 +35,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import com.onpath.app.data.HoldSetting
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 
 /**
- * The lock as "hold to confirm" (owner 2026-11-06 22:20, variant A of the lock sketch,
+ * The lock as "hold to confirm" (owner, variant A of the lock sketch,
  * replaces the slider): while Navigate is locked the bottom bar's buttons are light; a finger held on one fills it with
  * its full colour from the left in the chosen time ([LocalHoldMs], default [HoldRule.HOLD_MS]) – only when full it fires (+ a short buzz). Let go earlier: the band runs
  * back and nothing happens; "Gedrückt halten" shows for [HINT_MS] right above the tapped button, with a short tick, so a
- * short tap is never silent (owner 2026-11-07: nothing at rest, only after a short tap). Pure rules
+ * short tap is never silent (owner: nothing at rest, only after a short tap). Pure rules
  * here (`HoldRuleTest`); the drawing and the finger in [HoldButton].
  */
 object HoldRule {
@@ -53,7 +54,7 @@ object HoldRule {
      * How long the finger holds until the button fires by default (owner: "1 oder 2 Sekunden"; 1 s – a stop at the
      * lights); the user's time comes from Settings → Navigation ([com.onpath.app.data.HoldSetting], [LocalHoldMs]).
      */
-    const val HOLD_MS = com.onpath.app.data.HoldSetting.DEFAULT_MS
+    const val HOLD_MS = HoldSetting.DEFAULT_MS
     /** How long "Gedrückt halten" shows after a release before the end. */
     const val HINT_MS = 2_000L
     /** The band runs back from full in this long (shorter from less). */
@@ -76,7 +77,7 @@ object HoldRule {
     fun backMs(progress: Float): Int = (BACK_MS * progress.coerceIn(0f, 1f)).toInt()
 
     /**
-     * Where the hint "Gedrückt halten" sits over the locked bar (owner 2026-11-07, 09:30: never at rest – only after a
+     * Where the hint "Gedrückt halten" sits over the locked bar (owner, 09:30: never at rest – only after a
      * short tap, right above the tapped button): its left edge in the bar, centred over the button's centre
      * [buttonCenter] (both in the bar's own px) and kept inside the bar ([barWidth]) – a button at the edge pushes it in.
      */
@@ -87,7 +88,7 @@ object HoldRule {
      * Fills the band from [from] to full in a hold of [holdMs], by the frame clock – each frame's value goes to [show];
      * returns when full (= the button fires). Never a tween: Compose stretches a tween by the phone's animation scale –
      * with animations off (Accessibility → "Remove animations", every CI emulator) the band was full on its first frame
-     * and a short tap fired the hold (GitHub 2026-11-07: "Held button fired" 50 ms after a 21 ms tap on a 2 s hold;
+     * and a short tap fired the hold (GitHub: "Held button fired" 50 ms after a 21 ms tap on a 2 s hold;
      * `HoldFillTest`).
      */
     suspend fun fill(from: Float, holdMs: Int, show: suspend (Float) -> Unit) {
@@ -109,7 +110,7 @@ val LocalOnHoldFired = androidx.compose.runtime.staticCompositionLocalOf<() -> U
 /**
  * One button of the locked bar: [light] ground with [onLight] words at rest; while held the band in [solid] grows from
  * the left and the words under it turn white. [outline] draws a border (the outlined "Beenden"), [dashed] a dashed one
- * (the pale „Tour beenden“, owner 2026-12-13). TalkBack: one action
+ * (the pale „Tour beenden“, owner). TalkBack: one action
  * "[label]" that fires at once – a screen reader user acts on purpose (double tap), holding is not needed there.
  */
 @Composable
@@ -176,7 +177,7 @@ fun HoldButton(
     }
 }
 
-/** A dashed edge along [shape] (the pale „Tour beenden“, owner 2026-12-13: white with a dashed edge while it wants a hold). */
+/** A dashed edge along [shape] (the pale „Tour beenden“, owner: white with a dashed edge while it wants a hold). */
 internal fun Modifier.dashedBorder(width: androidx.compose.ui.unit.Dp, color: Color, shape: Shape): Modifier = drawWithContent {
     drawContent()
     val w = width.toPx()

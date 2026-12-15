@@ -12,8 +12,10 @@ import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.PackageManagerCompat
 import androidx.core.content.UnusedAppRestrictionsConstants
+import com.onpath.app.data.Prefs
 import com.onpath.app.debug.Problems
 import com.onpath.app.recording.Cues
+import com.onpath.app.recording.TourChannels
 import com.onpath.app.setup.LocationGrant
 import com.onpath.app.setup.PhoneState
 import com.onpath.app.setup.ResetStatus
@@ -25,7 +27,7 @@ import java.util.concurrent.TimeUnit
  */
 object PhoneStateReader {
     /** The notification channels OnPath depends on (RecordingService.createChannels). */
-    val CHANNELS = listOf(com.onpath.app.recording.TourChannels.RECORDING, com.onpath.app.recording.TourChannels.NAVIGATION, "offroute-question")
+    val CHANNELS = listOf(TourChannels.RECORDING, TourChannels.NAVIGATION, "offroute-question")
 
     fun location(ctx: Context): LocationGrant = when {
         granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION) -> LocationGrant.PRECISE
@@ -39,7 +41,7 @@ object PhoneStateReader {
      * [prefs] supplies what the user told us (vibration felt, brand steps done); [blocked] what the activity knows about
      * the dialogs Android will no longer show; [unusedReset] is read separately (slow, [readUnusedReset]).
      */
-    fun read(ctx: Context, prefs: com.onpath.app.data.Prefs, locationAskBlocked: Boolean, notificationAskBlocked: Boolean,
+    fun read(ctx: Context, prefs: Prefs, locationAskBlocked: Boolean, notificationAskBlocked: Boolean,
              unusedReset: ResetStatus): PhoneState {
         val sdk = Build.VERSION.SDK_INT
         val nm = ctx.getSystemService(NotificationManager::class.java)

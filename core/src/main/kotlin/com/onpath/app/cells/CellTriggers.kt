@@ -126,14 +126,14 @@ class CellTriggers(
 
     /**
      * How inaccurate a position may be for T3. The FIRST map of the phone may come on Android's approximate position (±2 km,
-     * Chriss 2026-11-29 22:10: indoors no GPS needed): the own area and its neighbours within [NEAR_M] cover the place up to
+     * owner: indoors no GPS needed): the own area and its neighbours within [NEAR_M] cover the place up to
      * [FIRST_MAP_MAX_ACCURACY_M] = half of [NEAR_M] (an accuracy is the 68 % radius, twice it about 95 %).
      */
     fun hereLimitM(): Float = if (cells.noMapYet()) FIRST_MAP_MAX_ACCURACY_M else T3_MAX_ACCURACY_M
 
     /**
      * The map for here ([want]) comes without the question: the server has it ready ([built], null = unknown) – or it is the
-     * phone's very first (Chriss 2026-11-29 22:28): nothing works without it, so it is always built and loaded.
+     * phone's very first (owner): nothing works without it, so it is always built and loaded.
      */
     fun hereUnasked(want: List<CellId>, built: Set<CellId>?): Boolean = cells.noMapYet() || built != null && built.containsAll(want)
 
@@ -196,7 +196,7 @@ class CellTriggers(
         return if (want.isEmpty()) emptyList() else cells.request(want, CellReason.CORRIDOR, ownPoint = false)
     }
 
-    /** A large route's question (Chriss 2026-11-29 22:28, a1): "Karten für die Tour laden?" with about [bytes] – asked once, then all of it loads. */
+    /** A large route's question (owner, a1): "Karten für die Tour laden?" with about [bytes] – asked once, then all of it loads. */
     data class RouteAsk(val line: List<GeoPoint>, val corridor: List<CellId>, val activity: Activity?, val bytes: Long)
 
     /** The open question; null = none. */
@@ -296,7 +296,7 @@ class CellTriggers(
         const val ROUTE_M = 1_000.0
         /** A corridor is looked at up to this many regions ([CellId.alongLine]); longer = cut off, never "all there" ([com.onpath.app.domain.OfflineReady]). */
         const val CORRIDOR_LIMIT = 200
-        /** A route asks before it loads this much or more (Chriss 2026-11-29 22:28: 300 MB). */
+        /** A route asks before it loads this much or more (owner: 300 MB). */
         const val ASK_BYTES = 300L * 1_048_576
         const val AHEAD_M = 5_000.0
         const val T3_MAX_ACCURACY_M = 500f

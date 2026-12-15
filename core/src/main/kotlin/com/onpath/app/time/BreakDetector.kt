@@ -7,7 +7,7 @@ import com.onpath.app.gpx.TrackPoint
 import org.json.JSONObject
 
 /**
- * Moving time vs. breaks (docs/plan-time-estimate.md §4.2): a break starts when you stay within [radiusM] for at least
+ * Moving time vs. breaks (docs/design/time-estimate.md R21): a break starts when you stay within [radiusM] for at least
  * [minS] and ends at the first fix further away. Shorter stops (photo, map check, gate) stay moving time, like in
  * signpost times. A GPS gap of at least [minS] in which you hardly moved (hut, indoors) is a break too.
  * Slow walking on a steep path also stays within 25 m for 2 minutes, so a stop starts only when every fix of the last
@@ -138,12 +138,12 @@ data class TourTimes(
     val plannedS: Double? = null,
     /** Moving time you needed for those parts. */
     val neededS: Double? = null,
-    /** Start and end of the tour (epoch ms; null = not known – tours from before 2026-11-01). */
+    /** Start and end of the tour (epoch ms; null = not known – tours from before). */
     val startMs: Long? = null,
     val endMs: Long? = null,
 ) {
     /**
-     * The tour summary (owner 2026-11-01): "On the way 4:05 (10:12–14:17) · moving 2:52 · breaks 1:13" – breaks = the
+     * The tour summary (owner): "On the way 4:05 (10:12–14:17) · moving 2:52 · breaks 1:13" – breaks = the
      * rest of the time on the way (stops and Pause); null without start / end (then [movingLine]).
      */
     val summaryLine: String?

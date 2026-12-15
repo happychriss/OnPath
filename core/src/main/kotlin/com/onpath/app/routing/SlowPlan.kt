@@ -1,7 +1,7 @@
 package com.onpath.app.routing
 
 /**
- * A plan calculation that reaches its time limit ([RouteTimeLimit]) – owner 2026-11-02 / 03 (onpath.private#13, #21 B):
+ * A plan calculation that reaches its time limit ([RouteTimeLimit]) – owner (onpath.private#13, #21 B):
  * in Plan the user is asked in the one message box "Die Route ist lang, die Berechnung dauert. Weiter warten?" instead
  * of the whole plan turning into straight lines ("took too long"). Pure, shared with the web planner (same box there).
  *

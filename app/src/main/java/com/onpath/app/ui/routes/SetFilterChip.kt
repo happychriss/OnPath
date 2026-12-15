@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.app.ui.OnPathColors
 
 /**
- * A filter that is set (Chriss 2026-11-28 10:00, picture filter-gesetzt.png): dark green, white words, × at the end – one
+ * A filter that is set (owner, picture filter-gesetzt.png): dark green, white words, × at the end – one
  * look the eye cannot miss beside the search field and the list. A tap on the chip itself = [onBody] (the activity's list to
  * change it; Favoriten: off), a tap on × = [onClear] (the filter goes, „Alle“). The × has its own 48 dp touch target.
  */

@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The routing parts in the corridors of several lines ([RoutingTiles.forLine]), walked off the main thread: S10 2026-12-04,
+ * The routing parts in the corridors of several lines ([RoutingTiles.forLine]), walked off the main thread: S10,
  * `Rd5Parts.forBox ← RoutingTiles.forLine ← MapDataFlow.loadTourMaps` held the main thread 675 ms for a whole trip's line.
  */
 object CorridorKeys {

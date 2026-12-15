@@ -3,7 +3,7 @@ package com.onpath.app.domain.routes
 import com.onpath.app.data.Tour
 
 /**
- * The order of My routes (owner 2026-11-12, variant C "chip row", like Google Maps' filter chips): Neueste zuerst
+ * The order of My routes (owner, variant C "chip row", like Google Maps' filter chips): Neueste zuerst
  * (the default), Älteste zuerst, Länge, Dauer, Anstieg. A tap on the chosen chip turns Länge / Dauer / Anstieg round
  * (biggest first at the first tap); the date has its two chips. One choice for both tabs, kept across app starts
  * ([encode] / [decode] in Prefs). It orders the saved routes / done tours; "Zuletzt" stays newest first. Ties: the newest
@@ -29,7 +29,7 @@ object RouteSort {
     fun sort(tours: List<Tour>, c: Choice): List<Tour> {
         val newest = compareByDescending<Tour> { it.createdMs }.thenByDescending { it.id }
         // a plan whose numbers are not known yet (Tour.numbersUnknown, stored 0) sorts to the end either way – never as the
-        // shortest / flattest (captain 2026-12-05)
+        // shortest / flattest (captain)
         fun by(value: (Tour) -> Double): Comparator<Tour> = compareBy<Tour> { it.numbersUnknown }
             .then(if (c.biggestFirst) compareByDescending(value) else compareBy(value)).then(newest)
         return tours.sortedWith(when (c.key) {

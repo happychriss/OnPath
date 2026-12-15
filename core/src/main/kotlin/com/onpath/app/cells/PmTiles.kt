@@ -160,9 +160,9 @@ object PmTiles {
      * [IncompatibleException] (mixing PNG and WebP terrain, or format 1 and 2, would break the map). Returns null and
      * writes nothing when no tile is kept. [bounds] = [west, south, east, north] for the header (null = from tiles).
      * The caller writes to a temp path and renames (crash safety). [written]: the tile bytes written so far, about every
-     * [WRITTEN_STEP] bytes and once at the end (the join-in reports how far it is – owner 2026-11-19).
-     * [maxRun]: tiles that lie one after the other in the same input are copied in one call up to this many bytes (S10
-     * 2026-12-04: ~10⁵ single-tile calls made the join slow); the file is byte for byte the same. 0 = one call per tile.
+     * [WRITTEN_STEP] bytes and once at the end (the join-in reports how far it is – owner).
+     * [maxRun]: tiles that lie one after the other in the same input are copied in one call up to this many bytes (S10:
+     * ~10⁵ single-tile calls made the join slow); the file is byte for byte the same. 0 = one call per tile.
      */
     fun merge(inputs: List<Input>, out: File, bounds: DoubleArray? = null, metadataJson: String? = null,
               maxRun: Long = WRITTEN_STEP, written: (Long) -> Unit = {}): Result? {

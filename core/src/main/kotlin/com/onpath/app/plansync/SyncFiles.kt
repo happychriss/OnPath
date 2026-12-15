@@ -4,6 +4,7 @@ import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
 import com.onpath.app.sync.PairCode
 import com.onpath.app.sync.SyncFormat
+import com.onpath.app.sync.SyncItem
 import com.onpath.app.sync.SyncLedger
 import java.io.File
 
@@ -32,13 +33,13 @@ class SyncLinks private constructor(private val byItem: LinkedHashMap<String, St
     fun unlink(item: String) { byItem.remove(item); pend.remove(item); star.remove(item); base.remove(item) }
 
     /**
-     * [item] changed on the other side and waits to come in; [agreedStar] = the star both sides had before (owner
-     * 2026-11-13: a star set here meanwhile survives the import). The first one counts while it waits.
+     * [item] changed on the other side and waits to come in; [agreedStar] = the star both sides had before (owner:
+     * a star set here meanwhile survives the import). The first one counts while it waits.
      */
-    fun markPending(item: String, agreedStar: Boolean? = null, agreed: com.onpath.app.sync.SyncItem? = null) {
+    fun markPending(item: String, agreedStar: Boolean? = null, agreed: SyncItem? = null) {
         if (item !in pend && agreedStar != null) star[item] = agreedStar
         // what both sides had before the change came (its name and plan): a change made here while it waits is told apart from
-        // the change still to come in (random sync days 2026-12-05, bug A: a rename here was overwritten by the import)
+        // the change still to come in (random sync days, bug A: a rename here was overwritten by the import)
         if (item !in pend && agreed != null && !agreed.deleted && agreed.isUserItem) base[item] = agreed.title to agreed.plan
         pend += item
     }
@@ -178,8 +179,8 @@ class SyncFiles(val dir: File) {
 
     /**
      * Temp file (one per write) → flushed to disk → moved over the old one in one step. Throws on failure (disk full):
-     * the caller reports it. The folder check tolerates another writer creating it at the same moment (field bug
-     * 2026-11-07: "sync folder not created" when two writers raced).
+     * the caller reports it. The folder check tolerates another writer creating it at the same moment (field bug:
+     * "sync folder not created" when two writers raced).
      */
     private fun write(f: File, text: String) {
         if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) throw java.io.IOException("sync folder not created")
@@ -189,7 +190,7 @@ class SyncFiles(val dir: File) {
     /**
      * Runs [block] alone among all users of this sync folder in the process: a whole pass reads the ledger and links,
      * changes them and writes them back, so two passes at once (two app screens = two view models = two PlanSync
-     * workers, field bug 2026-11-07) would lose one pass's changes. Reentrant.
+     * workers, field bug) would lose one pass's changes. Reentrant.
      */
     fun <T> exclusive(block: () -> T): T = synchronized(lockOf(dir)) { block() }
 

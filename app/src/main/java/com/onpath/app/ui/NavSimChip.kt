@@ -20,10 +20,10 @@ import androidx.compose.ui.unit.dp
 import com.onpath.app.recording.DemoLocation
 
 /**
- * Developer tools only (owner 2026-11-01: "Tour-Sim" on the Navigate page, shown only after the unlock – testers get
+ * Developer tools only (owner: "Tour-Sim" on the Navigate page, shown only after the unlock – testers get
  * the same debug builds): a small chip that rides the followed line with the demo location ([DemoLocation]).
  * Off: "▶ Sim". On: "Sim ×5" (tap → next speed of [DemoLocation.FACTORS]), "⏸" / "▶" (pause to look at a spot,
- * owner 2026-11-01) and "■" (back to real GPS). Developer tools stay English (CLAUDE.md).
+ * owner) and "■" (back to real GPS). Developer tools stay English (CLAUDE.md).
  */
 @Composable
 fun NavSimChip(state: DemoLocation.State?, onStart: () -> Unit, onFactor: (Int) -> Unit, onStop: () -> Unit,
@@ -53,7 +53,7 @@ private fun SimPill(text: String, label: String, onClick: () -> Unit) {
 }
 
 /**
- * Where Navigate's "▶ Sim" begins on the followed line (field 2026-11-06 23:35, Hilden round trip whose first and last
+ * Where Navigate's "▶ Sim" begins on the followed line (Hilden round trip whose first and last
  * ~100 m are the same street: the Sim began at ① while the tour was 2.7 km along; the navigator kept its progress and
  * read the jump as the loop's last metres walked backwards – the way out's next left turn was never said, the turn card
  * showed the way back's "80 m Geradeaus"). During a tour on that line: where the tour is ([shownAlongM], else the

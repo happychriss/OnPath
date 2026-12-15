@@ -3,7 +3,7 @@ package com.onpath.app.ui
 import com.onpath.app.recording.GpsStatus
 
 /**
- * Plan is quiet about GPS (owner 2026-11-06 23:35: "Beim Planen muss das Handy auch ruhig sein und keine GPS-Warnung
+ * Plan is quiet about GPS (owner: "Beim Planen muss das Handy auch ruhig sein und keine GPS-Warnung
  * machen"): no green / amber / red dot on the locate button, no red box, no voice. What stays: the neutral position dot
  * on the map when there is a position, and the locate button – plain, greyed while there is no position to go to. Only a
  * tap of the user's says something, as a short neutral note ([Note]). Navigate keeps its GPS signs (dot, card lines,
@@ -44,7 +44,7 @@ object PlanGps {
     /**
      * The neutral notes Plan may show – only after an action of the user's, never by itself. [ROUTE_BACK_NO_POSITION] /
      * [ONE_POINT_NO_POSITION]: an edit during a tour that needs my position to route, without one (were red boxes – Plan
-     * is quiet about GPS, owner 2026-11-06 23:35; the tour records on, the note says why there is no route).
+     * is quiet about GPS, owner; the tour records on, the note says why there is no route).
      */
     enum class Note { SEARCHING, TURN_NEEDS_POSITION, ROUTE_BACK_NO_POSITION, ONE_POINT_NO_POSITION }
 
@@ -65,7 +65,7 @@ object PlanGps {
         OverviewPillPlace.topDp(rowTopDp, stripBottomDp) + OverviewPillPlace.HEIGHT_DP + MessagePlacement.GAP_DP
 
     /**
-     * Where a note on the map starts: beside the activity button (its T badge under it is ≈ 1.5× since 2026-11-07 and a
+     * Where a note on the map starts: beside the activity button (its T badge under it is ≈ 1.5× since and a
      * note under the row covered it), at the screen edge when the button is not shown. One rule for every quiet note on
      * the Plan map (the GPS note, the map's INFO line `MapNote`) – they show one at a time, so they never stack.
      */

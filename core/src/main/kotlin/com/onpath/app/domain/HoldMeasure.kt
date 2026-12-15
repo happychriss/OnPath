@@ -4,7 +4,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.RouteCancel
 
 /**
- * The measure of a hold beside a plan on the real paths, as the plan's state asks for it (owner 2026-11-17 „Always real
+ * The measure of a hold beside a plan on the real paths, as the plan's state asks for it (owner „Always real
  * paths“, F-PLAN-15): started for a spot, answered once with an [Outcome] – on the paths, or the straight-line numbers
  * after a timeout or any failure, so a hold always gets its decision (core feature C1). One measure at a time: [start]
  * replaces the one before, [cancel] stops it; a measure replaced or cancelled never calls its `done`. The app's is

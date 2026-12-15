@@ -3,6 +3,7 @@ package com.onpath.app.ui.plan
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.CacheOnlyEngine
+import com.onpath.app.routing.ExpandedPlan
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.PlanAnchors
@@ -29,7 +30,7 @@ class PlanSettle {
 
     /** What [prepare] asks for: the plan expanded with its detour points, the profile, the legs that never route, the quiet run's [again]. */
     class Work(
-        val expanded: com.onpath.app.routing.ExpandedPlan, val act: Activity, val level: Int,
+        val expanded: ExpandedPlan, val act: Activity, val level: Int,
         val noRoute: Set<Pair<GeoPoint, GeoPoint>>, val again: Run,
     )
 

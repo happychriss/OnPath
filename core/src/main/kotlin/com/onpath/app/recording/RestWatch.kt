@@ -1,6 +1,7 @@
 package com.onpath.app.recording
 
 import com.onpath.app.data.Geo
+import com.onpath.app.domain.tour.BatterySave
 
 /**
  * Slower GPS while standing still during a tour (owner: battery, never lose a point). Pure, unit-tested;
@@ -13,11 +14,11 @@ import com.onpath.app.data.Geo
  * - Moving again at once: the first fix more than [WAKE_M] from the rest point or faster than [WAKE_SPEED_MS] – also a
  *   poor one (waking costs a little battery, staying slow while walking would cost track points). That fix itself is
  *   recorded as usual: the rate only decides how often fixes come, never which are stored.
- * - The motion sensor (owner 2026-11-24, his Pixel lying indoors woke 9 times in 48 min from fixes of ±49 m): while it
+ * - The motion sensor (owner, his Pixel lying indoors woke 9 times in 48 min from fixes of ±49 m): while it
  *   says the phone lies still, a poor fix (over [REST_MAX_ACCURACY_M]) does not wake – a good one still does (a phone
  *   lying in a moving car or train); [SENSOR_REST_AFTER_MS] still by the sensor rests without good fixes ([onTick]); the sensor saying
  *   "moving" wakes at once, also without any fix. No sensor word (none, not sure) = the GPS rules above.
- * - GPS off (owner 2026-11-24: „wenn mehr als 1h Ruhe, dann kann GPS auch ganz aus, dann ist das Handy wenigstens nicht
+ * - GPS off (owner: „wenn mehr als 1h Ruhe, dann kann GPS auch ganz aus, dann ist das Handy wenigstens nicht
  *   leer“): resting and still by the sensor for [OFF_AFTER_MS] without a break → [Change.OFF]; the sensor saying moving
  *   or losing its word (not sure, gone) turns GPS back on at the normal rate. Never without the sensor.
  */
@@ -29,7 +30,7 @@ class RestWatch {
         const val REST_MS = 10_000L
         const val REST_AFTER_MS = 60_000L
         /**
-         * Still by the motion sensor this long: rest (owner 2026-11-27, „kürzer“). The sensor says „moving“ at the first step,
+         * Still by the motion sensor this long: rest (owner, „kürzer“). The sensor says „moving“ at the first step,
          * so a stop at a junction (10–30 s) costs nothing; shorter would slow GPS at every traffic light.
          */
         const val SENSOR_REST_AFTER_MS = 30_000L
@@ -46,7 +47,7 @@ class RestWatch {
         fun lostAfterMs(resting: Boolean): Long = if (resting) REST_MS * 2 + 5_000L else maxOf(8_000L, normalMs() * 2 + 5_000L)
 
         /** The moving rate: every second, or slower while „Akku sparen“ is on ([com.onpath.app.domain.tour.BatterySave.rateMs]). */
-        fun normalMs(): Long = com.onpath.app.domain.tour.BatterySave.rateMs()
+        fun normalMs(): Long = BatterySave.rateMs()
     }
 
     /** [RATE]: the moving rate changed while moving – „Akku sparen“ switched, or near a junction / off the route ([normalMs]). */
@@ -64,7 +65,7 @@ class RestWatch {
 
     /**
      * The last good fix that moved (faster than [STILL_SPEED_MS], or a wake): the sensor's "still" alone rests only
-     * [SENSOR_REST_AFTER_MS] after it – movement by GPS beats the sensor (Chriss 2026-12-10: a phone lying still in a
+     * [SENSOR_REST_AFTER_MS] after it – movement by GPS beats the sensor (owner: a phone lying still in a
      * train, or on the table in a demo ride, rested at every tick and woke at every fix, GPS 1 s ⇄ 10 s).
      */
     private var gpsMovedMs = Long.MIN_VALUE

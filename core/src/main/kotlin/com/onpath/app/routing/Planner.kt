@@ -1,16 +1,18 @@
 package com.onpath.app.routing
 
-import com.onpath.strings.*
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.UserText
+import com.onpath.app.domain.PlanGaps
+import com.onpath.app.time.PaceModel
+import com.onpath.strings.*
 
 /**
  * One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). [direct] = a leg under [Planner.MINI_LEG_M]
  * the router has no way for, counted with its metres as the direct line between its points – not checked: drawn like a straight
- * leg and said in red ([com.onpath.app.domain.DirectLegs], Chriss 2026-12-05 „nicht heimlich“). Never stored (a route is re-run).
+ * leg and said in red ([com.onpath.app.domain.DirectLegs], owner „nicht heimlich“). Never stored (a route is re-run).
  * [noWay] = a [straight] leg the router ran for and said „no route“ ([RoutingException.isNoRoute]): it is drawn red, a
- * straight leg without it (busy, not worked out, too long, stopped) keeps the waiting look (captain 2026-12-11, PNG case).
+ * straight leg without it (busy, not worked out, too long, stopped) keeps the waiting look (captain, PNG case).
  */
 data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean, val direct: Boolean = false, val noWay: Boolean = false)
 
@@ -73,7 +75,7 @@ data class PlannedRoute(
 }
 
 /**
- * Routes a plan **leg by leg** (owner 2026-11-05, "long bike routes faster", PLANNER_VERSION 4,
+ * Routes a plan **leg by leg** (owner, "long bike routes faster", PLANNER_VERSION 4,
  * docs/design/long-bike-routes.md): every leg point → point is its own request of two points, so every plan point is a
  * request end – a point on a way is always visited (owner rule, core feature C3) without a second pass. A finished leg
  * goes into [legs] ([LegCache]); the next run takes it from there, so an edit routes only the legs it changed. Same
@@ -96,7 +98,7 @@ class Planner(
     /** false = no short-trip detour retry ([retryShortDetour]) – only for A/B runs (tools/routing/jvm-test/ShortDetourTest.kt). */
     private val shortDetourRetry: Boolean = true,
     /**
-     * A plan run the user started in Plan (owner 2026-11-03, [SlowPlan]): at the time limit [plan] throws
+     * A plan run the user started in Plan (owner, [SlowPlan]): at the time limit [plan] throws
      * [SlowPlan.TimeLimit] – the caller asks "Weiter warten?" – instead of straight lines; false = straight lines as before.
      */
     private val askAtLimit: Boolean = false,
@@ -105,7 +107,7 @@ class Planner(
     /** Legs of earlier runs ([LegCache]); null = route every leg. */
     private val legs: LegCache? = null,
     /**
-     * Progress for the wait card (owner 2026-11-05): (legs done, legs to route) – only the legs the router works on count,
+     * Progress for the wait card (owner): (legs done, legs to route) – only the legs the router works on count,
      * legs from [legs] are there at once. Called with (0, n) before the first and after each leg; not at all when every leg
      * comes from the cache. On the planning thread.
      */
@@ -259,18 +261,18 @@ class Planner(
                 }
                 val miniM = Geo.distance(pts[i], pts[i + 1])
                 // not for a stop, a cache miss, missing data or a busy router: those are no answer about this leg
-                // nor a point far from any way (START_POINT, captain 2026-12-05): no answer about a short way – its true error as any leg
+                // nor a point far from any way (START_POINT, captain): no answer about a short way – its true error as any leg
                 if (isMiniLeg(miniM) && !(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED ||
                         e.kind == RoutingException.Kind.NO_DATA || e.kind == RoutingException.Kind.BUSY || e.kind == RoutingException.Kind.START_POINT))) {
-                    // a leg this short the router cannot do: the straight line between the two points IS the way (field bug
-                    // 2026-11-06, the goal 11 m from the start) – a routed leg with its metres, never a straight one: else the
-                    // plan had no numbers and no line saying why (rule 2: a straight leg has no numbers; captain 2026-12-05)
+                    // a leg this short the router cannot do: the straight line between the two points IS the way (field bug:
+                    // the goal 11 m from the start) – a routed leg with its metres, never a straight one: else the
+                    // plan had no numbers and no line saying why (rule 2: a straight leg has no numbers; captain)
                     Problems.trace("routing", "Leg ${v + 1} → ${v + 2}: ${miniM.toInt()} m the router has no way for – taken as the direct line, said in red")
                     direct += i
                     RouteResult(listOf(pts[i], pts[i + 1]), miniM, 0.0, 0.0, flatSeconds(miniM, activity))
                 } else {
                     if (e is RoutingException && e.kind == RoutingException.Kind.BUSY) {
-                        // the router was busy with another route (captain 2026-12-05, flow 5): its own sentence – it did not take
+                        // the router was busy with another route (captain, flow 5): its own sentence – it did not take
                         // too long, and it is no answer about the way; the rest straight for now, the leg tried again by itself
                         // once the router is free ([NotRoutedRetry]), then „Route erneut berechnen“ – never „Weiter warten?“; the
                         // rest straight at once only when it came as a time limit (BRouterEngine's tryLock), as before
@@ -280,14 +282,14 @@ class Planner(
                         notWorkedOutLegs += v
                         Problems.warn("routing", "Leg ${v + 1} → ${v + 2}: the router was busy – not worked out, tried again")
                     } else if (e is RoutingException && e.timedOut) {
-                        // at the time limit in Plan: the user is asked "Weiter warten?" (owner 2026-11-03, SlowPlan) – the legs
+                        // at the time limit in Plan: the user is asked "Weiter warten?" (owner, SlowPlan) – the legs
                         // done so far are in the cache, the next run starts after them
                         if (SlowPlan.atLimit(askAtLimit) == SlowPlan.AtLimit.ASK) throw SlowPlan.TimeLimit(rounds)
                         // each leg would get its own limit and the wait multiplies: the rest straight at once
                         timedOut = true
                         if (error == null) error = if (nVis == 1) legError(1, 2, e) else TOOK_TOO_LONG
                     } else if (error == null && (!isMiniLeg(Geo.distance(pts[i], pts[i + 1])) || (e is RoutingException && e.kind == RoutingException.Kind.START_POINT))) error = legError(v + 1, v + 2, e)
-                    // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory
+                    // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case): a memory
                     // limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg
                     // stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)
                     if (e is RoutingException && (e.isNoRoute || e.kind == RoutingException.Kind.CANCELLED)) {
@@ -309,10 +311,10 @@ class Planner(
             if (remaining[v] == 0 && !reported[v]) { reported[v] = true; done++; progress?.invoke(done, total) }
             i++
         }
-        // several legs not worked out: the first named, „(+N weitere)“ as for the gaps (owner 2026-12-05)
+        // several legs not worked out: the first named, „(+N weitere)“ as for the gaps (owner)
         if (notWorkedOutLegs.size > 1) {
             val first = Txt.s(Res.string.plan_leg_not_routed, notWorkedOutLegs.first() + 1, notWorkedOutLegs.first() + 2)
-            if (error == first) error = com.onpath.app.domain.PlanGaps.withMore(first, notWorkedOutLegs.size - 1)
+            if (error == first) error = PlanGaps.withMore(first, notWorkedOutLegs.size - 1)
         }
         return join(cur, results, activity, error, anchored, direct)
             .let { r -> if (noWayLegs.isEmpty()) r else r.copy(legs = r.legs.mapIndexed { k, l -> if (k in noWayLegs && l.straight) l.copy(noWay = true) else l }) }
@@ -401,7 +403,7 @@ class Planner(
         retryUnfinished = false
         val t0 = now()
         val first = route(listOf(a, b), activity, sac)
-        // the same spot (captain 2026-12-05, mini-abschnitt-messung.md: every „no way“ under 20 m was this): the router snapped both
+        // the same spot (captain, mini-abschnitt-messung.md: every „no way“ under 20 m was this): the router snapped both
         // points onto ONE point of the way – its route has that one point. A way, not a missing one: the leg with its metres, no direct
         // line, no red sentence. Told by the route itself (one point), not by a message; only for a mini leg (a longer one cannot snap so)
         if (first.points.size == 1 && isMiniLeg(Geo.distance(a, b))) {
@@ -570,7 +572,7 @@ class Planner(
     }
 
     /**
-     * Short-trip detour retry (owner 2026-10-31, field case Hilden; docs/design/bike-routing.md requirement 11): BRouter's
+     * Short-trip detour retry (owner, field case Hilden; docs/design/bike-routing.md requirement 11): BRouter's
      * cheapest way between two points close together can be a long detour – 2.1 km over signed cycle routes for
      * 0.73 km straight, because the direct 1.1 km has 13 right-angle turns and a short pedestrian zone. A leg with a
      * straight distance under [SHORT_LEG_M] routed more than [DETOUR_FACTOR] × that (and at least [MIN_DETOUR_M] longer,
@@ -607,7 +609,7 @@ class Planner(
     private fun fmt(v: Double) = String.format(java.util.Locale.ROOT, "%.1f", v)
 
     /** A straight leg (no router): flat, timed by the one time model (the plan sheet re-times the whole line anyway). */
-    private fun flatSeconds(d: Double, activity: Activity) = com.onpath.app.time.PaceModel.seconds(d, 0.0, activity)
+    private fun flatSeconds(d: Double, activity: Activity) = PaceModel.seconds(d, 0.0, activity)
 
     companion object {
         /**
@@ -639,21 +641,21 @@ class Planner(
             val kind = (e as? RoutingException)?.kind
             if (kind == RoutingException.Kind.NO_DATA || msg.contains(".rd5")) return msg
             // „kein Weg“ only for a real router answer ([RoutingException.isNoRoute], rule 2): a memory limit is „too long“,
-            // an engine failure or an unexpected error „not worked out“ (field case 2026-12-04, Chriss' MV-MT in the planner)
+            // an engine failure or an unexpected error „not worked out“ (field case, Chriss' MV-MT in the planner)
             val why = when {
                 e is RoutingException && e.timedOut -> Txt.s(Res.string.plan_leg_took_too_long)
                 kind == RoutingException.Kind.TOO_COMPLEX || msg == Txt.s(Res.string.plan_err_too_long) -> Txt.s(Res.string.plan_leg_too_long)
                 e is RoutingException && e.isNoRoute -> Txt.s(Res.string.plan_leg_no_path)
                 // not worked out: one whole sentence, „Route von Punkt 1 bis Punkt 2 konnte nicht berechnet werden.“ – no
-                // „wird neu versucht“: it worked or it did not (owner 2026-12-05 09:36)
+                // „wird neu versucht“: it worked or it did not (owner)
                 else -> return Txt.s(Res.string.plan_leg_not_routed, from, to)
             }
             return Txt.s(Res.string.plan_leg_error, from, to, why)
         }
 
         /**
-         * A leg shorter than this (straight, metres) that the router cannot do is no "no path found" (field bug
-         * 2026-11-06: the goal 11 m from the start): the straight line between two points this close is the way.
+         * A leg shorter than this (straight, metres) that the router cannot do is no "no path found" (field bug:
+         * the goal 11 m from the start): the straight line between two points this close is the way.
          */
         const val MINI_LEG_M = 20.0
 

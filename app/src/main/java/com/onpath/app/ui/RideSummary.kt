@@ -64,7 +64,7 @@ private val RideGrey = Color(0xFF8A8F98)
 private val LiftPurple = Color(0xFF8E24AA)
 
 /**
- * The dialog's icon for the rides found (owner 2026-10-30): only lifts (chairlift / gondola / cable car,
+ * The dialog's icon for the rides found (owner): only lifts (chairlift / gondola / cable car,
  * [RideKind.LIFT]) → the lift icon, only road rides (bus / car, [RideKind.VEHICLE]) → the bus, both → a neutral ride icon.
  * Material has no gondola in the icon set the app uses: [Icons.Filled.Elevator] ("Lift") stands for it.
  */
@@ -109,7 +109,7 @@ fun RideSummaryDialog(
                             RadioButton(selected = choice == o.choice, onClick = null)
                             Spacer(Modifier.width(8.dp))
                             // read here, not when the summary was made: a live language switch reaches it (H03); no
-                            // explaining line under it and no footnote (owner 2026-11-27: the small map shows it)
+                            // explaining line under it and no footnote (owner: the small map shows it)
                             Text(words(o.titleWords), fontWeight = FontWeight.Medium)
                         }
                     }

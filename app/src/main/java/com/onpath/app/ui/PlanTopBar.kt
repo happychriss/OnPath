@@ -75,27 +75,27 @@ class PlanMenu(
     /** Called when the menu opens (refresh the saved-routes count). */
     val onOpened: () -> Unit = {},
     /**
-     * "Phone setup" as the first item, red with ⚠ (owner 2026-10-30): only while a tour needs something from the phone
+     * "Phone setup" as the first item, red with ⚠ (owner): only while a tour needs something from the phone
      * (SettingsSummary.phoneNeeded); null hides it.
      */
     val onPhoneSetup: (() -> Unit)? = null,
     /**
-     * "Save route" on top (owner 2026-10-31: the one place of Save – the sheet has none): whenever there is a plan
+     * "Save route" on top (owner: the one place of Save – the sheet has none): whenever there is a plan
      * (RouteRules.saveInMenu); it opens Save's name dialog. Null hides it.
      */
     val onSaveRoute: (() -> Unit)? = null,
     /**
-     * "Neu planen" in ☰ (owner 2026-11-06: "habe ich oben im Menü gesucht") – the same way as the sheet's ✕ pill (which
+     * "Neu planen" in ☰ (owner: "habe ich oben im Menü gesucht") – the same way as the sheet's ✕ pill (which
      * stays); null hides it (no plan points).
      */
     val onNewPlan: (() -> Unit)? = null,
     /**
-     * "Nur aufzeichnen" (owner 2026-11-06, flow map H1: "Los geht's ohne Route" in the sheet was confusing – in ☰,
+     * "Nur aufzeichnen" (owner, flow map H1: "Los geht's ohne Route" in the sheet was confusing – in ☰,
      * rarely needed): a plain recording; null hides it (a tour runs).
      */
     val onRecordWithoutPlan: (() -> Unit)? = null,
     /**
-     * "? Hilfe" as the first item (owner 2026-11-08, father's feedback): the help on onpath.earth in the app language –
+     * "? Hilfe" as the first item (owner, father's feedback): the help on onpath.earth in the app language –
      * the same address as About's "Hilfe & erste Schritte" ([OnPathLinks.help]); null hides it.
      */
     val onHelp: (() -> Unit)? = null,
@@ -104,15 +104,14 @@ class PlanMenu(
 
 /**
  * The credit block's height under the status bar (dp, follows the font – [CreditPlace.blockDp]): what Plan keeps free at the
- * top for the map credit over the scale (owner 2026-11-27). Was `planTopBarDp()` of the old top band (gone since the
- * Daumen-Karte, 2026-11-26).
+ * top for the map credit over the scale (owner).
  */
 @Composable
 fun creditBlockDp(): Int = CreditPlace.blockDp(androidx.compose.ui.platform.LocalDensity.current.fontScale)
 
 /**
  * "PLANEN" / "ROUTE ÄNDERN" in white on [OnPathColors.PlanAccent] (white 5.7:1), over the search pill's top edge. With a
- * route it also says whether it works without a network (owner 2026-11-03, comparison card 3; words 2026-11-27): "PLANEN · Offline verfügbar ✓"
+ * route it also says whether it works without a network (owner, comparison card 3; words): "PLANEN · Offline verfügbar ✓"
  * (green), "Offline: lädt … ⟳", "Offline: unvollständig ⚠" (amber: something missing, nothing loading) – a tap explains it ([OfflineReady.explain]).
  */
 @Composable
@@ -124,7 +123,7 @@ internal fun PlanModeLabel(editing: Boolean, modifier: Modifier = Modifier, offl
                            onEnd: () -> Unit = {},
                            /** The tab's text as laid out (PlanModeTabTest: never cut at a large font). */
                            laidOut: (androidx.compose.ui.text.TextLayoutResult) -> Unit = {}) {
-    // always "PLANEN", also during a tour (owner 2026-11-06). The offline state lives top right since 2026-11-27
+    // always "PLANEN", also during a tour (owner). The offline state lives top right
     // (MapCreditTop) – [offline] / [onOffline] are kept for the old frames only
     val mode = str(Res.string.plan_mode_label).uppercase()
     val style = MaterialTheme.typography.labelSmall
@@ -134,7 +133,7 @@ internal fun PlanModeLabel(editing: Boolean, modifier: Modifier = Modifier, offl
                 .padding(horizontal = 8.dp, vertical = 2.dp))
         return
     }
-    // planning during a recording (owner 2026-11-27, variant 1 + ■): one tab says both – the red dot and the time run,
+    // planning during a recording (owner, variant 1 + ■): one tab says both – the red dot and the time run,
     // the ■ says „stop“; a tap asks „Tour beenden?“
     val time = RecTab.time(recElapsedS)
     val said = "$mode. ${str(Res.string.plan_rec_running)} $time. ${str(Res.string.plan_rec_end)}"
@@ -159,7 +158,7 @@ object RecTab {
 internal fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean = false, square: Boolean = false) {
     var open by remember { mutableStateOf(initiallyOpen) }
     Box {
-        // square: the Daumen-Karte's ☰ in the card's top row (owner 2026-11-26); the menu opens upward over the thumb
+        // square: the Daumen-Karte's ☰ in the card's top row (owner); the menu opens upward over the thumb
         if (square) Surface(onClick = { menu.onOpened(); open = true }, shape = ThumbInner, color = OnPathColors.ThumbField,
             modifier = Modifier.size(48.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, contentDescription = null, tint = OnPathColors.PlanAccent) }
@@ -177,9 +176,9 @@ internal fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean = false, squar
 @Composable
 internal fun PlanMenuItems(menu: PlanMenu, close: () -> Unit) {
     val st = menu.state
-    // no logo head (owner 2026-11-07 morning: in a drop-down every row is a button – "man drückt drauf und wundert
+    // no logo head (owner: in a drop-down every row is a button – "man drückt drauf und wundert
     // sich, dass nichts passiert"); the name is on the start surface and on Über OnPath
-    // help first (owner 2026-11-08: the father looked for a "?"), on its own above a divider
+    // help first (owner: the father looked for a "?"), on its own above a divider
     menu.onHelp?.let { h ->
         MenuItem(Icons.AutoMirrored.Outlined.HelpOutline, str(Res.string.plan_menu_help)) { close(); h() }
         HorizontalDivider()
@@ -188,12 +187,12 @@ internal fun PlanMenuItems(menu: PlanMenu, close: () -> Unit) {
         MenuItem(Icons.Outlined.WarningAmber, str(Res.string.settings_page_phone), enabled = st.settings, tint = OnPathColors.Error) { close(); p() }
         HorizontalDivider()
     }
-    // "Meine Routen" always first, Save route under it (owner 2026-11-01: otherwise one gets confused)
+    // "Meine Routen" always first, Save route under it (owner: otherwise one gets confused)
     MenuItem(Icons.Outlined.FolderOpen, str(Res.string.plan_menu_my_routes), enabled = st.manage) { close(); menu.onManage() }
     menu.onSaveRoute?.let { save ->
         MenuItem(Icons.Outlined.Save, str(Res.string.plan_save_route), enabled = st.save) { close(); save() }
     }
-    // owner 2026-11-06: Meine Touren · Plan speichern · Neu planen · Nur aufzeichnen, then the rest
+    // owner: Meine Touren · Plan speichern · Neu planen · Nur aufzeichnen, then the rest
     menu.onNewPlan?.let { n -> MenuItem(Icons.Filled.Close, str(Res.string.plan_close_plan)) { close(); n() } }
     menu.onRecordWithoutPlan?.let { r -> MenuItem(Icons.Outlined.RadioButtonChecked, str(Res.string.plan_menu_record_without_plan)) { close(); r() } }
     HorizontalDivider()

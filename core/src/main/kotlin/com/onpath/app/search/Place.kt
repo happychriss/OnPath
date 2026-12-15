@@ -40,11 +40,11 @@ data class Place(
     val village: String? = null,
     /** A small note that stays on the place card, e.g. "Position from the address" for a shared place. */
     val note: String? = null,
-    /** Shared into OnPath (Google Maps → Share → OnPath): "Recent" shows it with a share sign (owner 2026-11-02). */
+    /** Shared into OnPath (Google Maps → Share → OnPath): "Recent" shows it with a share sign (owner). */
     val shared: Boolean = false,
     /**
      * A park's area from the online search (Photon's „extent“) as [west, south, east, north]: picking it shows the whole
-     * park, not a corner at zoom 14 (captain 2026-12-11). Null for everything else.
+     * park, not a corner at zoom 14 (captain). Null for everything else.
      */
     val extent: List<Double>? = null,
 ) {
@@ -68,7 +68,7 @@ data class Place(
         fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p)
 
         /**
-         * A named route point as a place to keep („Merken“ in the point menu, owner 2026-11-26). The point keeps only its
+         * A named route point as a place to keep („Merken“ in the point menu, owner). The point keeps only its
          * name and spot, so the kind is "other"; [SavedPlaces.same] matches it by name + spot, so a POI kept from its own
          * menu shows „Gemerkt“ here too.
          */
@@ -121,7 +121,7 @@ object SearchKinds {
     }
 
     /**
-     * Category chips in the search view, in order, with one short word each (owner 2026-11-27: Orte · Sehenswert · Essen
+     * Category chips in the search view, in order, with one short word each (owner: Orte · Sehenswert · Essen
      * · Wasser · Bahn · Parken · Schlafen). [kinds] is THE table of which search kinds a chip shows – every kind is in at most one
      * chip, huts excepted (Essen + Schlafen; `SearchTextRulesTest.theOwnersChips`); kinds in none (shops, toilets, bivouacs, trails …) are found by text only. Pure, also
      * compiled by the web planner.
@@ -141,7 +141,7 @@ object SearchKinds {
         /** Car parks (hiking car parks included). */
         PARKING(Res.string.search_cat_parking, setOf("parking")),
         /**
-         * Places to stay (owner 2026-11-26, „Schlafen“ last 2026-11-27): [PoiKinds.LODGING]. Huts are also in [FOOD] (a hut feeds and
+         * Places to stay (owner, „Schlafen“ last): [PoiKinds.LODGING]. Huts are also in [FOOD] (a hut feeds and
          * beds you) – the one kind in two chips; [of] keeps giving FOOD for it (FOOD comes first).
          */
         SLEEP(Res.string.search_cat_sleep, PoiKinds.LODGING),

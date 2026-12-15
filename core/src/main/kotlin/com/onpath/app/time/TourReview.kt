@@ -5,7 +5,7 @@ import com.onpath.app.gpx.TrackPoint
 import kotlin.math.roundToInt
 
 /**
- * The look back at a done tour in its large overview (owner 2026-11-15, round 3 of the tour analysis): the numbers a
+ * The look back at a done tour in its large overview (owner, round 3 of the tour analysis): the numbers a
  * recorded track really gives – times, pauses, speeds, the plan comparison, three highlights and the small profile.
  * Every value is null when the data does not give it (no times, no heights, too short); the screen leaves that line out,
  * never a placeholder. Pure: computed off the main thread from the stored points ([of]), never throws on odd data.
@@ -113,7 +113,7 @@ data class TourReview(
             movingS?.takeIf { it >= 60 && distanceM > 0 }?.let { distanceM / 1000.0 / (it / 3600.0) }
 
         /**
-         * The same average as [of] gives, from the stored times alone – for My routes' row (owner 2026-11-16), which does
+         * The same average as [of] gives, from the stored times alone – for My routes' row (owner), which does
          * not read the points. Only when the times decide it: start and end known (then [of] takes "on the way" from
          * them and the moving time from [TourTimes.movingS], capped by it – the points change nothing). Else null.
          */

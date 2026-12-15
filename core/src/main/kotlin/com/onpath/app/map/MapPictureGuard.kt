@@ -5,7 +5,7 @@ import java.io.File
 
 /**
  * A map picture of My routes (the rows' small ones, the overview's large ones) is kept only when it was drawn on the map
- * as it still is (field report on 0.18.1, owner 2026-11-19: „der Kartenhintergrund hinter den Routenbildern fehlt“ – the
+ * as it still is (seen on 0.18.1, owner: „der Kartenhintergrund hinter den Routenbildern fehlt“ – the
  * line on an empty map). A snapshot reads the map files of one folder (the data folder or a generation of map cells,
  * `DataFiles.mapDir`); when map areas are joined meanwhile, a new folder becomes the map's and the old one is deleted –
  * a snapshot still drawing on it gets no tiles, only the background, the cover over the detailed areas and the line. Its

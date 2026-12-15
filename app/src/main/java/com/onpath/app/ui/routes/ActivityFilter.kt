@@ -63,7 +63,7 @@ fun ActivityFilterItems(chosen: Activity?, onPick: (Activity?) -> Unit) {
 }
 
 /**
- * The header over the saved routes / done tours (owner 2026-11-27, variant A): „GESPEICHERT“, and while the activity hides
+ * The header over the saved routes / done tours (owner, variant A): „GESPEICHERT“, and while the activity hides
  * tours „GESPEICHERT · NUR WANDERN“ with „1 weitere mit Rad“ on the right – a tap shows „Alle“. Shown with Zuletzt above
  * ([withRecent]) or whenever something is hidden. [scope]: the list's.
  */

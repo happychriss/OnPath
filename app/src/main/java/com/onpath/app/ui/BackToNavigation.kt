@@ -20,10 +20,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * The way back to Navigate while a tour records and the plan is open (owner 2026-11-06, C): a button in the form of
+ * The way back to Navigate while a tour records and the plan is open (owner, C): a button in the form of
  * "▶ Los geht's", at the same place, in every step of the sheet, also over a shown tour or a place card – plain
  * "▲ Weiter geht's" in the middle (owner: no red dot, no figures – "ein einfaches, cooles Wort"), the same while paused
- * and on a free tour. Plan ink blue like "Los geht's" ([OnPathColors.PlanGo], owner 2026-11-12 on the Pixel: "Der ist dann
+ * and on a free tour. Plan ink blue like "Los geht's" ([OnPathColors.PlanGo], owner on the Pixel: "Der ist dann
  * auch blau" – the big button in Plan's foot is blue; Navigate's own buttons stay green). Replaces the round "←" of the
  * top band; Android's Back does the same (MainActivity).
  */

@@ -3,7 +3,7 @@ package com.onpath.app.ui.progress
 import com.onpath.app.ui.MapLoadUi
 
 /**
- * One window, one title (Chriss / captain 2026-12-11, 2026-12-13): a map window that said the server builds an area
+ * One window, one title (owner / captain): a map window that said the server builds an area
  * („Detailkarten für diese Gegend“) keeps that title to its end, also while the built area downloads – it never turns into
  * „Karte für deine Gegend“. One rule for the box of a wait ([OneWait]) and the window behind the map's load sign
  * (MapBackgroundWindow); the planner's is loadoverlay.ts buildTitle. Windows with words of their own keep them: a failure, a

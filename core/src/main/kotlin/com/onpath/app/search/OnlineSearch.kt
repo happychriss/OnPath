@@ -71,7 +71,7 @@ class PhotonProvider(
         const val LIMIT = 10
 
         /**
-         * THE requests of an online search, in order: the normal one, then the places-only one (owner 2026-11-27: app and
+         * THE requests of an online search, in order: the normal one, then the places-only one (owner: app and
          * planner send exactly these – the planner had only the first and lost „Berlin“ near Hilden). Pure: the web
          * planner fetches them itself (WebApi.photonUrls).
          */
@@ -79,7 +79,7 @@ class PhotonProvider(
             listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))
 
         /**
-         * The parks request (captain 2026-12-11, „Yosemite“ from Germany): with the position bias Photon leaves a far national
+         * The parks request (captain, „Yosemite“ from Germany): with the position bias Photon leaves a far national
          * park out of the normal answer, and the places request asks only for place layers (a park is in Photon's „other“).
          * Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.
          */
@@ -119,17 +119,17 @@ class PhotonProvider(
         fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,
                   lang: String = com.onpath.strings.Txt.language()): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
-            // The server gets only a rough position (a 0.03° grid ≈ 3 km, Chriss 2026-12-04), never the exact GPS fix
+            // The server gets only a rough position (a 0.03° grid ≈ 3 km, owner), never the exact GPS fix
             // (Settings → Privacy says ~3 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
             // zoom 12 / scale 0.3: nearby first without losing far cities ("Innsbruck"). A lower zoom let DE/AT results
             // with higher importance win; a stronger bias dropped towns named in the query.
-            // Names in the app's / planner's language (captain 2026-12-09; Photon knows de / en / fr), not always German.
+            // Names in the app's / planner's language (captain; Photon knows de / en / fr), not always German.
             return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang"
         }
 
         /**
-         * The places-only request is for far cities (owner 2026-11-27, „Berlin“ near Hilden): a far zoom ([PLACES_ZOOM]), so a
-         * short name with many places nearby that start like it does not hide the world city (field bug 2026-12-06: „Rom“ from
+         * The places-only request is for far cities (owner, „Berlin“ near Hilden): a far zoom ([PLACES_ZOOM]), so a
+         * short name with many places nearby that start like it does not hide the world city (field bug: „Rom“ from
          * Germany gave five German Rom*, no Rome). Nearby places still come with the normal request.
          */
         fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =
@@ -155,7 +155,7 @@ class PhotonProvider(
         }
 
         /**
-         * A coordinate on a grid of [GRID_DEG] (0.03°, Chriss 2026-12-04) for the request, written with 2 decimals; "46.68".
+         * A coordinate on a grid of [GRID_DEG] (0.03°, owner) for the request, written with 2 decimals; "46.68".
          * A grid cell is 0.03° × 0.03° ≈ 11.1 km² × cos(latitude): at least 3 km² up to about 74.4° (35°–71° N: 9.1–3.6 km²).
          */
         fun coarse(v: Double): String = String.format(Locale.ROOT, "%.2f", Math.round(v / GRID_DEG) * GRID_DEG)
@@ -185,7 +185,7 @@ object PhotonParser {
             val key = s("osm_key") ?: ""; val value = s("osm_value") ?: ""
             // Not places you can go to: an administrative area's "centre" is just a point somewhere inside it (the
             // province's centroid lies in a forest, not in the town), likewise traffic signs. National parks and
-            // protected areas are boundaries too, but a goal in themselves (Chriss 2026-12-10, „Torres del Paine“).
+            // protected areas are boundaries too, but a goal in themselves (owner, „Torres del Paine“).
             if (skipped(key, value)) continue
             val (kind, sub) = kindOf(key, value, s("type"))
             val street = listOfNotNull(s("street"), s("housenumber")).joinToString(" ").ifEmpty { null }
@@ -212,7 +212,7 @@ object PhotonParser {
 
     private val SKIP_HIGHWAY = setOf("traffic_signals", "traffic_sign", "stop", "give_way", "crossing")
 
-    /** OSM boundaries the search keeps (Chriss 2026-12-10): a park is a goal; every other boundary is an area's centroid. */
+    /** OSM boundaries the search keeps (owner): a park is a goal; every other boundary is an area's centroid. */
     private val KEPT_BOUNDARIES = setOf("national_park", "protected_area")
 
     /** True for an OSM object the online search (Photon and Nominatim) never shows. Pure. */
@@ -249,7 +249,7 @@ object PhotonParser {
         }
         "mountain_pass" -> "saddle" to null
         "boundary" -> "park" to null // only parks get here (skipped)
-        "leisure" -> if (value == "nature_reserve") "park" to null else "other" to value // Photon has „Yosemite“ so (2026-12-11)
+        "leisure" -> if (value == "nature_reserve") "park" to null else "other" to value // Photon has „Yosemite“ so
         "waterway" -> if (value == "waterfall") "waterfall" to null else "other" to value
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {

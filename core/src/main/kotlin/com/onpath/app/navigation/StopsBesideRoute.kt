@@ -92,7 +92,7 @@ class StopsBesideRoute {
         /**
          * Stop index → the place on [line] nearest to it, for the stops [line] does not reach; with [withReachable] also
          * the stops it does reach (flagged [Spot.reachable]): a rider who walked past one at up to [PAST_FACTOR] × the radius
-         * (good fix) and left the line keeps it open no longer (2026-11-25).
+         * (good fix) and left the line keeps it open no longer.
          */
         fun of(s: NavSession, line: NavLine, withReachable: Boolean = false): Map<Int, Spot> {
             if (!line.isUsable) return emptyMap()

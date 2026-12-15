@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /**
- * Settings → Navigation „Abseits der Route automatisch neu planen“ (owner + captain 2026-12-10, default off – VISION's
+ * Settings → Navigation „Abseits der Route automatisch neu planen“ (owner + captain, default off – VISION's
  * "a new route comes only after asking" holds because the user switches it on himself). On: a found way back is taken
  * at once, exactly as a tap on „Neue Route“ ([Navigator.take]) – the plan stays (grey original), the recording goes on –
  * and Navigate shows „Neue Route · 300 m länger“ for a moment, the voice says „Neue Route, 300 Meter länger.“.

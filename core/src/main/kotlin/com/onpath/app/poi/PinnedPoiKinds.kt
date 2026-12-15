@@ -5,7 +5,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.Place
 
 /**
- * Which POI kind a route point pinned on a POI shows (owner 2026-11-10, variant A: the POI keeps its coloured symbol,
+ * Which POI kind a route point pinned on a POI shows (owner, variant A: the POI keeps its coloured symbol,
  * a ring in route blue around it, a small numbered badge top right – map/MapController `poiMarker`). Pure Kotlin.
  *
  * The plan stores only *that* a point is pinned (by value), not on what: the kind comes from the tap that pinned it

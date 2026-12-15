@@ -6,6 +6,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.FrameMetrics
 import android.view.Window
+import com.onpath.app.cells.AppCells
+import com.onpath.app.data.AppRouting
 import java.util.Locale
 
 /**
@@ -103,8 +105,8 @@ object Health {
         val dCpu = cpu - lastCpu; val dWall = wall - lastWall
         lastCpu = cpu; lastWall = wall
         val f = frames.getAndSet(0); val j = janky.getAndSet(0)
-        val cells = com.onpath.app.cells.AppCells.peek()
-        val routing = com.onpath.app.data.AppRouting.peek()
+        val cells = AppCells.peek()
+        val routing = AppRouting.peek()
         return Sample(
             mi.totalPss.toLong(), stat("summary.native-heap"), stat("summary.java-heap"), stat("summary.graphics"),
             android.os.Debug.getNativeHeapAllocatedSize(), dCpu, dWall, f, j,

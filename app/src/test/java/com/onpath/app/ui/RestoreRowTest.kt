@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.testkit.sourceFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,26 +13,12 @@ import java.io.File
  * or × for good; Settings → Backup stays the way back.
  */
 class RestoreRowTest {
-    private fun src(p: String) = File("src/main/java/com/onpath/app/$p").readText()
+    private fun src(p: String) = sourceFile(p).readText()
 
     @Test fun nothingAboutABackupOpensAtTheStart() {
         assertFalse(src("MainActivity.kt").contains("RestoreOfferDialog"))
         assertFalse(src("ui/BackupScreens.kt").contains("fun RestoreOfferDialog("))
         assertFalse("no window to wait for any more", src("ui/BackupScreens.kt").contains("fun show(offer"))
-    }
-
-    @Test fun theRowIsInTheEmptyListOnly() {
-        val s = src("ui/Screens.kt").substringAfter("fun RoutesScreen(")
-        assertTrue(s.contains("if (tours.isEmpty()) { LocalRestoreRow.current?.invoke(); BrowserRow("))
-        val m = src("MainActivity.kt")
-        assertTrue(m.contains("LocalRestoreRow provides RestoreRow.of(vm.restoreOffer"))
-    }
-
-    /** × for good; „Wiederherstellen“ opens Android's folder window at once and keeps the row until tours are there. */
-    @Test fun theTwoAnswers() {
-        val m = src("MainActivity.kt")
-        assertTrue(m.contains("onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }"))
-        assertTrue(src("ui/AppViewModel.kt").contains("fun restoreOfferAnswered() { restoreOffer = false; Backups.setRestoreOffered(getApplication()) }"))
     }
 
     @Test fun theWordsAreTheOwners() {

@@ -1,6 +1,7 @@
 package com.onpath.app
 
 import android.content.Context
+import com.onpath.app.data.Prefs
 
 /**
  * An incoming link / share / GPX (VIEW or SEND) is handled once: after a reinstall or a process restart Android starts
@@ -34,7 +35,7 @@ object IncomingIntent {
     }
 
 
-    fun lastHandled(c: Context): String? = com.onpath.app.data.Prefs(c).lastIncomingIntent
+    fun lastHandled(c: Context): String? = Prefs(c).lastIncomingIntent
 
-    fun remember(c: Context, fingerprint: String) { com.onpath.app.data.Prefs(c).lastIncomingIntent = fingerprint }
+    fun remember(c: Context, fingerprint: String) { Prefs(c).lastIncomingIntent = fingerprint }
 }

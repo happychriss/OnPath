@@ -1,5 +1,9 @@
 package com.onpath.app.ui
 
+import com.onpath.app.backup.RecycleBin
+import com.onpath.app.routing.Activity
+import com.onpath.app.routing.LongRoute
+import com.onpath.app.routing.RouteCost
 import com.onpath.strings.*
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -64,9 +68,9 @@ data class EndStats(val distanceM: Double, val elapsedS: Long, val ascentM: Doub
 
 /**
  * "Tour beenden?": a sheet from the bottom – header (activity sign, title, activity, ✕); distance · time · ascent and the
- * big green "Tour speichern" where the thumb is – nothing about the plan (owner 2026-11-06: the tour and the plan are two
+ * big green "Tour speichern" where the thumb is – nothing about the plan (owner: the tour and the plan are two
  * things; the plan was saved at "Los geht's", drafts live under Zuletzt); then "Weiter" and the quiet red "Tour löschen"
- * with the bin note – no second question (owner 2026-11-01: "ist ja sowieso alles im Papierkorb"). Large font: it scrolls.
+ * with the bin note – no second question (owner: "ist ja sowieso alles im Papierkorb"). Large font: it scrolls.
  * [keepLabel]: the way back. The arrival box is [ArrivalDialog].
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -74,9 +78,9 @@ data class EndStats(val distanceM: Double, val elapsedS: Long, val ascentM: Doub
 fun EndTourDialog(
     onSave: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit,
     title: String = str(Res.string.nav_end_tour_title),
-    activity: com.onpath.app.routing.Activity? = null,
+    activity: Activity? = null,
     stats: EndStats? = null,
-    // owner 2026-11-26: „ein ganz normaler Abbrechen-Button“ – back to the pause (was „Weiter“)
+    // owner: „ein ganz normaler Abbrechen-Button“ – back to the pause (was „Weiter“)
     keepLabel: String = Txt.s(Res.string.common_cancel),
     /** Screenshot tests: the sheet drawn at the bottom of the screen itself (Paparazzi draws no sheet window). */
     inline: Boolean = false,
@@ -85,7 +89,7 @@ fun EndTourDialog(
 }
 
 /**
- * The bottom sheet both end sheets sit in. [answerOnly] (the arrival box, owner 2026-11-07): it stays until a button
+ * The bottom sheet both end sheets sit in. [answerOnly] (the arrival box, owner): it stays until a button
  * is pressed – no swipe down, no tap beside it (a raindrop or a glove on the handlebar phone must not take the question
  * away unseen; ui-style "nothing disappears by itself"); Back still keeps recording (the safe choice).
  */
@@ -104,7 +108,7 @@ private fun EndSheet(onDismiss: () -> Unit, inline: Boolean, answerOnly: Boolean
         }
         return
     }
-    // A real bottom sheet (owner 2026-11-06 on the Pixel: Weiterfahren | Löschen were cut off at the bottom – the
+    // A real bottom sheet (owner on the Pixel: Weiterfahren | Löschen were cut off at the bottom – the
     // full-screen Dialog window started under the status bar but was laid out a full screen high, so its lowest
     // ~50 dp were below the glass). ModalBottomSheet knows the status and gesture bars; opened fully, never half.
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss,
@@ -117,9 +121,9 @@ private fun EndSheet(onDismiss: () -> Unit, inline: Boolean, answerOnly: Boolean
 @Composable
 private fun EndTourContent(
     onSave: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit, title: String,
-    activity: com.onpath.app.routing.Activity?, stats: EndStats?, keepLabel: String,
+    activity: Activity?, stats: EndStats?, keepLabel: String,
 ) {
-                // the thumb that just held "Beenden" (hold lock) must not save (field bug 2026-11-06 22:30): every button
+                // the thumb that just held "Beenden" (hold lock) must not save: every button
                 // here ignores a press that began within EndSheetGuard.GUARD_MS of the sheet appearing
                 val shownAt = remember { android.os.SystemClock.uptimeMillis() }
                 androidx.compose.runtime.LaunchedEffect(Unit) { Problems.trace("tour", "End sheet shown: \"$title\"") }
@@ -136,10 +140,10 @@ private fun EndTourContent(
                             Icon(Icons.Filled.Close, contentDescription = keepLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    // Variant A (owner 2026-11-06, "fertig und keinen Bock mehr" – much used): everything on one screen
+                    // Variant A (owner, "fertig und keinen Bock mehr" – much used): everything on one screen
                     // without scrolling – the numbers in one line, the big green
                     // Save, then Weiterfahren | Löschen side by side (stacked with a large font); Löschen = the bin, no
-                    // second question (owner 2026-11-01)
+                    // second question (owner)
                     if (stats != null) { Spacer(Modifier.height(8.dp)); EndStatsLine(stats) }
                     Spacer(Modifier.height(16.dp))
                     EndSaveButton(str(Res.string.nav_save_recording), save)
@@ -152,13 +156,13 @@ private fun EndTourContent(
 @Composable
 private fun EndStatsLine(st: EndStats) = Text(
     // a value never breaks inside ("842 m" whole): no-break spaces within, the line wraps only between the values;
-    // instrument numbers (owner 2026-11-06): big digits, small units
+    // instrument numbers (owner): big digits, small units
     instrument(listOf(Format.distance(st.distanceM), Format.durationShort(st.elapsedS.toDouble()), "↑ ${Format.meters(st.ascentM)}")
         .joinToString("  ·  ") { it.replace(' ', '\u00A0') }, MaterialTheme.typography.titleMedium),
     style = MaterialTheme.typography.titleMedium)
 
 /**
- * Weiterfahren | Löschen as equals under Save (owner 2026-11-06, variant A): both outlined, 56 dp, Löschen red on the
+ * Weiterfahren | Löschen as equals under Save (owner, variant A): both outlined, 56 dp, Löschen red on the
  * word; side by side, stacked with a large font. The bin note under them.
  */
 @Composable
@@ -170,7 +174,7 @@ private fun EndKeepAndDelete(keepLabel: String, onKeep: GuardedTap, onDelete: Gu
             Text(keepLabel, color = OnPathColors.ActionGo, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
     }
-    // a plain tap (owner 2026-11-27: the hold is already at Anhalten, and a deleted tour goes to the recycle bin)
+    // a plain tap (owner: the hold is already at Anhalten, and a deleted tour goes to the recycle bin)
     val delete: @Composable (Modifier) -> Unit = { m ->
         OutlinedButton(onClick = onDelete.onClick, interactionSource = onDelete.source, modifier = m.heightIn(min = 56.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
@@ -248,8 +252,8 @@ private fun EndDeleteArea(onDelete: GuardedTap) = Column(Modifier.fillMaxWidth()
 
 /**
  * The buttons of the other dialogs that end a tour (an interrupted recording, the ride check) – the same order as the
- * end sheet (owner 2026-11-05, V2): filled green Save, outlined way back, then the quiet red "Tour löschen" with the bin
- * note (owner 2026-11-01: "ich möchte immer auf Löschen drücken" – always there, apart from Save, no second question).
+ * end sheet (owner, V2): filled green Save, outlined way back, then the quiet red "Tour löschen" with the bin
+ * note (owner: "ich möchte immer auf Löschen drücken" – always there, apart from Save, no second question).
  */
 @Composable
 internal fun DeleteApartButtons(onDelete: (() -> Unit)?, cancelLabel: String, onCancel: () -> Unit, saveLabel: String, onSave: () -> Unit) {
@@ -266,22 +270,22 @@ internal fun DeleteApartButtons(onDelete: (() -> Unit)?, cancelLabel: String, on
 }
 
 /** Body of every "Delete …?" dialog that moves to the recycle bin. */
-internal val RECYCLE_BIN_NOTE: String get() = Txt.s(Res.string.nav_recycle_bin_note, com.onpath.app.backup.RecycleBin.DAYS)
+internal val RECYCLE_BIN_NOTE: String get() = Txt.s(Res.string.nav_recycle_bin_note, RecycleBin.DAYS)
 
 /**
- * "Du bist angekommen." (owner 2026-11-07): shown once in Navigate when the destination is reached – the tour's numbers,
+ * "Du bist angekommen." (owner): shown once in Navigate when the destination is reached – the tour's numbers,
  * then the two answers in one row, the confirm on the right: "Weiter aufzeichnen" | "Tour beenden" (stacked, "Tour
  * beenden" on top, when they do not fit side by side – [ArrivalButtons]); under them the quiet red "Tour löschen" with
  * the bin note, as in the end sheet. Stays until answered ([EndSheet] answerOnly); Back keeps recording.
  */
 @Composable
 fun ArrivalDialog(onEnd: () -> Unit, onDelete: () -> Unit, onKeepRecording: () -> Unit,
-                  activity: com.onpath.app.routing.Activity? = null, stats: EndStats? = null, inline: Boolean = false) =
+                  activity: Activity? = null, stats: EndStats? = null, inline: Boolean = false) =
     EndSheet(onKeepRecording, inline, answerOnly = true) { ArrivalContent(onEnd, onDelete, onKeepRecording, activity, stats) }
 
 /** The head of the end sheet and the arrival box: the activity's icon, the title, the activity's name; [end] at the right. */
 @Composable
-private fun EndHead(activity: com.onpath.app.routing.Activity?, title: String, end: @Composable () -> Unit = {}) {
+private fun EndHead(activity: Activity?, title: String, end: @Composable () -> Unit = {}) {
     Row(verticalAlignment = Alignment.Top) {
         if (activity != null) {
             Icon(activity.icon, null, tint = OnPathColors.ActionGo, modifier = Modifier.padding(top = 2.dp).size(28.dp))
@@ -298,7 +302,7 @@ private fun EndHead(activity: com.onpath.app.routing.Activity?, title: String, e
 
 @Composable
 private fun ArrivalContent(onEnd: () -> Unit, onDelete: () -> Unit, onKeep: () -> Unit,
-                           activity: com.onpath.app.routing.Activity?, stats: EndStats?) {
+                           activity: Activity?, stats: EndStats?) {
     val title = str(Res.string.nav_arrived_title)
     val shownAt = remember { android.os.SystemClock.uptimeMillis() }
     androidx.compose.runtime.LaunchedEffect(Unit) { Problems.trace("tour", "Arrival box shown: \"$title\"") }
@@ -370,7 +374,7 @@ fun RouteBackDialog(onYes: () -> Unit, onNo: () -> Unit) {
         onDismissRequest = {},
         icon = { Icon(Icons.Filled.Flag, null) },
         title = { Text(str(Res.string.nav_route_back_title)) },
-        // title + two buttons, no text (owner 2026-11-27)
+        // title + two buttons, no text (owner)
         confirmButton = { TextButton(colors = ActionButtons.goText(), onClick = onYes) { Text(str(Res.string.nav_route_back)) } },
         dismissButton = { TextButton(onClick = onNo) { Text(str(Res.string.nav_just_record)) } },
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -378,23 +382,23 @@ fun RouteBackDialog(onYes: () -> Unit, onNo: () -> Unit) {
 }
 
 /**
- * Before a long run (owner 2026-11-27, [com.onpath.app.routing.RouteCost]): the longest leg's search on this phone,
+ * Before a long run (owner, [com.onpath.app.routing.RouteCost]): the longest leg's search on this phone,
  * honest as a range – „Lange Strecke: etwa 3–6 Minuten“, „Hilden → München, 475 km am Stück.“, buttons „Abbrechen“
- * ([onCancel]: the points stay without a route) · „Berechnen“ ([onPlan]) – no „Zwischenziel setzen“ (owner 2026-11-27).
+ * ([onCancel]: the points stay without a route) · „Berechnen“ ([onPlan]) – no „Zwischenziel setzen“ (owner).
  * A leg beyond the phone's capacity ([seconds] infinite): „Zu weit für das Handy“ with OK only (the point is taken back).
  * Without a [leg] (a plan beyond a day, the old rule): the day question as before. Stays until a button is tapped: an
  * outside tap or Back must not undo anything.
  */
 @Composable
-fun LongRouteDialog(seconds: Double, activity: com.onpath.app.routing.Activity, onPlan: () -> Unit, onCancel: () -> Unit,
+fun LongRouteDialog(seconds: Double, activity: Activity, onPlan: () -> Unit, onCancel: () -> Unit,
                     leg: LongLegNames? = LongLegShown.leg) {
     val shown = leg?.takeIf { it.ask.estimateS == seconds }
     if (shown != null) {
         AlertDialog(
             onDismissRequest = {},
             icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
-            title = { Text(com.onpath.app.routing.RouteCost.askTitle(shown.ask, phone = true)) },
-            text = { DialogText(com.onpath.app.routing.RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)) },
+            title = { Text(RouteCost.askTitle(shown.ask, phone = true)) },
+            text = { DialogText(RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)) },
             confirmButton = {
                 if (shown.ask.beyond) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }
                 else TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) }
@@ -410,8 +414,8 @@ fun LongRouteDialog(seconds: Double, activity: com.onpath.app.routing.Activity, 
         onDismissRequest = {},
         icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
         title = { Text(str(Res.string.nav_long_route_title)) },
-        text = { DialogText(com.onpath.app.routing.LongRoute.text(seconds, activity)) },
-        // owner 2026-11-28: fits → Abbrechen / Berechnen, never „Trotzdem planen“ (this form too: a question without its leg)
+        text = { DialogText(LongRoute.text(seconds, activity)) },
+        // owner: fits → Abbrechen / Berechnen, never „Trotzdem planen“ (this form too: a question without its leg)
         confirmButton = { TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(str(Res.string.common_cancel)) } },
         properties = LongRouteDialogRules.properties,

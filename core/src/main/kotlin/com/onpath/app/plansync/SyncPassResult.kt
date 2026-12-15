@@ -25,7 +25,7 @@ data class SyncPassResult(
     val newerData: List<String> = emptyList(),
     /**
      * Routes the other side sent under its own id that this phone already had unlinked or under a fresh id of its own
-     * (a reinstalled phone, field bug 2026-11-12): linked to the route instead of added again.
+     * (a reinstalled phone, field bug): linked to the route instead of added again.
      */
     val relinked: Int = 0,
     /** The phone's kept places (Zuhause, favourites) changed from the other side: show them again, back them up. */

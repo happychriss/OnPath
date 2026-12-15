@@ -1,7 +1,8 @@
 package com.onpath.app.routing
 
-import com.onpath.strings.*
+import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
+import com.onpath.strings.*
 import kotlin.math.roundToInt
 
 enum class PointRole { START, STOP, GOAL }
@@ -27,11 +28,11 @@ data class PlanPointRow(
  */
 object PlanPoints {
     /**
-     * The role under a row's name (web review M15: the web had its own words; shared now): "Start" / "Destination" /
+     * The role under a row's name (shared with the web planner): "Start" / "Destination" /
      * "Start and finish"; not repeated when an unnamed point is already called by it.
      */
     fun roleText(r: PlanPointRow): String? = when {
-        // the loop's ① behind stops on the way (owner 2026-11-03) is where the tour ends: "Destination"
+        // the loop's ① behind stops on the way (owner) is where the tour ends: "Destination"
         r.loop && r.role == PointRole.START -> Txt.s(Res.string.plan_point_start_finish)
         r.role == PointRole.START -> Txt.s(Res.string.plan_point_start)
         r.role == PointRole.GOAL -> Txt.s(Res.string.plan_point_destination)
@@ -52,7 +53,7 @@ object PlanPoints {
     /** "+2.3 km" / "+850 m" from the previous point, "~" when straight; a round trip's start shows the way back ("↺ 1.2 km"). */
     fun legText(r: PlanPointRow): String? {
         val m = r.legM ?: return null
-        val d = com.onpath.app.data.Format.distance(m)
+        val d = Format.distance(m)
         return when {
             r.loop -> "↺ " + (if (r.approx) "~" else "") + d
             r.approx -> "~$d"
@@ -145,7 +146,7 @@ object PlanPoints {
 
     /**
      * Row [from] dropped at row [to]; to = 0 makes it the start. Round trips stay closed at the new start; with stops on
-     * the way before the loop (owner 2026-11-03) the loop stays closed at its ① wherever that row goes.
+     * the way before the loop (owner) the loop stays closed at its ① wherever that row goes.
      */
     fun move(plan: List<GeoPoint>, from: Int, to: Int): List<GeoPoint> {
         val loopAt = PlanEdits.loopStart(plan)
@@ -161,7 +162,7 @@ object PlanPoints {
 
     /**
      * Row [row] deleted (Undo brings it back). In a round trip the loop closes at its start again – with stops on the way
-     * before it (owner 2026-11-03) at its ①, or at the next loop point when ① itself goes.
+     * before it (owner) at its ①, or at the next loop point when ① itself goes.
      */
     fun delete(plan: List<GeoPoint>, row: Int): List<GeoPoint> {
         val loopAt = PlanEdits.loopStart(plan)

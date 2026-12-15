@@ -3,14 +3,14 @@ package com.onpath.app.data
 import kotlin.math.roundToInt
 
 /**
- * How long a finger must hold a button of the tour's bottom bar until it fires (owner 2026-11-06 22:50: "ein Schieber
+ * How long a finger must hold a button of the tour's bottom bar until it fires (owner: "ein Schieber
  * von 0 bis 2 Sekunden in 0,5-Sekunden-Schritten"). It replaces the lock on/off switch: 0 = off (a plain tap, no lock
  * line), 0,5 … 2 s = the hold lock ([com.onpath.app.ui.HoldButton]). Pure, unit-tested (`HoldSettingTest`).
  */
 object HoldSetting {
     const val STEP_MS = 500
     const val MAX_MS = 2_000
-    /** 1 s – "eine Ampel lang" (the hold lock's first value, owner 2026-11-06). */
+    /** 1 s – "eine Ampel lang" (the hold lock's first value, owner). */
     const val DEFAULT_MS = 1_000
     val STEPS_MS: List<Int> = (0..MAX_MS step STEP_MS).toList()
     /** Slider steps between the ends (Material's `steps`): 0 · 0,5 · 1 · 1,5 · 2 → 3. */

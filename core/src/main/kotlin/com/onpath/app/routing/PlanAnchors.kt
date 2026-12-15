@@ -148,7 +148,7 @@ object PlanAnchors {
     }
 
     /**
-     * A leg whose routed line is longer than this gets support points (owner 2026-11-27, „Lange Browser-Touren auf dem
+     * A leg whose routed line is longer than this gets support points (owner, „Lange Browser-Touren auf dem
      * Handy“): a device that did not route it (the phone after a browser plan, the browser after a reload) then routes
      * short pieces, the first ones first, instead of one leg of hundreds of km (Pixel: 630 km in one leg 5–7 min; ~100 km
      * takes 15–24 s – no supports needed there).

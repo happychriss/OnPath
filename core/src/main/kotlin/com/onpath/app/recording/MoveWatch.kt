@@ -1,7 +1,7 @@
 package com.onpath.app.recording
 
 /**
- * Quiet while standing still (owner 2026-11-01: in a restaurant, phone in the pocket, talking – "No GPS signal" came
+ * Quiet while standing still (owner: in a restaurant, phone in the pocket, talking – "No GPS signal" came
  * again and again): moving = a track point was accepted ([PointFilter] drops standing-still fixes) within [WINDOW_MS].
  * While standing still the tour says nothing – no "No GPS signal", no off-route question, no reminder; only a quiet state
  * may change. A GPS loss counts as "while moving" only when the user moved within the window before the loss. Pure.

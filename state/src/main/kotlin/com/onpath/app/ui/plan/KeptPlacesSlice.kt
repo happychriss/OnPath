@@ -4,13 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
+import com.onpath.app.poi.Poi
 import com.onpath.app.search.Place
 import com.onpath.app.search.SavedPlaces
 
 /**
- * Where the kept places live (rebuild phase 2 piece 12): the phone's store (`SearchStore` in :app, its file / preferences
- * format untouched), the backup and the browser sync. Every member is ONE call the view model's adapter passes on with
- * exactly the old arguments.
+ * Where the kept places live: the phone's store (`SearchStore` in :app), the backup and the browser sync. Every member
+ * is ONE call the view model's adapter passes on.
  */
 interface PlacesStore {
     /** Zuhause and the favourites as stored now; never throws (an unreadable file reads as nothing kept, reported). */
@@ -31,11 +31,11 @@ interface KeptPlacesHost {
     /** The found place on the map (its pin), null = none. */
     fun searchMark(): Place?
     /** [poi] is the found place's pin. */
-    fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean
+    fun isCandidate(poi: Poi): Boolean
 }
 
 /**
- * The kept places: Zuhause + favourites (owner 2026-11-15, „Orte merken“; core feature C19; [SavedPlaces]). Read once from the
+ * The kept places: Zuhause + favourites (owner, „Orte merken“; core feature C19; [SavedPlaces]). Read once from the
  * phone; every change is made on what is stored at that moment, saved at once, backed up and sent to a paired browser. The
  * rules are [SavedPlaces] (:core). Constructed with the view model (no work).
  */
@@ -49,16 +49,16 @@ class KeptPlacesSlice(private val store: PlacesStore, private val host: KeptPlac
     private fun saved(): SavedPlaces = savedPlaces ?: store.saved().also { savedPlaces = it }
 
     /** The place a held menu is about: the found place itself (address, kind) for its pin, else the map's POI. */
-    private fun placeOf(poi: com.onpath.app.poi.Poi): Place =
+    private fun placeOf(poi: Poi): Place =
         host.searchMark()?.takeIf { host.isCandidate(poi) } ?: Place.fromPoi(poi)
 
-    fun isFavouritePlace(poi: com.onpath.app.poi.Poi): Boolean = saved().isFavourite(placeOf(poi))
+    fun isFavouritePlace(poi: Poi): Boolean = saved().isFavourite(placeOf(poi))
 
-    /** Whether [p] is kept – a named route point's „Merken“ / „Gemerkt“ (owner 2026-11-26, [Place.ofRoutePoint]). */
+    /** Whether [p] is kept – a named route point's „Merken“ / „Gemerkt“ (owner, [Place.ofRoutePoint]). */
     fun isFavourite(p: Place): Boolean = saved().isFavourite(p)
 
     /** „☆ Merken“ / „★ Gemerkt“ in a held place's menu: one tap sets / removes; the menu stays and shows the new state. */
-    fun toggleFavouritePlace(poi: com.onpath.app.poi.Poi) {
+    fun toggleFavouritePlace(poi: Poi) {
         val p = placeOf(poi)
         setFavourite(p, !saved().isFavourite(p))
     }

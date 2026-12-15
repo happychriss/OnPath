@@ -7,7 +7,7 @@ import android.graphics.Path
 import android.graphics.RectF
 
 /**
- * The found place (owner 2026-11-02, replaces the dashed ring with "+" of 2026-10-31): a search hit or a place shared
+ * The found place (owner): a search hit or a place shared
  * from Google Maps, not yet part of the route, is a **route-blue pin** – a teardrop with a white outline and a white dot,
  * its tip exactly on the place. Pin = found, not in the route; a numbered circle = in the route; the blue dot = you.
  * Its name is the chip under it (ui/MapOverlays `PinChip`, a real button that opens the place's menu); holding the pin

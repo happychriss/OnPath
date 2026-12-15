@@ -4,6 +4,7 @@ import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.routing.Anchors
 
 /**
  * A planned route as Save writes it (TourDb.insertTour / replacePlanned): the numbers of its line, the line itself, its
@@ -17,7 +18,7 @@ class PlannedRow(
     /** null = a normal route (insert) / keep the stored days (replace) – never wiped by a write that does not know them. */
     val days: MultiDay? = null,
     /** The hidden via points by index of [stops] ([Tour.anchors]); written as they are, empty = none. */
-    val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+    val anchors: Map<Int, Anchors> = emptyMap(),
     /** The marked-trails level ([Tour.trails]); null = not known (insert) / keep the stored one (replace). */
     val trails: Int? = null,
 )

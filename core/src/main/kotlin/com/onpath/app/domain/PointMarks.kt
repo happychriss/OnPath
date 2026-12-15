@@ -6,7 +6,7 @@ import com.onpath.app.routing.PlanEdits
 /**
  * Which marker a planned point gets on the map (map/MapController `setWaypoints`). Pure.
  * - "g" unreached (grey hollow), "p" passed in a running tour (grey), "s" start (①), "v" stop, "e" goal (the flag).
- * - A round trip's start is its goal too: it shows the goal's flag, never the „1“ (owner 2026-11-27). [loopStart] =
+ * - A round trip's start is its goal too: it shows the goal's flag, never the „1“ (owner). [loopStart] =
  *   the loop's ① ([com.onpath.app.routing.PlanEdits.loopStart]; stops on the way before it keep their numbers).
  */
 object PointMarks {

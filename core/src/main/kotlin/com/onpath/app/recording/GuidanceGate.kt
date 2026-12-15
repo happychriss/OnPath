@@ -2,7 +2,7 @@ package com.onpath.app.recording
 
 /**
  * What the recording service lets through on each GPS fix and each cue – the one place for "Plan is silent" ([ModeQuiet],
- * owner 2026-11-03) and "after the arrival the guidance is quiet, the recording goes on" (review H2: arrival checked in
+ * owner) and "after the arrival the guidance is quiet, the recording goes on" (arrival checked in
  * the service on every fix, also with the app in the pocket). Pure; RecordingService asks it at each gate.
  */
 object GuidanceGate {
@@ -55,7 +55,7 @@ object GuidanceGate {
 
     /**
      * A pending navigation question (off route, far start, mid route, lead failed) gets no notification in Plan and none
-     * during a pause (owner 2026-11-07 "Pause heißt Ruhe"): it stays in the navigator, unanswered, and is asked again
+     * during a pause (owner "Pause heißt Ruhe"): it stays in the navigator, unanswered, and is asked again
      * after Weiter / in Navigate.
      */
     fun offRouteNotification(planQuiet: Boolean, paused: Boolean = false): Boolean =

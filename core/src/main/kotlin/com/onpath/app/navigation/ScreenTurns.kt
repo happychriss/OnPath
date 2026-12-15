@@ -8,7 +8,7 @@ import com.onpath.app.routing.TurnDetector
 
 /**
  * The turns the Navigate screen shows (turn card, arrow on the map, the rest view's wake-up) – the same junctions the
- * phone vibrates for and the voice names (owner 2026-11-01, Hilden: the card said "right", then "slight left" at a
+ * phone vibrates for and the voice names (owner, Hilden: the card said "right", then "slight left" at a
  * pedestrian crossing the voice rightly kept quiet about, and "hairpin right" for two park junctions 28 m apart).
  * Pure, app only, unit-tested (`ScreenTurnsTest`).
  *
@@ -33,7 +33,7 @@ object ScreenTurns {
             val before = near(line, cum, i, -ARM_M); val after = near(line, cum, i, ARM_M)
             Turn(i, p, Geo.bearing(before, p), Geo.bearing(p, after), JogRule.angleOf(p).toDouble(), cum[i])
         }
-        // where the route goes back the way it came (no junction, so no hint): "Umdrehen" (owner 2026-11-01)
+        // where the route goes back the way it came (no junction, so no hint): "Umdrehen" (owner)
         val back = Reversals.of(line, cum).filter { r -> hints.none { kotlin.math.abs(it.distanceFromStart - cum[r]) < Reversals.SAME_M } }
             .map { i ->
                 val p = line[i]
@@ -71,8 +71,8 @@ object ScreenTurns {
 }
 
 /**
- * Where a routed line goes back the way it came – an out-and-back to a plan point at the end of a dead end (owner
- * 2026-11-01, replay of tour 63, Stopp 6 in Fabriciusstraße: "da hätten wir wenden müssen" – no junction, so BRouter
+ * Where a routed line goes back the way it came – an out-and-back to a plan point at the end of a dead end (owner;
+ * replay of tour 63, Stopp 6 in Fabriciusstraße: "da hätten wir wenden müssen" – no junction, so BRouter
  * gives no hint and nothing said "turn round"). A vertex where the heading over [ARM_M] before and after it differs by
  * at least [MIN_DEG]; a run of such vertices is one (the sharpest). Pure, app only (ScreenTurns, VoiceGuide).
  */

@@ -39,8 +39,8 @@ object PoiTiles {
 
     /**
      * What the tiles hold; a store with tiles of an older version writes them again once ([CellStore.needsPoiTiles]).
-     * 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity], 2026-11-13); 3 = every kind
-     * from z13 (Chriss 2026-11-29).
+     * 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity]); 3 = every kind
+     * from z13 (owner).
      */
     const val VERSION = 3
 
@@ -63,7 +63,7 @@ object PoiTiles {
      * cell's tiles are encoded on their own and the cells joined with [PmTiles.merge] – memory stays at one cell's POIs.
      * Broken JSON throws (the caller decides).
      *
-     * [progress] 0..1 as the work is done (Chriss 2026-12-03: the first map stood at 99 % while this ran): the
+     * [progress] 0..1 as the work is done (owner: the first map stood at 99 % while this ran): the
      * sorting pass by the points read ([SORT_SHARE], by the inputs' bytes), then each point encoded, then the join of the
      * cells' tiles; never back, 1 at the end.
      */

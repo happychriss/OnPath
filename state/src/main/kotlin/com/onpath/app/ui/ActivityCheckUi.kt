@@ -3,13 +3,12 @@ package com.onpath.app.ui
 import com.onpath.app.navigation.ActivityFit
 import com.onpath.app.routing.Activity
 
-// The activity check sheet's state types and pure rules, cut out verbatim of ActivitySwitchSheet.kt (rebuild phase 2
-// piece 16b: the check's slice in :state holds them). Same package, so no screen or test import changes.
+// The activity check sheet's state types and pure rules, used by the check's slice in :state.
 
 /** One row of the activity check sheet. */
 sealed interface ActivityRowState {
     /**
-     * Not routed yet (owner 2026-11-07: "erst dann, wenn ich wirklich eine Routenart ausgewählt habe"): a tap routes
+     * Not routed yet (owner: "erst dann, wenn ich wirklich eine Routenart ausgewählt habe"): a tap routes
      * the rest of the route for this activity only, then switches when a route is found.
      */
     data object Idle : ActivityRowState
@@ -39,7 +38,7 @@ data class ActivityCheckUi(
 object ActivityCheckRules {
     /**
      * Hike's T chip [level] chosen while a route is followed (K1): the Hike row now stands for that level and is routed
-     * for it (Checking – only this row, owner 2026-11-07); hiking at that very level already → no Hike row (nothing to switch to). Hiking at another level →
+     * for it (Checking – only this row, owner); hiking at that very level already → no Hike row (nothing to switch to). Hiking at another level →
      * a Hike row for the new level, first in the list.
      */
     fun withHikeLevel(ui: ActivityCheckUi, level: Int): ActivityCheckUi {
@@ -52,7 +51,7 @@ object ActivityCheckRules {
     }
 
     /**
-     * Row [a] was chosen at [level] (owner 2026-11-07: only what is chosen is computed): that row alone is routed
+     * Row [a] was chosen at [level] (owner: only what is chosen is computed): that row alone is routed
      * (Checking); a row still routing from an earlier tap is cancelled and plain again; found / failed rows stay.
      */
     fun checking(ui: ActivityCheckUi, a: Activity, level: Int): ActivityCheckUi = ui.copy(rows = ui.rows.map {

@@ -5,13 +5,17 @@ import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.plansync.RouteItems
 import com.onpath.app.plansync.SyncRouting
 import com.onpath.app.plansync.SyncedRouting
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanAnchors
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.RouterGate
+import com.onpath.app.routing.StraightLineEngine
 import com.onpath.app.routing.inBackground
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteSlice
@@ -40,7 +44,7 @@ interface SyncedRoutingHost {
 }
 
 /**
- * Routes that come from the browser, on the phone (cut out of `AppViewModel`, rebuild phase 2 piece 15; the rule about what
+ * Routes that come from the browser, on the phone (the rule about what
  * may be stored is [SyncedRouting.storable], when a pass runs is [SyncDriver]): the routing of the plans that came
  * ([routeSyncedPlans], on the background routing dispatcher; the ones without routing data wait for the data and are routed
  * by [routeWaiting]), what opening a synced plan says ([syncRoutingCheck]: the log, tiles to check) and the open plan
@@ -60,7 +64,7 @@ class SyncedRoutingSlice(
 ) {
     /**
      * A saved route opened as the plan: when it is a synced plan, a log line if the browser routed it with another
-     * fingerprint (no line on screen, Chriss 2026-11-29), and its tiles checked for newer routing data (field 8 newer than the phone's, or without field 8
+     * fingerprint (no line on screen, owner), and its tiles checked for newer routing data (field 8 newer than the phone's, or without field 8
      * older than 7 days – plansync/SyncRouting.opened).
      */
     fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) {
@@ -81,7 +85,7 @@ class SyncedRoutingSlice(
     fun followSyncedSavedPlan() {
         val id = plan.linkId.takeIf { it >= 0 } ?: return
         scope.launchSafe("app", "followSyncedSavedPlan") {
-            // a database error is not "deleted": the plan stays linked (review Arch 9)
+            // a database error is not "deleted": the plan stays linked
             val read = withContext(io) { runCatching { store.getTour(id) } }
             val t = read.getOrElse { Problems.warn("db", "Saved route not read after a browser change; the plan stays linked", it); return@launchSafe }
             if (plan.linkId != id) return@launchSafe
@@ -89,7 +93,7 @@ class SyncedRoutingSlice(
         }
     }
 
-    /** Routes from the browser that waited for routing data (review routing M5): routed again when data arrives. */
+    /** Routes from the browser that waited for routing data: routed again when data arrives. */
     private val syncRoutingLater = LinkedHashSet<Long>()
 
     /** Routes that gave way to a user route (rule 1), with who hears their stored line: routed on when the router is free. */
@@ -136,29 +140,29 @@ class SyncedRoutingSlice(
                 } ?: continue
                 if (t.kind != TourKind.PLANNED || t.waypoints.size < 2 || t.deletedMs != null) continue
                 // a trip the browser worked out (its day numbers + overview line still belong to it): never routed whole here –
-                // only the day that is opened (night decision 2026-12-04, route-not-ready)
-                if (com.onpath.app.plansync.RouteItems.browserTrip(t)) {
+                // only the day that is opened (night decision, route-not-ready)
+                if (RouteItems.browserTrip(t)) {
                     Problems.trace("sync", "Trip \"${t.name}\" from the browser has its day numbers and overview line – not routed whole, only the opened day")
                     continue
                 }
                 // a route without days beyond the phone's 300 km: routed only when it is opened, after the question over the whole
-                // route – never minutes in the background unasked (field 2026-12-09, Pixel 7: 2 936 km routed twice; captain variant A)
-                if (com.onpath.app.plansync.SyncedRouting.routedWhenOpened(t)) {
+                // route – never minutes in the background unasked (field, Pixel 7: 2 936 km routed twice; captain variant A)
+                if (SyncedRouting.routedWhenOpened(t)) {
                     Problems.trace("sync", "Route \"${t.name}\" from the browser is longer than the phone routes in the background – points kept, routed when opened")
                     continue
                 }
                 val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
                 // an unknown activity is routed as a hike: detour points that lie on another profile do not count and are not stored
-                val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
+                val anchors = AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
                 val f = planRoute.planFactors(act)
                 // background work (rule 1): its own cancel, fired by the router's gate as soon as the user asks for a route
                 val cancel = RouteCancel()
                 val r = withContext(planRoute.threads.background) {
                     try {
                         val eng = planRoute.routingEngine(t.trails)
-                        if (eng is com.onpath.app.routing.StraightLineEngine) null
-                        else planRoute.withModelTime(Planner(eng.inBackground(), cancel, legs = planRoute.legCacheOf(t.trails)).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
+                        if (eng is StraightLineEngine) null
+                        else planRoute.withModelTime(Planner(eng.inBackground(), cancel, legs = planRoute.legCacheOf(t.trails)).plan(PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
                     } catch (e: Exception) {
                         // expected when cancelled: it gave way to the user (said below, with its count) – finished legs are in the leg cache
                         if (!cancel.isCancelled) Problems.warn("sync", "A route from the browser could not be routed; it keeps its points until opened", e)
@@ -172,11 +176,11 @@ class SyncedRoutingSlice(
                     giveWay(all.drop(k), routed); break
                 }
                 if (r == null) continue
-                // no routing data there yet (straight legs): keep the points, route it when the data arrives (review M5)
+                // no routing data there yet (straight legs): keep the points, route it when the data arrives
                 if (!SyncedRouting.storable(r)) {
                     Problems.trace("sync", "Route \"${t.name}\" from the browser: no routing data there yet – points kept, routed later")
                     syncRoutingLater += id
-                    host.loadRoutingData(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned).points)
+                    host.loadRoutingData(PlanAnchors.expand(pts, anchors, t.pinned).points)
                     continue
                 }
                 val ok = withContext(io) {
@@ -184,8 +188,8 @@ class SyncedRoutingSlice(
                         // changed again meanwhile (a newer sync, or the user's own save of another activity / T level / pins
                         // with the same stops): leave it as it is – the write would put the old values back
                         val now = store.getTour(id)
-                        // a browser entry with numbers for this trip came meanwhile: it wins quietly (captain 2026-12-05)
-                        now != null && !com.onpath.app.plansync.RouteItems.browserTrip(now) && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors && now.trails == t.trails &&
+                        // a browser entry with numbers for this trip came meanwhile: it wins quietly (captain)
+                        now != null && !RouteItems.browserTrip(now) && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors && now.trails == t.trails &&
                             store.replacePlanned(id, PlannedRow(act.name, t.sac, r.distanceM, r.ascentM, r.descentM,
                             r.durationS, listOf(r.points.map { TrackPoint.of(it) }), t.waypoints, t.pinned,
                             planRoute.difficultyOf(r, act), anchors = anchors,

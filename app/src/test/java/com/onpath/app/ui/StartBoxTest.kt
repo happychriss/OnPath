@@ -136,8 +136,8 @@ class StartBoxTest {
 
     /** The box said „Offline verfügbar“ while the word top right still said „lädt …“ (Pixel 7, 2026-11-30): one answer for both. */
     @Test fun theBoxAndTheWordTopRightReadTheSameState() {
-        val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
-        assertTrue(vm.contains("if (line === this@AppViewModel.route?.points) mapData.knownOffline(line, activity)?.let { offlineReady = it }; done(missing)"))
+        val vm = File("src/main/java/com/onpath/app/ui/tour/AppTourSessionHost.kt").readText()
+        assertTrue(vm.contains("if (line === vm.route?.points) vm.mapData.knownOffline(line, activity)?.let { vm.offlineReady = it }; done(missing)"))
     }
 
     /** The screen draws only what [PlanTop] lets through (with or without the strip). */

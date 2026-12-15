@@ -7,6 +7,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.io.File
 import com.onpath.app.debug.Problems
+import com.onpath.app.live.LivePointRow
+import com.onpath.app.live.LiveSql
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.gpx.GpxWaypoint
@@ -15,6 +17,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import android.database.Cursor
 import com.onpath.app.rides.RideRecord
+import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayAttrs
 import java.util.UUID
 import java.util.Locale
 
@@ -28,7 +32,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     init { setWriteAheadLoggingEnabled(true) }
 
     /**
-     * Every commit on the storage when it returns (field bug 2026-12-11: a tour saved 12 s before a power cut came back
+     * Every commit on the storage when it returns (a tour saved 12 s before a power cut came back
      * "active" with its ride). Android opens WAL connections with `synchronous = NORMAL`: a commit then waits in the page
      * cache until the next checkpoint and a power cut (an empty or cold battery, a hard reset) undoes it – the end of a
      * tour, a save, a delete, and the last recorded points. FULL syncs the WAL once per commit: during a tour about one
@@ -78,17 +82,17 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
      * 2 → 3: GPS accuracy per recorded point (`points.acc`, metres, null = unknown / imported), so a later analysis
      * can tell weak fixes from no fix.
      * 3 → 4 (vehicle detection): `tours.rides` (JSON, [com.onpath.app.rides.RideRecord]); points untouched.
-     * 4 → 5 (owner 2026-11-06, "Zuletzt"): `tours.draft` – 1 = a plan kept automatically when it left the map (My routes →
+     * 4 → 5 (owner, "Zuletzt"): `tours.draft` – 1 = a plan kept automatically when it left the map (My routes →
      * Zuletzt), 0 = saved; every existing tour stays saved.
-     * 5 → 6 (owner 2026-11-07): the table `tour_plan` – the frozen copy of the plan a recorded tour followed ([TourPlan]).
-     * 6 → 7 (owner 2026-11-12): `tours.difficulty` – a planned route's difficulty level at saving ([Tour.difficulty]);
+     * 5 → 6 (owner): the table `tour_plan` – the frozen copy of the plan a recorded tour followed ([TourPlan]).
+     * 6 → 7 (owner): `tours.difficulty` – a planned route's difficulty level at saving ([Tour.difficulty]);
      * every existing tour reads null (not known).
-     * 7 → 8 (owner 2026-11-13): `tours.favourite` – starred in My routes ([Tour.favourite]); every existing tour 0.
+     * 7 → 8 (owner): `tours.favourite` – starred in My routes ([Tour.favourite]); every existing tour 0.
      * 8 → 9 (multi-day tours, stage 4): `tours.days` – a planned route's days ([Tour.days], JSON); every existing tour
      * null (a normal route).
      * 9 → 10 (detour stitch): `tours.anchors` and `tour_plan.anchors` – a plan's hidden via points; every existing row null.
-     * 10 → 11 (owner 2026-11-27): `tour_plan.day` – the day of a multi-day route a recorded tour rode; every existing row null.
-     * 11 → 12 (Chriss 2026-11-29): `tours.trails` / `tour_plan.trails` – a plan's marked-trails level; every existing row null (the device's counts; filling it in would edit every synced plan).
+     * 10 → 11 (owner): `tour_plan.day` – the day of a multi-day route a recorded tour rode; every existing row null.
+     * 11 → 12 (owner): `tours.trails` / `tour_plan.trails` – a plan's marked-trails level; every existing row null (the device's counts; filling it in would edit every synced plan).
      */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
@@ -362,7 +366,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                     c.getDouble(1), c.getDouble(2),
                     if (c.isNull(3)) null else c.getDouble(3),
                     if (c.isNull(4)) null else c.getLong(4),
-                    if (c.isNull(5)) null else com.onpath.app.routing.WayAttrs.parse(c.getString(5)),
+                    if (c.isNull(5)) null else WayAttrs.parse(c.getString(5)),
                 )
             }
         }
@@ -405,7 +409,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                 descentM = d("descent"), durationS = d("duration"), sourceUuid = s("source_uuid"),
                 updatedMs = d("updated").toLong(), anchors = AnchorsJson.readRow(s("anchors"), waypoints.map { GeoPoint(it.lat, it.lon) }, s("activity") ?: "HIKE", d("sac").toInt()),
                 day = s("day")?.toIntOrNull()?.takeIf { it > 0 },
-                trails = com.onpath.app.routing.MarkedTrails.known(s("trails")?.toIntOrNull())).takeIf { it.usable }
+                trails = MarkedTrails.known(s("trails")?.toIntOrNull())).takeIf { it.usable }
         } catch (e: Exception) { Problems.warn("db", "The followed plan of tour $tourId is unreadable – the tour stays without it", e); null }
     }
 
@@ -480,16 +484,16 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     // ---- live sharing (docs/design/live-tracking.md): reads only, on the WAL's reader connections ----
 
     /** The points of [tourId] numbered above [seq], in the order of their numbers, at most [max]. */
-    fun livePointsAfter(tourId: Long, seq: Int, max: Int): List<com.onpath.app.live.LivePointRow> = readableDatabase.rawQuery(
-        com.onpath.app.live.LiveSql.POINTS_AFTER, arrayOf(tourId.toString(), seq.toString(), max.toString())
+    fun livePointsAfter(tourId: Long, seq: Int, max: Int): List<LivePointRow> = readableDatabase.rawQuery(
+        LiveSql.POINTS_AFTER, arrayOf(tourId.toString(), seq.toString(), max.toString())
     ).use { c -> buildList { while (c.moveToNext()) add(livePoint(c)) } }
 
     /** The newest point of [tourId]; null = none yet. */
-    fun liveLastPoint(tourId: Long): com.onpath.app.live.LivePointRow? = readableDatabase.rawQuery(
-        com.onpath.app.live.LiveSql.LAST_POINT, arrayOf(tourId.toString())
+    fun liveLastPoint(tourId: Long): LivePointRow? = readableDatabase.rawQuery(
+        LiveSql.LAST_POINT, arrayOf(tourId.toString())
     ).use { c -> if (c.moveToFirst()) livePoint(c) else null }
 
-    private fun livePoint(c: Cursor) = com.onpath.app.live.LivePointRow(
+    private fun livePoint(c: Cursor) = LivePointRow(
         c.getInt(0), c.getInt(1), c.getDouble(2), c.getDouble(3), if (c.isNull(4)) null else c.getDouble(4),
         if (c.isNull(5)) null else c.getLong(5), if (c.isNull(6)) null else c.getDouble(6))
 
@@ -540,7 +544,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             days = opt(c, "days")?.let { MultiDay.fromJson(c.getString(it)) },
             anchors = opt(c, "anchors")?.let { i -> AnchorsJson.readRow(c.getString(i), TourJson.jsonToWaypoints(s("waypoints")).map { GeoPoint(it.lat, it.lon) }, s("activity"), c.getInt(c.getColumnIndexOrThrow("sac"))) } ?: emptyMap(),
             planUuid = opt(c, "plan_uuid")?.let { c.getString(it) }, planDay = opt(c, "plan_day")?.let { c.getInt(it) },
-            trails = com.onpath.app.routing.MarkedTrails.known(opt(c, "trails")?.let { c.getInt(it) }),
+            trails = MarkedTrails.known(opt(c, "trails")?.let { c.getInt(it) }),
             draftOf = opt(c, "draft_of")?.let { c.getLong(it) },
             lineOfPoints = kind == TourKind.PLANNED && lineOfPoints(id, opt(c, "line_n")?.let { c.getInt(it) } ?: 0, waypoints),
         )

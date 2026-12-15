@@ -14,7 +14,7 @@ data class NavStop(val point: GeoPoint, val alongM: Double, val name: String? = 
 data class RejoinTarget(val alongM: Double, val point: GeoPoint, val stopIndex: Int?, val skips: Int? = null)
 
 /**
- * Rejoin candidates and splicing for re-routing (pure, unit-tested; docs/plan-auto-reroute.md §5, option C).
+ * Rejoin candidates and splicing for re-routing (pure, unit-tested; docs/design/reroute.md R17–18).
  * Candidates are always **ahead** on the original line: never a stop already passed (also not a POI-pinned one),
  * never the start of a round trip, never the end of a track that would skip the track. Past the next stop only when
  * it is an ordinary route point ([StopSkip.deliberate] = false, not the destination) within [STOP_MAX_AHEAD_M]:
@@ -41,8 +41,7 @@ object RerouteTargets {
     /**
      * "Abeam of a later part" only counts with the line this near. A shortcut runs beside the route within a few hundred
      * metres (the owner's real excursions: up to ~680 m, StopSkipJvmTest); farther away the nearest line point is a
-     * coincidence of the geometry – 30 km past a 2.7 km plan it is its end, and every point would count as passed
-     * (field 2026-10-31).
+     * coincidence of the geometry – 30 km past a 2.7 km plan it is its end, and every point would count as passed.
      */
     const val ABEAM_MAX_M = 1_000.0
 
@@ -51,7 +50,7 @@ object RerouteTargets {
      * are abeam of a later part within [ABEAM_MAX_M] (took a shortcut). Never behind the progress.
      *
      * Never past a stop of [stops] not yet reached ([visited]): being abeam of the line beyond a stop does not pass it.
-     * Bug G02 (2026-11-07, Vellau → Gasthof Hochmuth → Leiteralm): the plan comes back above the way out, the walker
+     * Bug G02 (Vellau → Gasthof Hochmuth → Leiteralm): the plan comes back above the way out, the walker
      * beside the way out was "abeam" of the way back and the inn counted as passed – the new route left it out without
      * the question (C5: a stop is left out only after asking, [StopSkip]; `RerouteKeepsStopTest`, `RerouteStopJvmTest`).
      * The base then stays just before that stop, so the re-route goes via it or asks about it.

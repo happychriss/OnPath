@@ -8,6 +8,7 @@ import com.onpath.app.map.ReliefAuto
 import com.onpath.app.poi.PoiKinds
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.setup.CheckId
 import com.onpath.app.setup.Felt
 import com.onpath.app.setup.LastSeen
@@ -22,7 +23,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     constructor(context: Context) : this(
         context.applicationContext.getSharedPreferences("onpath", Context.MODE_PRIVATE), context.applicationContext.filesDir)
 
-    // ---- small app state, all in this one place (review Arch 11: written around Prefs before) ----
+    // ---- small app state, all in this one place ----
 
     /**
      * Settings → Plan → „Markierten Wegen folgen“ alone (the same key as [settings]' markedTrails): what every routing
@@ -46,7 +47,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putInt("holdsDone", v).apply()
 
     /**
-     * „Akku sparen“ for one tour (Chriss 2026-11-28 12:55, R-10): null = off, [com.onpath.app.domain.tour.BatterySave.NEXT] =
+     * „Akku sparen“ for one tour (owner, R-10): null = off, [com.onpath.app.domain.tour.BatterySave.NEXT] =
      * the next tour, else that tour's id – kept across a restart (R-07); `recording/BatteryWatch` writes it.
      */
     var batterySaveMark: Long?
@@ -77,7 +78,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putString("appLanguage", v).apply()
 
     /** Fingerprint of the last share / open intent handled (IncomingIntent: not handled twice after a restart). */
-    /** My routes' order as `RouteSort.encode` wrote it (owner 2026-11-12); null = never chosen (newest first). */
+    /** My routes' order as `RouteSort.encode` wrote it (owner); null = never chosen (newest first). */
     var routesSort: String?
         get() = try { sp.getString("routesSort", null) } catch (e: Exception) {
             Problems.warn("settings", "Setting routesSort unreadable, newest first", e); null
@@ -85,7 +86,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putString("routesSort", v).apply()
 
     /**
-     * The tour under My routes → Zuletzt while the map is empty (owner 2026-11-12: exactly one plan there – the one
+     * The tour under My routes → Zuletzt while the map is empty (owner: exactly one plan there – the one
      * worked on last; RoutesState.recentId); -1 = none known.
      */
     var zuletztId: Long
@@ -126,7 +127,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
 
     /** The open plan's own marked-trails level; null = none (the setting counts). */
     var planTrails: Int?
-        get() = com.onpath.app.routing.MarkedTrails.known(intPref("planTrails"))
+        get() = MarkedTrails.known(intPref("planTrails"))
         set(v) = sp.edit().apply { if (v == null) remove("planTrails") else putInt("planTrails", v) }.apply()
 
     private fun intPref(key: String): Int? = try { if (sp.contains(key)) sp.getInt(key, 0) else null } catch (e: Exception) {
@@ -196,7 +197,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             contours = sp.getBoolean("contours", true),
             hillshade = sp.getBoolean("hillshade", true),
             offRouteWarning = sp.getBoolean("offRouteOn", true),
-            // „Vibrieren abseits der Route“ and „Warnen nach“ are no settings since 2026-12-10 (Chriss, „Hinweise entlang der
+            // „Vibrieren abseits der Route“ and „Warnen nach“ are no settings (owner, „Hinweise entlang der
             // Route“): the defaults – an old value switched off before must not stay hidden
             offRouteVibrate = true,
             autoReplan = sp.getBoolean("autoReplan", false),
@@ -366,14 +367,14 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putBoolean("brandStepsDone", v).apply()
 
     /**
-     * The brand page was answered once („Erledigt“ or „Später“, owner 2026-11-08): it never comes before a tour again
+     * The brand page was answered once („Erledigt“ or „Später“, owner): it never comes before a tour again
      * (PhoneCheck.ONCE_BEFORE_TOUR) – only Settings → Phone setup keeps it.
      */
     var brandAnswered: Boolean
         get() = sp.getBoolean("brandAnswered", false)
         set(v) = sp.edit().putBoolean("brandAnswered", v).apply()
 
-    /** Notifications were put off once („Später“, Chriss 2026-11-29): never asked before a tour again – Settings keeps it. */
+    /** Notifications were put off once („Später“, owner): never asked before a tour again – Settings keeps it. */
     var notificationsAnswered: Boolean
         get() = sp.getBoolean("notificationsAnswered", false)
         set(v) = sp.edit().putBoolean("notificationsAnswered", v).apply()
@@ -411,7 +412,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putBoolean("devToolsUnlocked", v).apply()
 
     /**
-     * Developer tools → „Tourvorschläge“ (docs/design/tour-suggestions.md stage 4): on by default since 2026-11-18
+     * Developer tools → „Tourvorschläge“ (docs/design/tour-suggestions.md stage 4): on by default
      * (owner: on for everyone with the card row); the switch stays as an off-switch.
      */
     var suggestTest: Boolean
@@ -426,13 +427,13 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("dayTableOneRow", false)
         set(v) = sp.edit().putBoolean("dayTableOneRow", v).apply()
 
-    /** Developer tools → „Wait box: longer sentence“ (night answer 2026-11-30): which sentence the map wait box says; the owner chooses. */
+    /** Developer tools → „Wait box: longer sentence“ (night answer): which sentence the map wait box says; the owner chooses. */
     var waitWhyLong: Boolean
         get() = sp.getBoolean("waitWhyLong", false)
         set(v) = sp.edit().putBoolean("waitWhyLong", v).apply()
 
     /**
-     * Developer tools → „Interne Updates“ (captain 2026-12-05): the updater also offers test builds (`test-…` pre-releases,
+     * Developer tools → „Interne Updates“ (captain): the updater also offers test builds (`test-…` pre-releases,
      * update/UpdateChoice); off (default) = only the released versions, as before.
      */
     var internalUpdates: Boolean
@@ -440,16 +441,16 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putBoolean("internalUpdates", v).apply()
 
     /**
-     * Developer tools → „Straßennamen ansagen“ (captain 2026-12-09): a turn says the street it goes onto – "rechts in die
-     * Laurinstraße" (navigation/StreetNames); on by default (Chriss 2026-12-10), off = no names.
+     * Developer tools → „Straßennamen ansagen“ (captain): a turn says the street it goes onto – "rechts in die
+     * Laurinstraße" (navigation/StreetNames); on by default (owner), off = no names.
      */
     var announceStreetNames: Boolean
         get() = sp.getBoolean("announceStreetNames", true)
         set(v) = sp.edit().putBoolean("announceStreetNames", v).apply()
 
     /**
-     * Developer tools → „Kreuzungen ansagen“ (captain 2026-12-09): bike "Kreuzung überqueren, dann noch 2 Kilometer
-     * weiter", on foot "Geradeaus" at a lone branch (navigation/CrossingCues); on by default (Chriss 2026-12-10), off = none.
+     * Developer tools → „Kreuzungen ansagen“ (captain): bike "Kreuzung überqueren, dann noch 2 Kilometer
+     * weiter", on foot "Geradeaus" at a lone branch (navigation/CrossingCues); on by default (owner), off = none.
      */
     var announceCrossings: Boolean
         get() = sp.getBoolean("announceCrossings", true)

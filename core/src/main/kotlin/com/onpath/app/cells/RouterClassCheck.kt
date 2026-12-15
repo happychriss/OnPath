@@ -4,7 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.RouterClassHash
 
 /**
- * Router classes vs this app's routing profiles (docs/map-style-notes.md "Router classes"): a cell's green / forbidden
+ * Router classes vs this app's routing profiles (docs/design/map-style.md §40–44): a cell's green / forbidden
  * ways come from the BRouter profiles it was built with (manifest `wayclass`). After a profile change those can differ
  * from what the router does now – the map then shows a way as allowed that the route avoids, or the other way round.
  *

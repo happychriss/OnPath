@@ -1,9 +1,14 @@
 package com.onpath.app.ui
 
 import com.onpath.app.data.AppSettings
+import com.onpath.app.data.Format
+import com.onpath.app.data.JunctionGuide
+import com.onpath.app.debug.Problems
 import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
 import com.onpath.app.routing.Activity
+import com.onpath.app.setup.Check
+import com.onpath.app.setup.Need
 import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
@@ -43,7 +48,7 @@ object SettingsSummary {
 
     fun navigation(s: AppSettings): Summary = Summary(
         Txt.s(if (s.offRouteWarning) Res.string.settings_sum_nav else Res.string.settings_sum_nav_off,
-            onOff(s.junctionGuide != com.onpath.app.data.JunctionGuide.OFF)))
+            onOff(s.junctionGuide != JunctionGuide.OFF)))
 
     fun offlineMaps(ui: OfflineMapsUi): Summary {
         val waiting = ui.waiting?.let { w -> (w.regions + w.routingParts).takeIf { it > 0 } }
@@ -75,8 +80,8 @@ object SettingsSummary {
      * Grey and neutral ("For bug reports", owner); red only while a serious problem newer than the last
      * visit to Diagnostics ([seenMs]) has not been looked at.
      */
-    fun diagnostics(problems: List<com.onpath.app.debug.Problems.Entry>, seenMs: Long = 0L): Summary {
-        val unseen = problems.count { it.level >= com.onpath.app.debug.Problems.Level.ERROR && it.last > seenMs }
+    fun diagnostics(problems: List<Problems.Entry>, seenMs: Long = 0L): Summary {
+        val unseen = problems.count { it.level >= Problems.Level.ERROR && it.last > seenMs }
         return when {
             unseen > 0 -> Summary(Txt.p(Res.plurals.settings_sum_diag_new, unseen, unseen), Summary.Attention.PROBLEM)
             problems.isEmpty() -> Summary(Txt.s(Res.string.settings_sum_diag))
@@ -85,12 +90,12 @@ object SettingsSummary {
     }
 
     /**
-     * Phone setup in the list (owner 2026-10-30): something a tour needs → red, "1 item needed for tours"; only
-     * recommended items missing → amber, "2 steps open" (owner 2026-11-08; with an amber dot on the row); else
+     * Phone setup in the list (owner): something a tour needs → red, "1 item needed for tours"; only
+     * recommended items missing → amber, "2 steps open" (owner; with an amber dot on the row); else
      * "Everything set up". Optional items never count.
      */
-    fun phone(checks: List<com.onpath.app.setup.Check>): Summary {
-        val needed = checks.count { !it.ok && it.need == com.onpath.app.setup.Need.REQUIRED }
+    fun phone(checks: List<Check>): Summary {
+        val needed = checks.count { !it.ok && it.need == Need.REQUIRED }
         val open = openSteps(checks)
         return when {
             needed > 0 -> Summary(Txt.p(Res.plurals.settings_sum_phone_needed, needed, needed), Summary.Attention.PROBLEM)
@@ -100,25 +105,25 @@ object SettingsSummary {
     }
 
     /** The setup steps still open: required or recommended, not done (optional ones never count). */
-    fun openSteps(checks: List<com.onpath.app.setup.Check>?): Int =
-        checks.orEmpty().count { !it.ok && it.need != com.onpath.app.setup.Need.OPTIONAL }
+    fun openSteps(checks: List<Check>?): Int =
+        checks.orEmpty().count { !it.ok && it.need != Need.OPTIONAL }
 
     /**
-     * Phone setup at the top of Settings (owner 2026-11-08, father's feedback): while any step is open – red when a tour
+     * Phone setup at the top of Settings (owner, father's feedback): while any step is open – red when a tour
      * needs it ([phoneNeeded]), else amber "N steps open" – and back at its place in "App" when everything is done.
      */
-    fun phoneOnTop(checks: List<com.onpath.app.setup.Check>?): Boolean = openSteps(checks) > 0
+    fun phoneOnTop(checks: List<Check>?): Boolean = openSteps(checks) > 0
 
     /** Something a tour needs is missing on the phone: Phone setup goes to the top of Settings and into the ☰ menu. */
-    fun phoneNeeded(checks: List<com.onpath.app.setup.Check>?): Boolean =
-        checks.orEmpty().any { !it.ok && it.need == com.onpath.app.setup.Need.REQUIRED }
+    fun phoneNeeded(checks: List<Check>?): Boolean =
+        checks.orEmpty().any { !it.ok && it.need == Need.REQUIRED }
 
     /**
      * The Settings list in groups, in order: [TopicGroup.URGENT] (only Navigation – it holds Phone setup – and only while
      * a setup step is open, [phoneOnTop]; owner: "at the top"), then "Your settings", then "App". Only the start-list
      * pages ([SettingsPage.top]) of [topics] are listed; empty groups are left out.
      */
-    fun groups(topics: List<SettingsPage>, phoneChecks: List<com.onpath.app.setup.Check>?): List<Pair<TopicGroup, List<SettingsPage>>> {
+    fun groups(topics: List<SettingsPage>, phoneChecks: List<Check>?): List<Pair<TopicGroup, List<SettingsPage>>> {
         val list = topics.filter { it.top }
         val urgent = if (phoneOnTop(phoneChecks) && SettingsPage.NAVIGATION in list) listOf(SettingsPage.NAVIGATION) else emptyList()
         val rest = list - urgent.toSet()
@@ -127,21 +132,21 @@ object SettingsSummary {
     }
 
     /**
-     * Navigate → ⚙ "on the way" (owner 2026-11-07): the Navigation page first, then only the topics that make sense
+     * Navigate → ⚙ "on the way" (owner): the Navigation page first, then only the topics that make sense
      * while riding, in this order – the rest behind "Alle Einstellungen". [available] = the topics this phone shows.
      */
-    val ON_THE_WAY = listOf(SettingsPage.MAP, SettingsPage.POI) // V1 (Chriss 2026-11-28 10:59): Dein Tempo, Offline-Karten via „Alle Einstellungen“
+    val ON_THE_WAY = listOf(SettingsPage.MAP, SettingsPage.POI) // V1 (owner): Dein Tempo, Offline-Karten via „Alle Einstellungen“
 
     fun onTheWay(available: List<SettingsPage>): List<SettingsPage> = ON_THE_WAY.filter { it in available }
 
-    // ---- the six start-list pages (owner 2026-11-27) ----
+    // ---- the six start-list pages (owner) ----
 
     /** Plan: "Tempo Mittel · markierte Wege Standard". */
     fun plan(s: AppSettings, activity: Activity): Summary =
         Summary(Txt.s(Res.string.settings_sum_plan, (if (TimeEstimate.isBike(activity)) s.bikePace else s.hikePace).label, markedTrailsLabel(s.markedTrails)))
 
     /**
-     * The setting's own name by activity (owner 2026-11-27): „Wanderrouten folgen“ on foot, „Radrouten folgen“ on any bike
+     * The setting's own name by activity (owner): „Wanderrouten folgen“ on foot, „Radrouten folgen“ on any bike
      * – the BRouter profiles follow hiking route relations resp. cycle route relations (routing/MarkedTrails).
      */
     fun markedTrailsTitle(activity: Activity): String =
@@ -162,14 +167,14 @@ object SettingsSummary {
     ).joinToString(" · "))
 
     /** Navigation: Phone setup's red / amber line while a step is open ([phone]), else the navigation values. */
-    fun navigationPage(s: AppSettings, phoneChecks: List<com.onpath.app.setup.Check>?): Summary =
+    fun navigationPage(s: AppSettings, phoneChecks: List<Check>?): Summary =
         phoneChecks?.let { phone(it) }?.takeIf { it.attention != Summary.Attention.NONE } ?: navigation(s)
 
     /**
      * About OnPath: a serious problem not looked at yet (red, [diagnostics]) or update news ([updates]) first, else
      * "0.10.0 – aktuell · Quellen, Lizenz".
      */
-    fun aboutPage(version: String, u: AppViewModel.UpdateState?, problems: List<com.onpath.app.debug.Problems.Entry>?,
+    fun aboutPage(version: String, u: AppViewModel.UpdateState?, problems: List<Problems.Entry>?,
                   seenMs: Long = 0L): Summary {
         problems?.let { diagnostics(it, seenMs) }?.takeIf { it.attention == Summary.Attention.PROBLEM }?.let { return it }
         val upd = u?.let { updates(it, version) }
@@ -202,7 +207,7 @@ object SettingsSummary {
 
     /** "410 MB", "1.2 GB", "3.4 MB". */
     fun sizeText(bytes: Long): String = when {
-        bytes >= 1L shl 30 -> com.onpath.app.data.Format.number(bytes / 1_073_741_824.0, 1) + " GB"
+        bytes >= 1L shl 30 -> Format.number(bytes / 1_073_741_824.0, 1) + " GB"
         else -> mbText(bytes)
     }
 

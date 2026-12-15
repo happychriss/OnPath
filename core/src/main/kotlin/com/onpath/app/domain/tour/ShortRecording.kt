@@ -4,13 +4,12 @@ import com.onpath.app.data.Geo
 import com.onpath.app.gpx.TrackPoint
 
 /**
- * A recording that never got away from its start – 0 m, one GPS point, a start by mistake – is no tour (owner
- * 2026-11-12, decided; field: "Tour 5. Nov. …" with the orange dot, a date name because there was no line to name):
+ * A recording that never got away from its start – 0 m, one GPS point, a start by mistake – is no tour (owner; field: "Tour 5. Nov. …" with the orange dot, a date name because there was no line to name):
  * it is not shown as "Tour gespeichert" but goes to the recycle bin at the end, like the end sheet's Löschen, with the
  * box "Kurze Aufzeichnung (12 m)" and Rückgängig (back as a normal tour). Never deleted for good – the bin's 30 days
  * apply, the points stay in the database, restore brings the tour back whole.
  *
- * The stored distance alone is no safe measure (review 2026-11-13): a GPS gap longer than
+ * The stored distance alone is no safe measure: a GPS gap longer than
  * [com.onpath.app.recording.PointFilter.BRIDGE_MAX_MS] or a jump starts a new piece that adds 0 m – a two-hour hike
  * with the phone in a backpack, under forest or in Doze can store ~0 m. So a recording is short only when EVERY
  * recorded point of EVERY piece lies within [MIN_M] of the first point – the walk never left the start – and the

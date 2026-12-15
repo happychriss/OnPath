@@ -1,5 +1,7 @@
 package com.onpath.app.routing
 
+import com.onpath.app.sync.PairCode
+
 /**
  * Plan links (docs/design/web-planner.md): `https://plan.onpath.earth/#p=<code>`
  * (code: [PlanCode]). The web planner writes them as a link and a QR code; the phone's camera opens the link in OnPath
@@ -17,13 +19,13 @@ object PlanLinks {
     val HOST: String get() = host
     val BASE: String get() = "https://$host/"
     /**
-     * Where the app's plan and pairing links point (owner 2026-11-28 14:44): `/p/` – only this path opens OnPath
+     * Where the app's plan and pairing links point (owner): `/p/` – only this path opens OnPath
      * (AndroidManifest), the planner page „/“ stays in the browser. Old links (`/#p=`, `/#pair=`) are read the same.
      * [BASE] stays the host's root (the sync mailbox's server).
      */
     val LINK_BASE: String get() = "https://$host/p/"
     /**
-     * Above this many plan points a plan is shared as a link only, never as a QR code (owner 2026-12-08: a phone scans
+     * Above this many plan points a plan is shared as a link only, never as a QR code (owner: a phone scans
      * a code that dense badly, from about 300 points on); the link has no limit of its own. The planner's share dialog
      * asks this ([qrFits]); the app shares the link only, so it never shows a code.
      */
@@ -71,7 +73,7 @@ object PlanLinks {
     }
 
     private fun readPairing(s: String): Found =
-        com.onpath.app.sync.PairCode.parse(s)?.let { Found.Pairing(it) } ?: Found.BrokenPairing
+        PairCode.parse(s)?.let { Found.Pairing(it) } ?: Found.BrokenPairing
 
     /**
      * What an intent brings (MainActivity.planLinkOf, its fields as plain strings): VIEW with a plan link, or SEND of
@@ -85,8 +87,7 @@ object PlanLinks {
 
     /**
      * A link of the planner's host opened in OnPath ([via] OPENED) that OnPath cannot use – no plan ([found] null or
-     * [Found.Broken]: the planner page itself), a pairing code it can't read – goes on to the browser (owner's Pixel
-     * 2026-11-28: the planner page opened OnPath with an error). A plan or pairing link it reads stays in the app.
+     * [Found.Broken]: the planner page itself), a pairing code it can't read – goes on to the browser (the planner page opened OnPath with an error). A plan or pairing link it reads stays in the app.
      */
     fun toBrowser(via: Via?, data: String?, found: Found?): Boolean =
         via == Via.OPENED && data != null && isPlannerLink(data) &&

@@ -7,7 +7,7 @@ import com.onpath.app.routing.GeoPoint
 import java.io.File
 
 /**
- * The large overview's map pictures, kept on the phone (owner 2026-11-15: swiping through the tours „macht nur Sinn, wenn
+ * The large overview's map pictures, kept on the phone (owner: swiping through the tours „macht nur Sinn, wenn
  * die Tourgrafiken als Grafik auf dem Handy gespeichert werden“). One file per tour, by uuid, under the app's files
  * (`files/overviews/<uuid>.webp`, not in any backup – they are made again), plus `<uuid>.key`: the key the picture was made
  * for ([OverviewRules.key]: the line, the followed plan under it, the picture's size and the map theme) and where start and
@@ -58,7 +58,7 @@ class OverviewPictures(val dir: File) {
 
     /**
      * The overview's picture size at its last opening (width px, height px, padding px); null = never opened yet. A done
-     * tour's overview ([done]) has its own: its look back takes room from the map (owner 2026-11-15, round 3), so its
+     * tour's overview ([done]) has its own: its look back takes room from the map (owner), so its
      * pictures are smaller than a planned route's.
      */
     fun size(done: Boolean = false): Triple<Int, Int, Int>? = try {
@@ -78,7 +78,7 @@ class OverviewPictures(val dir: File) {
 /** Which overview pictures to keep and make, and their key (JVM tested). */
 object OverviewRules {
     /** Raised when the picture's look changes: every picture is made again once. */
-    const val VERSION = 2 // 2: the pictures up to 0.18.1 made again (some showed the line on an empty map, 2026-11-19)
+    const val VERSION = 2 // 2: the pictures up to 0.18.1 made again (some showed the line on an empty map)
 
     /** The background makes pictures for the newest this many tours … */
     const val NEWEST = 20

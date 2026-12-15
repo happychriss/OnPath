@@ -6,7 +6,7 @@ import java.util.Locale
  * Which of the phone's speech engines speaks the app's language, and what the voice step tells the user when none can
  * (pure; recording/Speaker reads the engines, ui/setup draws [advice] and [VoiceTest]).
  *
- * Field report 2026-11-07 (Play internal test, Samsung Galaxy S10 SM-G973F, Android 12): the phone's engine was
+ * Field report (Play internal test, Samsung Galaxy S10 SM-G973F, Android 12): the phone's engine was
  * Samsung's (`com.samsung.SMT`) without an offline German voice; "Load voice" led into Samsung's language menu and back,
  * and every later tap on Test stayed silent. So:
  * - every engine counts, not only Google's; the phone's default engine wins when it has an offline voice (the user's
@@ -223,7 +223,7 @@ object VoiceSetup {
     enum class Tap { SPEAK, WAIT, CHECK_AGAIN }
 
     /**
-     * Field bug 2026-11-07 (Samsung S10): after a check that found no voice, every later tap went to the same speaker,
+     * Field bug (Samsung S10): after a check that found no voice, every later tap went to the same speaker,
      * which returned without a word and without looking again – the user loaded a voice and heard nothing, saw nothing.
      * Now: a voice → speak; a check running → wait for it; otherwise (no voice found, not started) → check the engines
      * again. Every branch answers on the screen ([Outcome.CHECKING] first, then the result).

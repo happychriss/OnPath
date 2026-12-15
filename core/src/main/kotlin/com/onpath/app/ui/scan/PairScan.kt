@@ -4,7 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.PlanLinks
 
 /**
- * „Kamera öffnen“ in the pairing window (C16, Chriss 2026-12-13: one way for all phones – Samsung's camera app only offers the
+ * „Kamera öffnen“ in the pairing window (C16, owner: one way for all phones – Samsung's camera app only offers the
  * browser for the code): OnPath's own scanner. The camera permission is asked at the tap; refused, no camera or a scanner
  * that cannot start → the phone's camera app ([Ports.openCameraApp]). Android-free, PairScanTest; the wiring: [PairCamera].
  */

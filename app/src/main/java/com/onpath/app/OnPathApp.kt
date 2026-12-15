@@ -2,9 +2,18 @@ package com.onpath.app
 
 import android.app.Application
 import android.util.Log
+import com.onpath.app.data.AppLanguage
+import com.onpath.app.debug.Health
 import com.onpath.app.debug.MapLibreLogLevel
 import com.onpath.app.debug.Problems
+import com.onpath.app.live.LiveEdge
+import com.onpath.app.recording.AppVisibility
+import com.onpath.app.recording.BatteryWatch
 import com.onpath.app.recording.RecordingService
+import com.onpath.app.routing.PlanLinks
+import com.onpath.app.ui.StartupWarmUp
+import com.onpath.app.ui.search.SearchSession
+import com.onpath.strings.Txt
 import org.maplibre.android.MapLibre
 import org.maplibre.android.log.Logger
 import org.maplibre.android.log.LoggerDefinition
@@ -13,7 +22,7 @@ class OnPathApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // this build's planner, before anything builds a link or opens the mailbox
-        com.onpath.app.routing.PlanLinks.host = BuildConfig.PLANNER_HOST
+        PlanLinks.host = BuildConfig.PLANNER_HOST
         // Problems first: everything after this may report into it (debug/Problems.kt).
         Problems.logSink = { level, tag, msg, t ->
             when (level) {
@@ -25,31 +34,31 @@ class OnPathApp : Application() {
         Problems.init(filesDir)
         installCrashCapture()
         // the chosen language first; a text that cannot be read is a problem, not a crash
-        com.onpath.app.data.AppLanguage.apply(this)
-        com.onpath.strings.Txt.onError = { msg, e -> Problems.error("text", msg, e) }
+        AppLanguage.apply(this)
+        Txt.onError = { msg, e -> Problems.error("text", msg, e) }
         // the text tables' classes load off the main thread (S10: 1.7 s SettingsPage.<clinit> at the first Plan frame)
-        com.onpath.app.ui.StartupWarmUp.start()
+        StartupWarmUp.start()
         installMapLibreLogger()
         // Must happen before any MapView is created. No API key / network needed.
         MapLibre.getInstance(this)
         RecordingService.createChannels(this)
         // on screen or not: the off-route question is a heads-up only when the app is not on screen (AppVisibility)
-        registerActivityLifecycleCallbacks(com.onpath.app.recording.AppVisibility.callbacks)
+        registerActivityLifecycleCallbacks(AppVisibility.callbacks)
         // the search index's size in the health line (only when it was built – the line never builds it)
-        com.onpath.app.debug.Health.searchEntries = {
-            com.onpath.app.ui.search.SearchSession.peekAreas(filesDir)?.latest?.size
+        Health.searchEntries = {
+            SearchSession.peekAreas(filesDir)?.latest?.size
         }
-        com.onpath.app.debug.Health.start() // a health line every 10 min in the event log
+        Health.start() // a health line every 10 min in the event log
         // live sharing (docs/design/live-tracking.md): its lane beside the recording; idle unless a tour is shared
-        com.onpath.app.live.LiveEdge.attach(this)
-        // „Akku sparen“ for the recording, and the battery estimate of a navigated tour (R-10, Chriss 2026-11-28)
-        com.onpath.app.recording.BatteryWatch.attach(this)
+        LiveEdge.attach(this)
+        // „Akku sparen“ for the recording, and the battery estimate of a navigated tour (R-10, owner)
+        BatteryWatch.attach(this)
     }
 
     /** Android may reset the default locale to the phone's on a configuration change: keep the chosen language. */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        com.onpath.app.data.AppLanguage.apply(this)
+        AppLanguage.apply(this)
     }
 
     /** A crash is written to the problem log (synchronously) before Android ends the app – shown at the next start. */

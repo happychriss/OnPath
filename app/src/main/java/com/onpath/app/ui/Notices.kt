@@ -47,7 +47,7 @@ object MapNote {
 
 /**
  * My routes and Settings: the one box over the screen (MessageCard, [MessagePlacement]) – an error without a line of its
- * own (HINWEIS_ERROR, [AppViewModel.errorCard]); a tap on a plan during a tour asks nothing (owner 2026-11-06). Plan and Navigate have their own hosts (PlanMessageHost, NavigateOverlay) with the same error box.
+ * own (HINWEIS_ERROR, [AppViewModel.errorCard]); a tap on a plan during a tour asks nothing (owner). Plan and Navigate have their own hosts (PlanMessageHost, NavigateOverlay) with the same error box.
  */
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.ScreenMessageHost(vm: AppViewModel) {

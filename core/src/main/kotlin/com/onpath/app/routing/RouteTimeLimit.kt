@@ -32,7 +32,7 @@ object RouteTimeLimit {
 
     /**
      * Limit for a request through [waypoints] (straight-line sum of the legs); [rounds] periods after "Weiter warten"
-     * ([SlowPlan], owner 2026-11-03).
+     * ([SlowPlan], owner).
      */
     fun forRoute(waypoints: List<GeoPoint>, activity: Activity, rounds: Int = 1): Long =
         forKm(straightKm(waypoints), activity) * rounds.coerceAtLeast(1)

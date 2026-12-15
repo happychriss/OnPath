@@ -52,7 +52,7 @@ internal fun activityRowStatus(s: ActivityRowState): String = when (s) {
 
 /**
  * "You are navigating as: Hike T3" and every other activity. A tap on a row (or a Hike T chip) routes the rest of the
- * followed route for that one only, offline in the background (spinner on that row – owner 2026-11-07: nothing is
+ * followed route for that one only, offline in the background (spinner on that row – owner: nothing is
  * computed before a choice); found → the usual "Take new route / Keep original" question with the new route as the
  * dashed proposal, none → "No route found for it" on the row and the sheet stays. Rows ≥ 56 dp, button 56 dp.
  */
@@ -60,7 +60,7 @@ internal fun activityRowStatus(s: ActivityRowState): String = when (s) {
 fun ActivitySwitchSheet(ui: ActivityCheckUi, onChoose: (Activity) -> Unit, onKeep: () -> Unit, modifier: Modifier = Modifier,
                         onHikeLevel: (Int) -> Unit = {}) {
     val free = ui.rows.any { it.state == ActivityRowState.Plain }
-    // the activity picker's look (owner 2026-11-27, variant C – „ein komplett anderes Menü“ during a tour): Rad | Wandern,
+    // the activity picker's look (owner, variant C – „ein komplett anderes Menü“ during a tour): Rad | Wandern,
     // the cards, T1–T5; each card here also says what the rest of the route would be for it (fits / not suited / time)
     var hike by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(ui.current == Activity.HIKE) }
     Surface(shape = RoundedCornerShape(topStart = OnPathShapes.SHEET_DP.dp, topEnd = OnPathShapes.SHEET_DP.dp), color = OnPathColors.Paper, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, RoundedCornerShape(topStart = OnPathShapes.SHEET_DP.dp, topEnd = OnPathShapes.SHEET_DP.dp))) {

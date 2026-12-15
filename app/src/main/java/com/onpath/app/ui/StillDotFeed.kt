@@ -7,7 +7,7 @@ import com.onpath.app.routing.GeoPoint
 
 /**
  * What the position dot is fed (MapScreen): the phone lying still by its motion sensor and the fix within twice its
- * accuracy of the last track point → that point ([StillDot], owner's Pixel 2026-11-27: the dot wandered indoors); else the
+ * accuracy of the last track point → that point ([StillDot], owner's Pixel: the dot wandered indoors); else the
  * point on the route ([on], „Position auf der Route“), else the fix. Only the drawn dot – everything else uses the fix.
  */
 internal object StillDotFeed {

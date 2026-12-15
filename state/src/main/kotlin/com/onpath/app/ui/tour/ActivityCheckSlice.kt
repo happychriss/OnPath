@@ -7,12 +7,17 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.plan.RouteRun
+import com.onpath.app.navigation.ActivityCheck
+import com.onpath.app.navigation.ActivityFit
 import com.onpath.app.navigation.FollowStore
 import com.onpath.app.navigation.NavKind
 import com.onpath.app.navigation.NavSession
 import com.onpath.app.recording.RecordingClient
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RouteLimits
+import com.onpath.app.routing.StraightLineEngine
 import com.onpath.app.ui.ActivityCheckRules
 import com.onpath.app.ui.ActivityCheckUi
 import com.onpath.app.ui.ActivityRow
@@ -37,7 +42,7 @@ interface Fixes {
     suspend fun first(): GeoPoint
 }
 
-/** What [ActivityCheckSlice] reads of / asks from the rest of the app (all on the main thread, each at the point of the old code). */
+/** What [ActivityCheckSlice] reads of / asks from the rest of the app (all on the main thread). */
 interface ActivityCheckHost {
     /** The app's mode (Plan / Navigate). */
     val mode: AppMode
@@ -54,10 +59,10 @@ interface ActivityCheckHost {
 }
 
 /**
- * The activity check while navigating (rebuild phase 2 piece 16b; owner: a wrong activity is a disaster): the sheet
+ * The activity check while navigating (owner: a wrong activity is a disaster): the sheet
  * (Navigate → tap the activity icon), the one-row-at-a-time routing of the rest of the followed route, and what a found
  * switch does – on the route the dashed proposal and the service's question, never reached the plan planned again, free
- * recording the plain choice. Moved out of the view model as it was; the view model forwards its old names to it. It talks
+ * recording the plain choice. It talks
  * to the service only through [recording] (the ONE client of the view model): the proposal file is written ([follow]) before
  * `proposeSwitch` is sent, with no suspension between the two (tour paper rules 1, 24); a stopped check changes nothing
  * (rule 23). The follow state (`syncNavActivity`, the baseline) is not part of it.
@@ -83,9 +88,9 @@ class ActivityCheckSlice(
     var activityCheck by mutableStateOf<ActivityCheckUi?>(null)
         private set
     private var checkJob: Job? = null
-    private var checkCancel: com.onpath.app.routing.RouteCancel? = null
+    private var checkCancel: RouteCancel? = null
     private var checkSession: NavSession? = null
-    private var checkRest: com.onpath.app.navigation.ActivityCheck.Rest? = null
+    private var checkRest: ActivityCheck.Rest? = null
 
     private fun sacFor(a: Activity) = if (a == Activity.HIKE) checkHikeSac ?: sac else checkSession?.sac ?: sac
 
@@ -93,7 +98,7 @@ class ActivityCheckSlice(
     private var checkHikeSac: Int? = null
 
     /**
-     * Opens the sheet with every other activity, nothing routed yet (owner 2026-11-07: "erst dann, wenn ich wirklich eine
+     * Opens the sheet with every other activity, nothing routed yet (owner: "erst dann, wenn ich wirklich eine
      * Routenart ausgewählt habe" – field bug tour 207: all six rows routed at once, 15 s each, from 700 km away). A tap on
      * a row routes that one ([chooseActivity]). Free recording: plain choices.
      */
@@ -106,7 +111,7 @@ class ActivityCheckSlice(
         val others = Activity.entries.filter { it != cur }
         checkSession = session
         if (session == null) {
-            // no note (owner 2026-11-26 night: „Du folgst keiner Route …“ told the user nothing)
+            // no note (owner night: „Du folgst keiner Route …“ told the user nothing)
             activityCheck = ActivityCheckUi(cur, curSac, others.map { ActivityRow(it, sacFor(it), ActivityRowState.Plain) }, note = null)
             return
         }
@@ -124,7 +129,7 @@ class ActivityCheckSlice(
         val session = checkSession ?: return
         val ui = activityCheck ?: return
         cancelCheck()
-        val cancel = com.onpath.app.routing.RouteCancel()
+        val cancel = RouteCancel()
         checkCancel = cancel
         activityCheck = ActivityCheckRules.checking(ui, a, level)
         Problems.trace("navigation", "Activity check: routing the rest for ${a.name}" + (if (a == Activity.HIKE) " T$level" else "") +
@@ -136,7 +141,7 @@ class ActivityCheckSlice(
                 }
                 val progress = recording.state.value?.nav?.progressM ?: 0.0
                 withContext(cpu) {
-                    runCatching { com.onpath.app.navigation.ActivityCheck.rest(session, progress, pos) }
+                    runCatching { ActivityCheck.rest(session, progress, pos) }
                         .onFailure { Problems.warn("navigation", "Activity check: rest of the route could not be computed", it) }.getOrNull()
                 }.also { checkRest = it }
             }
@@ -160,17 +165,17 @@ class ActivityCheckSlice(
     }
 
     /** How the rest of the tour fits [a] at T level [level] (routed offline on [checkRouting]). */
-    private suspend fun checkRow(rest: com.onpath.app.navigation.ActivityCheck.Rest, a: Activity, level: Int,
-                                 cancel: com.onpath.app.routing.RouteCancel): ActivityRowState = withContext(checkRouting) {
+    private suspend fun checkRow(rest: ActivityCheck.Rest, a: Activity, level: Int,
+                                 cancel: RouteCancel): ActivityRowState = withContext(checkRouting) {
         try {
             val eng = planRoute.routingEngine()
-            if (eng is com.onpath.app.routing.StraightLineEngine) {
+            if (eng is StraightLineEngine) {
                 ActivityRowState.Failed(Txt.s(Res.string.msg_check_cannot_route))
             } else {
                 val r = eng.route(rest.waypoints, a, level,
-                    com.onpath.app.routing.RouteLimits(com.onpath.app.navigation.ActivityCheck.TIMEOUT_MS, cancel))
+                    RouteLimits(ActivityCheck.TIMEOUT_MS, cancel))
                 if (r.points.size < 2) ActivityRowState.Failed(Txt.s(Res.string.msg_check_no_route))
-                else ActivityRowState.Ready(com.onpath.app.navigation.ActivityCheck.evaluate(rest.line, a, level, r, planRoute.planFactors(a)))
+                else ActivityRowState.Ready(ActivityCheck.evaluate(rest.line, a, level, r, planRoute.planFactors(a)))
             }
         } catch (e: Exception) {
             if (cancel.isCancelled) Problems.trace("routing", "Activity check for ${a.name} cancelled (a new tap or the sheet closed)")
@@ -180,7 +185,7 @@ class ActivityCheckSlice(
     }
 
     /**
-     * The check sheet's T1–T5 chips under Hike (owner 2026-11-06, flow map K1: during a tour Hike could only be taken with
+     * The check sheet's T1–T5 chips under Hike (owner, flow map K1: during a tour Hike could only be taken with
      * the remembered level). Free recording: Hike with that level at once, as in the plan's activity dialog. A followed
      * route: a chip is a tap on the Hike row at that level ([ActivityCheckRules.withHikeLevel]) – routed for it alone and
      * switched when found. Hiking already at that level: nothing to switch to (a running Hike check stops).
@@ -247,7 +252,7 @@ class ActivityCheckSlice(
      * proposal with the usual question (Take new route / Keep original), asked by the service. Never on the route yet and
      * following the plan → the whole plan is planned again for it, like the plan's activity picker ([switchPlanActivity]).
      */
-    private fun applySwitch(fit: com.onpath.app.navigation.ActivityFit) {
+    private fun applySwitch(fit: ActivityFit) {
         val session = checkSession ?: return
         val rest = checkRest
         val a = fit.activity
@@ -274,7 +279,7 @@ class ActivityCheckSlice(
     }
 
     /**
-     * Never on the route yet (owner 2026-11-07, tour 207: at home, the T1 line ended 552 m short of point 2): the switch
+     * Never on the route yet (owner, tour 207: at home, the T1 line ended 552 m short of point 2): the switch
      * plans the whole plan again with [a] / [level] – the plan path of the activity picker, so the plan line and its gap
      * update – and the tour follows the new plan (a way there is led to again, NavSession.afterPlanEdit). No question:
      * nothing of the route was walked yet.

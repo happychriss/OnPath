@@ -204,7 +204,7 @@ fun DataActions(routingMissing: Boolean, busy: String?, onImport: () -> Unit, on
 // ------------------------------------------------------------------ activity picker
 
 /**
- * Activity picker (the activity button on the map): since 2026-11-27 the sheet of variant C ([ActivityPickerSheet] in
+ * Activity picker (the activity button on the map): the sheet of variant C ([ActivityPickerSheet] in
  * ActivityPicker.kt – Rad | Wandern, then the group's cards; one tap chooses and closes). Kept here under its old name
  * for its callers.
  */
@@ -225,7 +225,7 @@ internal object SacScale {
     class Level(val level: Int, private val nameRes: StringResource, private val textRes: StringResource, private val shortRes: StringResource) {
         val name: String get() = Txt.s(nameRes)
         val text: String get() = Txt.s(textRes)
-        /** One short line under the name in the picker (owner 2026-11-26 night). */
+        /** One short line under the name in the picker (owner). */
         val short: String get() = Txt.s(shortRes)
     }
     val levels = listOf(
@@ -243,11 +243,11 @@ internal object SacScale {
 /**
  * My routes (☰ → My routes): two tabs ([RoutesTab]) – Planned (planned routes + imported GPX files, what syncs to the
  * browser; Import GPX lives here) and Done (recorded tours) – each a list, newest first: type icon, name, date,
- * distance. Per item ⋮ Planen + Los geht's (planned routes, owner 2026-11-07) / Rename / Save as copy + Share plan (planned routes) /
+ * distance. Per item ⋮ Planen + Los geht's (planned routes, owner) / Rename / Save as copy + Share plan (planned routes) /
  * Export GPX / Delete (asks first), tap = the large overview (Abbrechen · Los geht's · Planen). A route from the browser not opened yet
  * has a tag after its name: "New" / "Changed" ([marks] → [RouteTag]). ⋮ Export all takes both tabs.
  * During a tour a planned route loads nothing: a tap shows the box "End the running tour first, then this route can be
- * loaded." with OK under the tabs (HINWEIS, ScreenMessageHost – AppViewModel.requestOpen; owner 2026-10-31).
+ * loaded." with OK under the tabs (HINWEIS, ScreenMessageHost – AppViewModel.requestOpen; owner).
  */
 @Composable
 fun RoutesScreen(
@@ -260,7 +260,7 @@ fun RoutesScreen(
     /** The tour being recorded right now: it cannot be deleted (that would lose the track). */
     recordingId: Long = -1L,
     onRename: (Tour, String) -> Unit = { _, _ -> },
-    /** ⋮ → Save as copy (planned routes): Save's name dialog with "<name> (2)" (owner 2026-10-31, from the plan sheet's ⋯). */
+    /** ⋮ → Save as copy (planned routes): Save's name dialog with "<name> (2)" (owner, from the plan sheet's ⋯). */
     onCopy: (Tour) -> Unit = {},
     /** ⋮ → Share plan (planned routes): the route as a plan.onpath.earth link (A-005). */
     onShare: (Tour) -> Unit = {},
@@ -272,7 +272,7 @@ fun RoutesScreen(
     /** ⋮ per recorded tour with rides (bus / car / lift) → Edit rides. */
     onEditRides: (Tour) -> Unit = {},
     /**
-     * ⋮ per done tour / track → "Als Plan übernehmen" (owner 2026-11-06, F1: during a tour a tap only asks "Dieser Tour
+     * ⋮ per done tour / track → "Als Plan übernehmen" (owner, F1: during a tour a tap only asks "Dieser Tour
      * folgen?" – making a plan of it lives here).
      */
     onPlanFrom: (Tour) -> Unit = {},
@@ -287,16 +287,16 @@ fun RoutesScreen(
     marks: Map<String, SyncMark> = emptyMap(),
     /** The search box's text at the start (screenshots). */
     initialQuery: String = "", onQuery: (String) -> Unit = {},
-    /** Zuletzt → Speichern: the plan becomes saved (owner 2026-11-06). */
+    /** Zuletzt → Speichern: the plan becomes saved (owner). */
     onSaveDraft: (Tour) -> Unit = {},
     /** Zuletzt → Löschen: to the recycle bin, no question. */
     onDeleteDraft: (Tour) -> Unit = {},
     /** The plan just saved from Zuletzt: "✓ Gerade gespeichert" on it. */
     justSavedId: Long = -1L,
-    /** The plan on the map (owner 2026-11-06 23:00): the one row under Zuletzt, "In Bearbeitung"; null = empty map. */
+    /** The plan on the map (owner): the one row under Zuletzt, "In Bearbeitung"; null = empty map. */
     live: LivePlan? = null,
     /**
-     * The tour under Zuletzt while the map is empty (owner 2026-11-12: exactly one plan there – the one worked on last,
+     * The tour under Zuletzt while the map is empty (owner: exactly one plan there – the one worked on last,
      * a draft or a saved route; RoutesState.recentId); -1 = the newest draft, if any.
      */
     recentId: Long = -1L,
@@ -306,7 +306,7 @@ fun RoutesScreen(
     onLiveSave: () -> Unit = {},
     /** "Plan · <today>" on its row (screenshots pass a fixed day). */
     liveNowMs: Long = System.currentTimeMillis(),
-    /** A row's line for its small preview and the overview (owner 2026-11-07); empty = the kind's sign. */
+    /** A row's line for its small preview and the overview (owner); empty = the kind's sign. */
     loadLine: suspend (Tour) -> List<List<com.onpath.app.routing.GeoPoint>> = { emptyList() },
     /** The overview's map picture (MapLibre snapshot); null = the drawn shape only (screenshots). */
     snapshot: OverviewSnapshot? = null,
@@ -315,65 +315,65 @@ fun RoutesScreen(
     /** The overview open at the start (screenshots). */
     initialOverview: Tour? = null,
     /**
-     * "Los geht's" on a planned route (owner 2026-11-07: ⋮, the overview, a Zuletzt row's ⋮): loaded as the plan and the
+     * "Los geht's" on a planned route (owner: ⋮, the overview, a Zuletzt row's ⋮): loaded as the plan and the
      * tour started by the plan sheet's own start path (AppViewModel.goFromRoutes). Not offered during a tour.
      */
     onGo: (Tour) -> Unit = {},
     /**
-     * A recorded tour that followed a plan (owner 2026-11-07): "Planen" / "Los geht's" load that plan (its last version) –
+     * A recorded tour that followed a plan (owner): "Planen" / "Los geht's" load that plan (its last version) –
      * AppViewModel.planFollowedPlan / goFollowedPlan. Not during a tour.
      */
     onPlanFollowed: (Tour) -> Unit = {},
     onGoFollowed: (Tour) -> Unit = {},
     /** The line of the plan a recorded tour followed, drawn thin under its track in the overview; empty = none. */
     loadPlanLine: suspend (Tour) -> List<com.onpath.app.routing.GeoPoint> = { emptyList() },
-    /** A done tour's look back in its overview (owner 2026-11-15, round 3 – AppViewModel.tourReview); null = not known. */
+    /** A done tour's look back in its overview (owner – AppViewModel.tourReview); null = not known. */
     loadReview: suspend (Tour) -> com.onpath.app.time.TourReview? = { null },
     /** The overview's share → "Plan exportieren": the plan a recorded tour followed as GPX (AppViewModel.exportFollowedPlan). */
     onExportPlan: (Tour) -> Unit = {},
-    /** The order of the saved routes / done tours (owner 2026-11-12, [RouteSort]); one for both tabs, kept by the app. */
+    /** The order of the saved routes / done tours (owner, [RouteSort]); one for both tabs, kept by the app. */
     initialSort: RouteSort.Choice = RouteSort.DEFAULT,
     onSort: (RouteSort.Choice) -> Unit = {},
     /**
-     * Pull to refresh on the Planned tab (owner 2026-11-13: a tour saved in the browser shows now, not after the next
+     * Pull to refresh on the Planned tab (owner: a tour saved in the browser shows now, not after the next
      * poll): a sync pass at once (AppViewModel.pullSync); null = not paired, no gesture.
      */
     onPull: (() -> Unit)? = null,
     /** The pulled pass runs: the pull spinner shows until it ends. */
     pulling: Boolean = false,
     /**
-     * The rows' map pictures (owner 2026-11-13, L1: made in the background, read here only – [RouteThumbSource]); null =
+     * The rows' map pictures (owner, L1: made in the background, read here only – [RouteThumbSource]); null =
      * none, every row draws its line on paper. [thumbVersion] moves on when a picture was made.
      */
     thumbs: com.onpath.app.ui.routes.RouteThumbSource? = null,
     thumbVersion: Int = 0,
-    /** ☆ on a row (owner 2026-11-13, favourites C): starred or not. */
+    /** ☆ on a row (owner, favourites C): starred or not. */
     onFavourite: (Tour, Boolean) -> Unit = { _, _ -> },
     /** The "☆ Favoriten" pill on at the start (the app keeps it while it runs; screenshots). */
     initialFavouritesOnly: Boolean = false,
     onFavouritesOnly: (Boolean) -> Unit = {},
     /**
-     * The activity filter's preset (owner 2026-11-13): the planning activity – My routes opens showing its family; null =
+     * The activity filter's preset (owner): the planning activity – My routes opens showing its family; null =
      * "Alle". A pick holds until My routes closes ([com.onpath.app.ui.routes.ActivityFilter]).
      */
     initialActivity: Activity? = null,
-    /** A saved multi-day route's card / Gemacht's „Tag 3 von …“: that route's day sheet (owner 2026-11-27, DayPickSlice) by uuid. */
+    /** A saved multi-day route's card / Gemacht's „Tag 3 von …“: that route's day sheet (owner, DayPickSlice) by uuid. */
     onDays: (String) -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(initialTab) }
     var sort by remember { mutableStateOf(initialSort) }
     var favOnly by remember { mutableStateOf(initialFavouritesOnly) }
-    // the activity filter (owner 2026-11-13): preset with the planning activity at every opening, a pick holds while open
+    // the activity filter (owner): preset with the planning activity at every opening, a pick holds while open
     var act by remember { mutableStateOf(initialActivity) }
-    // a row tap opens the large overview first (owner 2026-11-07 00:30) – "Planen" / "Folgen" there opens it as before
+    // a row tap opens the large overview first (owner) – "Planen" / "Folgen" there opens it as before
     var overview by remember { mutableStateOf(initialOverview) }
-    // the tours the overview swipes through (owner 2026-11-15): the list as drawn below, read when the overview opens
+    // the tours the overview swipes through (owner): the list as drawn below, read when the overview opens
     val pageSource = remember { arrayOfNulls<List<Tour>>(1) }
     val line: @Composable (Tour) -> List<List<com.onpath.app.routing.GeoPoint>>? = { t -> rememberRouteLine(t, loadLine) }
-    // the search box (owner 2026-11-06): kept across the tabs, filters the list of the tab shown
+    // the search box (owner): kept across the tabs, filters the list of the tab shown
     var query by remember { mutableStateOf(initialQuery) }
     val shown = remember(tours, tab, query) { RoutesTab.search(RoutesTab.filter(tours, tab), query) }
-    // the list at its top stays there when a row comes before its first (ListTop, E2E 2026-11-07)
+    // the list at its top stays there when a row comes before its first (ListTop, E2E)
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val listFirstKey = remember { arrayOfNulls<Any>(1) }
     var rename by remember { mutableStateOf(initialRename) }
@@ -402,14 +402,14 @@ fun RoutesScreen(
                 }) else null,
                 menu = { RoutesMenu(onExportAll, onRecycleBin, canExport = tours.isNotEmpty() && busy == null) },
             )
-            // „Geplant 12 · Gemacht 8“: the sliding switch (owner 2026-11-27, variant 1); drafts count as no route
+            // „Geplant 12 · Gemacht 8“: the sliding switch (owner, variant 1); drafts count as no route
             com.onpath.app.ui.routes.RoutesTabSwitch(tab, RoutesTab.entries.associateWith { t -> RoutesTab.filter(tours, t).count { !it.draft } },
                 { t -> tab = t; onTab(t) }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
             if (tours.isNotEmpty()) {
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
                 val top: () -> Unit = { scope.launch { listState.scrollToItem(0) } }
                 val setFav: (Boolean) -> Unit = { favOnly = it; onFavouritesOnly(it); top() }
-                // search, ☆ and the sliders sign in one box (Chriss 2026-11-30); what is set stands under it with × (F-PLAN-27)
+                // search, ☆ and the sliders sign in one box (owner); what is set stands under it with × (F-PLAN-27)
                 com.onpath.app.ui.routes.RoutesSearchBox(query, { query = it; onQuery(it) }, favOnly, setFav, act, { act = it; top() },
                     sort, { sort = it; onSort(it); top() }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
                 com.onpath.app.ui.routes.RoutesActiveFilters(favOnly, setFav, act, { act = it; top() }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
@@ -417,10 +417,10 @@ fun RoutesScreen(
             if (busy == Busy.EXPORT) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically) { BusyContent(Busy.EXPORT.text) }
             note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }; if (tours.isEmpty()) { LocalRestoreRow.current?.invoke(); BrowserRow(tab, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), pulling) }
-            // "Zuletzt" = exactly one row (owner 2026-11-12, [LivePlanRows]): the plan on the map ("In Bearbeitung"), else
+            // "Zuletzt" = exactly one row (owner, [LivePlanRows]): the plan on the map ("In Bearbeitung"), else
             // the draft or saved route worked on last – a saved one with the "Gespeichert" tag, and under Gespeichert too
             val tabbed = remember(tours, tab) { RoutesTab.filter(tours, tab) }
-            // Zuletzt – the plan worked on – shows whatever the filters (owner 2026-11-13: „keine Zuletzt-Route mehr,
+            // Zuletzt – the plan worked on – shows whatever the filters (owner: „keine Zuletzt-Route mehr,
             // obwohl ich gerade geplant habe“); Favoriten and the activity filter apply to the sections below
             val recent = if (tab == RoutesTab.PLANNED) LivePlanRows.of(live, tabbed.filter { it.draft }, tabbed.filter { !it.draft }, recentId, showSaved = false)
                 else RecentRow.NONE
@@ -432,7 +432,7 @@ fun RoutesScreen(
             val recentTour = if (recent.live) null else shown.firstOrNull { it.id == recent.tourId }
             val hasRecent = liveTour != null || recentTour != null
             // the chosen order (RouteSort) for the saved routes / done tours; a draft shows only as the Zuletzt row
-            // every input is a key: a new activity, star filter or order recomputes it (field bug 2026-11-13)
+            // every input is a key: a new activity, star filter or order recomputes it
             val saved = remember(shown, sort, favOnly, act) { com.onpath.app.ui.routes.ActivityFilter.saved(shown, sort, favOnly, act) }
             // written while composing (no state): the overview below reads it in the same pass, frozen when it opens
             pageSource[0] = com.onpath.app.domain.routes.OverviewPages.of(recentTour, saved)
@@ -448,7 +448,7 @@ fun RoutesScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     } } }
             } else {
-                // Gespeichert / Gemacht (owner 2026-11-07 09:40, variant A): tile + name + facts + ›, every action in ⋮ –
+                // Gespeichert / Gemacht (owner, variant A): tile + name + facts + ›, every action in ⋮ –
                 // the same card for a saved route under Zuletzt ([tag] "Gespeichert"), where the ✓ mark is left to Gespeichert
                 val savedCard: @Composable (Tour, RouteTag?, Boolean, Boolean) -> Unit = { t, tag, justSaved, recent ->
                     val row = RouteRowActions.of(RouteRowActions.Section.SAVED, t.kind, recording = t.id == recordingId,
@@ -461,16 +461,16 @@ fun RoutesScreen(
                         onRename = { rename = t }, onExport = { onExport(t) },
                         onCopy = if (has(RouteRowActions.Action.COPY)) ({ onCopy(t) }) else null,
                         onShare = if (has(RouteRowActions.Action.SHARE)) ({ onShare(t) }) else null,
-                        // straight to the recycle bin, no question (owner 2026-11-06: the bin is the net)
+                        // straight to the recycle bin, no question (owner: the bin is the net)
                         onDelete = if (has(RouteRowActions.Action.DELETE)) ({ onDelete(t) }) else null,
                         onEditRides = if (has(RouteRowActions.Action.EDIT_RIDES)) ({ onEditRides(t) }) else null,
                         onPlanFrom = if (has(RouteRowActions.Action.PLAN_FROM)) ({ onPlanFrom(t) }) else null,
-                        // a recorded tour's Planen / Los geht's load the plan it followed (owner 2026-11-07)
+                        // a recorded tour's Planen / Los geht's load the plan it followed (owner)
                         onPlan = if (has(RouteRowActions.Action.PLAN)) ({ if (t.kind == TourKind.RECORDED) onPlanFollowed(t) else onOpen(t) }) else null,
                         onGo = if (has(RouteRowActions.Action.GO)) ({ if (t.kind == TourKind.RECORDED) onGoFollowed(t) else onGo(t) }) else null)
                 }
                 // a route saved / synced / read fresh lands on top: a LazyColumn would keep the old first row at the top
-                // and the new one above the screen (E2E 2026-11-07) – at the top, the list shows it; scrolled, it stays
+                // and the new one above the screen (E2E) – at the top, the list shows it; scrolled, it stays
                 val firstKey: Any? = if (hasRecent) "h-recent" else saved.firstOrNull()?.id
                 val scrollTop = remember(firstKey) {
                     val before = listFirstKey[0]
@@ -484,12 +484,12 @@ fun RoutesScreen(
                 androidx.compose.runtime.LaunchedEffect(firstKey) { scrollTop?.let { listState.scrollToItem(it) } }
                 LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // the browser (Chriss 2026-11-30, V1): the first row, it scrolls away with the list (no tour yet: over it, above)
+                    // the browser (owner, V1): the first row, it scrolls away with the list (no tour yet: over it, above)
                     if (BrowserRowUi.shows(tab) && tours.isNotEmpty()) item(key = "browser") { BrowserRow(tab, busy = pulling) }
                     if (hasRecent) {
                         liveTour?.let { lt -> item(key = "live") {
                             // the plan on the map: a tap goes back to it; Speichern while it can be saved; a saved route
-                            // as it is carries "Gespeichert" beside "In Bearbeitung" (owner 2026-11-12)
+                            // as it is carries "Gespeichert" beside "In Bearbeitung" (owner)
                             val row = RouteRowActions.of(RouteRowActions.Section.LIVE, lt.kind,
                                 canSaveLive = live?.canSave == true && live.unsaved)
                             TourCard(lt, recent = true, tag = RouteTag.LIVE, tag2 = if (recent.saved) RouteTag.SAVED else null, row = row,
@@ -499,8 +499,8 @@ fun RoutesScreen(
                         } }
                         recentTour?.let { t -> item(key = "recent-${t.id}") {
                             if (t.draft) {
-                                // Zuletzt (owner 2026-11-07 09:40): Speichern · Löschen on the row for a fast clean-up – not again in ⋮
-                                // and "Planen" first (owner 2026-11-07: "es muss klar sein, dass man diese Routen bearbeiten kann"),
+                                // Zuletzt (owner): Speichern · Löschen on the row for a fast clean-up – not again in ⋮
+                                // and "Planen" first (owner: "es muss klar sein, dass man diese Routen bearbeiten kann"),
                                 // "Los geht's" in ⋮
                                 val row = RouteRowActions.of(RouteRowActions.Section.DRAFT, t.kind, waypoints = t.waypoints.size, touring = touring)
                                 TourCard(t, recent = true, tag = null, row = row, onOpen = { overview = t }, onRename = { rename = t }, onExport = { onExport(t) },
@@ -519,10 +519,10 @@ fun RoutesScreen(
         }
     }
     // drawn in place over the list, not in a dialog window (a full-screen Dialog got no navigation-bar inset: its
-    // buttons lay under the gesture bar on the emulator 2026-11-07, as EndTourDialog's once did); Back closes it
+    // buttons lay under the gesture bar on the emulator, as EndTourDialog's once did); Back closes it
     overview?.let { start ->
         androidx.activity.compose.BackHandler { overview = null }; com.onpath.app.ui.routes.KeyboardAway()
-        // swipe through the list as shown (owner 2026-11-15): frozen when the overview opens, starting at the tapped tour;
+        // swipe through the list as shown (owner): frozen when the overview opens, starting at the tapped tour;
         // the pages next to the shown one are composed too (their pictures ready from the stored files) – at most three
         val pages = remember(start.id) { com.onpath.app.domain.routes.OverviewPages.around(pageSource[0].orEmpty(), start) }
         val pager = androidx.compose.foundation.pager.rememberPagerState(
@@ -531,16 +531,16 @@ fun RoutesScreen(
             key = { pages[it].id }) { i ->
             val t = pages[i]
             val segs = rememberRouteLine(t, loadLine)
-            // a recorded tour that followed a plan (owner 2026-11-07): the same foot, both load the plan it followed, and that
+            // a recorded tour that followed a plan (owner): the same foot, both load the plan it followed, and that
             // plan's line drawn thin under the track (null while it is read: the map picture waits for it)
             val followed = t.kind == TourKind.RECORDED && t.hasPlan && !touring && t.id != recordingId
             val withPlan = t.kind == TourKind.RECORDED && t.hasPlan
             var planLine by remember(t.id) { mutableStateOf(if (withPlan) null else emptyList<com.onpath.app.routing.GeoPoint>()) }
             if (withPlan) androidx.compose.runtime.LaunchedEffect(t.id) { planLine = loadPlanLine(t) }
-            // a done tour's look back (owner 2026-11-15, round 3): read off the main thread when its page is composed
+            // a done tour's look back (owner): read off the main thread when its page is composed
             var review by remember(t.id) { mutableStateOf<com.onpath.app.time.TourReview?>(null) }
             if (t.kind == TourKind.RECORDED) androidx.compose.runtime.LaunchedEffect(t.id) { review = loadReview(t) }
-            // a planned route (no tour): Abbrechen · Los geht's · Planen (owner 2026-11-07)
+            // a planned route (no tour): Abbrechen · Los geht's · Planen (owner)
             RouteOverview(t, segs, touring, snapshot,
                 onPrimary = { overview = null; if (followed) onPlanFollowed(t) else onOpen(t) }, onCancel = { overview = null },
                 onGo = when {
@@ -552,7 +552,7 @@ fun RoutesScreen(
                 position = if (pages.size > 1) str(Res.string.routes_overview_position, i + 1, pages.size) else null,
                 page = i, pageCount = pages.size,
                 review = review,
-                // share (owner 2026-11-15): the recorded way, and the plan it followed when there is one; not while it records
+                // share (owner): the recorded way, and the plan it followed when there is one; not while it records
                 onExportTrack = if (t.kind == TourKind.RECORDED && t.id != recordingId) ({ onExport(t) }) else null,
                 onExportPlan = if (withPlan && t.id != recordingId) ({ onExportPlan(t) }) else null)
         }
@@ -569,7 +569,7 @@ fun RoutesScreen(
 }
 
 /**
- * Pull to refresh around Meine Touren's list (owner 2026-11-13): with [onPull] the Material pull gesture and its
+ * Pull to refresh around Meine Touren's list (owner): with [onPull] the Material pull gesture and its
  * spinner while [pulling] (not where the browser row shows its own sign); without (not paired, the Done tab) the list as it is.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -581,7 +581,7 @@ private fun PullToSync(onPull: (() -> Unit)?, pulling: Boolean, content: @Compos
 }
 
 /**
- * A My routes row – L1 (owner 2026-11-13, after the map sketches): a square map tile left (the route on the offline map,
+ * A My routes row – L1 (owner, after the map sketches): a square map tile left (the route on the offline map,
  * [thumb]; without a picture the line on paper, without a line the kind's sign), then the name (+ tags), the activity
  * ("Wandern · T2" with its sign, the app's own labels) and the facts; at the right ⋮ over the star ([onFavourite]; filled
  * gold = favourite). A tap on the row opens the large overview. A done
@@ -592,7 +592,7 @@ private fun TourCard(
     t: Tour, tag: RouteTag?, row: RouteRowActions.Row, onOpen: (() -> Unit)?, onRename: () -> Unit, onExport: () -> Unit,
     /** Today, for a done tour's date (screenshots: a fixed day). */
     nowMs: Long = System.currentTimeMillis(),
-    /** The one row under Zuletzt: its card is blue and says so (Chriss 2026-11-30). */
+    /** The one row under Zuletzt: its card is blue and says so (owner). */
     recent: Boolean = false,
     /** A second tag after [tag] (the plan on the map that is a saved route as it is: "Gespeichert"). */
     tag2: RouteTag? = null,
@@ -606,17 +606,17 @@ private fun TourCard(
     justSaved: Boolean = false,
     /** The ⋮ menu (rename, export …); off for the plan on the map – it is no stored route. */
     menu: Boolean = true,
-    /** Its line for the tile when there is no map picture (owner 2026-11-07); null / too short = the kind's sign. */
+    /** Its line for the tile when there is no map picture (owner); null / too short = the kind's sign. */
     line: List<List<com.onpath.app.routing.GeoPoint>>? = null,
     /** The tour being recorded right now: "Wird gerade aufgezeichnet" under the numbers. */
     recording: Boolean = false,
-    /** ⋮ → "Planen" (blue) / "Los geht's" (green) on top (owner 2026-11-07); null = not in ⋮. */
+    /** ⋮ → "Planen" (blue) / "Los geht's" (green) on top (owner); null = not in ⋮. */
     onPlan: (() -> Unit)? = null, onGo: (() -> Unit)? = null,
     /** The tile's map picture ([com.onpath.app.ui.routes.RouteThumbSource]); null = the line on paper. */
     thumb: androidx.compose.ui.graphics.ImageBitmap? = null,
-    /** The star under ⋮ (owner 2026-11-13); null = none (Zuletzt's draft, the plan on the map). */
+    /** The star under ⋮ (owner); null = none (Zuletzt's draft, the plan on the map). */
     onFavourite: ((Boolean) -> Unit)? = null,
-    /** A multi-day route's day sheet by uuid (Gemacht's „Tag 3 von …“, owner 2026-11-27). */
+    /** A multi-day route's day sheet by uuid (Gemacht's „Tag 3 von …“, owner). */
     onDays: (String) -> Unit = {},
 ) {
     val (icon, color) = when (t.kind) {
@@ -624,9 +624,9 @@ private fun TourCard(
         TourKind.RECORDED -> Icons.Filled.FiberManualRecord to OnPathColors.Rec
         TourKind.IMPORTED -> Icons.Filled.FileOpen to OnPathColors.Gpx
     }
-    // a plan under Zuletzt: the route sign pale – only a draft (owner 2026-11-06)
+    // a plan under Zuletzt: the route sign pale – only a draft (owner)
     val pale = DraftLook.of(t.draft)
-    // a round trip says so in the activity line ("↻ Rundtour", owner 2026-11-13 variant A) and to TalkBack
+    // a round trip says so in the activity line ("↻ Rundtour", owner variant A) and to TalkBack
     val loop = remember(t, line) { com.onpath.app.domain.routes.RoundTrip.of(t, line) }
     val openLabel = str(Res.string.routes_open_row, t.name) + (if (loop) ", " + str(Res.string.plan_round_trip) else "")
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -658,25 +658,25 @@ private fun TourCard(
                             Icon(icon, contentDescription = t.kind.label, tint = color.copy(alpha = pale.icon))
                         }
                     })
-                    com.onpath.app.ui.routes.TileSigns(t) // „8 Tage“ top left (owner 2026-11-27), its maps ✓ / ⟳ / ⚠ bottom right (2026-12-06)
+                    com.onpath.app.ui.routes.TileSigns(t) // „8 Tage“ top left (owner), its maps ✓ / ⟳ / ⚠ bottom right
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    // from the browser and not opened yet (owner 2026-10-31): a "New" / "Changed" tag after the name, until opened
+                    // from the browser and not opened yet (owner): a "New" / "Changed" tag after the name, until opened
                     RouteTitle(t.name, tag.takeIf { RouteTag.sync(it) == null }, tag2) // „Neu“ / „Geändert“: the activity line's end (Fassung E)
-                    // a done tour with its average (owner 2026-11-16): "… · 10,3 km/h", the time beside the activity
+                    // a done tour with its average (owner): "… · 10,3 km/h", the time beside the activity
                     val facts = RouteRowActions.cardFacts(t) // a trip waiting to be routed: none at all (MultiDay.routePending)
                     ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null, syncTag = RouteTag.sync(tag))
-                    // a multi-day tour (stage 4, sketch round 2 step 9): "6 Tage · 564 km · …"
+                    // a multi-day tour (stage 4): "6 Tage · 564 km · …"
                     val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) }
                     Text(instrument(listOfNotNull(days, facts.line.ifEmpty { null }).joinToString(" · "), MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
                     com.onpath.app.ui.routes.TourMapsMissing(t) // maps missing: the red line, a tap opens „Karten laden“
-                    com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner 2026-11-27)
+                    com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner)
                     if (recording) Text(str(Res.string.routes_recording_now), style = MaterialTheme.typography.bodySmall, color = OnPathColors.Rec)
                     if (justSaved) Text(str(Res.string.routes_just_saved), style = MaterialTheme.typography.labelLarge,
                         color = OnPathColors.ActionEdit, modifier = Modifier.padding(top = 2.dp))
                 }
-                // the star beside ⋮ (Chriss 2026-11-30, K1: „doch noch kompakt“); each 48 dp
+                // the star beside ⋮ (owner, K1: „doch noch kompakt“); each 48 dp
                 onFavourite?.let { com.onpath.app.ui.routes.FavouriteStar(t.favourite, t.name, it) }
                 if (menu) TourItemMenu(t, onRename, onExport, onDelete, onEditRides, onCopy, onShare, onPlanFrom, onPlan, onGo)
                 else Spacer(Modifier.width(8.dp))
@@ -687,7 +687,7 @@ private fun TourCard(
     }
 }
 
-/** The row's map tile (Chriss 2026-11-30: compacter cards; the picture is made at ThumbRules.TILE_DP, shown smaller). */
+/** The row's map tile (owner: compacter cards; the picture is made at ThumbRules.TILE_DP, shown smaller). */
 private val MAP_TILE = 60.dp
 /** From this font scale the tile is [MAP_TILE_LARGE_FONT] (the picture scaled down whole). */
 private const val LARGE_FONT_TILE_SCALE = 1.5f
@@ -695,8 +695,8 @@ private val MAP_TILE_LARGE_FONT = 56.dp
 
 /**
  * "Wandern · T2" / "Fahrrad" / "Gravel" … with the activity's sign (the app's chip labels), then "· ↻ Rundtour" for a
- * round trip ([loop], owner 2026-11-13 variant A – the plan sheet's ↻ sign and word), then a done tour's [time] when its
- * average took the time's place in the facts ("MTB · 3 h 12 min", owner 2026-11-16); nothing when none is known. The
+ * round trip ([loop], owner variant A – the plan sheet's ↻ sign and word), then a done tour's [time] when its
+ * average took the time's place in the facts ("MTB · 3 h 12 min", owner); nothing when none is known. The
  * pieces wrap between each other at a large font, never inside one – a time is never cut.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -728,7 +728,7 @@ private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: Str
     }
 }
 
-/** A draft's route sign: pale (owner 2026-11-06 "damit man sieht, dass es nur ein Draft ist"); a saved one as always. */
+/** A draft's route sign: pale (owner "damit man sieht, dass es nur ein Draft ist"); a saved one as always. */
 data class DraftLook(val icon: Float, val circle: Float) {
     companion object {
         /** From this font scale a draft's Speichern · Löschen stack, full width. */
@@ -762,7 +762,7 @@ private fun DraftActions(onSave: () -> Unit, onDelete: (() -> Unit)?, onPlan: ((
 }
 
 /**
- * A Zuletzt row's buttons with "Planen" (owner 2026-11-07: "es muss klar sein, dass man diese Routen bearbeiten kann"):
+ * A Zuletzt row's buttons with "Planen" (owner: "es muss klar sein, dass man diese Routen bearbeiten kann"):
  * "Planen" tonal blue first (the one filled button), then Speichern (blue text) and Löschen (red text); one under the other,
  * full width, at a large font (M3: never a word broken into letters).
  */
@@ -832,16 +832,16 @@ internal fun TourMenuItems(t: Tour, onRename: () -> Unit, onExport: () -> Unit, 
                            onCopy: (() -> Unit)?, onShare: (() -> Unit)?, onPlanFrom: (() -> Unit)? = null,
                            onPlan: (() -> Unit)? = null, onGo: (() -> Unit)? = null, close: () -> Unit) {
     fun on(a: () -> Unit): () -> Unit = { close(); a() }
-    // edit or follow (owner 2026-11-07): the plan sheet's words and colours – "Planen" blue, "Los geht's" green – on top
+    // edit or follow (owner): the plan sheet's words and colours – "Planen" blue, "Los geht's" green – on top
     if (onPlan != null) DropdownMenuItem(text = { Text(str(Res.string.routes_overview_plan), color = OnPathColors.ActionEdit, fontWeight = FontWeight.SemiBold) },
         leadingIcon = { Icon(Icons.Filled.Route, null, tint = OnPathColors.ActionEdit) },
         onClick = on(onPlan), modifier = Modifier.heightIn(min = 48.dp))
-    // plan blue like every go in Plan (owner 2026-11-13: „sonst sehr verwirrend“ – ActionButtons.planGo)
+    // plan blue like every go in Plan (owner: „sonst sehr verwirrend“ – ActionButtons.planGo)
     if (onGo != null) DropdownMenuItem(text = { Text(str(Res.string.plan_bar_go), color = OnPathColors.PlanGo, fontWeight = FontWeight.SemiBold) },
         leadingIcon = { Icon(Icons.Filled.PlayArrow, null, tint = OnPathColors.PlanGo) },
         onClick = on(onGo), modifier = Modifier.heightIn(min = 48.dp))
     if (onPlan != null || onGo != null) androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    // a done tour / track as a plan to edit (owner 2026-11-06, F1): planning = blue
+    // a done tour / track as a plan to edit (owner, F1): planning = blue
     if (onPlanFrom != null) DropdownMenuItem(text = { Text(str(Res.string.plan_from_track), color = OnPathColors.ActionEdit) },
         leadingIcon = { Icon(Icons.Filled.Route, null, tint = OnPathColors.ActionEdit) },
         onClick = on(onPlanFrom), modifier = Modifier.heightIn(min = 48.dp))
@@ -876,7 +876,7 @@ fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismi
 }
 
 /**
- * "Tour gespeichert" after "Tour speichern" (owner 2026-11-06, onpath.private#35: the box is clearer than a line in the
+ * "Tour gespeichert" after "Tour speichern" (owner, onpath.private#35: the box is clearer than a line in the
  * plan sheet – slim this time): the name, the numbers, moving time / breaks / planned vs. needed, "In Meine Touren ›"
  * and ONE button OK. No delete (the end sheet just offered it), no export (My routes ⋮).
  */
@@ -900,7 +900,7 @@ fun SavedTourDialog(t: Tour, times: com.onpath.app.time.TourTimes?, onOpen: () -
 }
 
 /**
- * A recording that never got away from its start went to the recycle bin at the end (owner 2026-11-12,
+ * A recording that never got away from its start went to the recycle bin at the end (owner, 
  * `domain/tour/ShortRecording`): the sibling of the saved box – "Kurze Aufzeichnung (12 m)", "In den Papierkorb
  * gelegt. 30 Tage lang wiederherstellbar.", Rückgängig (back as a normal tour) · OK. Stays until answered, so the
  * Rückgängig is never missed; Back / a tap outside = OK (the bin keeps it).

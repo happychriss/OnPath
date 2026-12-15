@@ -1,5 +1,7 @@
 package com.onpath.app.ui.routes
 
+import com.onpath.app.data.Tour
+import com.onpath.app.data.TourPlan
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.time.TourTimes
 
@@ -15,7 +17,7 @@ interface ToursStore : SaveStore {
     /** The stored times of every tour (the overview's, by tour id) – read once per list refresh. */
     fun tourTimes(): Map<Long, TourTimes>
     /** Every tour row (as the tables hold them; Routes II: the followed plan's saved route is looked up here). */
-    fun listTours(): List<com.onpath.app.data.Tour>
+    fun listTours(): List<Tour>
     /** The last version of the plan a recorded tour followed; null = none. */
-    fun getTourPlan(id: Long): com.onpath.app.data.TourPlan?
+    fun getTourPlan(id: Long): TourPlan?
 }

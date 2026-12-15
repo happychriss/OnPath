@@ -1,5 +1,7 @@
 package com.onpath.app.ui.search
 
+import com.onpath.app.ui.OnPathColors
+import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.warmShadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,8 +60,8 @@ fun PlaceCard(ui: PlaceCardUi, actions: PlaceCardActions, modifier: Modifier = M
     val isStop = ui.routeIndex != null
     Surface(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .warmShadow(com.onpath.app.ui.OnPathShadow.HIGH, MaterialTheme.shapes.extraLarge),
-        shape = MaterialTheme.shapes.extraLarge, color = com.onpath.app.ui.OnPathColors.Paper, // over the map: paper
+            .warmShadow(OnPathShadow.HIGH, MaterialTheme.shapes.extraLarge),
+        shape = MaterialTheme.shapes.extraLarge, color = OnPathColors.Paper, // over the map: paper
     ) {
         Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,7 +121,7 @@ fun PlaceCard(ui: PlaceCardUi, actions: PlaceCardActions, modifier: Modifier = M
                     }
                     OutlinedButton(onClick = actions.onGoogle, contentPadding = small,
                         modifier = Modifier.weight(1.2f).heightIn(min = 48.dp)) {
-                        // „Google Maps ↗“ like every Google link (owner 2026-11-27)
+                        // „Google Maps ↗“ like every Google link (owner)
                         Text(str(Res.string.search_google_maps), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                         Spacer(Modifier.width(4.dp))
                         Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(16.dp))

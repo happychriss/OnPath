@@ -9,12 +9,12 @@ import com.onpath.app.domain.SaveMode
 import com.onpath.app.domain.routes.SaveFlow
 
 /**
- * Save's name dialog (owner 2026-10-31, C18) as state and decisions, no coroutine: which dialog is open ([ask]), the
+ * Save's name dialog (owner, C18) as state and decisions, no coroutine: which dialog is open ([ask]), the
  * proposal that arrives later ([proposed]), Cancel, and what the dialog's Save decides ([confirm] → [SaveFlow.Write]).
  * The writes and the waiting for the name are [SaveSlice]'s. Web-ready (state/web-ready.txt).
  */
 class SaveDialog {
-    /** Save's name dialog while open (owner 2026-10-31: Save always asks for the name). */
+    /** Save's name dialog while open (owner: Save always asks for the name). */
     var ask by mutableStateOf<SaveAsk?>(null)
         private set
 

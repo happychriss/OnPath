@@ -159,11 +159,10 @@ class StartAtPointOneTest {
     }
 
     @Test fun loadedOnTheWay_isFollowedAsAWholePlan() {
-        val vm = File("../app/src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
         // the flag is set in RoutesSlice.openTour (piece 13; RoutesFlowTest pins both values) and written by the view model's host
         val routes = File("../state/src/main/kotlin/com/onpath/app/ui/routes/RoutesSlice.kt").readText()
         assertTrue(routes.contains("host.loadedOnTheWay(duringTour && host.touring)"))
-        assertTrue(vm.contains("override fun loadedOnTheWay(on: Boolean) { tourEdits.loadedOnTheWay = on }"))
+        assertTrue(File("../app/src/main/java/com/onpath/app/ui/routes/AppRoutesHost.kt").readText().contains("override fun loadedOnTheWay(on: Boolean) { vm.tourEdits.loadedOnTheWay = on }"))
         val slice = File("../state/src/main/kotlin/com/onpath/app/ui/tour/TourEdits.kt").readText()
         val split = slice.substringAfter("fun splitOf(").substringBefore("\n    }\n")
         assertTrue("the slice's splitOf was found", split.contains("val fresh = loadedOnTheWay; loadedOnTheWay = false"))

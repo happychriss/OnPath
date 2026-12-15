@@ -1,11 +1,13 @@
 package com.onpath.app.ui.routes
 
+import com.onpath.app.data.Geo
 import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.OpenAsk
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanLinks
 import com.onpath.app.routing.SharedPlan
@@ -15,7 +17,7 @@ import com.onpath.app.ui.plan.PlanDocument
 
 /**
  * Something else takes the plan's place (a track or a plan followed during a tour, "Als Plan übernehmen"): no question any
- * more (owner 2026-11-06) – the replaced plan goes under Zuletzt ([SaveState.keepAsDraft]). [what] is for the log.
+ * more (owner) – the replaced plan goes under Zuletzt ([SaveState.keepAsDraft]). [what] is for the log.
  */
 fun unlessUnsaved(what: String, go: () -> Unit) { Problems.trace("plan", "$what: the plan on the map goes under Zuletzt if not saved"); go() }
 
@@ -64,7 +66,7 @@ interface RoutesOpenPorts {
 }
 
 /**
- * What a tap in My routes and a plan link do to the plan (cut out of `RoutesGoSlice`): [requestOpen], [undoNewPlan],
+ * What a tap in My routes and a plan link do to the plan: [requestOpen], [undoNewPlan],
  * [openSharedPlan]. Android-free and coroutine-free: the browser planner takes this file as it is.
  */
 class RoutesOpenState(
@@ -78,10 +80,10 @@ class RoutesOpenState(
     fun navigating(recording: Boolean): Boolean = ports.mode == AppMode.NAVIGATE || recording
 
     /**
-     * Open / load from My routes ([RoutesState.openAsk]). During a tour no question (owner 2026-11-06 22:05): a
+     * Open / load from My routes ([RoutesState.openAsk]). During a tour no question (owner): a
      * planned route is followed at once ([OpenAsk.FOLLOW_PLAN_DURING_TOUR]), a done tour / track too ([OpenAsk.FOLLOW_DURING_TOUR]); the
      * recording goes on, Navigate says so and "Rückgängig" brings the plan from before ([undoNewPlan]). Without a tour the current
-     * plan goes under "Zuletzt" (owner 2026-11-06).
+     * plan goes under "Zuletzt" (owner).
      */
     fun requestOpen(t: Tour, why: String = "My routes tapped") {
         Problems.trace("routes", "Open tour ${t.id} \"${t.name}\" (${t.kind}, ${t.distanceM.toInt()} m): $why")
@@ -129,7 +131,7 @@ class RoutesOpenState(
     private fun stillTheLink(link: SharedPlan, points: List<GeoPoint>): Boolean {
         if (openedLink != link || plan.canUndo) return false
         val now = plan.points.toList()
-        return now.size == points.size && now.indices.all { com.onpath.app.data.Geo.distance(now[it], points[it]) <= SNAP_M }
+        return now.size == points.size && now.indices.all { Geo.distance(now[it], points[it]) <= SNAP_M }
     }
 
     /** Puts a plan from a link into the plan: points, activity, T level, point names, pinned points – a new, unsaved plan. */
@@ -146,7 +148,7 @@ class RoutesOpenState(
         ports.setTrails(plan.trails)
         // pins before the points: the first route already passes them exactly (recalc reads them at once)
         if (load.pinned.isNotEmpty()) this.plan.pin(load.pinned)
-        this.plan.arriving(load.points, com.onpath.app.routing.AnchorSet.of(load.anchors, plan.activity, plan.sac.coerceIn(1, 5))) // with the points: the first route passes them
+        this.plan.arriving(load.points, AnchorSet.of(load.anchors, plan.activity, plan.sac.coerceIn(1, 5))) // with the points: the first route passes them
         ports.change { clear(); addAll(load.points) }
         this.plan.forgetHistory() // opening a plan is no edit: no Undo to the plan before (it is under Zuletzt)
         load.names.forEach { (p, n) -> ports.rememberPlaceName(p, n) }

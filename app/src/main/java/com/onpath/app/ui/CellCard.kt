@@ -31,10 +31,10 @@ class CellCardCallbacks(
 )
 
 /**
- * "Nur Übersichtskarte · Detailkarte laden" (owner 2026-11-06, Pixel review: the old white bar "… die Karte gedrückt
+ * "Nur Übersichtskarte · Detailkarte laden" (owner, Pixel review: a white bar "… die Karte gedrückt
  * halten" did not fit the style and covered the activity button): a paper pill, top centre at a fixed place
  * ([OverviewPillPlace]) – Walnuss text, the blue action. The whole pill is the button (48 dp target); it loads the map
- * centre's area at once ([onLoad]; Chriss 2026-11-29, 2b). Persistent while the view is overview only.
+ * centre's area at once ([onLoad]; owner, 2b). Persistent while the view is overview only.
  */
 @Composable
 fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier) {
@@ -65,7 +65,7 @@ fun QuietPill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVecto
     // the card corners (20 dp): on one line they are clamped to half the height – a pill; a text that wraps (large
     // font, a two-sentence note) gets a rounded box instead of an oval that cut off the first and last letters
     Surface(shape = OnPathShapes.Card,
-        color = OnPathColors.Paper.copy(alpha = 0.94f), // over the map: paper (owner 2026-11-06)
+        color = OnPathColors.Paper.copy(alpha = 0.94f), // over the map: paper (owner)
         modifier = modifier.androidxSemantics(text).warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {

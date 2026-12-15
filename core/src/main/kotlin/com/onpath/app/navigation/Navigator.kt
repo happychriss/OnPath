@@ -59,14 +59,14 @@ sealed interface NavPrompt {
     data object Kept : NavPrompt
 
     /**
-     * Never on the route yet and away from it (owner 2026-10-31): "Route starts 31 km away" · "south-west (direct) ·
+     * Never on the route yet and away from it (owner): "Route starts 31 km away" · "south-west (direct) ·
      * recording" · Guide me / Just record. No vibration, no sound; nothing happens until the user decides.
      * [distanceM] / [bearingDeg] = straight line to the route's first point (follow the rider in steps).
      * [searching]: "Guide me" was tapped, the way there is being computed.
      */
     data class FarStart(val id: Int, val distanceM: Double, val bearingDeg: Double, val searching: Boolean = false,
                         val maxM: Double = FarLead.BIKE_M) : NavPrompt {
-        /** „Hinführen“ is not offered: further than [maxM], the activity's ([FarLead], Chriss 2026-11-29). */
+        /** „Hinführen“ is not offered: further than [maxM], the activity's ([FarLead], owner). */
         val tooFar: Boolean get() = distanceM > maxM
     }
 
@@ -74,7 +74,7 @@ sealed interface NavPrompt {
     data class LeadFailed(val id: Int) : NavPrompt
 
     /**
-     * The route is reached for the first time beside a later part of it, not at its start (owner 2026-11-03: "every tour
+     * The route is reached for the first time beside a later part of it, not at its start (owner: "every tour
      * starts at point 1 and skips nothing"): "Du stehst mitten auf der Route." · Hier einsteigen / Zu ① führen. No
      * vibration, no sound; nothing is guided until the user decides. [alongM] = where on the line the user stood.
      * [searching]: "Zu ① führen" was tapped, the way to point 1 is being computed.
@@ -84,7 +84,7 @@ sealed interface NavPrompt {
 
 /**
  * The prompt is about being off the route (amber card, "Off route" status) – not the far start before the route, and
- * not the activity-switch question (review M4: it said "Off the route" and stopped junction cues on the route).
+ * not the activity-switch question (it must not say "Off the route" and stop junction cues on the route).
  */
 val NavPrompt.offRoute: Boolean get() =
     this !is NavPrompt.FarStart && this !is NavPrompt.LeadFailed && this !is NavPrompt.MidStart &&
@@ -112,11 +112,11 @@ data class NavState(
 )
 
 /**
- * The re-routing flow while navigating (pure; owner decisions in docs/plan-auto-reroute.md):
+ * The re-routing flow while navigating (pure; owner decisions in docs/design/reroute.md):
  * off route confirmed → vibrate → way back computed in the background → a question that stays until answered;
  * back on the route by yourself → the question goes away. After "Take new route" the original stays as a grey line
  * and is used again as soon as you are back on it. Passed stops are skipped. Never re-routes silently.
- * Never on the route yet (owner 2026-10-31): no off-route question at all – a calm [NavPrompt.FarStart] ("Route starts
+ * Never on the route yet (owner): no off-route question at all – a calm [NavPrompt.FarStart] ("Route starts
  * 31 km away" · Guide me / Just record), no vibration; "reached" is kept in the session ([NavSession.reached]).
  *
  * The service feeds fixes and routing results and carries out the returned [Step] (vibration, routing job, saving).
@@ -162,7 +162,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private val wholeLead = WholeLead() // "Guide me": the whole tour in the background after the short way
     private var vibrateOnResult = false
     private var refreshing = false
-    /** Refreshes of the open question in this off-route episode (owner 2026-10-30: only the first one vibrates). */
+    /** Refreshes of the open question in this off-route episode (owner: only the first one vibrates). */
     private var refreshes = 0
     private var questionId = 0
     private var askAt: GeoPoint? = null
@@ -193,7 +193,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     /** Fixes in a row away from the line while the route was never reached. */
     private var farFixes = 0
     /**
-     * The mid-route question was asked for this plan (a new plan = a new Navigator). Field bug 2026-11-06 23:26: it is
+     * The mid-route question was asked for this plan (a new plan = a new Navigator). Field bug: it is
      * asked once – after an answer ("Zu ① führen", OK on a failed way there) it never comes back in the middle.
      */
     private var midAsked = false
@@ -250,18 +250,18 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         }
         val st = detector.onFix(f)
         if (!session.reached) {
-            // owner 2026-10-31: never on the route yet = always from the START – no off-route question, no vibration
+            // owner: never on the route yet = always from the START – no off-route question, no vibration
             if (!detector.reached) return step + farStart(f, st, farNow)
-            // owner 2026-11-03: every tour starts at point 1 – reached beside a later part of the line is not "reached":
+            // owner: every tour starts at point 1 – reached beside a later part of the line is not "reached":
             // the question "Du stehst mitten auf der Route" waits for the user (Hier einsteigen / Zu ① führen)
-            // hysteresis (field bug 2026-11-06): an open question ends only well before the 150 m line – a fix 10 m on
+            // hysteresis: an open question ends only well before the 150 m line – a fix 10 m on
             // either side of it never toggles it
             val midLimit = if (prompt is NavPrompt.MidStart) MID_START_M - MID_START_HYST_M else MID_START_M
             if (!session.rerouted && detector.progressM > midLimit) return step + midStart()
             if (prompt is NavPrompt.MidStart) step += clearPrompt() // walked to the start by oneself
             // reached for the first time: saved (a restart keeps it); a far-start question has nothing left to ask.
             // Bug 02: on the way there ("Guide me") only the plan's own line counts – the lead is not the route; and
-            // only at its start (owner 2026-11-03): crossing a later part of it on the way to point 1 skips nothing.
+            // only at its start (owner): crossing a later part of it on the way to point 1 skips nothing.
             if (!session.rerouted || onOriginalStart(f)) {
                 session = session.copy(reached = true)
                 quiet = false; farFixes = 0
@@ -367,7 +367,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
             // a new tour line for the new activity: it becomes the original (the old one was for the wrong activity).
             // The running session's token stays: the proposal comes without one, and the service writes a session only
             // over its own token (NavSession.mayOverwrite) – with the proposal's the switch was dropped as an old
-            // re-route and the old line came back (field bug 2026-11-06)
+            // re-route and the old line came back
             session = sw.session.copy(version = session.version + 1, reached = true, token = session.token)
             original = NavLine(session.original)
             leftAtM = 0.0
@@ -415,14 +415,14 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         return Step(cancelJob = true, lineChanged = true)
     }
 
-    // ---- never on the route yet (owner 2026-10-31) --------------------------------------------------------------
+    // ---- never on the route yet (owner) --------------------------------------------------------------
 
     /** "Guide me" for far-start question [id]: here → the start → all points → the destination, taken when found. */
     fun leadThere(id: Int): Step {
         val f = lastFix ?: return Step()
         when (val pr = prompt) {
             is NavPrompt.FarStart -> { if (pr.id != id || pr.searching || pr.tooFar) return Step(); prompt = pr.copy(searching = true) }
-            // "Zu ① führen" (owner 2026-11-03): the same way there as "Guide me" – to point 1, then the whole plan
+            // "Zu ① führen" (owner): the same way there as "Guide me" – to point 1, then the whole plan
             is NavPrompt.MidStart -> { if (pr.id != id || pr.searching) return Step(); prompt = pr.copy(searching = true) }
             else -> return Step()
         }
@@ -430,7 +430,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     }
 
     /**
-     * "Hier einsteigen" for mid-route question [id] (owner 2026-11-03): the user chose to start here – the route counts as
+     * "Hier einsteigen" for mid-route question [id] (owner): the user chose to start here – the route counts as
      * reached where they stand; the stops before it count as passed (grey on the map, nothing deleted), the rest – a
      * round trip's way back to point 1 included – stays ahead.
      */
@@ -448,7 +448,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private fun midStart(): Step {
         if (prompt is NavPrompt.MidStart) return Step()
         if (prompt != null && prompt !is NavPrompt.FarStart && prompt !is NavPrompt.LeadFailed) return Step()
-        // asked once (field bug 2026-11-06 23:26: four times "Du stehst mitten auf der Route") – answered, the user walks
+        // asked once (field bug: four times "Du stehst mitten auf der Route") – answered, the user walks
         // on: recording only, reached at point 1 as usual
         if (midAsked) return Step()
         midAsked = true
@@ -458,7 +458,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     }
 
     /**
-     * Bug 02 (owner 2026-10-31): the plan was edited while "Guide me" led to it and the route was never reached
+     * Bug 02 (owner): the plan was edited while "Guide me" led to it and the route was never reached
      * ([NavSession.needsLead]) – the way there to the edited plan, at once (the user chose it; the far-start box shows
      * "Finding a way to the start…"). [from] = the last position known before the edit. Nothing when already beside
      * the new line (the normal flow counts it as reached).
@@ -488,7 +488,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     /**
      * [f] is beside the start of the plan's own line (its first [MID_START_M]) – the way there ("Guide me") ends at
-     * point 1 (owner 2026-11-03), not where it happens to cross a later part of the route.
+     * point 1 (owner), not where it happens to cross a later part of the route.
      */
     private fun onOriginalStart(f: OffRouteDetector.Fix): Boolean =
         original.match(f.point, 0.0, minOf(MID_START_M, original.lengthM))?.let { it.distanceM <= detector.offDistance(f.accuracyM) } == true
@@ -692,7 +692,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         }
         // walked (back) onto the original near where it was left – only after the route was reached: on the way to ①
         // ("Guide me" / "Zu ① führen") the user may stand beside a later part of the plan's own line (the middle of a
-        // round trip) – that is not "back on the original" (field bug 2026-11-06 23:26: the way to ① was dropped after
+        // round trip) – that is not "back on the original" (field bug: the way to ① was dropped after
         // three fixes, the mid-route question came again, four times); the way there ends at point 1 ([onOriginalStart])
         if (!session.reached) { origHits = 0; return null }
         val m = original.match(f.point, leftAtM - OffRouteDetector.BACK_M, leftAtM + OffRouteDetector.AHEAD_M, preferAlongM = leftAtM)
@@ -713,7 +713,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     /**
      * Stops reached by this fix: within [NavSession.visitedM] (on foot 25 m, bike 40 m) and only from a fix good to
-     * [NavSession.VISITED_MAX_ACCURACY_M] (owner 2026-11-01: a restaurant's jumping fixes said "Stopp 4 erreicht").
+     * [NavSession.VISITED_MAX_ACCURACY_M] (owner: a restaurant's jumping fixes said "Stopp 4 erreicht").
      * Counted at the closest approach, not on entering the radius (owner on the replay: "Stopp 5 erreicht" came 24 m
      * early): within [NavSession.VISITED_NOW_M], or inside the radius and moving away again (a point beside the way).
      */
@@ -721,12 +721,12 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val s = session
         if (s.stops.isEmpty()) return Step()
         val radius = NavSession.visitedM(s.activity)
-        // a fix worse than the clean one (noise ±20 m) must be closer by the excess: 25 m hike at accuracy 20 → 15 m (2026-11-25)
+        // a fix worse than the clean one (noise ±20 m) must be closer by the excess: 25 m hike at accuracy 20 → 15 m
         val reach = maxOf(radius - com.onpath.app.routing.ArrivalGate.noiseM(accuracyM), NavSession.VISITED_NOW_M)
         var v: MutableSet<Int>? = null
         if (accuracyM <= NavSession.VISITED_MAX_ACCURACY_M) for (i in s.stops.indices) {
             if (i in s.visited) continue
-            // owner 2026-11-03 ("every tour starts at point 1 and skips nothing"): a stop counts only in plan order
+            // owner ("every tour starts at point 1 and skips nothing"): a stop counts only in plan order
             if (!s.inOrder(i, v ?: s.visited, detector.progressM)) continue
             val d = Geo.distance(p, s.stops[i].point)
             val closest = stopClosest[s.stops[i].point]
@@ -744,8 +744,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     }
 
     /**
-     * Arrow + distance to the nearest point ahead of where the line followed now was left, never a passed part (owner
-     * 2026-11-01, Rosellen replay: on a re-routed line the arrow pointed 530 m back to where the ORIGINAL was left).
+     * Arrow + distance to the nearest point ahead of where the line followed now was left, never a passed part (owner;
+     * Rosellen replay: on a re-routed line the arrow pointed 530 m back to where the ORIGINAL was left).
      */
     private fun hint(p: GeoPoint): RouteHint? {
         val active = detector.line?.takeIf { session.rerouted && it.isUsable }
@@ -785,7 +785,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         const val LIVE_STEP_M = 20.0
         /**
          * The route reached for the first time further than this along it = beside a later part, not at its start: the
-         * mid-route question (owner 2026-11-03, [NavPrompt.MidStart]). A street or two from point 1's snapped spot.
+         * mid-route question (owner, [NavPrompt.MidStart]). A street or two from point 1's snapped spot.
          */
         const val MID_START_M = 150.0
         /** An open mid-route question ends by walking back only closer than [MID_START_M] − this (no toggling at the line). */

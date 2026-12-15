@@ -61,13 +61,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.Format
 import com.onpath.app.data.Tour
+import com.onpath.app.gpx.GpxWriter
+import com.onpath.app.gpx.PlanGpx
 import com.onpath.app.routing.Activity
 import com.onpath.app.time.TourReview
 import com.onpath.strings.*
 import kotlin.math.roundToInt
 
 /**
- * The words and values of a done tour's look back (owner 2026-11-15, round 3 of the tour analysis). Pure: a value the review does not have gives null, and the screen
+ * The words and values of a done tour's look back (owner). Pure: a value the review does not have gives null, and the screen
  * leaves its line out.
  */
 internal object ReviewText {
@@ -119,7 +121,7 @@ internal object ReviewText {
     private fun at(m: Double) = Txt.s(Res.string.routes_review_at_km, km(m))
 
     /**
-     * The three big values on top (value, label) – owner 2026-11-16: km · ↑ m · km/h, Strecke · Aufstieg · Ø Tempo (the
+     * The three big values on top (value, label) – owner: km · ↑ m · km/h, Strecke · Aufstieg · Ø Tempo (the
      * average while moving, km/h for every activity). Without an average (moving time not known / under a minute) the
      * total time is third, as before – never an empty slot.
      */
@@ -144,11 +146,11 @@ internal object ReviewText {
 }
 
 /**
- * The large overview of a done tour (owner 2026-11-15, round 3 of the tour analysis – the compromise between the owner's
+ * The large overview of a done tour (owner – the compromise between the owner's
  * other proposal and the compact sketch, in the app's colours): title + share, three big values (distance, ascent, average
- * speed – owner 2026-11-16, [ReviewText.top]), the map picture with the height profile under it in one card, total time |
+ * speed – owner, [ReviewText.top]), the map picture with the height profile under it in one card, total time |
  * moving | pauses ([ReviewText.lower]), the plan line, the highlights, „Mehr ›“ (a sheet with only what the overview does
- * not show, [More] – owner 2026-11-19) and the overview's foot. One screen at a normal font; at a large font the page
+ * not show, [More] – owner) and the overview's foot. One screen at a normal font; at a large font the page
  * scrolls (nothing is cut). [review] null = still read / not known: the stored numbers only.
  */
 @Composable
@@ -157,7 +159,7 @@ internal fun DoneTourOverview(
     picture: @Composable (Modifier) -> Unit,
     foot: @Composable () -> Unit,
     onExportTrack: (() -> Unit)?, onExportPlan: (() -> Unit)?,
-    /** The page dots under the picture (owner 2026-11-19, [PageDots]); null = a list of one. */
+    /** The page dots under the picture (owner, [PageDots]); null = a list of one. */
     dots: (@Composable () -> Unit)? = null,
 ) {
     val r = review
@@ -233,12 +235,12 @@ private fun ReviewHead(t: Tour, onExportTrack: (() -> Unit)?, onExportPlan: (() 
             DropdownMenu(menu, { menu = false }) {
                 onExportTrack?.let { go ->
                     ShareItem(Icons.Filled.Timeline, str(Res.string.common_export_gpx),
-                        str(Res.string.routes_review_export_track_line, com.onpath.app.gpx.GpxWriter.fileName(t.name,
-                            com.onpath.app.gpx.GpxWriter.kindSuffix(planned = false, recorded = true)))) { menu = false; go() }
+                        str(Res.string.routes_review_export_track_line, GpxWriter.fileName(t.name,
+                            GpxWriter.kindSuffix(planned = false, recorded = true)))) { menu = false; go() }
                 }
                 onExportPlan?.let { go ->
                     ShareItem(Icons.Filled.Route, str(Res.string.routes_review_export_plan),
-                        str(Res.string.routes_review_export_plan_line, com.onpath.app.gpx.PlanGpx.fileName(t.name))) { menu = false; go() }
+                        str(Res.string.routes_review_export_plan_line, PlanGpx.fileName(t.name))) { menu = false; go() }
                 }
             }
         }

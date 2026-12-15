@@ -1,24 +1,25 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.data.AtomicFiles
+import com.onpath.app.data.Geo
 import com.onpath.app.data.SyncLater
-import com.onpath.app.routing.Activity
 import com.onpath.app.debug.Problems
+import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.WayAttrs
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 import com.onpath.app.routing.JunctionCue
 import com.onpath.app.routing.JunctionShape
-import com.onpath.app.data.Geo
+import com.onpath.app.routing.MarkedTrails
+import com.onpath.app.routing.WayAttrs
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** What is navigated: a plan (stops known) or a followed track (no stops). */
 enum class NavKind { PLAN, TRACK }
 
 /**
- * One navigation session (docs/plan-auto-reroute.md §7): the **original** line as planned (never changed by re-routing),
+ * One navigation session (docs/design/reroute.md R21–22): the **original** line as planned (never changed by re-routing),
  * its stops, and – after the user took a new route – the **current** line (way back + rest of the original).
  * Persisted as `nav-session.json` (atomic tmp + rename) so a restart of the service keeps both (R-07).
  */
@@ -42,12 +43,12 @@ data class NavSession(
     /** Bumped whenever the navigated line changes (UI re-reads it). */
     val version: Int = 0,
     /**
-     * The user has been on the navigated line during this tour (owner 2026-10-31). Until then a position away from it
+     * The user has been on the navigated line during this tour (owner). Until then a position away from it
      * is "the route starts 31 km away", never "off route"; saved so a restart mid-tour does not forget it.
      */
     val reached: Boolean = false,
     /**
-     * "Guide me" was chosen for this route while it was never reached (Bug 02, owner 2026-10-31): a plan edited before
+     * "Guide me" was chosen for this route while it was never reached (Bug 02, owner): a plan edited before
      * the route is reached is led to again at once (here → the start → all points), never dropped for the bare plan.
      */
     val lead: Boolean = false,
@@ -59,12 +60,12 @@ data class NavSession(
     /**
      * The plan's number of [stops]'s first stop (1 = the plan's start). A tour that follows only the points ahead after a
      * plan edit ("follow position → 3 points ahead") has the plan's point 7 as its first stop: box and voice say "Stopp 7",
-     * as the map numbers it (owner 2026-11-01, Rosellen replay: "warum Stopp 2?").
+     * as the map numbers it (owner, Rosellen replay: "warum Stopp 2?").
      */
     val firstNumber: Int = 1,
     /**
      * Stops left out on purpose ("Neue Route ohne Stopp 7"): in [visited] too (never routed to again), but never
-     * "reached" – the voice says nothing for them (owner 2026-11-01: "Stopp 2 erreicht, den wir gar nicht erreicht haben").
+     * "reached" – the voice says nothing for them (owner: "Stopp 2 erreicht, den wir gar nicht erreicht haben").
      */
     val skipped: Set<Int> = emptySet(),
     /**
@@ -84,7 +85,7 @@ data class NavSession(
     val openStops: Int get() = (1 until stops.size - 1).count { it !in visited && it !in passedBy }
 
     /**
-     * Stop [i] may count as reached now (owner 2026-11-03): before the route is reached only point 1 (a lead passing a
+     * Stop [i] may count as reached now (owner): before the route is reached only point 1 (a lead passing a
      * later point – or a round trip's closing point at the start – reaches nothing); after it, a later stop only when
      * every stop before it is reached / left out / passed by, or the progress along the planned line ([progressM]) got
      * there (a stop passed 40–50 m beside the way stays behind, not ahead). A round trip's way back to point 1 is never
@@ -98,7 +99,7 @@ data class NavSession(
     }
 
     companion object {
-        /** A stop counts as reached this close (owner 2026-11-01: was 40 m; phone GPS outside is good to 3–10 m) … */
+        /** A stop counts as reached this close (owner: was 40 m; phone GPS outside is good to 3–10 m) … */
         const val VISITED_HIKE_M = VisitRadius.HIKE_M
         const val VISITED_BIKE_M = VisitRadius.BIKE_M
         /** … and only from a fix at least this good (indoor jumps of 50–190 m with "20 m" accuracy stay out). */
@@ -135,7 +136,7 @@ data class NavSession(
          */
         fun afterPlanEdit(old: NavSession?, fresh: NavSession): NavSession {
             if (old == null || old.kind != NavKind.PLAN || fresh.kind != NavKind.PLAN || fresh.rerouted) return fresh
-            // a different plan (none of its points was in the old one – a route loaded on the way, owner 2026-11-03):
+            // a different plan (none of its points was in the old one – a route loaded on the way, owner):
             // not an edit – it starts afresh at its point ① (the way there / the mid-route question), nothing carried
             if (old.stops.isNotEmpty() && fresh.stops.isNotEmpty() &&
                 fresh.stops.none { f -> old.stops.any { o -> Geo.distance(o.point, f.point) < 1.0 } }) return fresh
@@ -153,8 +154,8 @@ data class NavSession(
 
 /**
  * JSON file for [NavSession]; never throws (a broken file = no session). Written and renamed at once, synced a moment later
- * ([later]): both writers are on the main thread, and one fsync took seconds while map files were written (S10 2026-12-04,
- * Pixel 7 2026-12-14). [later] null = never synced (a hand-over file, gone when it is taken).
+ * ([later]): both writers are on the main thread, and one fsync took seconds while map files were written (S10,
+ * Pixel 7). [later] null = never synced (a hand-over file, gone when it is taken).
  */
 class NavSessionStore(private val file: File, private val later: SyncLater? = SyncLater.shared) {
 
@@ -268,7 +269,7 @@ class NavSessionStore(private val file: File, private val later: SyncLater? = Sy
             }?.takeIf { it.size >= 2 }
             val visited = o.optJSONArray("visited")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty()
             return NavSession(
-                // missing / unknown enum names (older files) fall back to defaults – warned once (audit 2026-11-07)
+                // missing / unknown enum names (older files) fall back to defaults – warned once
                 kind = com.onpath.app.debug.enumOr(o.optString("kind").ifEmpty { null }, NavKind.TRACK, "navigation"),
                 name = o.optString("name", "Route"),
                 activity = com.onpath.app.debug.enumOr(o.optString("activity").ifEmpty { null }, Activity.HIKE, "navigation"),
@@ -280,7 +281,7 @@ class NavSessionStore(private val file: File, private val later: SyncLater? = Sy
                 reached = o.optBoolean("reached", true),
                 lead = o.optBoolean("lead", false),
                 token = o.optLong("token", 0L),
-                trails = com.onpath.app.routing.MarkedTrails.known(if (o.isNull("trails")) null else o.optInt("trails", -1)),
+                trails = MarkedTrails.known(if (o.isNull("trails")) null else o.optInt("trails", -1)),
                 firstNumber = o.optInt("firstNumber", 1).coerceAtLeast(1),
                 skipped = o.optJSONArray("skipped")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty(),
                 passedBy = o.optJSONArray("passedBy")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty(),

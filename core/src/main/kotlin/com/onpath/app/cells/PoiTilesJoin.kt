@@ -8,7 +8,7 @@ import java.io.File
 
 /**
  * The POI tiles of a new map store generation ([CellStore.apply]): which GeoJSON is encoded as tiles, which tiles are
- * taken from the previous generation, and what that costs in the join's progress (moved out of CellStore, 2026-12-03).
+ * taken from the previous generation, and what that costs in the join's progress (split out of CellStore).
  */
 internal class PoiTilesJoin(private val dataDir: File) {
     /**

@@ -60,7 +60,7 @@ fun UpdateDownloadingCard(state: UpdateState, modifier: Modifier = Modifier) {
 
 /**
  * The update check: installed version, state, the one button, where updates come from. [compact] (About OnPath's card,
- * owner 2026-11-27): the version is already above it – only the state and the button.
+ * owner): the version is already above it – only the state and the button.
  */
 @Composable
 fun UpdateSectionContent(state: UpdateState, currentVersion: String, onCheck: () -> Unit, onInstall: () -> Unit,

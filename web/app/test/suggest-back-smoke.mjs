@@ -273,24 +273,38 @@ try {
     const box = await page.locator('#suggestStrip .sgcards').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 300);
-    await page.waitForTimeout(1_200); // the smooth scroll and the snap to a card have come to rest
-    const wheeled = await page.evaluate(() => document.querySelector('#suggestStrip .sgcards').scrollLeft > 0);
+    // the smooth scroll and the snap to a card at rest away from the start – waited for, not a fixed moment (a loaded
+    // runner had not even begun it after 1.2 s: x 0)
+    const atRest = () => waitTrue(page, async () => { const r = document.querySelector('#suggestStrip .sgcards'), x = r.scrollLeft;
+      if (x <= 0) return false; await new Promise((f) => setTimeout(f, 400)); return r.scrollLeft === x; }, null, 10_000, 100).then(() => true, () => false);
+    const wheeled = await atRest();
     check(wheeled, `the mouse wheel scrolls the cards sideways (${JSON.stringify(await row())})`);
     // a scrollbar under the cards to drag with the mouse (Chriss 2026-12-13 21:53)
-    await page.evaluate(() => { document.querySelector('#suggestStrip .sgcards').scrollLeft = 0; });
-    await page.waitForTimeout(400);
+    // the row back at its start and at rest before the drag: the wheel's smooth scroll may still run on a slow runner and
+    // carry the row on after a plain scrollLeft = 0 (train run 49493921919: the drag then hit the track beside the thumb)
+    await page.evaluate(() => document.querySelector('#suggestStrip .sgcards').scrollTo({ left: 0, behavior: 'instant' }));
+    await waitTrue(page, async () => { const r = document.querySelector('#suggestStrip .sgcards'); if (r.scrollLeft !== 0) { r.scrollTo({ left: 0, behavior: 'instant' }); return false; }
+      await new Promise((f) => setTimeout(f, 400)); return r.scrollLeft === 0; }, null, 10_000, 100).catch(() => {}); // expected: checked by the drag below
     const bar = await page.evaluate(() => { const r = document.querySelector('#suggestStrip .sgcards'); return r.offsetHeight - r.clientHeight; });
     const rb = await page.locator('#suggestStrip .sgcards').boundingBox();
-    await page.mouse.move(rb.x + 30, rb.y + rb.height - bar / 2);
+    // the thumb grabbed in its middle, each step drawn before the next: a loaded runner took the press and the moves in
+    // one go, before the page had seen the pointer on the bar (train run 49493921919, red here too under load: x 0)
+    const frame = () => page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    const thumb = await page.evaluate(() => { const r = document.querySelector('#suggestStrip .sgcards'); return r.clientWidth * r.clientWidth / r.scrollWidth; });
+    const y = rb.y + rb.height - bar / 2, x0 = rb.x + thumb / 2;
+    await page.mouse.move(x0, y);
+    await frame();
     await page.mouse.down();
-    await page.mouse.move(rb.x + 30 + rb.width / 3, rb.y + rb.height - bar / 2, { steps: 8 });
+    await frame();
+    for (let i = 1; i <= 8; i++) { await page.mouse.move(x0 + (i * rb.width) / 24, y); await frame(); }
     await page.mouse.up();
-    await page.waitForTimeout(800);
+    await atRest(); // the drag's scroll at rest away from the start (checked below)
     const dragged = await row();
     check(bar >= 6 && dragged.x > 0, `a scrollbar under the cards (${bar} px), dragged with the mouse (${JSON.stringify(dragged)})`);
     // the round ‹ › at the row's ends, only where more cards lie that way
-    await page.evaluate(() => { document.querySelector('#suggestStrip .sgcards').scrollLeft = 0; });
-    await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelector('#suggestStrip .sgcards').scrollTo({ left: 0, behavior: 'instant' }));
+    await waitTrue(page, async () => { const r = document.querySelector('#suggestStrip .sgcards'); if (r.scrollLeft !== 0) { r.scrollTo({ left: 0, behavior: 'instant' }); return false; }
+      await new Promise((f) => setTimeout(f, 400)); return r.scrollLeft === 0; }, null, 10_000, 100).catch(() => {}); // expected: the ‹ › check below says it
     const nav = () => page.evaluate(() => [...document.querySelectorAll('#suggestStrip .sgnav')].map((b) => ({ d: b.dataset.d, on: b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden' && !b.hidden })));
     const n0 = await nav();
     check(JSON.stringify(n0) === JSON.stringify([{ d: '-1', on: false }, { d: '1', on: true }]), `at the start: › only (${JSON.stringify(n0)})`);

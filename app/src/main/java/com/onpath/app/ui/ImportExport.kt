@@ -5,20 +5,32 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
+import com.onpath.app.backup.BackupException
+import com.onpath.app.backup.BackupRestore
 import com.onpath.app.backup.Backups
+import com.onpath.app.cells.MapCells
 import com.onpath.app.data.DataFiles
+import com.onpath.app.data.DataImporter
 import com.onpath.app.data.Prefs
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
+import com.onpath.app.debug.UserText
 import com.onpath.app.debug.launchSafe
+import com.onpath.app.gpx.GpxFile
 import com.onpath.app.gpx.GpxParser
 import com.onpath.app.gpx.GpxWriter
+import com.onpath.app.gpx.PlanGpx
 import com.onpath.app.gpx.SportType
+import com.onpath.app.plansync.PlanSync
 import com.onpath.app.recording.RecState
+import com.onpath.app.rides.RideView
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.search.SavedPlaces
+import com.onpath.app.time.Factors
+import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -30,13 +42,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** What the imports / exports / backups read from and write to the view model (phase 2, piece 7). */
+/** What the imports / exports / backups read from and write to the view model. */
 interface ImportExportHost {
     val recState: StateFlow<RecState?>
     val dataFiles: DataFiles
     val prefs: Prefs
-    val cells: com.onpath.app.cells.MapCells
-    val sync: com.onpath.app.plansync.PlanSync
+    val cells: MapCells
+    val sync: PlanSync
     val events: MutableList<UiEvent>
     val activity: Activity
     val showSettings: Boolean
@@ -48,14 +60,14 @@ interface ImportExportHost {
     var busy: Busy?
     var sac: Int
     var routesOpen: Boolean
-    var savedPlaces: com.onpath.app.search.SavedPlaces?
+    var savedPlaces: SavedPlaces?
     fun recheckData()
     fun packageNote(): String
     fun say(text: String, kind: NoticeKind, place: NoticePlace)
     fun sayInfo(text: String, place: NoticePlace)
     fun sayError(text: String, place: NoticePlace)
     fun refreshTours()
-    fun planFactors(a: Activity): com.onpath.app.time.Factors
+    fun planFactors(a: Activity): Factors
     fun defaultName(prefix: String): String
     fun selectActivity(a: Activity, userChange: Boolean)
     fun showTrack(s: ShownTrack)
@@ -65,7 +77,7 @@ interface ImportExportHost {
  * Import and export (C7 GPX import / export, C11 backup / restore): GPX from a `Uri`, the map-data zip, the GPX / ZIP
  * share sheet, "Restore from folder", the first-start restore offer. Stays in `:app` (`Uri`, `Intent`, `FileProvider`, the
  * content resolver); its pure decisions are [ImportRules] in `:state`, the codecs and the backup files are in `:core` /
- * [Backups]. Moved out of `AppViewModel` as they were (piece 7 of the rebuild); the view model's same-name members forward
+ * [Backups]. The view model's same-name members forward
  * here, its state (`dataBusy`, `restoreProgress`, `restoreOffer`, `styleVersion`) stays there.
  */
 class ImportExport(
@@ -83,7 +95,7 @@ class ImportExport(
             val msg: Pair<String, Boolean> = try {
                 val name = displayName(uri) ?: "import.zip"
                 val input = app.contentResolver.openInputStream(uri) ?: error("Cannot open the file.")
-                val r = com.onpath.app.data.DataImporter.import(input, name, host.dataFiles.dir) { f ->
+                val r = DataImporter.import(input, name, host.dataFiles.dir) { f ->
                     host.dataBusy = Txt.s(Res.string.msg_import_busy_file, f)
                 }
                 // MapLibre keeps an opened .pmtiles file's index in memory: a replaced file would be read with the
@@ -98,9 +110,9 @@ class ImportExport(
                 }
                 ImportRules.dataImportMessage(r.summary, { host.packageNote() }, newTiles, { host.recState.value != null },
                     { Txt.s(Res.string.msg_import_restart_after_tour) }) to false
-            } catch (e: com.onpath.app.data.DataImporter.ImportException) {
+            } catch (e: DataImporter.ImportException) {
                 Problems.warn("data", "Map data import rejected", e)
-                com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.msg_import_failed_unchanged)) to true
+                UserText.of(e, Txt.s(Res.string.msg_import_failed_unchanged)) to true
             } catch (e: Exception) {
                 Problems.error("data", "Map data import failed; existing data kept", e)
                 Txt.s(Res.string.msg_import_failed_damaged) to true
@@ -137,7 +149,7 @@ class ImportExport(
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 host.events += UiEvent.Share(Intent.createChooser(send, Txt.s(Res.string.msg_export_all_chooser)))
-            } catch (e: com.onpath.app.backup.BackupException) {
+            } catch (e: BackupException) {
                 Problems.info("backup", "Export all: ${e.reason}", e); host.busy = null; host.sayError(Txt.s(Res.string.msg_export_reason, e.reason), NoticePlace.ROUTES)
             } catch (e: Exception) {
                 Problems.error("backup", "Export all failed", e)
@@ -172,7 +184,7 @@ class ImportExport(
             if (r != null) host.sync.changed("restored from the backup folder")
             // the result where it was started (Settings → Backup), else where the tracks are now: My routes (restore
             // offered at the first start); a failure there → the error box
-            if (r != null) host.sayInfo(com.onpath.app.backup.BackupRestore.summary(r),
+            if (r != null) host.sayInfo(BackupRestore.summary(r),
                 if (host.showSettings) NoticePlace.SETTINGS else { host.routesOpen = true; NoticePlace.ROUTES })
             else host.sayError(Txt.s(Res.string.msg_restore_folder_unreadable), if (host.showSettings) NoticePlace.SETTINGS else NoticePlace.MAP)
             host.refreshTours()
@@ -182,7 +194,7 @@ class ImportExport(
     fun exportTour(t: Tour) {
         scope.launchSafe("app", "exportTour") {
             // as chosen at End tour: rides not counted are their own segments, a dropped ride is not exported
-            val segs = withContext(io) { com.onpath.app.rides.RideView.layout(db.loadSegments(t.id), t.rides).trk.map { it.first } }
+            val segs = withContext(io) { RideView.layout(db.loadSegments(t.id), t.rides).trk.map { it.first } }
             share(t.name) {
                 // a planned route: the one plan export shared with the web planner (gpx/PlanGpx) – its route points
                 // as <wpt> (start, stops, goal – with their names): other apps show them, a re-import rebuilds the plan
@@ -197,7 +209,7 @@ class ImportExport(
     }
 
     /** Writes the GPX [gpx] builds (off the main thread) into the export folder and opens the share sheet. */
-    suspend fun share(name: String, gpx: () -> com.onpath.app.gpx.GpxFile) {
+    suspend fun share(name: String, gpx: () -> GpxFile) {
         try {
             val uri = withContext(io) {
                 val dir = File(app.cacheDir, "export").apply { mkdirs() }
@@ -243,7 +255,7 @@ class ImportExport(
                 val geo = segs.map { s -> s.map { it.toGeo() } }
                 // the file's own moving time, else the one time model with the pace level – the one import stats (app,
                 // sync, web: TimeEstimate.trackStats)
-                val st = com.onpath.app.time.TimeEstimate.trackStats(segs, pick.activity, host.planFactors(pick.activity))
+                val st = TimeEstimate.trackStats(segs, pick.activity, host.planFactors(pick.activity))
                 val id = withContext(io) {
                     db.insertTour(TourKind.IMPORTED, name, pick.activity.name, pick.sac, st.distanceM, st.ascentM, st.descentM,
                         st.durationS, segs, data.waypoints)
@@ -279,7 +291,7 @@ class ImportExport(
                 host.busy = null
                 Problems.error("gpx", "GPX import failed", e)
                 // GpxException: our own plain reason ("No track, route or waypoint found in this file.")
-                val own = com.onpath.app.debug.UserText.of(e, "")
+                val own = UserText.of(e, "")
                 // My routes when the import was started there; a file opened from another app → the error box
                 host.sayError(ImportRules.gpxFailureText(own, { Txt.s(Res.string.msg_gpx_import_failed_reason, it) },
                     { Txt.s(Res.string.msg_gpx_import_failed) }), NoticePlace.ROUTES)

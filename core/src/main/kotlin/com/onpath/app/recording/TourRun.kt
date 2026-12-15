@@ -16,7 +16,7 @@ import com.onpath.app.time.PauseReason
  *
  * The service makes a new one at every tour start – a new tour gets [TourRun] (), a continued one [resumed] – so
  * nothing of the tour before carries over, also when Android hands the next "Los geht's" to the same service
- * instance (a start delivered before the old instance was destroyed). Before 2026-11-07 these were fields of the
+ * instance (a start delivered before the old instance was destroyed). Before these were fields of the
  * service set once in `onCreate`; the start of a new tour reset only some of them, and a reused instance would have
  * begun the new tour with the old distance, time, track and point numbers – and written them to the new tour's row.
  *
@@ -64,7 +64,7 @@ class TourRun {
     val moveWatch = MoveWatch()
     val pauseWatch = PauseWatch()
 
-    /** Arrival at the end of the followed line (review H2). */
+    /** Arrival at the end of the followed line. */
     val arrivalGate = ArrivalGate()
     var arrived = false
     /** The session token the arrival belongs to. */
@@ -74,7 +74,7 @@ class TourRun {
     /**
      * The followed line was (re)loaded with session [token]: the arrival belongs to one followed line (a re-route keeps
      * the token, the app's new line clears it); a new line keeps the gate's "been away" ([ArrivalGate.newLine], field
-     * S10 2026-11-07: a plan edit 75 m before the goal, then no arrival at all).
+     * S10: a plan edit 75 m before the goal, then no arrival at all).
      */
     fun followLoaded(token: Long?) {
         arrived = arrivedToken != null && token == arrivedToken
@@ -132,7 +132,7 @@ class TourRun {
          * A tour continued from its saved row: its totals and points, the next point in a new piece (no straight jump
          * from where it stopped). Everything else starts fresh, as for a new tour.
          * The distance is never less than its saved points' length: the row's totals are written only every 10 s, a
-         * killed process loses the metres since (TourKillFlowTest, 2026-11-24); every point is written at once.
+         * killed process loses the metres since (TourKillFlowTest); every point is written at once.
          */
         fun resumed(distanceM: Double, ascentM: Double, descentM: Double, durationS: Long, nextSeq: Int, lastSeg: Int,
                     segments: List<List<GeoPoint>>): TourRun = TourRun().apply {

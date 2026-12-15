@@ -5,7 +5,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Where the found place's menu goes (owner 2026-11-13, "A mit Ausweich B"): a picked search result / shared place gets
+ * Where the found place's menu goes (owner, "A mit Ausweich B"): a picked search result / shared place gets
  * the pin's hold menu, already open, above the pin (A). When it does not fit there – decided by the menu's measured
  * height, not by the font scale – the same rows show as a card at the bottom (B, name + address on top). Pure.
  *
@@ -47,7 +47,7 @@ object PinMenuPlace {
 
     /**
      * The map move of ONE opened menu, handed out once ([want] while measuring, [take] where the map is moved). Release
-     * flow 10, 2026-11-19: the effect that moves the map ran twice for one decision (launched before the move was
+     * flow 10: the effect that moves the map ran twice for one decision (launched before the move was
      * known, it read the new value; then relaunched for it) – the map moved 2 × 428 px, the pin went to the sheet's
      * edge and its name chip could not show once the menu closed.
      */
@@ -83,8 +83,8 @@ object PinMenuPlace {
 
 /**
  * The rows of a held place's menu ([PoiMenu]: a map POI or the found place's pin), in their order – the same for a hold
- * and for a picked search result (owner 2026-11-13). Since 2026-11-26 (owner, `docs/team/items/2026-11-26-context-menus-wording.md`)
- * in three groups, a thin line between them ([group], [MenuGroups.lineBefore]): Route (Als Start → Als Stopp → Als Ziel,
+ * and for a picked search result (owner). In (owner, `docs/team/items/2026-11-26-context-menus-wording.md`)
+ * three groups, a thin line between them ([group], [MenuGroups.lineBefore]): Route (Als Start → Als Stopp → Als Ziel,
  * then „Rundtour ab hier“) → Ort (Merken · In Google Maps öffnen) → Entfernen („Nadel entfernen“, the pin only). Pure.
  */
 object PinMenuItems {
@@ -93,7 +93,7 @@ object PinMenuItems {
     /** The group a row belongs to – a thin line where the group changes ([MenuGroups.lineBefore]). */
     fun group(r: Row): MenuGroups.Group = when (r) {
         Row.START_HERE, Row.GO_HERE, Row.ADD, Row.ADD_STOP, Row.NEW_DESTINATION, Row.OVERNIGHT -> MenuGroups.Group.ROUTE
-        Row.ROUND_TRIP -> MenuGroups.Group.LOOP // its own line above it (owner 2026-11-27)
+        Row.ROUND_TRIP -> MenuGroups.Group.LOOP // its own line above it (owner)
         Row.FAVOURITE, Row.HOME, Row.GOOGLE -> MenuGroups.Group.PLACE
         Row.REMOVE_PIN -> MenuGroups.Group.REMOVE
     }
@@ -106,12 +106,12 @@ object PinMenuItems {
      * @param menu the add entries with 2+ points ([PlaceAddMenu]), shown in [PlaceAddMenu.Menu.main]'s order: likeliest
      *   first, tinted; „Rundtour ab hier“ last; null = one entry „Als Ziel“ / its [Row.ADD]
      * @param pin the found place's pin: the menu ends with "Nadel entfernen"
-     * @param keep the place can be kept (owner 2026-11-15, „Orte merken“): in the Ort group, before Google,
+     * @param keep the place can be kept (owner, „Orte merken“): in the Ort group, before Google,
      *   „☆ Merken“ and „⌂ Als Zuhause festlegen“ – what is about the place itself
      * @param overnight a multi-day tour: „Als Übernachtung“ after the add rows (the planner draws it; the app has no
      *   multi-day editing)
      * @param roundTrip the tour suggestions are on (developer switch, tour-suggestions.md stage 4): „Rundtour ab hier“
-     *   last in the Route group – only where „Als Start“ is offered (owner 2026-11-15 / 2026-11-26)
+     *   last in the Route group – only where „Als Start“ is offered (owner)
      */
     fun of(emptyPlan: Boolean, startHere: Boolean, menu: PlaceAddMenu.Menu?, pin: Boolean, keep: Boolean = false,
            roundTrip: Boolean = false, fromMe: Boolean = true, overnight: Boolean = false): List<Row> {
@@ -124,7 +124,7 @@ object PinMenuItems {
         }
         val rows = mutableListOf<Row>()
         when {
-            // the likeliest on top (owner 2026-11-26 night): „Als Ziel“ from my position when it can, else „Als Start“;
+            // the likeliest on top (owner night): „Als Ziel“ from my position when it can, else „Als Start“;
             // „Rundtour ab hier“ always last
             emptyPlan -> {
                 if (fromMe || !startHere) { rows += Row.GO_HERE; if (startHere) rows += Row.START_HERE }
@@ -134,7 +134,7 @@ object PinMenuItems {
             menu == null -> rows += Row.ADD
             else -> menu.main.mapTo(rows, ::row)
         }
-        // a multi-day tour (owner 2026-11-26 night: no „Hotel für diese Tour“ dialog any more): „Als Übernachtung“ after
+        // a multi-day tour (owner night: no „Hotel für diese Tour“ dialog any more): „Als Übernachtung“ after
         // the add rows – the place goes in where it fits the route and ends that day ([com.onpath.app.routing.PlanDays.nightAtPlace])
         if (overnight && !emptyPlan) rows += Row.OVERNIGHT
         if (keep) { rows += Row.FAVOURITE; rows += Row.HOME }

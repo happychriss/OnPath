@@ -296,7 +296,7 @@ class Rd5PartStore(
 
     /**
      * While a download's parts are written into their rd5 ([install]): the bytes written of all, else null – the
-     * loading window's join step (owner 2026-11-19: the rewrite reports how far it is).
+     * loading window's join step (owner: the rewrite reports how far it is).
      */
     @Volatile var writing: Pair<Long, Long>? = null
         private set

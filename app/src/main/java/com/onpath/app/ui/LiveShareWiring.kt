@@ -46,7 +46,7 @@ val LocalTourShare = compositionLocalOf<(@Composable (androidx.compose.ui.unit.D
 fun LiveShareLayer(vm: AppViewModel, content: @Composable () -> Unit) {
     val slice = LiveShares.of(vm) ?: return content()
     DisposableEffect(slice) { onDispose { slice.settingsClosed() } }
-    // one row „Standort teilen“ + state, first on the way and in the whole list; behind it its own page (Chriss 2026-11-28 14:11)
+    // one row „Standort teilen“ + state, first on the way and in the whole list; behind it its own page (owner)
     val open = { vm.settingsSlice.settingsPage = SettingsPage.LIVE }
     CompositionLocalProvider(
         LocalSettingsFirst provides { LiveShareRow(slice.sign, open); Spacer(Modifier.height(12.dp)) },
@@ -58,7 +58,7 @@ fun LiveShareLayer(vm: AppViewModel, content: @Composable () -> Unit) {
 }
 
 /**
- * Live sharing on Navigate (owner 2026-11-24, "Standort teilen" in the tour bubble): the round share button on top of the
+ * Live sharing on Navigate (owner, "Standort teilen" in the tour bubble): the round share button on top of the
  * map column's tour bubble – plain off, green while sharing, grey waiting – and, only while waiting, a pill under the status
  * card. The button is there only while sharing is offered (a tour records or is shared; [LiveShareSlice.actions]).
  * Its first tap, with no name stored, asks the name: drawn here over Navigate, but not while Settings is open (then
@@ -69,7 +69,7 @@ fun LiveSignLayer(vm: AppViewModel, content: @Composable () -> Unit) {
     val slice = LiveShares.of(vm) ?: return content()
     DisposableEffect(slice) { onDispose { if (slice.askName && !slice.editingName) slice.nameCancelled() } }
     CompositionLocalProvider(
-        // every way in opens live sharing's page in ⚙ (Chriss 2026-11-28 14:11); back from it returns to Navigate
+        // every way in opens live sharing's page in ⚙ (owner); back from it returns to Navigate
         LocalTourShare provides if (slice.actions.isEmpty()) null else { size -> LiveShareButton(slice.sign, size) { vm.settingsSlice.openSettings(SettingsPage.LIVE) } },
         LocalNavBelowCard provides { LiveWaitingPill(slice.sign) { vm.settingsSlice.openSettings(SettingsPage.LIVE) } },
         content = content)
@@ -97,10 +97,8 @@ object LiveShares {
     }
 
     /**
-     * Sharing for every user, or only with the developer tools unlocked (Settings → About, 7 taps). Owner 2026-11-20:
-     * on main, in an update only after the privacy text and the hourly clean-up are merged and he shared once on
-     * his Pixel. All three done 2026-11-24 (PR 19, PR 17, his share worked) – on for everyone with the tour bubble
-     * (owner 2026-11-24). Back to false hides the share button again; nothing else depends on it.
+     * Sharing for every user, or only with the developer tools unlocked (Settings → About, 7 taps). On for
+     * everyone, with the tour bubble (owner). Back to false hides the share button again; nothing else depends on it.
      */
     private const val FOR_EVERYONE = true
 

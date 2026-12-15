@@ -21,7 +21,7 @@ import kotlinx.coroutines.yield
 
 /**
  * The wish as the wish sheet edits it: where, the activity (+ T level), the time, the length and the metres up as one
- * value each („etwa 2 h“, „etwa 8 km“, „etwa 400 m“, 0 = „egal“; owner 2026-12-13, set with − / +), the Ziel kinds. Time
+ * value each („etwa 2 h“, „etwa 8 km“, „etwa 400 m“, 0 = „egal“; owner, set with − / +), the Ziel kinds. Time
  * and length exclude each other: setting one makes the other „egal“. Steps and the span the search uses around the
  * values are the shared rule [SuggestAbout] – the planner's (web/app/src/suggest.ts → WebSuggest) is the same.
  */
@@ -56,7 +56,7 @@ data class SuggestWish(
         /** The Ziel chips in their order (the method's names – `Wish.ziel`). */
         val ZIEL = listOf("gipfel", "wasser", "aussicht", "einkehr", "kultur")
 
-        /** The sheet at first: time, length and ascent all „egal“ (owner 2026-12-13). */
+        /** The sheet at first: time, length and ascent all „egal“ (owner). */
         fun of(at: GeoPoint, activity: Activity, sac: Int): SuggestWish = SuggestWish(at, activity, sac)
     }
 }
@@ -94,20 +94,20 @@ interface SuggestHost {
     fun take(points: List<GeoPoint>, activity: Activity, sac: Int, done: (Boolean) -> Unit)
     /**
      * What makes the plan this plan now – its edits and its profile (activity, T level, …); compared by equals. After a
-     * take, Back in the plan goes to the cards only while it is the same as just after the take (owner 2026-12-13).
+     * take, Back in the plan goes to the cards only while it is the same as just after the take (owner).
      * null = not known: no way back.
      */
     fun planMark(): Any? = null
 }
 
 /**
- * Round-trip suggestions on the phone (docs/design/tour-suggestions.md, stage 4 UI – the planner's
+ * Round-trip suggestions on the phone (docs/design/tour-suggestions.md – the planner's
  * web/app/src/suggest.ts is the model): „Rundtour von hier“ → the wish sheet ([wishOpen]) → OK → one run per wish
  * (routing data in reach loaded first; the cells' suggest files fetched when missing, then one run again) → the cards
  * in the plan sheet ([phase]) → a tap shows that card's loop on the map ([loop], only that one) → „Übernehmen“ = a normal
  * plan. Holds only light cards ([SuggestCard]: a line, numbers, words), never a run's network or place.
  *
- * On for everyone since 2026-11-18 (owner); the developer switch „Tourvorschläge“ ([on], Settings → Diagnostics →
+ * On for everyone since (owner); the developer switch „Tourvorschläge“ ([on], Settings → Diagnostics →
  * Developer tools) turns it off.
  * Main thread; the work runs in [SuggestHost.suggest] (the runner: a background thread, one run at a time).
  */
@@ -139,7 +139,7 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
     /** The chosen card (its loop is on the map), -1 = none. */
     var chosen by mutableIntStateOf(-1)
         private set
-    /** The chosen card's loop as points – the one line on the map (owner 2026-11-17: no faint others). */
+    /** The chosen card's loop as points – the one line on the map (owner: no faint others). */
     var loop by mutableStateOf<List<GeoPoint>?>(null)
         private set
     /** „Übernehmen“ is turning the loop into a plan. */
@@ -150,7 +150,7 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
     val active: Boolean get() = phase != null || wishOpen
 
     /**
-     * The search runs (owner 2026-11-19: form A, the wait window over the map with „Abbrechen“): the map takes no tap or
+     * The search runs (owner: form A, the wait window over the map with „Abbrechen“): the map takes no tap or
      * hold meanwhile – nothing cancels the search or moves its start but „Abbrechen“.
      */
     val searching: Boolean get() = phase == SuggestPhase.WAIT || phase == SuggestPhase.LOADING
@@ -259,7 +259,7 @@ class SuggestSlice(private val scope: CoroutineScope, var host: SuggestHost, on:
     }
 
     /**
-     * Back (owner Chriss 2026-12-13: „Zurück geht immer genau einen Schritt zurück“): on the cards (or the failed line)
+     * Back (owner: „Zurück geht immer genau einen Schritt zurück“): on the cards (or the failed line)
      * = „Wunsch ändern“ – the wish sheet with the last values; in the wish sheet = everything closes (never back to the
      * cards: Back there is the step out). The search's wait takes no Back (its window: „Abbrechen“ is the one way out).
      */

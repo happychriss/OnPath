@@ -83,23 +83,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.AppSettings
 import com.onpath.app.data.DataFiles
+import com.onpath.app.data.LanguageChoice
+import com.onpath.app.data.Prefs
+import com.onpath.app.debug.Problems
+import com.onpath.app.map.StyleLoader
 import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
+import com.onpath.app.recording.DemoLocation
+import com.onpath.app.ui.progress.RouteWhy
 import com.onpath.strings.*
 
 // Settings → About → Diagnostics → Developer tools (English, like the whole page); split out of SettingsScreen.kt.
 
 /** Developer tools → app language: the phone's, or fixed to English / Deutsch; kept across restarts. */
 data class LanguageUi(
-    val choice: com.onpath.app.data.LanguageChoice = com.onpath.app.data.LanguageChoice.SYSTEM,
+    val choice: LanguageChoice = LanguageChoice.SYSTEM,
     val active: String = "English (phone language)",
-    val onChoose: (com.onpath.app.data.LanguageChoice) -> Unit = {},
+    val onChoose: (LanguageChoice) -> Unit = {},
 )
 
 @Composable
 private fun LanguageRow(l: LanguageUi) {
     Text("App language", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val all = com.onpath.app.data.LanguageChoice.entries
+    val all = LanguageChoice.entries
     androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         all.forEachIndexed { i, c ->
             SegmentedButton(
@@ -147,7 +153,7 @@ internal fun DeveloperTools(
                 if (onTimeFormulas == null) Text("Plan a route first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 testStyle?.let { TestStyleRow(it) }
                 demo?.let { DemoRow(it) }
-                // the round-trip suggestions (docs/design/tour-suggestions.md stage 4): on by default since 2026-11-18, an off-switch as the planner's ?debug one
+                // the round-trip suggestions (docs/design/tour-suggestions.md stage 4): on by default, an off-switch as the planner's ?debug one
                 suggestTest?.let { t -> SwitchRow(str(Res.string.suggest_ui_test), null, t.on, onChange = t.onChange) }
                 // the multi-day day table: Σ km under km (the default at 360 dp) or all columns in one row as in the planner
                 val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -155,14 +161,14 @@ internal fun DeveloperTools(
                     "Multi-day days: km · Σ km · ↑ m · time side by side (planner layout); off = Σ km under km",
                     DayTableLayout.oneRow(), onChange = { DayTableLayout.set(ctx, it) })
                 SwitchRow("Wait box: longer sentence", "Maps along the route: „Die Route hat sich geändert. Dafür fehlen noch Karten.“",
-                    com.onpath.app.ui.progress.RouteWhy.long(), onChange = { com.onpath.app.ui.progress.RouteWhy.set(ctx, it) })
-                // the updater also offers test builds (update/UpdateChoice, captain 2026-12-05); off = only released versions
+                    RouteWhy.long(), onChange = { RouteWhy.set(ctx, it) })
+                // the updater also offers test builds (update/UpdateChoice, captain); off = only released versions
                 SwitchRow(str(Res.string.settings_dev_internal_updates), str(Res.string.settings_dev_internal_updates_sub),
                     InternalUpdatesSwitch.on(), onChange = { InternalUpdatesSwitch.set(ctx, it) })
-                // the voice says the street a turn goes onto ("rechts in die Laurinstraße", captain 2026-12-09); the next line takes it
+                // the voice says the street a turn goes onto ("rechts in die Laurinstraße", captain); the next line takes it
                 SwitchRow(str(Res.string.settings_dev_street_names), str(Res.string.settings_dev_street_names_sub),
                     StreetNamesSwitch.on(), onChange = { StreetNamesSwitch.set(ctx, it) })
-                // bike: a crossing of a road ≥ the own, on foot "Geradeaus" at a lone branch (captain 2026-12-09); voice only
+                // bike: a crossing of a road ≥ the own, on foot "Geradeaus" at a lone branch (captain); voice only
                 SwitchRow(str(Res.string.settings_dev_crossings), str(Res.string.settings_dev_crossings_sub),
                     CrossingsSwitch.on(), onChange = { CrossingsSwitch.set(ctx, it) })
                 LanguageRow(language)
@@ -203,20 +209,20 @@ object InternalUpdatesSwitch {
     fun on(): Boolean {
         if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { com.onpath.app.data.Prefs(ctx).internalUpdates } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("update", "Internal updates switch not read – off", e); false
+        return saved ?: try { Prefs(ctx).internalUpdates } catch (e: Exception) {
+            Problems.warn("update", "Internal updates switch not read – off", e); false
         }.also { saved = it }
     }
 
     fun set(ctx: android.content.Context, on: Boolean) {
         saved = on
-        try { com.onpath.app.data.Prefs(ctx).internalUpdates = on }
-        catch (e: Exception) { com.onpath.app.debug.Problems.warn("update", "Internal updates switch not kept", e) }
+        try { Prefs(ctx).internalUpdates = on }
+        catch (e: Exception) { Problems.warn("update", "Internal updates switch not kept", e) }
     }
 }
 
 /**
- * Developer tools → „Straßennamen ansagen“ (on by default, Chriss 2026-12-10): kept in Prefs.announceStreetNames, read by the recording
+ * Developer tools → „Straßennamen ansagen“ (on by default, owner): kept in Prefs.announceStreetNames, read by the recording
  * service with every new line (recording/RecordingService.streetNamesFor).
  */
 object StreetNamesSwitch {
@@ -227,20 +233,20 @@ object StreetNamesSwitch {
     fun on(): Boolean {
         if (androidx.compose.ui.platform.LocalInspectionMode.current) return true
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { com.onpath.app.data.Prefs(ctx).announceStreetNames } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("voice", "Street names switch not read – off", e); false
+        return saved ?: try { Prefs(ctx).announceStreetNames } catch (e: Exception) {
+            Problems.warn("voice", "Street names switch not read – off", e); false
         }.also { saved = it }
     }
 
     fun set(ctx: android.content.Context, on: Boolean) {
         saved = on
-        try { com.onpath.app.data.Prefs(ctx).announceStreetNames = on }
-        catch (e: Exception) { com.onpath.app.debug.Problems.warn("voice", "Street names switch not kept", e) }
+        try { Prefs(ctx).announceStreetNames = on }
+        catch (e: Exception) { Problems.warn("voice", "Street names switch not kept", e) }
     }
 }
 
 /**
- * Developer tools → „Kreuzungen ansagen“ (on by default, Chriss 2026-12-10): kept in Prefs.announceCrossings, read by the recording service with
+ * Developer tools → „Kreuzungen ansagen“ (on by default, owner): kept in Prefs.announceCrossings, read by the recording service with
  * every new line (recording/StreetNamesFeed.crossings).
  */
 object CrossingsSwitch {
@@ -251,15 +257,15 @@ object CrossingsSwitch {
     fun on(): Boolean {
         if (androidx.compose.ui.platform.LocalInspectionMode.current) return true
         val ctx = androidx.compose.ui.platform.LocalContext.current
-        return saved ?: try { com.onpath.app.data.Prefs(ctx).announceCrossings } catch (e: Exception) {
-            com.onpath.app.debug.Problems.warn("voice", "Crossings switch not read – off", e); false
+        return saved ?: try { Prefs(ctx).announceCrossings } catch (e: Exception) {
+            Problems.warn("voice", "Crossings switch not read – off", e); false
         }.also { saved = it }
     }
 
     fun set(ctx: android.content.Context, on: Boolean) {
         saved = on
-        try { com.onpath.app.data.Prefs(ctx).announceCrossings = on }
-        catch (e: Exception) { com.onpath.app.debug.Problems.warn("voice", "Crossings switch not kept", e) }
+        try { Prefs(ctx).announceCrossings = on }
+        catch (e: Exception) { Problems.warn("voice", "Crossings switch not kept", e) }
     }
 }
 
@@ -279,7 +285,7 @@ private fun TestStyleRow(t: TestStyleUi) {
     if (t.status != null) Row(verticalAlignment = Alignment.CenterVertically) {
         Text(t.status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         TextButton(onClick = t.onRemove, modifier = Modifier.heightIn(min = 48.dp)) { Text("Remove") }
-    } else Text("No test style (tools/dev/push_style.sh puts one in ${com.onpath.app.map.StyleLoader.DEV_STYLE}).",
+    } else Text("No test style (tools/dev/push_style.sh puts one in ${StyleLoader.DEV_STYLE}).",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedButton(onClick = t.onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Reload map style") }
 }
@@ -289,7 +295,7 @@ private fun TestStyleRow(t: TestStyleUi) {
  * [rideLabel] = what a ride would follow ("planned route", a shown track), null = nothing to ride.
  */
 data class DemoUi(
-    val state: com.onpath.app.recording.DemoLocation.State?,
+    val state: DemoLocation.State?,
     val rideLabel: String?,
     val onRide: () -> Unit = {},
     val onPlace: () -> Unit = {},
@@ -307,7 +313,7 @@ private fun DemoRow(d: DemoUi) {
     val st = d.state
     if (st == null) {
         Text("Simulated GPS for screenshots: real GPS is ignored while it runs, the map shows DEMO, tours are named " +
-            "\"${com.onpath.app.recording.DemoLocation.TOUR_PREFIX}…\". Ends with Stop or an app restart.",
+            "\"${DemoLocation.TOUR_PREFIX}…\". Ends with Stop or an app restart.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(onClick = d.onRide, enabled = d.rideLabel != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text("Demo: ride the ${d.rideLabel ?: "planned route"}")
@@ -323,14 +329,14 @@ private fun DemoRow(d: DemoUi) {
         return
     }
     val where = when (st.kind) {
-        com.onpath.app.recording.DemoLocation.Kind.RIDE -> "riding the ${st.label}: " +
+        DemoLocation.Kind.RIDE -> "riding the ${st.label}: " +
             "${"%.1f".format(java.util.Locale.ROOT, st.alongM / 1000)} of ${"%.1f".format(java.util.Locale.ROOT, st.lengthM / 1000)} km" +
             when { st.ended -> " – at the end"; st.paused -> " – standing"; else -> " at ${st.factor}×" }
-        com.onpath.app.recording.DemoLocation.Kind.PLACE -> "standing at the ${st.label}"
+        DemoLocation.Kind.PLACE -> "standing at the ${st.label}"
     }
     Text("DEMO on – $where", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Warn)
-    if (st.kind == com.onpath.app.recording.DemoLocation.Kind.RIDE) {
-        val all = com.onpath.app.recording.DemoLocation.FACTORS
+    if (st.kind == DemoLocation.Kind.RIDE) {
+        val all = DemoLocation.FACTORS
         androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             all.forEachIndexed { i, f ->
                 SegmentedButton(selected = f == st.factor, onClick = { d.onFactor(f) },
@@ -355,7 +361,7 @@ data class MapCellsDebug(
     val store: String,
     val onRequestAtCentre: () -> Unit,
     val onDelete: (String) -> Unit,
-    /** The list is folded when the page opens (Chriss 2026-11-29); true only in a screenshot test. */
+    /** The list is folded when the page opens (owner); true only in a screenshot test. */
     val unfolded: Boolean = false,
 )
 

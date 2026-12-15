@@ -22,7 +22,7 @@ data class SearchContext(val refLat: Double, val refLon: Double, val route: List
 enum class OnlineState { IDLE, LOADING, DONE, FAILED }
 
 /**
- * The one end line when a finished search found nothing ([SearchUi.nothingFound]; owner 2026-12-06 „wenn nichts gefunden,
+ * The one end line when a finished search found nothing ([SearchUi.nothingFound]; owner „wenn nichts gefunden,
  * weder in den karten noch online als meldung“) – the same on app and planner.
  */
 enum class NothingFound {
@@ -32,7 +32,7 @@ enum class NothingFound {
     ANYWHERE,
     /**
      * The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no
-     * provider): „In der Karte nichts gefunden.“ (search_nothing_on_map, owner 2026-12-06 10:33) – no line about online.
+     * provider): „In der Karte nichts gefunden.“ (search_nothing_on_map, owner) – no line about online.
      */
     ON_MAP,
 }
@@ -48,13 +48,13 @@ data class SearchUi(
     val indexing: Boolean = false,
     /** „Zuletzt gesucht“ without the places shown above it ([SavedPlaces.start]). */
     val recent: List<SearchHit> = emptyList(),
-    /** „⌂ Zuhause“ on top of the empty search (owner 2026-11-15); null = none set (the row is absent). */
+    /** „⌂ Zuhause“ on top of the empty search (owner); null = none set (the row is absent). */
     val home: SearchHit? = null,
     /** „★ Favoriten“: at most [SavedPlaces.SHOWN_FAVOURITES] until „Alle Favoriten ›“ ([moreFavourites] > 0). */
     val favourites: List<SearchHit> = emptyList(),
     val moreFavourites: Int = 0,
     /**
-     * Favourites whose ★ was tapped off in this open search (owner 2026-11-28): their rows stay, the star empty, until
+     * Favourites whose ★ was tapped off in this open search (owner): their rows stay, the star empty, until
      * the search is left; a second tap keeps them again ([SearchState.favouriteTapped]).
      */
     val unstarred: List<Place> = emptyList(),
@@ -75,7 +75,7 @@ data class SearchUi(
     val key: String get() = SearchText.normalize(query) + "|" + (category?.name ?: "")
 
     /**
-     * The spinner in place of the 🔍 (owner 2026-12-06: „einfach nur den kreisel, für beide suchen“): from the first
+     * The spinner in place of the 🔍 (owner: „einfach nur den kreisel, für beide suchen“): from the first
      * letter until the offline search for this text has answered AND the online one (3+ letters, a provider) has ended –
      * answered, failed or timed out. „Nothing found“ shows only when this is false. The planner shows the same.
      */
@@ -98,7 +98,7 @@ data class SearchUi(
     /**
      * The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet
      * gerade nicht – gezeigt werden nur Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
-     * (captain 2026-12-09: Photon was down and the list silently held only the map's rows). The planner shows the same.
+     * (captain: Photon was down and the list silently held only the map's rows). The planner shows the same.
      */
     val onlineDown: Boolean get() = active && !searching && !indexing && onlineState == OnlineState.FAILED
 
@@ -190,7 +190,7 @@ abstract class SearchState(
     fun showAllFavourites() { allFavourites = true; ui = startLists(ui, context()) }
 
     /**
-     * A favourite row's ★ tapped (owner 2026-11-28): [on] = kept again, false = no longer. Only the star changes – the row
+     * A favourite row's ★ tapped (owner): [on] = kept again, false = no longer. Only the star changes – the row
      * stays where it is until the search is left. The kept places themselves are changed by the caller (the app's
      * `KeptPlacesSlice.setFavourite`, which also tombstones the item in the sync ledger).
      */

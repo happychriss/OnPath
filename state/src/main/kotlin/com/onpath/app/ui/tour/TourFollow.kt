@@ -3,17 +3,23 @@ package com.onpath.app.ui.tour
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onpath.app.data.TourPlan
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
+import com.onpath.app.domain.PlanGuidance
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.domain.tour.TourPlanCopy
+import com.onpath.app.gpx.GpxWaypoint
+import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.FollowStore
 import com.onpath.app.navigation.NavKind
 import com.onpath.app.navigation.NavSession
+import com.onpath.app.navigation.NavState
 import com.onpath.app.recording.RecordingClient
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
+import com.onpath.app.ui.ShownTrack
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.strings.*
@@ -30,7 +36,7 @@ interface FollowPrefs {
 
 /**
  * What [TourFollow] reads of / asks from the rest of the app (main thread, except [tourChanged] which the plan copy's one
- * serial thread calls, as the old code did). Every call stands where the old body had the member it replaces. The names differ
+ * serial thread calls). The names differ
  * from the view model's functions on purpose: the view model's `init` starts the slice, and `ViewModelInitOrderTest` follows
  * every name it can reach (a host member named like `stopName` would drag the search slice into the start-up walk).
  */
@@ -43,14 +49,14 @@ interface TourFollowHost {
      */
     val routedFor: List<GeoPoint>?
     /** The track shown on the map (My routes), null = none. */
-    val shown: com.onpath.app.ui.ShownTrack?
+    val shown: ShownTrack?
     /** The place name of a plan point (null = none known). */
     fun placeName(p: GeoPoint): String?
     /** "Route 26 Oct, 10:12" – [prefix] in the app's language. */
     fun newRouteName(prefix: String): String
     /** The plan's stops as saved: with their place names. */
-    fun stopsAsSaved(pts: List<GeoPoint>): List<com.onpath.app.gpx.GpxWaypoint>
-    /** Every follow request still running is stale from now on (piece 18b moves the requests; until then the view model's). */
+    fun stopsAsSaved(pts: List<GeoPoint>): List<GpxWaypoint>
+    /** Every follow request still running is stale from now on (the requests are the view model's). */
     fun invalidateSplits()
     /** Feeds one event to the route run. */
     fun routeEvent(e: RouteRun.Event)
@@ -60,30 +66,28 @@ interface TourFollowHost {
     fun tourChanged(id: Long)
     /**
      * The plan is one day of a saved multi-day route (picked in its day sheet or with "Tag n fahren"): that route's uuid and
-     * the day (1-based) – the recorded tour remembers them ([com.onpath.app.data.TourPlan.day], owner 2026-11-27); null = a
+     * the day (1-based) – the recorded tour remembers them ([com.onpath.app.data.TourPlan.day], owner); null = a
      * normal plan, several days in a row, or the plan left the day.
      */
     fun followedDay(): Pair<String, Int>? = null
 }
 
 /**
- * What the tour follows (rebuild phase 2 piece 18a): the follow state – the line and its name, the original, the baseline, the
+ * What the tour follows: the follow state – the line and its name, the original, the baseline, the
  * service's line version, "taken from the plan", "is a track", "guidance ended by an empty plan" – its writes (the follow files
  * and the command to the service, in the order rule 1 demands), the copy of the followed plan kept with the recorded tour (one
- * serial thread), and the service's other activity taken over. Moved out of the view model as it was; the view model forwards
- * its old names to it, and the code of the plan edit (piece 18b) reads and writes the state through the view model's forwarders.
+ * serial thread), and the service's other activity taken over. The code of the plan edit ([TourEdits]) reads and writes
+ * the state through the view model's forwarders.
  *
  * The service is told only through [recording] (`followChanged`), the files are written through [files] – synchronously on the
  * main thread right before the command (the service has no version check on the follow file: rule 1). The tour's plan copy is
  * written through [rows] on [planCopyDispatcher], the ONE serial dispatcher the view model made (two would break the
- * order of the writes). The property initialisers restore the state from [files] and [prefs] as the view model's did (rule 33).
+ * order of the writes). The property initialisers restore the state from [files] and [prefs] (rule 33).
  *
  * [start] launches the tour-id collector (rule 21): the view model calls it in a small `init` after this slice and the edits slice (`TourEdits`, which owns the split requests this slice's host invalidates) are
- * built, above the big `init` as before (some declarations lower than the old collector – nothing between reads the follow
- * state or launches). Latent bug kept as it was: L7 ([followAgain] sends its command without the `recState != null` guard of
- * its siblings). L3: the seen activity is initialised at construction now, before the big `init`'s first state pass – the old
- * initialiser stood below that init and set it back to null, so a view model rebuilt during a tour took the service's
- * activity once more with the next state (within a second); now it keeps what the first pass saw, as in the steady state.
+ * built, above the big `init`. [followAgain] sends its command without the `recState != null` guard of its siblings.
+ * The seen activity is initialised at construction, before the big `init`'s first state pass, so a view model rebuilt during
+ * a tour keeps what the first pass saw.
  */
 class TourFollow(
     private val plan: PlanDocument,
@@ -125,7 +129,7 @@ class TourFollow(
     var planBaseline: List<GeoPoint>? = null
 
     /**
-     * The copy of the followed plan kept with the recorded tour (owner 2026-11-07, [TourPlanCopy]): written on one serial
+     * The copy of the followed plan kept with the recorded tour (owner, [TourPlanCopy]): written on one serial
      * background thread, in the order the plan changed; a failure is loud in the problem log and tried again.
      */
     private val tourPlanCopy = TourPlanCopy(
@@ -140,7 +144,7 @@ class TourFollow(
         scope.launchSafe("app", "tourPlanCopy", planCopyDispatcher) { tourPlanCopy.block() }
     }
 
-    /** The tour-id collector (moved from the view model's small `init`; see the class comment). */
+    /** The tour-id collector. */
     fun start() {
         // the recording tour's id: a new tour takes the plan followed at its start, its end writes the last version
         scope.launchSafe("app", "tourPlanCopy") {
@@ -155,7 +159,7 @@ class TourFollow(
 
     /** A track was taken to follow and the plan is not the one it was taken at any more ([com.onpath.app.domain.PlanGuidance.planReplacesTrack]). */
     fun planReplacesTrack(): Boolean =
-        com.onpath.app.domain.PlanGuidance.planReplacesTrack(followIsTrack, waypoints.toList(), planAtTrackFollow)
+        PlanGuidance.planReplacesTrack(followIsTrack, waypoints.toList(), planAtTrackFollow)
 
     /** The plan guides: a plan line is followed and the plan has points. */
     val planGuides: Boolean get() = followLine != null && !followIsTrack && waypoints.isNotEmpty()
@@ -168,7 +172,7 @@ class TourFollow(
     }
 
     /** The service navigates another line: a new route taken – or, with nothing followed here, the route it found again ([com.onpath.app.navigation.FollowMemory]). */
-    fun lineFromService(n: com.onpath.app.navigation.NavState) {
+    fun lineFromService(n: NavState) {
         if (followLine == null) n.session?.let { followName = it.name; followOriginal = it.original }
         followLine = n.line
     }
@@ -225,8 +229,8 @@ class TourFollow(
     }
 
     /**
-     * The tour follows the plan (its newest version): a copy goes with the recorded tour ([TourPlanCopy], owner
-     * 2026-11-07) – before the start it waits for the tour. [act] / [level] = what the tour follows it as.
+     * The tour follows the plan (its newest version): a copy goes with the recorded tour ([TourPlanCopy], owner)
+     * – before the start it waits for the tour. [act] / [level] = what the tour follows it as.
      */
     fun copyFollowedPlan(act: Activity, level: Int) {
         val p = tourPlanNow(act, level) ?: return
@@ -242,14 +246,14 @@ class TourFollow(
     }
 
     /** The plan on the map as the tour's copy: points with names, pins, the line, its numbers; null below two points. */
-    private fun tourPlanNow(act: Activity, level: Int): com.onpath.app.data.TourPlan? {
+    private fun tourPlanNow(act: Activity, level: Int): TourPlan? {
         val pts = waypoints.toList()
         if (pts.size < 2) return null
-        // the route only when worked out for exactly these points (random recording days 2026-12-05, seed 22 / 93: a Save while the
+        // the route only when worked out for exactly these points (random recording days, seed 22 / 93: a Save while the
         // edited plan was calculated gave the copy the old route's line and numbers – for good when the tour ended before the route)
         val r = route?.takeIf { host.routedFor == pts }
-        return com.onpath.app.data.TourPlan(name = savedName, activity = act.name, sac = level, waypoints = host.stopsAsSaved(pts),
-            pinned = plan.pinnedIndices(), line = (r?.points ?: pts).map { com.onpath.app.gpx.TrackPoint(it.lat, it.lon, it.ele) },
+        return TourPlan(name = savedName, activity = act.name, sac = level, waypoints = host.stopsAsSaved(pts),
+            pinned = plan.pinnedIndices(), line = (r?.points ?: pts).map { TrackPoint(it.lat, it.lon, it.ele) },
             distanceM = r?.distanceM ?: 0.0, ascentM = r?.ascentM ?: 0.0, descentM = r?.descentM ?: 0.0,
             durationS = r?.durationS ?: 0.0, anchors = plan.anchorsFor(act, level), trails = planRoute.trails)
     }

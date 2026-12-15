@@ -1,11 +1,15 @@
 package com.onpath.app.ui
 
 import androidx.compose.material.icons.outlined.MyLocation
+import com.onpath.app.data.LastActivity
 import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.NotRouted
+import com.onpath.app.domain.OfflineReady
 import com.onpath.app.domain.PlanStart
 import com.onpath.app.domain.PlanStatus
 import com.onpath.app.domain.RouteRules
+import com.onpath.app.routing.PlannedNumbers
+import com.onpath.app.routing.PointRole
 import com.onpath.strings.*
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.SwapVert
@@ -127,7 +131,7 @@ class PlanCallbacks(
     val onSearch: () -> Unit = {},
     /** The empty sheet's guide, "Meine Touren öffnen". */
     val onMyRoutes: () -> Unit = {},
-    /** The ☰ app menu in the card's top row (Daumen-Karte, owner 2026-11-26: it moved down from the top band). */
+    /** The ☰ app menu in the card's top row (Daumen-Karte, owner: it moved down from the top band). */
     val menu: PlanMenu = PlanMenu(),
     /** A tap on the PLANEN tab with a route: the offline state explained in one line. */
     val onOffline: () -> Unit = {},
@@ -147,7 +151,7 @@ data class PlanUi(
     val activity: Activity,
     val size: PlanSize = PlanSize.COMPACT,
     /** Hiking level (SAC T1–T5): the activity chip shows "Hike · T2". */
-    val sac: Int = com.onpath.app.data.LastActivity.DEFAULT_SAC,
+    val sac: Int = LastActivity.DEFAULT_SAC,
     /** A tour records: the primary action is "Continue navigation" instead of Start; Clear ends the route guidance. */
     val tourRunning: Boolean = false,
     /** Name the plan was last saved or loaded as (null = never). */
@@ -155,8 +159,8 @@ data class PlanUi(
     /** The plan differs from [savedName]'s points (RouteRules.isUnsaved). */
     val unsaved: Boolean = false,
     /**
-     * The plan is a round trip: "↻ Rundtour" shows on (filled, ✓) and a tap takes the way back out again (owner
-     * 2026-11-06, onpath.private#40 – a switch, not a greyed-out button).
+     * The plan is a round trip: "↻ Rundtour" shows on (filled, ✓) and a tap takes the way back out again (owner,
+     * onpath.private#40 – a switch, not a greyed-out button).
      */
     val roundTrip: Boolean = false,
     /** "↻ Rundtour" can be switched now (on: ≥ 2 points not ending at the start; off: [roundTrip]). */
@@ -183,34 +187,34 @@ data class PlanUi(
     val warnCount: Int = 0,
     /** "New route for … – check it" after an activity change: one grey INFO line (not a warning). */
     val changedText: String? = null,
-    /** A tap on the open map: "Gedrückt halten, um hier einen Punkt zu setzen." in the summary step (owner 2026-11-03). */
+    /** A tap on the open map: "Gedrückt halten, um hier einen Punkt zu setzen." in the summary step (owner). */
     val tapHint: Boolean = false,
     /** A tap on the plan's mode pill: the offline state explained in one line ([OfflineReady.explain]); null = none. */
     val offlineInfo: String? = null,
     /** A followed day of a multi-day tour ("Tag 4 von 6"); null otherwise. */
     val dayHead: DayHeadUi? = null,
     /** The route's offline state on the PLANEN tab ("Ohne Netz ✓ / ⟳ / ⚠"); null = no route. */
-    val offline: com.onpath.app.domain.OfflineReady.State? = null,
+    val offline: OfflineReady.State? = null,
     /** „Los geht's“ checks the route's maps first: a spinner in the button. */
     val starting: Boolean = false,
     /** [route] was worked out for exactly these points (TourSession.startReady); false while a run goes – the start waits for it. */
     val routeFits: Boolean = true,
-    /** „Start ungefähr (±200 m)“ ([FromMe.hint], owner 2026-12-05): the start is an approximate position; null = exact / the user's. */
+    /** „Start ungefähr (±200 m)“ ([FromMe.hint], owner): the start is an approximate position; null = exact / the user's. */
     val startApprox: String? = null,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
     val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null && routeFits, pointCount = pointCount)
     /** Without a point / with one point Start only records; while a route is being computed, wait for it. */
     val canStart: Boolean get() = start != PlanStart.WAIT_FOR_ROUTE
-    /** The step the sheet shows – during a tour too it rolls up to one row (owner 2026-11-05). */
+    /** The step the sheet shows – during a tour too it rolls up to one row (owner). */
     val shownSize: PlanSize get() = size
     /** Rolled up to its one row. */
     val collapsed: Boolean get() = shownSize == PlanSize.COLLAPSED
     /**
-     * Only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): with a leg drawn straight (no way, not
+     * Only a routed stretch has numbers (route-not-ready rule 2, captain): with a leg drawn straight (no way, not
      * worked out, not routed) the sheet shows no time, km, ↑ or difficulty – nothing, no 0, no number over the straight line;
      * the red line names the leg. As the planner's summary (main.ts render: `straight`). A trip day's stand-in without day
-     * numbers ([PlannedRoute.numbersKnown], field S10 2026-12-05) neither, until its route is computed.
+     * numbers ([PlannedRoute.numbersKnown], field S10) neither, until its route is computed.
      */
     val numbers: Boolean get() = route != null && route.numbersKnown && route.legs.none { it.straight }
 }
@@ -240,19 +244,19 @@ fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null,
         onDragging = cb.onSheetDrag,
         // the green button is in the foot (every step); the bar below the body is only air
         barFrom = PlanSize.MINI.step,
-        // Plan is blue (owner 2026-11-03): a light blue sheet with a blue handle and top edge – also during a tour
+        // Plan is blue (owner): a light blue sheet with a blue handle and top edge – also during a tour
         surfaceColor = OnPathColors.PlanTint, accent = OnPathColors.PlanAccent,
-        // the ONE plan-blue button in the sheet's foot (start / back to Navigate), full width, in every step – also rolled up (owner 2026-11-07, A: "Los
-        // geht's" was small at the edge): "▶ Los geht's" from two points, during a tour "▲ Weiter geht's" (2026-11-06, C)
+        // the ONE plan-blue button in the sheet's foot (start / back to Navigate), full width, in every step – also rolled up (owner, A: "Los
+        // geht's" was small at the edge): "▶ Los geht's" from two points, during a tour "▲ Weiter geht's" (C)
         foot = when (PlanFoot.of(ui)) {
             PlanFoot.Kind.BACK -> ({ BackToNavigationButton({ goClick(ui, cb) }) })
             PlanFoot.Kind.GO -> ({ GoButton(ui, cb) })
             PlanFoot.Kind.NONE -> null
         },
         bottomBar = { PlanBar() },
-        // the Daumen-Karte (owner 2026-11-26): the sheet floats 12 dp over the bottom edge, PLANEN on its top edge
+        // the Daumen-Karte (owner): the sheet floats 12 dp over the bottom edge, PLANEN on its top edge
         floating = true,
-        // 8 dp air above the tab, left on one line with the content (owner 2026-12-13, tester feedback punkt 12)
+        // 8 dp air above the tab, left on one line with the content (owner, tester feedback punkt 12)
         handleStart = { Box(Modifier.padding(top = PlanSpacing.ABOVE_TAB)) { PlanModeLabel(editing = ui.tourRunning, recElapsedS = ui.tour?.takeIf { !it.paused }?.elapsedS, onEnd = cb.onEndTour) } },
         modifier = modifier.navigationBarsPadding()
             .padding(start = OnPathShapes.THUMB_EDGE_DP.dp, end = OnPathShapes.THUMB_EDGE_DP.dp, bottom = OnPathShapes.THUMB_EDGE_DP.dp),
@@ -266,8 +270,8 @@ fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null,
 }
 
 /**
- * The plan row's pills: the deeper sage [OnPathColors.PaperDeep] (palette D, owner 2026-11-12), ink blue words (owner
- * 2026-11-06 variant C – no light blue; 5.7:1).
+ * The plan row's pills: the deeper sage [OnPathColors.PaperDeep] (palette D, owner), ink blue words (owner,
+ * variant C – no light blue; 5.7:1).
  */
 internal val PillBlueLight = OnPathColors.PaperDeep
 internal val PillBlueInk = OnPathColors.ActionEdit
@@ -281,8 +285,8 @@ private fun pillInk(enabled: Boolean): Color = if (enabled) PillBlueInk else Pil
 private fun PlanAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit,
                        on: Boolean = false, onDesc: String? = null) {
     val tint = if (on) OnPathColors.CardWhite else pillInk(enabled)
-    // icon and word side by side (owner 2026-10-31: the stacked label made the row twice as high); a light pill so it
-    // reads as a button, calm like the activity field (owner 2026-11-01); 40 dp to see, 48 dp to touch. [on]: a switch
+    // icon and word side by side (owner: the stacked label made the row twice as high); a light pill so it
+    // reads as a button, calm like the activity field (owner); 40 dp to see, 48 dp to touch. [on]: a switch
     // that is on (Material 3 filter chip: filled, the sign becomes ✓) – "↻ Rundtour" on a round trip (#40)
     Row(Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape)
         .background(if (on) OnPathColors.PlanAccent else pillFill(enabled))
@@ -309,21 +313,21 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     val full = ui.shownSize == PlanSize.FULL
     // What the rolled-up step hides is not for TalkBack / tests (it lies under the sheet's bottom edge)
     val belowStep = if (ui.collapsed) Modifier.clearAndSetSemantics { } else Modifier
-    // the card's top row (Daumen-Karte, owner 2026-11-26, [ThumbHead]): empty – search field + ☰ + chips; with a plan –
+    // the card's top row (Daumen-Karte, owner, [ThumbHead]): empty – search field + ☰ + chips; with a plan –
     // activity · time · km · ↑↓ + 🔍 + ☰ in the same row. The rolled-up step is this row (over the foot's button)
-    Spacer(Modifier.height(PlanSpacing.UNDER_TAB)) // room under the PLANEN tab (owner 2026-11-27, PlanSpacing)
+    Spacer(Modifier.height(PlanSpacing.UNDER_TAB)) // room under the PLANEN tab (owner, PlanSpacing)
     ThumbHead(ui, cb)
     Spacer(with(sheet) { Modifier.stepEnd(PlanSize.COLLAPSED.step) })
-    // „Berechnen“ / „Trotzdem planen“ tapped (owner 2026-11-27): only that button spins while its run goes, no sentence
+    // „Berechnen“ / „Trotzdem planen“ tapped (owner): only that button spins while its run goes, no sentence
     var calcAsked by remember { mutableStateOf<NotRouted?>(null) }
     if (!ui.routing && calcAsked != null) androidx.compose.runtime.SideEffect { calcAsked = null }
     Column(Modifier.fillMaxWidth().then(belowStep)) {
         ui.startApprox?.let { StartApproxLine(it) }
         SummaryLines(ui, cb, calcAsked) { calcAsked = it }
     }
-    // no step guide any more (owner 2026-11-26: the search card says how to begin)
+    // no step guide any more (owner: the search card says how to begin)
     val guide = false
-    // an empty plan during a tour shows no „Tour läuft noch“ sheet: emptying it goes back to Navigate (owner 2026-11-27)
+    // an empty plan during a tour shows no „Tour läuft noch“ sheet: emptying it goes back to Navigate (owner)
     // a tap on the open map (hold-only): the same hand says how to set a point – in the step the sheet opens at
     if (ui.tapHint) Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { TapHoldHint() }
     // without a route, the calculation's state belongs to the summary step too – below it, the low sheet hid it behind
@@ -339,7 +343,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { viewport = it }.then(belowStep)
         .verticalScroll(scroll, enabled = full)) {
         if (route != null) SavedLine(ui)
-        // while a route is calculated the old profile stays where it is, faded and still (owner 2026-11-06: the sheet
+        // while a route is calculated the old profile stays where it is, faded and still (owner: the sheet
         // went down and up on Reverse / Round trip – the profile, the badge and the lines vanished and came back)
         if (route != null) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp).calculating(ui.routing)
@@ -367,8 +371,8 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
                 onMove = cb.onMovePoint, onDelete = cb.onDeletePoint, onShow = cb.onShowPoint,
                 modifier = Modifier.padding(top = 4.dp),
                 scroll = scroll, viewport = { viewport },
-                // the full sheet hides the map's undo pill (no room): the same undo / redo at the "Punkte" title (owner
-                // 2026-11-18, answer 4); only in the full step – below it the map's pill is there
+                // the full sheet hides the map's undo pill (no room): the same undo / redo at the "Punkte" title (owner,
+                // answer 4); only in the full step – below it the map's pill is there
                 onUndo = if (full && ui.canUndo) cb.onUndo else null,
                 onRedo = if (full && ui.canRedo) cb.onRedo else null,
             )
@@ -381,7 +385,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
 private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = null, onCalcAsked: (NotRouted) -> Unit = {}) {
     val route = ui.route
     PlanHead(ui, cb)
-    // a long calculation: the wait window over the map (form A, owner 2026-11-19 – progress/PlanWait.kt, one owner OneWait) with Cancel
+    // a long calculation: the wait window over the map (form A, owner – progress/PlanWait.kt, one owner OneWait) with Cancel
     val notRouted = if (ui.routing) calcAsked else ui.notRouted
     if (route == null && ui.pointCount >= 2 && notRouted != null)
         NotRoutedBar(notRouted, busy = ui.routing) { onCalcAsked(notRouted); cb.onPlanAnyway() }
@@ -401,7 +405,7 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
 }
 
 /**
- * The plan head (owner 2026-11-05, R5): the plan row [✕ Neu planen] [⇅ Umkehren] [↻ Rundtour] as light blue pills with
+ * The plan head (owner, R5): the plan row [✕ Neu planen] [⇅ Umkehren] [↻ Rundtour] as light blue pills with
  * words (signs only when the words do not fit; from one point on), a hairline, then the route's facts: time (big, tap =
  * Time details) · km · ↑ ↓ – the difficulty on the profile's top right while the facts keep one line, else at the end of
  * their second line, never on the curve. The activity is a chip in the card's top row ([ThumbHead]); Save is in ☰.
@@ -417,7 +421,7 @@ private fun PlanHead(ui: PlanUi, cb: PlanCallbacks) {
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val style = MaterialTheme.typography.labelMedium
-    // a pill that cannot act is not there (owner 2026-11-27: „Was man nicht braucht, ist auch nicht sichtbar“)
+    // a pill that cannot act is not there (owner: „Was man nicht braucht, ist auch nicht sichtbar“)
     val pills = PlanRow.pills(ui.pointCount, ui.canReverse, ui.roundTrip, ui.canRoundTrip, multiDay = ui.dayHead != null)
     if (pills.isNotEmpty()) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = PlanSpacing.ABOVE_PILLS)) {
         fun word(p: PlanRow.Pill) = when (p) { PlanRow.Pill.CLEAR -> clear; PlanRow.Pill.REVERSE -> rev; PlanRow.Pill.LOOP -> loop }
@@ -446,7 +450,7 @@ private fun PlanHead(ui: PlanUi, cb: PlanCallbacks) {
 }
 
 /**
- * The Daumen-Karte's top row (owner 2026-11-26, picture page B1): one fixed row in the thumb's reach. Empty plan: the
+ * The Daumen-Karte's top row (owner, picture page B1): one fixed row in the thumb's reach. Empty plan: the
  * search field "Wohin soll’s gehen?" + ☰, under it the activity and "Meine Touren" as chips; only the start: [ThumbGoalRow].
  * With a route: the activity, the facts (time · km · ↑ ↓; a tap on the time = Time details) + 🔍 (add a goal) + ☰.
  */
@@ -471,7 +475,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
         ThumbActivityChip(ui.activity, ui.sac, cb.onActivity, words = false)
         Spacer(Modifier.width(8.dp))
         androidx.compose.foundation.layout.FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // no title (owner 2026-11-26: „Neuer Plan“ goes); a leg not routed: no numbers either (rule 2, [PlanUi.numbers])
+            // no title (owner: „Neuer Plan“ goes); a leg not routed: no numbers either (rule 2, [PlanUi.numbers])
             if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
             // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
             else {
@@ -480,7 +484,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             }
-            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(com.onpath.app.routing.PlannedNumbers.dayAscentM(route.ascentM))}", MaterialTheme.typography.bodyLarge),
+            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(PlannedNumbers.dayAscentM(route.ascentM))}", MaterialTheme.typography.bodyLarge),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             // rolled up the warning line is hidden: its ⚠ count stays in the row
@@ -499,7 +503,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
 }
 
 /**
- * While a route is calculated the sheet keeps its height (owner 2026-11-06, Pixel: on Reverse / Round trip the sheet went
+ * While a route is calculated the sheet keeps its height (owner, Pixel: on Reverse / Round trip the sheet went
  * down and up): what is there stays, faded and not touchable; the bar runs in the plan row's hairline. The slow case
  * (after seconds) is the wait window over the map – the sheet takes no room for it.
  */
@@ -532,7 +536,7 @@ private fun PlanIconPill(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 /**
- * The one full-width start button "▶ Los geht's" – in the plan ink blue [OnPathColors.PlanGo], white words (owner 2026-11-12,
+ * The one full-width start button "▶ Los geht's" – in the plan ink blue [OnPathColors.PlanGo], white words (owner,
  * variant F: "blue = planning, green = on the way"; like "Weiter geht's" back to Navigate, Navigate's own green stays);
  * TalkBack hears the full label with the activity.
  */
@@ -543,7 +547,7 @@ private fun GoButton(ui: PlanUi, cb: PlanCallbacks) {
     val enabled = ui.tourRunning || ui.canStart
     val modifier = Modifier.fillMaxWidth().heightIn(min = PlanFoot.HEIGHT).semantics { contentDescription = full }
     val content: @Composable RowScope.() -> Unit = {
-        // the map check before the start runs (Pixel 7, 2026-12-04: a tap must never look like nothing)
+        // the map check before the start runs (Pixel 7: a tap must never look like nothing)
         if (ui.starting) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp),
             color = if (outlined) OnPathColors.PlanGo else androidx.compose.ui.graphics.Color.White, strokeWidth = 2.5.dp)
         else Icon(goIcon(ui), null, Modifier.size(22.dp))
@@ -552,7 +556,7 @@ private fun GoButton(ui: PlanUi, cb: PlanCallbacks) {
             modifier = Modifier.clearAndSetSemantics { })
     }
     // the red line with „Route erneut berechnen“ is in the sheet: that is the one filled button, „Los geht's“ only outlined –
-    // starting works as ever (owner 2026-12-05 10:39: „‚Los geht's' abschwächen“)
+    // starting works as ever (owner: „‚Los geht's' abschwächen“)
     if (outlined) androidx.compose.material3.OutlinedButton(onClick = { goClick(ui, cb) }, enabled = enabled, modifier = modifier,
         colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.PlanGo),
         border = androidx.compose.foundation.BorderStroke(1.5.dp, if (enabled) OnPathColors.PlanGo else OnPathColors.PlanGo.copy(alpha = 0.38f)),
@@ -581,9 +585,9 @@ object PlanFoot {
     enum class Kind { NONE, GO, BACK }
 
     /**
-     * During a tour "▲ Weiter geht's" back to Navigate (owner 2026-11-06, C); without one "▶ Los geht's" from two points
-     * (owner 2026-11-07, A: big and centred, also rolled up); else nothing – a plain recording without a plan is ☰ →
-     * "Nur aufzeichnen" (owner 2026-11-06: "Los geht's ohne Route" in the sheet was confusing).
+     * During a tour "▲ Weiter geht's" back to Navigate (owner, C); without one "▶ Los geht's" from two points
+     * (owner, A: big and centred, also rolled up); else nothing – a plain recording without a plan is ☰ →
+     * "Nur aufzeichnen" (owner: "Los geht's ohne Route" in the sheet was confusing).
      */
     fun of(ui: PlanUi): Kind = when {
         ui.tour != null || ui.tourRunning -> Kind.BACK
@@ -595,7 +599,7 @@ object PlanFoot {
     fun retryShown(ui: PlanUi): Boolean =
         ui.retryAsk && !ui.routing && ui.error != null && !RoutingDataNotice.isNotice(ui.error)
 
-    /** „Los geht's“ only outlined while [retryShown]: „Route erneut berechnen“ is then the one filled button (owner 2026-12-05). */
+    /** „Los geht's“ only outlined while [retryShown]: „Route erneut berechnen“ is then the one filled button (owner). */
     fun goOutlined(ui: PlanUi): Boolean = of(ui) == Kind.GO && retryShown(ui)
 
     /** The button's height – the one primary action of the sheet. */
@@ -606,12 +610,12 @@ object PlanFoot {
  * ERROR line: the route does not do what was asked – a plan point it does not reach ("② erst ab T2 erreichbar") or a
  * leg the router could not do ("Point 1 → 2: no path found"). Red ⚠ + bold red text, in the summary (visible in the
  * small step), no OK and never self-dismissing – it goes when the plan changes. With [onShow] the whole line is the
- * tap target with a › like the amber line (owner 2026-11-07): the map shows the section.
+ * tap target with a › like the amber line (owner): the map shows the section.
  */
 @Composable
 private fun ErrorLine(text: String, onShow: (() -> Unit)? = null, retry: (() -> Unit)? = null) {
     val red = OnPathColors.Error
-    // legs not worked out twice: the line with a clear filled „Route erneut berechnen“ under it (owner 2026-12-05: „Dazu ein
+    // legs not worked out twice: the line with a clear filled „Route erneut berechnen“ under it (owner: „Dazu ein
     // deutlicher Knopf“) – the theme's filled primary button (ui-style: Buttons), the planner's #notice button
     if (retry != null) return Column(Modifier.fillMaxWidth()) {
         ErrorLine(text, onShow)
@@ -622,7 +626,7 @@ private fun ErrorLine(text: String, onShow: (() -> Unit)? = null, retry: (() -> 
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp).clip(MaterialTheme.shapes.small)
         .then(if (onShow != null) Modifier.clickable(role = Role.Button, onClickLabel = str(Res.string.common_show)) { onShow() } else Modifier)
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        // the warning triangle in red (Chriss 2026-12-06: the ✕ „sieht immer aus wie etwas, das sich zumachen kann“) – the planner's red ⚠
+        // the warning triangle in red (owner: the ✕ „sieht immer aus wie etwas, das sich zumachen kann“) – the planner's red ⚠
         Icon(Icons.Outlined.Warning, null, tint = red, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
@@ -669,7 +673,7 @@ internal fun WarnLine(text: String, onTap: () -> Unit) {
 
 /**
  * Visible save state instead of a message: "Saved as “Name”", or "“Name” · changed, not saved". Only a line (ANZEIGE):
- * the name is changed in Save's dialog or My routes → ⋮ → Rename (owner 2026-10-31, no rename in place).
+ * the name is changed in Save's dialog or My routes → ⋮ → Rename (owner, no rename in place).
  */
 @Composable
 private fun SavedLine(ui: PlanUi) {
@@ -688,7 +692,7 @@ private fun SavedLine(ui: PlanUi) {
 
 /**
  * A tap on the open map in Plan sets nothing (hold-only gestures, owner): ✋ "Gedrückt halten, um hier einen Punkt zu
- * setzen." (owner 2026-11-03, novice fix) – an ANZEIGE line, it stays until the user acts ([AppViewModel.tapHoldHint]).
+ * setzen." (owner, novice fix) – an ANZEIGE line, it stays until the user acts ([AppViewModel.tapHoldHint]).
  */
 @Composable
 private fun TapHoldHint() {
@@ -700,20 +704,20 @@ private fun TapHoldHint() {
 }
 
 /**
- * The plan's mode pill was tapped (owner 2026-11-03, "Ohne Netz ✓ / ⟳ / ⚠"): what it means for this route, in one calm
+ * The plan's mode pill was tapped (owner, "Ohne Netz ✓ / ⟳ / ⚠"): what it means for this route, in one calm
  * ANZEIGE line – it stays until the plan changes, the pill is tapped again or the mode changes ([AppViewModel.offlineInfo]).
  */
 @Composable
-private fun OfflineInfoLine(text: String, state: com.onpath.app.domain.OfflineReady.State?) {
+private fun OfflineInfoLine(text: String, state: OfflineReady.State?) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        // the sign says what the line says – the pill's own ⚠ / ⟳ (Pixel 7, 2026-11-30: a cloud with a tick beside „nicht alle Karten“)
-        Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == com.onpath.app.domain.OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
+        // the sign says what the line says – the pill's own ⚠ / ⟳ (Pixel 7: a cloud with a tick beside „nicht alle Karten“)
+        Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
-/** „Start ungefähr (±200 m)“ (owner 2026-12-05, picture a): small my-location sign, grey words, under the facts row. */
+/** „Start ungefähr (±200 m)“ (owner, picture a): small my-location sign, grey words, under the facts row. */
 @Composable
 private fun StartApproxLine(text: String) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
@@ -729,7 +733,7 @@ private fun StartApproxLine(text: String) {
 private fun SubLine(ui: PlanUi, route: PlannedRoute?) {
     if (route != null) return
     if (ui.notRouted != null && !ui.routing && ui.pointCount >= 2) return // the not-routed notice says it
-    // "Calculating the route…" only while a request runs (not after Cancel); no line with 0 / 1 point (owner 2026-11-27)
+    // "Calculating the route…" only while a request runs (not after Cancel); no line with 0 / 1 point (owner)
     val line = PlanStatus.noRouteLine(ui.pointCount, ui.routing, ui.notRouted) ?: return
     Text(line, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -740,7 +744,7 @@ internal fun stopColor(i: Int, count: Int): Color = when {
     else -> OnPathColors.Route
 }
 
-/** The green button's word: "Los geht's" / during a tour "Navigation" (owner 2026-11-05, F). */
+/** The green button's word: "Los geht's" / during a tour "Navigation" (owner, F). */
 internal fun goLabel(ui: PlanUi): String = Txt.s(if (ui.tourRunning) Res.string.plan_bar_carry_on else Res.string.plan_bar_go)
 
 /** ‹ back to the navigation during a tour, ▶ to start, ● when it only records (no line to follow). */
@@ -750,9 +754,9 @@ private fun goIcon(ui: PlanUi): androidx.compose.ui.graphics.vector.ImageVector 
 }
 
 /**
- * TalkBack's words for the green button: "Los geht's · Schloss Nordkirchen" (owner 2026-11-02, onpath.private#16: the
+ * TalkBack's words for the green button: "Los geht's · Schloss Nordkirchen" (owner, onpath.private#16: the
  * destination's name; unnamed destination or a round trip: the activity, "Los geht's · Wandern") / "Weiter · Gravelbike";
- * no point or only one: "Los geht’s · ohne Route" (owner 2026-11-03, fewer terms: Planen / Unterwegs, Route / Tour).
+ * no point or only one: "Los geht’s · ohne Route" (owner, fewer terms: Planen / Unterwegs, Route / Tour).
  */
 internal fun primaryLabel(ui: PlanUi): String = when {
     ui.tourRunning -> Txt.s(Res.string.plan_carry_on_for, ui.activity.navName)
@@ -761,8 +765,8 @@ internal fun primaryLabel(ui: PlanUi): String = when {
 }
 
 /** The destination's own name (a place, a search result), or null when it has none (then "Ziel") or the plan is a loop. */
-internal fun destinationName(points: List<com.onpath.app.routing.PlanPointRow>): String? {
-    val goal = points.lastOrNull()?.takeIf { it.role == com.onpath.app.routing.PointRole.GOAL && !it.loop } ?: return null
+internal fun destinationName(points: List<PlanPointRow>): String? {
+    val goal = points.lastOrNull()?.takeIf { it.role == PointRole.GOAL && !it.loop } ?: return null
     return goal.name.takeIf { it.isNotBlank() && it != Txt.s(Res.string.plan_point_destination) }
 }
 

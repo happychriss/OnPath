@@ -169,11 +169,24 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   const since = Date.now();
   await page.evaluate(() => window.__map.jumpTo({ zoom: 14.2 }));
   await pan(page, 2);
-  for (let i = 0; i < 60 && count(/test-s2\/base\.pmtiles$/, since) === 0; i++) await page.waitForTimeout(500);
+  // three facts in their order, each waited for and said on its own (train run 49292279171: one red line for all three,
+  // after 44 s – which step had not come was not known): the switch, the new version's file read, its tiles drawn
+  // the page notices the new version only when it reads a file of the old one (a tile not read before): the map is moved
+  // on until it did – a busy runner's first moves may all have come from tiles already read
+  const t0 = Date.now();
+  let switchedAt = null;
+  for (let i = 0; i < 30 && switchedAt == null; i++) {
+    switchedAt = await page.waitForFunction(() => /new version test-s2/.test(window.__diag()), null, { timeout: 2_000, polling: 250 }).then(() => Date.now() - t0, () => null);
+    if (switchedAt == null) await pan(page, 1);
+  }
+  check(switchedAt != null, `E generation: a file of the old version gone – current.json read again, switched to the new version (${switchedAt} ms)`);
+  for (let i = 0; i < 120 && count(/test-s2\/base\.pmtiles$/, since) === 0; i++) await page.waitForTimeout(250);
+  const readAt = count(/test-s2\/base\.pmtiles$/, since) > 0 ? Date.now() - t0 : null;
   await idle(page);
   // the new version's tiles drawn – waited for (polled up to 30 s) like „v1 draws first“: read once right after idle, a
   // busy runner had not drawn them yet (red once, run 47698221920; green on the next head)
-  check(count(/test-s2\/base\.pmtiles$/, since) > 0 && (await waitBase(page)), 'E generation: current.json read again, the cell draws from the new version');
+  const drawn = await waitBase(page);
+  check(readAt != null && drawn, `E generation: the cell draws from the new version (its file read after ${readAt} ms, drawn: ${drawn}, ${Date.now() - t0} ms)`);
   check(count(new RegExp(CELL + 'current\\.json$'), since) <= 2, `E generation: current.json read again once (${count(new RegExp(CELL + 'current\\.json$'), since)})`);
   check(!(await strip(page)).includes(MSG_FAILED), 'E generation: no failure line');
   check(/new version test-s2/.test(await diag(page)), 'E generation: the switch is in the problem log');

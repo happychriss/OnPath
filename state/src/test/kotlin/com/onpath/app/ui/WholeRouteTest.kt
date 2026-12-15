@@ -231,11 +231,11 @@ class WholeRouteTest {
     /** The view model's adapters of [MapViewSlice] (no unit test drives them): what the camera port turns into, the clocks, the position. */
     @Test fun theViewModelHandsTheSliceItsCameraItsClocksAndThePosition() {
         val vm = sourceFile("ui/AppViewModel.kt").readText()
-        val cam = vm.substringAfter("private val mapCamera = object : com.onpath.app.ui.Camera {", "").substringBefore("\n    }\n")
-        assertTrue("mapCamera not found", cam.isNotEmpty())
-        assertTrue(cam.contains("override fun fit(points: List<GeoPoint>) { events += UiEvent.Fit(points) }"))
-        assertTrue(cam.contains("override fun centerOn(point: GeoPoint, zoom: Double) { events += UiEvent.CenterOn(point, zoom) }"))
-        assertTrue(cam.contains("override fun panTo(point: GeoPoint) { events += UiEvent.PanTo(point) }"))
+        val cam = sourceFile("ui/AppCamera.kt").readText()
+        assertTrue("AppCamera not found", cam.isNotEmpty())
+        assertTrue(cam.contains("override fun fit(points: List<GeoPoint>) { vm.events += UiEvent.Fit(points) }"))
+        assertTrue(cam.contains("override fun centerOn(point: GeoPoint, zoom: Double) { vm.events += UiEvent.CenterOn(point, zoom) }"))
+        assertTrue(cam.contains("override fun panTo(point: GeoPoint) { vm.events += UiEvent.PanTo(point) }"))
         val make = vm.substringAfter("val map: com.onpath.app.ui.MapViewSlice = com.onpath.app.ui.MapViewSlice(", "").substringBefore("\n    /**")
         assertTrue("the MapViewSlice construction not found", make.isNotEmpty())
         assertTrue(make.contains("notices, mapCamera,"))

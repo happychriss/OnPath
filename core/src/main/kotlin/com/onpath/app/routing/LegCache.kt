@@ -1,7 +1,7 @@
 package com.onpath.app.routing
 
 /**
- * The legs of earlier plan runs (owner 2026-11-05, "long bike routes faster", docs/design/long-bike-routes.md): the
+ * The legs of earlier plan runs (owner, "long bike routes faster", docs/design/long-bike-routes.md): the
  * [Planner] routes a plan leg by leg – point → point, each leg its own request – and keeps every finished leg here, so an
  * edit routes only the legs it changed (a point set in between: its two new legs; a point deleted: one; the rest come
  * from here at once). Same points = same legs = same route: the cache only saves time, a fresh start gives the identical
@@ -13,7 +13,7 @@ package com.onpath.app.routing
  * thread, synced routes and the tour's follow line on others). Pure Kotlin – shared with the web planner
  * (app/web-shared-files.txt).
  *
- * Behind the memory an optional [store] (owner 2026-11-07, "saved routes load without routing again"; the app:
+ * Behind the memory an optional [store] (owner, "saved routes load without routing again"; the app:
  * data/LegFiles on the phone): every finished leg is written there with the routing code and the routing data it was
  * computed with, so a saved route loaded after an app restart takes its legs from there – no router run. A stored leg
  * is used only while it is [LegStore.Stored.fresh] (same routing fingerprint, the routing data under it unchanged);
@@ -263,7 +263,7 @@ class LegCache private constructor(private val shared: Shared, private val trail
     companion object {
         /**
          * Legs kept: one per plan point of the largest plan ([PlanCode.MAX_POINTS]) plus room for its anchors (at most 500,
-         * detour-stitch.md) and the cut legs – a multi-day tour of 189 points (München–Venedig, stage 0 2026-11-17)
+         * detour-stitch.md) and the cut legs – a multi-day tour of 189 points (München–Venedig, stage 0)
          * routed ~120 of its legs again at every edit with 64.
          */
         const val CAPACITY = PlanCode.MAX_POINTS + PlanCode.MAX_ANCHORS + 100

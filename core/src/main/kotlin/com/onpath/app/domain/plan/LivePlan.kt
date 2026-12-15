@@ -3,7 +3,7 @@ package com.onpath.app.domain.plan
 import com.onpath.app.data.Tour
 
 /**
- * The plan on the map as My routes → Planned shows it (owner 2026-11-06 23:00: "da könnte schon unter Zuletzt ‚gerade in
+ * The plan on the map as My routes → Planned shows it (owner: "da könnte schon unter Zuletzt ‚gerade in
  * Bearbeitung' stehen, dann weiß ich, dass immer gespeichert wird"). [name] = the saved route's / Zuletzt plan's name it
  * still belongs to, null = a new plan; [linkedId] = that tour's id (-1 = none); [key] = its points (lat, lon) – a plan
  * under Zuletzt with the same points is the same plan; [unsaved] = it differs from its last save (RouteRules.isUnsaved).
@@ -23,7 +23,7 @@ data class LivePlan(
 }
 
 /**
- * The one row under "Zuletzt" in My routes → Planned (owner 2026-11-12: exactly one – the plan worked on last, saved or
+ * The one row under "Zuletzt" in My routes → Planned (owner: exactly one – the plan worked on last, saved or
  * not; [LivePlanRows.of]). [live] = it is the plan on the map (its own row, tag "In Bearbeitung"; a tap goes back to the
  * map); [tourId] = the draft or saved route it is (-1 = a new plan on the map); [saved] = that tour is a saved route as
  * it is – the small "Gespeichert" tag, no Speichern; it stays under "Gespeichert" too. [NONE] = no Zuletzt section.
@@ -49,7 +49,7 @@ object LivePlanRows {
      * map: the tour [recentId] names, if still there – unless a draft outside the bin is newer than it (the app died
      * between the draft's insert and its taking the place; a restore): a draft never hides, the newest one is the row;
      * no place known (older installs, a deleted saved route) → the newest draft; else nothing.
-     * [showSaved] false = the app's Entwurf (Chriss 2026-12-03, assumption 6: „Entwurf hat nur, was du verworfen hast“): a saved
+     * [showSaved] false = the app's Entwurf (owner, assumption 6: „Entwurf hat nur, was du verworfen hast“): a saved
      * route is never the row – not on the map as it is, not on an empty map; a change to it not saved yet and a draft are. The
      * planner keeps true until it follows (parity line).
      */

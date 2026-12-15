@@ -8,7 +8,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.strings.*
 
 /**
- * "Ohne Netz ✓ / ⟳ / ⚠" in the plan's mode pill (owner 2026-11-03, comparison card 3 – offline made visible, A-020 §4):
+ * "Ohne Netz ✓ / ⟳ / ⚠" in the plan's mode pill (owner, comparison card 3 – offline made visible, A-020 §4):
  * can the current route be ridden without a network? Pure, unit-tested (`OfflineReadyTest`).
  *
  * - The **map** of the route and its whole margin (OfflineCorridor, 10 km on foot, 20 km by bike): every map region is on the phone (an installed cell, a
@@ -36,7 +36,7 @@ object OfflineReady {
 
     /**
      * A region's state as the map cells report it, [onPhone] = installed or covered by a region package. Only a region
-     * that is IN the map counts (owner 2026-11-06: "Ohne Netz" only when every map of the route really is on the phone):
+     * that is IN the map counts (owner: "Ohne Netz" only when every map of the route really is on the phone):
      * still being joined ([CellState.Installing]) or downloaded during a tour and joined only afterwards
      * ([CellState.Downloaded] – the map does not show it yet) is LOADING, not HERE.
      */
@@ -51,7 +51,7 @@ object OfflineReady {
     /**
      * The state of the route [line]: [cells] = the regions along it with their [Cell] state, [parts] = the corridor's
      * routing parts, [partHere] = on the phone, [partsLoading] = in the loader's running list. [cells]:
-     * the whole margin (Chriss 2026-11-29 22:14); [cutOff]: the corridor was longer than what is looked at. Null for no route.
+     * the whole margin (owner); [cutOff]: the corridor was longer than what is looked at. Null for no route.
      */
     fun of(line: List<GeoPoint>, cells: Map<CellId, Cell>, parts: Collection<String>, partHere: (String) -> Boolean,
            partsLoading: Set<String>, loadingBytes: Long = 0, cutOff: Boolean = false): Result? {
@@ -77,7 +77,7 @@ object OfflineReady {
     }
 
     /**
-     * The pill's text after "PLANEN · " by [state] (owner 2026-11-27, was "Ohne Netz"): „Offline verfügbar“, „Offline:
+     * The pill's text after "PLANEN · " by [state] (owner, was "Ohne Netz"): „Offline verfügbar“, „Offline:
      * lädt …“, „Offline: unvollständig“ – the sign comes as an icon beside it.
      */
     fun pillWord(state: State): String = Txt.s(when (state) {

@@ -23,7 +23,7 @@ object LivePolicy {
 
     /**
      * The viewer asks this long after the phone's next upload was due – just the upload's own way to the server, so the
-     * new point shows when the countdown reaches 0 (owner 2026-11-26: „wenn … auf 0, dann erwartet man, dass es springt“).
+     * new point shows when the countdown reaches 0 (owner: „wenn … auf 0, dann erwartet man, dass es springt“).
      */
     const val VIEWER_SLACK_MS = 3_000L
     /** The viewer never asks faster than this. */

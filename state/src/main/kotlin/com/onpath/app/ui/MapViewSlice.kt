@@ -9,6 +9,8 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.PlanCamera
+import com.onpath.app.domain.map.MapOrientation
+import com.onpath.app.domain.map.Orientation
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.RouteFit
@@ -52,10 +54,9 @@ interface MapViewHost {
 }
 
 /**
- * The map's camera state and what moves it (cut out of `AppViewModel`, rebuild phase 2 piece 5): following the position,
+ * The map's camera state and what moves it: following the position,
  * free look, compass, locate, the profile scrub in Navigate, the fits ("Show whole route", plan and me, the plan at a
- * moment, the first route, a piece) and the start camera's flags. Every camera effect leaves through [camera] in the order
- * the view model had; MapLibre and the `UiEvent` list stay in `:app` (CLAUDE.md "Map camera": while the map follows, the
+ * moment, the first route, a piece) and the start camera's flags. Every camera effect leaves through [camera]; MapLibre and the `UiEvent` list stay in `:app` (CLAUDE.md "Map camera": while the map follows, the
  * camera is never moved from code – every fit stops following first).
  */
 class MapViewSlice(
@@ -81,7 +82,7 @@ class MapViewSlice(
 
     /**
      * Locate button (GPS on, permission given): follow the position again. In Navigate also back to the standard
-     * follow zoom of the activity (owner 2026-10-31, [AppMode.locateZoom]) – also when the map still follows but was
+     * follow zoom of the activity (owner, [AppMode.locateZoom]) – also when the map still follows but was
      * pinched; the map takes it while tracking (MapController.ensureStartZoom, no camera move – CLAUDE.md camera rule).
      * Plan: unchanged, following resumes at the user's zoom.
      */
@@ -98,7 +99,7 @@ class MapViewSlice(
 
     /**
      * An edit during a tour needs my position and there is none: in Plan the neutral note (Plan is quiet about GPS, owner
-     * 2026-11-06 23:35), elsewhere the error box as before.
+     * 23:35), elsewhere the error box as before.
      */
     fun noPositionForEdit(note: PlanGps.Note, text: org.jetbrains.compose.resources.StringResource) {
         if (mode == AppMode.PLAN) showPlanGpsNote(note) else notices.sayError(Txt.s(text), NoticePlace.MAP)
@@ -110,7 +111,7 @@ class MapViewSlice(
     }
 
     /**
-     * The map's orientation (Chriss 2026-12-12, [com.onpath.app.domain.map.MapOrientation]): Plan opens north up (the
+     * The map's orientation (owner, [com.onpath.app.domain.map.MapOrientation]): Plan opens north up (the
      * map's bearing is not stored) and changes with its compass; Navigate starts in the setting each time it is entered. On
      * leaving Navigate Plan takes the orientation Navigate showed last: the map stays as it looked. The setting „Kartenausrichtung“ itself is changed only on the settings page.
      */
@@ -131,18 +132,18 @@ class MapViewSlice(
     fun navigateLeft() { planHeadingUp = navShown; navHeadingUp = null }
 
     fun onCompass(mapTurned: Boolean) {
-        // Plan's and Navigate's own orientation (Chriss 2026-12-12): this tap changes the shown one, never the setting
-        val o = com.onpath.app.domain.map.MapOrientation.of(headingUp)
+        // Plan's and Navigate's own orientation (owner): this tap changes the shown one, never the setting
+        val o = MapOrientation.of(headingUp)
         val hasFix = position.here() != null
-        val tap = com.onpath.app.domain.map.MapOrientation.tap(o, mapTurned, followMe, hasFix)
+        val tap = MapOrientation.tap(o, mapTurned, followMe, hasFix)
         Problems.trace("map", "Compass tap: $o → ${tap.orientation}" + (if (mapTurned) " (map was turned)" else ""))
         if (tap.noFix) {
-            // a tap must not do nothing; Plan says it neutrally, no red box (owner 2026-11-06 23:35 – PlanGps)
+            // a tap must not do nothing; Plan says it neutrally, no red box (owner – PlanGps)
             PlanGps.compassWithoutFix(mode == AppMode.PLAN)?.let { showPlanGpsNote(it) }
                 ?: notices.sayError(Txt.s(Res.string.msg_no_position_turn), NoticePlace.MAP)
             return
         }
-        val up = tap.orientation == com.onpath.app.domain.map.Orientation.TRAVEL
+        val up = tap.orientation == Orientation.TRAVEL
         if (mode == AppMode.NAVIGATE) navHeadingUp = up else planHeadingUp = up
         // following north up turns the map to north itself; an extra camera move from the app would make MapLibre drop
         // the tracking (it ends tracking on every app camera move) – so either follow again or turn north, never both
@@ -202,6 +203,8 @@ class MapViewSlice(
 
     /** Last finger-down on the map (MapHost); a "gesture" without a recent touch is not one. */
     var lastMapTouchMs = 0L
+    /** Last section the user asked to see ([showPiece]): like a touch, the first route's fit does not come after it. */
+    private var lastPieceMs = 0L
 
     /**
      * Finger down on the map. Plan with walking direction up: stop turning / following at once, so a route point stays
@@ -256,7 +259,7 @@ class MapViewSlice(
     fun onAppStart() {
         val away = if (backgroundSince == 0L) Long.MAX_VALUE else elapsedMs() - backgroundSince
         if (away < 10 * 60_000L) return
-        // back after a while with a plan: the plan in front, also during a tour (owner 2026-11-06, PlanCamera)
+        // back after a while with a plan: the plan in front, also during a tour (owner, PlanCamera)
         if (backgroundSince != 0L && mode == AppMode.PLAN && host.waypoints.isNotEmpty()) {
             showPlanWhole(PlanCamera.Moment.BACK_IN_APP); return
         }
@@ -272,9 +275,9 @@ class MapViewSlice(
     fun hasFollowLine() = (host.followLine?.size ?: 0) >= 2
 
     /**
-     * "Show whole route" (map button, owner 2026-10-31): following stops first (also free look – it would follow
+     * "Show whole route" (map button, owner): following stops first (also free look – it would follow
      * again by itself), then the map shows the whole line and its points north up; in Navigate also where you are – when
-     * that is near the route ([RouteFit.nearRoute], Chriss 2026-12-13), else the route alone.
+     * that is near the route ([RouteFit.nearRoute], owner), else the route alone.
      * Following comes back with the locate button only.
      */
     fun showWholeRoute() {
@@ -294,9 +297,9 @@ class MapViewSlice(
     }
 
     /**
-     * Locate while I am off the map in Plan ([LocateDistance], owner 2026-11-07): the plan (or the shown track) and my
+     * Locate while I am off the map in Plan ([LocateDistance], owner): the plan (or the shown track) and my
      * position together, in the room [FitPaddingRule] leaves. Following stops first; the bearing follows the session's one
-     * orientation (owner 2026-11-07: north up when that is set, else the current bearing – MapController.northLocked).
+     * orientation (owner: north up when that is set, else the current bearing – MapController.northLocked).
      */
     fun showPlanAndMe() {
         val me = position.here()?.let { GeoPoint(it.lat, it.lon) } ?: run { locate(); return }
@@ -309,7 +312,7 @@ class MapViewSlice(
     }
 
     /**
-     * The whole plan in front at a [PlanCamera.Moment] (owner 2026-11-06): once the sheet has settled, the fit of "Show
+     * The whole plan in front at a [PlanCamera.Moment] (owner): once the sheet has settled, the fit of "Show
      * whole route" over the route line and the points (one point: centred) – not when a finger touched the map meanwhile,
      * Plan was left or a track is shown. Following stops first (CLAUDE.md "Map camera").
      */
@@ -341,7 +344,7 @@ class MapViewSlice(
         val asked = uptimeMs()
         scope.launchSafe("app", "fitFirstRoute") {
             delay(WholeRoute.SETTLE_MS + extraMs)
-            if (!WholeRoute.fitsFirstRoute(lastMapTouchMs > asked, mode, host.shown != null, host.routePoints == line)) {
+            if (!WholeRoute.fitsFirstRoute(lastMapTouchMs > asked || lastPieceMs > asked, mode, host.shown != null, host.routePoints == line)) {
                 Problems.trace("map", "First route not fitted: the map was touched or the plan moved on")
                 return@launchSafe
             }
@@ -355,6 +358,7 @@ class MapViewSlice(
     fun showPiece(piece: List<GeoPoint>, center: Pair<GeoPoint, Double>?) {
         host.closeSpots()
         followMe = false
+        lastPieceMs = uptimeMs()
         host.spotLine(piece)
         if (center != null) camera.centerOn(center.first, center.second) else camera.fit(piece)
     }

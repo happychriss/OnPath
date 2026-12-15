@@ -10,7 +10,7 @@
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "5168a0ef50b4c1f5f2f511b4442ae03ee2fd3e78"
+      "blob": "bf8c3b74c19051d202941ace52299ffc35d558b2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "0ad79f79aedb771cde16f0a5b06d2e5ba612980e"
+      "blob": "43c5f11b7b0ed99e0d683dd97337c474c4e2c125"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "c87093d56661386f67223fceb44ec9d379591f1e"
+      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "130a5b3cb9fa6b04c1f5123b361f1b90a59063a2"
+      "blob": "09e8caca5819e07f147040398dc1588c1f9444c7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -45,7 +45,7 @@
         "web/app/src/search.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "9225e0994eecee373018d0f1f32f5696d1da60f0"
+      "blob": "beca7e04b7eb97b28acf350f2a791877275d83f2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
@@ -54,7 +54,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "c47f1f566c212c152d6dd365b53e7b5bf1ed4eab"
+      "blob": "49f71893c0f2cd4ee9944b160efd78747ae738f2"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "50abec29083bfd67b8609c60be8b5df3dd97a7da"
+      "blob": "286c163969633d46c033c25ee8d32d377fab2f18"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -89,7 +89,7 @@
         "web/app/src/poipin.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "9674709c5f64d0e0385b4ccc665d5effde3ba38c"
+      "blob": "cb518c8b21b61f3929cca358017f7a64be271bb5"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapCredits.kt",
@@ -114,7 +114,7 @@
         "web/app/src/overview.ts",
         "web/engine/src/jvm/kotlin/com/onpath/web/OverviewStyle.kt"
       ],
-      "blob": "79d654427b1cfb912062f4528b8f790d8257a556"
+      "blob": "665b8f76d7ec5d2aba98d20733b592a29d3b1220"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -122,7 +122,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "5fade69079640a1b0dd6580e3694bc3195929011"
+      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -130,7 +130,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "236e5c5a5538ce318f27210c69fe9e0a191b6b50"
+      "blob": "fb19c9f81cd785e03279f213250aaea02e77906b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
@@ -138,7 +138,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "7bc319cf24ca55fc9062dc80758ea5fa9fa875e8"
+      "blob": "c17b96f3e8831a87283a02f0d63a81e2f44115bf"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -146,7 +146,7 @@
       "web": [
         "web/app/src/longroute.ts"
       ],
-      "blob": "cc31bd110e5d71d1eaa7aac18ac872e34360e178"
+      "blob": "dc2d3bac86e6411037e16f0939171f7c72587447"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
@@ -156,7 +156,7 @@
         "web/app/src/main.ts",
         "web/app/src/recent.ts"
       ],
-      "blob": "6530fefaada1f208cee91ff27f14fe629508eb9e"
+      "blob": "d1f48a9c5381dec7e52ca37ad5b1c14854d47e5b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
@@ -165,7 +165,7 @@
         "web/app/src/gpximport.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebImport.kt"
       ],
-      "blob": "95eeb7a9bd5147c21734b6f1cc1bf2601c845acf"
+      "blob": "15c94ec05b0a2416e67d12079b5a643792697fd5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/AppViewModel.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "333bb7dfafaef6aca64047b47155180202a9a3f4"
+      "blob": "dad53a8da6447f747ac686dc0cb08ef52182d57c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -186,7 +186,7 @@
       "web": [
         "web/app/src/gpximport.ts"
       ],
-      "blob": "b82acf8baa7a585f414bb8f15348368949561d4f"
+      "blob": "05f0edc8e5bf4419daaf64b3c05a11414d64cadd"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PointsSection.kt",
@@ -195,7 +195,7 @@
         "web/app/src/main.ts",
         "web/app/src/sortable.ts"
       ],
-      "blob": "797b6b718bc3678c9ff5efff3a9a52b1918c524a"
+      "blob": "0373fb778cc3a887838699e96430abddd6c2b8e3"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/debug/Problems.kt",
@@ -203,7 +203,7 @@
       "web": [
         "web/engine/src/main/kotlin/com/onpath/app/debug/Problems.kt"
       ],
-      "blob": "826ac41caadaa14966beb023684199ff6412926d"
+      "blob": "dcbf2000a4dff6011f2fc07493d305e599106fef"
     },
     {
       "app": "strings/src/jvmSharedMain/kotlin/com/onpath/strings/Txt.kt",
@@ -229,7 +229,7 @@
         "web/app/src/activity.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebPace.kt"
       ],
-      "blob": "60bc4ad823aeedf86c41853e9ef5c55fdf655f09"
+      "blob": "9c5e2f3b2412d4cc2063cfb0ea3fc8c0c461db64"
     },
     {
       "app": "app/src/main/java/com/onpath/app/data/Prefs.kt",
@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "5cfaa445653ad1d0d6df431dd6d2c7784f2506dc"
+      "blob": "a9232214de563dfc6703768adeb6285a9d4205e7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -253,7 +253,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "2e4e311ba036cd8151fd6e2f85dc6a3a219e2a43"
+      "blob": "5280f974bd1fa9d84ac2bb3b3e3857d0ab37c2a6"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "b93d1e9cf5ae68c5294878e78fb88d1fe3e81dd4"
+      "blob": "e886cc8fa91e44c69f7d339b42ad55ceae04b16b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "3adba4080e67b2ecdcaf23f81264764c4da8a14e"
+      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -288,7 +288,7 @@
         "web/app/src/plans.ts",
         "web/app/src/style.css"
       ],
-      "blob": "76b74989354c65ea5c5241c1719431283529b161"
+      "blob": "6bed4ac09a5bc9b93b74d53e66072c66fa3fc801"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteThumbImages.kt",
@@ -297,7 +297,7 @@
         "web/app/src/routethumbs.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "83f809ac54df47e50d289bdc6c4cb2f0fd8d1ff2"
+      "blob": "0b04bf56734cf7366e5b99aa97aca25a123cf4c6"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteSnapshot.kt",
@@ -305,7 +305,7 @@
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "f097124d46d5cca8c016697ba54412effedc69e4"
+      "blob": "0cac9ad4cf1dbea742ebd529058ad63608422e89"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/ThumbMaker.kt",
@@ -313,7 +313,7 @@
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "d09e1192855e551e2b3e2fc42950e1570d9e2054"
+      "blob": "7f11f36397ed67309e34f07b38031e2d0a6ad078"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt",
@@ -321,7 +321,7 @@
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "9025bbfb7948da54840775765d94aa0c2d69c725"
+      "blob": "16754f099081d74acd8b488de52bda54d9fd81ab"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/ActivityFilter.kt",
@@ -330,7 +330,7 @@
         "web/app/src/routefilter.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "683d0ea8cdfb559bb98a34d9ca020d54a93a4df0"
+      "blob": "f2b10b92931a2c22ba401f17765f719a78b6beda"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/SetFilterChip.kt",
@@ -339,7 +339,7 @@
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "3486e0a2393e4e17b675bcfc9a6f70a0310811e2"
+      "blob": "58f4464c85e76e91a3230d9c7b98e6ebea0ada9d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/Favourites.kt",
@@ -349,7 +349,7 @@
         "web/app/src/plans.ts",
         "web/app/src/style.css"
       ],
-      "blob": "c0845a5442d7a7842fb06d53f2cac28805b2cb94"
+      "blob": "538c30354722935fee2f2ce442567d0b80a537b6"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/BackupScreens.kt",
@@ -357,7 +357,7 @@
       "web": [
         "web/app/src/plans.ts"
       ],
-      "blob": "1023124b907f46c31b0782bae4efc508e130dee6"
+      "blob": "7eb3323a595f50e165b464d1b96d6db04e49bc29"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
@@ -366,7 +366,7 @@
         "web/app/src/poidensity.ts",
         "web/app/src/cells.ts"
       ],
-      "blob": "119013824f3bf96da80afca16c7279da1039575a"
+      "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
@@ -377,7 +377,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "bc8a06ab0e03cbec44aa58df423c7ecb76943f02"
+      "blob": "1ba44268289be3c150e3e6155fb23298bfdc8864"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "c864a95d362e644b52e5d5b9aa5c390fb8a6eb00"
+      "blob": "6d74b655601cef3162c7c8b5641c2ca38dce9a4d"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -398,7 +398,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "825252f2b615e45112b95ee7e7d6ee4ab1c4dad0"
+      "blob": "c2df842bf3621444663aa7777a35c674f4760381"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -407,7 +407,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "2c38d704564a9ba78a733a69ebfd4645af93ffd4"
+      "blob": "6cac766a1fc747faf99453ee2e5c699d957fa668"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
@@ -417,7 +417,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "f31bdd346b0c98cd3aeb9524a7588c7bea35bf39"
+      "blob": "fd6c6103157150aa21c6d20c3496386ea3dfa524"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -425,7 +425,7 @@
       "web": [
         "web/app/src/progressmemory.ts"
       ],
-      "blob": "f8af6693544f7bd5c0bc688873b3dc59bdef1b0e"
+      "blob": "3158199c9267672468871508bfe954722be9833c"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "130a5b3cb9fa6b04c1f5123b361f1b90a59063a2"
+      "blob": "09e8caca5819e07f147040398dc1588c1f9444c7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -441,16 +441,16 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "34cb1c35a0e8a08cc6bbba7d2dbdc839c4f98748"
+      "blob": "ba7cef4617e360b5c9d9307462b86e6084cbdb66"
     },
     {
-      "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
+      "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
       "what": "the route draws itself: DURATION_MS, MAX_POINTS, ease, Line.cut – routereveal.ts",
       "web": [
         "web/app/src/routereveal.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "8331ebcff726375978ef05e928e0313013abdb7b"
+      "blob": "2e92e85108607f748f8c678716ef452148ac1f2c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
@@ -459,7 +459,7 @@
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "3a9954c6bdc52d72c85356812c574391c16cc217"
+      "blob": "4a84357b13960e88046feeeffbeb2c4f7c5e5a41"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -467,15 +467,15 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "1273efb99e604685d0f70e2498240e5f793b044d"
+      "blob": "a8ebb1158995f12bea6d2f99d31a58a60880c2d0"
     },
     {
-      "app": "app/src/main/java/com/onpath/app/ui/ProfileScrub.kt",
+      "app": "core/src/main/kotlin/com/onpath/app/ui/ProfileScrub.kt",
       "what": "the profile's scrub line: ascentTo (the plan's climb, ProfileData.climbAlong from the engine –, was only the ups) and „1,2 km · noch 3,4 km · ↑ 200 m · 8 %“ – profile.ts",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "110673b0cb4099a5bd25ce13112a8b6172285bf8"
+      "blob": "428996d619da59e7e2bc32cdd3a0b51dfca5759d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/CandidateMarker.kt",
@@ -483,7 +483,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "8ea8e5a338f27ee3d394d95b24d8f324778be029"
+      "blob": "bc5e6f2ebd6f8aed846169cfce4cd71ede44b044"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/PlanWait.kt",
@@ -491,7 +491,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "0295425ee6d9823e189ee0b783af2d51a988000d"
+      "blob": "c84eb815c93aa49e90842dfbc25ea938c1cac867"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -499,7 +499,7 @@
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "d592193296e0054e8cfe161c62b6cf187f52d2ad"
+      "blob": "1a89ef9c575df624ef02a5feb2153e6122c6bfe4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -508,7 +508,7 @@
         "web/app/src/activity.ts",
         "web/app/src/style.css"
       ],
-      "blob": "a39bfbefa403a0a473e4cffd619354e856180702"
+      "blob": "b2315adea7e26296f9f643b4c1d4b54c0050f4a5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ThumbCard.kt",
@@ -516,7 +516,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "c8a0fbbea24c78f1bb6eac1bd19dc13607e183c4"
+      "blob": "8df82e6c84717fced5a7a999f7877164a02317e0"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/DayPickCard.kt",
@@ -525,7 +525,7 @@
         "web/app/src/plans.ts",
         "web/app/src/style.css"
       ],
-      "blob": "d296a71563e2ea5f992dca5a083d9f5b6c9a883d"
+      "blob": "b28f74d904793f831d73a497dafdc29aab365436"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/DayPickSheet.kt",
@@ -535,7 +535,7 @@
         "web/app/src/multiday.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebDays.kt"
       ],
-      "blob": "5bbae09daa252b9f43d11999d6413c6fffeee4c9"
+      "blob": "4bac9e8a21b13a066044dbf568ea58801d7a12c1"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitPill.kt",
@@ -545,7 +545,7 @@
         "web/app/src/main.ts",
         "web/app/src/style.css"
       ],
-      "blob": "8670298e2d1203d7ded08e03716f7198cf689b12"
+      "blob": "e1e98f8a1e6de6babb92c5be23fb9a46dcacf63e"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/SuggestWait.kt",
@@ -554,7 +554,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "5924d11202363643ff5a41e516d3b015d97f28f0"
+      "blob": "3485ebc193b9f722b8efac7aae97b8d0118deee8"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -563,7 +563,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "0dd55181ed69ec1a8409dd3e230c2dd21992c59a"
+      "blob": "32ef709dcab82a98efc35793324034578349f12f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
@@ -572,7 +572,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "d1705c4c03cbc8b4a7955e5646816e4e60285d9b"
+      "blob": "d87a5c2ca41eb87d46637253f5fe7a8396a5bf9e"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -581,7 +581,7 @@
         "web/app/src/sync.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "547a6c857c1477236d263b0a07b712d5e9bd6ca1"
+      "blob": "bb840c68d89cee8c7eb93687eb7c66501b0d4138"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -589,7 +589,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "5fade69079640a1b0dd6580e3694bc3195929011"
+      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt",
@@ -597,7 +597,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "ae46b1a8c81d4ff5a0f1d3c07ba1d124ed4d5a1a"
+      "blob": "680e54f4f0ab91eebaa3fefb57da2ff6e57c39e3"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PointDragLayer.kt",
@@ -631,12 +631,12 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
       "why": "the plan sheet rises by itself once per plan after its first route (moved here from PlanPanel.kt, rebuild phase 2 piece 9b; the planner's sheet does not)",
-      "blob": "491cc1bf96edf04d6296847c06b1a3011bea48da"
+      "blob": "86172ddd70077f4bcef1a9cc6927b9a04a5bcb7f"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/PlanSize.kt",
       "why": "plan sheet steps",
-      "blob": "1b7a9041b39fc22fc7ea7433a93f8e4b45c0312f"
+      "blob": "100f4e8fac07eb31f2b7905989690b61901db0dd"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
@@ -646,17 +646,17 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
       "why": "plan ⇄ navigation (web: plan only)",
-      "blob": "a2155713c9b5e2283f7a2b7db81034f5c488f8c5"
+      "blob": "2f316554142e95723e39633f1aab5518c9b0b4cc"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/NoticeTypes.kt",
       "why": "message rules (which message goes where)",
-      "blob": "c94783a779c8611d347063c6ba1782e137be90fa"
+      "blob": "1debe77bc67237e073d48ea2700fd9135c3656e0"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/NoticeBoard.kt",
       "why": "message rules (say / sayError / sayInfo)",
-      "blob": "8ec32994377f88ea908f071a31703e8f41e040ef"
+      "blob": "ae6d7f9ad29953d0d233bcda08753f11b7b46f68"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RouteSpotsList.kt",
@@ -681,12 +681,12 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt",
       "why": "plan links into the app (web: PlanCode)",
-      "blob": "9d05702284e6a1efaf10bb325ce369ea272f5329"
+      "blob": "a2567adca5a352bdea34b422f9ba928c9adb87d6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt",
       "why": "Google Maps share (phone only)",
-      "blob": "56b4a3f2b4cd4868a6b2563cd53f43c6492f3b9f"
+      "blob": "9b4b7aa6d0eb576e6d751c81de4a98666b86b0a5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/routing/EngineProvider.kt",
@@ -711,12 +711,12 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt",
       "why": "doorman request / status shapes the web proxy and areas.ts use (web/host/src/maps.js)",
-      "blob": "47253a9ad433b5f8a0fcb9d2d0b5060b1d1506d5"
+      "blob": "98ecd22ed3b58ca79c4973b298f0eafe7683e714"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
       "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute)",
-      "blob": "a659ef3fba6f7b00ac9298f98ef9bb9028759256"
+      "blob": "edb7644109cce1ceb6e19ee947fe3c327e635bfd"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
@@ -726,19 +726,19 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
       "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route",
-      "blob": "8bba354634cfb6ad331b1f996c48e66824f92d9c"
+      "blob": "5bebf77092853854a4c958563b023fab2e3b48de"
     }
   ],
   "shared": {
     "core/src/main/kotlin/com/onpath/app/backup/BackupCodec.kt": {
-      "blob": "c2c9ff9d27850cb044de049f58496a5de8e5e0ed",
+      "blob": "7da7a433355c041b846e63a1af64a7ebac406d24",
       "perf": [
         "const val MAX_NAME = 80",
         "name.replace(Regex(\"\\\\s+\"), \" \").replace(bad, \"_\").trim().trim('.', ' ').take(MAX_NAME).trim().ifBlank { \"Tour\" }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/backup/BackupQueue.kt": {
-      "blob": "07b44d853ce5e49e7dae64c784b2a3742e70f6e4",
+      "blob": "90ab29b87a73bb2b62e5a36d3a8b25f468b78f02",
       "perf": [
         "* after [RETRY_DELAYS_MS] (via [later]), at the next backup (tour end, save …) and at the next app start, and only",
         "* still not ready after [WARN_AFTER_MS] and on a later occasion than the first (another app start or backup) – or at",
@@ -749,7 +749,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/backup/BackupVolumes.kt": {
-      "blob": "a46a4aebe3d10992edbf7a92537fe8bc21dfa332",
+      "blob": "f1ed69fca5cdb3d7fe984075ca8d3b05e51f64e7",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/backup/TourBackup.kt": {
@@ -757,42 +757,42 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/AddressFetch.kt": {
-      "blob": "64e58cecc0b90aa658a17742f611e13dd847cc89",
+      "blob": "68db97e38085d26ddb15fefb75519a0e60be364e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/BrowserTourCells.kt": {
-      "blob": "d62ee13f27a42df11738d095094055c12e093732",
+      "blob": "dde56e2295babfdc2682ec794d13ac5e6ae99b05",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/BrowserToursLoad.kt": {
-      "blob": "244eda3efb2ca8c337cd83492bc280851bb9681f",
+      "blob": "256b873e2aa3829c22cc7143ac857f20e4d37ce4",
       "perf": [
         "*  3. a tour of [CellTriggers.ASK_BYTES] or more loads by itself only on Wi-Fi; a user tap ([decide]'s `tapped`) loads at once on",
         "*  4. a load starts only when at least [RESERVE_BYTES] of storage stay free after it, else it waits until space is free.",
         "const val RESERVE_BYTES = 2L * 1024 * 1_048_576",
         "/** Rule 4: less than [RESERVE_BYTES] would stay free. */",
-        "if (!tapped && !net.unmetered && (net.wifiOnly || tourBytes >= CellTriggers.ASK_BYTES)) return Go(emptyList(), Wait.WIFI)",
+        "if (!tapped && !net.unmetered && tourBytes >= CellTriggers.ASK_BYTES) return Go(emptyList(), Wait.WIFI)",
         "if (freeBytes != null && freeBytes - bytesOf(take) < RESERVE_BYTES) return Go(emptyList(), Wait.STORAGE)",
         "/** In memory (tests, and until the app gives its own). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/BrowserToursMaps.kt": {
-      "blob": "57993c72f8bd04564d4810176f9ede9569be6e71",
+      "blob": "5d2058551177daf07c7f726ca3e0b5568747348f",
       "perf": [
         "* of browser tours (flow page §2g.3, open question 4: the IP limit is 150, so 110 stay for planning). Used by the",
         "areas.sumOf { cells.knownSize(it)?.takeIf { s -> s > 0 } ?: TourCorridor.CELL_BYTES }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/BuildTimes.kt": {
-      "blob": "69b7306556a34228b8b2e78bacf2f62856e64a9e",
+      "blob": "d61b14d5c98d0b538395d043b953376cc6cad610",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": {
-      "blob": "47253a9ad433b5f8a0fcb9d2d0b5060b1d1506d5",
+      "blob": "98ecd22ed3b58ca79c4973b298f0eafe7683e714",
       "perf": [
         "* A queued cell a limit holds (map-hosting.md „Why a queued cell waits“): \"hour\", \"day\", \"off\"; null = none",
         "/** When the limit makes room (the doorman's `retry_at`, epoch ms); null = not known. */",
-        "* The text for a 429 (owner 2026-12-02, choices 1B / 2B / 3A – never \"the server is busy\" when it is a limit):",
+        "* The text for a 429 (owner, choices 1B / 2B / 3A – never \"the server is busy\" when it is a limit):",
         "* the doorman's `code` says which limit – \"rate\" (calls a minute of the network), \"ip-day\" (new map areas a",
         "* day, with `limit` and `retry_at`, shown as the local clock time), \"queue\" (build queue full); Retry-After",
         "val limit = o?.optInt(\"limit\", 0) ?: 0",
@@ -805,13 +805,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "5fade69079640a1b0dd6580e3694bc3195929011",
+      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "2e4e311ba036cd8151fd6e2f85dc6a3a219e2a43",
+      "blob": "5280f974bd1fa9d84ac2bb3b3e3857d0ab37c2a6",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -822,7 +822,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "3adba4080e67b2ecdcaf23f81264764c4da8a14e",
+      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
@@ -840,7 +840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/GeoJsonMerge.kt": {
-      "blob": "09fab6dfe77392ea04b5635dae54296a6ed305da",
+      "blob": "72893b0074fcedaaad0bfd1b594a3a382caa6e30",
       "perf": [
         "private const val REPORT_BYTES = 64L * 1024",
         "* [progress]: the inputs' bytes read so far, every [REPORT_BYTES].",
@@ -855,7 +855,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "266c03fc113d1c2e78af9062c09a2030c529e3ad",
+      "blob": "9be823f67eac1e91c90535bf58d7234283b67402",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
@@ -865,7 +865,7 @@
         "/** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */",
         "val answer = cells.chunked(MAX_PER_CALL).map { a.status(it.map { c -> c.id }) }",
         "// storage not ready: the request waits in memory and is asked again once the store is read ([start])",
-        "// wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found 2026-11-19, flaky test)",
+        "// wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found, flaky test)",
         "* [PACKAGE_CHECK_MS] is asked for again (the server answers \"ready\" with the same version when nothing is newer).",
         "val want = CellId.packagesFor(cells).filter { p -> have[p]?.let { t - it.installedAt > PACKAGE_CHECK_MS } ?: true }",
         "* server's pace like cells being built, not after [IDLE_MS].",
@@ -901,7 +901,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/PmTiles.kt": {
-      "blob": "95b79e780bfc423cfe21ec42c1bf0241bc2053eb",
+      "blob": "6994217385bc50e26b09792da41dabf685122e91",
       "perf": [
         "const val HEADER_SIZE = 127",
         "const val ROOT_LIMIT = 16_384 - HEADER_SIZE",
@@ -921,18 +921,18 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt": {
-      "blob": "119013824f3bf96da80afca16c7279da1039575a",
+      "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61",
       "perf": [
-        "* The density limit for city POIs (owner 2026-11-13, central London: „Vielleicht ab einer bestimmten Zahl Restaurants",
+        "* The density limit for city POIs (owner, central London: „Vielleicht ab einer bestimmten Zahl Restaurants",
         "/** From this zoom every POI is drawn (no limit). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTiles.kt": {
-      "blob": "9579013e700deeb127e493010cf4583d19352b97",
+      "blob": "3510d306b75d89aafd801231e902128b2bee2ad8",
       "perf": [
         "* cut – ~5.5 KB per POI, 0.8 GB native heap for 145 k POIs (19 cells), more after each join. From PMTiles MapLibre only",
         "const val MAX_ZOOM = 14",
-        "* 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity], 2026-11-13); 3 = every kind",
+        "* 1 = every POI from its kind's zoom; 2 = the density limit for city POIs ([PoiDensity]); 3 = every kind",
         "val METADATA = \"\"\"{\"name\":\"OnPath POIs\",\"format\":\"pbf\",\"vector_layers\":[{\"id\":\"$LAYER\",\"minzoom\":$MIN_ZOOM,\"maxzoom\":$MAX_ZOOM,\"fields\":{}}]}\"\"\"",
         "* cell's tiles are encoded on their own and the cells joined with [PmTiles.merge] – memory stays at one cell's POIs.",
         "// the density limit (PoiDensity): drawn only from its first zoom – left out of the tiles below it",
@@ -941,19 +941,19 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTilesJoin.kt": {
-      "blob": "f23fc063047bfa2777acf156899116bda9ba0728",
+      "blob": "585c4afbbd1b1f0ea6e8510bbd95b13fdd05db5c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/RouterClassCheck.kt": {
-      "blob": "2db8dcde90ae03e81f78649f23418c9d77a02899",
+      "blob": "017eb424a295335373f5ef6b28c29cb6d290ad6e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/StoreCommit.kt": {
-      "blob": "99f65a06ed5734062e8f4b51d55095ab663ff91b",
+      "blob": "063ac73d5ba57a0117197c46978c6d80da4663e9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/TourCorridor.kt": {
-      "blob": "861ab0f3751989d253e2ebf914dec1071ee03e8c",
+      "blob": "6ef1c62c979875fb9c8d617eea40dc7b05227c12",
       "perf": [
         "const val CELL_BYTES = 12_500_000L",
         "* size of an area, null = not known yet ([CELL_BYTES] then).",
@@ -961,7 +961,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/WifiRule.kt": {
-      "blob": "e1df3f67fc9611b65f12ccd651ddfc4501b3b73e",
+      "blob": "a5845e64d51a2fc20560fb128431e0a4e1e1e30e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/AnchorsJson.kt": {
@@ -976,14 +976,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/AppSettings.kt": {
-      "blob": "0ceff35aa6a4251a145a84fd3a7ab44fe741d9e3",
+      "blob": "5f2ea63d94bdd43f0efd8bc9346237ac97f04b1b",
       "perf": [
         "* turn and on a tap; [PHONE] = no keep-screen-on, the phone's own timeout.",
         "val navHoldMs: Int = HoldSetting.DEFAULT_MS,"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/AtomicFiles.kt": {
-      "blob": "b3aa13145dc02ec2abf94de47a81bd7b15394cd6",
+      "blob": "1bef31a375e97b39e4d8d841305bea1533b2ca61",
       "perf": [
         "const val STALE_TMP_MS = 3_600_000L",
         "* [STALE_TMP_MS]. Returns how many went; quiet (traces only).",
@@ -991,7 +991,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/DataImporter.kt": {
-      "blob": "928efddcd8fdb2e5f629350d051e1e13010473ed",
+      "blob": "fe608f0b3619171889912e963f355c502663394b",
       "perf": [
         "val free = dest.parentFile?.usableSpace ?: Long.MAX_VALUE"
       ]
@@ -1015,7 +1015,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/FollowProgress.kt": {
-      "blob": "adc016172a04d7182fcca6f9b8e8df0760fd1225",
+      "blob": "dad49ab0ca8093ddd5388f34a67494589de2a80d",
       "perf": [
         "var bestI = -1; var bestD = Double.MAX_VALUE"
       ]
@@ -1025,7 +1025,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Geo.kt": {
-      "blob": "6afc436075050d24280bb36c08740ba900f4920f",
+      "blob": "01d75cff0f7172aaab87fc492e9be2b5fb36b8e3",
       "perf": [
         "var best = line[0]; var bestD = Double.MAX_VALUE",
         "if (line.isEmpty()) return Double.MAX_VALUE",
@@ -1033,7 +1033,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/HoldSetting.kt": {
-      "blob": "cfe0fde808fa366ee70021cba419f619f983124c",
+      "blob": "0e7665a2b27688655dc2150da146fb141caac7f8",
       "perf": [
         "const val STEP_MS = 500",
         "const val MAX_MS = 2_000",
@@ -1050,7 +1050,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/LegFiles.kt": {
-      "blob": "dc49b6f58d2508152c08b4fa61d74fee07c7ecd4",
+      "blob": "6e2d0f691eb3ca82bb6655bf91978c443ca8c81c",
       "perf": [
         "private val maxFiles: Int = MAX_FILES,",
         "private val maxBytes: Long = MAX_BYTES,",
@@ -1059,7 +1059,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/MultiDay.kt": {
-      "blob": "ffedef5e1bd33a33dacbb50ec785308a960124da",
+      "blob": "4542468cbdeced3de2350edf4bc71b5655992148",
       "perf": [
         "val days = o.getInt(\"days\").takeIf { it in 1..PlanCode.MAX_DAYS } ?: return null"
       ]
@@ -1073,7 +1073,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Tour.kt": {
-      "blob": "a28b127e3c19e00fb29f04075fa77d8a783dd02f",
+      "blob": "53bb0b0d107b8f00e286ecaecf55253ef3115118",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourJson.kt": {
@@ -1081,11 +1081,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourPlan.kt": {
-      "blob": "99ea7d52488acf991bb383589921b34d1ce96b3f",
+      "blob": "e70a5c4933f2ce9102aa29d183836a95177119e2",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourSchema.kt": {
-      "blob": "91632f7b9cf26cd3f4e951f363b621eda0617d5e",
+      "blob": "6883571389661c932494152d54b15f187879f2d5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/debug/EventLog.kt": {
@@ -1109,7 +1109,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/debug/MainStall.kt": {
-      "blob": "07f83194ed9cf0f286d02825a83aac1c1a26c8e9",
+      "blob": "d2fd4cde39b450177c827b37fc5affef14be70af",
       "perf": [
         "* did not show where the time went. So: a stall that starts within [FIRST_FRAME_MS] after a screen was created is an",
         "* Two samples (at [EARLY_SAMPLE_MS] and [Health.STALL_MS]) and the top frames of the last one go into the message.",
@@ -1129,20 +1129,20 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/debug/MapLibreLogLevel.kt": {
-      "blob": "3ce1e99f55d6653d4bdc855de57f8f827fc12fc0",
+      "blob": "51e81c4e60b9f91775429c4b196f92dd88939661",
       "perf": [
         "\"network\", \"timeout\", \"timed out\", \"unknownhost\",",
         "\"out of memory\", \"egl\", \"opengl\", \"gl error\", \"render\", \"native crash\", \"abort\","
       ]
     },
     "core/src/main/kotlin/com/onpath/app/debug/SafeLaunch.kt": {
-      "blob": "8c75ff409ccbefc3df548e0f29cf5cc7447d898d",
+      "blob": "1d23a724ea53bb20f698bd15c010109b7e74aa73",
       "perf": [
         "* Cancellation is never reported (it is how work ends). A [VirtualMachineError] (out of memory, stack overflow) is"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/debug/ScreenLifecycle.kt": {
-      "blob": "99366ff79ff9b718343e36c336d7c68a6c4e757c",
+      "blob": "a52284109a8e1d4999c6c407e922116a15b7ec52",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/debug/UserText.kt": {
@@ -1150,15 +1150,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/AppMode.kt": {
-      "blob": "8f7452f7e7001fe41492adba454d142828d320ea",
+      "blob": "3cf0355b036418cb2ca007527965c51816cf00eb",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
-      "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
+      "blob": "de6dddeadc60431213a1c6512d532a5f5b90a02a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FromMe.kt": {
-      "blob": "65003ff60f0f07e21d478f43c0baa3cb397dc64a",
+      "blob": "f13e8d287fbf30db730a7a83c23d0eaf5a0a5952",
       "perf": [
         "* limit for an indoor start ([Provisional.MAX_AGE_MS]); longer than the GPS chip's 20 s because Android throttles",
         "const val MAX_AGE_MS = Provisional.MAX_AGE_MS",
@@ -1171,20 +1171,20 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/HoldHint.kt": {
-      "blob": "2bf4037b5ce3e5c9978b362bf59a910e90aa09c6",
+      "blob": "d9439a1d9f3d783842415c8c4a7bb00ea34312c3",
       "perf": [
         "* itself after [SHOW_MS] (a short line without a button, `VISION.md`) and no longer comes once the user has held",
         "const val SHOW_MS = 4_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/HoldMeasure.kt": {
-      "blob": "2ad67d5fbda4dbce2760a238dc37fa905303e277",
+      "blob": "7edf53d921ec2b9b5e33ff84a955322c3c6502b7",
       "perf": [
         "* after a timeout or any failure, so a hold always gets its decision (core feature C1). One measure at a time: [start]"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/HoldPaths.kt": {
-      "blob": "c25620e456c9c40dadc7205746a561ff6733d8ae",
+      "blob": "04528ea993ffbcdd92c48a83f54b6c3c6b4dc752",
       "perf": [
         "* timeout or any failure (no routing data, an engine error, a spot on an island) gives the straight-line numbers back",
         "private val timeoutMs: Long = TIMEOUT_MS,",
@@ -1193,7 +1193,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/LocateDistance.kt": {
-      "blob": "a4fb4972052cf96e2dec5d5af6cdf29bc5b0cad0",
+      "blob": "db345983bc9a13d9aa223802725493d90cefe68c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/LockScreenNav.kt": {
@@ -1201,7 +1201,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": {
-      "blob": "87cf7b7e38fa57b6bba78257b35d165cd5d39abf",
+      "blob": "c10fdcbca86aa96a16c7beaebbeeefdd097d38f7",
       "perf": [
         "* symbol or anything after the vibration\"). The ring is full and buzzes after 300 ms (MapHost's HOLD_MS) by our own",
         "* clock, but MapLibre reports the press only later: as a long click at the phone's long-press timeout (400 ms and"
@@ -1212,40 +1212,40 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MenuGroups.kt": {
-      "blob": "796559badb5d25df253b62ae410f1dd1bd492102",
+      "blob": "0f376d3a140d3c8ad8db6f3161679f8fcb1a4ae0",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/OfflineReady.kt": {
-      "blob": "d24670ba2c7a7ec3fd3d6e4ebb75c424b092d930",
+      "blob": "4f17f8f92d970a00d39f6ba20e5aa56a8d97430e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {
-      "blob": "ab141479034c1d6c453aff72d7de9a947ef43ab0",
+      "blob": "0fab71bf06e7439f338ad5fd5a9eccaa3bf5cb88",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlaceAddMenu.kt": {
-      "blob": "e240a9e227a08fe8fbce56f3e186e7d44026a1f6",
+      "blob": "cf311f7b24f30301712e05f79c7ab6cdee89a8de",
       "perf": [
         "var insert = Double.MAX_VALUE",
         "var detour = Double.MAX_VALUE"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlaceMenuMeasure.kt": {
-      "blob": "bb2a19f2b97a1870dd86fea5c00ef2eaa9089657",
+      "blob": "fe1df30021d3b91a5dbe3a483e2950ea31edc8a8",
       "perf": [
         "* are measured on the paths ([HoldPaths]: off the main thread, at most its time limit, the straight lines on a timeout or"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanCamera.kt": {
-      "blob": "de91cd51bc14bebe2b4441c24bf44ded11fadba5",
+      "blob": "587e99c5213cab8a876ffb6250d417b5e36783d2",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanGaps.kt": {
-      "blob": "fce1e76393dd084c0b6b70236714a6696ff465f2",
+      "blob": "df63d575afe728003ed359b900660fc058bc8555",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt": {
-      "blob": "a2155713c9b5e2283f7a2b7db81034f5c488f8c5",
+      "blob": "2f316554142e95723e39633f1aab5518c9b0b4cc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanHaptics.kt": {
@@ -1264,13 +1264,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "c87093d56661386f67223fceb44ec9d379591f1e",
+      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointMarks.kt": {
-      "blob": "ad389f74b8395de45bc28e3696021348472fc6b4",
+      "blob": "e81b591f63a2d83089971a19a74c4606509bb8d6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointsDeleteGuard.kt": {
@@ -1282,11 +1282,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteRules.kt": {
-      "blob": "55b0c0b09edaa2607eb3af049ffcbe890b72574d",
+      "blob": "30bbc798cbc04ab3d06a627bcec50e09ff631aa7",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteShape.kt": {
-      "blob": "2d8c73c68a8341e9fc8fdb8d8fdefa168b2f5f3b",
+      "blob": "81ab254ed8a985bae1ec196f1b67de81d2dc6417",
       "perf": [
         "const val MAX_POINTS = 200",
         "fun of(segments: List<List<GeoPoint>>, w: Float, h: Float, pad: Float, maxPoints: Int = MAX_POINTS,",
@@ -1296,7 +1296,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteWarnings.kt": {
-      "blob": "c92a101492dab80260f8b4c81a099a851aadd8f3",
+      "blob": "7fa7bd1b5887a56365d08246e17e0a62267f6e76",
       "perf": [
         "const val MAX_ITEMS = 3",
         "steepPercent(activity)?.let { limit ->",
@@ -1307,11 +1307,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RoutesTab.kt": {
-      "blob": "4d4409dc64ad66fa6fd75a3af5919f1696670876",
+      "blob": "89f105d7a377d1da4fc92686db7533fe7e751839",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/SharedPlaceMenu.kt": {
-      "blob": "9554d0c8e9980fcba47e3be144748f0a4b463f0d",
+      "blob": "8c5d4b50a1cc57da9e543a300ae33765a6290cba",
       "perf": [
         "const val SETTLE_MS = 150L"
       ]
@@ -1321,7 +1321,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/StartCamera.kt": {
-      "blob": "7b07980385c2141930b22ff8eb958d0e312d20a4",
+      "blob": "4c95987820878f2da4cf77a0fec88ad99fc9cc55",
       "perf": [
         "* A fresh fix centres at once; if none comes within [FRESH_WAIT_MS], the last known position is used (even if",
         "const val FRESH_WAIT_MS = 4_000L",
@@ -1332,11 +1332,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/TakenPin.kt": {
-      "blob": "29705e3145f3e421709a9536cfd719a23a23b321",
+      "blob": "7ad561fa665c47ab0ce5594d559a0f6a2ad0e209",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/WaitProgress.kt": {
-      "blob": "2bee0a4c31a6d5fff7efb0556847ea8d92862138",
+      "blob": "7281eb9248c7462a8adbd33c4ebb004eb06c4271",
       "perf": [
         "if (ran.size < 2 || sum < MIN_LEARN_MS) return this",
         "const val MIN_LEARN_MS = 2_000L",
@@ -1365,29 +1365,29 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/map/MapOrientation.kt": {
-      "blob": "5f099851981ab3e634eddfdca6aa8510823742c0",
+      "blob": "b287675031f2345f16897041211af106e0b5f0d1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/ClearRule.kt": {
-      "blob": "86841fc2da63d722aef2f691cced9fdafcdc4719",
+      "blob": "1908f977390fdeafb0ed1c64807d09fa8fc32484",
       "perf": [
-        "* when it was the way there (\"Guide me\") or the app restarted meanwhile (followFromPlan lives in memory only; Pixel"
+        "* when it was the way there (\"Guide me\") or the app restarted meanwhile (followFromPlan lives in memory only: a blue line without points"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/DayFollow.kt": {
-      "blob": "0fce163ca8e4cb79618708b1e07b11dfb38a42ac",
+      "blob": "fbea59383ec5836878bd9df55cf1bb228fd74e7e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/FollowHistory.kt": {
-      "blob": "51b123f937fe88957be90fe19aaafac3f81bda5f",
+      "blob": "b9184a35f625d957b4477327e07d90133b5a6d02",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/LivePlan.kt": {
-      "blob": "eb712706d25e18321fe2720f8f04cdf5913cdb5a",
+      "blob": "7b372497b56e251a56833084d3a8473fee4f7334",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/PlanSession.kt": {
-      "blob": "833db5337606721366efc29f2f0058c4d9a9b16c",
+      "blob": "5886cd9df694af47df4145127e04dca74cf0aa39",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RouteBack.kt": {
@@ -1395,13 +1395,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RouteRun.kt": {
-      "blob": "3920e0e4d5b1805788e112cebddb0cafa1ea6fc1",
+      "blob": "84abbb7b278055c5455af49e762c912a51123373",
       "perf": [
         "*   route, the orders to follow / fit dropped (a long-plan question still open stays – kept as it was). A plan the [longRule] asks about (the planner: beyond a day; the app: a leg too slow or too long for the phone), not said yes to ([longOk]; beyond capacity always) and that may be asked about ([Event.Recalc.askLong]) →",
         "*   [Phase.AskLong], nothing routed or loaded. Else → [Phase.Routing] + [Effect.StartRouting]. Always: the time-limit",
         "/** Time-limit periods of the next run: 1, or more after \"Weiter warten\". */",
-        "* its phone rule (`PhoneLongRule`, owner 2026-11-27 – the longest leg's search time, beyond the phone's capacity).",
-        "* A Plan run asks \"Weiter warten?\" at its time limit ([SlowPlan], the web planner); false (the app since 2026-11-27):",
+        "* its phone rule (`PhoneLongRule`, owner – the longest leg's search time, beyond the phone's capacity).",
+        "* A Plan run asks \"Weiter warten?\" at its time limit ([SlowPlan], the web planner); false (the app since):",
         "* the limit already allows twice the leg's estimate – at it the legs left become straight lines with the usual line.",
         "* \"This route is very long\" is open ([estimateS] seconds; [Double.POSITIVE_INFINITY] = beyond the phone's capacity):",
         "/** The run reached its time limit after [rounds] period(s): \"Weiter warten?\" is open. */",
@@ -1411,43 +1411,43 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RoutingSpot.kt": {
-      "blob": "dbcdd218b5aeba7e8a78739bdb522c5bffe93af2",
+      "blob": "c97e4e931c1231cdd70fe4dcf5dc53f4b858ae27",
       "perf": [
         "const val DELAY_MS = 400L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RunCause.kt": {
-      "blob": "749278378ebaefb9359a93ee083a42c44a3d0504",
+      "blob": "39039303ce91bf79e39c93d96b04c930dbf0381f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/ListTop.kt": {
-      "blob": "bde32b373be51a3b8a802cc7964e0625ea6ca5f7",
+      "blob": "d35bfd9718df29f4cdb9f0e29dae6ecc9e3cecef",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/OverviewPages.kt": {
-      "blob": "ba016c0a73563866389ebe4919979ce8480ede20",
+      "blob": "8997af5eb552f28c970f214379a09ad7cdb835cf",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/RoundTrip.kt": {
-      "blob": "f1b5d1b2fe4cef5d7e6879649ada57234fdd4de4",
+      "blob": "ef44bf8dccc44fbc38a00b6dc3c7e4359eaba50f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/RouteSort.kt": {
-      "blob": "c9df4bada6014a5a13fa0ebcccb515f4c127aa17",
+      "blob": "ab0a5f3b0bf5faf57124ff97f2e528cf4a236b4a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/RoutesGo.kt": {
-      "blob": "57be4a27601c1dc9af2d042cb9e7753d5d041994",
+      "blob": "ebd1ef4783fd9466024000abbf045ba9ac447786",
       "perf": [
         "const val MAX_WAIT_MS = 60_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/SaveFlow.kt": {
-      "blob": "9d0523464a100c7686ae8da9478abae57f757478",
+      "blob": "7474d4f984f49e533ba2cce13d17f41413a6b87c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatteryEstimate.kt": {
-      "blob": "ed2dacdb31f882b7405eba1b4e4ca5afdd69bcfa",
+      "blob": "85bfe8af428ce9a2ee39a77fdd9d62a06303c6f8",
       "perf": [
         "* ran [MIN_MS] and the level fell [MIN_DROP] since the start. Charging, or a level that goes up, starts the count over.",
         "/** Percent per hour, null until the tour ran [MIN_MS] and fell [MIN_DROP] since its start (two steps at least). */",
@@ -1456,10 +1456,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatterySave.kt": {
-      "blob": "d64174830699b7131fdbb09583234f7339d066d6",
+      "blob": "449a05afb63bae1e110188cea5e0896c6e7414d1",
       "perf": [
         "* „Sparen“ in the question ([BatteryEstimate.asks]); it stays set. While on, GPS runs slow – a fix every [HIKE_MS] on foot,",
-        "* [BIKE_MS] by bike – except where it matters (Chriss: „Ankommen zuerst“): near a junction of the followed route and off",
+        "* [BIKE_MS] by bike – except where it matters (owner: „Ankommen zuerst“): near a junction of the followed route and off",
         "const val HIKE_MS = 30_000L",
         "const val BIKE_MS = 10_000L",
         "const val FAST_MS = 1_000L",
@@ -1469,11 +1469,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/NextStop.kt": {
-      "blob": "239c94e8c6d3c9976b7ee726551bb6e854460e7d",
+      "blob": "b66a3c01be5cbc2ae01f89b7894617cf17aebe1e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/PocketLogic.kt": {
-      "blob": "50f268a5480149a9ed01a6168afb8917d9cba9ae",
+      "blob": "d19eb186a4c31a8803667ec69175c3b2c92d0f5c",
       "perf": [
         "const val POCKET_SLEEP_MS = 60_000L",
         "*   the system turns the screen off whenever the sensor is covered and on when uncovered). Hike: [HIKE_ARM_MS], bike:",
@@ -1491,21 +1491,21 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SaveRate.kt": {
-      "blob": "3107cdaba4922b1c8aa94da18b53c712e9573d12",
+      "blob": "40fe6e09c0153d2b5dae421d9479094cd67bc5a1",
       "perf": [
         "val slowS = (if (bike) BatterySave.BIKE_MS else BatterySave.HIKE_MS) / 1000.0"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/ShortRecording.kt": {
-      "blob": "90bb26363f9900d46ec475f892f3c2b78ae87da5",
+      "blob": "d2031495ff7a949c95d99d40176702f071f64966",
       "perf": [
         "* [com.onpath.app.recording.PointFilter.BRIDGE_MAX_MS] or a jump starts a new piece that adds 0 m – a two-hour hike"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SmartScreen.kt": {
-      "blob": "c6caa9dda402078341dc8eefbd04198553e8444b",
+      "blob": "4146bd47ff3632089748c0075bda7270f6be68d3",
       "perf": [
-        "* only after [PocketLogic.BIKE_ARM_MS] covered (owner 2026-10-30: a hand reaching for the handlebar phone must not turn",
+        "* only after [PocketLogic.BIKE_ARM_MS] covered (owner: a hand reaching for the handlebar phone must not turn",
         "if (activity == Activity.HIKE) ScreenPolicy(keepOn = s.keepScreenOn, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false)",
         "else ScreenPolicy(keepOn = s.bikeScreen.keepsOn, pocketAfterMs = PocketLogic.BIKE_ARM_MS.takeIf { s.bikeScreen.keepsOn },",
         "* - [LEAD_S] before the next event at the current speed (the highest of the last [SPEED_WINDOW_MS]), but at least",
@@ -1522,19 +1522,19 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/TourEndRules.kt": {
-      "blob": "86f21cc4fdb901a8998a42bfc462745524376a50",
+      "blob": "2bfed75e340b5901d963d7d7764d06a8bfd94d3a",
       "perf": [
-        "* The end sheet ignores a tap whose finger went down within [GUARD_MS] of the sheet appearing (field bug 2026-11-06",
+        "* The end sheet ignores a tap whose finger went down within [GUARD_MS] of the sheet appearing (field bug",
         "const val GUARD_MS = 500L",
         "fun accepts(shownAtMs: Long, pressedAtMs: Long): Boolean = pressedAtMs - shownAtMs >= GUARD_MS"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/TourPlanCopy.kt": {
-      "blob": "41f5b82f1c1f0a9b9bc1549848caece486c42657",
+      "blob": "fca4da86b75ec5aaa8da76f830d5e2d162674cd7",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/UnlockWindow.kt": {
-      "blob": "8ddf507c72a872a3c9cc7d699b83798b78e34734",
+      "blob": "584612cc3ef5c13e4c7a2c2608fadfb8b277de7c",
       "perf": [
         "* for [OPEN_MS]. While it is open every button (Pause | Planen; paused Weiter · Beenden · ✎) acts on a plain tap and shows",
         "* its full colour, and every tap starts the window again. It locks again after [OPEN_MS] without a tap, when the screen",
@@ -1545,17 +1545,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/gpx/GpxModel.kt": {
-      "blob": "e8f60ac2c8ba3069982b413ebe8dbb0faee3028c",
+      "blob": "b36f3c4d085f02b6d861207439fc32be0250e09c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/gpx/GpxParser.kt": {
-      "blob": "e5e37dc1f72c2d14f5fe0867a57fd404b966da8d",
+      "blob": "e6e0f1e87099670295524e7fe0cb7cfcc2f7fb5c",
       "perf": [
         "const val MAX_BYTES = 60L * 1024 * 1024",
         "/** A damaged file is scanned for points only up to this size (memory); bigger ones keep their readable part. */",
         "const val RECOVERY_MAX_BYTES = 15 * 1024 * 1024",
         "// the scan holds the file as text (twice its size) plus the matches: only for files up to RECOVERY_MAX_BYTES,",
-        "// and memory running out keeps the readable part (review routing M6: a cut-off 50 MB export crashed the app)",
+        "// and memory running out keeps the readable part (a cut-off 50 MB export once crashed the app)",
         "val recovered = if (bytes.size > RECOVERY_MAX_BYTES) null else try { RegexRecovery.parse(String(bytes, Charsets.UTF_8)) }",
         "catch (e: OutOfMemoryError) { Problems.warn(\"gpx\", \"Not enough memory to scan the damaged GPX; imported the readable part\", e); null }",
         "if (total > MAX_BYTES) throw GpxException(Txt.s(Res.string.routes_gpx_too_large, (MAX_BYTES / (1024 * 1024)).toInt()))",
@@ -1569,14 +1569,14 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/gpx/PlanGpx.kt": {
-      "blob": "36c890cfb757fd4f56463080608ae8d0c583c2ee",
+      "blob": "d08ed60b0817e96cb75e4543b1e74e0213bd3579",
       "perf": [
         "const val MAX_STOPS = 200",
         "if (line.size < 2 || waypoints.size < 2 || waypoints.size > MAX_STOPS) return null"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/gpx/SportType.kt": {
-      "blob": "38cb9235346c29d1686417efe2ebcd0690a75e9a",
+      "blob": "d257c01b7d74b8a1947819d962555bc1eb1a4bcd",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveBytes.kt": {
@@ -1604,7 +1604,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveItem.kt": {
-      "blob": "dc148a72a4369a5916963323c444f9e6f302c13a",
+      "blob": "34f623da1a5093ccf6ada24d47731e60621fbf5a",
       "perf": [
         "const val MAX_NAME = 60",
         "const val MAX_ACTIVITY = 32",
@@ -1625,7 +1625,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LivePolicy.kt": {
-      "blob": "d3ed7c5076f4930b02b21a99903e9bd1ff111268",
+      "blob": "573e46274de5de9697da55a107701cb63f0207ff",
       "perf": [
         "* request wakes the phone's radio and counts against the server's daily budget, so both sides ask as rarely as the",
         "const val EVENT_FLOOR_MS = 30_000L",
@@ -1653,7 +1653,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveShareClient.kt": {
-      "blob": "331264d1ae8651ecfd59dac2bcc0ae67a4c8dec2",
+      "blob": "8f33ce88eb3dc4ba8b5e34cb788cd279e82bf03d",
       "perf": [
         "* points numbered above a cursor in order (tour, cursor, limit), and the newest point. Columns: seq, seg, lat, lon,",
         "const val POINTS_AFTER = \"SELECT seq, seg, lat, lon, ele, time, acc FROM points WHERE tour_id=? AND seq>? ORDER BY seq LIMIT ?\"",
@@ -1665,7 +1665,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveStatusLine.kt": {
-      "blob": "816229e705b28fa9c4c7bf0993f721007e6efeb4",
+      "blob": "e1a90839005bcbcabf3c319314a8fb6af9c1b128",
       "perf": [
         "const val NO_CONTACT_MS = 10 * 60_000L",
         "const val NO_CONTACT_LONG_MS = 60 * 60_000L",
@@ -1679,7 +1679,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveUploader.kt": {
-      "blob": "7c93066925b4c238fa31efcecac5a7f7a6a0485b",
+      "blob": "77f746c2c9f624af6f67b145e99ba2d8478196f7",
       "perf": [
         "/** The server's answer to one call: the HTTP status; 0 = no network / timeout / no answer. */",
         "fun opt(s: String) = if (s == \"-\") ByteArray(0) else B64.decode(s)",
@@ -1696,17 +1696,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/map/ReliefAuto.kt": {
-      "blob": "548cd79a6c029faade9035c0176c8e5e02a4f01c",
+      "blob": "cd7405b8f545cc88a3e795e242a3e6fe81fba25b",
       "perf": [
         "*   budget (8.3 ms at 120 Hz) would count the Pixel 8's ordinary busy frames and switch its relief off for nothing."
       ]
     },
     "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt": {
-      "blob": "9025bbfb7948da54840775765d94aa0c2d69c725",
+      "blob": "16754f099081d74acd8b488de52bda54d9fd81ab",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/ActivityCheck.kt": {
-      "blob": "ed6a7e8ac41edfeb3b31aee455b4418b54dcd6d5",
+      "blob": "f5239650f8c824febdc08b232f6f365ca84c5cda",
       "perf": [
         "*   too hard, steps, above the SAC limit – the router's profile avoids them);",
         "const val TIMEOUT_MS = 15_000L",
@@ -1719,27 +1719,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/CueRule.kt": {
-      "blob": "ba340a51711dba1ed444f14bc063ab9787b40b43",
+      "blob": "5792bba8401f785dc25648395733feabb1c4ff18",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FarLead.kt": {
-      "blob": "1b52c28ee91a1b8c381295c50e2e212c4dd38703",
+      "blob": "434ef7e05b330bb22087320ca346f0464c73a1f5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FollowStore.kt": {
-      "blob": "e048aa824d1b930abe0ec904b2ab89fde9f3b215",
+      "blob": "15a7f6236d31ac4015ebcde4a890193010d0dc71",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/GoalSide.kt": {
-      "blob": "bc54ffa31084dcb99e7d8c655643ea2e6b84afe3",
+      "blob": "5c0f56ea257e4c98ccf64d0c5d37e83b06155516",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JogRule.kt": {
-      "blob": "37d32e72601298c3073d704989c47959cfebb21d",
+      "blob": "f0dfc1a8c60ef39864239c09ca8d7466b8dccab6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
-      "blob": "7341c276f21ca4b55f509f5248d581ee41733407",
+      "blob": "92c32487e1a822dab3db591a42ed63e6673e49ba",
       "perf": [
         "* - Cue once, a time before the junction at the current speed: bike [LEAD_S] ([MIN_LEAD_M]…[MAX_LEAD_M]), on foot",
         "const val MAX_LEAD_M = 100.0",
@@ -1759,17 +1759,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/NavSession.kt": {
-      "blob": "0edcd2e13f67df69a6740069689218b1ed49582d",
+      "blob": "793ef0ea595b65648f4993cc1881a0683191f60a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/NavText.kt": {
-      "blob": "561a0280c3651a95ea57c9392c3ee7c82bcc08df",
+      "blob": "81e2281bb6ab95187bc7b9ec8a806f6c425b51e8",
       "perf": [
         "if (via == null) stopLabel(q, Int.MAX_VALUE)?.let { append(\" · \").append(Txt.s(Res.string.nav_without_stop, it)) }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Navigator.kt": {
-      "blob": "a4f1dfa5c81095cff49d206ba5628ac593bc58eb",
+      "blob": "12b9dfd6de8d456a7b195a9a86d0277fc7aa4bdd",
       "perf": [
         "/** No way back (no data, nothing found, timeout): arrow + distance to the route. */",
         "if (moved >= REFRESH_MOVE_M && since >= REFRESH_MIN_MS) {",
@@ -1787,7 +1787,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteDetector.kt": {
-      "blob": "abc8cc3f9b06bf31f8103c482ce8e7595145ff86",
+      "blob": "68329c4d162f12d4eeac51739196875d658d8b06",
       "perf": [
         "* - Off-route distance = setting + accuracy margin (min(accuracy, [MAX_MARGIN_M])).",
         "* - Confirmed only after [CONFIRM_MS] off **and** having moved [MOVE_M] (+ margin) since leaving: a break with GPS",
@@ -1806,7 +1806,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteSay.kt": {
-      "blob": "1a648568e524ccf63fbd9239d499e2ff73e2104e",
+      "blob": "5254f67f732c37d512f258400c526192afa330ec",
       "perf": [
         "* Doubt is: the fix is old, the GPS lost, standing still, a poor fix ([MAX_ACC_M]), the route closer than the fix is",
         "* ([GAP_MS]), no GPS bearing or one that contradicts the heading ([AGREE_DEG] – the bearing is the only check of the last",
@@ -1822,11 +1822,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteSteps.kt": {
-      "blob": "ef1d3b7d250159b59527cc34d3d4a4a4610d49ee",
+      "blob": "5f5a23a86377f5263b7f692e5eea5fde52d653ea",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Onward.kt": {
-      "blob": "5601e2fbf743545e9752a2bd51251b8362a531b6",
+      "blob": "a4dd8a56ec7ba55df64872536ecf972396587c6a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Provisional.kt": {
@@ -1840,7 +1840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/RerouteTargets.kt": {
-      "blob": "971ddd26fee0470d3a80ff6499c77831ea9c6cfc",
+      "blob": "2c77835e142b3fb75ef32a621f706b12aa571e9d",
       "perf": [
         "const val MAX_CANDIDATES = 4",
         "val limit = nextStop?.let { stops[it].alongM } ?: line.lengthM",
@@ -1851,14 +1851,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Rerouter.kt": {
-      "blob": "ca9fd4e3f243192ef7ce61bf0a2caa436b60b5b3",
+      "blob": "fb021eea6f7924b7a9c5d2f5470e24e07b2c4f4c",
       "perf": [
         "* background thread. At most [RerouteTargets.MAX_CANDIDATES] short engine requests ([PER_REQUEST_MS] each,",
         "* [TOTAL_MS] together); the candidate with the lowest \"way back + rest of the original\" time wins (ties → nearer).",
         "val perRequestMs: Long = PER_REQUEST_MS,",
         "val totalMs: Long = TOTAL_MS,",
         "enum class Reason { NO_DATA, NO_WAY, TIMEOUT, CANCELLED, UNAVAILABLE }",
-        "// the same limit as in Plan ([RouteCost.beyond]; owner 2026-11-29: „Hinführen“ from 828 km away): a leg no phone holds",
+        "// the same limit as in Plan ([RouteCost.beyond]; owner: „Hinführen“ from 828 km away): a leg no phone holds",
         "Problems.info(\"routing\", \"Re-route leg beyond the phone's capacity – not searched\")",
         "var bestScore = Double.MAX_VALUE",
         "var bestPastScore = Double.MAX_VALUE",
@@ -1874,15 +1874,15 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/RouteSide.kt": {
-      "blob": "e8c0cb5b00cea24c80a81750971f7ec1deb5cc1e",
+      "blob": "67da63ef54a33d1a1b365596826bd9f273066b4c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/ScreenTurns.kt": {
-      "blob": "2ca066c81aca6fc9aab9bb78f922382317a0960e",
+      "blob": "02bd45b715dc3f67d9b0c4d013fd8d1209a80a9c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/SnapToRoute.kt": {
-      "blob": "a2cc6c71ab1453942eba067900dd40159650eba8",
+      "blob": "c42cfbef00c2c41270f97fde8775bfdc38fe9b6b",
       "perf": [
         "const val MAX_OFF_M = 6.0",
         "if (offM > MAX_OFF_M) return null"
@@ -1896,15 +1896,15 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StopSkip.kt": {
-      "blob": "112537c0511101ad810271f745aa7a0baa0696a1",
+      "blob": "14b5db64aac9f5de29ea28a538a1560910344a5d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StopsBesideRoute.kt": {
-      "blob": "da8b86e77f7e9691934184352a22e06c2629bc8d",
+      "blob": "cc910f5f6357e4ca2b7278bf739b9b0cb36fbdfc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/TourSplit.kt": {
-      "blob": "ca02c5e4d95fe4a713d4b249d730212e73545a2f",
+      "blob": "6b06577c789133eb4db64db820e341fbcb404f32",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/TurnRound.kt": {
@@ -1916,13 +1916,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "bd25acff786ddeb5e127f6a1d606653222377308",
+      "blob": "661fc43513894a20cdb84860d8f3790acdafe587",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
-        "* - Quiet while paused; \"No GPS\" once after [GPS_LOST_MS] without a fix while moving (owner 2026-11-01: a short gap is no",
+        "* - Quiet while paused; \"No GPS\" once after [GPS_LOST_MS] without a fix while moving (owner: a short gap is no",
         "*   news, standing still in a shop never), only after the start, at most every [NO_GPS_EVERY_MS].",
-        "* - State sentences have a minimum interval (field 2026-11-01): \"off the route\" every [OFF_ROUTE_EVERY_MS] (not after a",
+        "* - State sentences have a minimum interval: \"off the route\" every [OFF_ROUTE_EVERY_MS] (not after a",
         "*   route\" only after [BACK_ON_AFTER_MS] (15 s) of the question that was said, \"arrived\" every [ARRIVED_EVERY_MS].",
         "* - The tour's voice memory ([Memory]) is kept with the tour, not with the service: a recording service recreated",
         "val speechStartMs: Long = SPEECH_START_MS,",
@@ -1935,7 +1935,7 @@
         "// the off-route question: said once when it opens (at most every OFF_ROUTE_EVERY_MS – jumping fixes open and",
         "offRouteSpoken = !i.quiet && since(offRouteSaidMs, i.nowMs) >= OFF_ROUTE_EVERY_MS",
         "if (offRouteSpoken && !(newLine && i.rerouted) && since(offRouteSaidMs, i.nowMs) >= BACK_ON_AFTER_MS) {",
-        "// GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner 2026-11-01: \"einmal und",
+        "// GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner: \"einmal und",
         "if (!gpsSaid && started && !i.quiet && i.nowMs - since >= GPS_LOST_MS && since(noGpsSaidMs, i.nowMs) >= NO_GPS_EVERY_MS) {",
         "else if (i.nowMs - (gpsGoodSince ?: i.nowMs.also { gpsGoodSince = it }) >= GPS_REARM_MS) { gpsSaid = false; gpsGoodSince = null }",
         "while (waiting.isNotEmpty() && i.nowMs - waiting.first().second > STALE_MS) waiting.removeFirst()",
@@ -1976,17 +1976,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceText.kt": {
-      "blob": "0df185c695727c204081743962020440b9fe9e55",
+      "blob": "217acba86dbe3430774d9066898ce0558b7e0450",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/WholeLead.kt": {
-      "blob": "7cf7c046cb3ce6b921c0d21761908c2c8045aca0",
+      "blob": "f09c298ba2cf0d09f6cfcf2845a09caa6692ac28",
       "perf": [
         "perRequestMs = Navigator.LEAD_REQUEST_MS, totalMs = Navigator.LEAD_TOTAL_MS, toStart = true,"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/net/HttpDownload.kt": {
-      "blob": "320c3ca8e874efbcbb3418aa1d75c94fe6c334f6",
+      "blob": "d072d71b09da148aac53a3ac6891fa49a45582e4",
       "perf": [
         "* - redirects followed by hand, to **https only** (a downgrade to http is refused), at most [MAX_REDIRECTS];",
         "const val MAX_REDIRECTS = 5",
@@ -1994,7 +1994,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/BrowserLink.kt": {
-      "blob": "9b89ec69048519d6c4bd46bc8cbfca255ec66b00",
+      "blob": "c3e0611c547a93e6cc5c8901ca29630cdff90ef2",
       "perf": [
         "* [CLOCK_SLACK_MS] before [at] – browsers' clocks differ a little, an old hello the phone had not pulled yet is older)",
         "* unpair, and [expired] after [WAIT_MS] with a good pass meanwhile (a browser that was live already and scanned again",
@@ -2005,7 +2005,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/HttpMailbox.kt": {
-      "blob": "c723ffb21a04859cfae9f1ac3f1367cd3a7b17b9",
+      "blob": "a9a1cd67d68ca6143b633877091cccdff653d483",
       "perf": [
         "* [TIMEOUT_MS] for connect and read, the token as `Authorization: Bearer`. Never throws: no answer is",
         "connectTimeout = TIMEOUT_MS; readTimeout = TIMEOUT_MS",
@@ -2015,46 +2015,56 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/PassGate.kt": {
-      "blob": "6858c0bb4835807294ddb17a5d15ffd6ea763e2d",
+      "blob": "033a1f93f37a826ec60a21bdadd2861302148f84",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/RouteItems.kt": {
-      "blob": "d36d8292774cdf0c98772c3fe20a8c621b41c9b1",
-      "perf": []
+      "blob": "fc0bcbd7d568035e1ea3799b9ccbd0469fbd7aff",
+      "perf": [
+        "Problems.warn(\"sync\", \"Route ${t.id} has ${full.points.size} points – over ${PlanCode.MAX_POINTS}, not synced\")"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/StuckOutbox.kt": {
-      "blob": "2807e21c2d9cd7b4c36899c42a1f7d801e63b166",
+      "blob": "b5dd9a27977e7d30d3a845cff3929121a4019bca",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncFiles.kt": {
-      "blob": "72ed09fb10ceac97186565cd3e554aa7af80843b",
+      "blob": "0f5a820378d19cca6c94a06ce82699acc3a9e92a",
       "perf": [
         "val d = SyncFormat.newDevice(random(SyncFormat.DEVICE_BYTES))"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncMarks.kt": {
-      "blob": "3009f71ea649f1592be52b47b41e7815ed08234e",
+      "blob": "9eb5e35b3eadb472f0bd6640d0b8dbd4ffd2641c",
       "perf": [
         "* (storage full) is reported and the mark kept in memory for this run."
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncPassResult.kt": {
-      "blob": "89f4f53c1c6e9c55112389e50ffa3f0668ca543d",
+      "blob": "8730fc8cfc9357591b37a8b67e00bf37aaee118c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncPoll.kt": {
-      "blob": "94e42a155ea0e50bda38d1f271711ea1bc347c9a",
+      "blob": "604ad196271abde301a0454e8ac5ddaeffe55503",
       "perf": [
-        "* - **How often:** every [BASE_MS] (15 s, owner 2026-11-13: \"a minute is blöd\" when a tour is saved in the browser",
-        "*   [MAX_MS]; a pass that reached it resets it to [BASE_MS] ([passEnded]).",
-        "*   within [OPEN_DEBOUNCE_MS]; never during a tour. The poll then counts from there.",
+        "* - **How often:** on My routes and Settings → Browser sync every [BASE_MS] (15 s, owner: \"a minute is blöd\"",
+        "*   when a tour is saved in the browser while My routes is open), on every other screen, the Plan map too, every [OTHER_MS]",
+        "*   [MAX_MS]; a pass that reached it resets it ([passEnded]).",
+        "*   within [OPEN_DEBOUNCE_MS]; during a tour too (owner). The poll then counts from there.",
+        "*   the ⟳ / pull, the phone's own changes, and My routes / Browser sync while they are open – at once and every [BASE_MS];",
         "class SyncPoll(private val baseMs: Long = BASE_MS, private val maxMs: Long = MAX_MS) {",
+        "failed = if (ok) 0 else (failed + 1).coerceAtMost(MAX_DOUBLINGS)",
         "* waiting ([busy]) and none asked for / ended within [OPEN_DEBOUNCE_MS].",
-        "paired && !recording && !busy && (lastMs == 0L || nowMs - lastMs >= OPEN_DEBOUNCE_MS)",
+        "paired && !busy && (lastMs == 0L || nowMs - lastMs >= OPEN_DEBOUNCE_MS)",
         "const val BASE_MS = 15_000L",
+        "const val OTHER_MS = 30_000L",
         "const val MAX_MS = 10 * 60_000L",
+        "/** 15 s doubled so often is over [MAX_MS]. */",
+        "private const val MAX_DOUBLINGS = 6",
         "const val BUSY_RECHECK_MS = 5_000L",
-        "const val OPEN_DEBOUNCE_MS = 10_000L"
+        "const val OPEN_DEBOUNCE_MS = 10_000L",
+        "if (!visible || !paired || (recording && !routesScreen)) 0 else if (routesScreen) BASE_MS else OTHER_MS",
+        "* (not the Plan map: [OTHER_MS] there)."
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncReport.kt": {
@@ -2062,19 +2072,19 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncRouting.kt": {
-      "blob": "732d7bd3c8b02644772c09a255accb60ef6ed9f3",
+      "blob": "bf0791485106e45d803c563d382129bc5c20ee70",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncState.kt": {
-      "blob": "8a65c73faf6f60e17047563db945aa12d3d6c0e2",
+      "blob": "e83c6942e7799a97f09427ece2b9ff619ac42dcd",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncedRouting.kt": {
-      "blob": "745074390d3a7333ef5f1e920db4d04657fe141e",
+      "blob": "60cf6bb2dd40fb965e5ce3bdda604cfe441d470e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt": {
-      "blob": "9674709c5f64d0e0385b4ccc665d5effde3ba38c",
+      "blob": "cb518c8b21b61f3929cca358017f7a64be271bb5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/poi/Poi.kt": {
@@ -2086,15 +2096,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/poi/PoiKinds.kt": {
-      "blob": "87a4e27d5bfbbf5cc866d9a7e829eaf62a29c1eb",
+      "blob": "2d2a9da8001c2f2cd244753604ce5bdffabb661e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/AscentCounter.kt": {
-      "blob": "e2940176a90c26ad6ffef7e097fd7374a4812cb0",
+      "blob": "d7cc9b799e5588f621c0d3cda7b047337a31f9fe",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/DemoPath.kt": {
-      "blob": "9eea405a3d9fad2bcb5d7e4c709a881fbf5d4c8e",
+      "blob": "6843cc3baf6975d7ab578898e202b6b2e66ee37d",
       "perf": [
         "var best = Double.MAX_VALUE; var bestI = 0",
         "var pick = bestI; var pickDiff = Double.MAX_VALUE",
@@ -2113,7 +2123,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/GapSplit.kt": {
-      "blob": "9d8e1594bf96504a0cf6caeb3aec5b9a7ceb2898",
+      "blob": "b1eb62b65c4185da00a79d92597f0aa8713dd5ce",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt": {
@@ -2121,7 +2131,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/GpsWatchdog.kt": {
-      "blob": "92f93d32861cd3b6b346e24dfd9b15505922d10a",
+      "blob": "d83471445e4bafac9cd3c051345b44a60f26c18e",
       "perf": [
         "* for such a restart (never for a tour started indoors – owner: quiet while standing still): no GPS fix within [AFTER_MS]",
         "companion object { const val AFTER_MS = 5 * 60_000L }",
@@ -2129,27 +2139,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/GrowingTrack.kt": {
-      "blob": "00e9bbde879f139549678d35cf70cf51d34bb152",
+      "blob": "7281a7ca99f289c4d89c2c0f5816901336ab74fc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/GuidanceGate.kt": {
-      "blob": "f6dcbf31833f18e8e5140657094528d8ea4c58a6",
+      "blob": "f85d9a757ce2230133dfba5d2e0aaebe3076cdd1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/InterruptedLog.kt": {
-      "blob": "c9e16a80db9b8ba3cd0b883b39f7ac6e4377d9bc",
+      "blob": "6847616f528b9e6208c14d1cd855237d70bae8bc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/LatestFileWriter.kt": {
-      "blob": "98a160ecfc1c76f814dd1d938a4d169d83fec123",
+      "blob": "d824f98edb7f095014b73726c6739ded4eaf3ad1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/ModeQuiet.kt": {
-      "blob": "a439e7cae4829b14af069cfed5f199f85a4202e6",
+      "blob": "b16aedd0bfdb477ce3b8c5ee2a9d38b03b707251",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/MoveWatch.kt": {
-      "blob": "29b84c24d9b4c8d033db9e9f97d8bff3f96e6d00",
+      "blob": "b3e955dcc3043be35662bfa30a931b457c7dc921",
       "perf": [
         "* again and again): moving = a track point was accepted ([PointFilter] drops standing-still fixes) within [WINDOW_MS].",
         "const val WINDOW_MS = 120_000L",
@@ -2167,7 +2177,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PlanWalkWatch.kt": {
-      "blob": "0a0a72e59589fd9fb981edfa40540a139b91f4d1",
+      "blob": "c5ba0f40890fc184a4e53f993deaf8135409f51d",
       "perf": [
         "/** Fixes worse than this are ignored (as [PauseWatch.MAX_ACCURACY_M]). */",
         "const val MAX_ACCURACY_M = PauseWatch.MAX_ACCURACY_M",
@@ -2175,7 +2185,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PointFilter.kt": {
-      "blob": "0a66e355fd56bbe62afce7df652b1f2223481396",
+      "blob": "85d0e541c8b5287506de96bc3c4d37b85c4be604",
       "perf": [
         "* - Fixes worse than [MAX_ACCURACY_M] are dropped. 50 m keeps the track whole in gorges and under forest, where",
         "* - An impossible speed since the previous point ([MAX_SPEED_MS]) is a GPS jump: dropped –",
@@ -2190,17 +2200,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/PointQueue.kt": {
-      "blob": "677bccb3e996dc36894d124e03eeb535aad3d303",
+      "blob": "4a59a3ea1429c68fe6c3a989d6daa7e16c5f492c",
       "perf": [
         "/** ~5 h at one point a second: beyond that the oldest unwritten point is given up (memory). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/RecNotifText.kt": {
-      "blob": "1f53d332ba9bfea2bcfaeec7276d7bd256c8cd9e",
+      "blob": "ba345a80813982bc6955d9cd7d664c16a0e71450",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/RecState.kt": {
-      "blob": "bc22d1567bdb1b3e1e2c101ea3a5495427f5a22f",
+      "blob": "07d090868164961e86932a989db0a42efec5ff0c",
       "perf": [
         "* for less than [com.onpath.app.navigation.VoiceGuide.GPS_LOST_MS] – the warning comes with the spoken one."
       ]
@@ -2214,7 +2224,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/RestWatch.kt": {
-      "blob": "81da7d0d0756fc8b3f1ffb59d4d66ed67a98f51d",
+      "blob": "f54b30ebde2b9e6d4a4552428d3c15ce81fdbb38",
       "perf": [
         "* - Resting: all good fixes (≤ [REST_MAX_ACCURACY_M]) for [REST_AFTER_MS] stayed within [STILL_M] of the first one, none",
         "*   reported a speed above [STILL_SPEED_MS], and there was no gap longer than [MAX_GAP_MS] between them. So never while",
@@ -2232,12 +2242,15 @@
         "fun lostAfterMs(resting: Boolean): Long = if (resting) REST_MS * 2 + 5_000L else maxOf(8_000L, normalMs() * 2 + 5_000L)",
         "/** GPS switched off: still by the sensor for [OFF_AFTER_MS] ([resting] stays true). */",
         "val intervalMs: Long get() = if (resting) REST_MS else normalMs()",
-        "if (!resting && nowMs - since >= SENSOR_REST_AFTER_MS) { resting = true; anchorLat = Double.NaN; return Change.REST }",
+        "* The last good fix that moved (faster than [STILL_SPEED_MS], or a wake): the sensor's \"still\" alone rests only",
+        "* [SENSOR_REST_AFTER_MS] after it – movement by GPS beats the sensor (owner: a phone lying still in a",
+        "val gpsQuiet = gpsMovedMs == Long.MIN_VALUE || nowMs - gpsMovedMs >= SENSOR_REST_AFTER_MS",
+        "if (!resting && gpsQuiet && nowMs - since >= SENSOR_REST_AFTER_MS) { resting = true; anchorLat = Double.NaN; return Change.REST }",
         "if (resting && !off && nowMs - since >= OFF_AFTER_MS) { off = true; return Change.OFF }",
         "val gap = lastMs != Long.MIN_VALUE && timeMs - lastMs > MAX_GAP_MS",
         "if (anchorLat.isNaN() && good && (speedMs == null || speedMs <= WAKE_SPEED_MS)) { anchor(timeMs, lat, lon); return null }",
         "if (!far && (speedMs == null || speedMs <= WAKE_SPEED_MS)) return null",
-        "if (speedMs != null && speedMs > STILL_SPEED_MS) { anchorLat = Double.NaN; return null }",
+        "if (speedMs != null && speedMs > STILL_SPEED_MS) { anchorLat = Double.NaN; gpsMovedMs = timeMs; return null }",
         "if (timeMs - anchorMs < REST_AFTER_MS) return null"
       ]
     },
@@ -2250,25 +2263,25 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/StillDot.kt": {
-      "blob": "d3bd8dfedd0ac96d6618159eb7cbf74834c9475a",
+      "blob": "ec9588ff1550a653ba230d0a8b4cee44109dd3df",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/StopQuiet.kt": {
-      "blob": "9b07c2d27fc5e674c0301c873019105b7aa143ac",
+      "blob": "cfd7f81a99ae45ffa56df11ff01f23ea3571cbb1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/TourChannels.kt": {
-      "blob": "a699efa7423c95314cac107b4209b1422ad9a12a",
+      "blob": "c653725a8b84cf4af25725e12fb213526f925dc4",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/TourRun.kt": {
-      "blob": "47764be263f535b145b1dcddbc9ed4402406703c",
+      "blob": "039a37fe499b502561aef6d4bfb9ef3fb13bbb9d",
       "perf": [
         "* Kept out on purpose: the voice memory ([com.onpath.app.navigation.VoiceGuide]) and the pace ([com.onpath.app.time.TripPace])"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/VoiceReady.kt": {
-      "blob": "9b62c95fd7859faee1f25bbb0df1fc9cc1cdd55d",
+      "blob": "81fdfa3aae020dd06244d43467197124eb552c97",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/rides/RideApply.kt": {
@@ -2301,7 +2314,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/rides/RideView.kt": {
-      "blob": "a75253d6b1368f95e28aa5e30560a35315638c75",
+      "blob": "533d36d6b014c4c0477ffb8aea9d03a3ca9a0c74",
       "perf": [
         "const val MOVING_MS = 0.5",
         "if (ta != null && tb != null && tb > ta && di / ((tb - ta) / 1000.0) >= MOVING_MS) moving += (tb - ta) / 1000.0"
@@ -2312,7 +2325,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/ArrivalGate.kt": {
-      "blob": "24e5ab8a3f8bdd7e8a042b822dbbf70ce7b85437",
+      "blob": "1ebb8bb321683280162628fd3f690880037164a9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/BRouterWayStats.kt": {
@@ -2327,26 +2340,26 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/DayRowText.kt": {
-      "blob": "283fa5394744e7f3706f55f7f6f77bbfed7e9557",
+      "blob": "9523b1ff4e0a09a9e9c08ee7c7c588721e3c47d6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/DayTable.kt": {
-      "blob": "277a1987f1a29a2fd4683152397601144fe4e4eb",
+      "blob": "bab65fe8715e759bab47766ca8809dd40ca22c27",
       "perf": [
         "* row („Gesamt“), and a day above a limit per day with only the exceeded values marked ([Cells.overTime],",
         "* The open day's fact line when it is above a limit (owner: facts only): „1 h 10 und 120 m über deinem Tag“, only the"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/Junctions.kt": {
-      "blob": "ece866248097738df720edda477146aa79130770",
+      "blob": "592d60aa24a13afac8c1cb71f3c1012865c8f58d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/LegCache.kt": {
-      "blob": "ab7a6f0f6bf124abad3ae46603290f44c5bef6b1",
+      "blob": "91f3f2289e08c3b0a541f98f3402739ff6f7bfce",
       "perf": [
         "* from here at once). Same points = same legs = same route: the cache only saves time, a fresh start gives the identical",
         "* Kept in memory for the process, one per routing engine (the app: AppViewModel; the web planner: its page) – a router or",
-        "* Behind the memory an optional [store] (owner 2026-11-07, \"saved routes load without routing again\"; the app:",
+        "* Behind the memory an optional [store] (owner, \"saved routes load without routing again\"; the app:",
         "constructor(capacity: Int = CAPACITY, store: LegStore? = null, maxLinePoints: Int = MAX_LINE_POINTS, trails: Int = MarkedTrails.STANDARD) :",
         "this(Shared(capacity, store, maxLinePoints), MarkedTrails.of(trails))",
         "/** This cache for plans routed with the „Markierten Wegen folgen“ [level]: the same memory and [store], its own legs per level. */",
@@ -2373,13 +2386,14 @@
         "* The routing data changed but the cache is not cleared yet (the engine was dropped; [clear] comes with the next engine):",
         "* routed on the routing data from before a clear is then dropped instead of written over the new data's cache.",
         "* Legs kept: one per plan point of the largest plan ([PlanCode.MAX_POINTS]) plus room for its anchors (at most 500,",
+        "const val CAPACITY = PlanCode.MAX_POINTS + PlanCode.MAX_ANCHORS + 100",
         "* The memory bound: line points held in all legs (a point ~50 bytes → ~12 MB). München–Venedig, 594 km, is ~60 000",
         "const val MAX_LINE_POINTS = 250_000",
         "/** The T level counts only for Hike (the bike profiles ignore it – same as BRouterEngine's own cache key). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LegSplit.kt": {
-      "blob": "8aec9aa25955b3f3be8837891d508d714be06200",
+      "blob": "920afd0026a3101dba69c5afa6483832ca5ca69d",
       "perf": [
         "* put in on it) – that leg cut at the point ([split]) into the [cache]. Returns the number of legs cut. [memoryOnly]: the",
         "* legs read from memory only (no store read – the main thread's [seedBeforeRun]).",
@@ -2420,21 +2434,21 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LongRoute.kt": {
-      "blob": "34084104a7bf35caac8aa4fa2ceb5d6dfbbee16d",
+      "blob": "6ba2a03dce0a71d245484e4fab0873bd4a85def9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/MarkedTrails.kt": {
-      "blob": "610749ff182a4fd754da0cc71338114239c69c73",
+      "blob": "da9d68c1ac81c67089a9654953364ff3681aacf8",
       "perf": [
         "* parameters ([keyValues]), next to the SAC limit, in every engine that routes (planning, the tour's re-routing, the"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/NotRoutedRetry.kt": {
-      "blob": "981803ac3af82a5b060855d741b77b5686a0699e",
+      "blob": "d358b543cd7f34ba34440377c4c549406b459e94",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/OfflineCorridor.kt": {
-      "blob": "3c1fbeadd00e7223fd88bbc464937716ea5211e3",
+      "blob": "9ead602ecd9f572decb18c87a340c522ab20ca1d",
       "perf": [
         "const val MAX_M = BIKE_M",
         "/** Corridor either side of a route for [activity]; null (not known) → [MAX_M]. */",
@@ -2442,7 +2456,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanAnchors.kt": {
-      "blob": "c00d5309797048c1ba9a751b123392e7cc5c88f3",
+      "blob": "563270de8796622c030ccb46bae0fc08c819fa3b",
       "perf": [
         "const val MAX_OFF_M = 2_000.0",
         "* longer than [MIN_LEG_M], [p] is more than [MAX_OFF_M] off it, or both sides are short. Else `before` = the line",
@@ -2462,12 +2476,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "bc6be41d4bc688dacb8abdebd73d0daa9eca8a36",
+      "blob": "08c406d36b5eb47d8fd05af1eaf57107b05c910c",
       "perf": [
-        "/** Limits per day of a multi-day tour (owner 2026-11-17: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
+        "/** Limits per day of a multi-day tour (owner: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
         "*   unit“): varint format (1), varint entry count (≤ [MAX_DAYS]), then per entry in tour order: varint day key ([dayKeys],",
-        "const val MAX_POINTS = 500",
+        "const val MAX_POINTS = 1000",
+        "class TooManyPoints(val points: Int) : IllegalArgumentException(\"plan of $points points – a code holds at most $MAX_POINTS\")",
+        "fun tooManyPoints(plan: SharedPlan): Boolean = plan.points.size > MAX_POINTS",
         "const val MAX_NAME = 100",
         "const val MAX_DAYS = 99",
         "const val MAX_ADDRESS = 200",
@@ -2481,8 +2497,7 @@
         "const val MAX_ANCHORS = 500",
         "const val MAX_ANCHOR_DELTA = 30_000_000L",
         "private const val MAX_FACT = 100_000_000L",
-        "/** The code for [plan] (without \"p=\"). Points beyond [MAX_POINTS] and over-long names are cut. */",
-        "val pts = plan.points.take(MAX_POINTS)",
+        "/** The code for [plan] (without \"p=\"). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. */",
         "// a plan must stay openable ([parse] refuses over MAX_TEXT): too long with anchors = without them",
         "return if (full.length > MAX_TEXT - LINK_ROOM) write(plan, pts, null) else full",
         "plan.days?.let { out.field(TAG_DAYS, Bytes().apply { varint(it.coerceIn(1, MAX_DAYS).toLong()) }.toArray()) }",
@@ -2491,7 +2506,7 @@
         "clean(h.link, MAX_LINK)?.let { b.field(HOTEL_LINK, it.encodeToByteArray()) }",
         "* more days than the reader takes: [MAX_DAYS], as [readDayFacts] and the overview line's reader).",
         "if (keys.size > MAX_DAYS) {",
-        "com.onpath.app.debug.Problems.warn(\"sync\", \"Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS\"); return null",
+        "Problems.warn(\"sync\", \"Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS\"); return null",
         "require(n in 0..MAX_DAYS.toLong())",
         "require(v.all { it in 0..MAX_FACT })",
         "TAG_DAYS -> days = f.varint().takeIf { it in 1..MAX_DAYS }?.toInt()",
@@ -2517,10 +2532,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanDays.kt": {
-      "blob": "3ff38ee47a6e1c036dd46f2bd9232756f171375b",
+      "blob": "0983d42dabc67d8f419ed2e83d0a5b4916a77265",
       "perf": [
         "/** A limit per day a day is above (R8: its row turns orange with that value). */",
-        "* a limit where that is possible, otherwise about equal by time (owner 2026-11-17). A day above a limit is flagged",
+        "* a limit where that is possible, otherwise about equal by time (owner). A day above a limit is flagged",
         "/** How far a day [a]..[b] fills the limits (1 = at a limit); without limits its time. */",
         "* step above a limit is a day of its own (it cannot be split). 1 without limits.",
         "* [count] proposals on the stretch [s]..[e]: equal by time; when that puts a day above a limit although",
@@ -2534,7 +2549,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanDetour.kt": {
-      "blob": "24783ead17e83c2b50f965dcccb454296ccfe03a",
+      "blob": "51765ad23abe939c3f8bbcfa2264ae7bc6351255",
       "perf": [
         "*     neighbours – only then it is worth a look, at most [MAX_POINTS] points, the worst first.",
         "const val MAX_POINTS = 3",
@@ -2547,29 +2562,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanEdits.kt": {
-      "blob": "1c033499f4298198bb4306633264c82401f18e4e",
-      "perf": [
-        "var bestCost = Double.MAX_VALUE"
-      ]
+      "blob": "37f13d63bfcbd1ba5c8776df07fca14740deb8a7",
+      "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": {
-      "blob": "9d05702284e6a1efaf10bb325ce369ea272f5329",
+      "blob": "a2567adca5a352bdea34b422f9ba928c9adb87d6",
       "perf": [
         "* a code that dense badly, from about 300 points on); the link has no limit of its own. The planner's share dialog"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanNames.kt": {
-      "blob": "da0473777e0012de06d5d51d36e920985e23c11c",
+      "blob": "343241ac1ddc4c3649247434263630d109a12b5c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": {
-      "blob": "d290b5cad03c5c102aa183421ecca720c6bec4bd",
+      "blob": "d9b815c543ac7d611e493787c9c4f2f59a184b72",
       "perf": [
         "var best = Double.MAX_VALUE"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanReach.kt": {
-      "blob": "4c57357335b0a6b2329985e9921c687ed51187cb",
+      "blob": "b7a606194278bd2f82a4a9210928653673ad96bd",
       "perf": [
         "const val SEARCH_TIMEOUT_MS = 5_000L",
         "* \"no way\" ([RoutingException.isNoRoute] – the time limit, missing data, a failure) ends the search with null, as does",
@@ -2578,11 +2591,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanResult.kt": {
-      "blob": "0d9fb82bb703b0ced00bfc92eff610443e236793",
+      "blob": "585a1bd5887c920ecc1ba37f840383049eea42f5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanStitch.kt": {
-      "blob": "be5d95cd155a6a105eff35c866d310d52009a386",
+      "blob": "672cf08b8601885218c3224cdfa1e9998d376b2e",
       "perf": [
         "/** At most this many anchors per side (the code's limit, as in [PlanAnchors]). */",
         "private const val MAX_SIDE = 8",
@@ -2598,7 +2611,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "e980b6efac40e1364ba0a0e5409f8d7405fd0bcf",
+      "blob": "571a5f372b6e6a1f3ad832761d0a7ecee948e247",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
@@ -2606,7 +2619,7 @@
         "* A leg without a route becomes a straight dashed line (R-12/R-13); after a timeout the legs still to route are straight",
         "* at once (each would wait its own limit) – or, in Plan, the user is asked \"Weiter warten?\" ([SlowPlan]).",
         "/** Wall clock in ms (tests pass their own: the short-trip retry's time budget, [retryShortDetour]). */",
-        "* A plan run the user started in Plan (owner 2026-11-03, [SlowPlan]): at the time limit [plan] throws",
+        "* A plan run the user started in Plan (owner, [SlowPlan]): at the time limit [plan] throws",
         "/** Time-limit periods of this run (2+ after \"Weiter warten\", [RouteLimits.rounds]). */",
         "* comes from the cache. On the planning thread.",
         "/** One engine request of this planner: points, time, outcome (\"ok\", \"timeout\", \"failed\"), wait for the engine lock. */",
@@ -2621,10 +2634,10 @@
         "// a leg that was counted and has nothing left to route now (its full leg came from the cache) is done",
         "// not for a stop, a cache miss, missing data or a busy router: those are no answer about this leg",
         "// rest straight at once only when it came as a time limit (BRouterEngine's tryLock), as before",
-        "// at the time limit in Plan: the user is asked \"Weiter warten?\" (owner 2026-11-03, SlowPlan) – the legs",
+        "// at the time limit in Plan: the user is asked \"Weiter warten?\" (owner, SlowPlan) – the legs",
         "// done so far are in the cache, the next run starts after them",
         "// each leg would get its own limit and the wait multiplies: the rest straight at once",
-        "// „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory",
+        "// „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case): a memory",
         "// limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg",
         "// stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)",
         "* the normalized points and kept as an exact leg, so every device ends on the line a cold one routes. No cache or no",
@@ -2654,11 +2667,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/ProfileData.kt": {
-      "blob": "2e1f4f29dd8bb52c4090409b721625f2635b581d",
+      "blob": "ca9faa506dde5bf6bc9d427c8bf3c964758bf6e4",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Rd5Parts.kt": {
-      "blob": "473d3b7488ec747f050fcefc0f137aefdbf38048",
+      "blob": "564a578ba6db7f7f253181e8f594c0d34e9429dc",
       "perf": [
         "const val INDEX_BYTES = 200",
         "const val CORRIDOR_MARGIN_M = OfflineCorridor.MAX_M",
@@ -2673,7 +2686,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouteCost.kt": {
-      "blob": "4312b25e1b7d8038674e688fe61f5eceabd879bb",
+      "blob": "d19b29093ab004cb676db1dbf121599ab1449e4f",
       "perf": [
         "* - Desktop JVM time by the leg's straight km: [A_MS] · km^1.5 up to [KNEE_KM], continuing with exponent 1.8 above it",
         "*   leg routed with ≥ [LEARN_FROM_KM] straight km ([learn], EWMA, clamped [MIN_FACTOR]..[MAX_FACTOR]). Pure search time",
@@ -2693,7 +2706,7 @@
         "/** The leg [legIndex] is beyond the device's memory: only a stop on the way helps, no waiting offered. */",
         "* else the slowest leg above [ASK_ABOVE_MS] → [Decision.Ask] with its range ([RANGE_LOW] … [RANGE_HIGH]); else [Decision.Now].",
         "fun decide(legEstimatesMs: List<Long>, legKm: List<Double>, memoryCapMb: Int = PHONE_MEMORY_MB, lowEnd: Boolean = false): Decision {",
-        "// [lowEnd] (the app, owner 2026-11-27): asked only when even the range's low end is above the limit – „20–60",
+        "// [lowEnd] (the app, owner): asked only when even the range's low end is above the limit – „20–60",
         "val over = if (lowEnd) ms * RANGE_LOW > ASK_ABOVE_MS else ms > ASK_ABOVE_MS",
         "* ≥ [LEARN_FROM_KM] only (else [oldFactor] as it is, bounded); EWMA with [LEARN_WEIGHT], clamped [MIN_FACTOR]..[MAX_FACTOR].",
         "fun bounded(factor: Double): Double = if (factor.isNaN()) DEFAULT_FACTOR else factor.coerceIn(MIN_FACTOR, MAX_FACTOR)",
@@ -2706,6 +2719,9 @@
         "/** Asks only when the range's low end is above the limit ([RouteCost.decide]); the app's, not the planner's. */",
         "* The device's routing memory in the phone's MB ([RouteCost.capKm]): the phone's [RouteCost.PHONE_MEMORY_MB] unless set –",
         "var memoryCapMb: () -> Int = { RouteCost.PHONE_MEMORY_MB }",
+        "* estimates of every leg still to route (memory only – a route opened unrouted has none on file; the fully stored one",
+        "* is \"routed before\" and never gets here) – asked when above [RouteCost.ASK_ABOVE_MS] ([lowEnd] as in [ask]), with",
+        "val over = if (lowEnd) ms * RouteCost.RANGE_LOW > RouteCost.ASK_ABOVE_MS else ms > RouteCost.ASK_ABOVE_MS",
         "* The phone's search cost for the engine (BRouterEngine): the time limit of a request ([limitMs]) and what a finished"
       ]
     },
@@ -2714,11 +2730,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouteSummary.kt": {
-      "blob": "35029d127c7be762a68ebb2c9b86134fa892b8b3",
+      "blob": "bb52e20e2105dd12804f17bcdd50736e648eb314",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouteTimeLimit.kt": {
-      "blob": "097af462b87a65f7ff0b7b5edaf2de14ac65cdf7",
+      "blob": "a42badf45e83d5f700838a7c7a805350f42b4b5a",
       "perf": [
         "* BRouter's search time limit for one request, by straight-line distance and profile.",
         "* A short route that is not found quickly is almost always unreachable (only via paths above the SAC limit, an island),",
@@ -2731,7 +2747,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouterClassHash.kt": {
-      "blob": "08b2ca53da87cd08b9357f347c3858c857c0a9c6",
+      "blob": "a932678903297c2047f446210f2e9ed81104eede",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouterGate.kt": {
@@ -2757,7 +2773,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": {
-      "blob": "0f7bed9818fa7bf0e6ba36060ee6620dfa4be145",
+      "blob": "7664bea68045bcff9dab21350a48ae92c4cea5e6",
       "perf": [
         "* [timedOut] = the router gave up for time (search budget used up, or the engine stayed busy): another try with the",
         "* same or shorter budget (leg by leg) would time out too, so the planner does not retry.",
@@ -2774,13 +2790,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RoutingFingerprint.kt": {
-      "blob": "3744ffccc6799d249d957595b5ad8c07f898cb64",
+      "blob": "93386af92ea51d9f70057dc7c7fdb7eebaa2e589",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/SlowPlan.kt": {
-      "blob": "2efd3f158775ca48d2d2fb32e3c5e517f5480f70",
+      "blob": "0ebf84259a5b0674f63d15446745510ed9fdce7e",
       "perf": [
-        "* A plan calculation that reaches its time limit ([RouteTimeLimit]) – owner 2026-11-02 / 03 (onpath.private#13, #21 B):",
+        "* A plan calculation that reaches its time limit ([RouteTimeLimit]) – owner (onpath.private#13, #21 B):",
         "* - \"Weiter warten\": the calculation runs again with one more time-limit period ([RouteLimits.rounds] + 1) – BRouter",
         "*   cannot resume a search, so the new run gets the whole longer budget; routed pieces come from the engine's cache.",
         "*   At that limit it asks again (no maximum: the user decides).",
@@ -2790,27 +2806,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/StoredLine.kt": {
-      "blob": "9f4789a3c3716e83bdb62ef0f956f57b4af868ae",
+      "blob": "19e08621ea831e6cdbcaa38453df61d51c150659",
       "perf": [
         "* - every leg fresh in the [LegCache] (memory or the phone's leg store, data/LegFiles) → no stand-in: the plan run",
         "private const val MAX_CELLS = 4_000_000L",
-        "val temp = LegCache(capacity = n + 1)",
         "* [ExpandedPlan]; its legs sit under plain keys in a cache sized for all of them, which a leg that touches an anchor",
+        "val temp = LegCache(capacity = n + 1)",
         "if (k < 2 || m <= k || k.toLong() * m > MAX_CELLS) return null",
         "/** Never asked: every leg of a stand-in is in its cache. */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/StraightLineEngine.kt": {
-      "blob": "6f6f3ba3497664221309fc21fd9f0b479860cff6",
+      "blob": "4eb5d93a127b4925e96efdb21fb1580edfde1f05",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "1df1e7f7bee5332231a73f9b0626be9e4b47b991",
+      "blob": "101e7262319f3ee1d837da662e4b14d87424d38a",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
         "const val MAX_CALLS = 60",
-        "* A long track's call budget: one per this many metres (stage 0, 2026-11-17: München–Venedig, 564 km, needed 351",
+        "* A long track's call budget: one per this many metres (stage 0: München–Venedig, 564 km, needed 351",
         "/** The routing calls a track of [lengthM] may use: [MAX_CALLS], more for a long one ([CALL_PER_M]). */",
         "fun maxCalls(lengthM: Double): Int = maxOf(MAX_CALLS, kotlin.math.ceil(lengthM / CALL_PER_M).toInt())",
         "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(LEG_TIMEOUT_MS, cancel))"
@@ -2821,7 +2837,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/WaypointInsertion.kt": {
-      "blob": "65e1a772d4f33af8081e1c1053acf674b948d8e8",
+      "blob": "a04791812944402735116dc0b55947d166fe898e",
       "perf": [
         "var bestCost = Double.MAX_VALUE",
         "val appendCost = if (loop || stopOnly) Double.MAX_VALUE else Geo.distance(waypoints.last(), p)",
@@ -2829,14 +2845,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/WaypointSnap.kt": {
-      "blob": "16d81f9b8796e1ec97be181021cb80cf3ed67e7b",
+      "blob": "8ad3252c9f1341a7386a933b922e17a9708228e2",
       "perf": [
         "const val MAX_MOVE_M = 1000.0",
         "maxM: Double = MAX_MOVE_M,"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/AddPreview.kt": {
-      "blob": "4b8d3a82003561ec2109339c0a07357c3725c4ae",
+      "blob": "6ffe4976d0439de6dd6aff9846eea00cde92faa3",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/AddressQuery.kt": {
@@ -2857,11 +2873,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/BaseMapPlaces.kt": {
-      "blob": "cf8e84875a59b5b107238aaacabdf2aefb1698ed",
+      "blob": "8f2c7a564d95e4669674626b3c9eec54088e9797",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "8ca28ffc35d2d2d62ff9f86f38ec5b4690937384",
+      "blob": "ecf7484864dfdab9b5a7948cbd217bcc73cfc084",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2877,29 +2893,34 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "b602006662db4013fbb493868c271feeb61c8656",
+      "blob": "7b2ff7d298f24481e8f9612fc4d6db1495bf27a5",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
         "fun placesUrl(query: String, lat: Double, lon: Double, limit: Int): String = placesUrlOf(baseUrl, query, lat, lon, limit)",
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val (mainUrl, placesUrl) = requests(query, lat, lon, limit, baseUrl)",
+        "val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)",
         "const val LIMIT = 10",
         "fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
-        "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12): String {",
-        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=de\"",
+        "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))",
+        "* Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.",
+        "urlOf(base, query, lat, lon, PARKS_LIMIT, PLACES_ZOOM) + PARK_TAGS.joinToString(\"\") { \"&osm_tag=$it\" }",
+        "const val PARKS_LIMIT = 3",
+        "* at most [PARKS_LIMIT] parks in all. Pure.",
+        "return out.filter { it.kind != \"park\" || ++n <= PARKS_LIMIT }",
+        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,",
+        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang\"",
         "fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =",
         "urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
         "const val PLACES_LIMIT = 5"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "c5323721141d31d2b06f1af619a5d6faf6b136bc",
+      "blob": "e34820ac607fd05141c4a5b4ba0c297f047d8138",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
-      "blob": "e6ad1f0f18e84f2be5b254e6c37f79e84a8a3ade",
+      "blob": "6d7e5b854ae444e369a6ed8445ba197a522f0c2b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceIndex.kt": {
@@ -2910,7 +2931,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/RouteNamer.kt": {
-      "blob": "bb59cf1e23889774b7838e956f2345928d3fd2ec",
+      "blob": "ad85135c04ddea195d2aaf4a55a97ff85a1e2434",
       "perf": [
         "const val MAX_LEN = 40",
         "if (!loop && top != null) \"$s – $top – $s\".takeIf { it.length <= MAX_LEN }?.let { return it }",
@@ -2919,7 +2940,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": {
-      "blob": "bad38bba5a4a70205769eaa8c57a464066f97f32",
+      "blob": "67ce5d29dd5ffe02e3e0d31470d2b6bdc542ab8e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchLines.kt": {
@@ -2939,39 +2960,39 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt": {
-      "blob": "56b4a3f2b4cd4868a6b2563cd53f43c6492f3b9f",
+      "blob": "9b4b7aa6d0eb576e6d751c81de4a98666b86b0a5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceLookup.kt": {
-      "blob": "4e05520fc9ac1696a28ed66a97083f657bb8b6a9",
+      "blob": "6bfda1356438e25514dafd8ffa3b434751c93104",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceResolve.kt": {
-      "blob": "75d707c13c1cb2481d4e57b4fd727fea44748166",
+      "blob": "34f943bf01a60eb15845f04bab7da03020fbf9d8",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceText.kt": {
-      "blob": "cc2f7ad1eb46f842c8e6d7050d140c1377f4389d",
+      "blob": "adcbe6aca0c1f57b7a3de27f86bd8fa08dee75c5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/setup/PhoneCheck.kt": {
-      "blob": "d0cd2ffe6d0f4892e382cfb8d760fd451d7a60a5",
+      "blob": "799a7f0f230e1ef60d31a556c095716d5bfe7efa",
       "perf": [
         "const val SNOOZE_MS = 7L * 24 * 3600 * 1000"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/setup/SetupGuide.kt": {
-      "blob": "6a1f43b3ea7f7e642af8d7c1dde3ef422feb2a1c",
+      "blob": "8d078fc1ba46a940b7b8ac56fde7e21ce03ffd01",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/setup/VoiceSetup.kt": {
-      "blob": "64093c23f7d3870d98cda61d4e672b4c7daab681",
+      "blob": "79ea18a6854f83e6973e8bd0607ed78ad14b0973",
       "perf": [
         "const val SILENT_AFTER_MS = 6_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Aims.kt": {
-      "blob": "d6daf88240f3c9de20dd76e462dadb8773af8c5f",
+      "blob": "fb98768e09d9f059036bd5fe3971ca21ab5763ac",
       "perf": [
         "var d = Double.MAX_VALUE",
         "var hit = Double.MAX_VALUE"
@@ -2984,8 +3005,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Character.kt": {
-      "blob": "6715e0d08981ffb1f153c4578da5963a927e26f8",
-      "perf": []
+      "blob": "8487f9fc61223d2701d7114ceceefb673e0af147",
+      "perf": [
+        "/** „egal“: no limit to the ascent at all (owner); false with no [ascent] = up to what is usual (the POC) */",
+        "* is then that length on the flat, for what is usual), [anyUp] no ascent limit.",
+        "/** a loop may climb up to here: the end of [up], for „egal“ no limit */"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Facts.kt": {
       "blob": "aee13012d2fba1cd844602ba54d03b278f23e65a",
@@ -3000,7 +3025,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Generate.kt": {
-      "blob": "f31388ac1bac1c5b75b8e5c6429bea24731f5193",
+      "blob": "e3c0fdff410c2c71bc6a028a2e180ade5784aa5e",
       "perf": [
         "* Building loops – one pool, one assembly routine (the POC's `generate.py`). Every loop is a list of turning points",
         "* quarter turn away, two in a chain; a wished Ziel's aims always). When the pool stays small (mountains: few ways, most",
@@ -3032,7 +3057,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/NetReader.kt": {
-      "blob": "a843be8b5c8b92552a0acbfbd6d004f818dcdb99",
+      "blob": "e5357355a06bc2f2b906cfd9d0f5ffe04d4198e7",
       "perf": [
         "private inner class Tiles(val rc: RoutingContext, private val budget: Long) {",
         "if (bytes > budget) evict(key)",
@@ -3054,11 +3079,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Official.kt": {
-      "blob": "6632c739fc0c452e5422e27716d7707666bd6995",
+      "blob": "b497369c719bdb9ecaf07544208fc26d9223db78",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Place.kt": {
-      "blob": "05c12b18beefef1481e3b8e8235e8704b114ef57",
+      "blob": "0ff14b0b9b18bba2739e63fb61ae6efb69aa9028",
       "perf": [
         "/** loops that fit but climb more than wished (generate.pool) */"
       ]
@@ -3074,15 +3099,16 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/Score.kt": {
-      "blob": "2348949c2110775776804dd802bf378cb67821da",
+      "blob": "0d27f1b81320a89726a0207d5693ab7e8d17f839",
       "perf": [
         "if (s.length > 40 && \" · \" in s) s = s.split(\" · \", limit = 2)[1]"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/suggest/SuggestCards.kt": {
-      "blob": "9df06d2bdf046b0aca61ff0080c297ffa6ccaef7",
+      "blob": "e6c9421c68653913b4b1d7e344df87312dbb57a0",
       "perf": [
         "/** loops the method built and judged (the pool) */",
+        "/** null = „egal“: no limit to the metres up */",
         "var lo = Double.MAX_VALUE; var hi = -Double.MAX_VALUE; var sum = 0.0",
         "var best = causes[0].first; var top = -Double.MAX_VALUE"
       ]
@@ -3104,7 +3130,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/TourSuggester.kt": {
-      "blob": "e49b21f80ae124005692de7e6b720780b99e9b8e",
+      "blob": "f6810e21b3c2b9f0f227cfeed8d98c8521d484e3",
       "perf": [
         "/** What one wish gave: the shown suggestions first (in list order), then the rest of the pool by points. */",
         "* `ensureActive`, so a newer wish stops this one at the next phase instead of letting two runs hold memory at once.",
@@ -3132,7 +3158,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/app/SuggestService.kt": {
-      "blob": "ae23482aeb30635ffa2541e1a0119883b8aae0be",
+      "blob": "246050286751daed55883087b9b328e910442118",
       "perf": [
         "* Memory: everything a run reads (network, place, parsed suggest files ~45 MB for a 3 h bike wish) is local to [suggest]"
       ]
@@ -3148,7 +3174,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/PlanOverview.kt": {
-      "blob": "89f2fb2724f7819bbf0dfbf172b39a897b5fb1dc",
+      "blob": "bcc92c0ea62bd8a98bd512f61e13feb189825bb5",
       "perf": [
         "* Format 1 (bytes): varint format (1), varint tolerance in metres, varint entry count (≤ [PlanCode.MAX_DAYS]), then per",
         "* ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km). Longer than [MAX_BYTES] even at 100 m (beyond ~2 800 km): whole",
@@ -3168,7 +3194,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SaveRule.kt": {
-      "blob": "7bb98ba5026d477bc2ff90438075932a70100a6f",
+      "blob": "d78537a0be5bee21d6ceed8a05f16f7e5b4ec54a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncCrypto.kt": {
@@ -3178,7 +3204,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncItem.kt": {
-      "blob": "4ec9131865495838d1a6af53c456e94d70dd2573",
+      "blob": "36b8fd438fc19270cd0a8ba21806d3dccf261bde",
       "perf": [
         "* only, missing = unknown), 7 = routing fingerprint (ASCII, \"r1-\" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),",
         "* 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no",
@@ -3233,11 +3259,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLedger.kt": {
-      "blob": "443e9fef268cb1bf93373060d8478b32a9a417dc",
+      "blob": "743d9658a197e30a0fb5ca88da02f1a1ff1432be",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLimits.kt": {
-      "blob": "77490489004fb0474c387a8d78f6cc899d63058e",
+      "blob": "ea50109a58419cfe816c6b29ae507a73a4f32cfc",
       "perf": [
         "* deleted ones (tombstones) and the history of copies do not count. Saving a NEW tour beyond [MAX_TOURS] is refused on",
         "const val MAX_TOURS = 500",
@@ -3246,7 +3272,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncMerge.kt": {
-      "blob": "97bb02f371869e1e64bdd7fc6b0514bdfcb55939",
+      "blob": "ac388e23690aad8b3e6767368d9c845e4c09a8f2",
       "perf": [
         "val seed = \"OnPath copy \".encodeToByteArray() + (B64.decode(loser.id) ?: ByteArray(0)) +",
         "val base = (loser.title ?: \"Plan\").take(SyncFormat.MAX_TITLE - COPY.length)",
@@ -3254,7 +3280,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncRound.kt": {
-      "blob": "c0dff1eaa3d19a729f71bb07f60ac7a73b8c2d91",
+      "blob": "04726d0d560ef69a91e50ba28ed10fb85fb23944",
       "perf": [
         "* answer at all: no network, timeout, DNS) and never throws.",
         "* a 409 (someone wrote first) means read again and push once more ([MAX_PASSES]). At most [WRITES_PER_ROUND] writes",
@@ -3278,7 +3304,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/TrackCode.kt": {
-      "blob": "85c48041b37cfe9fc56f10642f24f0702c143f5d",
+      "blob": "4b723d3808180053cba09fc55ad12ad4d37ec2e5",
       "perf": [
         "const val MAX_POINTS = 200_000",
         "const val MAX_SEGMENTS = 2_000",
@@ -3295,7 +3321,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/time/BreakDetector.kt": {
-      "blob": "851cdab4f77a390ca1225f41f39c43dc425681b4",
+      "blob": "3d04f50b3152e1e69991ae827bb9219bb438a28e",
       "perf": [
         "val slowGap = gap >= minS && Geo.distance(lastLat, lastLon, lat, lon) / gap < GAP_SPEED_MS",
         "while (recent.size > MAX_RECENT) recent.removeFirst()",
@@ -3304,7 +3330,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/time/PaceModel.kt": {
-      "blob": "b0a07a016005d1261804f39dadcd63b176382cc0",
+      "blob": "8b069e13e02fc50d659414bc84c30d45c2dbb97f",
       "perf": [
         "const val GROUP_LIMIT = 0.05",
         "grade < -GROUP_LIMIT -> DOWN",
@@ -3329,7 +3355,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/RouteTimes.kt": {
-      "blob": "038b7c8d9bb0e71cbcfc6c8272d718617d58d9b1",
+      "blob": "d949be70e214f94a634395175b124a599622187c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TimeBreakdown.kt": {
@@ -3337,11 +3363,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TimeEstimate.kt": {
-      "blob": "3ce7c7bed6f32b2d9786c19fed1beedf493715ca",
+      "blob": "489b72f14c44248c6d19fb8d0ad6ce9da8916a81",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TourReview.kt": {
-      "blob": "d41ec541cbda323d4c4e37e4ad1826a34df2eaff",
+      "blob": "6c4eb2ccfd5762807128e97943091f2781d1e4ef",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TourTimesStore.kt": {
@@ -3349,7 +3375,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/time/TripPace.kt": {
-      "blob": "d70083578cff005d1f05623bc50f8409c58af576",
+      "blob": "ccdb072b30dd1511319ae81a3da2a96d20bc0d68",
       "perf": [
         "*   yet take half of the trip factor ([RHO]); clamped to [MIN_F]…[MAX_F].",
         "*   moves later as time passes (checked every 30 s). A new setting resets that limit once. A **new line** (plan edit,",
@@ -3374,11 +3400,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/time/TripTime.kt": {
-      "blob": "85d063c222b41b7eae2e382a51d9eb54093637e2",
+      "blob": "2896ccb5d4601c74b2219daf77342a72df2cfa8a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/ui/StopTokens.kt": {
-      "blob": "df082184884c7055ff2f4c26afaad64d4848d3ce",
+      "blob": "9545d381e7d190319969dd1d6aea5ae3a3db4289",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/update/AppVersions.kt": {
@@ -3386,12 +3412,12 @@
       "perf": []
     },
     "app/src/main/java/com/onpath/app/routing/BRouterEngine.kt": {
-      "blob": "b9676080000217645ceffac8c2672bbed07965e1",
+      "blob": "9035c8aa368220957170125d96b614a3f21fe807",
       "perf": [
         "* request (same points, activity and SAC limit) returns instantly.",
         "* Via points are hints: BRouter snaps each to the nearest usable way (within [MAX_SNAP_M]) and,",
         "* result cache's key. The app passes the setting (EngineProvider – the same for planning and a tour's re-routing);",
-        "* The app's search cost (owner 2026-11-27, [RouteCost]): the time limit becomes at least twice the leg's phone",
+        "* The app's search cost (owner, [RouteCost]): the time limit becomes at least twice the leg's phone",
         "* estimate, and each searched leg teaches the phone's factor. Null (the web planner, the JVM tests) = today's limit.",
         "var nearest = Double.MAX_VALUE",
         "private val cache = object : LinkedHashMap<CacheKey, RouteResult>(CACHE_SIZE + 1, 0.75f, true) {",
@@ -3434,8 +3460,8 @@
       "blob": "b19cf17055bf06fb8824fb1f47a8664f8c983933",
       "perf": []
     },
-    "app/src/main/java/com/onpath/app/map/ActivityLayers.kt": {
-      "blob": "daff315bf987a7e921a9aa43c1ead9653efe426f",
+    "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": {
+      "blob": "8aa0d60c52de6f78ffe8a3a080df6d1f944e85cb",
       "perf": [
         "* Filters of the hiking band for the T level [limit] (SAC T1–T5): [HIKE_BAND_LAYERS] id → MapLibre style",
         "fun hikeRouteFilters(limit: Int): Map<String, String> {",
@@ -3675,72 +3701,72 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesState.kt": {
-      "blob": "cd1fcb4eb1a8cf8a2787d70c2eea084114a90750",
+      "blob": "38877700beef9d75f59fa4f3ad8fadeaa6f41404",
       "perf": [
         "* recycle bin), Zuletzt ↔ saved, the recycle bin, the draft limit and a tour's line."
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveDialog.kt": {
-      "blob": "a2a5f5db25c8c2ce4c497bacb27515f768e3f8b7",
+      "blob": "bbb69101c15049c48e82de8eab0d7417d77b4c87",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt": {
-      "blob": "6530fefaada1f208cee91ff27f14fe629508eb9e",
+      "blob": "d1f48a9c5381dec7e52ca37ad5b1c14854d47e5b",
       "perf": [
-        "if (pts.size > com.onpath.app.routing.PlanCode.MAX_POINTS) {",
-        "host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS, com.onpath.app.routing.PlanCode.MAX_POINTS, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)"
+        "if (pts.size > PlanCode.MAX_POINTS) {",
+        "host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - PlanCode.MAX_POINTS, PlanCode.MAX_POINTS, pts.size - PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RecentPlansState.kt": {
-      "blob": "a1b0704fb5944adae525d04707446b45c4d2f676",
+      "blob": "c8ac34fa3530479044b3f0b44bcb665189562282",
       "perf": [
         "private val nameWaitMs: Long = NAME_WAIT_MS,",
         "const val NAME_WAIT_MS = 5_000L"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": {
-      "blob": "741c1b2b2659915bd27c7a0aa0be315f976999c6",
+      "blob": "c4a6c02d6ee5e0b3b8f5cb6de7ad1f83748baa51",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt": {
-      "blob": "ae46b1a8c81d4ff5a0f1d3c07ba1d124ed4d5a1a",
+      "blob": "680e54f4f0ab91eebaa3fefb57da2ff6e57c39e3",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveStore.kt": {
-      "blob": "a4af85b728c9bef17a61f5609eaeba25abc28aae",
+      "blob": "ed744f5f82361a244318c4c64e04d30ce100ac79",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/KeptPlacesSlice.kt": {
-      "blob": "11d15deee77f8cfbe35732f5be2ef71901dca58e",
+      "blob": "c2ddce183b16be35083a59756d07ca8dc6c093ff",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanDocument.kt": {
-      "blob": "77e78edd4f6a09ce30d80cf6cb29cc29e78caced",
+      "blob": "09334ca3d7f9cf4373da32ca706dc253cb327839",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/NoticeBoard.kt": {
-      "blob": "8ec32994377f88ea908f071a31703e8f41e040ef",
+      "blob": "ae6d7f9ad29953d0d233bcda08753f11b7b46f68",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MultiDayFlow.kt": {
-      "blob": "5971976958236c6a13c56d72785581f6d4091572",
+      "blob": "ec3f4d6258e4015e9c0791c48cebb15976d0cbf6",
       "perf": [
         "*   memory; Save stores the trip while the day's start and goal stay (MD-3), a copy otherwise (MD-4).",
         "Problems.trace(\"plan\", \"Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)\")"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": {
-      "blob": "a4982a9888339cc2507827d4aa33c5e645e6282f",
+      "blob": "38b4ece7b4aec6a233ad81ab5907d7a387ac890a",
       "perf": [
         "/** The plan run reached its time limit: the periods of the run that asked; null = none. */",
         "fx.estimateS.isInfinite() -> \"A leg beyond the phone's capacity – asking first\""
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt": {
-      "blob": "1993d425dee31603b2eda80ba5ffe10b3971aeca",
+      "blob": "40c6a4ab0ff4b258097d3ba571f2d92f3932deba",
       "perf": [
         "*  2. [route] / [findReach] (the routing thread; pure: engine, leg cache and cancel signal are passed in).",
-        "// a point put in ON the known line (a stop, a night – owner 2026-11-27): its leg cut first, from memory, so the long-leg",
+        "// a point put in ON the known line (a stop, a night – owner): its leg cut first, from memory, so the long-leg",
         "// it is routed. A new run (an edit, an activity change …) starts at one time-limit period and drops an open",
         "// \"Weiter warten?\"; in Plan the time limit asks (SlowPlan), a run for Navigate keeps the straight lines",
         "if (take.fit) fitFirstRoute(it.points, pts, if (take.rises) SheetRise.FIT_WAIT_MS else 0L)",
@@ -3751,11 +3777,11 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/RoutedFor.kt": {
-      "blob": "946ded9b88cb919373636fc20d0de6965672b641",
+      "blob": "bcee45c090a4a8889c382fc4ff45176993f10cd1",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanSettle.kt": {
-      "blob": "ff20a5ee11c473fcb9125cf7f2a0882d34d94d72",
+      "blob": "9722d14c7531decb366d8b59f3fee0712f3d6ad9",
       "perf": [
         "* ([failures] per leg id, [capEpoch], [FAIL_CAP]), what a taken run asks to settle ([prepare]) and the blocking work",
         "* ([settle]: the settle itself, the cap's count, the quiet re-run from the cache alone). The app's [PlanRecalcSlice] adds",
@@ -3776,13 +3802,13 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanEditState.kt": {
-      "blob": "bd16a5df17415bb06006cbbd357282f884ba744b",
+      "blob": "e4e44566d72e8eb185b0350b6133a0f3e2e988fa",
       "perf": [
-        "// meanwhile (followFromPlan lives in memory only; Pixel 2026-11-01: a blue line without points stayed). A shown"
+        "// meanwhile (followFromPlan lives in memory only; Pixel: a blue line without points stayed). A shown"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceAddState.kt": {
-      "blob": "a99d1ac482737c12baa5f666f12845f4b408c626",
+      "blob": "fcbab9ae41143356c32d00047341134651be5805",
       "perf": [
         "* The router [PlaceAddSlice] measures a hold beside the plan on (the engine, its leg cache and the Planner stay in :app).",
         "* The routed length [a] → [b] for [act] / [level] in metres: from the leg cache, else one leg by the planner (then in the",
@@ -3792,17 +3818,17 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": {
-      "blob": "b187d5f48587b245d44f9c8cbf281a1ac92364d5",
+      "blob": "94416eaaf63d89d7101dccb92af0e246f0ee582a",
       "perf": [
         "* place ([PlaceAddSlice.holdMeasuring], same time limit, fallback and cancel as the hold's measure) – the menu opens with"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/NoticeTypes.kt": {
-      "blob": "c94783a779c8611d347063c6ba1782e137be90fa",
+      "blob": "1debe77bc67237e073d48ea2700fd9135c3656e0",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ShownTrack.kt": {
-      "blob": "2501b3dfbc854db0fe3fbd2caa388556db9044f2",
+      "blob": "031ddd87f2337390b3907ab92c8523d33c94a6f7",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/TrackThen.kt": {
@@ -3810,7 +3836,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/SyncNote.kt": {
-      "blob": "019e08db2b4cd8b7ade14a5890ce3856ed6c2c93",
+      "blob": "97e03ff3c02bfdc8f9df60218cf9156b14748c59",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/TimeDetailsUi.kt": {
@@ -3822,41 +3848,41 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/DayTableUi.kt": {
-      "blob": "ecb236a009246af8706dcb8fae2462b99a7fb68a",
+      "blob": "a67f19c34daaf3eb62998d512a66e37235b279f5",
       "perf": [
         "* their units, exceeded values marked), its end ([end]: moon / bed; null = the finish, the goal flag) and [over] (a limit per"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MultiDayUi.kt": {
-      "blob": "d24e8e67b81a80785a471cfd3b0bcdb886b51721",
+      "blob": "d9c99216a914f769225cad99abf7e4ea9be8aa8b",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/SettingsPage.kt": {
-      "blob": "07a8234d36be5a9741825a45c22dcfecdd693ae1",
+      "blob": "aab0fb9735ad6d680f1a9bc4612416d3e2df8c97",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/Ports.kt": {
-      "blob": "df8174145605e474e26c28ef93f6bf84b1c26e83",
+      "blob": "915b5e8cae202971e76a9e89236c6e64e0a1dafd",
       "perf": [
         "* [CoroutineBackground] (`launchSafe` + `withContext(io)`); the planner: [work] at once on its in-memory store, then [then]."
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MultiDayPorts.kt": {
-      "blob": "dc791e0701dd0f04be49a587e115edf25deec7d1",
+      "blob": "19bf15e740cbf7eb797a1277d05e22903614ca3e",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": {
-      "blob": "da5f4b9696d3da6252e42bd04ff53540276c87c4",
+      "blob": "811d58e6343da9525e9916172035d3fdba2c8039",
       "perf": [
         "const val SETTLE_MS = 500L"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": {
-      "blob": "0ae700e453477dc5c2b59f3ff3e1b73d3de1e90d",
+      "blob": "7c2b94766f7bba04c180edc3f8bca5c3f9b47102",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ImportRules.kt": {
-      "blob": "be877a35dc67b0a6035c9b6fbc5e21021a23c2be",
+      "blob": "eea96ba6f378670738e820fd8eef17b0a7875598",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/LoadNames.kt": {
@@ -3864,7 +3890,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/PlanGps.kt": {
-      "blob": "990d3e3106799b6232d0dc1b7504ed4820440f22",
+      "blob": "c809ef07153eddca072ffcd364856219ca6a92f7",
       "perf": [
         "const val NOTE_MS = 4_000L",
         "Note.SEARCHING, Note.TURN_NEEDS_POSITION -> NOTE_MS",
@@ -3873,23 +3899,23 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/PlanSize.kt": {
-      "blob": "1b7a9041b39fc22fc7ea7433a93f8e4b45c0312f",
+      "blob": "100f4e8fac07eb31f2b7905989690b61901db0dd",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ExpandGesture.kt": {
-      "blob": "1f0e0758d8e4fb93ab715b3058d0a93d98cff809",
+      "blob": "0257a7fae55e205bd21c2f340556ee59b2e54f4f",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapControlsEnabled.kt": {
-      "blob": "ea6ed1295b453607e3e198839102abae7d31c8f0",
+      "blob": "abe04e228753f59a966b69b118c8c56df4e1a3d7",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MessagePlacement.kt": {
-      "blob": "6e986687f008b2676bce649e52d40937c7a8e04a",
+      "blob": "e1c380463ec8e90a04d59514aea12873737c601d",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapDimens.kt": {
-      "blob": "97bc7050ab67fa455629eecffb221e0280473d87",
+      "blob": "3210dc031ecbcac0ae465d74b24ea614999b997c",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapSizes.kt": {
@@ -3897,17 +3923,17 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/OverviewPillPlace.kt": {
-      "blob": "ad2fae05156b3b4e4b5bd5b0d43acd4fc8e08a4d",
+      "blob": "333e2b2d325e04fc3727c32ce92cd76a8fc6466a",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt": {
-      "blob": "491cc1bf96edf04d6296847c06b1a3011bea48da",
+      "blob": "86172ddd70077f4bcef1a9cc6927b9a04a5bcb7f",
       "perf": [
         "const val FIT_WAIT_MS = 500L"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "130a5b3cb9fa6b04c1f5123b361f1b90a59063a2",
+      "blob": "09e8caca5819e07f147040398dc1588c1f9444c7",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
@@ -3915,7 +3941,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "f31bdd346b0c98cd3aeb9524a7588c7bea35bf39",
+      "blob": "fd6c6103157150aa21c6d20c3496386ea3dfa524",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -3934,20 +3960,21 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": {
-      "blob": "936679c5b37170844034fddeef55d4f87fba1c80",
+      "blob": "9cad968e541cbe1358bb31aab6850e6e50442edd",
       "perf": [
         "const val LOOP_MS = 400L",
         "const val BOX_MS = 5_000L",
         "const val PAUSE_MS = 1_000L",
+        "const val MAP_MS = 1_000L",
         "* loop over it; [paused]: it cannot go on by itself ([PAUSE_MS]); [question]: a box or a question is open – it goes first, nothing beside it.",
-        "* [map]: a map the user asked for (a place, a point, a tap, a route): 12 s and more, every outcome is said in the box – it comes at [LOOP_MS],",
-        "map -> if (waitedMs >= LOOP_MS) BOX else NOTHING",
+        "* [map]: a map the user asked for (a place, a point, a tap, a route): every outcome is said in the box – it comes at [MAP_MS]",
+        "map -> if (waitedMs >= MAP_MS) BOX else NOTHING",
         "waitedMs >= (if (paused) PAUSE_MS else BOX_MS) -> BOX",
         "waitedMs >= LOOP_MS && !menu -> LOOP"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "825252f2b615e45112b95ee7e7d6ee4ab1c4dad0",
+      "blob": "c2df842bf3621444663aa7777a35c674f4760381",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -3960,16 +3987,16 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": {
-      "blob": "26a9a4b6bcd2e12fd43de2d09e9f5346f328d0cd",
+      "blob": "ef1c0cc48ba13d45faa48610819f44307c4a7b8b",
       "perf": [
         "const val GREEN_MS = 10_000L",
         "fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS",
-        "* Why nothing runs although areas of [states] are asked for (Karasjok 2026-12-05: 13 areas held by the server's day limit,",
+        "* Why nothing runs although areas of [states] are asked for (Karasjok: 13 areas held by the server's day limit,",
         "* the pill said „Offline: lädt …“): [Sign.SERVER] = the map server builds none now ([MapLoadUi.holds]: its day limit, builds"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt": {
-      "blob": "f8af6693544f7bd5c0bc688873b3dc59bdef1b0e",
+      "blob": "3158199c9267672468871508bfe954722be9833c",
       "perf": [
         "* session goes on with what it learned in memory. Thread-safe.",
         "* places of a [StepShares]; start [SUGGEST_DEFAULT]. Default accessors: a memory that keeps none uses the start values.",
@@ -3977,11 +4004,11 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RouteListRules.kt": {
-      "blob": "7d769f74028f9356cf87adee6fa0d4c2d51cd31b",
+      "blob": "c4c2f16a797c056e1346f8e4fce40b1250e4daad",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "b93d1e9cf5ae68c5294878e78fb88d1fe3e81dd4",
+      "blob": "e886cc8fa91e44c69f7d339b42ad55ceae04b16b",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",
@@ -3993,7 +4020,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {
-      "blob": "236e5c5a5538ce318f27210c69fe9e0a191b6b50",
+      "blob": "fb19c9f81cd785e03279f213250aaea02e77906b",
       "perf": [
         "* where the way is steep up to [MAX_EXTRA_ALPHA] more. The slope is taken over [WINDOW_M] around each point (so a DEM",
         "const val MAX_EXTRA_ALPHA = 0.22f",
@@ -4201,15 +4228,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "43f06dd6ca5dc209b8f5722223839c4b2afab46f",
+      "blob": "aab84c18519165b46ab864bbcd32374eee083fc8",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
         "const val CAP = PlanCode.MAX_POINTS - 100",
         "const val MAX_CORRIDOR_M = 2_000.0",
         "/** The first pass's call limit for a day tour: a cap against a run-away, far above what a day tour needs. */",
-        "// to the end (≥ 99 %, captain 2026-12-09), never stopped by the budget half-way",
-        "// a day tour has no call budget that could run out before the tour does (Chriss 2026-12-09: „lieber länger",
+        "// to the end (≥ 99 %, captain), never stopped by the budget half-way",
+        "// a day tour has no call budget that could run out before the tour does (owner: „lieber länger",
         "val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8",
         "else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
         "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
@@ -4219,16 +4246,16 @@
         "if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break",
         "corridor = minOf(MAX_CORRIDOR_M, corridor * 2)",
         "while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {",
-        "} while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (Chriss 2026-12-09)",
+        "} while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (owner)",
         "val out = { calls - checkStart >= budget || stopped() } // a long tour: its budget; a day tour: none",
         "// a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the",
-        "// tour does (field 2026-12-09); a long tour: its usual limit, then the corridor pass repairs what it left",
+        "// tour does; a long tour: its usual limit, then the corridor pass repairs what it left",
         "if (out()) { idx += to; break } // the budget is used: the rest as one leg",
         "var best = -1; var bestExtra = Double.MAX_VALUE"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
-      "blob": "0f9f27cb9364a3bff8c0d1b8d712fdcd82d5790a",
+      "blob": "bebcf5163115173e285e768199b925a112e25902",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val u = urlOf(baseUrl, query, lat, lon, limit)",
@@ -4245,7 +4272,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StreetNames.kt": {
-      "blob": "2a99714a4dd9ecec9095647ca37976f35a44b0cd",
+      "blob": "0321b259667a561fd78c9b2ef5250e816302f652",
       "perf": [
         "* - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its",
         "const val MAX_OFF_M = 8.0",
@@ -4264,21 +4291,21 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellLoadOrder.kt": {
-      "blob": "294a8f407865463e62fc6bd51b8b825e0a2cd59c",
+      "blob": "f6eecdfbe5ce4b1587f43649a336d356864b393d",
       "perf": [
         "/** An area on its way to the phone: sent, building, ready on the server or downloading (not held by a server limit). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/RegionBounds.kt": {
-      "blob": "77adea994bcd6315851f18b42e3d0b84f208eaf2",
+      "blob": "9234adee0d1a3abb7d52a1b468dc04798c8e9137",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/CrossingCues.kt": {
-      "blob": "add09ce22e64da4b0880ba97d9954bec9b76f228",
+      "blob": "22cdf410c0eafa58f90277875d916abc3ca61774",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/AutoReplan.kt": {
-      "blob": "1d4dcdfd263ab130ccdb6d083905317489fddb9c",
+      "blob": "7a2ee2393528d221a3607bb30d6c5e9cfac27905",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/RouteHint.kt": {
@@ -4286,7 +4313,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
-      "blob": "ad0f075fd44b10d498f2c0f140483495ed1c618e",
+      "blob": "617b1f16604ded2e8e0ed39d9523ff5a117441a6",
       "perf": [
         "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
         "const val SILENT_AFTER_MS = 3_000L",
@@ -4295,14 +4322,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/JumpRun.kt": {
-      "blob": "77b79e870462c00f850ea0a705d829f369843e8b",
+      "blob": "3fd65f6e9c7e04e7e7d34ef409e2e60802a18848",
       "perf": [
         "* by the time stayed above [PointFilter.MAX_SPEED_MS]: 50 km off = 24 minutes without track, navigation, arrival.",
         "return dt > 0 && Geo.distance(a.lat, a.lon, b.lat, b.lon) / dt <= PointFilter.MAX_SPEED_MS"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/NavProfile.kt": {
-      "blob": "40747368a78ed7a672749a6a62900ba742517670",
+      "blob": "841075d042eaa4ac1b93529fc2feab3702d9f6b8",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt": {
@@ -4310,15 +4337,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/suggest/SuggestAbout.kt": {
-      "blob": "b76cd3c971060a356b0447253fefc2b827cbad0c",
+      "blob": "1fe6bbc86bd1ac619ada65d0fc601db46ffa338b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/SyncLater.kt": {
-      "blob": "1d132bb02d70bd2348f6cb9c9abf5174e559198e",
+      "blob": "d2505d278d8d90d05dce1adcbf91bd19928683e6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FollowMemory.kt": {
-      "blob": "5e9a8e8fd8e48c853d0223f33e5d8614c0fbc084",
+      "blob": "6ec120be3333c2011d1b1f9e3732eabc462e6b59",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/ProtoReader.kt": {
@@ -4327,6 +4354,102 @@
     },
     "core/src/main/kotlin/com/onpath/app/net/UserAgent.kt": {
       "blob": "0e51ff57903d48595c0085f3f9f51864431bc7d8",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/live/DbLiveTrack.kt": {
+      "blob": "9dadc0d85eb2fb4c878a1f9af972d8bac458e160",
+      "perf": [
+        "* @param plannedStore where the planned arrival is kept across app restarts ([PlannedArrivals]); null = memory only",
+        "!s.gpsLost && lastTime != null && t - lastTime >= STANDING_MS -> (t - lastTime) / 1000",
+        "stillS = still?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt(),",
+        "const val STANDING_MS = 120_000L",
+        "// no plan right now (a new line without its estimate yet): memory and file keep the last one"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/live/HttpLiveBox.kt": {
+      "blob": "7a144bab56cc7088e9f25a3c5046c3750bfabc3d",
+      "perf": [
+        "* plan.onpath.earth): `HttpURLConnection`, [CONNECT_MS] / [READ_MS], the write token as `Authorization: Bearer`.",
+        "* **Never throws**: no answer (no network, timeout, DNS, anything else) is `LiveReply(0)`, an answer is its status with",
+        "connectTimeout = CONNECT_MS; readTimeout = READ_MS",
+        "while (total < MAX_ANSWER) { val n = s.read(buf); if (n < 0) break; total += n }",
+        "// expected: no network, timeout, DNS – hours of it in the mountains; the uploader waits and tries again",
+        "const val CONNECT_MS = 10_000",
+        "const val READ_MS = 15_000",
+        "private const val MAX_ANSWER = 65_536"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/live/LiveFiles.kt": {
+      "blob": "5bf9728823fb8957babb26f620511426816286e8",
+      "perf": [
+        "* memory copy for this process. Only the live lane's thread calls it.",
+        "Problems.warn(\"live\", \"Live sharing: $name could not be saved (kept in memory while the app runs)\", e)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/live/LiveLane.kt": {
+      "blob": "06bce38b08298b8d4375f996f5ac470ef54486bb",
+      "perf": [
+        "// never spin: at least MIN_GAP_MS after the step before, whatever the uploader says",
+        "val floor = lastStepMs?.let { it + MIN_GAP_MS - now } ?: 0L",
+        "try { Problems.error(\"live\", \"Live sharing: could not $what\", e) } catch (ignored: Throwable) { /* expected: the log itself failed (no memory); the lane goes on */ }",
+        "const val MIN_GAP_MS = 500L"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/map/MapEvents.kt": {
+      "blob": "0ab6875bcd6ac9861dacbc9cc2063337110a1ab9",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/MapPictureGuard.kt": {
+      "blob": "fa4aa229433ad40d4420ef378ead98ce3df0186a",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/OverviewPictures.kt": {
+      "blob": "18f5c39fc8a3497f42240b5e5c3ab01eb80caa0c",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/PositionDot.kt": {
+      "blob": "20f2e26e0da056f003ab508669a5d902c8682ae3",
+      "perf": [
+        "const val JUMP_AFTER_MS = 3_000L",
+        "const val MAX_SCALE = 1.3f",
+        "lastFeedElapsed == 0L || nowElapsed - lastFeedElapsed > JUMP_AFTER_MS"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/map/RouteLook.kt": {
+      "blob": "2182c9d3b2edcea36598e7638f84c05f7997f81c",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt": {
+      "blob": "2e92e85108607f748f8c678716ef452148ac1f2c",
+      "perf": [
+        "* [DURATION_MS], then a short haptic. The line is revealed by distance – the source gets the first part of the legs",
+        "const val DURATION_MS = 500L",
+        "const val MAX_POINTS = 4_000",
+        "!firstDraw && !sameRoute && planMode && pointCount in 2..MAX_POINTS && animationsOn"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/map/RouteThumbs.kt": {
+      "blob": "e17e9031899004c67b846a4ee3a5db9c9299791e",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/PlanRow.kt": {
+      "blob": "97ab368554a471f2fcaac3158c29f963ffbede4e",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/ProfileScrub.kt": {
+      "blob": "428996d619da59e7e2bc32cdd3a0b51dfca5759d",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/RouteRowDate.kt": {
+      "blob": "4d2fd30ca9e3144ccfc7aeea5b80ded56a9c4616",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/RoutingLoads.kt": {
+      "blob": "04fbf409414c2dc35e294e96db809ec8e9fcd8f2",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/ui/scan/PairScan.kt": {
+      "blob": "efee7a44146cc276d862ebb6dc321e0d89627879",
       "perf": []
     }
   },
@@ -4405,7 +4528,7 @@
     },
     "web/app/src/main.ts": {
       "app/src/main/java/com/onpath/app/debug/Diagnostics.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
-      "app/src/main/java/com/onpath/app/map/ActivityLayers.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "app/src/main/java/com/onpath/app/poi/PoiTap.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",

@@ -28,7 +28,7 @@ import com.onpath.app.debug.BuildName
 import java.io.File
 
 /**
- * „Test“ on every page of „OnPath Test“, also in its screenshots (Chriss 2026-12-12, picture A „oben rechts“): the lower
+ * „Test“ on every page of „OnPath Test“, also in its screenshots (owner, picture A „oben rechts“): the lower
  * edge of the status bar, right – under Android's signs, over the app's first element, so it covers nothing and stands at
  * the same place in Plan, Navigate and Meine Touren. Never in the release or the Play app ([BuildName.isTest]). It takes
  * no touch and is silent for TalkBack.

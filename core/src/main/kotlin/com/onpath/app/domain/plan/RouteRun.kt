@@ -27,7 +27,7 @@ import com.onpath.app.routing.SlowPlan
  *   goes, [viaData] and [compareActivity] are taken by this run, a plan without points may raise the sheet again.
  * - [Event.Slow]: the newest run takes a while → the sheet offers Cancel.
  * - [Event.Returned]: the router came back. Not the newest run (or its job stopped): [Effect.Superseded], nothing else.
- * - [Event.Succeeded] → [Effect.TakeRoute] with its decisions: the sheet rises once per plan (owner 2026-11-08,
+ * - [Event.Succeeded] → [Effect.TakeRoute] with its decisions: the sheet rises once per plan (owner,
  *   2a54f2e4), the first route is fitted, map data along it is freshened only for a plain plan run, the plan baseline
  *   is adopted; then the tour follows it ([Effect.FollowNewRoute] for "Continue navigation", else
  *   [Effect.FollowEditedPlan] for an edit during a tour – not for an adopted baseline).
@@ -69,17 +69,17 @@ data class RouteRun(
     val compareActivity: Boolean = false,
     /**
      * Which plan is asked about before it is routed: today's day rule ([LongRule.DAY], the web planner); the app injects
-     * its phone rule (`PhoneLongRule`, owner 2026-11-27 – the longest leg's search time, beyond the phone's capacity).
+     * its phone rule (`PhoneLongRule`, owner – the longest leg's search time, beyond the phone's capacity).
      */
     val longRule: LongRule = LongRule.DAY,
     /**
-     * A Plan run asks "Weiter warten?" at its time limit ([SlowPlan], the web planner); false (the app since 2026-11-27):
+     * A Plan run asks "Weiter warten?" at its time limit ([SlowPlan], the web planner); false (the app since):
      * the limit already allows twice the leg's estimate – at it the legs left become straight lines with the usual line.
      */
     val askSlow: Boolean = true,
     /**
      * The plan whose question weighs the whole route ([LongRule.askWhole], [Event.AskWhole]): a long route opened unrouted
-     * (field 2026-12-09, `SyncedRouting.routedWhenOpened`); any other points (an edit) get the per-leg rule again. App only.
+     * (field, `SyncedRouting.routedWhenOpened`); any other points (an edit) get the per-leg rule again. App only.
      */
     val whole: List<GeoPoint>? = null,
 ) {
@@ -122,13 +122,12 @@ data class RouteRun(
     sealed interface Event {
         /**
          * The plan is to be routed (again) for [points]; [planMode]: the Plan screen shows; [newPlan]: a plan begins (`SheetRise.resets`);
-         * [askLong] false: never the long-plan question (the planner's multi-day tour, owner 2026-11-18).
+         * [askLong] false: never the long-plan question (the planner's multi-day tour, owner).
          */
         data class Recalc(val points: List<GeoPoint>, val activity: Activity, val planMode: Boolean, val newPlan: Boolean,
                           val askLong: Boolean = true,
                           /**
-                           * The plan as it is routed – with its anchors / support points between the visible points (owner
-                           * 2026-11-27, „Lange Browser-Touren auf dem Handy“): the long-leg question weighs these legs, so a
+                           * The plan as it is routed – with its anchors / support points between the visible points (owner, „Lange Browser-Touren auf dem Handy“): the long-leg question weighs these legs, so a
                            * long leg cut by support points is not asked about; null = [points]. [longLegs] = the visible leg of
                            * each of these legs (the question names the visible one).
                            */
@@ -269,7 +268,7 @@ data class RouteRun(
         } ?: stay()
         is Event.PlanAnyway -> when {
             e.points.size < 2 -> stay()
-            // the app (no "Weiter warten", owner 2026-11-27): „Berechnen“ asks again with the leg's estimate – never a blind yes
+            // the app (no "Weiter warten", owner): „Berechnen“ asks again with the leg's estimate – never a blind yes
             notRouted == NotRouted.LONG && !askSlow -> to(this, Effect.Rerun(sameCause = false))
             notRouted == NotRouted.LONG -> to(copy(longOk = e.points), Effect.LoadDeferredMaps, Effect.Rerun(sameCause = false))
             else -> to(this, Effect.Rerun(sameCause = false))

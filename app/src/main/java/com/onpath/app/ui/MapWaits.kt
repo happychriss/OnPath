@@ -4,9 +4,10 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.domain.ActionPercent
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.StepShares
+import com.onpath.app.ui.progress.WaitChain
 
 /**
- * The wait window's waits, one per job (owner 2026-11-19: never back, never standing): the same wait goes on while the
+ * The wait window's waits, one per job (owner: never back, never standing): the same wait goes on while the
  * window is away for a moment (an offline blip, all areas waiting for Wi-Fi, the view showing the detailed map) and
  * comes back for the same job – its bar where it was. When the window goes while the loads go on, the sign beside takes
  * over from the window's percent ([ActionPercent.seed] – A turns into B, no step back). A failing update shows the last
@@ -60,7 +61,7 @@ class MapWaits(
     fun drop() { wait = null; key = null; last = null; hiddenAt = -1L }
 
     private fun end(w: MapWait, now: Long) {
-        com.onpath.app.ui.progress.WaitChain.mapDoneAt = now // the route's window may follow („Karte geladen ✓“)
+        WaitChain.mapDoneAt = now // the route's window may follow („Karte geladen ✓“)
         if (w.learnable) try { learn(w.durations()) } catch (e: Exception) {
             Problems.warn("cells", "Wait window step times not learned", e)
         }

@@ -269,7 +269,7 @@ interface RoutingEngine {
     fun lastLockWaitMs(): Long = 0L
 }
 
-/** A router that follows marked trails as strongly as a plan says ([MarkedTrails], Chriss 2026-11-29: part of the plan). */
+/** A router that follows marked trails as strongly as a plan says ([MarkedTrails], owner: part of the plan). */
 interface TrailsRouter : RoutingEngine {
     /** The same router (one search at a time, one cache) with the level [level] for every request. */
     fun routerFor(level: Int): RoutingEngine

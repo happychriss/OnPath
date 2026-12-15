@@ -49,20 +49,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.strings.*
 
 /**
- * The activity picker (owner 2026-11-27, variant C „Rad | Wandern, dann Auswahl“): a sheet from the bottom – „Aktivität“
+ * The activity picker (owner, variant C „Rad | Wandern, dann Auswahl“): a sheet from the bottom – „Aktivität“
  * with ✕, a switch Rad | Wandern on top, under it only that group's choices as cards: the five bikes (icon, name, one
- * line) or the five hiking levels (T badge, name, one short line – readable before the tap, owner 2026-11-26 night).
- * ONE tap on a card chooses and closes (owner 2026-11-05: no confirm); the switch only shows the other group. The chosen
+ * line) or the five hiking levels (T badge, name, one short line – readable before the tap, owner).
+ * ONE tap on a card chooses and closes (owner: no confirm); the switch only shows the other group. The chosen
  * card: green edge on light green (colour rule 1). Opens on the group of [current].
  */
 @Composable
 internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit) {
     // where the screen ends for the sheet: the display's height minus the navigation bar, read in the app's own window –
-    // the dialog window is laid out taller than it is shown and gets no insets (owner's Pixel 7 2026-11-27, 3-button bar:
+    // the dialog window is laid out taller than it is shown and gets no insets (owner's Pixel 7, 3-button bar:
     // laid out 2401 px from y 136 – T5 lay under the bar however much padding the sheet asked for)
     val appView = androidx.compose.ui.platform.LocalView.current
     val visibleBottomPx = remember(appView) { screenBottomAboveNavBar(appView) }
@@ -93,7 +94,7 @@ private fun screenBottomAboveNavBar(view: android.view.View): Int = try {
     val l = IntArray(2); view.rootView.getLocationOnScreen(l)
     l[1] + view.rootView.height - nav
 } catch (e: Exception) {
-    com.onpath.app.debug.Problems.warn("ui", "Screen bottom for the activity sheet not read; it fills the dialog window", e); 0
+    Problems.warn("ui", "Screen bottom for the activity sheet not read; it fills the dialog window", e); 0
 }
 
 /** The bike group of the switch: every activity but Hike, in the enum's order. */
@@ -119,7 +120,7 @@ internal fun ActivityPickerContent(current: Activity, onSelect: (Activity) -> Un
         GroupSwitch(hike) { hike = it }
         Spacer(Modifier.size(12.dp))
         // both groups are laid out, the hidden one invisible: the sheet is as tall as the taller group, so the switch never
-        // makes it jump (owner's Pixel 2026-11-27: „springt doof hoch und runter“); it scrolls only on a very small screen
+        // makes it jump (owner's Pixel: „springt doof hoch und runter“); it scrolls only on a very small screen
         Box(Modifier.verticalScroll(rememberScrollState())) {
             val bikes: @Composable () -> Unit = {
                 Group(visible = !hike) {

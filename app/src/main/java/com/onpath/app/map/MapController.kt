@@ -47,7 +47,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             metersPerDp / (if (density > 0f && density.isFinite()) density.toDouble() else 1.0)
 
         const val ROUTE_COLOR = "#1E3FAE"     // deep blue, high contrast on green/beige
-        /** The plan's points (owner 2026-11-01, like Komoot; same as OnPathColors.Point*): start, stops, goal – no ring. */
+        /** The plan's points (owner, like Komoot; same as OnPathColors.Point*): start, stops, goal – no ring. */
         const val POINT_START_COLOR = "#245F46"
         const val POINT_STOP_COLOR = "#262A2E"
         const val POINT_GOAL_COLOR = "#A32020"
@@ -58,7 +58,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val NAV_ORIGINAL_COLOR = "#8A8F98" // grey: the original route while a new one is followed
         const val SRC_PLANNED = "planned-route"
         const val SRC_GPX = "gpx-track"
-        /** The chosen round-trip suggestion's loop (ui/suggest; only that one, owner 2026-11-17) – the planner's colour. */
+        /** The chosen round-trip suggestion's loop (ui/suggest; only that one, owner) – the planner's colour. */
         const val SRC_SUGGEST = "suggest-loop"
         const val SUGGEST_COLOR = "#335A85"
         /** Rides of a shown tour that are not counted (vehicle detection): grey dashed (bus / car), purple dashed (lift). */
@@ -212,9 +212,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             PF.lineCap(Property.LINE_CAP_ROUND),
         ))
         style.addSource(GeoJsonSource(SRC_WPT))
-        // A stop pinned on a POI shows the POI's own symbol in a route-blue ring with a small numbered badge (owner
-        // 2026-11-10, variant A – [poiMarker]); every other point is the plain numbered dot.
-        addBelowPosition(SymbolLayer(LAYER_WPT, SRC_WPT).withProperties(*PointMarkSize.layerProps())) // size by zoom (owner 2026-11-27)
+        // A stop pinned on a POI shows the POI's own symbol in a route-blue ring with a small numbered badge (owner,
+        // variant A – [poiMarker]); every other point is the plain numbered dot.
+        addBelowPosition(SymbolLayer(LAYER_WPT, SRC_WPT).withProperties(*PointMarkSize.layerProps())) // size by zoom (owner)
         addNavOverlays()
         addTurnLayer()
         addUTurnLayer()
@@ -250,7 +250,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         ))
     }
 
-    /** The proposed new route and the guide line – under the route points (owner 2026-11-01: "Punkte unter der Bahn"). */
+    /** The proposed new route and the guide line – under the route points (owner: "Punkte unter der Bahn"). */
     private fun addNavOverlays() {
         fun under(l: org.maplibre.android.style.layers.Layer) =
             if (style.getLayer(LAYER_WPT) != null) style.addLayerBelow(l, LAYER_WPT) else addBelowPosition(l)
@@ -272,7 +272,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /**
      * TRACK = a shown GPX track (own purple colour); FOLLOW = the followed route (route blue, like the plan – also while
-     * the plan is edited during a tour: no grey route while planning, owner 2026-11-01).
+     * the plan is edited during a tour: no grey route while planning, owner).
      */
     fun setTrackLook(look: TrackLook) {
         val (color, width, casing) = when (look) {
@@ -401,9 +401,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             lc.activateLocationComponent(
                 LocationComponentActivationOptions.builder(context, style)
                     .useDefaultLocationEngine(false)
-                    // MapLibre's one native location layer (LocationIndicatorLayer), owner 2026-11-13 ("der Rechenleistung
+                    // MapLibre's one native location layer (LocationIndicatorLayer), owner ("der Rechenleistung
                     // spart"): the dot moves by layer properties instead of symbol layers fed by GeoJsonSource.setGeoJson
-                    // on every animator tick (Pixel 2026-11-12: 6.6 % of the main thread + 4.5 % of the render thread)
+                    // on every animator tick (Pixel: 6.6 % of the main thread + 4.5 % of the render thread)
                     .useSpecializedLocationLayer(true)
                     .locationComponentOptions(puckOptions(heading.arrowGrey))
                     .build()
@@ -486,7 +486,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /**
      * Camera and puck for both modes. Following: the camera tracks the position by the shown orientation
      * ([com.onpath.app.domain.map.MapOrientation.follow]): walking direction up ([headingUp], map turns with
-     * [HeadingEngine]) or north up; Navigate starts in the setting's each time (Chriss 2026-12-12).
+     * [HeadingEngine]) or north up; Navigate starts in the setting's each time (owner).
      * MapLibre ends following when the user pans ([onDismissed]); "centre on me" calls this again.
      * The puck is always the small dot with a direction triangle ([PUCK_MODE]); the compass sensor runs while
      * the map is visible (MapLibre releases it when the map stops).
@@ -546,7 +546,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 wantedCameraMode = CameraMode.NONE
                 if (lc.cameraMode != CameraMode.NONE) lc.cameraMode = CameraMode.NONE
                 lc.renderMode = PUCK_MODE
-                // the orientation is kept across modes (owner 2026-11-07): only north up is turned back to north
+                // the orientation is kept across modes (owner): only north up is turned back to north
                 if (leavingNav && com.onpath.app.domain.map.MapOrientation.northOnLeavingNavigate(o, following = false)) resetNorth()
             }
             onTrackingDismissed = onDismissed
@@ -773,7 +773,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * A new route draws itself from start to goal ([RouteReveal], owner 2026-11-06): the source gets the first part of
+     * A new route draws itself from start to goal ([RouteReveal], owner): the source gets the first part of
      * the legs each frame for [RouteReveal.DURATION_MS], then the whole route; [onDone] after the last frame (the haptic).
      * Any other [setPlanned] stops it at once (the newer state wins). Never throws.
      */
@@ -844,7 +844,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /**
      * Metres per **screen pixel** at the camera's latitude. MapLibre's getMetersPerPixelAtLatitude counts per dp (see
      * ui/ScaleRule), so it is divided by the density here – `dpToPx(24) × metersPerPixel()` is 24 dp of map, not 24 ×
-     * density (onpath.private#6, owner 2026-11-02: a hold counted "on the line" from ~60 dp away on the Pixel 8).
+     * density (onpath.private#6, owner: a hold counted "on the line" from ~60 dp away on the Pixel 8).
      */
     fun metersPerPixel(): Double = try {
         metersPerScreenPx(map.projection.getMetersPerPixelAtLatitude(map.cameraPosition.target?.latitude ?: 46.0), density)
@@ -853,7 +853,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun dpToPx(dp: Float) = dp * density
 
     /** Moves the map's content down by [dyPx] px (up when negative), eased – the found place's menu (ui/PinMenuPlace). Never throws. Not
-     *  `scrollBy`: MapLibre's moveBy sends no camera event at all (flow 10, 2026-11-19: the menu stayed over the search bar). */
+     *  `scrollBy`: MapLibre's moveBy sends no camera event at all (flow 10: the menu stayed over the search bar). */
     fun panBy(dyPx: Float) = runCatching { val c = map.projection.toScreenLocation(map.cameraPosition.target ?: return@runCatching)
         map.easeCamera(CameraUpdateFactory.newLatLng(map.projection.fromScreenLocation(PointF(c.x, c.y - dyPx))), 300) }
         .onFailure { Problems.warn("map", "Map did not move to make room for the place's menu", it) }
@@ -870,7 +870,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /**
      * The found place ([CandidateMarker]: a search result / shared place, not yet in the route – a route-blue pin, its
      * tip on the place); null removes it. Its name is not drawn on the map: it is the chip under the pin (ui/MapOverlays
-     * `PinChip`, owner 2026-11-02); [name] stays on the feature (diagnostics). Never throws.
+     * `PinChip`, owner); [name] stays on the feature (diagnostics). Never throws.
      */
     fun setSearchMark(p: GeoPoint?, name: String?) = guarded("search mark") {
         if (style.getSource(SRC_MARK) == null) {
@@ -992,7 +992,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /**
      * Show all [points] in the free room [pad] leaves (ui/FitPaddingRule: clear of the top and bottom elements), always
      * flat. North up when the session's orientation is north ([northLocked]), else at the current bearing – a fit never
-     * turns the map (owner 2026-11-07). Following must be off before (CLAUDE.md "Map camera"). Never throws.
+     * turns the map (owner). Following must be off before (CLAUDE.md "Map camera"). Never throws.
      */
     fun fitTo(points: List<GeoPoint>, room: com.onpath.app.ui.FitPadding) {
         if (points.isEmpty()) return
@@ -1026,9 +1026,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             val n = markerImages + 1
             style.addImage("wp-s-$n", marker(n, POINT_START_COLOR))
             style.addImage("wp-v-$n", marker(n, POINT_STOP_COLOR))
-            style.addImage("wp-e-$n", marker(n, POINT_GOAL_COLOR, flag = true)) // the goal: a flag (owner 2026-11-06)
+            style.addImage("wp-e-$n", marker(n, POINT_GOAL_COLOR, flag = true)) // the goal: a flag (owner)
             style.addImage("wp-g-$n", marker(n, GAP_COLOR, hollow = true))
-            style.addImage("wp-p-$n", marker(n, NAV_ORIGINAL_COLOR)) // passed: grey, no tick (owner 2026-11-01)
+            style.addImage("wp-p-$n", marker(n, NAV_ORIGINAL_COLOR)) // passed: grey, no tick (owner)
             markerImages++
         }
     }
@@ -1048,7 +1048,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * Variant A of the owner's sketch (2026-11-10, "Restaurant als Routenpunkt"): the POI's sprite badge (coloured disc,
+     * Variant A of the owner's sketch ("Restaurant als Routenpunkt"): the POI's sprite badge (coloured disc,
      * white pictogram, white edge) drawn bigger, a [ring] around it, and a small badge top right in [badgeColor] with the
      * number [n] (the goal: its flag). Centred on the point like the plain dot; sizes in dp from the sketch.
      */
@@ -1094,7 +1094,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /**
      * A numbered route point; [hollow] = white inside, ring and number in [color] (a point the route does not reach);
-     * [flag] = the goal: a white flag instead of the number (owner 2026-11-06, polish 7 – no ring, as decided 2026-11-01).
+     * [flag] = the goal: a white flag instead of the number (owner, polish 7 – no ring, as decided).
      */
     internal fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false, density: Float = this.density): Bitmap {
         val sizeDp = 30
@@ -1103,7 +1103,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         bmp.density = context.resources.displayMetrics.densityDpi
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        // no white ring (owner 2026-11-01): the colour sets the point apart from the blue route; a hollow (unreachable)
+        // no white ring (owner): the colour sets the point apart from the blue route; a hollow (unreachable)
         // point keeps its ring look
         p.color = android.graphics.Color.parseColor(color)
         c.drawCircle(px / 2f, px / 2f, px / 2f, p)

@@ -1,5 +1,7 @@
 package com.onpath.app.sync
 
+import com.onpath.app.routing.PlanCode
+
 /**
  * One device's synced items and where it stands in the mailbox – the whole local side of the plan sync, pure and
  * shared (docs/design/web-sync.md). The app keeps [write]'s text in its private storage, the web planner in
@@ -97,7 +99,7 @@ class SyncLedger private constructor(
      * [routingData] = this side's routing fingerprint and the plan's routing data dates (fields 7, 8; null = unknown).
      * [favourite] = starred (field 9); null = keep what the item said (a caller without stars – the page's Save – never
      * takes a star away). [overview] = the planner's overview line per day (field 13, [PlanOverview.makeDays]); null = none
-     * of its own. The derived parts pass on by themselves, day by day (captain 2026-12-05 „the day is the unit“: the phone
+     * of its own. The derived parts pass on by themselves, day by day (captain „the day is the unit“: the phone
      * never writes them, it passes them on): a [plan] without day numbers takes the stored version's for each day whose key is
      * the same ([PlanCode.carryDerived]), and with no [overview] the stored version's pieces of those days stay
      * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id.
@@ -107,7 +109,7 @@ class SyncLedger private constructor(
         if (!SyncFormat.isId(id)) return null
         val old = entries[id]
         val before = old?.item?.takeIf { it.kind == SyncItem.PLAN && !it.deleted }
-        val code = com.onpath.app.routing.PlanCode.carryDerived(plan, before?.plan)
+        val code = PlanCode.carryDerived(plan, before?.plan)
         val line = overview ?: PlanOverview.pass(code, before?.overview)
         return put(SyncItem(id, stamp(old, now), device, kind = SyncItem.PLAN, title = title, plan = code,
             routing = routing, routingData = routingData, favourite = favourite ?: starOf(old), overview = line), old)
@@ -128,7 +130,7 @@ class SyncLedger private constructor(
     private fun starOf(old: SyncEntry?): Boolean? = old?.item?.takeIf { !it.deleted && it.isUserItem }?.favourite
 
     /**
-     * Stars a saved plan or track or takes the star away (owner 2026-11-13) – an edit like [rename]: a new version, the
+     * Stars a saved plan or track or takes the star away – an edit like [rename]: a new version, the
      * conflict rule as for any edit (SyncMerge.reconcile). False when there is no live plan / track under [id]; nothing
      * changes when it already says [favourite].
      */
@@ -145,7 +147,7 @@ class SyncLedger private constructor(
 
     /**
      * A tour moved in from another folder (the web's Without phone, the folder "Neu verbinden" closed): moving is not an
-     * edit (owner 2026-11-12, docs/design/sync-research-2026-11-12.md rule 5) – the item keeps its updatedAt, device and
+     * edit (owner, docs/design/sync-research-2026-11-12.md rule 5) – the item keeps its updatedAt, device and
      * routing fields, it is never stamped newer. Not here yet → added as it is, to upload (base 0). Here with the same
      * content → nothing changes (not to upload). Here with other content → what is here stays; the moved version is
      * kept as a copy to upload, so nothing is lost and nothing here is pushed away. Only live plans and tracks move;
@@ -183,7 +185,7 @@ class SyncLedger private constructor(
      * This device's hello (its name for the other side's "Paired with …" and its [role]: [SyncItem.ROLE_PHONE] /
      * [SyncItem.ROLE_BROWSER], so a browser tells the phone's hello from other browsers'); written again only when it
      * changes. [role] null = say none (an older caller) – an existing role is then kept as it is. [tours] = the phone's live
-     * tours (field 14, owner 2026-12-06); null = say none – an existing count is kept.
+     * tours (field 14, owner); null = say none – an existing count is kept.
      */
     fun hello(device: String, name: String, now: Long, role: Int? = null, tours: Int? = null) {
         val id = SyncFormat.deviceItemId(device)
@@ -229,7 +231,7 @@ class SyncLedger private constructor(
     }
 
     /**
-     * The mailbox lost its history (review sync M4: idle purge, a reset database – it was claimed again, or its revision
+     * The mailbox lost its history (idle purge, a reset database – it was claimed again, or its revision
      * fell below [since]): read it from the start and upload every live item again, this device's hello included.
      * Nothing is dropped; the merge keeps both versions where the other side changed an item meanwhile.
      */

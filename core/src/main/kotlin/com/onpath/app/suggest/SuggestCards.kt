@@ -128,7 +128,7 @@ class SuggestAsk(
 }
 
 /**
- * The pills of sketch 7 (owner 2026-11-17, the POC page's `pills`; moved here from the planner's WebSuggest so app and
+ * The pills of sketch 7 (owner, the POC page's `pills`; shared so app and
  * planner show the same): per axis Natur · Ruhe · Weg · Besonderes (no Form pill), only where the shown list differs
  * (spread ≥ 0.08): a strength when the card is in the top quarter of the list and above its mean, a weakness in the
  * bottom quarter and below the mean; intensity by the distance to the mean (< 0.08 light, < 0.15 clear, else strong).

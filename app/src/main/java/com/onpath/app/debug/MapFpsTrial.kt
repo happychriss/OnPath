@@ -6,7 +6,7 @@ import java.io.File
 
 /**
  * Debug builds only: a frame-rate limit for the map, set from the computer for a measuring session (smooth-map
- * work 2026-11-12). The shipped app has no limit (owner: the map runs at the display's full rate) – a release build
+ * work). The shipped app has no limit (owner: the map runs at the display's full rate) – a release build
  * never reads the file.
  *
  *   adb shell run-as com.onpath.app sh -c 'echo 60 > files/debug-map-fps'   # then reopen the app

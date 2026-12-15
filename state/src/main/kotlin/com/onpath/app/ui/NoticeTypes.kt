@@ -3,8 +3,8 @@ package com.onpath.app.ui
 import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
 
-// The pure types of the messages (cut out of Notices.kt, rebuild phase 2 piece 1): what a result is, where it belongs, where
-// it shows. The Composables (NoticeLine, BusyContent, ScreenMessageHost …) stay in :app, in Notices.kt.
+// The pure types of the messages (the Composables are in Notices.kt): what a result is, where it belongs, where
+// it shows. The Composables (NoticeLine, BusyContent, ScreenMessageHost …) are in :app, in Notices.kt.
 
 /**
  * Work the user started that takes a moment: it shows as a spinner where it was started (the

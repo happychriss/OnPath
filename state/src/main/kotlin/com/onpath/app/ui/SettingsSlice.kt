@@ -5,9 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.data.AppSettings
 import com.onpath.app.debug.FrameStats
+import com.onpath.app.debug.MapJank
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.map.ReliefAuto
+import com.onpath.app.routing.Rd5Parts
+import com.onpath.app.routing.RoutingFingerprint
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -54,7 +57,7 @@ interface SettingsHost {
 }
 
 /**
- * Settings (cut out of `AppViewModel`, rebuild phase 2 piece 4): open / topic page / back and the on-the-way list, the
+ * Settings: open / topic page / back and the on-the-way list, the
  * settings themselves and what a change reaches, the relief that switches itself off on a slow phone, the developer tools
  * unlock and the last visit to Diagnostics, the routing fingerprint. The line at the top of a page is the [notices]'.
  * The store is [store], the rest of the app [host]; background work runs on [scope] with the blocking calls on [io].
@@ -76,7 +79,7 @@ class SettingsSlice(
         get() = settingsShown
         set(v) { if (!v) { notices.settingsNote = null; settingsOnTheWay = false; openedAt = null }; settingsShown = v } // the line lasts until Settings is left
     /**
-     * Settings opened from Navigate's ⚙ (owner 2026-11-07): the on-the-way list (Navigation page + the topics for the
+     * Settings opened from Navigate's ⚙ (owner): the on-the-way list (Navigation page + the topics for the
      * way + "Alle Einstellungen"); the tour and the mode are not touched. False after "Alle Einstellungen" or closing.
      */
     var settingsOnTheWay by mutableStateOf(false)
@@ -105,12 +108,12 @@ class SettingsSlice(
                 try {
                     val rd5 = store.rd5Files().map { f ->
                         f.name to try {
-                            com.onpath.app.routing.Rd5Parts.readIndex(f)?.let { com.onpath.app.routing.Rd5Parts.creationTime(com.onpath.app.routing.Rd5Parts.readTail(f, it)) }
+                            Rd5Parts.readIndex(f)?.let { Rd5Parts.creationTime(Rd5Parts.readTail(f, it)) }
                         } catch (e: java.io.IOException) {
                             Problems.info("routing", "Diagnostics: date of routing data ${f.name} not read", e); null
                         }
                     }
-                    com.onpath.app.routing.RoutingFingerprint.describe(store.fingerprint(), rd5)
+                    RoutingFingerprint.describe(store.fingerprint(), rd5)
                 } catch (e: Exception) {
                     Problems.warn("routing", "Diagnostics: routing fingerprint not computed", e); null
                 }
@@ -142,11 +145,11 @@ class SettingsSlice(
 
     /**
      * The page Settings was opened at from outside (☰, a link); null = the list. The pairing window opened that way is a
-     * window of its own (owner 2026-11-28, A-018): back closes it, to where the user was – not to the Settings list.
+     * window of its own (owner, A-018): back closes it, to where the user was – not to the Settings list.
      */
     private var openedAt: SettingsPage? = null
 
-    /** Navigate → ⚙ (owner 2026-11-07): Settings in the on-the-way list; back returns to Navigate, the tour runs on. */
+    /** Navigate → ⚙ (owner): Settings in the on-the-way list; back returns to Navigate, the tour runs on. */
     fun openSettingsOnTheWay() {
         Problems.trace("ui", "Navigate ⚙: settings on the way")
         settingsPage = null; showSettings = true; settingsOnTheWay = true; openedAt = null
@@ -171,17 +174,17 @@ class SettingsSlice(
     /**
      * One map gesture is over (finger down → map at rest, fling included) with its frame times (MapHost, FrameJankMeter):
      * into the events log and the problem report's tally; on a phone that stutters with relief, relief goes off once,
-     * by itself, with a short line on the map (owner 2026-11-07, [com.onpath.app.map.ReliefAuto]). Decided only in Plan
+     * by itself, with a short line on the map (owner, [com.onpath.app.map.ReliefAuto]). Decided only in Plan
      * (where the line can show); Navigate's gestures count towards it.
      */
-    fun mapGestureMeasured(kind: com.onpath.app.map.ReliefAuto.Kind, stats: FrameStats) {
+    fun mapGestureMeasured(kind: ReliefAuto.Kind, stats: FrameStats) {
         val relief = settings.hillshade
         Problems.trace("map", stats.line("Map ${kind.label}") + ", relief ${if (relief) "on" else "off"}")
-        val tally = com.onpath.app.debug.MapJank.tally
-        tally.add(com.onpath.app.map.ReliefAuto.Gesture(kind, stats.frames, stats.over16, relief))
+        val tally = MapJank.tally
+        tally.add(ReliefAuto.Gesture(kind, stats.frames, stats.over16, relief))
         if (!host.planMapShown) return
-        val v = com.onpath.app.map.ReliefAuto.decide(tally.recent(), relief, reliefAuto) ?: return
-        reliefAuto = com.onpath.app.map.ReliefAuto.switchedOff(reliefAuto); store.reliefAuto = reliefAuto
+        val v = ReliefAuto.decide(tally.recent(), relief, reliefAuto) ?: return
+        reliefAuto = ReliefAuto.switchedOff(reliefAuto); store.reliefAuto = reliefAuto
         put(settings.copy(hillshade = false)) // not by hand: updateSettings would mark it
         Problems.trace("map", "Relief switched off by the app: ${v.janky} of ${v.frames} frames > 16 ms (${v.percent} %) " +
             "over ${v.gestures} map gestures with relief on (limit ${(com.onpath.app.map.ReliefAuto.JANK_SHARE * 100).toInt()} %); " +
@@ -196,7 +199,7 @@ class SettingsSlice(
         val paceChanged = s.hikePace != settings.hikePace || s.bikePace != settings.bikePace
         // Relief set by hand (Settings → Map): the user's choice wins, the app never switches it off again (ReliefAuto)
         if (s.hillshade != settings.hillshade) {
-            reliefAuto = com.onpath.app.map.ReliefAuto.userSet(reliefAuto); store.reliefAuto = reliefAuto
+            reliefAuto = ReliefAuto.userSet(reliefAuto); store.reliefAuto = reliefAuto
             Problems.trace("map", "Relief ${if (s.hillshade) "on" else "off"} by hand – the app no longer switches it by itself")
         }
         val trailsChanged = s.markedTrails != settings.markedTrails

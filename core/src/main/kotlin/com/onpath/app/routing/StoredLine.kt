@@ -1,9 +1,11 @@
 package com.onpath.app.routing
 
 import com.onpath.app.data.Geo
+import com.onpath.app.time.PaceModel
+import com.onpath.app.time.TimeEstimate
 
 /**
- * A loaded route's line at once (owner 2026-11-07, "saved routes load without routing again";
+ * A loaded route's line at once (owner, "saved routes load without routing again";
  * docs/design/long-bike-routes.md "Saved routes"). Loading a saved route, a Zuletzt draft, a done tour's plan copy or a
  * browser plan:
  * - every leg fresh in the [LegCache] (memory or the phone's leg store, data/LegFiles) → no stand-in: the plan run
@@ -34,7 +36,7 @@ object StoredLine {
     }
 
     /**
-     * One day of a trip opened as the plan (field S10 2026-12-05, rule 2: only computed things show numbers): [numbers] = that
+     * One day of a trip opened as the plan (field S10, rule 2: only computed things show numbers): [numbers] = that
      * day's numbers as its day sheet shows them – the planner's (or the phone's own of a day changed here) on a line that is no
      * route of this phone, the phone's own along a line it routed; null = the day knows none.
      */
@@ -53,7 +55,7 @@ object StoredLine {
      */
     fun dayShown(route: PlannedRoute, day: Day): PlannedRoute = day.numbers?.let { n ->
         route.copy(distanceM = n.distanceM, ascentM = n.ascentM, descentM = n.descentM,
-            durationS = com.onpath.app.time.TimeEstimate.round(n.timeS), numbersKnown = true, dayStandIn = true)
+            durationS = TimeEstimate.round(n.timeS), numbersKnown = true, dayStandIn = true)
     } ?: route.copy(numbersKnown = false, dayStandIn = true)
 
     /**
@@ -110,7 +112,7 @@ object StoredLine {
                 fromLine++
                 val (up, down) = Planner.climb(p)
                 val d = Geo.length(p)
-                RouteResult(p, d, up, down, com.onpath.app.time.PaceModel.seconds(d, up, activity), matched = listOf(p.first(), p.last()))
+                RouteResult(p, d, up, down, PaceModel.seconds(d, up, activity), matched = listOf(p.first(), p.last()))
             }
             temp.put(via[i], via[i + 1], activity, sac, leg)
         }

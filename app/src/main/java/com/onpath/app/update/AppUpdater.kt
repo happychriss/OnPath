@@ -6,8 +6,11 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import com.onpath.app.BuildConfig
 import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
+import com.onpath.app.net.HttpDownload
+import com.onpath.app.net.UserAgent
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -33,7 +36,7 @@ object AppUpdater {
         val apkSha256: String? = null,
         /**
          * The same APK through the API asset address (`.../releases/assets/<id>`, asked with `Accept:
-         * application/octet-stream`; it redirects to the file). Field bug 2026-11-08: github.com answered 504 for every
+         * application/octet-stream`; it redirects to the file). github.com answered 504 for every
          * `browser_download_url` while this address worked. Null = unknown, only [apkUrl] is used.
          */
         val apkApiUrl: String? = null,
@@ -87,7 +90,7 @@ object AppUpdater {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 20_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))
+            setRequestProperty("User-Agent", UserAgent.of(BuildConfig.VERSION_NAME))
         }
         try {
             return when (conn.responseCode) {
@@ -112,7 +115,7 @@ object AppUpdater {
     internal data class Source(val kind: String, val url: String, val accept: String?)
 
     /**
-     * The API asset address first, the browser address as fallback (field bug 2026-11-08). The API address goes first
+     * The API asset address first, the browser address as fallback. The API address goes first
      * because it is the host the update check has just reached, and it was the one that worked while github.com
      * answered 504 for every browser address; the fallback costs one quick request either way. It counts against
      * GitHub's unauthenticated limit (60 an hour per IP) – one check a day plus a few download tries.
@@ -169,16 +172,16 @@ object AppUpdater {
     }
 
     /**
-     * One try ([com.onpath.app.net.HttpDownload]: resume, https-only redirects, fsync, size and – review Arch 6 – the
+     * One try ([com.onpath.app.net.HttpDownload]: resume, https-only redirects, fsync, size and the
      * release's sha256, so a damaged or swapped file never reaches the installer).
      */
     private fun downloadOnce(src: Source, release: Release, tmp: File, dest: File, onProgress: (Int) -> Unit): File {
         var last = -1
-        com.onpath.app.net.HttpDownload.resume(
+        HttpDownload.resume(
             src.url, tmp, release.apkSize.takeIf { it > 0 }, release.apkSha256,
             open = { u -> (u.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000; readTimeout = 30_000
-                setRequestProperty("User-Agent", com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))
+                setRequestProperty("User-Agent", UserAgent.of(BuildConfig.VERSION_NAME))
                 src.accept?.let { setRequestProperty("Accept", it) }
             } },
             failure = { code, _ -> ServerAnswer(code, src.kind) },

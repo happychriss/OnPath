@@ -5,10 +5,10 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 
 /**
- * Small persisted search state: the last 20 picked places ("Recent", owner 2026-11-15: 8 was too few) and the names of route points
+ * Small persisted search state: the last 20 picked places ("Recent", owner: 8 was too few) and the names of route points
  * that were added from a place (so stops can be listed as "Leiter Alm" instead of "Point 3").
  * Only OSM / Photon data is stored – never anything from Google, except a place the user shared into OnPath
- * themselves (owner 2026-11-02: "zuletzt habe ich es ja gesucht"): it goes to "Recent" with its share sign.
+ * themselves (owner: "zuletzt habe ich es ja gesucht"): it goes to "Recent" with its share sign.
  */
 class SearchStore(context: Context) {
     private val sp = context.getSharedPreferences("onpath-search", 0)
@@ -24,7 +24,7 @@ class SearchStore(context: Context) {
     fun clearRecent() { sp.edit().remove("recent").apply() }
 
     /**
-     * Zuhause and the favourite places ([SavedPlaces], owner 2026-11-15) – their own file `onpath-places`, which Android's
+     * Zuhause and the favourite places ([SavedPlaces], owner) – their own file `onpath-places`, which Android's
      * backup takes along (res/xml backup rules); the search prefs (recent, names) stay out of it. Never throws: an
      * unreadable entry is skipped (reported), an unreadable file = nothing kept.
      */
@@ -90,7 +90,7 @@ class SearchStore(context: Context) {
 }
 
 /**
- * The app has no Zuhause any more (owner 2026-11-28, function verdict; hidden since 2026-11-19): a home kept before is
+ * The app has no Zuhause (owner, function verdict): a home kept before is
  * never lost – it is the first favourite (unless that place is a favourite already), and the stored „home“ goes with the
  * next write. The shared format ([SavedPlaces], the sync items) stays as it is; the planner keeps its own Zuhause.
  */

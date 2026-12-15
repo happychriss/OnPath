@@ -1,5 +1,6 @@
 package com.onpath.app.data
 
+import com.onpath.app.cells.PmTiles
 import com.onpath.app.debug.Problems
 import com.onpath.strings.*
 import java.io.File
@@ -112,7 +113,7 @@ object DataImporter {
             }
             if (tmp.length() == 0L) throw ImportException(Txt.s(Res.string.maps_import_empty, dest.name))
             // a broken map file would take the place of a good one (and stop the downloaded areas from joining): thrown before the move
-            if (dest.name.endsWith(".pmtiles")) com.onpath.app.cells.PmTiles.Reader(tmp).use { it.entries() }
+            if (dest.name.endsWith(".pmtiles")) PmTiles.Reader(tmp).use { it.entries() }
             // one atomic move over the old file: the existing data is never gone without the new one in place
             try { AtomicFiles.replace(tmp, dest) } catch (e: IOException) {
                 Problems.warn("data", "Imported ${dest.name} could not replace the old file", e)

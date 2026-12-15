@@ -78,22 +78,22 @@ interface TourSessionHost {
 /** The maps in the box before the start: some are missing, or all came while it was open. */
 enum class StartMaps { MISSING, READY }
 
-/** The ONE box before the start (Chriss 2026-11-29): straight parts in the route ([straight]) and / or the [maps]. */
+/** The ONE box before the start (owner): straight parts in the route ([straight]) and / or the [maps]. */
 data class StartBox(val straight: Boolean, val maps: StartMaps?)
 
 /**
- * The tour's session (rebuild phase 2 piece 19): the mode (Plan / Navigate) and what entering one does, Start ("Los geht's":
+ * The tour's session: the mode (Plan / Navigate) and what entering one does, Start ("Los geht's":
  * guards, what is followed, the service's START, the wait for its first state), Continue, the seven answers to the service's
  * questions, the start-up work (the left-over line, the mode flip, the check for an interrupted tour) and the two collectors of
- * the service's state (`startFailed`, `state`). Moved out of the view model as it was; the view model forwards its old names.
+ * the service's state (`startFailed`, `state`).
  *
  * The service is told only through [recording] (the commands of [tour] and the answers) and through [follow] (the follow files
- * and their command, rule 1). No `init`, no work in the constructor; [start] runs everything that ran in the view model's big
- * `init` between `refreshTours()` and the tour's end collector, in the same order, and is called where that code stood: the first
- * pass of the `state` collector runs inline on `Main.immediate` during construction (paper risk 1; at a process restart during a
- * tour it meets the same world as before) and the mode flip comes after `recalc()` (risk 2: the initial mode is Plan).
+ * and their command, rule 1). No `init`, no work in the constructor; [start] runs everything the view model's big
+ * `init` does between `refreshTours()` and the tour's end collector, in that order: the first
+ * pass of the `state` collector runs inline on `Main.immediate` during construction (paper risk 1) and the mode flip comes
+ * after `recalc()` (risk 2: the initial mode is Plan).
  *
- * Latent bugs kept as they were: L4 (a failed start can show two boxes), and (fixed 2026-11-19) L2: a failing `findActiveRecording` at start is reported and read as "no active tour", `startModeKnown` is always set; L1: each pass of the `startFailed` and `state` collectors is guarded – a throw is reported and the collector goes on (a failed activity switch is repeated by the next state, at most [MAX_SYNC_RETRIES] times in a row).
+ * A failed start can show two boxes. A failing `findActiveRecording` at start is reported and read as "no active tour", `startModeKnown` is always set; each pass of the `startFailed` and `state` collectors is guarded – a throw is reported and the collector goes on (a failed activity switch is repeated by the next state, at most [MAX_SYNC_RETRIES] times in a row).
  */
 class TourSession(
     private val plan: PlanDocument,
@@ -124,7 +124,7 @@ class TourSession(
     private val route: PlannedRoute? get() = host.route
     /**
      * The route „Los geht's“ goes by: only one worked out for exactly the plan's points – while a run goes the start waits for it
-     * ([PlanStart.WAIT_FOR_ROUTE], as without a line), never the route from before the edit (flow 6, captain 2026-12-05).
+     * ([PlanStart.WAIT_FOR_ROUTE], as without a line), never the route from before the edit (flow 6, captain).
      */
     private val startRoute: PlannedRoute? get() = route?.takeIf { host.routedFor == waypoints.toList() }
 
@@ -146,7 +146,7 @@ class TourSession(
     private fun planFollowed(planLine: List<GeoPoint>?): Boolean = follow.planFollowed(planLine)
     private fun planReplacesTrack(): Boolean = follow.planReplacesTrack()
 
-    /** Plan (home) or Navigate; see AppMode and docs/ux-two-modes. */
+    /** Plan (home) or Navigate; see AppMode and docs/requirements.md §7. */
     var mode by mutableStateOf(AppMode.PLAN)
     /**
      * Zoom the map takes when Navigate starts or locate is tapped in Navigate ([AppMode.navStartZoom],
@@ -155,7 +155,7 @@ class TourSession(
     var navStartZoom by mutableStateOf<Double?>(null)
     /** A plan with legs the router could not find (drawn dashed): "Navigate anyway?" is open – while that is still so ([straightOpen]). */
     var straightAsk by mutableStateOf(false)
-    /** The question still holds: the plan has straight parts now (its data may have come while it was open, Pixel 2026-11-29). */
+    /** The question still holds: the plan has straight parts now (its data may have come while it was open, Pixel). */
     val straightOpen: Boolean get() = straightAsk && planHasStraightLegs()
 
     /** The maps' part of the box, and the route / track it was looked up for: another one closes it. */
@@ -163,10 +163,10 @@ class TourSession(
     private var mapsFor: Any? = null
     /**
      * What the start's check and box are about: a shown track by itself, a plan by its points and activity – not the route object, which
-     * a new routing (maps or ways arriving) replaces with the same plan (captain 2026-12-04: the box hid, the tap did nothing).
+     * a new routing (maps or ways arriving) replaces with the same plan (captain: the box hid, the tap did nothing).
      */
     private fun startKey(): Any? = shown ?: startRoute?.let { waypoints.toList() to activity }
-    /** The running map check before the start: a token of its own per tap, so an answer that never came blocks no later tap (Pixel 7, 2026-12-04). */
+    /** The running map check before the start: a token of its own per tap, so an answer that never came blocks no later tap. */
     private var mapsChecking: Any? = null
     /** A map check before the start runs: the button says it is busy, a second tap asks again. */
     var startChecking by mutableStateOf(false); private set
@@ -182,7 +182,7 @@ class TourSession(
     }
 
     /**
-     * Before a tour starts on a route or a track (Chriss 2026-11-29 22:14: „Wenn ich loslaufe, muss ich sicher sein“): straight
+     * Before a tour starts on a route or a track (owner: „Wenn ich loslaufe, muss ich sicher sein“): straight
      * parts and maps of the whole margin. All fine → the start; else the box. Never holds a tour up: one tap more.
      */
     private fun checkStart() {
@@ -231,7 +231,7 @@ class TourSession(
      * collector of the service's stop by itself, the collector of the service's state.
      */
     fun start() {
-        // an empty plan with a followed line left and no tour in the database (Pixel 2026-11-01: a blue line without points
+        // an empty plan with a followed line left and no tour in the database (Pixel: a blue line without points
         // that nothing could remove): the line goes – never while a tour is recording (the service may come back)
         if (waypoints.isEmpty() && followLine != null && !followIsTrack) scope.launchSafe("app", "start-up work") {
             val active = withContext(io) {
@@ -251,7 +251,7 @@ class TourSession(
         tour.unfinishedPending = true
         scope.launchSafe("app", "start-up work", io) {
             try {
-                // L2 (fixed 2026-11-19): a read that fails is "no active tour found" (nothing is invented, nothing written) –
+                // a read that fails is "no active tour found" (nothing is invented, nothing written) –
                 // the start mode is entered and known all the same; a cancellation is not a failure
                 var readFailed = false
                 suspend fun readActive(what: String) = try {
@@ -278,7 +278,7 @@ class TourSession(
                     }
                     map.startModeKnown = true
                 }
-                // [umbau]'s finding 2026-11-19: a read that failed once is tried again after the sticky wait, the start hold kept –
+                // a read that failed once is tried again after the sticky wait, the start hold kept –
                 // else a new tour would close the interrupted one as „done“ without its question (RecordingService START)
                 val readAgain = active == null && readFailed && recording.state.value == null
                 if (readAgain) {
@@ -286,7 +286,7 @@ class TourSession(
                     if (recording.state.value == null) active = readActive("again after ${stickyWaitMs} ms") // else the service owns its tour
                     if (active != null && recording.state.value == null) withContext(main) {
                         Problems.info("app", "Active tour read on the second try: Navigate and its question")
-                        // guarded like the first `enter`: a throw here must not cost the question (review 2026-11-20)
+                        // guarded like the first `enter`: a throw here must not cost the question
                         try {
                             if (mode != AppMode.NAVIGATE) enter(AppMode.NAVIGATE)
                         } catch (e: CancellationException) {
@@ -300,7 +300,7 @@ class TourSession(
                 if (active != null && recording.state.value == null) {
                     if (!readAgain) delay(stickyWaitMs) // the service may be restarting by itself (sticky)
                     if (recording.state.value == null) {
-                        // drawn behind the question, so the user sees which tour it is (field bug 2026-10-31: empty map)
+                        // drawn behind the question, so the user sees which tour it is (field bug: empty map)
                         val line = runCatching { tours.loadSegments(active.id).map { seg -> seg.map { GeoPoint(it.lat, it.lon) } } }
                             .onFailure { Problems.warn("db", "Track of the unfinished tour could not be read – not drawn", it) }
                             .getOrDefault(emptyList())
@@ -316,7 +316,7 @@ class TourSession(
         // The service stopped by itself (permission gone, foreground refused, database broken): say why, in the app too.
         scope.launchSafe("app", "start-up work") {
             recording.startFailed.collect { why ->
-                // L1 (fixed 2026-11-19): one pass is guarded – a throw is reported and the collector lives for the next failed start
+                // one pass is guarded – a throw is reported and the collector lives for the next failed start
                 try {
                     if (why != null) {
                         recording.startFailedSeen()
@@ -343,7 +343,7 @@ class TourSession(
             var recordingSeen: Long? = null
             var syncRetries = 0 // resets of the activity mark in a row (a pass that ends without a throw sets it back to 0)
             recording.state.collect { st ->
-                // L1 (fixed 2026-11-19): one pass is guarded – a throw is reported, the next state repeats the work
+                // one pass is guarded – a throw is reported, the next state repeats the work
                 try {
                     if (st?.tourId != recordingSeen) {
                         followHistory.clear() // Undo brings back a followed route only within its own tour
@@ -386,23 +386,23 @@ class TourSession(
         if (m == AppMode.NAVIGATE && was != AppMode.NAVIGATE) navStartZoom = AppMode.navStartZoom(activity)
         else if (m != AppMode.NAVIGATE) navStartZoom = null
         if (m == AppMode.NAVIGATE) planRun.besideRoute?.stop() // the tour's re-route needs the router
-        // every entry into Navigate starts in the setting's orientation and follows (Chriss 2026-12-12)
+        // every entry into Navigate starts in the setting's orientation and follows (owner)
         if (m == AppMode.NAVIGATE) { host.closeMenusForNavigate(); if (was != AppMode.NAVIGATE) map.navigateEntered() else map.followMe = true }
         else {
             if (was == AppMode.NAVIGATE) map.navigateLeft()
             // walking direction up stays turned and following (until you edit or move the map); north up stops following
             map.followMe = map.headingUp && map.followMe && host.hasGpsFix
         }
-        // Plan during a tour: the sheet is one row (tour status + Continue), the map free for holds (owner 2026-10-31)
+        // Plan during a tour: the sheet is one row (tour status + Continue), the map free for holds (owner)
         if (m == AppMode.PLAN && was == AppMode.NAVIGATE) planEdit.planSize = PlanSize.ON_ARRIVAL
-        // Navigate → Plan (also the end of a tour): the plan in front, not the position (owner 2026-11-06, PlanCamera)
+        // Navigate → Plan (also the end of a tour): the plan in front, not the position (owner, PlanCamera)
         if (m == AppMode.PLAN && was == AppMode.NAVIGATE && waypoints.isNotEmpty())
             map.showPlanWhole(if (recState.value == null) PlanCamera.Moment.TOUR_END else PlanCamera.Moment.FROM_NAVIGATE)
         if (recState.value != null) recording.navigating(m == AppMode.NAVIGATE)
     }
 
     /**
-     * [recordOnly]: ☰ → "Nur aufzeichnen" (owner 2026-11-06, flow map H1): a plain recording whatever the plan holds –
+     * [recordOnly]: ☰ → "Nur aufzeichnen" (owner, flow map H1): a plain recording whatever the plan holds –
      * nothing is followed, the plan stays as it is.
      */
     fun startNavigation(force: Boolean = false, recordOnly: Boolean = false) {
@@ -413,7 +413,7 @@ class TourSession(
         if (activeUnread) { activeUnread = false; readBeforeNewTour(force, recordOnly); return }
         val s = shown
         if (!recordOnly && !force) { checkStart(); return }
-        // diagnosis (captain 2026-12-05): a route shown that the start does not go by – why, for the field log
+        // diagnosis (captain): a route shown that the start does not go by – why, for the field log
         if (!recordOnly && s == null && route != null && startRoute == null)
             Problems.warn("tour", "Los geht's: the route shown is not the plan's (${waypoints.size} points): ${host.routeNotThePlansWhy(waypoints.toList()) ?: "reason not known"}")
         // PlanStart: the sheet's button says "Start recording" exactly when nothing is followed here
@@ -437,7 +437,7 @@ class TourSession(
     }
 
     /**
-     * Both start reads failed (review 2026-11-20, the rest of [umbau]'s finding): before a new tour – whose START closes an
+     * Both start reads failed (see the start-up work): before a new tour – whose START closes an
      * interrupted one as „done“ (`finishOtherActive`) – the active tour is read once more, the start hold kept. Found → Navigate
      * and its question, no START; none, or the read fails again → the tour starts (a tour is never refused).
      */
@@ -480,7 +480,7 @@ class TourSession(
     }
 
     private fun planHasStraightLegs(): Boolean =
-        (!followIsTrack || planReplacesTrack()) && waypoints.size >= 2 && startRoute?.legs?.any { it.straight || it.direct } == true // a direct line counts (captain 2026-12-05: the same question)
+        (!followIsTrack || planReplacesTrack()) && waypoints.size >= 2 && startRoute?.legs?.any { it.straight || it.direct } == true // a direct line counts (captain: the same question)
 
     /** The user wants to navigate the plan although parts of it are straight lines. */
     fun straightConfirmed() { straightAsk = false; startNavigation(force = true) }
@@ -517,8 +517,8 @@ class TourSession(
         Problems.trace("tour", "Tour start (${activity.name}, plan ${waypoints.size} points, " +
             (if (followLine != null) "following ${followName ?: "a route"}" else "nothing followed") + ")")
         tour.start(activity.name, sac)
-        // no followMe here: in Plan it briefly turned the map with the compass before Navigate took over (owner
-        // 2026-11-07: the map never turns by itself) – entering Navigate starts the following
+        // no followMe here: in Plan it briefly turned the map with the compass before Navigate took over (owner:
+        // the map never turns by itself) – entering Navigate starts the following
     }
 
     /** Off-route question in Navigate: take the new route the service found. */
@@ -539,7 +539,7 @@ class TourSession(
     /** "Route starts 630 km away" – Cancel while the way there is searched: back to the same question. */
     fun cancelLead(questionId: Int) = recording.cancelLead(questionId)
 
-    /** "Du stehst mitten auf der Route" – Hier einsteigen: start here, the points before count as passed (owner 2026-11-03). */
+    /** "Du stehst mitten auf der Route" – Hier einsteigen: start here, the points before count as passed (owner). */
     fun joinHere(questionId: Int) = recording.joinHere(questionId)
 
     /** OK on "No way to the route found – recording continues". */

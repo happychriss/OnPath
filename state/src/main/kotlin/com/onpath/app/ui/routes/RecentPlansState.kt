@@ -3,11 +3,13 @@ package com.onpath.app.ui.routes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.ui.Background
 import com.onpath.app.ui.NameProposal
@@ -20,9 +22,9 @@ class DraftRow(
     val distanceM: Double, val ascentM: Double, val descentM: Double, val durationS: Double,
     val segments: List<List<TrackPoint>>, val waypoints: List<GpxWaypoint>, val pinned: Set<Int>, val difficulty: String?,
     /** A multi-day tour's days; null = a normal plan. */
-    val days: com.onpath.app.data.MultiDay? = null,
+    val days: MultiDay? = null,
     /** The hidden via points by index of [waypoints]. */
-    val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+    val anchors: Map<Int, Anchors> = emptyMap(),
     val trails: Int? = null,
     /** The saved route this Entwurf was made from ([com.onpath.app.data.Tour.draftOf]); null = none. */
     val draftOf: Long? = null,
@@ -79,15 +81,15 @@ open class RecentPlansState(
     private val nameWaitMs: Long = NAME_WAIT_MS,
 ) : Recent {
 
-    // ---------------- "Zuletzt" (owner 2026-11-06: no "Nicht gespeichert", like Komoot + recent plans) ----------------
+    // ---------------- "Zuletzt" (owner: no "Nicht gespeichert", like Komoot + recent plans) ----------------
 
     /**
      * A plan worth keeping that leaves the map unsaved ([LeavingPlan.unsaved]: never saved, or a saved plan changed – its
      * original stays as it is) goes under My routes → Zuletzt, no question ([com.onpath.app.domain.Drafts]). The same
      * points twice (Undo, clear again) make no second entry; exactly one plan stays under Zuletzt – this one, the one
      * worked on last, the draft before it goes to the recycle bin; a plan saved as it is takes the place as that saved
-     * route (owner 2026-11-12, [RoutesState.keepDraft]). A plan opened from Zuletzt and changed updates its entry –
-     * no new draft, nothing to the bin (owner 2026-11-20); returns that entry's id then (the caller links the plan to
+     * route (owner, [RoutesState.keepDraft]). A plan opened from Zuletzt and changed updates its entry –
+     * no new draft, nothing to the bin (owner); returns that entry's id then (the caller links the plan to
      * what the entry holds now), else null.
      */
     override fun keep(plan: LeavingPlan, why: String): Long? {
@@ -95,11 +97,11 @@ open class RecentPlansState(
         if (pts.size < 2) return null
         val r = plan.route
         val key = pts.map { it.lat to it.lon }
-        // written NOW, under the date name, before the plan leaves the map (tester review 2026-11-07: it waited up to 5 s
+        // written NOW, under the date name, before the plan leaves the map (tester review: it waited up to 5 s
         // for a place name in the background, and a kill in that window lost the plan). One row on the calling thread –
         // the plan points in the prefs go with the clear right after this, so the database must hold them first.
         var updated = false
-        // a saved route changed and left: its Entwurf remembers it (Chriss 2026-12-06 – „Los geht's“ on it makes no second route)
+        // a saved route changed and left: its Entwurf remembers it (owner – „Los geht's“ on it makes no second route)
         val from = plan.savedId.takeIf { routes.isSavedRoute(it) }
         fun row() = DraftRow(plan.dated, plan.activity.name, plan.sac,
             r?.distanceM ?: 0.0, r?.ascentM ?: 0.0, r?.descentM ?: 0.0, r?.durationS ?: 0.0,
@@ -145,7 +147,7 @@ open class RecentPlansState(
         }
     }
 
-    /** My routes → Zuletzt → Löschen: to the recycle bin at once, no question (owner 2026-11-06). */
+    /** My routes → Zuletzt → Löschen: to the recycle bin at once, no question (owner). */
     fun deleteDraft(t: Tour) {
         background.run("deleteDraft", {
             runCatching { routes.toBin(t.id) }
@@ -158,7 +160,7 @@ open class RecentPlansState(
     // ---------------- recycle bin (docs/core-features/C11-backup.md) ----------------
 
     /**
-     * Once after the update to the one-plan rule (owner 2026-11-12): the drafts an older version collected under
+     * Once after the update to the one-plan rule (owner): the drafts an older version collected under
      * Zuletzt go to the recycle bin, all but the newest – nothing is lost for good. Guarded by a pref, idempotent anyway.
      * The clean-up itself runs in the background; the pref and the list read again follow on the caller's thread.
      */

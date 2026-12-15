@@ -1,20 +1,27 @@
 package com.onpath.app.backup
 
+import com.onpath.app.data.AnchorsJson
+import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
+import com.onpath.app.data.TourPlan
 import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.GpxData
 import com.onpath.app.gpx.GpxParser
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.GpxWriter
+import com.onpath.app.gpx.SportType
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.rides.RideRecord
 import com.onpath.app.rides.RideView
-import org.json.JSONArray
-import org.json.JSONObject
+import com.onpath.app.routing.Anchors
+import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Everything needed to put a tour or saved plan back into the database exactly as it was. Written into the backup
@@ -46,13 +53,13 @@ data class BackupMeta(
     /** Recorded tour: rides found and the choice (rides/RideRecord); the file's track follows the choice. */
     val rides: RideRecord? = null,
     /**
-     * Recorded tour: the copy of the plan it followed ([com.onpath.app.data.TourPlan], owner 2026-11-07) – only in the
+     * Recorded tour: the copy of the plan it followed ([com.onpath.app.data.TourPlan], owner) – only in the
      * record (key "plan"), never as a second track: GPX readers (OnPath's too) would take its line for part of the tour.
      * Added to record version 1: older apps ignore the key, a record without it has no plan.
      */
-    val plan: com.onpath.app.data.TourPlan? = null,
+    val plan: TourPlan? = null,
     /**
-     * Starred in My routes ([Tour.favourite], owner 2026-11-13) – key "favourite" (true only; record version 1: older apps
+     * Starred in My routes ([Tour.favourite], owner) – key "favourite" (true only; record version 1: older apps
      * ignore it, a record without it is no favourite). A restore puts the star back.
      */
     val favourite: Boolean = false,
@@ -61,12 +68,12 @@ data class BackupMeta(
      * the record (record version 1: older apps ignore it, a record without it is a normal route). The GPX part itself
      * carries nothing of them: other apps see a normal route, hotels as named waypoints.
      */
-    val days: com.onpath.app.data.MultiDay? = null,
+    val days: MultiDay? = null,
     /**
      * Planned: the hidden via points ([Tour.anchors]) – key "anchors" in the record; older apps ignore it, a record without
      * it has none.
      */
-    val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+    val anchors: Map<Int, Anchors> = emptyMap(),
     /** Planned: the marked-trails level ([Tour.trails]) – key "trails"; a record without it = not known. */
     val trails: Int? = null,
 ) {
@@ -78,7 +85,7 @@ data class BackupMeta(
         fun kindOf(type: String): TourKind? = when (type) { "tour" -> TourKind.RECORDED; "plan" -> TourKind.PLANNED; "imported" -> TourKind.IMPORTED; else -> null }
 
         fun of(t: Tour, segments: List<List<TrackPoint>>, savedMs: Long = System.currentTimeMillis(),
-               plan: com.onpath.app.data.TourPlan? = null): BackupMeta {
+               plan: TourPlan? = null): BackupMeta {
             val times = segments.flatten().mapNotNull { it.timeMs }
             return BackupMeta(t.uuid, t.kind, t.name, t.createdMs, t.activity, t.sac, t.distanceM, t.ascentM, t.descentM,
                 t.durationS, t.waypoints, t.pinned, times.minOrNull(), times.maxOrNull(), t.deletedMs, savedMs, t.rides,
@@ -127,7 +134,7 @@ object BackupCodec {
             segmentExtensions = layout.trk.map { (_, kind) -> kind?.let { "<onpath:ride kind=\"${it.name}\"/>" } }
                 .takeIf { l -> l.any { it != null } },
             // the sport as Komoot writes it: a backup file opened in Komoot (or imported again) keeps its activity
-            type = com.onpath.app.gpx.SportType.typeOf(meta.activity, meta.sac),
+            type = SportType.typeOf(meta.activity, meta.sac),
         )
     }
 
@@ -186,7 +193,7 @@ object BackupCodec {
         m.plan?.let { put("plan", it.toJson()) }
         if (m.favourite) put("favourite", true)
         m.days?.let { put("days", JSONObject(it.toJson())) }
-        com.onpath.app.data.AnchorsJson.write(m.waypoints.map { com.onpath.app.routing.GeoPoint(it.lat, it.lon) }, m.anchors)
+        AnchorsJson.write(m.waypoints.map { GeoPoint(it.lat, it.lon) }, m.anchors)
             ?.let { put("anchors", JSONArray(it)) }
         m.trails?.let { put("trails", it) }
     }
@@ -217,14 +224,14 @@ object BackupCodec {
                 }
             },
             // unreadable → the tour without its plan (reported in TourPlan.fromJson)
-            plan = if (kind == TourKind.RECORDED) com.onpath.app.data.TourPlan.fromJson(o.optJSONObject("plan")) else null,
+            plan = if (kind == TourKind.RECORDED) TourPlan.fromJson(o.optJSONObject("plan")) else null,
             favourite = o.optBoolean("favourite", false),
             // unreadable → a normal route (reported in MultiDay.fromJson)
-            days = if (kind == TourKind.PLANNED) o.optJSONObject("days")?.let { com.onpath.app.data.MultiDay.fromJson(it.toString()) } else null,
+            days = if (kind == TourKind.PLANNED) o.optJSONObject("days")?.let { MultiDay.fromJson(it.toString()) } else null,
             // unreadable → none, the route is routed in full (reported in AnchorsJson.read)
-            anchors = if (kind == TourKind.PLANNED) com.onpath.app.data.AnchorsJson.read(o.optJSONArray("anchors")?.toString(),
-                wpts.map { com.onpath.app.routing.GeoPoint(it.lat, it.lon) }) else emptyMap(),
-            trails = com.onpath.app.routing.MarkedTrails.known(if (kind == TourKind.PLANNED && o.has("trails")) o.optInt("trails", -1) else null),
+            anchors = if (kind == TourKind.PLANNED) AnchorsJson.read(o.optJSONArray("anchors")?.toString(),
+                wpts.map { GeoPoint(it.lat, it.lon) }) else emptyMap(),
+            trails = MarkedTrails.known(if (kind == TourKind.PLANNED && o.has("trails")) o.optInt("trails", -1) else null),
         )
     }
 
