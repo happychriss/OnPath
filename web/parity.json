@@ -4288,10 +4288,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
-      "blob": "86f151dc90b5a6a41ce9521b95b682cea00d7a0a",
+      "blob": "ad0f075fd44b10d498f2c0f140483495ed1c618e",
       "perf": [
         "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
         "const val SILENT_AFTER_MS = 3_000L",
+        "* A direction that waits meanwhile is not: after [SILENT_AFTER_MS] its turn is vibrated and it is dropped (Speaker).",
         "const val VOICES_HUNG_MS = 20_000L"
       ]
     },

@@ -164,13 +164,14 @@ class SpeakerOffMainTest {
         phone.engines[0].answers()
         phone.advance(SentenceWatch.VOICES_HUNG_MS - 1)
         assertFalse(speaker.failed)
+        assertEquals("the waiting turn was vibrated in its time", 1, vibrated)
         phone.advance(1)
-        assertTrue("the turn is vibrated", speaker.failed)
-        assertEquals(1, vibrated)
+        assertTrue("now the voice counts as failed", speaker.failed)
         assertEquals("a new engine is asked", 2, phone.engines.size)
         phone.engines[1].answers()
         ready()
-        assertEquals("the sentence goes to the new engine, once", listOf("turn left"), phone.engines[1].said)
+        speaker.say("turn right")
+        assertEquals("the late turn is not said, the next one is", listOf("turn right"), phone.engines[1].said)
         assertEquals(emptyList<String>(), phone.engines[0].said)
     }
 
@@ -179,18 +180,27 @@ class SpeakerOffMainTest {
      * twice, each new start slower – the first sentence came 20 s late and the voice counted as failed for the tour. A
      * slow reading is waited for, as when it ran on the main thread; only one that never ends counts as silence.
      */
-    @Test fun aSlowReadingIsWaitedFor_theVoiceStays() {
+    @Test fun aSlowReadingIsWaitedFor_theWaitingTurnIsVibrated_theVoiceStays() {
         val gate = hangs()
+        var vibrated = 0
+        speaker.onFailed = { vibrated++ }
         speaker.start()
-        speaker.say("turn left")
         phone.engines[0].answers()
-        phone.advance(8_000) // the slowest reading seen on GitHub's emulator, and more
+        phone.advance(1_000)
+        speaker.say("turn left")
+        phone.advance(SentenceWatch.SILENT_AFTER_MS - 1)
+        assertEquals(0, vibrated)
+        phone.advance(1)
+        assertEquals("the waiting turn is vibrated within VoiceOutage's 6 s", 1, vibrated)
+        phone.advance(8_000 - 1_000 - SentenceWatch.SILENT_AFTER_MS) // the slowest reading seen on GitHub's emulator, and more
         gate.countDown()
         ready()
         phone.settle()
-        assertFalse("no turn vibrated for a slow engine", speaker.failed)
+        assertFalse("the voice stays", speaker.failed)
         assertEquals("no second engine", 1, phone.engines.size)
-        assertEquals(listOf("turn left"), phone.engines[0].said)
+        speaker.say("turn right")
+        assertEquals("the late turn is not said, the next one is", listOf("turn right"), phone.engines[0].said)
+        assertEquals(1, vibrated)
     }
 
     @Test fun aReadVoiceIsNotReportedAsSilentLater() {

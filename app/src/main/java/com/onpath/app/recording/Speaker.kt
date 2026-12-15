@@ -63,12 +63,14 @@ class Speaker(private val phone: SpeechPhone) {
     /** A sentence could not be played on this tour: the turns are vibrated from now on ([VoiceReady]). */
     @Volatile var failed = false
         private set
-    /** Called (on the main thread) when a sentence could not be played. */
+    /** Called (on the main thread) when a sentence could not be played, or waited too long for a slow engine. */
     @Volatile var onFailed: (() -> Unit)? = null
     private fun sentenceFailed() { failed = true; phone.post { onFailed?.invoke() } }
 
     private var tts: SpeechEngine? = null
     private var pending: String? = null
+    /** Counts the sentences that waited for the engine: a watch of [watchPending] belongs to one of them. */
+    private var pendingNo = 0
     /** Directions and the engine's start that get no answer (a hung or frozen engine): counted as not spoken. Main thread. */
     private val watch = SentenceWatch(SentenceWatch.SILENT_AFTER_MS)
     /** Engines bound anew after a silence on this speaker (at most [MAX_REBINDS]: a dead engine is not woken forever). */
@@ -305,6 +307,7 @@ class Speaker(private val phone: SpeechPhone) {
             State.STARTING -> {
                 pending = text
                 onTest?.invoke(VoiceSetup.VoiceTest(VoiceSetup.Outcome.CHECKING))
+                if (onTest == null) watchPending()
                 return
             }
             State.NO_VOICE, State.NO_LANGUAGE, State.NO_ENGINE -> { onTest?.invoke(VoiceSetup.VoiceTest(VoiceSetup.Outcome.NO_VOICE)); return }
@@ -367,6 +370,23 @@ class Speaker(private val phone: SpeechPhone) {
         phone.postDelayed(SentenceWatch.SILENT_AFTER_MS) {
             if (gen == generation && watch.overdue(phone.nowMs()).isNotEmpty())
                 silent("a direction never started playing")
+        }
+    }
+
+    /**
+     * A direction waits for an engine that is still starting or reading its voices: not said within
+     * [SentenceWatch.SILENT_AFTER_MS], its turn is vibrated ([onFailed], inside [VoiceOutage]'s 6 s) and the sentence is
+     * dropped – said later, the turn would be behind the rider. The engine is still waited for ([SentenceWatch.VOICES_HUNG_MS]):
+     * the voice stays, the next directions are spoken.
+     */
+    private fun watchPending() {
+        val gen = generation
+        val no = ++pendingNo
+        phone.postDelayed(SentenceWatch.SILENT_AFTER_MS) {
+            if (gen != generation || no != pendingNo || pending == null || test != null || state != State.STARTING) return@postDelayed
+            pending = null
+            Problems.warn("voice", "A direction waited ${SentenceWatch.SILENT_AFTER_MS} ms for the speech engine: its turn is vibrated, the voice stays")
+            onFailed?.invoke()
         }
     }
 
