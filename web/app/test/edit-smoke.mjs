@@ -466,11 +466,15 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
     return { ferries: n('planned-ferry').length, points: line.length, km: Math.round(km * 10) / 10,
       busy: !!document.querySelector('.waitveil') || /Planning|Plane/.test(document.getElementById('status')?.textContent ?? '') };
   });
-  /** Waits until the plan has a route and no longer changes (3 equal looks a second apart). */
-  const steady5 = async () => {
-    const until = Date.now() + 120_000; let last = '', same = 0, now;
+  /** Waits until the plan has a route and no longer changes (3 equal looks a second apart). With [from], the route first
+   *  has to differ from that one: under load the new route came later than 3 s after the switch, and the old one, still
+   *  shown and not yet marked busy, was read as the result (local, 8 busy loops + a Gradle build: 3 of 5 red). */
+  const line5 = (s) => JSON.stringify([s.ferries, s.points, s.km]);
+  const steady5 = async (from) => {
+    const until = Date.now() + 120_000; let last = '', same = 0, now, moved = !from;
     do { await p5.waitForTimeout(1000); now = await state5(); const k = JSON.stringify(now);
-      same = (k === last && now.points > 2 && !now.busy) ? same + 1 : 0; last = k; } while (same < 3 && Date.now() < until);
+      moved ||= line5(now) !== line5(from);
+      same = (moved && k === last && now.points > 2 && !now.busy) ? same + 1 : 0; last = k; } while (same < 3 && Date.now() < until);
     return now;
   };
   const off = await steady5();
@@ -479,13 +483,13 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p5.waitForSelector('#trailsRow [data-ferries]', { timeout: 10_000 });
   await p5.click('#trailsRow [data-ferries]');
   await p5.click('#activityChip');
-  const on = await steady5();
+  const on = await steady5(off);
   check(on.ferries === 0 && on.km > off.km * 3, `„Fähren meiden“ on: no ferry, the way round the lake (${on.ferries} ferry legs, ${on.km} km)`);
   await p5.click('#activityChip');
   await p5.waitForSelector('#trailsRow [data-ferries]', { timeout: 10_000 });
   await p5.click('#trailsRow [data-ferries]');
   await p5.click('#activityChip');
-  const again = await steady5();
+  const again = await steady5(on);
   check(again.ferries > 0 && Math.abs(again.km - off.km) < 0.5, `off again: the ferry back (${again.ferries} ferry legs, ${again.km} km)`);
   await ctx5.close();
 }
