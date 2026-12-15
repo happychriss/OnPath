@@ -72,6 +72,7 @@ import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
 // the licence texts of the open-source parts the bundle ships (MapLibre GL JS, PMTiles, qrcode-generator) – as the app shows its own licence texts
 import thirdPartyLicences from './licences/third-party.txt?url';
+import { prefGet, prefSet } from './prefs';
 
 const ROUTE = '#1E3FAE';
 /** A leg the router has no way for: the error red (style.css --error), dashed (captain 2026-12-11). */
@@ -95,11 +96,9 @@ const lastView = (() => {
  */
 const VIEW_KEY = 'onpath.view';
 const keptView = (() => {
-  try {
-    const v = localStorage.getItem(VIEW_KEY);
-    const [lng, lat, zoom] = (v ?? '').split(',').map(Number);
-    return v && Number.isFinite(lng) && Number.isFinite(lat) && Number.isFinite(zoom) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180 && zoom >= 0 && zoom <= 22 ? v : null;
-  } catch { return null; } // expected: storage blocked → the default view
+  const v = prefGet(VIEW_KEY); // storage blocked: null → the default view
+  const [lng, lat, zoom] = (v ?? '').split(',').map(Number);
+  return v && Number.isFinite(lng) && Number.isFinite(lat) && Number.isFinite(zoom) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180 && zoom >= 0 && zoom <= 22 ? v : null;
 })();
 const startAt = (params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
 /**
@@ -112,7 +111,7 @@ const NEAR_WAIT_MS = 800;
 type Near = { lon: number; lat: number; city: string | null };
 /** Asked once per browser, ever (owner 2026-12-06 11:10: „diese meldung sollte nur einmal kommen!!“): set when /near is asked. */
 const NEAR_ONCE_KEY = 'onpath.nearAsked';
-const nearDone = (() => { try { return localStorage.getItem(NEAR_ONCE_KEY) === '1'; } catch { return true; } })(); // expected: storage blocked → never asked (it could not stay once)
+const nearDone = (() => { try { return localStorage.getItem(NEAR_ONCE_KEY) === '1'; } catch { return true; } })(); // expected: storage blocked → never asked (it could not stay once); not prefGet: blocked must read as done
 /** ?debug&near=lon,lat,Town – stands in for the host's answer (a test where the own place is built already); without ?debug nothing. */
 const nearFake = ((): Near | null => {
   const v = DEBUG ? params.get('near') : null;
@@ -120,7 +119,7 @@ const nearFake = ((): Near | null => {
   return v && Number.isFinite(Number(lon)) && Number.isFinite(Number(lat)) ? { lon: Number(lon), lat: Number(lat), city: town.join(',').trim() || null } : null;
 })();
 const nearWanted = !nearDone && !(params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START) && !/[#&]p=/.test(location.hash);
-if (nearWanted) { try { localStorage.setItem(NEAR_ONCE_KEY, '1'); } catch { /* expected: storage blocked */ } }
+if (nearWanted) prefSet(NEAR_ONCE_KEY, '1');
 const nearAsk: Promise<Near | null> = !nearWanted ? Promise.resolve(null) : nearFake ? Promise.resolve(nearFake) : Promise.race([
     // a fixed sign „this is the page“ (the host answers only the page, not a bare fetcher) – no browser id: the privacy text names none
     fetch(base + 'near', { cache: 'no-store', headers: { 'x-onpath-page': '1' } })
@@ -159,8 +158,8 @@ const state = {
    * the folder's draft; any edit (commit) ends it.
    */
   linkCode: null as string | null,
-  activity: (localStorageGet('activity') as Activity) ?? 'HIKE',
-  sac: Number(localStorageGet('sac') ?? 2),
+  activity: (prefGet('onpath.activity') as Activity) ?? 'HIKE',
+  sac: Number(prefGet('onpath.sac') ?? 2),
   plan: null as PlanResult | null,
   /** The open plan came from the phone, routed with another fingerprint (sync field 7, web-sync.md): one grey line. */
   planning: false,
@@ -418,8 +417,7 @@ if (useCells) map.on('moveend', () => cells.loadPois(map));
 // the start view of the next visit (keptView): where the map is left, rounded to about 10 m
 map.on('moveend', () => {
   const c = map.getCenter();
-  try { localStorage.setItem(VIEW_KEY, `${c.lng.toFixed(4)},${c.lat.toFixed(4)},${map.getZoom().toFixed(2)}`); }
-  catch { /* expected: storage blocked – the next visit opens on the default view */ }
+  prefSet(VIEW_KEY, `${c.lng.toFixed(4)},${c.lat.toFixed(4)},${map.getZoom().toFixed(2)}`); // storage blocked: the next visit opens on the default view
 });
 // the terrain view (terrainview.ts, owner 2026-11-05): the profile linked to the map, 3D on demand
 const routeProfile = new RouteProfile(map, ROUTE, $('profile'), $('bigProfile'), (open, auto) => {
@@ -582,14 +580,14 @@ const ready = configureEngine().then((r) => {
   return r.ok;
 });
 // the pace setting (the app's Settings → Pace, Prefs keys hikePaceLevel / bikePaceLevel) before the first plan
-const pace = { hike: localStorageGet('hikePaceLevel') ?? 'AVERAGE', bike: localStorageGet('bikePaceLevel') ?? 'AVERAGE' };
+const pace = { hike: prefGet('onpath.hikePaceLevel') ?? 'AVERAGE', bike: prefGet('onpath.bikePaceLevel') ?? 'AVERAGE' };
 // „Markierten Wegen folgen“ (the app's Settings → Planen, core MarkedTrails, owner 2026-11-27: 0 Weniger · 1 Standard ·
 // 2 Mehr): kept in this browser (the app does not sync it), handed to the engine before the first plan. A plan brings its
 // own (PlanCode tag 8, Chriss 2026-11-29 21:43): [trails] is the open plan's level, [deviceTrails] this browser's setting,
 // which a new plan takes (an empty plan, a GPX, a track, a suggestion). An old code without the field routes with this
 // browser's, and stays without one ([codeTrails] null) until the level is set here: filled in, it would come back changed.
 // Nothing stored = Standard (Number(null) would be 0, „Weniger“).
-const storedTrails = localStorageGet('markedTrails');
+const storedTrails = prefGet('onpath.markedTrails');
 let deviceTrails = storedTrails === '0' || storedTrails === '2' ? Number(storedTrails) : 1;
 let trails = deviceTrails;
 /** The level the open plan's codes carry; null = none (an old plan's, not known). */
@@ -615,7 +613,7 @@ const paceReady: Promise<void> = ready.then(async (ok) => {
   } catch (e) { console.warn('pace not set – the default (Average) is used', e); }
   try { trails = Number(await engine.call('markedTrailsSet', trails)); } // a broken stored value → Standard (MarkedTrails.of)
   catch (e) { problem('plan', 'marked trails not set – Standard is used', e); }
-  await costTell(Number(localStorageGet('routeFactor') ?? '0'));
+  await costTell(Number(prefGet('onpath.routeFactor') ?? '0'));
 });
 
 /**
@@ -641,7 +639,7 @@ async function costKeep() {
     if (!(f > 0) || Math.abs(f - routeFactor) < 0.01) return;
     console.info(`[routing] browser routing factor ${routeFactor.toFixed(2)} → ${f.toFixed(2)} (memory ${routeMemoryMb} MB)`);
     routeFactor = f;
-    localStorageSet('routeFactor', f.toFixed(3));
+    prefSet('onpath.routeFactor', f.toFixed(3));
     await costTell(f); // a fresh worker is told the learned one
   } catch (e) { problem('routing', 'the browser\'s routing speed not kept – it is learned again', e); }
 }
@@ -2992,7 +2990,7 @@ async function setFerriesAvoided(on: boolean) {
 /** „Markierten Wegen folgen“: remembered here, handed to the engine, the shown plan routed again with it. */
 async function setTrails(picked: number) {
   deviceTrails = picked; // the setting for new plans, and the open plan's own from now on
-  localStorageSet('markedTrails', String(picked));
+  prefSet('onpath.markedTrails', String(picked));
   const level = picked + (trails & 4); // the plan's „Fähren meiden“ stays
   const before = codeTrails;
   codeTrails = level;
@@ -3006,7 +3004,7 @@ async function setTrails(picked: number) {
 /** A pace level for hiking or cycling: remembered here, handed to the engine, the shown plan's time again (no new route). */
 async function setPace(group: 'hike' | 'bike', level: string) {
   pace[group] = level;
-  localStorageSet(group === 'hike' ? 'hikePaceLevel' : 'bikePaceLevel', level);
+  prefSet(group === 'hike' ? 'onpath.hikePaceLevel' : 'onpath.bikePaceLevel', level);
   await paceReady;
   await engine.call('paceSet', pace.hike, pace.bike);
   if (!state.plan || state.planning) return; // a plan under way takes the new pace when it finishes
@@ -3027,7 +3025,7 @@ function setActivity(a: Activity, sac: number, plan: boolean) {
   const same = a === state.activity && sac === state.sac;
   if (plan && !same) { runCause = 'activity'; activityBefore = { a: state.activity, sac: state.sac }; }
   state.activity = a; state.sac = sac;
-  localStorageSet('activity', a); localStorageSet('sac', String(sac));
+  prefSet('onpath.activity', a); prefSet('onpath.sac', String(sac));
   renderChip();
   applyActivityLook();
   if (plan && !same) changed();
@@ -4076,8 +4074,6 @@ function status(t: string, kind: 'info' | 'error' | 'busy' = 'info') {
 }
 /** [e] takes room on the page now – not hidden, and not set aside by a style (the big profile under the round-trip cards, suggest.css). */
 function shownBox(e: HTMLElement) { return !e.hidden && e.getClientRects().length > 0; }
-function localStorageGet(k: string): string | null { try { return localStorage.getItem('onpath.' + k); } catch { return null; } } // expected: storage blocked
-function localStorageSet(k: string, v: string) { try { localStorage.setItem('onpath.' + k, v); } catch { /* expected: storage blocked */ } }
 
 /**
  * White chevron ">" pointing along the line (the app's MapController.arrowBitmap: 16 px, drawn at 2× here). Built from its

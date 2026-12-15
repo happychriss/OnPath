@@ -5,6 +5,7 @@
 // Language: ?lang=de in the address (not remembered), else the header's switch (remembered in this browser), else the
 // browser's language (de* → German), else English.
 import { LANGS, TEXTS } from './gen/texts';
+import { prefGet, prefSet } from './prefs';
 
 export type Lang = (typeof LANGS)[number];
 const STORE = 'onpath.lang';
@@ -16,7 +17,7 @@ const known = (l: string | null | undefined): Lang | null => {
 function choose(): Lang {
   const fromUrl = known(new URLSearchParams(location.search).get('lang'));
   if (fromUrl) return fromUrl;
-  try { const s = known(localStorage.getItem(STORE)); if (s) return s; } catch { /* expected: storage blocked */ }
+  { const s = known(prefGet(STORE)); if (s) return s; } // storage blocked: prefGet gives null
   for (const l of navigator.languages?.length ? navigator.languages : [navigator.language]) { const k = known(l); if (k) return k; }
   return 'en';
 }
@@ -52,7 +53,7 @@ export function tp(key: string, n: number, ...args: (string | number)[]): string
 
 /** The switch in the header: remembered, then the page reloads (the plan stays – it is in the address). */
 export function switchLanguage(l: Lang) {
-  try { localStorage.setItem(STORE, l); } catch { /* expected: storage blocked – the switch then lasts for this load only */ }
+  prefSet(STORE, l); // storage blocked: the switch then lasts for this load only
   // keep the map where it is over the reload (owner 2026-10-30: the switch reset the map)
   try { const v = (window as unknown as { __viewText?: () => string }).__viewText?.(); if (v) sessionStorage.setItem('onpath.viewOnce', v); }
   catch { /* expected: storage blocked – the map starts at the default view */ }

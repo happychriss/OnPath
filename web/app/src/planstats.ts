@@ -6,6 +6,7 @@
 // routing data already in the page, a track from its own line; what neither gives shows no numbers.
 import { distance } from './i18n';
 import { slice } from './slices';
+import { prefJson, prefSet } from './prefs';
 
 /** [s] = the model time in seconds (Meine Touren's sort by Dauer), [lv] = the rating's level (the app stores it at saving,
  * 362459fc – for a later sort by difficulty); both missing in numbers kept before 2026-11-13. */
@@ -31,10 +32,8 @@ export const planKey = (code: string) => 'p' + hash(code);
 export const trackKey = (id: string) => 't' + id;
 
 function load(): Record<string, PlanStats> {
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return j && typeof j === 'object' ? j : {};
-  } catch { return {}; } // expected: storage blocked or an old, unreadable value – the list shows names only
+  const j = prefJson(KEY); // storage blocked or an old, unreadable value: null – the list shows names only
+  return j && typeof j === 'object' ? j : {};
 }
 
 export function statsOf(key: string): PlanStats | null {
@@ -50,7 +49,7 @@ export function keepStats(key: string, s: PlanStats) {
     ...(Number.isFinite(s.st) && s.st! > 0 ? { st: s.st } : {}), ...(s.lv ? { lv: s.lv } : {}) };
   const keys = Object.keys(all);
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX))) delete all[k];
-  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* expected: storage blocked – numbers not kept */ }
+  prefSet(KEY, JSON.stringify(all)); // storage blocked: numbers not kept
 }
 
 /**

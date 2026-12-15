@@ -5,6 +5,7 @@
 // without a line gets one quietly where that costs no download (plans.ts quietFill); until then the kind's sign (the
 // app's placeholder while a line loads).
 import { slice } from './slices';
+import { prefGet, prefSet } from './prefs';
 
 export type Seg = [number, number][];
 /** Fitted into a box: x/y pairs per segment, the start and the goal (pixels). */
@@ -26,13 +27,13 @@ interface Stored { b: [number, number, number, number]; q: string; l?: 1 }
 /** The stored text as last read: every row asks several times, a long list's text (some 100 KB) is parsed once. */
 let read: { raw: string | null; all: Record<string, Stored> } | null = null;
 function load(): Record<string, Stored> {
+  const raw = prefGet(KEY); // storage blocked: null – as no value (the rows show the kind's sign)
+  if (read && read.raw === raw) return read.all;
   try {
-    const raw = localStorage.getItem(KEY);
-    if (read && read.raw === raw) return read.all;
     const j = JSON.parse(raw ?? 'null');
     read = { raw, all: j && typeof j === 'object' ? j : {} };
     return read.all;
-  } catch { return {}; } // expected: storage blocked or an unreadable old value – the rows show the kind's sign
+  } catch { return {}; } // expected: an unreadable old value – the rows show the kind's sign
 }
 
 /** [segs] thinned to at most [STORE_POINTS] points in all for storage (every n-th, the ends kept). */
@@ -65,7 +66,7 @@ export function keepShape(key: string, segs: Seg[], only = false) {
   all[key] = { b, q, ...(only ? { l: 1 as const } : {}) };
   const keys = Object.keys(all);
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX))) delete all[k];
-  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* expected: storage blocked or full – the sign stays */ }
+  prefSet(KEY, JSON.stringify(all)); // storage blocked or full: the sign stays
 }
 
 /**
