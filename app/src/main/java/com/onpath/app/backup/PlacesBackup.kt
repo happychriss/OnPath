@@ -36,7 +36,7 @@ object PlacesBackup {
         val body = recordRe.find(text)?.groupValues?.get(1) ?: return null
         var home: com.onpath.app.search.Place? = null
         val favs = ArrayList<com.onpath.app.search.Place>()
-        for (l in unescape(body).lines()) when {
+        for (l in BackupCodec.unescape(body).lines()) when {
             l.startsWith(HOME) -> home = SearchStore.decode(l.removePrefix(HOME)) ?: home
             l.startsWith(FAV) -> SearchStore.decode(l.removePrefix(FAV))?.let { favs += it }
         }
@@ -44,7 +44,4 @@ object PlacesBackup {
     } catch (e: Exception) {
         Problems.warn("backup", "Places file ($FILE_NAME) unreadable – no places restored", e); null
     }
-
-    private fun unescape(s: String): String = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
-        .replace("&apos;", "'").replace("&amp;", "&")
 }
