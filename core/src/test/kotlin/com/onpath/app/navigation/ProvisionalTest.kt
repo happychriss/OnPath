@@ -71,4 +71,17 @@ class ProvisionalTest {
         assertFalse(Provisional.arrivalCheck(Provisional.Fix(Provisional.Source.WIFI, 40)))
         assertTrue(Provisional.arrivalCheck(null))
     }
+
+    /** The collector of the view model: the fused position is asked on a change only, off with the first fix / a pause / the end (P26 of the old text test). */
+    @Test fun theFusedPositionIsAskedOnAChangeOnly() {
+        fun rec(paused: Boolean = false, hadGps: Boolean = false) = com.onpath.app.recording.RecState(
+            tourId = 1, paused = paused, distanceM = 0.0, ascentM = 0.0, descentM = 0.0, elapsedS = 0, gpsLost = false, offRouteM = null,
+            offRouteAlert = false, followName = null, track = emptyList(), hadGpsFix = hadGps)
+        val calls = mutableListOf<Boolean>()
+        kotlinx.coroutines.runBlocking {
+            Provisional.follow(kotlinx.coroutines.flow.flowOf(null, rec(), rec(), rec(hadGps = true), rec(), rec(paused = true), rec(), null)) { calls += it }
+        }
+        // no tour: nothing; indoors: on once (not again on the next states); first fix: off; (a state without fix again: on); pause: off; resumed: on; end: off
+        assertEquals(listOf(true, false, true, false, true, false), calls)
+    }
 }

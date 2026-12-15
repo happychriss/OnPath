@@ -4,6 +4,7 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
+import com.onpath.app.search.Place
 import com.onpath.app.ui.AppViewModel
 
 /** The app's [PlaceMenusHost]: each member hands the call to the view model member the slice's old body called. */
@@ -14,11 +15,11 @@ class AppPlaceMenusHost(private val vm: AppViewModel) : PlaceMenusHost {
     override fun sac(): Int = vm.planRoute.sac
     override fun route(): PlannedRoute? = vm.route
     override fun wayThereFrom(): GeoPoint? = vm.tourEdits.wayThereFrom()
-    override fun routeIndexOf(place: com.onpath.app.search.Place): Int? = vm.routeIndexOf(place)
-    override var searchMark: com.onpath.app.search.Place?
+    override fun routeIndexOf(place: Place): Int? = vm.routeIndexOf(place)
+    override var searchMark: Place?
         get() = vm.searchFlow.searchMark
         set(v) { vm.searchFlow.searchMark = v }
-    override var searchPlace: com.onpath.app.search.Place?
+    override var searchPlace: Place?
         get() = vm.searchFlow.searchPlace
         set(v) { vm.searchFlow.searchPlace = v }
     override suspend fun offlineIndex(): PlaceLookup {

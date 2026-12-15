@@ -5,6 +5,8 @@ import com.onpath.app.domain.PlanStatus
 import com.onpath.app.navigation.TourSplit
 import com.onpath.app.recording.RecordingService
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.search.Place
+import com.onpath.app.search.RouteNamer
 import com.onpath.app.ui.AppViewModel
 
 /** The app's [PlanEditHost]: each member hands the call to the view model member the slice's old body called. */
@@ -42,10 +44,10 @@ class AppPlanEditHost(private val vm: AppViewModel) : PlanEditHost {
     override suspend fun pointNames(): PointNames {
         val index = vm.search.offlineIndex()
         return PointNames { p ->
-            com.onpath.app.search.RouteNamer.label(p, com.onpath.app.search.RouteNamer.placesNear(index, listOf(p)))
+            RouteNamer.label(p, RouteNamer.placesNear(index, listOf(p)))
         }
     }
-    override var searchMark: com.onpath.app.search.Place?
+    override var searchMark: Place?
         get() = vm.searchFlow.searchMark
         set(v) { vm.searchFlow.searchMark = v }
 }

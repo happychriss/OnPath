@@ -10,7 +10,7 @@ import org.junit.Test
  * The order of the tour's statements in `AppViewModel.kt`, pinned as source text until the tour pieces 16b–19 moved the
  * functions (docs/design/umbau-phase-2-tour.md = the 36 order rules; pins P1–P26). The tour code cannot
  * run on the JVM, so no behaviour test saw a swap of two lines in it. All the tour pieces are out of the view model now and
- * their flows prove the rules; what is left here is P25 and P26, two code lines that stay in the view model (reasons at the end).
+ * their flows prove the rules; what is left here is P25, one code line that stays in the view model (reason at the end). P26 (the fused position asked only on a change) is `Provisional.follow` in :core with a test in ProvisionalTest.
  *
  * A pin = a scope (from an anchor to an anchor, both found exactly once) and texts that must occur in that order inside
  * it (each exactly once, unless written [last]). Every pin is deleted in the piece that moves its function and replaced
@@ -72,7 +72,7 @@ class TourOrderPinsTest {
     // ---- P16–P18 (what a plan edit means for the tour: rules 16, 17, 36) are gone: piece 18b moved the functions to TourEdits and
     // ---- TourEditsFlowTest proves each rule on the real slice (the commit message maps pin -> flow -> proof) ----
 
-    // ---- P25, P26: single texts of rules 30, 34 ----
+    // ---- P25: a single text of rule 30 ----
 
     // P23 (followEditedPlan: the session is remembered before it is replaced, rule 20) is gone with its function: piece 18b,
     // TourEditsFlowTest.undoAndRedoFollowTheSessionsExactly… (two tests, one per place) prove it on the real slice.
@@ -82,19 +82,10 @@ class TourOrderPinsTest {
         "the sentence \"no destination\" spoken without a tour (the service would be started for it)",
         "if (recState.value != null) recording.say(what)")
 
-    @Test fun p26_theProvisionalPositionIsAskedOnlyOnAChange() = ordered("P26", "34",
-        scope("P26", "var asked = false", "Provisional position request not"),
-        "indoors no position; or the fused request never stops (asked again on every state)",
-        "Provisional.asksPosition(",
-        "if (ask != asked) {",
-        "asked = ask",
-        "tracker.setFusedWanted(ask)")
-
     // ---- P19–P22 (start, start-up, the service's two collectors, enter, continue: rules 2–6, 13, 14, 15, 22) are gone: piece 19 moved
     // ---- the functions to TourSession and TourSessionFlowTest proves each rule on the real slice (the commit message maps pin -> flow
     // ---- -> proof; the orders no flow can see are named in TourWiringTest) ----
 
-    // What is left in this file, and why: P25 and P26 are single texts of rules 30 and 34 whose code STAYS in the view model –
-    // `sayEvent` (the plan edit's host says "no destination" through it) and the provisional-position collector (it asks the
-    // location tracker, which is Android-bound: `tracker.setFusedWanted`). Neither belongs to a tour slice.
+    // What is left in this file, and why: P25 is a single text of rule 30 whose code STAYS in the view model – `sayEvent` (the plan
+    // edit's host says "no destination" through it); the service client it speaks to is Android-bound.
 }

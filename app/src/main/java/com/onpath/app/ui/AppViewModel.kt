@@ -445,8 +445,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * [keptPlaces], piece 12) and the tour hooks stay here behind [com.onpath.app.ui.plan.PlaceAddHost]. Declared after [planEdit] (which it edits through) and
      * above the init blocks that can reach it (ViewModelInitOrderTest).
      */
-    /** The router the hold and a held place's menu measure on (the engine, its leg cache and the Planner stay here, [routedLength]). */
-    private val holdRouter = com.onpath.app.ui.plan.HoldRouter { a, b, act, level, cancel -> routedLength(a, b, act, level, cancel) }
+    /** The router the hold and a held place's menu measure on (the engine and its leg cache stay here, [engineHoldRouter]). */
+    private val holdRouter = com.onpath.app.ui.plan.engineHoldRouter({ planRoute.legCache }, { planRoute.routingEngine() })
     val placeAdd: PlaceAddSlice = PlaceAddSlice(
         plan = plan, planEdit = planEdit, planRun = planRun,
         host = com.onpath.app.ui.plan.AppPlaceAddHost(this),
@@ -781,18 +781,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal fun myPosition(): GeoPoint? =
         tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) }
             ?: recState.value?.track?.lastOrNull()?.lastOrNull()
-
-    /**
-     * The routed length [a] → [b] for [act] / [level] in metres (on the hold's thread): from [legCache], else one leg by the
-     * [Planner] (as a plan run routes it – then in the cache for the run after the decision). Throws when the leg has
-     * no route (a straight leg: no routing data, no way near the spot, an island) or [cancel] fired.
-     */
-    private fun routedLength(a: GeoPoint, b: GeoPoint, act: Activity, level: Int, cancel: com.onpath.app.routing.RouteCancel): Double {
-        planRoute.legCache.lookup(a, b, act, level)?.let { return it.leg.distanceM }
-        val r = Planner(planRoute.routingEngine(), cancel, legs = planRoute.legCache).plan(listOf(a, b), act, level)
-        if (r.legs.any { it.straight }) throw com.onpath.app.routing.RoutingException(r.error ?: "no route for the leg")
-        return r.distanceM
-    }
 
     /** Eye button held: route lines and markers are hidden (position and recorded track stay). */
     var routePeek by mutableStateOf(false)
@@ -1276,14 +1264,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mapData.start(); multiDay.start() // multi-day tours: kept map areas, a followed day's write-back
         // a tour started indoors (owner): the fused position until its first GPS fix – off with that fix, a pause, the end
         viewModelScope.launchSafe("app", "start-up work") {
-            var asked = false
-            recState.collect { r ->
-                val ask = com.onpath.app.navigation.Provisional.asksPosition(r != null, r?.paused == true, r?.hadGpsFix == true)
-                if (ask != asked) {
-                    asked = ask
-                    try { tracker.setFusedWanted(ask) } catch (e: Exception) {
-                        Problems.warn("gps", "Provisional position request not ${if (ask) "started" else "stopped"}", e)
-                    }
+            com.onpath.app.navigation.Provisional.follow(recState) { ask ->
+                try { tracker.setFusedWanted(ask) } catch (e: Exception) {
+                    Problems.warn("gps", "Provisional position request not ${if (ask) "started" else "stopped"}", e)
                 }
             }
         }
