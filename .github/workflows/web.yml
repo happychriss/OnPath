@@ -385,10 +385,10 @@ jobs:
   # each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md) are the long single smokes.
   # link: phonelink, onboarding · sheet: sheet, sync-rate, stop + lowmem (need the Ruhr), snap · sync: sync, deep, activity-look, waitfaces ·
   # robust: nowebgl, robust, legcache, quiet, perf, rd5-busy, rd5-count, legcache-tour · areas: areas, parity, persist-ask,
-  # daynumbers · ui-live: ui, live, first-visit · cells-edit: cells, edit, version, follow, zuletzt · gpx: import,
+  # newplan, daynumbers · ui-live: ui, live, first-visit · cells-edit: cells, edit, version, follow, zuletzt · gpx: import,
   # multiday, share, track-stays, gpx-second · lang: tabs, first-point-area, sort, overview, start-view, lang, routes,
-  # unreached, levels, center, rubberband, pairphone, restore · maps: search, poipin, noway, toolbar-hover, csp, recalc ·
-  # kept: kept (maps and kept need a real map cell store: the pre-release ci-cells-<date>, checked by its
+  # unreached, levels, center, rubberband, pairphone, restore · maps: search, poipin, noway, menufit, toolbar-hover, csp, recalc ·
+  # kept: kept, pairing-cap (maps and kept need a real map cell store: the pre-release ci-cells-<date>, checked by its
   # sha256; with sheet the groups furthest below the slowest job – a new smoke goes to one of them, lang is near the top).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -711,6 +711,11 @@ jobs:
         working-directory: web/app
         run: node test/persist-ask-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: A plan emptied is a new plan – the saved route stays, Undo brings the link back (the app's PlanDocument.cutLink)
+        if: matrix.group == 'areas'
+        working-directory: web/app
+        run: node test/newplan-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Day numbers and the overview line of a saved multi-day trip, read back as the phone reads them (a day without a way – no numbers)
         if: matrix.group == 'areas'
         working-directory: web/app
@@ -735,6 +740,11 @@ jobs:
         if: matrix.group == 'maps'
         working-directory: web/app
         run: node test/noway-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A point's menu is always whole in the free map (above the profile, under the top bar, never under the side panel)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: node test/menufit-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: The map tools explain themselves only on hover (a title on every tool, no note that stays)
         if: matrix.group == 'maps'
@@ -781,6 +791,10 @@ jobs:
           set -o pipefail
           node test/kept-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/kept.log"
           ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/kept.log" || { echo "::error::kept-smoke skipped a part"; exit 1; }
+      - name: Pairing refuses above the tour limit (browser + phone together, SyncLimits) – nothing merged, nothing sent, the same sentence
+        if: matrix.group == 'kept'
+        working-directory: web/app
+        run: node test/pairing-cap-smoke.mjs $GITHUB_WORKSPACE/segments
       - name: A POI pin and its hold menu on the map
         if: matrix.group == 'maps'
         working-directory: web/app
