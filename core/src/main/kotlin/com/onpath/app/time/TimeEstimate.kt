@@ -10,7 +10,7 @@ import kotlin.math.roundToLong
 
 /**
  * Glue between the pure model and the app: which factors apply to a plan, how times are rounded and written.
- * One place, so the plan sheet, the route list and Navigate show the same number (docs/plan-time-estimate.md §5).
+ * One place, so the plan sheet, the route list and Navigate show the same number (docs/design/time-estimate.md R1).
  */
 object TimeEstimate {
     /** Break allowance on top of the moving time for the arrival clock (owner: fixed 10 %). */
@@ -41,7 +41,7 @@ object TimeEstimate {
     data class TrackStats(val distanceM: Double, val ascentM: Double, val descentM: Double, val durationS: Double)
 
     /**
-     * [TrackStats] of an imported track (review routing L8: computed by hand in the app's import, the sync's import and
+     * [TrackStats] of an imported track (it replaces the hand-computed copies in the app's import, the sync's import and
      * the web's import) – one function for all three: distance per segment, ascent with the GPS filter, [importedSeconds].
      */
     fun trackStats(segments: List<List<TrackPoint>>, a: Activity, f: Factors): TrackStats {
@@ -52,8 +52,8 @@ object TimeEstimate {
     }
 
     /**
-     * Moving time in the file's timestamps (review routing M8 – was first → last: a 2-day hut tour read "31 h", a café
-     * stop counted): per segment, without stops – staying within [STOP_RADIUS_M] for at least [STOP_MIN_S] (as
+     * Moving time in the file's timestamps (first → last would read a 2-day hut tour as "31 h" and count a café
+     * stop): per segment, without stops – staying within [STOP_RADIUS_M] for at least [STOP_MIN_S] (as
      * BreakDetector does on a tour), a gap in the points that long included – and never across a night between segments.
      * Null = no usable timestamps (time is estimated).
      */
@@ -83,7 +83,7 @@ object TimeEstimate {
     /** … for at least this long (as on a tour, BreakDetector.MIN_S). */
     const val STOP_MIN_S = 120.0
 
-    /** Display rounding (docs §4.2): under 20 min to the minute, above to 5 minutes. */
+    /** Display rounding (docs/design/time-estimate.md R10): under 20 min to the minute, above to 5 minutes. */
     fun round(s: Double): Double = when {
         s.isNaN() || s <= 0 -> 0.0
         s < 20 * 60 -> (s / 60).roundToLong() * 60.0

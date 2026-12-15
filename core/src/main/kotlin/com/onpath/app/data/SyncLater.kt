@@ -11,7 +11,7 @@ import java.util.concurrent.Executors
 /**
  * The fsync of files written on the main thread, a moment later on a thread of its own: the file is written and renamed at
  * once (`AtomicFiles.write(sync = false)` – a crash or kill of the app loses nothing, the system holds the data), only the
- * wait for the storage moves. Measured on the Pixel 7 2026-12-14 for the navigation's two files: up to 3.5 s on the main
+ * wait for the storage moves. Measured on the Pixel 7 for the navigation's two files: up to 3.5 s on the main
  * thread while a 750 MB map file was written, 0.8 s at most until the later fsync was done. What can be lost: the phone
  * goes OFF within that moment – then the file may be old, empty or missing (`navigation/FollowMemory` notices that).
  *

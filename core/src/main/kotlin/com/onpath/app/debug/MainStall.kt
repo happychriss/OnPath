@@ -3,7 +3,7 @@ package com.onpath.app.debug
 /**
  * What a main-thread stall seen by the watchdog ([Health]) means, and how it is written down. Pure – DiagnosticsRulesTest.
  *
- * Pixel 2026-11-07: 11 of 13 "Main thread blocked" warnings were the first frame right after a screen was created, on
+ * Pixel: 11 of 13 "Main thread blocked" warnings were the first frame right after a screen was created, on
  * a debuggable, uncompiled build – start-up noise, not field bugs – and the one sampled frame (`Matrix.translate`)
  * did not show where the time went. So: a stall that starts within [FIRST_FRAME_MS] after a screen was created is an
  * INFO "first frame"; one while the app is being left (onStop) says so and stays a WARN; every other one is a WARN.
@@ -53,7 +53,7 @@ object MainStall {
 
     /**
      * The first [max] frames, top first ("Object.wait ← GLThread.onPause ← MapView.onStop …"): the frame that waits is
-     * often Android's or MapLibre's, below our own code (2026-11-07: stalls "in Object.wait" / "Matrix.translate" at
+     * often Android's or MapLibre's, below our own code (stalls "in Object.wait" / "Matrix.translate" at
      * onStop and on return to the screen without an app frame to blame). Empty stack = "?".
      */
     fun stackLine(stack: List<StackTraceElement>, max: Int = STACK_FRAMES): String =

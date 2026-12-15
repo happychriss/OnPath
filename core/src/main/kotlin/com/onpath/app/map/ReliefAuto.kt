@@ -1,7 +1,7 @@
 package com.onpath.app.map
 
 /**
- * "App merkt es selbst" (owner 2026-11-07): on a slow phone the live hill shading from the DEM loads the GPU so much
+ * "App merkt es selbst" (owner): on a slow phone the live hill shading from the DEM loads the GPU so much
  * that the map – and the Compose UI over it – stutters while it moves. The app measures the frames of every map gesture
  * (FrameJankMeter, the window's FrameMetrics) and switches Relief off **once**, by itself, and says so on the map. The
  * user can switch it back on in Settings → Map; after that the app never overrides the user's choice again. Pure, unit

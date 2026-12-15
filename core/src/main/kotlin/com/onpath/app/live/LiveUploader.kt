@@ -124,8 +124,8 @@ data class LiveShare(
 }
 
 /**
- * A stopped share's box that still has to be deleted after another share was started (review 2026-11-20: dropping it
- * left the first link showing the way up to the stop for up to 48 h). Kept as its own line beside the share.
+ * A stopped share's box that still has to be deleted after another share was started (dropping it
+ * would leave the first link showing the way up to the stop for up to 48 h). Kept as its own line beside the share.
  */
 data class LiveLeftover(val boxId: String, val writeToken: String, val sinceMs: Long = 0L) {
     /** `onpath-live-delete <box> <token> <since>`; [sinceMs] = wall clock when it was left over (0 = not known yet). */
@@ -245,7 +245,7 @@ class LiveUploader(
         return LiveCode.link(s.secret)
     }
 
-    /** A new name on the sharing page (Chriss 2026-11-28 14:11): the next upload's head carries it; the link stays. */
+    /** A new name on the sharing page (owner): the next upload's head carries it; the link stays. */
     fun rename(name: String) {
         val s = current() ?: return
         if (s.stopping || s.ending) return

@@ -5,11 +5,12 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.MarkedTrails
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The plan a recorded tour followed (owner 2026-11-07: "from a tour under Gemacht I must always get back to the plan I
+ * The plan a recorded tour followed (owner: "from a tour under Gemacht I must always get back to the plan I
  * followed, to ride it again"): a frozen COPY, not a reference – the planned route can be changed or deleted later. The
  * last version counts: replanned during the tour, the copy is the plan as it was at the end. Its via points with names,
  * the POI pins, the activity, the T level and the computed line; a round trip is a plan whose last point is its first
@@ -39,7 +40,7 @@ data class TourPlan(
     val anchors: Map<Int, Anchors> = emptyMap(),
     /**
      * The day (1-based) of the multi-day route [sourceUuid] this plan was – a day picked in My routes' day sheet or with
-     * "Tag n fahren" (owner 2026-11-27: Geplant shows "✓ Tag 2 · gefahren am …", Gemacht "Tag 3 von …"); null = a whole
+     * "Tag n fahren" (owner: Geplant shows "✓ Tag 2 · gefahren am …", Gemacht "Tag 3 von …"); null = a whole
      * route. Stored in `tour_plan.day` (schema 11), read beside the tour row as [Tour.planDay] / [Tour.planUuid], in the
      * backup record's plan (key "day").
      */
@@ -82,7 +83,7 @@ data class TourPlan(
                     updatedMs = o.optLong("updated", 0L),
                     anchors = AnchorsJson.read(o.optJSONArray("anchors")?.toString(), waypoints.map { GeoPoint(it.lat, it.lon) }),
                     day = o.optInt("day", 0).takeIf { it > 0 },
-                    trails = com.onpath.app.routing.MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null),
+                    trails = MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null),
                 ).takeIf { it.usable }
             } catch (e: Exception) {
                 Problems.warn("db", "The followed plan of a tour is unreadable – the tour stays without it", e); null

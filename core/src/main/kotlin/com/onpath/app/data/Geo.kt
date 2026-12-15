@@ -10,7 +10,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Small geo helpers (pure Kotlin, unit-testable) – the ONE copy of the app's geo math (code audit 2026-11-07: point-to-line
+ * Small geo helpers (pure Kotlin, unit-testable) – the ONE copy of the app's geo math (point-to-line
  * distance, flat projections and bearings were pasted into ten files with three different metre-per-degree values).
  * Everything works on one sphere ([R]): the flat frame ([Flat]) uses the same metres per degree as [distance], so a
  * projected distance and a great-circle distance of the same short span agree.
@@ -127,7 +127,7 @@ object Geo {
 
     /**
      * Quick flat distance (equirectangular, metres) for nearby points – where many distances are compared (snapping,
-     * BRouter's matched spots). The one copy (review Arch 8: it was pasted into WaypointSnap and BRouterEngine).
+     * BRouter's matched spots). The one copy for WaypointSnap and BRouterEngine.
      */
     fun fastDistance(a: GeoPoint, b: GeoPoint): Double = Flat((a.lat + b.lat) / 2.0).distance(a, b)
 
@@ -146,8 +146,8 @@ object Geo {
 
     /**
      * Ascent / descent of a planned line's elevations the way BRouter counts them (10 m hysteresis buffer) – the plan
-     * sheet's numbers. Navigate's "remaining ascent" uses the same, so the number does not jump at Start (review routing
-     * M1). [climb] stays for recorded GPS tracks.
+     * sheet's numbers. Navigate's "remaining ascent" uses the same, so the number does not jump at Start.
+     * [climb] stays for recorded GPS tracks.
      */
     fun routeClimb(eles: List<Double?>, filterM: Double = 10.0): Pair<Double, Double> =
         routeClimbAlong(eles, filterM).let { (up, down) -> (up.lastOrNull() ?: 0.0) to (down.lastOrNull() ?: 0.0) }

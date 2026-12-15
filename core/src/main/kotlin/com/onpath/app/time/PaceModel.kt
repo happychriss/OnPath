@@ -1,12 +1,12 @@
 package com.onpath.app.time
 
-import com.onpath.strings.*
-
+import com.onpath.app.data.Format
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.WayAttrs
+import com.onpath.strings.*
 
 /**
- * The one time model of OnPath (docs/plan-time-estimate.md §3): seconds for a short piece of route from its length and
+ * The one time model of OnPath (docs/design/time-estimate.md R3–R8): seconds for a short piece of route from its length and
  * its height change (DEM elevation of the route, never GPS altitude). Pure Kotlin, JVM-tested.
  *
  * - Hiking: gradient table "B" (minutes per horizontal km, linear in between): 4 km/h on the flat, gentle descents a bit
@@ -25,7 +25,7 @@ object PaceModel {
     /** Length of one model segment (m); gradients are taken over it after light smoothing (see [RouteTimes]). */
     const val SEGMENT_M = 50.0
 
-    /** Learning groups (docs §4.2): down (< −5 %), flat (−5 … +5 %), up (> +5 %). */
+    /** Learning groups (docs/design/time-estimate.md R16): down (< −5 %), flat (−5 … +5 %), up (> +5 %). */
     const val DOWN = 0
     const val FLAT = 1
     const val UP = 2
@@ -123,7 +123,7 @@ object PaceModel {
         return (lo + hi) / 2
     }
 
-    // ---- way attributes (docs/plan-time-estimate.md "P4") ----------------------------------------------------
+    // ---- way attributes (docs/design/time-estimate.md R5, R7) ----------------------------------------------------
 
     /**
      * Hiking time factor by SAC grade (index 0 = not tagged, 1..6 = T1..T6). Table B already has the slope; this is the
@@ -221,7 +221,7 @@ object PaceModel {
  * per hour; time = the larger of horizontal and vertical time + half of the smaller. It defines the "Average" pace level
  * (shown in Settings). Times themselves – planned routes, imported tracks, straight lines – all come from [PaceModel]
  * (one time model).
- * The per-segment model ([PaceModel.hikeMinPerKm], table B) is anchored on the same rule (docs/plan-time-estimate.md §3):
+ * The per-segment model ([PaceModel.hikeMinPerKm], table B) is anchored on the same rule (docs/design/time-estimate.md R4):
  * 4 km/h on the flat, ~300–340 m/h on steady climbs, but not as slow on descents as the whole-route formula.
  */
 object Din33466 {
@@ -260,7 +260,7 @@ enum class Pace(private val res: org.jetbrains.compose.resources.StringResource,
      * (owner): the motor stops at 25 km/h, so a fitter rider is not faster there – the flat speed stays at
      * most about [E_FLAT_CAP_KMH] at every level (climbs still get faster with the level).
      */
-    fun factors(activity: com.onpath.app.routing.Activity): Factors {
+    fun factors(activity: Activity): Factors {
         if (!isEBike(activity)) return Factors.ONE * factor
         val flatKmh = PaceModel.bikeSpeedMs(0.0, activity) * 3.6
         return Factors(factor, maxOf(factor, flatKmh / E_FLAT_CAP_KMH), factor)
@@ -271,8 +271,8 @@ enum class Pace(private val res: org.jetbrains.compose.resources.StringResource,
      * ([Din33466] × [speed]); bikes the same from the power model: speed on the flat and height gained per hour on a
      * steady [BIKE_CLIMB] climb, both on the activity's usual surface, × [speed] (e-bikes on the flat: capped, see [factors]).
      */
-    fun meaning(activity: com.onpath.app.routing.Activity): String {
-        val (kmh, upMh) = if (activity == com.onpath.app.routing.Activity.HIKE) {
+    fun meaning(activity: Activity): String {
+        val (kmh, upMh) = if (activity == Activity.HIKE) {
             Din33466.FLAT_KMH * speed to Din33466.UP_M_PER_H * speed
         } else {
             PaceModel.bikeSpeedMs(0.0, activity) * 3.6 / factors(activity).flat to
@@ -280,7 +280,7 @@ enum class Pace(private val res: org.jetbrains.compose.resources.StringResource,
         }
         val speedText = if (kmh < 10) {
             val tenths = Math.round(kmh * 10)
-            if (tenths % 10 == 0L) "${tenths / 10}" else com.onpath.app.data.Format.number(tenths / 10.0, 1)
+            if (tenths % 10 == 0L) "${tenths / 10}" else Format.number(tenths / 10.0, 1)
         } else "${Math.round(kmh)}"
         return Txt.s(Res.string.nav_pace_meaning, speedText, (Math.round(upMh / 10) * 10).toInt())
     }
@@ -291,8 +291,8 @@ enum class Pace(private val res: org.jetbrains.compose.resources.StringResource,
         /** Highest flat speed of e-bikes at any level (km/h): the assist limit. */
         const val E_FLAT_CAP_KMH = 25.0
 
-        fun isEBike(a: com.onpath.app.routing.Activity) =
-            a == com.onpath.app.routing.Activity.EBIKE || a == com.onpath.app.routing.Activity.EMTB
+        fun isEBike(a: Activity) =
+            a == Activity.EBIKE || a == Activity.EMTB
 
         /** Gradient of the "steady climb" in a bike level's [meaning] (6 %: a typical pass road). */
         const val BIKE_CLIMB = 0.06

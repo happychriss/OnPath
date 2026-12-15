@@ -9,12 +9,12 @@ object LiveStatusLine {
     const val NO_CONTACT_MS = 10 * 60_000L
     /** From here "no contact" turns from grey to amber. */
     const val NO_CONTACT_LONG_MS = 60 * 60_000L
-    /** Standing still shorter than this still reads as "on the way" (owner 2026-11-26: „Macht gerade Pause“ from 10 min). */
+    /** Standing still shorter than this still reads as "on the way" (owner: „Macht gerade Pause“ from 10 min). */
     const val PAUSE_MS = 10 * 60_000L
-    /** The phone's battery below this (per cent) is the line itself – „Akku 12 %“ (owner 2026-11-26). */
+    /** The phone's battery below this (per cent) is the line itself – „Akku 12 %“ (owner). */
     const val LOW_BATTERY_PCT = 15
     /**
-     * „Etwas später als geplant“ (owner 2026-11-26: „in 30 % der Zeit ankommen“): the arrival the phone now expects is later
+     * „Etwas später als geplant“ (owner: „in 30 % der Zeit ankommen“): the arrival the phone now expects is later
      * than the planned one by more than this share of the planned time still to go (planned arrival − the last place's
      * time) …
      */

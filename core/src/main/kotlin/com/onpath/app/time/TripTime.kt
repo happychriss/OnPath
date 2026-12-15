@@ -14,7 +14,7 @@ data class TripTime(
     val arrivalMs: Long? = null,
     /** Learned on this trip, relative to the plan (1 = as planned); null until ~20 min of learning. */
     val learned: Factors? = null,
-    /** Can the to-go / arrival be trusted now (docs/plan-time-estimate.md, owner rules 6 and 8)? */
+    /** Can the to-go / arrival be trusted now (docs/design/time-estimate.md R30)? */
     val state: EstimateState = EstimateState.OK,
     /** Why the estimate is paused ([EstimateState.PAUSED]). */
     val pausedBecause: PauseReason? = null,

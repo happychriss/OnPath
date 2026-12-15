@@ -13,7 +13,7 @@ data class GpxFile(val fileName: String, val text: String)
  * - the routed line as one track (most apps prefer `<trk>`), its sport as `<trk><type>` ([SportType], Komoot's string);
  * - the route points as `<wpt>` in plan order (start, stops, goal – a round trip ends with its start again), with their
  *   names: other apps show them, and a re-import rebuilds the plan from them ([stopsOf]); a pinned point (a POI the
- *   route must pass exactly) carries the standard GPX `<type>` [PINNED] (review routing L1: pins were lost);
+ *   route must pass exactly) carries the standard GPX `<type>` [PINNED] (else pins are lost);
  * - the file name "<name> - plan.gpx" (the same in every language, owner: a plan and its ride never overwrite each other).
  */
 object PlanGpx {
@@ -54,7 +54,7 @@ object PlanGpx {
      * Re-import: the plan's route points when the file's [waypoints] are the stops of a plan along [line] (as [export]
      * writes them) – at least two, the first at the line's start and the last at its end ([END_M]); else null (a track
      * with POIs or turn hints: the plan is fitted to the line instead, TrackToPlan). A stop away from the line (a summit
-     * the route could not reach) no longer throws all of them away (review routing L1); when most are away it is not a plan.
+     * the route could not reach) no longer throws all of them away; when most are away it is not a plan.
      */
     fun stopsOf(line: List<GeoPoint>, waypoints: List<GpxWaypoint>): List<GpxWaypoint>? {
         if (line.size < 2 || waypoints.size < 2 || waypoints.size > MAX_STOPS) return null

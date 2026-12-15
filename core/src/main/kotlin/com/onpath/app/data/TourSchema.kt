@@ -40,16 +40,16 @@ object TourSchema {
     /** 3 → 4: how to read the rides of a recorded tour (bus / car / lift); every point stays as it is. */
     const val ADD_RIDES = "ALTER TABLE tours ADD COLUMN rides TEXT"
 
-    /** 13 → 14 (Chriss 2026-12-06, captain): an Entwurf made from a saved route remembers it ([Tour.draftOf]); existing rows NULL. */
+    /** 13 → 14 (owner, captain): an Entwurf made from a saved route remembers it ([Tour.draftOf]); existing rows NULL. */
     const val ADD_DRAFT_OF = "ALTER TABLE tours ADD COLUMN draft_of INTEGER"
 
-    /** 4 → 5: plans kept under "Zuletzt" (owner 2026-11-06); every existing tour is saved (0). */
+    /** 4 → 5: plans kept under "Zuletzt" (owner); every existing tour is saved (0). */
     const val ADD_DRAFT = "ALTER TABLE tours ADD COLUMN draft INTEGER NOT NULL DEFAULT 0"
 
-    /** 6 → 7 (owner 2026-11-12): a planned route's difficulty at saving ([Tour.difficulty]); existing tours null. */
+    /** 6 → 7 (owner): a planned route's difficulty at saving ([Tour.difficulty]); existing tours null. */
     const val ADD_DIFFICULTY = "ALTER TABLE tours ADD COLUMN difficulty TEXT"
 
-    /** 7 → 8 (owner 2026-11-13): starred in My routes ([Tour.favourite]); every existing tour 0 (not starred). */
+    /** 7 → 8 (owner): starred in My routes ([Tour.favourite]); every existing tour 0 (not starred). */
     const val ADD_FAVOURITE = "ALTER TABLE tours ADD COLUMN favourite INTEGER NOT NULL DEFAULT 0"
 
     /** 8 → 9 (multi-day tours, stage 4): a planned route's days ([Tour.days], JSON); existing tours null (a normal route). */
@@ -62,7 +62,7 @@ object TourSchema {
     const val ADD_PLAN_ANCHORS = "ALTER TABLE tour_plan ADD COLUMN anchors TEXT"
 
     /**
-     * 5 → 6 (owner 2026-11-07): the plan a recorded tour followed, one row per tour – a table of its own, because the line
+     * 5 → 6 (owner): the plan a recorded tour followed, one row per tour – a table of its own, because the line
      * can hold thousands of points and the tours list must stay light. A copy, not a reference: deleting or changing the
      * planned route never touches it; it goes with its tour ([PLAN_DELETE]).
      */
@@ -95,15 +95,15 @@ object TourSchema {
     const val PLAN_DAY = "(SELECT p.source_uuid FROM tour_plan p WHERE p.tour_id = tours.id AND p.day IS NOT NULL) AS plan_uuid, " +
         "(SELECT p.day FROM tour_plan p WHERE p.tour_id = tours.id AND p.source_uuid IS NOT NULL) AS plan_day"
 
-    /** 10 → 11 (owner 2026-11-27): the day of a multi-day route the plan copy was ([TourPlan.day]); existing copies NULL. */
+    /** 10 → 11 (owner): the day of a multi-day route the plan copy was ([TourPlan.day]); existing copies NULL. */
     const val ADD_PLAN_DAY = "ALTER TABLE tour_plan ADD COLUMN day INTEGER"
 
-    /** 11 → 12 (Chriss 2026-11-29): a planned route's marked-trails level ([Tour.trails]), and of a plan copy. */
+    /** 11 → 12 (owner): a planned route's marked-trails level ([Tour.trails]), and of a plan copy. */
     const val ADD_TRAILS = "ALTER TABLE tours ADD COLUMN trails INTEGER"
     const val ADD_PLAN_TRAILS = "ALTER TABLE tour_plan ADD COLUMN trails INTEGER"
 
     /**
-     * 12 → 13 (Chriss 2026-12-02 22:08, „ein Tag, eine Zeit“): a stored routed line keeps what each way is like, so the phone times
+     * 12 → 13 (owner, „ein Tag, eine Zeit“): a stored routed line keeps what each way is like, so the phone times
      * a day as the planner does; existing points NULL (timed as before until the route is routed and stored again).
      */
     const val ADD_WAY = "ALTER TABLE points ADD COLUMN way TEXT"
