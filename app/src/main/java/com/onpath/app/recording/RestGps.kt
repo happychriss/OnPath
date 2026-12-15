@@ -3,11 +3,12 @@ package com.onpath.app.recording
 import android.location.Location
 import android.os.SystemClock
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.tour.BatterySave
 
 /**
  * [RestWatch] on the recording's [tracker] (owner: battery, never lose a point): every usable fix of a running tour and
  * the service's one-second tick with the motion sensor's word ([still], elapsed-realtime ms → true still / false moving /
- * null none) – slower GPS while standing still, GPS off after an hour lying still (owner 2026-11-24), back to every second
+ * null none) – slower GPS while standing still, GPS off after an hour lying still (owner), back to every second
  * at the first move. A failure never leaves GPS slow or off: back to every second, reported.
  */
 internal class RestGps(private val tracker: LocationTracker, private val still: (Long) -> Boolean?) {
@@ -16,7 +17,7 @@ internal class RestGps(private val tracker: LocationTracker, private val still: 
     val resting: Boolean get() = watch.resting
 
     /** Back to the normal rate (tour start, pause, resume, end); the caller sets the tracker's rate. */
-    fun reset() { com.onpath.app.domain.tour.BatterySave.fast = false; watch.reset() }
+    fun reset() { BatterySave.fast = false; watch.reset() }
 
     fun onFix(loc: Location) {
         try {

@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
  * so voice and texts always match – a new app language needs nothing here.
  *
  * Which engine and voice: [VoiceSetup] decides (pure, unit-tested) from what the engines say – the phone's default engine
- * first, Google's directly when the default has no offline voice (field report 2026-11-07, Samsung S10), an offline voice
+ * first, Google's directly when the default has no offline voice (seen on a Samsung S10), an offline voice
  * before one that needs the internet. What it found is in [result] / [detail] (voice step, diagnostics).
  * Navigation-guidance audio that lets music duck; quiet during a phone call. Never throws; problems go to [Problems].
  */
@@ -56,8 +56,8 @@ class Speaker(private val context: Context) {
     val canSpeak: Boolean get() = state == State.STARTING || state == State.READY
 
     /**
-     * How long the engine takes from the call to the first sound (ms, a running mean of what it measured; owner field ride
-     * 2026-11-07: 0.1–0.9 s, 1.5 s at the first sentence) – the voice says a turn that much earlier.
+     * How long the engine takes from the call to the first sound (ms, a running mean of what it measured; owner's ride:
+     * 0.1–0.9 s, 1.5 s at the first sentence) – the voice says a turn that much earlier.
      */
     @Volatile var startMs: Long = VoiceGuide.SPEECH_START_MS
         private set
@@ -302,7 +302,7 @@ class Speaker(private val context: Context) {
             requestFocus()
             val id = "onpath-${System.nanoTime()}"
             if (onTest != null) testId = id
-            // QUEUE_FLUSH: a turn that is due cuts what is still being said (owner 2026-11-07: never swallowed)
+            // QUEUE_FLUSH: a turn that is due cuts what is still being said (owner: never swallowed)
             asked[id] = SystemClock.elapsedRealtime()
             val r = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), id) ?: TextToSpeech.ERROR
             if (r != TextToSpeech.SUCCESS) {

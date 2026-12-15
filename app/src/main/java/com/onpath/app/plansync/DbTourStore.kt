@@ -9,6 +9,8 @@ import com.onpath.app.data.TourKind
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.time.Factors
+import com.onpath.app.time.TimeEstimate
 
 /**
  * [TourStore] on the tour database. Every change also goes to the GPX backup (Backups.tourChanged, C11). A planned
@@ -18,10 +20,10 @@ import com.onpath.app.routing.GeoPoint
 class DbTourStore(
     private val context: Context,
     private val db: TourDb,
-    private val factors: (Activity) -> com.onpath.app.time.Factors,
+    private val factors: (Activity) -> Factors,
 ) : TourStore {
     override fun tours(): List<Tour> =
-        // plans under "Zuletzt" stay on the phone (owner 2026-11-06: the browser shows only what is saved)
+        // plans under "Zuletzt" stay on the phone (owner: the browser shows only what is saved)
         (db.listTours() + db.listDeleted()).filter { (it.kind == TourKind.PLANNED || it.kind == TourKind.IMPORTED) && !it.draft }
 
     override fun segments(id: Long): List<List<TrackPoint>> = db.loadSegments(id)
@@ -42,8 +44,8 @@ class DbTourStore(
     }
 
     /**
-     * The line kept: a trip the planner worked out keeps its overview line (segments, marked in its days – night decision
-     * 2026-12-04: the phone routes only the opened day), anything else its points until it is routed.
+     * The line kept: a trip the planner worked out keeps its overview line (segments, marked in its days – night decision:
+     * the phone routes only the opened day), anything else its points until it is routed.
      */
     private fun lineOf(plan: PlanContent): List<List<TrackPoint>> = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
 
@@ -73,6 +75,6 @@ class DbTourStore(
 
     /** Distance, ascent, descent and time like a GPX import (AppViewModel.importGpx). */
     private fun stats(track: TrackContent): List<Double> =
-        com.onpath.app.time.TimeEstimate.trackStats(track.segments, track.activity, factors(track.activity))
+        TimeEstimate.trackStats(track.segments, track.activity, factors(track.activity))
             .let { listOf(it.distanceM, it.ascentM, it.descentM, it.durationS) }
 }

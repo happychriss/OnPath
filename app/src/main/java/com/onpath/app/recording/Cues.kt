@@ -44,7 +44,7 @@ object Cues {
         }
     }
 
-    /** The test: one pulse (owner 2026-11-08). */
-    // owner 2026-11-08: one buzz is enough for the test (the old "once, then twice" felt like a second test after Weiter)
+    /** The test: one pulse (owner). */
+    // owner: one buzz is enough for the test (the old "once, then twice" felt like a second test after Weiter)
     val TEST_PATTERN: LongArray = longArrayOf(0, JunctionCues.PULSE_MS)
 }

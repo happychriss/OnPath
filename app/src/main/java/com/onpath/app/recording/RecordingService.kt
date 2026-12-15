@@ -1,17 +1,18 @@
 package com.onpath.app.recording
 
-import com.onpath.strings.*
-
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationManager
+import android.location.altitude.AltitudeConverter
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -25,84 +26,85 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.onpath.app.MainActivity
 import com.onpath.app.R
+import com.onpath.app.backup.Backups
+import com.onpath.app.cells.AppCells
+import com.onpath.app.cells.CellTriggers
+import com.onpath.app.data.AppRouting
+import com.onpath.app.data.AppSettings
+import com.onpath.app.data.DataFiles
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
+import com.onpath.app.data.JunctionGuide
+import com.onpath.app.data.LastActivity
 import com.onpath.app.data.Prefs
+import com.onpath.app.data.RoutingTiles
+import com.onpath.app.data.TerrainHeights
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
-import com.onpath.app.gpx.TrackPoint
-import com.onpath.app.data.DataFiles
 import com.onpath.app.debug.Problems
-import com.onpath.app.navigation.NavKind
-import com.onpath.app.navigation.NavPrompt
-import com.onpath.app.navigation.NavSession
+import com.onpath.app.debug.enumOr
+import com.onpath.app.domain.tour.BatterySave
+import com.onpath.app.domain.tour.SaveRate
+import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.FollowMemory
 import com.onpath.app.navigation.FollowStore
+import com.onpath.app.navigation.JogRule
+import com.onpath.app.navigation.JunctionCues
+import com.onpath.app.navigation.NavKind
+import com.onpath.app.navigation.NavNotification
+import com.onpath.app.navigation.NavPrompt
+import com.onpath.app.navigation.NavSession
 import com.onpath.app.navigation.NavState
 import com.onpath.app.navigation.NavText
 import com.onpath.app.navigation.Navigator
-import com.onpath.app.navigation.offRoute
 import com.onpath.app.navigation.OffRouteDetector
+import com.onpath.app.navigation.OffRouteSteps
+import com.onpath.app.navigation.Phrase
 import com.onpath.app.navigation.Rerouter
+import com.onpath.app.navigation.SpeedWindow
+import com.onpath.app.navigation.VoiceGuide
+import com.onpath.app.navigation.VoiceText
+import com.onpath.app.navigation.offRoute
+import com.onpath.app.rides.RideApply
+import com.onpath.app.rides.TourDbRides
+import com.onpath.app.rides.TourStats
+import com.onpath.app.routing.Activity
+import com.onpath.app.routing.ArrivalGate
 import com.onpath.app.routing.EngineProvider
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.JunctionCue
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.RoutingEngine
 import com.onpath.app.routing.StraightLineEngine
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.withContext
+import com.onpath.app.setup.LocationSaverMode
+import com.onpath.app.time.EstimateState
+import com.onpath.app.time.Factors
+import com.onpath.app.time.PauseReason
+import com.onpath.app.time.RouteTimes
+import com.onpath.app.time.TimeEstimate
+import com.onpath.app.time.TourTimes
+import com.onpath.app.time.TourTimesStore
+import com.onpath.app.time.TripPace
+import com.onpath.app.time.TripTime
+import com.onpath.strings.*
 import java.io.File
+import java.io.FileNotFoundException
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import com.onpath.app.routing.JunctionCue
-import com.onpath.app.navigation.JunctionCues
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import android.location.altitude.AltitudeConverter
-import com.onpath.app.time.RouteTimes
-import android.content.BroadcastReceiver
-import com.onpath.app.time.TourTimesStore
-import com.onpath.app.data.RoutingTiles
-import com.onpath.app.setup.LocationSaverMode
-import kotlinx.coroutines.CancellationException
-import java.io.FileNotFoundException
-import com.onpath.app.backup.Backups
-import com.onpath.app.time.TourTimes
-import com.onpath.app.data.JunctionGuide
-import com.onpath.app.navigation.VoiceGuide
-import com.onpath.app.data.LastActivity
-import com.onpath.app.routing.Activity
-import com.onpath.app.time.TripTime
-import com.onpath.app.time.TripPace
-import com.onpath.app.rides.TourDbRides
-import com.onpath.app.routing.ArrivalGate
-import com.onpath.app.navigation.SpeedWindow
-import com.onpath.app.rides.TourStats
-import com.onpath.app.time.PauseReason
-import com.onpath.app.navigation.NavNotification
-import android.content.IntentFilter
-import com.onpath.app.cells.CellTriggers
-import com.onpath.app.time.TimeEstimate
-import com.onpath.app.cells.AppCells
-import com.onpath.app.time.EstimateState
-import com.onpath.app.rides.RideApply
-import com.onpath.app.data.AppSettings
-import com.onpath.app.navigation.Phrase
-import com.onpath.app.time.Factors
-import com.onpath.app.navigation.OffRouteSteps
-import com.onpath.app.data.TerrainHeights
-import com.onpath.app.navigation.JogRule
-import com.onpath.app.navigation.VoiceText
-import com.onpath.app.data.AppRouting
 
 /**
  * The fixes a tour records and navigates on: GPS only (owner, robust first – a clean track, and no "off route" from a
@@ -120,8 +122,8 @@ internal fun tracksFix(provider: String?): Boolean = provider == LocationManager
 class RecordingService : Service() {
 
     /**
-     * Main-thread work of the tour. An uncaught exception here used to kill the process and START_STICKY brought the
-     * service back mid-tour (field 2026-11-01: "Los geht's" 3–4×): it is reported, the tour goes on. Recreated for a
+     * Main-thread work of the tour. An uncaught exception here would kill the process and START_STICKY would bring the
+     * service back mid-tour ("Los geht's" 3–4×): it is reported, the tour goes on. Recreated for a
      * tour started on an instance whose previous tour just ended ([finish] cancels it).
      */
     private var scope = newScope()
@@ -263,7 +265,7 @@ class RecordingService : Service() {
         val now = navigating
         if (now == navigatingApplied) return
         navigatingApplied = now
-        if (now) voice.dropWaiting() // nothing from the time in Plan is said late (owner 2026-11-03)
+        if (now) voice.dropWaiting() // nothing from the time in Plan is said late (owner)
         updateAlert()
         Problems.trace("navigation", if (now) "Guidance on (Navigate, or walked off from Navigation Stopp)" else
             "Navigation Stopp: quiet – no voice, no junction vibration, no off-route question")
@@ -292,7 +294,7 @@ class RecordingService : Service() {
     }
 
     /**
-     * Review M3: an exception in an action (Navigator answers, a bad session file) killed the process – and with a sticky
+     * An exception in an action (Navigator answers, a bad session file) killed the process – and with a sticky
      * restart the tour. Reported; a running tour stays in the foreground and goes on.
      */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = try {
@@ -319,7 +321,7 @@ class RecordingService : Service() {
                 stopQuiet.set(stopped = !navigating)
                 planWalk.reset(); if (navigating) nm().cancel(WalkReminders.PLAN_WALK_ID) // Plan entered again / back: a new anchor
                 navigatingApplied = navigating
-                // back in Navigate: sentences that waited are dropped – the state is checked afresh (owner 2026-11-03)
+                // back in Navigate: sentences that waited are dropped – the state is checked afresh (owner)
                 if (navigating) voice.dropWaiting()
                 navigator?.let { handle(it.setNavigating(navigatingApplied)) } ?: run { updateAlert(); publish() }
                 publish(force = true) // the notification says at once whether the guidance is on (RecNotifText)
@@ -339,7 +341,7 @@ class RecordingService : Service() {
                     SAY_NO_DESTINATION -> Phrase.NoDestination
                     else -> null
                 }
-                // Plan is silent (owner 2026-11-03): "kein Ziel mehr" after an edit in Plan is not said
+                // Plan is silent (owner): "kein Ziel mehr" after an edit in Plan is not said
                 if (phrase != null && GuidanceGate.appEventVoice(hasPhrase = true, voiceOn(), planQuiet())) {
                     voice.event(phrase, SystemClock.elapsedRealtime())?.let { say(it) }
                     saveVoice()
@@ -488,7 +490,7 @@ class RecordingService : Service() {
                 IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
             saverRegistered = true
         } catch (e: Exception) { Problems.warn("recording", "Battery saver changes not watched during the tour", e) }
-        // came back by itself (sticky restart): say so if no GPS comes (review H3)
+        // came back by itself (sticky restart): say so if no GPS comes
         if (intent == null) gpsWatchdog.arm(SystemClock.elapsedRealtime()) else gpsWatchdog.disarm()
         tracker.onFix = { onFix(it) }
         tracker.start()
@@ -543,7 +545,7 @@ class RecordingService : Service() {
         applyNavigating()
         // real time since the last tick: a tick delayed by Doze or a busy phone must not lose minutes.
         // Not across a pause: without the wake lock a paused tick can come late (resume counts from here).
-        // milliseconds, not whole seconds per tick (review M6: a 1.9 s tick counted 1 s – minutes lost over a day)
+        // milliseconds, not whole seconds per tick (a 1.9 s tick counted 1 s – minutes lost over a day)
         if (!paused && !pausedBefore) {
             tickRestMs += (now - lastTick).coerceIn(1_000L, 600_000L)
             elapsedS += tickRestMs / 1000; tickRestMs %= 1000
@@ -552,10 +554,10 @@ class RecordingService : Service() {
         lastTick = now
         // the lock times out after 12 h: long days go on; paused = slow GPS (10 s), no lock (battery)
         if (!paused && wakeLock?.isHeld != true) acquireWakeLock()
-        // the motion sensor while recording (owner 2026-11-24: it decides the standing-still rate and GPS off – an accelerometer
-        // costs far less than GPS); without a fix "still" = nothing about GPS (owner 2026-11-02)
+        // the motion sensor while recording (owner: it decides the standing-still rate and GPS off – an accelerometer
+        // costs far less than GPS); without a fix "still" = nothing about GPS (owner)
         motion.listen(tourId >= 0 && !paused)
-        if (tourId >= 0 && !paused) { com.onpath.app.domain.tour.BatterySave.bike = recorded.activity != Activity.HIKE; restGps.onTick(now) }
+        if (tourId >= 0 && !paused) { BatterySave.bike = recorded.activity != Activity.HIKE; restGps.onTick(now) }
         if (gpsLost()) navigator?.onGpsLost() // no alarms without GPS (R-04)
         if (gpsLost()) navigator?.state?.let { voiceStep(it, now) } // "No GPS signal" comes without fixes
         arrivalVoiceTick(now)
@@ -574,12 +576,11 @@ class RecordingService : Service() {
 
     private fun gpsLost() = SystemClock.elapsedRealtime() - lastGoodFixElapsed > RestWatch.lostAfterMs(restGps.resting)
 
-    /** The phone's motion sensor while there is no fix (owner 2026-11-02): lying still = nothing about GPS. */
+    /** The phone's motion sensor while there is no fix (owner): lying still = nothing about GPS. */
     private val motion by lazy { MotionSense(this) }
 
     /**
-     * The sensor's word for the no-GPS rules ([NoGpsShow]): only while GPS is lost – with fixes the rules stay [MoveWatch]'s,
-     * as before the sensor ran the whole tour (2026-11-24).
+     * The sensor's word for the no-GPS rules ([NoGpsShow]): only while GPS is lost – with fixes the rules stay [MoveWatch]'s.
      */
     private fun stillWithoutGps(): Boolean? = if (gpsLost()) motion.still(SystemClock.elapsedRealtime()) else null
 
@@ -587,7 +588,7 @@ class RecordingService : Service() {
     private fun noGpsLine(): NoGpsShow.Line = NoGpsShow.line(stillWithoutGps(), moveWatchMoving(),
         SystemClock.elapsedRealtime() - lastGoodFixElapsed < VoiceGuide.GPS_LOST_MS)
 
-    /** "No GPS" not worth a warning (yet): standing still, or a short gap (owner 2026-11-01). */
+    /** "No GPS" not worth a warning (yet): standing still, or a short gap (owner). */
     private fun gpsQuiet(): Boolean = noGpsLine() != NoGpsShow.Line.WARN
 
     /** Standing still now: the motion sensor's word while it has one, else [MoveWatch]. */
@@ -640,7 +641,7 @@ class RecordingService : Service() {
         gapSplit.judged(split, verdict == PointFilter.Verdict.ACCEPT)
         if (verdict == PointFilter.Verdict.JUMP) return // no position: not for the track, navigation, arrival, trip pace (JumpFixFlowTest)
         // navigation must never cost the track: a failure here is reported, the point below is still stored (R-07).
-        // Standing still (owner 2026-11-01): no new off-route state, no reminder – the detector waits as without GPS
+        // Standing still (owner): no new off-route state, no reminder – the detector waits as without GPS
         val routeChecked = GuidanceGate.offRouteCheck(moveWatch.moving(nowEl), arrived)
         try { if (routeChecked) checkOffRoute(p, loc.accuracy.toDouble(), nowEl) else navigator?.onGpsLost() } catch (e: Exception) {
             Problems.error("navigation", "Off-route check failed on a GPS fix; the track is still recorded", e)
@@ -682,7 +683,7 @@ class RecordingService : Service() {
             ascent += up; descent += down
         } catch (e: Exception) { Problems.warn("recording", "Ascent not updated on a GPS fix; the track is still recorded", e) }
         // The point goes to SQLite first (R-07). A point that cannot be written now waits in order and is written with
-        // the next one that can (review M2) – never dropped while the service runs.
+        // the next one that can – never dropped while the service runs.
         pointQueue.add(PointQueue.Pending(tourId, seq++, seg, p, loc.accuracy))
         writePoints(withNewPoint = true)
         tourRun.show(p)
@@ -692,7 +693,7 @@ class RecordingService : Service() {
     private val gpsWatchdog = GpsWatchdog()
     private val gapSplit = GapSplit()
 
-    /** Battery saver that stops GPS with the screen off, said once per tour (review M5; [saverWarned]). */
+    /** Battery saver that stops GPS with the screen off, said once per tour ([saverWarned]). */
     private var saverRegistered = false
     private val saverReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) { checkBatterySaver() }
@@ -719,10 +720,10 @@ class RecordingService : Service() {
         } catch (e: Exception) { Problems.warn("recording", "Battery saver state not checked during the tour", e) }
     }
 
-    /** Arrival at the end of the followed line ([com.onpath.app.routing.ArrivalGate], review H2). */
+    /** Arrival at the end of the followed line ([ArrivalGate]). */
     private fun checkArrived(pos: GeoPoint, accuracyM: Double) {
         val nav = navigator ?: return
-        // Plan is silent (owner 2026-11-03): not checked there – the next fix after "Navigation fortsetzen" checks again
+        // Plan is silent (owner): not checked there – the next fix after "Navigation fortsetzen" checks again
         if (!GuidanceGate.arrivalCheck(arrived, paused, planQuiet())) return
         val st = nav.state
         if (st.line.size < 2) return
@@ -735,7 +736,7 @@ class RecordingService : Service() {
         arrivedToken = nav.session.token
         saveTrip()
         Problems.trace("navigation", "Arrived at the end of \"${nav.session.name}\": guidance quiet, recording goes on")
-        // on the bike "Ziel erreicht." waits until the rider is really there (field 2026-11-07, tour 217: said 31 m before
+        // on the bike "Ziel erreicht." waits until the rider is really there (a tour said it 31 m before
         // the goal, before its last turn); with the goal's side when it is not straight ahead
         if (voiceOn()) voice.arrive(voiceInput(st, SystemClock.elapsedRealtime()))
             ?.let { voiceSpeaker()?.say(VoiceText.of(it)) }
@@ -744,7 +745,7 @@ class RecordingService : Service() {
 
     /**
      * "Ziel erreicht." waiting on the bike ([com.onpath.app.navigation.VoiceGuide.arrivalTick]) is said by the clock when
-     * no fix comes (a GPS gap at the goal, a demo ride's end) – never only by the next fix (field S10 2026-11-07).
+     * no fix comes (a GPS gap at the goal, a demo ride's end) – never only by the next fix (seen on the S10).
      */
     private fun arrivalVoiceTick(now: Long) {
         if (!voice.arrivalPending() || paused || !GuidanceGate.voiceSpeaks(planQuiet()) || !voiceOn()) return
@@ -778,7 +779,7 @@ class RecordingService : Service() {
     private var tourMeta: Triple<String, Long, Int>? = null
 
     /**
-     * Stats of the running tour; its row gone (review M7: a corrupt database was replaced by an empty one mid-tour) →
+     * Stats of the running tour; its row gone (a corrupt database was replaced by an empty one mid-tour) →
      * the tour is put back under its id with every point the service holds, and the user is told it was rescued.
      */
     private fun saveStats(state: String) {
@@ -932,7 +933,7 @@ class RecordingService : Service() {
         // arrived belongs to one followed line: a re-route keeps the token, the app's new line clears it ("been away" stays)
         tourRun.followLoaded(navigator?.session?.token)
         if (followMemory.follows(navigator?.session)) saveTrip()
-        voice.lineFromApp() // a plan edited while off route: no false "back on the route" (review recording L1)
+        voice.lineFromApp() // a plan edited while off route: no false "back on the route"
         alertKey = null; nm().cancel(ALERT_ID)
         navigator?.let { n ->
             if (n.session.needsLead) {
@@ -959,14 +960,14 @@ class RecordingService : Service() {
     /** Carries out what the navigator asks for. */
     private fun handle(step: Navigator.Step, publishNow: Boolean = true) {
         val nav = navigator ?: return
-        // turn hints are either / or for every activity (owner 2026-11-01): with the voice on, the off-route warning is
+        // turn hints are either / or for every activity (owner): with the voice on, the off-route warning is
         // spoken, not vibrated too (the vibration stays while the voice was never heard – the phone setup check)
-        // a re-route that finishes while in Plan does not vibrate (owner 2026-11-03: Plan is silent)
+        // a re-route that finishes while in Plan does not vibrate (owner: Plan is silent)
         // without a voice (none on the phone, or the voice off) leaving the route is vibrated – never silent (GuidanceGate)
         val cue = if (!step.vibrate) GuidanceGate.OffRouteCue.NONE // most fixes: nothing to tell, no settings read
             else GuidanceGate.offRouteCue(true, planQuiet(), voiceOn(), (settings ?: Prefs(this).settings).offRouteVibrate)
         when (cue) {
-            // the question asks again (reminder, a way found after none, after Keep): said instead (owner 2026-11-07)
+            // the question asks again (reminder, a way found after none, after Keep): said instead (owner)
             GuidanceGate.OffRouteCue.SAY -> voiceQuestionAgain()
             GuidanceGate.OffRouteCue.VIBRATE -> {
                 val ok = vibrate()
@@ -999,12 +1000,12 @@ class RecordingService : Service() {
             try { db.updateActivity(tourId, nav.session.activity.name, nav.session.sac) } catch (e: Exception) {
                 Problems.error("db", "Activity switch could not be saved to the recorded tour", e)
             }
-            // the copy of the followed plan (TourPlan, owner 2026-11-07) is for the new activity now
+            // the copy of the followed plan (TourPlan, owner) is for the new activity now
             safeDb("plan activity") { db.setTourPlanActivity(tourId, nav.session.activity.name, nav.session.sac) }
             Prefs(this).activity = nav.session.activity
         }
         updateAlert()
-        // step 1 of leaving the route (owner 2026-11-07): the lock screen's status line "Abseits der Route" comes and goes
+        // step 1 of leaving the route (owner): the lock screen's status line "Abseits der Route" comes and goes
         // at once, not with the next 10 s notification update
         val offNow = nav.prompt?.offRoute == true
         val offChanged = offNow != offRouteShown
@@ -1014,7 +1015,7 @@ class RecordingService : Service() {
     }
 
     /**
-     * What Navigate shows about the route now goes to the event log when it changes (field log owner 2026-11-07, tour 221:
+     * What Navigate shows about the route now goes to the event log when it changes (field log owner, tour 221:
      * the voice said "Abseits der Route", the log could not say what the screen showed): step 1 "off route" + step 2 the
      * question, no way, kept, back on the route; the far start / mid start / activity switch boxes.
      */
@@ -1086,7 +1087,7 @@ class RecordingService : Service() {
                 is Rerouter.Failed -> "failed in ${out.tookMs} ms: ${out.reason} ${out.detail}"
             })
             if (rerouteCancel === cancel) { rerouteCancel = null; rerouteJob = null }
-            // field 2026-11-01: an exception here (right after the start: far start / "Guide me" re-route) killed the
+            // an exception here (right after the start: far start / "Guide me" re-route) killed the
             // process mid-tour; reported, the tour goes on with the line it has
             try { navigator?.let { handle(it.onResult(job.id, out)) } } catch (e: Exception) {
                 Problems.error("navigation", "Re-route result could not be applied; the tour goes on", e)
@@ -1119,10 +1120,10 @@ class RecordingService : Service() {
      * where one could go wrong, timed by the speed of [loc] ([com.onpath.app.navigation.SpeedWindow]; bike and on foot).
      */
     private fun junctionCue(loc: Location, nowEl: Long) {
-        val st = navigator?.state ?: run { com.onpath.app.domain.tour.BatterySave.fast = false; return } // no route: the slow rate holds
+        val st = navigator?.state ?: run { BatterySave.fast = false; return } // no route: the slow rate holds
         junctionSpeeds.note(if (loc.hasSpeed()) loc.speed.toDouble() else null, nowEl)
         junctions.bike = navigator?.session?.activity != Activity.HIKE
-        // Plan is silent (owner 2026-11-03), also with the screen off: the voice follows without a word (stops passed,
+        // Plan is silent (owner), also with the screen off: the voice follows without a word (stops passed,
         // off route, no GPS) so nothing is said late after "Navigation fortsetzen"; no junction vibration
         if (GuidanceGate.junction(planQuiet()) == GuidanceGate.Junction.FOLLOW_SILENTLY) { voiceStep(st, nowEl, speak = false); return }
         voiceStep(st, nowEl)
@@ -1135,9 +1136,9 @@ class RecordingService : Service() {
                 (if (junctions.bike) "bike" else "hike") + " cue" +
                 (if (n == 0) " (GPX track or straight line: no junction cues)" else ""))
         }
-        val onRoute = st.prompt?.offRoute != true && st.shownAlongM != null; com.onpath.app.domain.tour.BatterySave.fast = com.onpath.app.domain.tour.SaveRate.fast(st.shownAlongM, st.offM, com.onpath.app.domain.tour.SaveRate.junctionsAlong(st.line), junctionSpeeds.speedOrNull(nowEl), junctions.bike) // a switch question is no reason to be quiet; Akku sparen: every second near a junction / off it
+        val onRoute = st.prompt?.offRoute != true && st.shownAlongM != null; BatterySave.fast = SaveRate.fast(st.shownAlongM, st.offM, SaveRate.junctionsAlong(st.line), junctionSpeeds.speedOrNull(nowEl), junctions.bike) // a switch question is no reason to be quiet; Akku sparen: every second near a junction / off it
         val cue = junctions.update(st.line, st.version, st.shownAlongM, onRoute, junctionSpeeds.speedOrNull(nowEl)) ?: return
-        // either – or (owner 2026-11-01): the voice tells the turn, else the vibration (also while the voice is not set up)
+        // either – or (owner): the voice tells the turn, else the vibration (also while the voice is not set up)
         val guide = (settings ?: Prefs(this).settings).junctionGuide
         val vib = guide == JunctionGuide.VIBRATION || (guide == JunctionGuide.VOICE && !voiceOn())
         if (vib) {
@@ -1147,7 +1148,7 @@ class RecordingService : Service() {
             Problems.trace("navigation", "Junction cue: ${cue.name} – not vibrated (turn hints $guide)") }
     }
 
-    /** The voice speaks now ([VoiceReady], Chriss 2026-11-29: as soon as it is ready) – else the turns are vibrated: never a silent tour. */
+    /** The voice speaks now ([VoiceReady], owner: as soon as it is ready) – else the turns are vibrated: never a silent tour. */
     private fun voiceOn(): Boolean = voiceOutage.speaks(settings ?: Prefs(this).settings, speaker)
     private val voiceOutage by lazy { VoiceOutage(this) { vibrate(it, "junction, voice failed") } }
 
@@ -1231,21 +1232,21 @@ class RecordingService : Service() {
     /**
      * The off-route notification carries the same question as the screen ("Take new route" / "Keep original").
      * Ongoing: it stays until answered or until the user is back on the route. Posted with sound once per
-     * off-route event (our own vibration comes with it), then updated silently. No double question (owner 2026-10-31):
+     * off-route event (our own vibration comes with it), then updated silently. No double question (owner):
      * while the app is on screen its box asks – the notification then goes on the quiet navigation channel (lock
      * screen, no heads-up); a heads-up only when the app is not on screen ([TourChannels.forQuestion]). A change of
      * visibility re-posts it on the other channel (still only alerting once).
      */
     private fun updateAlert() {
         val nav = navigator
-        // Plan is silent (owner 2026-11-03): an open question has no notification there; Navigate asks again
+        // Plan is silent (owner): an open question has no notification there; Navigate asks again
         val pr = nav?.prompt?.takeIf { GuidanceGate.offRouteNotification(planQuiet(), paused) }
         if (pr == null) {
             if (alertKey != null) { alertKey = null; nm().cancel(ALERT_ID) }
             return
         }
         val hint = NavText.toRoute((nav ?: return).toRoute)
-        // never on the route yet (owner 2026-10-31): the far start is calm – always the quiet navigation channel
+        // never on the route yet (owner): the far start is calm – always the quiet navigation channel
         val channel = if (pr.offRoute) TourChannels.forQuestion(AppVisibility.visible) else TourChannels.NAVIGATION
         val key = when (pr) {
             is NavPrompt.Question -> "q${pr.id}"
@@ -1276,19 +1277,19 @@ class RecordingService : Service() {
                 .setContentIntent(openAppIntent())
             // an activity switch was asked for on the screen: no sound (the user is looking), the question stays
             if (pr is NavPrompt.Question && pr.switch != null) b.setSilent(true)
-            // never on the route yet (owner 2026-10-31): a calm question – no sound, no vibration, no popup
+            // never on the route yet (owner): a calm question – no sound, no vibration, no popup
             if (!pr.offRoute) b.setSilent(true).setPriority(NotificationCompat.PRIORITY_DEFAULT)
             if (pr is NavPrompt.FarStart && !pr.searching) {
                 if (!pr.tooFar) b.addAction(0, NavText.LEAD, actionIntent(RecordingCommand.leadThere(pr.id), 13))
                 b.addAction(0, NavText.JUST_RECORD, actionIntent(RecordingCommand.justRecord(pr.id), 14))
             } else if (pr is NavPrompt.MidStart && !pr.searching) {
-                // "Zu ① führen" / "Hier einsteigen" (owner 2026-11-03), answerable on the lock screen like the far start
+                // "Zu ① führen" / "Hier einsteigen" (owner), answerable on the lock screen like the far start
                 b.addAction(0, NavText.MID_LEAD, actionIntent(RecordingCommand.leadThere(pr.id), 16))
                 b.addAction(0, NavText.MID_JOIN, actionIntent(RecordingCommand.joinHere(pr.id), 17))
             } else if (pr is NavPrompt.LeadFailed) {
                 b.addAction(0, Txt.s(Res.string.common_ok), actionIntent(RecordingCommand.leadFailedOk(pr.id), 15))
             } else if (pr is NavPrompt.Question && pr.via != null) {
-                // New route (via the stop) · Without stop · Keep original (one question shape, owner 2026-11-01). Three actions
+                // New route (via the stop) · Without stop · Keep original (one question shape, owner). Three actions
                 // share one row and Android cuts long labels: the short skip label, the text names the stop.
                 b.addAction(0, NavText.TAKE, actionIntent(RecordingCommand.takeVia(pr.id), 12))
                 b.addAction(0, NavText.SKIP_SHORT, actionIntent(RecordingCommand.takeRoute(pr.id), 10))
@@ -1304,7 +1305,7 @@ class RecordingService : Service() {
     }
 
 
-    /** In Plan with the screen off and walking on (Chriss 2026-12-03): one reminder, never back to Navigate by itself ([PlanWalkWatch]). */
+    /** In Plan with the screen off and walking on (owner): one reminder, never back to Navigate by itself ([PlanWalkWatch]). */
     private val planWalk = PlanWalkWatch()
 
     private fun setPaused(p: Boolean) {
@@ -1455,9 +1456,9 @@ class RecordingService : Service() {
 
     private fun tourTimes(): TourTimes = trip.tourTimes(elapsedS.toDouble())
 
-    /** The tour's stored activity; nothing stored → Hike, an unknown name → Hike with a warning (audit 2026-11-07). */
+    /** The tour's stored activity; nothing stored → Hike, an unknown name → Hike with a warning . */
     private fun activityOf(name: String?) =
-        com.onpath.app.debug.enumOr(name, Activity.HIKE, "recording")
+        enumOr(name, Activity.HIKE, "recording")
 
     /** Activity the times are computed for: the navigated session's, else the recording's. */
     private fun timeActivity() = recorded.timeActivity(navigator?.session?.activity)
@@ -1481,7 +1482,7 @@ class RecordingService : Service() {
         } catch (e: Exception) { Problems.error("time", "Trip times could not be set for the navigated line", e) }
     }
 
-    /** The trip file's disk work (an fsync) on its own thread, not in the main-thread tick (field 2026-11-07, 695 ms). */
+    /** The trip file's disk work (an fsync) on its own thread, not in the main-thread tick (695 ms seen in the field). */
     private val tripExec by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "onpath-trip-file") } }
     private val tripWriter by lazy {
         LatestFileWriter(File(filesDir, TRIP_FILE), tripExec) { e ->
@@ -1571,9 +1572,9 @@ class RecordingService : Service() {
     /** The status word (app language); NavNotification compares it with nav_status_recording. */
     private fun notifStatus() = when {
         paused -> Txt.s(Res.string.nav_status_paused)
-        // lying still by the motion sensor: nothing about GPS here either (owner 2026-11-02: "wenn das Handy still liegt
+        // lying still by the motion sensor: nothing about GPS here either (owner: "wenn das Handy still liegt
         // … sollte es auch nicht anzeigen") – the notification says "Recording" as usual
-        // in Plan nothing about GPS either (owner 2026-11-06 23:35) – Navigate says it again
+        // in Plan nothing about GPS either (owner) – Navigate says it again
         tourId >= 0 && NoGpsShow.notifSearching(gpsLost(), noGpsLine(), planQuiet()) -> Txt.s(Res.string.nav_status_searching_gps)
         navigator?.prompt?.offRoute == true -> Txt.s(Res.string.nav_off_route)
         else -> Txt.s(Res.string.nav_status_recording)
@@ -1637,7 +1638,7 @@ class RecordingService : Service() {
         const val ACTION_TAKE_ROUTE = RecordingWire.ACTION_TAKE_ROUTE
         const val ACTION_KEEP_ROUTE = RecordingWire.ACTION_KEEP_ROUTE
         const val ACTION_TAKE_VIA = RecordingWire.ACTION_TAKE_VIA
-        /** Never on the route yet (owner 2026-10-31): "Route starts 31 km away" – Guide me / Just record; OK on "no way". */
+        /** Never on the route yet (owner): "Route starts 31 km away" – Guide me / Just record; OK on "no way". */
         const val ACTION_LEAD_THERE = RecordingWire.ACTION_LEAD_THERE
         const val ACTION_JUST_RECORD = RecordingWire.ACTION_JUST_RECORD
         const val ACTION_CANCEL_LEAD = RecordingWire.ACTION_CANCEL_LEAD
@@ -1660,7 +1661,7 @@ class RecordingService : Service() {
         const val EXTRA_ACTIVITY = RecordingWire.EXTRA_ACTIVITY
         /** T level (SAC 1..5) the tour is recorded at; missing = the stored one ([Prefs.sac]). */
         const val EXTRA_SAC = RecordingWire.EXTRA_SAC
-        /** The tour's activity was switched in the app (free recording): [EXTRA_ACTIVITY] + [EXTRA_SAC] (docs/design/umbau-phase-2-tour.md, requirement 24). */
+        /** The tour's activity was switched in the app (free recording): [EXTRA_ACTIVITY] + [EXTRA_SAC] (requirement 24). */
         const val ACTION_ACTIVITY_CHANGED = RecordingWire.ACTION_ACTIVITY_CHANGED
 
         /** T level of a new recorded tour: the one sent with the start ([extra] 1..5), else the [stored] one. */
@@ -1676,7 +1677,7 @@ class RecordingService : Service() {
         internal const val ALERT_ID = 43
         internal const val PAUSE_ALERT_ID = 44
         /**
-         * "Recording cannot be saved" / "Recording stopped" (one slot: the newer problem wins). Its own id (review M1: it
+         * "Recording cannot be saved" / "Recording stopped" (one slot: the newer problem wins). Its own id (it
          * shared 44 with the pause reminder, so Pause / Resume cancelled the save warning for good).
          */
         internal const val SAVE_FAIL_ID = 46

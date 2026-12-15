@@ -83,7 +83,7 @@ object DemoLocation {
 
     /**
      * Rides [p] from its start, or from [startAlongM] metres along it (Navigate's Sim during a tour: where the tour is –
-     * field 2026-11-06, a Sim begun at ① on a round trip 2.7 km along was a jump back the navigator read as the loop's
+     * a Sim begun at ① on a round trip 2.7 km along was a jump back the navigator read as the loop's
      * last metres walked backwards). [autoTick] false = the caller ticks ([tick], tests).
      */
     fun startRide(p: DemoPath, label: String, factor: Int = 1, nowMs: Long = System.currentTimeMillis(), autoTick: Boolean = true,
@@ -102,7 +102,7 @@ object DemoLocation {
 
     /**
      * A running ride goes on along [p] from the point nearest to where it is now (the followed line changed: a plan
-     * edit, a new route – owner 2026-11-01, Hilden: the Sim rode the old line and every sentence seemed left / right
+     * edit, a new route – owner, Hilden: the Sim rode the old line and every sentence seemed left / right
      * swapped); where the new line passes here twice, the pass at about the share of the line ridden so far
      * ([DemoPath.timeNearest]). Speed factor, pause and clock stay. Nothing when no ride runs.
      */
@@ -148,7 +148,7 @@ object DemoLocation {
 
     /**
      * The tour ended: a demo ride (Navigate's Sim, Developer tools → Demo ride) ends with it – back to real GPS, the
-     * "DEMO" mark and the Sim chip go (Pixel review 2026-11-06: they stayed after the sim ride). A demo standing at a
+     * "DEMO" mark and the Sim chip go (they must not stay after the sim ride). A demo standing at a
      * place (screenshots) is no ride and stays. True when a ride was stopped.
      */
     fun endWithTour(): Boolean {

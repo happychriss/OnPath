@@ -33,7 +33,7 @@ interface TourStore {
     fun addTrack(name: String, track: TrackContent): Tour
     fun replaceTrack(t: Tour, track: TrackContent): Boolean
     fun rename(t: Tour, name: String)
-    /** Starred or not (owner 2026-11-13, item field 9). */
+    /** Starred or not (owner, item field 9). */
     fun setFavourite(t: Tour, favourite: Boolean)
     /** Into the recycle bin (C11: never deleted for good from outside). */
     fun toBin(t: Tour)
@@ -53,7 +53,7 @@ interface TourStore {
  *
  * The ledger and the links are written after the round, also when it failed, and before the import starts; an import
  * that fails stays [SyncLinks.pending] and is tried again next pass. Runs on a background thread. During a
- * recording (Chriss 2026-12-06 a change on the phone or the ⟳, 2026-12-13 My routes open) [run] imports too, only the
+ * recording (owner: a change on the phone or the ⟳, or My routes opened) [run] imports too, only the
  * followed route and the kept places stay pending until the tour has ended; the recorded track is never read or written
  * here; or the pairing [handshake].
  */
@@ -70,10 +70,10 @@ class PlanSyncPass(
     private val copyLabel: String = SyncMerge.COPY,
     /** This phone's routing: written into the plans it saves (fields 7, 8), compared with the plans that come in. */
     private val routing: RoutingStamp? = null,
-    /** The phone's kept places (Zuhause + favourites, owner 2026-11-15 „Ja, mit Abgleich“); null = not synced. */
+    /** The phone's kept places (Zuhause + favourites, owner „Ja, mit Abgleich“); null = not synced. */
     private val places: PlaceStore? = null,
 ) {
-    private val placeSync: PlaceSync? = places?.let { PlaceSync(it::encode, it::decode, withHome = false) } // the app has no Zuhause (2026-11-28)
+    private val placeSync: PlaceSync? = places?.let { PlaceSync(it::encode, it::decode, withHome = false) } // the app has no Zuhause
     /** The kept places changed in this pass (reset by [run]). */
     private var placesChanged = false
 
@@ -103,7 +103,7 @@ class PlanSyncPass(
         export(ledger, links, now, device)
         val seen = exportPlaces(ledger, links, now, device, recording)
         // the hello says how many tours this phone brings into a mailbox (field 14): a browser pairing for the first time
-        // knows the 250 together before all of them came up (owner 2026-12-06). Only until the mailbox has stored this
+        // knows the 250 together before all of them came up (owner). Only until the mailbox has stored this
         // hello – later changes do not rewrite it (a later browser comes by JOIN and reads the whole mailbox); the
         // handshake during a tour exports nothing and says none
         val tours = if ((ledger.entries[SyncFormat.deviceItemId(device)]?.rev ?: 0L) == 0L) ledger.plans().size + ledger.tracks().size else null
@@ -143,7 +143,7 @@ class PlanSyncPass(
     }
 
     /**
-     * The pairing handshake during a tour (field bug 2026-10-31: paired while a tour recorded, the browser waited for
+     * The pairing handshake during a tour (paired while a tour recorded, the browser waited for
      * the phone forever): only this phone's hello goes up, and one pull shows the browser's hello. No export, no import
      * – the tours are not read or written; routes the pull brought stay [SyncLinks.pending] and come in after the tour,
      * the phone's own routes stay in the outbox. Not a good pass ([SyncFiles.lastOk] stays). Null when not paired.
@@ -203,7 +203,7 @@ class PlanSyncPass(
                     item.kind == SyncItem.TRACK && !RouteItems.sameTrackHeader(t, item) -> save(ledger, id, t, now, device)
                     item.title != title(t) -> ledger.rename(id, title(t), now, device)
                 }
-                // the star (owner 2026-11-13): an edit of its own – also beside a rename in the same pass; an item that
+                // the star (owner): an edit of its own – also beside a rename in the same pass; an item that
                 // never said it (null, an older writer) and a tour without a star are the same: nothing goes up
                 val cur = links.itemOf(t.uuid)?.let { ledger.get(it) }
                 if (live && cur != null && !cur.deleted && cur.isUserItem && (cur.favourite ?: false) != t.favourite)
@@ -283,8 +283,7 @@ class PlanSyncPass(
                     else -> {
                         var changed = false
                         if (tour.deletedMs != null) { store.fromBin(tour); changed = true }
-                        // changed HERE while the other side's change waited (a tour ran, the database was full – random sync days
-                        // 2026-12-05, bug A): never overwritten. Against what both sides had ([SyncLinks.agreed]): a part only the
+                        // changed HERE while the other side's change waited (a tour ran, the database was full – random sync days): never overwritten. Against what both sides had ([SyncLinks.agreed]): a part only the
                         // other side changed comes in; when both changed the route (name or plan) this phone's stays and the other side's
                         // version comes in as a copy („… (copy)“, the rule „newer wins, the older stays as a copy“); the next export sends ours
                         val base = links.agreed(id)
@@ -313,8 +312,8 @@ class PlanSyncPass(
                                 if (c == null) unreadable++
                                 else if (store.replacePlan(tour, c)) { toRoute += tour.id; changed = true; routedWith(item) }
                             } else RouteItems.planContent(item)?.takeIf { RouteItems.newDerived(tour, it) }?.let { c ->
-                                // the same trip, now worked out in the browser (day numbers + overview line, night decision
-                                // 2026-12-04): kept quietly – no "Changed" tag, nothing to route
+                                // the same trip, now worked out in the browser (day numbers + overview line, night decision):
+                                // kept quietly – no "Changed" tag, nothing to route
                                 if (store.replacePlan(tour, c)) Problems.trace("sync", "Trip \"${tour.name}\": the browser's day numbers and overview line kept")
                             }
                         } else if (before[id]?.track != item.track || !RouteItems.sameTrackHeader(tour, item)) {
@@ -394,7 +393,7 @@ class PlanSyncPass(
     }
 
     /**
-     * A live route here that IS the incoming new item [item] (field bug 2026-11-12, a reinstalled phone): the same kind,
+     * A live route here that IS the incoming new item [item] (a reinstalled phone): the same kind,
      * name and content (plan code / track text exactly – two different routes with one name never meet), not taken by
      * another incoming item this pass, and either linked to nothing or only to an item this phone made itself with the
      * same content (its fresh id from this or an earlier pass, not changed by anyone since). Null = none: add it.

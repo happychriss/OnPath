@@ -9,7 +9,7 @@ import com.onpath.app.debug.Problems
 import kotlin.math.sqrt
 
 /**
- * What the Navigate card says without GPS (owner 2026-11-02, phone on the table): the phone lies still → nothing at all;
+ * What the Navigate card says without GPS (owner, phone on the table): the phone lies still → nothing at all;
  * it moves and GPS is missing → the amber warning (after the short gap, which stays a quiet grey line). "Still" comes from
  * the phone's own motion sensor ([StillDetector], [MotionSense]) – no GPS fixes needed, no Google. Without a sensor or
  * while it is not sure yet ([sensorStill] null) the rule is the one before: [MoveWatch] (moving = a point within 2 min,
@@ -29,7 +29,7 @@ object NoGpsShow {
 
     /**
      * The notification's status word says "Searching GPS": GPS lost and worth a line – but never while the app is in Plan
-     * during the tour ([planQuiet]; owner 2026-11-06 23:35: "beim Planen keine GPS-Warnung" – it says "Recording").
+     * during the tour ([planQuiet]; owner: "beim Planen keine GPS-Warnung" – it says "Recording").
      */
     fun notifSearching(gpsLost: Boolean, line: Line, planQuiet: Boolean): Boolean = gpsLost && line != Line.NONE && !planQuiet
 

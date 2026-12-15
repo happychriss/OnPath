@@ -7,9 +7,9 @@ import com.onpath.app.navigation.OffRouteSay
 import com.onpath.app.routing.GeoPoint
 
 /**
- * The last GPS fix for the voice (owner field ride 2026-11-07): how old it was when it came ([ageMs]), where it is
+ * The last GPS fix for the voice (owner): how old it was when it came ([ageMs]), where it is
  * ([here]) and the heading ridden over the last metres ([heading], [GoalSide.heading]; null while standing) – set on
- * every fix before it is used. [off] decides the side and metres of the off-route sentence (owner 2026-11-21).
+ * every fix before it is used. [off] decides the side and metres of the off-route sentence (owner).
  */
 class VoiceFix {
     var ageMs = 0L; private set
