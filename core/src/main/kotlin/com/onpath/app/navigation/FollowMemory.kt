@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /**
  * What the running tour follows, remembered beside its pace in the trip file (`trip-pace.json`, synced to disk) – so that a
- * navigation file the phone lost when it went off ([com.onpath.app.data.SyncLater]) is never lost in silence (captain 2026-12-14):
+ * navigation file the phone lost when it went off ([com.onpath.app.data.SyncLater]) is never lost in silence (captain):
  * is the followed plan or track saved, the guidance is built from it again ([take]); else the recording goes on and
  * Navigate says so ([lost] → `RecState.routeLost`).
  *

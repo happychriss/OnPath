@@ -3,7 +3,7 @@ package com.onpath.app.navigation
 import com.onpath.app.data.Geo
 
 /**
- * Re-routing and the next route point (owner 2026-10-30; docs/plan-auto-reroute.md §5.4). When one is off the plan,
+ * Re-routing and the next route point (owner; docs/design/reroute.md R23–27). When one is off the plan,
  * the next route point N may now lie behind: going there costs a detour, while the point after it (N+1) is on the way.
  * Pure: the caller routes both ways – via N and straight to N+1 – and asks here.
  *
@@ -28,7 +28,7 @@ object StopSkip {
 
     /**
      * A detour below this is never worth a word: via. 90 s ≈ 450 m by bike, ≈ 110 m on foot. Owner's Hilden ride
-     * (2026-10-28, rebuilt in StopSkipJvmTest): when the off-route was confirmed (98 m off) the next point cost +77 s
+     * (rebuilt in StopSkipJvmTest): when the off-route was confirmed (98 m off) the next point cost +77 s
      * (×1.43) – via, no question.
      */
     const val MIN_DETOUR_S = 90.0

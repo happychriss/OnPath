@@ -1706,7 +1706,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/ActivityCheck.kt": {
-      "blob": "ed6a7e8ac41edfeb3b31aee455b4418b54dcd6d5",
+      "blob": "f5239650f8c824febdc08b232f6f365ca84c5cda",
       "perf": [
         "*   too hard, steps, above the SAC limit – the router's profile avoids them);",
         "const val TIMEOUT_MS = 15_000L",
@@ -1719,27 +1719,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/CueRule.kt": {
-      "blob": "ba340a51711dba1ed444f14bc063ab9787b40b43",
+      "blob": "5792bba8401f785dc25648395733feabb1c4ff18",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FarLead.kt": {
-      "blob": "1b52c28ee91a1b8c381295c50e2e212c4dd38703",
+      "blob": "434ef7e05b330bb22087320ca346f0464c73a1f5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FollowStore.kt": {
-      "blob": "e048aa824d1b930abe0ec904b2ab89fde9f3b215",
+      "blob": "15a7f6236d31ac4015ebcde4a890193010d0dc71",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/GoalSide.kt": {
-      "blob": "bc54ffa31084dcb99e7d8c655643ea2e6b84afe3",
+      "blob": "5c0f56ea257e4c98ccf64d0c5d37e83b06155516",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JogRule.kt": {
-      "blob": "37d32e72601298c3073d704989c47959cfebb21d",
+      "blob": "f0dfc1a8c60ef39864239c09ca8d7466b8dccab6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
-      "blob": "7341c276f21ca4b55f509f5248d581ee41733407",
+      "blob": "92c32487e1a822dab3db591a42ed63e6673e49ba",
       "perf": [
         "* - Cue once, a time before the junction at the current speed: bike [LEAD_S] ([MIN_LEAD_M]…[MAX_LEAD_M]), on foot",
         "const val MAX_LEAD_M = 100.0",
@@ -1759,17 +1759,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/NavSession.kt": {
-      "blob": "0edcd2e13f67df69a6740069689218b1ed49582d",
+      "blob": "793ef0ea595b65648f4993cc1881a0683191f60a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/NavText.kt": {
-      "blob": "561a0280c3651a95ea57c9392c3ee7c82bcc08df",
+      "blob": "81e2281bb6ab95187bc7b9ec8a806f6c425b51e8",
       "perf": [
         "if (via == null) stopLabel(q, Int.MAX_VALUE)?.let { append(\" · \").append(Txt.s(Res.string.nav_without_stop, it)) }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Navigator.kt": {
-      "blob": "a4f1dfa5c81095cff49d206ba5628ac593bc58eb",
+      "blob": "12b9dfd6de8d456a7b195a9a86d0277fc7aa4bdd",
       "perf": [
         "/** No way back (no data, nothing found, timeout): arrow + distance to the route. */",
         "if (moved >= REFRESH_MOVE_M && since >= REFRESH_MIN_MS) {",
@@ -1787,7 +1787,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteDetector.kt": {
-      "blob": "abc8cc3f9b06bf31f8103c482ce8e7595145ff86",
+      "blob": "68329c4d162f12d4eeac51739196875d658d8b06",
       "perf": [
         "* - Off-route distance = setting + accuracy margin (min(accuracy, [MAX_MARGIN_M])).",
         "* - Confirmed only after [CONFIRM_MS] off **and** having moved [MOVE_M] (+ margin) since leaving: a break with GPS",
@@ -1806,7 +1806,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteSay.kt": {
-      "blob": "1a648568e524ccf63fbd9239d499e2ff73e2104e",
+      "blob": "5254f67f732c37d512f258400c526192afa330ec",
       "perf": [
         "* Doubt is: the fix is old, the GPS lost, standing still, a poor fix ([MAX_ACC_M]), the route closer than the fix is",
         "* ([GAP_MS]), no GPS bearing or one that contradicts the heading ([AGREE_DEG] – the bearing is the only check of the last",
@@ -1822,11 +1822,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/OffRouteSteps.kt": {
-      "blob": "ef1d3b7d250159b59527cc34d3d4a4a4610d49ee",
+      "blob": "5f5a23a86377f5263b7f692e5eea5fde52d653ea",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Onward.kt": {
-      "blob": "5601e2fbf743545e9752a2bd51251b8362a531b6",
+      "blob": "a4dd8a56ec7ba55df64872536ecf972396587c6a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Provisional.kt": {
@@ -1840,7 +1840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/RerouteTargets.kt": {
-      "blob": "971ddd26fee0470d3a80ff6499c77831ea9c6cfc",
+      "blob": "2c77835e142b3fb75ef32a621f706b12aa571e9d",
       "perf": [
         "const val MAX_CANDIDATES = 4",
         "val limit = nextStop?.let { stops[it].alongM } ?: line.lengthM",
@@ -1851,14 +1851,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Rerouter.kt": {
-      "blob": "ca9fd4e3f243192ef7ce61bf0a2caa436b60b5b3",
+      "blob": "fb021eea6f7924b7a9c5d2f5470e24e07b2c4f4c",
       "perf": [
         "* background thread. At most [RerouteTargets.MAX_CANDIDATES] short engine requests ([PER_REQUEST_MS] each,",
         "* [TOTAL_MS] together); the candidate with the lowest \"way back + rest of the original\" time wins (ties → nearer).",
         "val perRequestMs: Long = PER_REQUEST_MS,",
         "val totalMs: Long = TOTAL_MS,",
         "enum class Reason { NO_DATA, NO_WAY, TIMEOUT, CANCELLED, UNAVAILABLE }",
-        "// the same limit as in Plan ([RouteCost.beyond]; owner 2026-11-29: „Hinführen“ from 828 km away): a leg no phone holds",
+        "// the same limit as in Plan ([RouteCost.beyond]; owner: „Hinführen“ from 828 km away): a leg no phone holds",
         "Problems.info(\"routing\", \"Re-route leg beyond the phone's capacity – not searched\")",
         "var bestScore = Double.MAX_VALUE",
         "var bestPastScore = Double.MAX_VALUE",
@@ -1874,15 +1874,15 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/RouteSide.kt": {
-      "blob": "e8c0cb5b00cea24c80a81750971f7ec1deb5cc1e",
+      "blob": "67da63ef54a33d1a1b365596826bd9f273066b4c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/ScreenTurns.kt": {
-      "blob": "2ca066c81aca6fc9aab9bb78f922382317a0960e",
+      "blob": "02bd45b715dc3f67d9b0c4d013fd8d1209a80a9c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/SnapToRoute.kt": {
-      "blob": "a2cc6c71ab1453942eba067900dd40159650eba8",
+      "blob": "c42cfbef00c2c41270f97fde8775bfdc38fe9b6b",
       "perf": [
         "const val MAX_OFF_M = 6.0",
         "if (offM > MAX_OFF_M) return null"
@@ -1896,15 +1896,15 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StopSkip.kt": {
-      "blob": "112537c0511101ad810271f745aa7a0baa0696a1",
+      "blob": "14b5db64aac9f5de29ea28a538a1560910344a5d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StopsBesideRoute.kt": {
-      "blob": "da8b86e77f7e9691934184352a22e06c2629bc8d",
+      "blob": "cc910f5f6357e4ca2b7278bf739b9b0cb36fbdfc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/TourSplit.kt": {
-      "blob": "ca02c5e4d95fe4a713d4b249d730212e73545a2f",
+      "blob": "6b06577c789133eb4db64db820e341fbcb404f32",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/TurnRound.kt": {
@@ -1916,13 +1916,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceGuide.kt": {
-      "blob": "bd25acff786ddeb5e127f6a1d606653222377308",
+      "blob": "661fc43513894a20cdb84860d8f3790acdafe587",
       "perf": [
         "* - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait",
         "*   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).",
-        "* - Quiet while paused; \"No GPS\" once after [GPS_LOST_MS] without a fix while moving (owner 2026-11-01: a short gap is no",
+        "* - Quiet while paused; \"No GPS\" once after [GPS_LOST_MS] without a fix while moving (owner: a short gap is no",
         "*   news, standing still in a shop never), only after the start, at most every [NO_GPS_EVERY_MS].",
-        "* - State sentences have a minimum interval (field 2026-11-01): \"off the route\" every [OFF_ROUTE_EVERY_MS] (not after a",
+        "* - State sentences have a minimum interval: \"off the route\" every [OFF_ROUTE_EVERY_MS] (not after a",
         "*   route\" only after [BACK_ON_AFTER_MS] (15 s) of the question that was said, \"arrived\" every [ARRIVED_EVERY_MS].",
         "* - The tour's voice memory ([Memory]) is kept with the tour, not with the service: a recording service recreated",
         "val speechStartMs: Long = SPEECH_START_MS,",
@@ -1935,7 +1935,7 @@
         "// the off-route question: said once when it opens (at most every OFF_ROUTE_EVERY_MS – jumping fixes open and",
         "offRouteSpoken = !i.quiet && since(offRouteSaidMs, i.nowMs) >= OFF_ROUTE_EVERY_MS",
         "if (offRouteSpoken && !(newLine && i.rerouted) && since(offRouteSaidMs, i.nowMs) >= BACK_ON_AFTER_MS) {",
-        "// GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner 2026-11-01: \"einmal und",
+        "// GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner: \"einmal und",
         "if (!gpsSaid && started && !i.quiet && i.nowMs - since >= GPS_LOST_MS && since(noGpsSaidMs, i.nowMs) >= NO_GPS_EVERY_MS) {",
         "else if (i.nowMs - (gpsGoodSince ?: i.nowMs.also { gpsGoodSince = it }) >= GPS_REARM_MS) { gpsSaid = false; gpsGoodSince = null }",
         "while (waiting.isNotEmpty() && i.nowMs - waiting.first().second > STALE_MS) waiting.removeFirst()",
@@ -1976,11 +1976,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/VoiceText.kt": {
-      "blob": "0df185c695727c204081743962020440b9fe9e55",
+      "blob": "217acba86dbe3430774d9066898ce0558b7e0450",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/WholeLead.kt": {
-      "blob": "7cf7c046cb3ce6b921c0d21761908c2c8045aca0",
+      "blob": "f09c298ba2cf0d09f6cfcf2845a09caa6692ac28",
       "perf": [
         "perRequestMs = Navigator.LEAD_REQUEST_MS, totalMs = Navigator.LEAD_TOTAL_MS, toStart = true,"
       ]
@@ -4247,7 +4247,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StreetNames.kt": {
-      "blob": "2a99714a4dd9ecec9095647ca37976f35a44b0cd",
+      "blob": "0321b259667a561fd78c9b2ef5250e816302f652",
       "perf": [
         "* - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its",
         "const val MAX_OFF_M = 8.0",
@@ -4276,11 +4276,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/CrossingCues.kt": {
-      "blob": "add09ce22e64da4b0880ba97d9954bec9b76f228",
+      "blob": "22cdf410c0eafa58f90277875d916abc3ca61774",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/AutoReplan.kt": {
-      "blob": "1d4dcdfd263ab130ccdb6d083905317489fddb9c",
+      "blob": "7a2ee2393528d221a3607bb30d6c5e9cfac27905",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/RouteHint.kt": {
@@ -4320,7 +4320,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/FollowMemory.kt": {
-      "blob": "5e9a8e8fd8e48c853d0223f33e5d8614c0fbc084",
+      "blob": "6ec120be3333c2011d1b1f9e3732eabc462e6b59",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/ProtoReader.kt": {

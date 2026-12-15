@@ -37,7 +37,7 @@ data class ActivitySwitch(val activity: Activity, val sac: Int, val session: Nav
 /**
  * Pure logic of the activity check (owner: "a wrong activity is a disaster").
  *
- * Approach: for the activity the user picks (owner 2026-11-07: only that one, never all up front) the **rest of the tour
+ * Approach: for the activity the user picks (owner: only that one, never all up front) the **rest of the tour
  * is routed offline** (BRouter, position → remaining stops – from the route's start while it was never reached, [rest];
  * a followed track keeps its shape through vias every [TRACK_VIA_M]). The followed line carries no per-way tags, so
  * "does it fit" is read from what the router does for that activity:
@@ -77,7 +77,7 @@ object ActivityCheck {
      *
      * Never on the route yet ([NavSession.reached] false – the far start, or led there by "Guide me"): the rest is the
      * route from its start, or from the first stop not yet visited – never from where the user stands ([fromStart];
-     * field bug 2026-11-07, tour 207: at home in Hilden with a plan in Meran 700 km away every activity was routed
+     * field bug, tour 207: at home in Hilden with a plan in Meran 700 km away every activity was routed
      * Hilden → Meran and timed out). [position] is only needed once the route was reached.
      */
     fun rest(session: NavSession, activeProgressM: Double, position: GeoPoint?): Rest? {

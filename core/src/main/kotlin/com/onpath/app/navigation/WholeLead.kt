@@ -4,7 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 
 /**
- * "Guide me" in two steps (owner test 2026-12-06 16:55: 780 m took ~45 s while the whole tour was routed before anything
+ * "Guide me" in two steps (owner test: 780 m took ~45 s while the whole tour was routed before anything
  * was shown): the navigator takes the short way first – here → point ① + the whole planned line ([Rerouter.Lead.SHORT]) –
  * and then asks this for the whole tour fresh from here through all points ([Rerouter.Lead.WHOLE]) in the background.
  * The whole tour replaces only the short way it was asked for: same [NavSession.version], the route not reached yet,

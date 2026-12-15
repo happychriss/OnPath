@@ -6,7 +6,7 @@ import com.onpath.app.routing.JunctionCue
 import kotlin.math.abs
 
 /**
- * Close turns are one manoeuvre (owner 2026-11-01, Hilden demo tour: "keine einzige Angabe passte"). Pure, shared with
+ * Close turns are one manoeuvre (owner, Hilden demo tour: "keine einzige Angabe passte"). Pure, shared with
  * the web planner, unit-tested (`JogRuleTest`).
  *
  * BRouter gives a hint at every junction. Where the route steps sideways – onto a pedestrian crossing and off it again,
@@ -15,7 +15,7 @@ import kotlin.math.abs
  *
  * - Two hints in a row, closer than [BIKE_M] (on foot [HIKE_M]), turning opposite ways (one left, one right) are one
  *   sideways step. On the bike only across a crossing / footway piece: along a street between the turns the step is
- *   [HIKE_M] (owner 2026-11-07, Hilden: 19 m along a road are two turns, [reachOf]). Its turn is the heading before
+ *   [HIKE_M] (owner, Hilden: 19 m along a road are two turns, [reachOf]). Its turn is the heading before
  *   the first hint to the heading after the second, each measured over [ARM_M] but never across the neighbouring hint
  *   (Hilden: the bend of Poststraße 18 m before the crossing).
  * - Within [STRAIGHT_DEG] of straight on: neither is worth a cue (no vibration, no voice).
@@ -49,7 +49,7 @@ object JogRule {
     const val SHARP_DEG = 135.0
 
     /**
-     * The radius rule, first half (owner 2026-11-01, replay of tour 63 at Ellerstraße: no word at a corner of ~115°):
+     * The radius rule, first half (owner, replay of tour 63 at Ellerstraße: no word at a corner of ~115°):
      * BRouter measures a junction's angle against the last few metres one comes on. Where a corner is drawn as a curve
      * of short pieces, the junction sits at its end and BRouter sees only the last 43° – "slight left, clearly the
      * straightest way", no cue. Here the heading one comes on is measured over [APPROACH_HIKE_M] (bike
@@ -121,7 +121,7 @@ object JogRule {
     /**
      * How close the next opposite turn after hint [a] must be to make one step with it. On foot [HIKE_M]. On the bike
      * [BIKE_M] across a crossing or a footway piece (the router's class ≤ 4 between the turns, or no shape known), but
-     * [HIKE_M] when the piece is a street ridden along (class ≥ [STREET_PRIO]) – field bug owner 2026-11-07, Hilden: right
+     * [HIKE_M] when the piece is a street ridden along (class ≥ [STREET_PRIO]) – field bug owner, Hilden: right
      * onto a road, 19 m along it, left onto a footway was set quiet ("warum keine Ansage, ich bin auf einer anderen Straße").
      */
     private fun reachOf(a: GeoPoint, hike: Boolean): Double = when {
@@ -133,7 +133,7 @@ object JogRule {
     /**
      * The junction's angle (> 0 right): [GeoPoint.turnAngle], else the shape's angle, else a typical one for the cue.
      * A line read back from the navigation session file has turnAngle 0 except at roundabouts (NavSession stores the
-     * angle in the shape) – field 2026-11-01: the jog rule never fired on the phone and the turn card said "Leicht links"
+     * angle in the shape) – field: the jog rule never fired on the phone and the turn card said "Leicht links"
      * for every turn.
      */
     fun angleOf(p: GeoPoint): Float {

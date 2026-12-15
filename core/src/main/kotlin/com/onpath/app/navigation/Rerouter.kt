@@ -20,13 +20,13 @@ import com.onpath.app.time.RouteTimes
  * route from the position via the stops not yet passed to the destination ([fresh]) – the old line no longer counts.
  * A followed track (no stops), or when the fresh route cannot be found, falls back to the way back below.
  *
- * Way back: finds a way back onto the original line ahead (docs/plan-auto-reroute.md §5, option C). Blocking – call it on a
+ * Way back: finds a way back onto the original line ahead (docs/design/reroute.md R16–18). Blocking – call it on a
  * background thread. At most [RerouteTargets.MAX_CANDIDATES] short engine requests ([PER_REQUEST_MS] each,
  * [TOTAL_MS] together); the candidate with the lowest "way back + rest of the original" time wins (ties → nearer).
  * Candidates whose way back would skip much of the route ahead (round trip end, out-and-back) are not taken.
  * The rest of the original line stays exactly as planned. Never throws.
  *
- * The next stop (owner 2026-10-30, §5.4): both ways – the fresh route and the way back – also try leaving out the
+ * The next stop (owner, docs/design/reroute.md R23–27): both ways – the fresh route and the way back – also try leaving out the
  * next stop when it is an ordinary route point; [StopSkip] decides via / skip / ask. A skip is in [Found.skipStop];
  * an open question carries the way via the stop in [Found.ask].
  */
@@ -44,7 +44,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
         val perRequestMs: Long = PER_REQUEST_MS,
         val totalMs: Long = TOTAL_MS,
         /**
-         * "Guide me" before the route was ever reached ([NavPrompt.FarStart], owner 2026-10-31): here → the start → all
+         * "Guide me" before the route was ever reached ([NavPrompt.FarStart], owner): here → the start → all
          * points → the destination ([leadThere]); nothing counts as passed.
          */
         val toStart: Boolean = false,
@@ -60,7 +60,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
     )
 
     /**
-     * Parts of "Guide me" (owner test 2026-12-06: 45 s for 780 m – the whole tour was routed before anything was shown):
+     * Parts of "Guide me" (owner test: 45 s for 780 m – the whole tour was routed before anything was shown):
      * [SHORT] = only the way to the start + the whole planned line (shown at once); [WHOLE] = only the fresh route through
      * all points (in the background, swapped in when found – no fallback, the short way is shown already); [ALL] = the
      * fresh route, else the short way.
@@ -100,7 +100,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
         val t0 = clock()
         if (engine is StraightLineEngine) return Failed(Reason.UNAVAILABLE, "Offline router not available", 0)
         if (!req.original.isUsable) return Failed(Reason.NO_WAY, "Nothing to rejoin", 0)
-        // the same limit as in Plan ([RouteCost.beyond]; owner 2026-11-29: „Hinführen“ from 828 km away): a leg no phone holds
+        // the same limit as in Plan ([RouteCost.beyond]; owner: „Hinführen“ from 828 km away): a leg no phone holds
         // is never searched – the first leg here is the way to the start / to the stops still ahead
         if (tooFar(req)) {
             Problems.info("routing", "Re-route leg beyond the phone's capacity – not searched")
@@ -194,7 +194,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
             Problems.trace("routing", "Way back: next stop $n via ${(bestScore - restAfter).toInt()} s, " +
                 "past it ${(bestPastScore - restAfter).toInt()} s, plan ${planS.toInt()} s → $decision")
             when (decision) {
-                // a stop is never left out by "Yes" alone (owner 2026-11-03): SKIP asks like ASK – "Über ③" / "③ auslassen"
+                // a stop is never left out by "Yes" alone (owner): SKIP asks like ASK – "Über ③" / "③ auslassen"
                 StopSkip.Decision.SKIP, StopSkip.Decision.ASK -> return build(past, n, ask = via?.let { build(it, null) })
                 StopSkip.Decision.VIA -> Unit
             }
@@ -247,7 +247,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
             "plan ${planS.toInt()} s → $decision")
         return when (decision) {
             StopSkip.Decision.VIA -> found(r, null)
-            // never left out unasked (owner 2026-11-03): the way via the stop goes with it – "Über ③" / "③ auslassen"
+            // never left out unasked (owner): the way via the stop goes with it – "Über ③" / "③ auslassen"
             StopSkip.Decision.SKIP, StopSkip.Decision.ASK -> found(past, n, ask = found(r, null))
         }
     }
@@ -266,7 +266,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
     /**
      * "Guide me" (never on the route yet): a plan → a fresh route here → the start → ALL points → the destination; a
      * track, or when that is not found → the way to the start and then the whole line as planned. Nothing is skipped.
-     * Owner 2026-11-03 (field, a round trip from home: "die Rundtour ist aufgelöst"): every tour starts at point ①. A
+     * Owner (field, a round trip from home: "die Rundtour ist aufgelöst"): every tour starts at point ①. A
      * router meets an off-street point 1 at the nearest way – coming from the other side that is the corner towards
      * point 2, and the fresh line entered the loop between 1 and 2 (point 1 only at the end). So the fresh line is taken
      * only when it reaches point 1 ([entersAtFirst]) before point 2; else the way to the start + the whole planned line.
@@ -310,7 +310,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
 
     /**
      * The line reaches the first stop (within the "reached" radius, [VisitRadius]) before the second one – the
-     * tour is entered at point ① (owner 2026-11-03). A plan of fewer than two stops always counts as entered at its start.
+     * tour is entered at point ① (owner). A plan of fewer than two stops always counts as entered at its start.
      */
     fun entersAtFirst(line: List<GeoPoint>, stops: List<NavStop>, activity: Activity): Boolean {
         if (stops.size < 2) return true

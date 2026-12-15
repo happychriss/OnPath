@@ -5,7 +5,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanEdits
 
 /**
- * Plan edits during a tour (owner 2026-10-31, `docs/design/tour-edit-position.md`): the user's position splits the plan
+ * Plan edits during a tour (owner, `docs/design/tour-edit-position.md`): the user's position splits the plan
  * into **passed** points and points **ahead**; the tour follows position → ahead. Pure, app only – never part of the code
  * the web planner shares (`SharedCoreRuleTest`): it decides *which part* of the plan is followed, not how a plan is
  * computed or edited.
@@ -13,7 +13,7 @@ import com.onpath.app.routing.PlanEdits
 object TourSplit {
     /**
      * Came this close to a point: passed (on foot / on a bike activity). The only way a point counts as passed – besides
-     * a later point being passed (plan order). Owner 2026-11-01 ("Punkt bleibt offen"; on the bike replay: "plötzlich
+     * a later point being passed (plan order). Owner ("Punkt bleibt offen"; on the bike replay: "plötzlich
      * sagte er, ich war schon am Punkt 4 – eine gefährliche Regel"): no longer by the progress along the followed line (a
      * round trip's start is also its end: tour 61 had 6 of 7 points "passed" after 46 m) nor by "clearly closer to the
      * next point".
@@ -44,7 +44,7 @@ object TourSplit {
      * The plan points that count as passed, as indices (a prefix in plan order: everything before a passed point is passed
      * too). A round trip's goal (its last point, the start again) is never passed. In doubt a point is ahead.
      * [known] = points already found passed earlier in this tour (by coordinate): they stay passed after the tour
-     * follows an edited plan whose session no longer knows them (field 2026-11-01 – the plan lines vanished).
+     * follows an edited plan whose session no longer knows them (field – the plan lines vanished).
      */
     fun passed(plan: List<GeoPoint>, t: Tour, known: Set<GeoPoint> = emptySet()): Set<Int> {
         if (plan.isEmpty()) return emptySet()
@@ -52,10 +52,10 @@ object TourSplit {
         val near = if (t.bike) NEAR_BIKE_M else NEAR_HIKE_M
         fun hit(p: GeoPoint) = p in t.visited || t.passedBy.any { sameSpot(it, p) } || known.any { sameSpot(it, p) } ||
             nearTrack(p, t.track, near)
-        // owner 2026-11-03 ("every tour starts at point 1 and skips nothing – shortening = the user deletes points"): the
+        // owner ("every tour starts at point 1 and skips nothing – shortening = the user deletes points"): the
         // passed points are the ones visited in plan order. A later point hit by chance (the way there passing it, a round
         // trip begun beside its end) no longer makes all points before it passed; only a point the track went by a little
-        // further off ([BRIDGE] × the radius – owner 2026-11-01: "2 lay 40–50 m beside the track") is bridged by a later hit.
+        // further off ([BRIDGE] × the radius – owner: "2 lay 40–50 m beside the track") is bridged by a later hit.
         var lastPassed = -1
         for (i in 0..last) {
             if (hit(plan[i])) { lastPassed = i; continue }

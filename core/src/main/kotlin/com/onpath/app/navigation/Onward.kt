@@ -8,7 +8,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * A new route that goes on the way one is going (field tour 221, owner on foot 2026-11-07: four new routes in 2½ minutes,
+ * A new route that goes on the way one is going (field tour 221, owner on foot: four new routes in 2½ minutes,
  * "Neue Route. Bitte umdrehen." while he walked on another way). The shortest route from the position often starts by
  * leading back over the metres just walked (to the junction behind); when that is so and the user is moving, [Rerouter]
  * also asks for a route on through a point ahead in the walking direction ([viaAhead]) and takes it when it really goes on

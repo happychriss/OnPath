@@ -62,7 +62,7 @@ object VoiceText {
     /** "Zuerst 4 Kilometer geradeaus." – the long first stretch after the start, a new route, back on the route. */
     private fun first(m: Double): String = Txt.s(Res.string.voice_first_straight, straightLength(m))
 
-    /** A long straight stretch's length (Chriss 2026-12-07): from 2 km whole kilometres, below to 500 m. */
+    /** A long straight stretch's length (owner): from 2 km whole kilometres, below to 500 m. */
     fun straightLength(m: Double): String {
         val r = if (m >= 1_750) (m / 1000).roundToInt() * 1000 else ((m / 500).roundToInt() * 500).coerceAtLeast(500)
         return distance(r.toDouble())
@@ -92,7 +92,7 @@ object VoiceText {
         val named = p.name?.let { streetName(it) }
         val thenNamed = p.thenName?.let { streetName(it) }
         action = onto(action, p.onto, p.name, named)
-        // two equal turns close together are one sentence (Chriss 2026-11-29): "Gleich zweimal leicht links."
+        // two equal turns close together are one sentence (owner): "Gleich zweimal leicht links."
         val twice = p.then == p.turn && worded(p.onto) == null && worded(p.thenOnto) == null && named == null && thenNamed == null &&
             p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
         if (twice) action = Txt.s(Res.string.voice_twice, action)
@@ -109,8 +109,8 @@ object VoiceText {
 
     /**
      * A turn [action] with what it goes onto: a way said with a way word today (Radweg, Feldweg, Weg, Pfad – all but
-     * the road) keeps it and the [name] follows without an article ("Links auf den Radweg, Berliner Straße.", captain
-     * 2026-12-10: a cycleway beside its road, a path line named like a street); onto a street the [named] form ("in die
+     * the road) keeps it and the [name] follows without an article ("Links auf den Radweg, Berliner Straße.", captain:
+     * a cycleway beside its road, a path line named like a street); onto a street the [named] form ("in die
      * Laurinstraße"); without a name that can be said the way word as before. [named] = [streetName] of [name].
      */
     private fun onto(action: String, way: WayKind?, name: String?, named: String?): String {
@@ -124,12 +124,12 @@ object VoiceText {
     }
 
     /**
-     * The way kind as it is said: the plain „Weg“ (a footway, a path on the bike) says nothing more (Chriss 2026-12-10:
+     * The way kind as it is said: the plain „Weg“ (a footway, a path on the bike) says nothing more (owner:
      * „rechts abbiegen in den Weg hat keinen zusätzlichen Nährwert“) – null, the turn alone, a name as a street.
      */
     private fun worded(way: WayKind?): WayKind? = way?.takeIf { it != WayKind.WAY }
 
-    /** „auf den Radweg Berliner Straße“ / „onto the Berliner Straße cycle path“ (Chriss 2026-12-10, variant 2). */
+    /** „auf den Radweg Berliner Straße“ / „onto the Berliner Straße cycle path“ (owner, variant 2). */
     private fun wayNamed(w: WayKind, name: String): String = when (w) {
         WayKind.PATH -> Txt.s(Res.string.voice_way_path_named, name)
         WayKind.TRACK -> Txt.s(Res.string.voice_way_track_named, name)
@@ -182,7 +182,7 @@ object VoiceText {
 
     /**
      * The way word the voice says after a turn ("auf den Radweg" / "onto the cycle path") – also the turn card's
-     * second half ([onto], owner idea 2026-11-01: the same word on screen under the arrow).
+     * second half ([onto], owner idea: the same word on screen under the arrow).
      */
     fun way(w: WayKind): String = when (w) {
         WayKind.PATH -> Txt.s(Res.string.voice_way_path)
@@ -193,7 +193,7 @@ object VoiceText {
     }
 
     /**
-     * A street name after a turn ("in die Laurinstraße" / "onto Laurinstraße", captain 2026-12-09) – null when the
+     * A street name after a turn ("in die Laurinstraße" / "onto Laurinstraße", captain) – null when the
      * language's grammar has no form for it: German needs the article, read from the name's ending (`voice_name_ends_f` /
      * `_m`, "|"-separated, "*" = any, "-" = none); a name starting with a word of `voice_name_skip_starts` ("Am Bahndamm")
      * or with an ending of neither list ("Kirchplatz") is not said – the way word is said as before.

@@ -12,7 +12,7 @@ import java.util.Arrays
 sealed interface Phrase {
     /**
      * The tour starts with a route: [distanceM] to go, [durationS] (null = not known yet), [destination] name.
-     * [carryOn]: the plan was changed during the tour and the new line is ridden – "Weiter geht's" (owner 2026-11-06).
+     * [carryOn]: the plan was changed during the tour and the new line is ridden – "Weiter geht's" (owner).
      */
     data class Start(val distanceM: Double, val durationS: Double?, val destination: String?, val carryOn: Boolean = false,
                      /** The long stretch to the first turn ([VoiceGuide.firstStraight]): "Zuerst 4 Kilometer geradeaus." */
@@ -34,7 +34,7 @@ sealed interface Phrase {
         val name: String? = null, val thenName: String? = null,
     ) : Phrase
     /**
-     * Off the route (owner 2026-11-21): "Abseits der Route. Die Route liegt rechts, 40 Meter." – [side] of the nearest
+     * Off the route (owner): "Abseits der Route. Die Route liegt rechts, 40 Meter." – [side] of the nearest
      * point of the route from the walking direction and [meters] to it. Either null (no heading / no distance known) =
      * the plain "Abseits der Route. Bitte aufs Handy schauen."; the numbers are of the moment it is said.
      */
@@ -43,7 +43,7 @@ sealed interface Phrase {
     data class BackOnRoute(val straightM: Double? = null) : Phrase
     /**
      * A new route was taken; [next] = its first junction when it is close; [turnRound] = it starts behind the user:
-     * "Neue Route. Bitte umdrehen." (owner 2026-11-01 – the U sign on the map, "Umdrehen" on the turn card).
+     * "Neue Route. Bitte umdrehen." (owner – the U sign on the map, "Umdrehen" on the turn card).
      */
     data class NewRoute(val next: Junction?, val turnRound: Boolean = false,
                         /** No close turn: the long stretch to the first one ("Zuerst 4 Kilometer geradeaus."). */
@@ -58,12 +58,12 @@ sealed interface Phrase {
                            val then: Junction? = null) : Phrase
     /**
      * Stop [number] (the map's) the line never reaches, gone by at the nearest place on the way ([NavSession.passedBy]):
-     * "Taser Alm nicht erreicht. Nächster Punkt am Weg passiert." (Chriss 2026-12-07: never unreached without a word).
+     * "Taser Alm nicht erreicht. Nächster Punkt am Weg passiert." (owner: never unreached without a word).
      */
     data class StopPassedBy(val name: String?, val number: Int) : Phrase
     data object Arrived : Phrase
     /**
-     * Arrived, and the goal is not straight ahead (owner 2026-11-07): "Ziel erreicht. Das Ziel ist rechts von dir." –
+     * Arrived, and the goal is not straight ahead (owner): "Ziel erreicht. Das Ziel ist rechts von dir." –
      * [side] relative to the way ridden ([GoalSide]), never [GoalSide.AHEAD].
      */
     data class ArrivedSide(val side: GoalSide) : Phrase
@@ -95,23 +95,23 @@ enum class Turn { LEFT, SLIGHT_LEFT, SHARP_LEFT, KEEP_LEFT, RIGHT, SLIGHT_RIGHT,
 }
 
 /**
- * The kind of way a turn goes onto (owner 2026-11-01, Hilden: every park path was a "Feldweg"): from the way type of the
+ * The kind of way a turn goes onto (owner, Hilden: every park path was a "Feldweg"): from the way type of the
  * route ([com.onpath.app.routing.WayAttrs.wayType]) – TRACK only on a real track, CYCLEWAY a bike way, WAY a footway (on
  * the bike also a path), PATH a path on foot, ROAD a street; from the router's classes only when the line has no way types.
  */
 enum class WayKind { PATH, TRACK, ROAD, CYCLEWAY, WAY }
 
 /**
- * When the voice speaks during a tour (owner 2026-10-31, `docs/design/voice-guidance.md`): few, clear sentences. Pure,
+ * When the voice speaks during a tour (owner, `docs/design/voice-guidance.md`): few, clear sentences. Pure,
  * app only, unit-tested (`VoiceGuideTest`); the recording service feeds it every fix ([update]) and app events
  * ([event]) and speaks what comes back.
  *
  * - Junctions only where the phone vibrates ([CueRule]), said early – timed by the current speed (bike in two stages –
  *   [BIKE_EARLY_S] s ahead with the distance, then the "now" sentence "Gleich …" whose turn word is *heard* [BIKE_NOW_S]
  *   s ahead – see [nextJunction]; on foot "Gleich …" heard [HIKE_LEAD_S] s within [HIKE_MIN_M]…[HIKE_MAX_M]).
- * - The "now" counts the real delays (owner field ride 2026-11-07, tour 217): the fix's age, one fix a second, the
+ * - The "now" counts the real delays (owner field ride, tour 217): the fix's age, one fix a second, the
  *   speech engine's start ([Input.speechStartMs], measured by the speaker) and the word before the turn word.
- * - A due "now" is never swallowed (owner 2026-11-07): not by the pause after another sentence (it cuts that one), not
+ * - A due "now" is never swallowed (owner): not by the pause after another sentence (it cuts that one), not
  *   by a waiting sentence (that one waits for it), not by being said as "danach" of the turn before (it gets its own),
  *   not by a fix gap / GPS jump close to it (said while it can still be heard before the turn), not by a stop or a
  *   speed spike right after it was said (said once more when riding on); only a turn really passed stays quiet.
@@ -120,18 +120,18 @@ enum class WayKind { PATH, TRACK, ROAD, CYCLEWAY, WAY }
  *   turn ([Phrase.GoalAhead]); never waiting for fixes that do not come ([arrivalTick]).
  * - Two close turns in one sentence (the merge distance of [JunctionCues]); the kind of way when it changes; a quiet
  *   stretch after it ≥ [BIKE_STRAIGHT_M] / [HIKE_STRAIGHT_M] is said ("then 3 km straight on").
- * - The start, a new route and "back on the route" name a long first stretch (Chriss 2026-12-07, [firstStraight]):
- *   "Zuerst 4 Kilometer geradeaus." – no reminder on the way (Chriss: none at regular intervals).
+ * - The start, a new route and "back on the route" name a long first stretch (owner, [firstStraight]):
+ *   "Zuerst 4 Kilometer geradeaus." – no reminder on the way (owner: none at regular intervals).
  * - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait
  *   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).
- * - Quiet while paused; "No GPS" once after [GPS_LOST_MS] without a fix while moving (owner 2026-11-01: a short gap is no
+ * - Quiet while paused; "No GPS" once after [GPS_LOST_MS] without a fix while moving (owner: a short gap is no
  *   news, standing still in a shop never), only after the start, at most every [NO_GPS_EVERY_MS].
- * - State sentences have a minimum interval (field 2026-11-01): "off the route" every [OFF_ROUTE_EVERY_MS] (not after a
+ * - State sentences have a minimum interval: "off the route" every [OFF_ROUTE_EVERY_MS] (not after a
  *   question answered with a new route – the next one is news), "back on the
  *   route" only after [BACK_ON_AFTER_MS] (15 s) of the question that was said, "arrived" every [ARRIVED_EVERY_MS].
  * - The tour's voice memory ([Memory]) is kept with the tour, not with the service: a recording service recreated
  *   mid-tour (sticky restart after the process died) continues with [continueTour] and never says "Los geht's" again
- *   (Pixel 2026-11-01: 3–4× in the first 3 km).
+ *   (Pixel: 3–4× in the first 3 km).
  */
 class VoiceGuide {
     data class Input(
@@ -161,7 +161,7 @@ class VoiceGuide {
         val passedBy: Set<Int> = emptySet(),
         /** To go for the start sentence (time model); null = not known yet. */
         val toGoS: Double? = null,
-        /** Standing still (`recording.MoveWatch`, owner 2026-11-01): no "No GPS", no "off the route". */
+        /** Standing still (`recording.MoveWatch`, owner): no "No GPS", no "off the route". */
         val quiet: Boolean = false,
         /** The route taken starts behind the user ([TurnRound], the U sign): the new-route sentence says to turn round. */
         val turnRound: Boolean = false,
@@ -264,7 +264,7 @@ class VoiceGuide {
     /** The app chose a new line (plan edited): an open off-route question of the old line is gone – no "back on". */
     fun lineFromApp() { lastOffRoute = false; offRouteSpoken = false; arrivalSince = null; if (started) carryOnPending = true }
 
-    /** The plan was changed during the tour: "Weiter geht's …" once the new line is on (owner 2026-11-06). */
+    /** The plan was changed during the tour: "Weiter geht's …" once the new line is on (owner). */
     private var carryOnPending = false
 
     /** A new tour: everything is said afresh. */
@@ -294,14 +294,14 @@ class VoiceGuide {
             if (offRouteSpoken && !(newLine && i.rerouted) && since(offRouteSaidMs, i.nowMs) >= BACK_ON_AFTER_MS) {
                 queue(Phrase.BackOnRoute(i.alongM?.let { firstStraight(it) }), i.nowMs)
             }
-            // answered with a new route: no flapping – the next question is news and said (field log owner 2026-11-07,
+            // answered with a new route: no flapping – the next question is news and said (field log owner,
             // tour 221: four questions in 2½ minutes, the 2nd and 3rd silent)
             if (newLine && i.rerouted) offRouteSaidMs = null
             offRouteSpoken = false
         }
-        // before the start sentence a new line is no news – the start sentence tells its length (field 2026-11-01:
+        // before the start sentence a new line is no news – the start sentence tells its length (field:
         // "Neue Route." came before "Los geht's.")
-        // every new route is said, not just the first one away from the plan (owner 2026-11-01, Rosellen replay: the
+        // every new route is said, not just the first one away from the plan (owner, Rosellen replay: the
         // second and third re-route came without a word – "keine Nachricht, bitte wenden")
         // one "Guide me" tap is one new route: the whole tour that replaces its short way ([WholeLead]) is not said again
         if (newLine && i.rerouted && started && !i.wholeLead) {
@@ -313,7 +313,7 @@ class VoiceGuide {
             }, i.nowMs)
         }
         lastRerouted = i.rerouted
-        // GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner 2026-11-01: "einmal und
+        // GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner: "einmal und
         // dann erst wieder, wenn es einige Zeit gehabt hat und wir wieder gelaufen sind")
         if (i.gpsLost) {
             gpsGoodSince = null
@@ -341,7 +341,7 @@ class VoiceGuide {
         }
         // stops reached (not the start, not the destination – the arrival is its own event)
         // another list of stops (a plan edited during the tour, the plan followed again after deleting a point): its
-        // visited stops are no news (owner 2026-11-01, Rosellen replay: "Stopp 2 erreicht" again 3 km after it)
+        // visited stops are no news (owner, Rosellen replay: "Stopp 2 erreicht" again 3 km after it)
         val prev = lastVisited?.takeIf { i.stops == lastStops }
         val prevBy = lastPassedBy.takeIf { prev != null }
         lastStops = i.stops
@@ -367,7 +367,7 @@ class VoiceGuide {
         val since = i.nowMs - lastSpokenMs
         val gapOk = since >= GAP_MS
         val onLine = i.onRoute && i.alongM != null
-        // a turn due now never waits (owner 2026-11-07, tour 217: "Gleich scharf links" held 3 s behind "Stopp 2
+        // a turn due now never waits (owner, tour 217: "Gleich scharf links" held 3 s behind "Stopp 2
         // erreicht", the rider 5 s from the turn): not for the pause after another sentence, not for a waiting one – the
         // speaker cuts what is being said (QUEUE_FLUSH)
         if (onLine) nextJunction(i, closeOnly = false, finalOnly = true)?.let { return speak(it, i.nowMs) }
@@ -425,7 +425,7 @@ class VoiceGuide {
     }
 
     /**
-     * After the last turn, the goal comes into view (owner 2026-11-07): "Ziel in 50 Metern, schräg rechts." – once per
+     * After the last turn, the goal comes into view (owner): "Ziel in 50 Metern, schräg rechts." – once per
      * line, ~[GOAL_AHEAD_BIKE_S] (on foot [GOAL_AHEAD_HIKE_S]) ahead, at least [GOAL_AHEAD_MIN_M] before it; the side
      * relative to the heading ridden.
      */
@@ -445,7 +445,7 @@ class VoiceGuide {
         return Phrase.GoalAhead(toGo, side)
     }
 
-    /** Back from Plan (owner 2026-11-03): sentences that waited are dropped – nothing from the time in Plan is said late. */
+    /** Back from Plan (owner): sentences that waited are dropped – nothing from the time in Plan is said late. */
     fun dropWaiting() { waiting.clear() }
 
     /** An app event (arrival, nothing ahead after an edit): said at once, never waits; "arrived" at most every [ARRIVED_EVERY_MS]. */
@@ -459,7 +459,7 @@ class VoiceGuide {
     }
 
     /**
-     * The arrival gate fired ([com.onpath.app.routing.ArrivalGate], up to 50 m before the goal – field 2026-11-07, tour
+     * The arrival gate fired ([com.onpath.app.routing.ArrivalGate], up to 50 m before the goal – field, tour
      * 217: "Ziel erreicht." 31 m before the goal and 9 s before its last right turn, which was never said). On the bike
      * the sentence waits until the rider is within [ARRIVE_SAY_BIKE_M] of the goal or the line's end, stops, passes the
      * goal or [ARRIVE_WAIT_MS] went by – the turns before it are still said ([update] goes on while [arrivalPending]).
@@ -477,8 +477,8 @@ class VoiceGuide {
     /**
      * The service's clock (every second) while "Ziel erreicht." waits: said without another fix once [ARRIVE_WAIT_MS] went
      * by since the gate fired, or no fix came for [ARRIVE_NO_FIX_MS] since [lastFixMs] (the gate fired within 50 m of the
-     * goal; a GPS gap there, the phone put away, a demo ride's end – the arrival never waits for fixes, field S10
-     * 2026-11-07). From the last fix's position and heading; null = nothing to say now.
+     * goal; a GPS gap there, the phone put away, a demo ride's end – the arrival never waits for fixes, field S10).
+     * From the last fix's position and heading; null = nothing to say now.
      */
     fun arrivalTick(nowMs: Long, lastFixMs: Long?): Phrase? {
         val since = arrivalSince ?: return null
@@ -510,7 +510,7 @@ class VoiceGuide {
     /**
      * The open off-route question asks again – where the phone would vibrate ([Navigator.Step.vibrate]: the first
      * reminder, a way found after none, asked again after "Keep original"). With the voice on nothing vibrates, so it is
-     * said (owner 2026-11-07: both steps of leaving the route are said, [OffRouteSteps]): "Abseits der Route. Die Route
+     * said (owner: both steps of leaving the route are said, [OffRouteSteps]): "Abseits der Route. Die Route
      * liegt rechts, 40 Meter." with the side and metres of this moment (the arguments, from [OffRouteSay.numbers]); any
      * of them null = "Abseits der Route. Bitte aufs Handy schauen." Only inside an open question (its opening is said by
      * [update]), not within [GAP_MS] of the last time it was said, not while [quiet] (standing still).
@@ -534,20 +534,20 @@ class VoiceGuide {
      * The junction to announce now ([closeOnly]: the first one ahead if within twice the lead, for "New route";
      * [finalOnly]: only a "now" that is due).
      *
-     * Bike in two stages (owner 2026-11-01, Rosellen replay: "100 Meter – war das wirklich die empfohlene Entfernung?";
+     * Bike in two stages (owner, Rosellen replay: "100 Meter – war das wirklich die empfohlene Entfernung?";
      * Organic Maps / OsmAnd): early, ~[BIKE_EARLY_S] ahead at the speed ridden (≥ [BIKE_EARLY_MIN_M]): "In 200 Metern
      * links." – then the "now" without a number: "Gleich links." (with "danach"), its turn word heard [BIKE_NOW_S] ahead
-     * ([nowLeadM]: the fix's age, the speech engine's start and the word before it counted – owner field ride 2026-11-07).
+     * ([nowLeadM]: the fix's age, the speech engine's start and the word before it counted – owner field ride).
      * A junction that comes into view too late for the early stage gets only the second. On foot one stage: "Gleich
      * links." heard ~10 m before.
      *
-     * Never swallowed (owner 2026-11-07): a turn said as "danach" gets its own "now" once the one before is ridden; a
+     * Never swallowed (owner): a turn said as "danach" gets its own "now" once the one before is ridden; a
      * "now" that can still be heard [NOW_LAST_S] before the turn is said however late it became due (fix gap, GPS jump),
      * and nothing is marked said when it cannot – a fix jumping back gives it its chance; a "now" said long before (the
      * rider stopped, a speed spike) is said once more when it is due again and the rider moves.
      */
     /**
-     * The turn right after the turning back at [revM] (Chriss 2026-12-10: "Bitte umdrehen, dann gleich rechts in die
+     * The turn right after the turning back at [revM] (owner: "Bitte umdrehen, dann gleich rechts in die
      * Wehrstraße."): within [BIKE_THEN_M] (on foot the walking merge) – named with the stop, so it gets no early sentence
      * of its own; its "now" comes as for every "danach".
      */
@@ -565,10 +565,10 @@ class VoiceGuide {
         val lead = nowLeadM(i, speed)
         val k = alongs.indices.firstOrNull { needed[it] && alongs[it] >= along - JunctionCues.PASSED_M &&
             (it !in said || repeatable(it, i, along, lead)) } ?: return null
-        // a turn is announced only once the one before it is ridden (owner 2026-11-06): a turn said as "danach" is still
+        // a turn is announced only once the one before it is ridden (owner): a turn said as "danach" is still
         // ahead – "In 100 Metern rechts" then sounded as if that left was skipped
         if (alongs.indices.any { it < k && needed[it] && alongs[it] > along }) return null
-        // a turning back ahead ([Reversals]: a stop at the end of a spur) holds it the same way (Chriss 2026-12-10: "In 100
+        // a turning back ahead ([Reversals]: a stop at the end of a spur) holds it the same way (owner: "In 100
         // Metern rechts" 20 m before the turning back – that way lay on his left); the stop says "Bitte umdrehen." first
         if (reversals.any { it > along && it < alongs[k] }) return null
         val d = alongs[k] - along
@@ -588,7 +588,7 @@ class VoiceGuide {
         if (k in said) repeated += k else said += k
         nowSaid[k] = i.nowMs to d
         // "danach": the next turn within [BIKE_THEN_M] on the bike (concept: never time for its own two sentences) – named
-        // here, and given its own "now" once this one is ridden (owner 2026-11-07, tour 217: the right after "Gleich
+        // here, and given its own "now" once this one is ridden (owner, tour 217: the right after "Gleich
         // links, danach gleich rechts" was never said again)
         val merge = if (bike) maxOf(JunctionCues.bikeMergeM(speed), BIKE_THEN_M) else JunctionCues.hikeMergeM(speed)
         val j = alongs.indices.firstOrNull { it > k && needed[it] }?.takeIf { alongs[it] - alongs[k] < merge }
@@ -603,7 +603,7 @@ class VoiceGuide {
     }
 
     /**
-     * The "now" of junction [k] was said but long before the turn (field 2026-11-07, tour 217: "Gleich rechts auf die
+     * The "now" of junction [k] was said but long before the turn (field, tour 217: "Gleich rechts auf die
      * Straße" 37 m before, then 55 s waiting at the road; a GPS speed spike): said once more when it is due again – after
      * [NOW_REPEAT_AFTER_MS], or when it was said at least [NOW_REPEAT_FACTOR] × the lead ahead – and the rider moves.
      */
@@ -616,7 +616,7 @@ class VoiceGuide {
 
     /**
      * The progress jumped back ([JunctionCues.REWIND_M]: a round trip ridden a second time, a rejoin well behind): the
-     * turns ahead are said again – field bug owner 2026-11-06, Fragenregister donald-20261106-51 (lap 2 stayed silent).
+     * turns ahead are said again – field bug (owner): lap 2 stayed silent.
      */
     private fun rewind(along: Double?) {
         if (along == null) return
@@ -644,7 +644,7 @@ class VoiceGuide {
         turns = idx.map { Turn.of(line[it].turn!!) }
         exits = IntArray(idx.size) { line[idx[it]].exit }
         needed = JogRule.needed(line, cum, idx, hike = !isBike)
-        // the way word never reads past the next turn said (owner 2026-11-07, Hilden: right onto a road, 19 m on left
+        // the way word never reads past the next turn said (owner, Hilden: right onto a road, 19 m on left
         // onto a footway – the right said "auf den Weg"); that turn names its own way ([Phrase.Junction.thenOnto])
         onto = Array(idx.size) { k ->
             val next = (k + 1 until idx.size).firstOrNull { needed[it] }?.let { cum[idx[it]] }
@@ -666,14 +666,14 @@ class VoiceGuide {
         const val BIKE_EARLY_GAP_S = 6.0
         /**
          * Bike, the "now" ("Gleich links." without a number): its turn word is heard this many seconds before the turn,
-         * at least [BIKE_NOW_MIN_M] / at most [BIKE_NOW_MAX_M] before it (owner field ride 2026-11-07: "Jetzt abbiegen"
+         * at least [BIKE_NOW_MIN_M] / at most [BIKE_NOW_MAX_M] before it (owner field ride: "Jetzt abbiegen"
          * came too late – it was meant 8 s ahead, but measured from a fix ~1 s old, with one fix a second and the speech
          * engine's start not counted it was triggered 5–6 s and heard 4–5 s before the turn at 15 km/h).
          */
         const val BIKE_NOW_S = 6.0
         const val BIKE_NOW_MIN_M = 30.0
         const val BIKE_NOW_MAX_M = 150.0
-        /** The speech engine's start-up until the speaker has measured it (Pixel 2026-11-07: 0.1–0.9 s, 1.5 s at the first). */
+        /** The speech engine's start-up until the speaker has measured it (Pixel: 0.1–0.9 s, 1.5 s at the first). */
         const val SPEECH_START_MS = 500L
         const val MAX_SPEECH_START_MS = 2_500L
         /** A fix older than this counts as this old (a stale fix is no reason to say a turn far too early). */
@@ -698,7 +698,7 @@ class VoiceGuide {
         /** Bike: a turn this close after the one said is part of its sentence ("Gleich links, danach rechts."). */
         const val BIKE_THEN_M = 100.0
         /**
-         * Bike: "Ziel erreicht." when within this of the goal or the line's end (owner 2026-11-07: ~10 m early is fine;
+         * Bike: "Ziel erreicht." when within this of the goal or the line's end (owner: ~10 m early is fine;
          * tour 217 said it 31 m before the goal, before its last turn).
          */
         const val ARRIVE_SAY_BIKE_M = 15.0
@@ -717,7 +717,7 @@ class VoiceGuide {
         /** A line shorter than this needs no approach sentence (its start sentence told the distance). */
         const val GOAL_AHEAD_LINE_MIN_M = 400.0
         /**
-         * On foot a short "Gleich links." about 10 m before the junction, no distance (owner 2026-11-01 on the replay:
+         * On foot a short "Gleich links." about 10 m before the junction, no distance (owner on the replay:
          * "50 Meter kann man zu Fuß gar nicht abschätzen – 10 Meter reichen"; Organic Maps: 15–25 m).
          */
         const val HIKE_LEAD_S = 8.0
@@ -729,13 +729,13 @@ class VoiceGuide {
         const val HIKE_STRAIGHT_M = 1_000.0
         const val GAP_MS = 10_000L
         const val STALE_MS = 30_000L
-        /** Owner 2026-11-01: "2–3 minutes without GPS while on the way – then say it; otherwise it nags". */
+        /** Owner: "2–3 minutes without GPS while on the way – then say it; otherwise it nags". */
         const val GPS_LOST_MS = 150_000L
         const val NO_GPS_EVERY_MS = 10 * 60_000L
         /** "No GPS" is said again only after the GPS was good this long while walking. */
         const val GPS_REARM_MS = 2 * 60_000L
         const val OFF_ROUTE_EVERY_MS = 2 * 60_000L
-        /** "Wieder auf der Route." when back this long after "Abseits der Route." (was 60 s – owner 2026-11-01, Rosellen
+        /** "Wieder auf der Route." when back this long after "Abseits der Route." (was 60 s – owner, Rosellen
          *  replay: back on the route 25 s after it, nothing said – "da wäre eine schöne Aussage"); quick flapping stays quiet. */
         const val BACK_ON_AFTER_MS = 15_000L
         const val ARRIVED_EVERY_MS = 5 * 60_000L
@@ -751,7 +751,7 @@ class VoiceGuide {
          * From the line's way types [WAY_SAMPLE_M] before and after the junction (Hilden: the crossing into the park is
          * not "the way", the park path behind it is); without way types from the router's classes ([wayKind]).
          * [untilM] = where the next turn said is (metres along the line): the reading after the junction stops before it
-         * ([WAY_SAMPLE_NEXT]) – that turn's way is its own word (owner 2026-11-07, Hilden: 19 m along a road, then a
+         * ([WAY_SAMPLE_NEXT]) – that turn's way is its own word (owner, Hilden: 19 m along a road, then a
          * footway – the right onto the road said "auf den Weg").
          */
         fun ontoAt(line: List<GeoPoint>, cum: DoubleArray, i: Int, bike: Boolean, untilM: Double? = null): WayKind? {

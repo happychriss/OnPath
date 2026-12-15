@@ -14,7 +14,7 @@ import com.onpath.app.time.TimeEstimate
  * - A junction = a route point with [GeoPoint.turn] (BRouter's turn instructions – real junctions only).
  * - Close turns are one manoeuvre ([JogRule]: onto a crossing and off it, a sideways step – straight on = no cue).
  * - Only where one could go wrong ([CueRule]: clear turns, forks with a similar way, roundabouts, U-turns – not where
- *   the route simply goes on along the street / trail or the clearly straightest way). Owner 2026-10-30: the bike first
+ *   the route simply goes on along the street / trail or the clearly straightest way). Owner: the bike first
  *   (in a town the old rules vibrated ~40 times in 50 min), then the hike the same way ([bike] = false: [CueRule] with
  *   the hiking classes).
  * - Cue once, a time before the junction at the current speed: bike [LEAD_S] ([MIN_LEAD_M]…[MAX_LEAD_M]), on foot
@@ -51,7 +51,7 @@ class JunctionCues {
         load(line, version)
         if (alongM == null) return null
         // the progress jumped back (a round trip ridden a second time, a rejoin well behind): the junctions ahead again
-        // cue again – field bug owner 2026-11-06, Fragenregister donald-20261106-51 (lap 2 stayed silent)
+        // cue again – field bug (owner): lap 2 stayed silent
         if (lastAlong - alongM > REWIND_M) next = alongs.indexOfFirst { it >= alongM - PASSED_M }.let { if (it < 0) alongs.size else it }
         lastAlong = alongM
         // passed junctions never cue (also the ones passed while off route)
@@ -138,7 +138,7 @@ class JunctionCues {
         fun bikeLeadM(speedMps: Double): Double = (speedMps * LEAD_S).coerceIn(MIN_LEAD_M, MAX_LEAD_M)
         fun bikeMergeM(speedMps: Double): Double = maxOf(MERGE_M, speedMps * MERGE_S)
 
-        /** On foot: the cue comes this many seconds before the junction (was a fixed 40 m) … */
+        /** On foot: the cue comes this many seconds before the junction … */
         const val HIKE_LEAD_S = 25.0
         /** … at least this far before it (a steep climb) … */
         const val HIKE_MIN_LEAD_M = 25.0
@@ -204,7 +204,7 @@ object NavNotification {
     }
 
     /**
-     * At the destination (owner 2026-11-07): the lock screen says it too – "You have arrived." · "Still recording · end
+     * At the destination (owner): the lock screen says it too – "You have arrived." · "Still recording · end
      * the tour in the app" – instead of "0 m to go"; a tap opens the app at the arrival box (it waits there until
      * answered). True after "Weiter aufzeichnen" as well: the recording goes on, ending stays in the app.
      */

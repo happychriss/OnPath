@@ -8,7 +8,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * "Are we really off the route?" and "how far along are we?" – a pure state machine (docs/plan-auto-reroute.md §4),
+ * "Are we really off the route?" and "how far along are we?" – a pure state machine (docs/design/reroute.md R1–7),
  * fed with good GPS fixes by the recording service. Unit-tested with simulated traces and replayed owner tours.
  *
  * - **Progress** = the part of the line near the position that continues the progress so far ([BACK_M] behind to
@@ -21,7 +21,7 @@ import kotlin.math.min
  *   grows. After [BACKWARD_M] backwards this counts as leaving the route (the normal off-route question follows).
  * - **Start anywhere** (mid-route start, new line during a tour): the first fixes search the whole line; with a known
  *   walking direction the part running that way, else the earliest one (corrected as soon as the direction is known).
- * - **Never on the route yet** ([reached] false, owner 2026-10-31): away from it the progress stays at the start and it is
+ * - **Never on the route yet** ([reached] false, owner): away from it the progress stays at the start and it is
  *   never "off route" (no LEAVING / OFF_ROUTE); the first time within the off distance counts as reaching it. Near the
  *   start of a round trip its second half does not count (begun beside the end = the start).
  * - Off-route distance = setting + accuracy margin (min(accuracy, [MAX_MARGIN_M])).
@@ -29,7 +29,7 @@ import kotlin.math.min
  *   drift or a single jump never triggers.
  * - Back on route (hysteresis): within half the off distance for [REJOIN_FIXES] fixes in a row – after a leaving told by
  *   direction ([headingRule]) within [EARLY_REJOIN_M] (never back at the distance it was told at).
- * - **Bike: direction and speed** ([headingRule], owner 2026-11-01, replay of the Rosellen ride: "von der Fahrtrichtung
+ * - **Bike: direction and speed** ([headingRule], owner, replay of the Rosellen ride: "von der Fahrtrichtung
  *   her ist doch klar, dass ich mich von der Route wegbewege"): riding at least [EARLY_MIN_MPS], at least [EARLY_M] from
  *   the line and getting away from it (over the last [HEADING_M] the distance grew by [EARLY_AWAY] of the way ridden,
  *   ~30° and more) = leaving at once, long before the off distance: no turns of the old route are said any more
@@ -76,7 +76,7 @@ class OffRouteDetector(
     /**
      * The user has been on this line (within the off distance), or it is known where they are on it. Until then a
      * position away from the line says nothing about the progress (it stays at the start) and is never "off route":
-     * field 2026-10-31 – a tour started 30 km away matched the nearest point, the END of a 2.7 km plan, and the way
+     * field – a tour started 30 km away matched the nearest point, the END of a 2.7 km plan, and the way
      * back skipped every point. The navigator asks "Route starts 31 km away" instead ([NavPrompt.FarStart]).
      */
     var reached = false
@@ -355,7 +355,7 @@ class OffRouteDetector(
     }
 
     /**
-     * A round trip ridden a second time (field bug owner 2026-11-06, Fragenregister donald-20261106-51: the first and
+     * A round trip ridden a second time (field bug (owner): the first and
      * last 100 m on the same street – riding out again counted as the first lap's way back walked backwards, the start
      * lay far behind the window: "80 m Geradeaus", silence, then "off route"). On the second half of a round trip, near
      * its start: the first half's part running clearly your way, behind the window – null when there is none.
@@ -414,7 +414,7 @@ class OffRouteDetector(
     companion object {
         /**
          * On foot "off the route" from at most this far (+ accuracy): 40 m + accuracy took a park path 2–25 m beside the
-         * street for the route (owner 2026-11-01, tour 62); OsmAnd ~30 m + accuracy on foot. The bike keeps the setting.
+         * street for the route (owner, tour 62); OsmAnd ~30 m + accuracy on foot. The bike keeps the setting.
          */
         const val HIKE_OFF_ROUTE_M = 25.0
 
@@ -433,7 +433,7 @@ class OffRouteDetector(
         const val EARLY_CONFIRM_MS = 4_000L
         /**
          * Told off by direction and speed (from [EARLY_M]): back on the route only this near, not at half the off
-         * distance – field bug owner 2026-11-07 (cycling): confirmed at 22 m on a fork, "back" three fixes later at the
+         * distance – field bug owner (cycling): confirmed at 22 m on a fork, "back" three fixes later at the
          * same 22 m (half of 40 m + accuracy), the question box gone before the rider looked after the voice.
          */
         const val EARLY_REJOIN_M = 15.0
