@@ -681,7 +681,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt",
       "why": "plan links into the app (web: PlanCode)",
-      "blob": "9d05702284e6a1efaf10bb325ce369ea272f5329"
+      "blob": "a2567adca5a352bdea34b422f9ba928c9adb87d6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt",
@@ -2312,7 +2312,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/ArrivalGate.kt": {
-      "blob": "24e5ab8a3f8bdd7e8a042b822dbbf70ce7b85437",
+      "blob": "1ebb8bb321683280162628fd3f690880037164a9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/BRouterWayStats.kt": {
@@ -2327,26 +2327,26 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/DayRowText.kt": {
-      "blob": "283fa5394744e7f3706f55f7f6f77bbfed7e9557",
+      "blob": "9523b1ff4e0a09a9e9c08ee7c7c588721e3c47d6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/DayTable.kt": {
-      "blob": "277a1987f1a29a2fd4683152397601144fe4e4eb",
+      "blob": "bab65fe8715e759bab47766ca8809dd40ca22c27",
       "perf": [
         "* row („Gesamt“), and a day above a limit per day with only the exceeded values marked ([Cells.overTime],",
         "* The open day's fact line when it is above a limit (owner: facts only): „1 h 10 und 120 m über deinem Tag“, only the"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/Junctions.kt": {
-      "blob": "ece866248097738df720edda477146aa79130770",
+      "blob": "592d60aa24a13afac8c1cb71f3c1012865c8f58d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/LegCache.kt": {
-      "blob": "ab7a6f0f6bf124abad3ae46603290f44c5bef6b1",
+      "blob": "91f3f2289e08c3b0a541f98f3402739ff6f7bfce",
       "perf": [
         "* from here at once). Same points = same legs = same route: the cache only saves time, a fresh start gives the identical",
         "* Kept in memory for the process, one per routing engine (the app: AppViewModel; the web planner: its page) – a router or",
-        "* Behind the memory an optional [store] (owner 2026-11-07, \"saved routes load without routing again\"; the app:",
+        "* Behind the memory an optional [store] (owner, \"saved routes load without routing again\"; the app:",
         "constructor(capacity: Int = CAPACITY, store: LegStore? = null, maxLinePoints: Int = MAX_LINE_POINTS, trails: Int = MarkedTrails.STANDARD) :",
         "this(Shared(capacity, store, maxLinePoints), MarkedTrails.of(trails))",
         "/** This cache for plans routed with the „Markierten Wegen folgen“ [level]: the same memory and [store], its own legs per level. */",
@@ -2373,13 +2373,14 @@
         "* The routing data changed but the cache is not cleared yet (the engine was dropped; [clear] comes with the next engine):",
         "* routed on the routing data from before a clear is then dropped instead of written over the new data's cache.",
         "* Legs kept: one per plan point of the largest plan ([PlanCode.MAX_POINTS]) plus room for its anchors (at most 500,",
+        "const val CAPACITY = PlanCode.MAX_POINTS + PlanCode.MAX_ANCHORS + 100",
         "* The memory bound: line points held in all legs (a point ~50 bytes → ~12 MB). München–Venedig, 594 km, is ~60 000",
         "const val MAX_LINE_POINTS = 250_000",
         "/** The T level counts only for Hike (the bike profiles ignore it – same as BRouterEngine's own cache key). */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LegSplit.kt": {
-      "blob": "8aec9aa25955b3f3be8837891d508d714be06200",
+      "blob": "920afd0026a3101dba69c5afa6483832ca5ca69d",
       "perf": [
         "* put in on it) – that leg cut at the point ([split]) into the [cache]. Returns the number of legs cut. [memoryOnly]: the",
         "* legs read from memory only (no store read – the main thread's [seedBeforeRun]).",
@@ -2420,21 +2421,21 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LongRoute.kt": {
-      "blob": "34084104a7bf35caac8aa4fa2ceb5d6dfbbee16d",
+      "blob": "6ba2a03dce0a71d245484e4fab0873bd4a85def9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/MarkedTrails.kt": {
-      "blob": "610749ff182a4fd754da0cc71338114239c69c73",
+      "blob": "da9d68c1ac81c67089a9654953364ff3681aacf8",
       "perf": [
         "* parameters ([keyValues]), next to the SAC limit, in every engine that routes (planning, the tour's re-routing, the"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/NotRoutedRetry.kt": {
-      "blob": "981803ac3af82a5b060855d741b77b5686a0699e",
+      "blob": "d358b543cd7f34ba34440377c4c549406b459e94",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/OfflineCorridor.kt": {
-      "blob": "3c1fbeadd00e7223fd88bbc464937716ea5211e3",
+      "blob": "9ead602ecd9f572decb18c87a340c522ab20ca1d",
       "perf": [
         "const val MAX_M = BIKE_M",
         "/** Corridor either side of a route for [activity]; null (not known) → [MAX_M]. */",
@@ -2442,7 +2443,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanAnchors.kt": {
-      "blob": "c00d5309797048c1ba9a751b123392e7cc5c88f3",
+      "blob": "563270de8796622c030ccb46bae0fc08c819fa3b",
       "perf": [
         "const val MAX_OFF_M = 2_000.0",
         "* longer than [MIN_LEG_M], [p] is more than [MAX_OFF_M] off it, or both sides are short. Else `before` = the line",
@@ -2462,12 +2463,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "bc6be41d4bc688dacb8abdebd73d0daa9eca8a36",
+      "blob": "08c406d36b5eb47d8fd05af1eaf57107b05c910c",
       "perf": [
-        "/** Limits per day of a multi-day tour (owner 2026-11-17: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
+        "/** Limits per day of a multi-day tour (owner: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
         "*   unit“): varint format (1), varint entry count (≤ [MAX_DAYS]), then per entry in tour order: varint day key ([dayKeys],",
-        "const val MAX_POINTS = 500",
+        "const val MAX_POINTS = 1000",
+        "class TooManyPoints(val points: Int) : IllegalArgumentException(\"plan of $points points – a code holds at most $MAX_POINTS\")",
+        "fun tooManyPoints(plan: SharedPlan): Boolean = plan.points.size > MAX_POINTS",
         "const val MAX_NAME = 100",
         "const val MAX_DAYS = 99",
         "const val MAX_ADDRESS = 200",
@@ -2481,8 +2484,7 @@
         "const val MAX_ANCHORS = 500",
         "const val MAX_ANCHOR_DELTA = 30_000_000L",
         "private const val MAX_FACT = 100_000_000L",
-        "/** The code for [plan] (without \"p=\"). Points beyond [MAX_POINTS] and over-long names are cut. */",
-        "val pts = plan.points.take(MAX_POINTS)",
+        "/** The code for [plan] (without \"p=\"). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. */",
         "// a plan must stay openable ([parse] refuses over MAX_TEXT): too long with anchors = without them",
         "return if (full.length > MAX_TEXT - LINK_ROOM) write(plan, pts, null) else full",
         "plan.days?.let { out.field(TAG_DAYS, Bytes().apply { varint(it.coerceIn(1, MAX_DAYS).toLong()) }.toArray()) }",
@@ -2491,7 +2493,7 @@
         "clean(h.link, MAX_LINK)?.let { b.field(HOTEL_LINK, it.encodeToByteArray()) }",
         "* more days than the reader takes: [MAX_DAYS], as [readDayFacts] and the overview line's reader).",
         "if (keys.size > MAX_DAYS) {",
-        "com.onpath.app.debug.Problems.warn(\"sync\", \"Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS\"); return null",
+        "Problems.warn(\"sync\", \"Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS\"); return null",
         "require(n in 0..MAX_DAYS.toLong())",
         "require(v.all { it in 0..MAX_FACT })",
         "TAG_DAYS -> days = f.varint().takeIf { it in 1..MAX_DAYS }?.toInt()",
@@ -2517,10 +2519,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanDays.kt": {
-      "blob": "3ff38ee47a6e1c036dd46f2bd9232756f171375b",
+      "blob": "0983d42dabc67d8f419ed2e83d0a5b4916a77265",
       "perf": [
         "/** A limit per day a day is above (R8: its row turns orange with that value). */",
-        "* a limit where that is possible, otherwise about equal by time (owner 2026-11-17). A day above a limit is flagged",
+        "* a limit where that is possible, otherwise about equal by time (owner). A day above a limit is flagged",
         "/** How far a day [a]..[b] fills the limits (1 = at a limit); without limits its time. */",
         "* step above a limit is a day of its own (it cannot be split). 1 without limits.",
         "* [count] proposals on the stretch [s]..[e]: equal by time; when that puts a day above a limit although",
@@ -2534,7 +2536,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanDetour.kt": {
-      "blob": "24783ead17e83c2b50f965dcccb454296ccfe03a",
+      "blob": "51765ad23abe939c3f8bbcfa2264ae7bc6351255",
       "perf": [
         "*     neighbours – only then it is worth a look, at most [MAX_POINTS] points, the worst first.",
         "const val MAX_POINTS = 3",
@@ -2547,29 +2549,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanEdits.kt": {
-      "blob": "1c033499f4298198bb4306633264c82401f18e4e",
-      "perf": [
-        "var bestCost = Double.MAX_VALUE"
-      ]
+      "blob": "37f13d63bfcbd1ba5c8776df07fca14740deb8a7",
+      "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": {
-      "blob": "9d05702284e6a1efaf10bb325ce369ea272f5329",
+      "blob": "a2567adca5a352bdea34b422f9ba928c9adb87d6",
       "perf": [
         "* a code that dense badly, from about 300 points on); the link has no limit of its own. The planner's share dialog"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanNames.kt": {
-      "blob": "da0473777e0012de06d5d51d36e920985e23c11c",
+      "blob": "343241ac1ddc4c3649247434263630d109a12b5c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": {
-      "blob": "d290b5cad03c5c102aa183421ecca720c6bec4bd",
+      "blob": "d9b815c543ac7d611e493787c9c4f2f59a184b72",
       "perf": [
         "var best = Double.MAX_VALUE"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanReach.kt": {
-      "blob": "4c57357335b0a6b2329985e9921c687ed51187cb",
+      "blob": "b7a606194278bd2f82a4a9210928653673ad96bd",
       "perf": [
         "const val SEARCH_TIMEOUT_MS = 5_000L",
         "* \"no way\" ([RoutingException.isNoRoute] – the time limit, missing data, a failure) ends the search with null, as does",
@@ -2578,11 +2578,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanResult.kt": {
-      "blob": "0d9fb82bb703b0ced00bfc92eff610443e236793",
+      "blob": "585a1bd5887c920ecc1ba37f840383049eea42f5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanStitch.kt": {
-      "blob": "be5d95cd155a6a105eff35c866d310d52009a386",
+      "blob": "672cf08b8601885218c3224cdfa1e9998d376b2e",
       "perf": [
         "/** At most this many anchors per side (the code's limit, as in [PlanAnchors]). */",
         "private const val MAX_SIDE = 8",
@@ -2598,7 +2598,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "e980b6efac40e1364ba0a0e5409f8d7405fd0bcf",
+      "blob": "571a5f372b6e6a1f3ad832761d0a7ecee948e247",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
@@ -2606,7 +2606,7 @@
         "* A leg without a route becomes a straight dashed line (R-12/R-13); after a timeout the legs still to route are straight",
         "* at once (each would wait its own limit) – or, in Plan, the user is asked \"Weiter warten?\" ([SlowPlan]).",
         "/** Wall clock in ms (tests pass their own: the short-trip retry's time budget, [retryShortDetour]). */",
-        "* A plan run the user started in Plan (owner 2026-11-03, [SlowPlan]): at the time limit [plan] throws",
+        "* A plan run the user started in Plan (owner, [SlowPlan]): at the time limit [plan] throws",
         "/** Time-limit periods of this run (2+ after \"Weiter warten\", [RouteLimits.rounds]). */",
         "* comes from the cache. On the planning thread.",
         "/** One engine request of this planner: points, time, outcome (\"ok\", \"timeout\", \"failed\"), wait for the engine lock. */",
@@ -2621,10 +2621,10 @@
         "// a leg that was counted and has nothing left to route now (its full leg came from the cache) is done",
         "// not for a stop, a cache miss, missing data or a busy router: those are no answer about this leg",
         "// rest straight at once only when it came as a time limit (BRouterEngine's tryLock), as before",
-        "// at the time limit in Plan: the user is asked \"Weiter warten?\" (owner 2026-11-03, SlowPlan) – the legs",
+        "// at the time limit in Plan: the user is asked \"Weiter warten?\" (owner, SlowPlan) – the legs",
         "// done so far are in the cache, the next run starts after them",
         "// each leg would get its own limit and the wait multiplies: the rest straight at once",
-        "// „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory",
+        "// „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case): a memory",
         "// limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg",
         "// stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)",
         "* the normalized points and kept as an exact leg, so every device ends on the line a cold one routes. No cache or no",
@@ -2654,11 +2654,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/ProfileData.kt": {
-      "blob": "2e1f4f29dd8bb52c4090409b721625f2635b581d",
+      "blob": "ca9faa506dde5bf6bc9d427c8bf3c964758bf6e4",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Rd5Parts.kt": {
-      "blob": "473d3b7488ec747f050fcefc0f137aefdbf38048",
+      "blob": "564a578ba6db7f7f253181e8f594c0d34e9429dc",
       "perf": [
         "const val INDEX_BYTES = 200",
         "const val CORRIDOR_MARGIN_M = OfflineCorridor.MAX_M",
@@ -2673,7 +2673,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouteCost.kt": {
-      "blob": "4312b25e1b7d8038674e688fe61f5eceabd879bb",
+      "blob": "d19b29093ab004cb676db1dbf121599ab1449e4f",
       "perf": [
         "* - Desktop JVM time by the leg's straight km: [A_MS] · km^1.5 up to [KNEE_KM], continuing with exponent 1.8 above it",
         "*   leg routed with ≥ [LEARN_FROM_KM] straight km ([learn], EWMA, clamped [MIN_FACTOR]..[MAX_FACTOR]). Pure search time",
@@ -2693,7 +2693,7 @@
         "/** The leg [legIndex] is beyond the device's memory: only a stop on the way helps, no waiting offered. */",
         "* else the slowest leg above [ASK_ABOVE_MS] → [Decision.Ask] with its range ([RANGE_LOW] … [RANGE_HIGH]); else [Decision.Now].",
         "fun decide(legEstimatesMs: List<Long>, legKm: List<Double>, memoryCapMb: Int = PHONE_MEMORY_MB, lowEnd: Boolean = false): Decision {",
-        "// [lowEnd] (the app, owner 2026-11-27): asked only when even the range's low end is above the limit – „20–60",
+        "// [lowEnd] (the app, owner): asked only when even the range's low end is above the limit – „20–60",
         "val over = if (lowEnd) ms * RANGE_LOW > ASK_ABOVE_MS else ms > ASK_ABOVE_MS",
         "* ≥ [LEARN_FROM_KM] only (else [oldFactor] as it is, bounded); EWMA with [LEARN_WEIGHT], clamped [MIN_FACTOR]..[MAX_FACTOR].",
         "fun bounded(factor: Double): Double = if (factor.isNaN()) DEFAULT_FACTOR else factor.coerceIn(MIN_FACTOR, MAX_FACTOR)",
@@ -2706,6 +2706,9 @@
         "/** Asks only when the range's low end is above the limit ([RouteCost.decide]); the app's, not the planner's. */",
         "* The device's routing memory in the phone's MB ([RouteCost.capKm]): the phone's [RouteCost.PHONE_MEMORY_MB] unless set –",
         "var memoryCapMb: () -> Int = { RouteCost.PHONE_MEMORY_MB }",
+        "* estimates of every leg still to route (memory only – a route opened unrouted has none on file; the fully stored one",
+        "* is \"routed before\" and never gets here) – asked when above [RouteCost.ASK_ABOVE_MS] ([lowEnd] as in [ask]), with",
+        "val over = if (lowEnd) ms * RouteCost.RANGE_LOW > RouteCost.ASK_ABOVE_MS else ms > RouteCost.ASK_ABOVE_MS",
         "* The phone's search cost for the engine (BRouterEngine): the time limit of a request ([limitMs]) and what a finished"
       ]
     },
@@ -2714,11 +2717,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouteSummary.kt": {
-      "blob": "35029d127c7be762a68ebb2c9b86134fa892b8b3",
+      "blob": "bb52e20e2105dd12804f17bcdd50736e648eb314",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouteTimeLimit.kt": {
-      "blob": "097af462b87a65f7ff0b7b5edaf2de14ac65cdf7",
+      "blob": "a42badf45e83d5f700838a7c7a805350f42b4b5a",
       "perf": [
         "* BRouter's search time limit for one request, by straight-line distance and profile.",
         "* A short route that is not found quickly is almost always unreachable (only via paths above the SAC limit, an island),",
@@ -2731,7 +2734,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouterClassHash.kt": {
-      "blob": "08b2ca53da87cd08b9357f347c3858c857c0a9c6",
+      "blob": "a932678903297c2047f446210f2e9ed81104eede",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RouterGate.kt": {
@@ -2752,7 +2755,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": {
-      "blob": "0f7bed9818fa7bf0e6ba36060ee6620dfa4be145",
+      "blob": "7664bea68045bcff9dab21350a48ae92c4cea5e6",
       "perf": [
         "* [timedOut] = the router gave up for time (search budget used up, or the engine stayed busy): another try with the",
         "* same or shorter budget (leg by leg) would time out too, so the planner does not retry.",
@@ -2769,13 +2772,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/RoutingFingerprint.kt": {
-      "blob": "3744ffccc6799d249d957595b5ad8c07f898cb64",
+      "blob": "93386af92ea51d9f70057dc7c7fdb7eebaa2e589",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/SlowPlan.kt": {
-      "blob": "2efd3f158775ca48d2d2fb32e3c5e517f5480f70",
+      "blob": "0ebf84259a5b0674f63d15446745510ed9fdce7e",
       "perf": [
-        "* A plan calculation that reaches its time limit ([RouteTimeLimit]) – owner 2026-11-02 / 03 (onpath.private#13, #21 B):",
+        "* A plan calculation that reaches its time limit ([RouteTimeLimit]) – owner (onpath.private#13, #21 B):",
         "* - \"Weiter warten\": the calculation runs again with one more time-limit period ([RouteLimits.rounds] + 1) – BRouter",
         "*   cannot resume a search, so the new run gets the whole longer budget; routed pieces come from the engine's cache.",
         "*   At that limit it asks again (no maximum: the user decides).",
@@ -2785,27 +2788,27 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/StoredLine.kt": {
-      "blob": "9f4789a3c3716e83bdb62ef0f956f57b4af868ae",
+      "blob": "19e08621ea831e6cdbcaa38453df61d51c150659",
       "perf": [
         "* - every leg fresh in the [LegCache] (memory or the phone's leg store, data/LegFiles) → no stand-in: the plan run",
         "private const val MAX_CELLS = 4_000_000L",
-        "val temp = LegCache(capacity = n + 1)",
         "* [ExpandedPlan]; its legs sit under plain keys in a cache sized for all of them, which a leg that touches an anchor",
+        "val temp = LegCache(capacity = n + 1)",
         "if (k < 2 || m <= k || k.toLong() * m > MAX_CELLS) return null",
         "/** Never asked: every leg of a stand-in is in its cache. */"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/StraightLineEngine.kt": {
-      "blob": "6f6f3ba3497664221309fc21fd9f0b479860cff6",
+      "blob": "4eb5d93a127b4925e96efdb21fb1580edfde1f05",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "1df1e7f7bee5332231a73f9b0626be9e4b47b991",
+      "blob": "101e7262319f3ee1d837da662e4b14d87424d38a",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
         "const val MAX_CALLS = 60",
-        "* A long track's call budget: one per this many metres (stage 0, 2026-11-17: München–Venedig, 564 km, needed 351",
+        "* A long track's call budget: one per this many metres (stage 0: München–Venedig, 564 km, needed 351",
         "/** The routing calls a track of [lengthM] may use: [MAX_CALLS], more for a long one ([CALL_PER_M]). */",
         "fun maxCalls(lengthM: Double): Int = maxOf(MAX_CALLS, kotlin.math.ceil(lengthM / CALL_PER_M).toInt())",
         "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(LEG_TIMEOUT_MS, cancel))"
@@ -2816,7 +2819,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/WaypointInsertion.kt": {
-      "blob": "65e1a772d4f33af8081e1c1053acf674b948d8e8",
+      "blob": "a04791812944402735116dc0b55947d166fe898e",
       "perf": [
         "var bestCost = Double.MAX_VALUE",
         "val appendCost = if (loop || stopOnly) Double.MAX_VALUE else Geo.distance(waypoints.last(), p)",
@@ -2824,7 +2827,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/WaypointSnap.kt": {
-      "blob": "16d81f9b8796e1ec97be181021cb80cf3ed67e7b",
+      "blob": "8ad3252c9f1341a7386a933b922e17a9708228e2",
       "perf": [
         "const val MAX_MOVE_M = 1000.0",
         "maxM: Double = MAX_MOVE_M,"
@@ -4203,15 +4206,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "43f06dd6ca5dc209b8f5722223839c4b2afab46f",
+      "blob": "aab84c18519165b46ab864bbcd32374eee083fc8",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
         "const val CAP = PlanCode.MAX_POINTS - 100",
         "const val MAX_CORRIDOR_M = 2_000.0",
         "/** The first pass's call limit for a day tour: a cap against a run-away, far above what a day tour needs. */",
-        "// to the end (≥ 99 %, captain 2026-12-09), never stopped by the budget half-way",
-        "// a day tour has no call budget that could run out before the tour does (Chriss 2026-12-09: „lieber länger",
+        "// to the end (≥ 99 %, captain), never stopped by the budget half-way",
+        "// a day tour has no call budget that could run out before the tour does (owner: „lieber länger",
         "val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8",
         "else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
         "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
@@ -4221,10 +4224,10 @@
         "if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break",
         "corridor = minOf(MAX_CORRIDOR_M, corridor * 2)",
         "while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {",
-        "} while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (Chriss 2026-12-09)",
+        "} while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (owner)",
         "val out = { calls - checkStart >= budget || stopped() } // a long tour: its budget; a day tour: none",
         "// a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the",
-        "// tour does (field 2026-12-09); a long tour: its usual limit, then the corridor pass repairs what it left",
+        "// tour does; a long tour: its usual limit, then the corridor pass repairs what it left",
         "if (out()) { idx += to; break } // the budget is used: the rest as one leg",
         "var best = -1; var bestExtra = Double.MAX_VALUE"
       ]

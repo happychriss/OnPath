@@ -1,6 +1,7 @@
 package com.onpath.app.routing
 
 import com.onpath.app.data.Geo
+import com.onpath.app.debug.Problems
 import java.io.File
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
@@ -120,7 +121,7 @@ object Rd5Parts {
         val out = sortedSetOf<Part>()
         val good = points.filter { valid(it.lat, it.lon) }
         // the same parts as forPoint for every point and sample, but without two sorted sets and a GeoPoint per point:
-        // a point whose parts are the previous point's adds nothing (S10 2026-12-04: 675 ms on the main thread in
+        // a point whose parts are the previous point's adds nothing (S10: 675 ms on the main thread in
         // loadTourMaps for a whole trip's line; Rd5PartsCorridorTest checks it against the old walk)
         val last = IntArray(CORRIDOR_KEY).also { it[0] = Int.MIN_VALUE }
         val now = IntArray(CORRIDOR_KEY)
@@ -260,7 +261,7 @@ object Rd5Parts {
      * Writes an rd5 at [dest] holding [parts] (index → source) with the remote layout [src] / [srcTail]; atomic: a temp
      * file next to it, synced, sizes checked, then renamed over [dest] – never a broken file in place (BRouter may have
      * the old one open; it keeps reading the old inode). [written]: the part bytes written so far of all, after each
-     * part (owner 2026-11-19: the rewrite reports how far it is).
+     * part (owner: the rewrite reports how far it is).
      */
     fun write(dest: File, src: Index, srcTail: ByteArray, parts: Map<Int, PartSource>, written: (Long, Long) -> Unit = { _, _ -> }) {
         val present = parts.keys.filter { src.size(it) > 0 }.toSortedSet()
@@ -276,7 +277,7 @@ object Rd5Parts {
                 var told = false
                 // the file is written whatever its reporter does; a failing one is said once
                 fun tell() { try { written(w, all) } catch (e: Exception) {
-                    if (!told) { told = true; com.onpath.app.debug.Problems.warn("routing", "Routing file rewrite progress not reported", e) }
+                    if (!told) { told = true; Problems.warn("routing", "Routing file rewrite progress not reported", e) }
                 } }
                 tell()
                 for (i in present) {

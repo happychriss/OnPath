@@ -1,6 +1,7 @@
 package com.onpath.app.routing
 
 import com.onpath.app.data.Geo
+import com.onpath.app.debug.Problems
 import com.onpath.app.time.Factors
 import com.onpath.app.time.PaceModel
 import com.onpath.app.time.RouteTimes
@@ -41,7 +42,7 @@ enum class DayEndKind { PROPOSAL, OVERNIGHT, HOTEL }
 /**
  * A day end on the line: [alongM] from the start, at line point [lineIndex] ([point]); [planIndex] = the plan point of
  * an Übernachtung / hotel, null for a proposal. [after] = a grey end that came from the planner ([SharedPlan.openEnds]):
- * fixed (owner 2026-12-05: „Der Ort der Übernachtung gilt immer. Das Handy routet dann dahin.“) – on the leg after plan
+ * fixed (owner: „Der Ort der Übernachtung gilt immer. Das Handy routet dann dahin.“) – on the leg after plan
  * point [after], [point] is the end's own place (the line only places it: [lineIndex] = the nearest line point there);
  * null = worked out on this device or a night mark.
  */
@@ -74,7 +75,7 @@ data class TourDays(val days: List<TourDay>, val proposals: List<DayEnd>, val su
 data class DayEdit(val plan: SharedPlan, val dayAdded: Boolean = false)
 
 /**
- * Multi-day tours (docs/design/multi-day-tours.md, owner 2026-11-16/17): a normal plan + N + night marks on plan
+ * Multi-day tours (docs/design/multi-day-tours.md, owner): a normal plan + N + night marks on plan
  * points ([SharedPlan.days], [SharedPlan.nights]). Pure Kotlin, shared with the web planner (it plans the tours, the
  * phone follows a day). The grey proposals are worked out here every time, never stored; the rules R1–R7 are pure
  * functions on the plan – routing the changed points is the caller's job.
@@ -105,7 +106,7 @@ object PlanDays {
     /**
      * The planner's open ends of a plan of [points] plan points as the days use them: null (reported) only when they are broken –
      * an end on no leg of the plan ([OpenEnd.after] outside it) or out of order; then the days are worked out here ([cuts], the one
-     * fallback, as for a trip without ends). No distance ever makes an end broken (owner 2026-12-05). Shared with My routes' day
+     * fallback, as for a trip without ends). No distance ever makes an end broken (owner). Shared with My routes' day
      * sheet (DayPick), so both decide the same.
      */
     fun usableEnds(ends: List<OpenEnd>?, points: Int): List<OpenEnd>? {
@@ -116,13 +117,13 @@ object PlanDays {
             ends.any { !it.lat.isFinite() || !it.lon.isFinite() } -> "an end with no place"
             else -> return ends
         }
-        com.onpath.app.debug.Problems.warn("plan", "The trip's open day ends from the planner are ignored ($why) – worked out on this device")
+        Problems.warn("plan", "The trip's open day ends from the planner are ignored ($why) – worked out on this device")
         return null
     }
 
     /**
      * Where the planner's open ends lie on [line] (line indices in order, one per end): on the stretch of the leg each belongs to,
-     * the line point nearest to it after the previous end (rule 3, captain 2026-12-05: the order and the leg suffice – the line
+     * the line point nearest to it after the previous end (rule 3, captain: the order and the leg suffice – the line
      * only places, it never drops an end, however far beside it the end lies).
      */
     private fun placeOpenEnds(line: DayLine, pointAt: IntArray, ends: List<OpenEnd>): List<Int> {
@@ -152,9 +153,9 @@ object PlanDays {
 
     /**
      * The days for [days] = N, [limits] per day and the night marks [nights] (by plan index) on [line]; [pointAt] = the
-     * line index of each plan point. [openEnds] = the planner's open day ends (the phone: it sets none of its own, Chriss
-     * 2026-11-29): fixed day ends, the number of days follows them ([usableEnds]; null or broken = worked out here). Grey proposals: between start, night marks and finish so that no open day is above
-     * a limit where that is possible, otherwise about equal by time (owner 2026-11-17). A day above a limit is flagged
+     * line index of each plan point. [openEnds] = the planner's open day ends (the phone: it sets none of its own, owner):
+     * fixed day ends, the number of days follows them ([usableEnds]; null or broken = worked out here). Grey proposals: between start, night marks and finish so that no open day is above
+     * a limit where that is possible, otherwise about equal by time (owner). A day above a limit is flagged
      * ([TourDay.over], R8); nothing moves by itself.
      */
     fun of(line: DayLine, pointAt: IntArray, days: Int, limits: DayLimits, nights: Map<Int, NightMark>,
@@ -162,11 +163,11 @@ object PlanDays {
         if (line.points.isEmpty()) return TourDays(emptyList(), emptyList(), null)
         val last = line.lastIndex
         val marks = marksOnLine(pointAt, nights, last)
-        // the planner's ends are fixed day ends (owner 2026-12-05): the days follow them, never cuts of this device beside them
+        // the planner's ends are fixed day ends (owner): the days follow them, never cuts of this device beside them
         val given = usableEnds(openEnds, pointAt.size)
         val wanted = maxOf(days, marks.size + 1, 1)
         if (given != null && given.size != wanted - 1 - marks.size)
-            com.onpath.app.debug.Problems.warn("plan", "The trip has ${given.size} open day end(s) from the planner for ${wanted - 1 - marks.size} – its days follow the ends")
+            Problems.warn("plan", "The trip has ${given.size} open day end(s) from the planner for ${wanted - 1 - marks.size} – its days follow the ends")
         val n = if (given != null) given.size + marks.size + 1 else wanted
         // the stretches between start, night marks and finish; each gets its share of the grey proposals
         val bounds = listOf(0) + marks.map { it.second } + last
@@ -201,7 +202,7 @@ object PlanDays {
     }
 
     /**
-     * The number of days the [limits] ask for (the days box: "mindestens 6 Tage", owner 2026-11-17) with the night marks
+     * The number of days the [limits] ask for (the days box: "mindestens 6 Tage", owner) with the night marks
      * [nights] where they are; null without limits. The user may still choose another N.
      */
     fun suggestDays(line: DayLine, pointAt: IntArray, limits: DayLimits, nights: Map<Int, NightMark> = emptyMap()): Int? {
@@ -343,7 +344,7 @@ object PlanDays {
     fun proposalCount(plan: SharedPlan): Int = maxOf(0, (plan.days ?: 1) - 1 - clean(plan.points, plan.nights).size)
 
     /**
-     * R1 "Übernachtung hier" / R7 a grey proposal dropped there (owner 2026-11-17: „Wird dort blau“): a night at line
+     * R1 "Übernachtung hier" / R7 a grey proposal dropped there (owner: „Wird dort blau“): a night at line
      * point [lineIndex] of [line] ([pointAt] = the line index of each plan point). A plan point there (within
      * [SAME_POINT_M]) gets the mark, else a new point is put in at that spot of the line (unpinned, unnamed – the route
      * does not change). N stays and a grey proposal goes; with none left N + 1 ([DayEdit.dayAdded]). The start, the
@@ -367,7 +368,7 @@ object PlanDays {
     }
 
     /**
-     * „Als Übernachtung“ for a held place or a found pin (owner 2026-11-26 night – replaces the „Hotel für diese Tour“ /
+     * „Als Übernachtung“ for a held place or a found pin (owner night – replaces the „Hotel für diese Tour“ /
      * „Welche Nacht?“ dialog): the caller has put the place in as a stop at [index] the normal „Als Stopp“ way (where it
      * fits the route); it now ends that day. A lodging ([lodging]: hotel, guest house, hostel, hut – the caller knows the
      * kind) is a hotel at once with its [name], anything else an Übernachtung. Start, finish or a point that has a mark:
@@ -389,7 +390,7 @@ object PlanDays {
     /**
      * R2 "Übernachtung entfernen": N stays, a grey proposal comes back. An Übernachtung's point stays (the route does not
      * change). A hotel's point goes with it – it was there only for the hotel, the route no longer makes the detour
-     * (decided 2026-11-17 in stage 1: the concept says nothing; the UI asks first, scenario N).
+     * (decided in stage 1: the concept says nothing; the UI asks first, scenario N).
      */
     fun removeNight(plan: SharedPlan, index: Int): SharedPlan {
         val mark = plan.nights[index] ?: return plan
@@ -416,7 +417,7 @@ object PlanDays {
     }
 
     /**
-     * R4 "Hotel entfernen" (owner 2026-11-17: „Nacht bleibt, wird blau“): the night stays as an Übernachtung where the
+     * R4 "Hotel entfernen" (owner: „Nacht bleibt, wird blau“): the night stays as an Übernachtung where the
      * route leaves for the hotel – walking back from the hotel along [line] ([pointAt] = line index of each plan point)
      * while the way back runs beside it (within [SAME_WAY_M]); the hotel's name goes from the point. A hotel the route
      * passes without a detour: the point stays where it is. The caller routes the two legs again.
@@ -467,7 +468,7 @@ object PlanDays {
     }
 
     /**
-     * The activity, T level, pace or marked trails changed (owner 2026-11-27: Hilden → München on foot gave 40 days, on the
+     * The activity, T level, pace or marked trails changed (owner: Hilden → München on foot gave 40 days, on the
      * bike they stayed 40): with day limits N follows what the limits now ask for ([suggestDays]), never fewer than the
      * night marks + 1; the marks stay, the grey proposals spread again ([of]). Without limits N is the user's own choice and
      * stays. [line] / [pointAt] = the NEW route. Unchanged when nothing follows.

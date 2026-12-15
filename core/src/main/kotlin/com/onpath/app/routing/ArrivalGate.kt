@@ -8,7 +8,7 @@ import com.onpath.app.data.Geo
  *   last-known fix at the car park must not end the tour before the first step.
  * - Fixes worse than [maxAccuracyM] never trigger it (a cell-tower fix in a tunnel).
  * - Asked once; when the user declines and walks [awayM] away again, it can ask again on return.
- * - Never by being near the goal alone (owner 2026-11-01, round trip and park loop: "Ziel erreicht" after 544 m / with
+ * - Never by being near the goal alone (owner, round trip and park loop: "Ziel erreicht" after 544 m / with
  *   54 m and a turn still to go): every point of the plan reached ([openStops] = 0) and the progress along the line in
  *   its last [END_M] (the progress, not a match – off the line the furthest progress counts).
  */
@@ -20,7 +20,7 @@ class ArrivalGate(
         /** The progress along the line must be within this of its end. */
         const val END_M = 50.0
 
-        /** A fix this good is taken at its word; a worse one (noise ±20–45 m) must be closer by the excess (2026-11-25). */
+        /** A fix this good is taken at its word; a worse one (noise ±20–45 m) must be closer by the excess. */
         const val CLEAN_ACCURACY_M = 10.0
         /** The arrival radius / end window never shrink below this, however poor the fix (still under [maxAccuracyM]). */
         const val MIN_REACH_M = 10.0
@@ -31,7 +31,7 @@ class ArrivalGate(
 
     /**
      * The user has been [awayM] from a destination of this tour. Survives a new followed line ([newLine]) and a service
-     * restart (the trip file): field S10 2026-11-07 – the plan edited ~75 m before the goal gave a new line, the old
+     * restart (the trip file): field S10 – the plan edited ~75 m before the goal gave a new line, the old
      * [reset] forgot "away", and as the rider never got 150 m from the goal again no arrival came at all.
      */
     var away = false

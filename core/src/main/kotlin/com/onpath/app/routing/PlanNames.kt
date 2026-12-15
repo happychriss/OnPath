@@ -43,7 +43,7 @@ object RouteFit {
 
     /**
      * "Show whole route" frames my position too only when it is near the route: inside the frame around [route] or at most
-     * [NEAR_M] beside it. Far away the route alone is shown (Chriss 2026-12-13: position in Hilden, the route far off).
+     * [NEAR_M] beside it. Far away the route alone is shown (owner: position in Hilden, the route far off).
      */
     fun nearRoute(route: List<GeoPoint>, me: GeoPoint): Boolean {
         val (s, w, n, e) = Geo.bounds(route) ?: return false

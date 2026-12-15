@@ -16,9 +16,9 @@ import com.onpath.app.data.Geo
  * 4. Led to a far route that was never reached ("Guide me" during a tour, [here] = the position, Bug 02): the way
  *    there counts as a leg too – a point that fits best between here and the start is a **stop on the way**
  *    ([Kind.ON_THE_WAY]): it goes before ①, the tour is led via it to ① (a round trip's loop 1 → 2 → 3 → 1 stays
- *    unchanged, owner 2026-11-03), not a destination after the route's end. It is never offered as "Set as start"
- *    (field 2026-11-07: during a tour the owner expects a stop on the route he follows, not a new start).
- * 5. A round trip never gets a point behind its closing point (owner 2026-11-03: "Rundtour bleibt Rundtour"): instead
+ *    unchanged, owner), not a destination after the route's end. It is never offered as "Set as start"
+ *    (field: during a tour the owner expects a stop on the route he follows, not a new start).
+ * 5. A round trip never gets a point behind its closing point (owner: "Rundtour bleibt Rundtour"): instead
  *    of a new destination the point goes into the loop where it fits best. Deleting the closing point opens the loop.
  *
  * The UI shows what happened ("Added as stop 2") with one-tap alternatives, so the user stays in control.
@@ -36,7 +36,7 @@ object WaypointInsertion {
      * @param lineSnapM distance to the route line that counts as "tapped on the line"
      *        (callers pass ~ 24 dp converted to metres at the current zoom)
      * @param here the position while a tour is led to this plan and has never reached it (rule 4); else null
-     * @param stopOnly "Als Zwischenstopp" (owner 2026-11-07): never a new destination – the point goes where it fits
+     * @param stopOnly "Als Zwischenstopp" (owner): never a new destination – the point goes where it fits
      *        best among the legs (or before ① on the way there), the goal stays
      */
     fun decide(waypoints: List<GeoPoint>, p: GeoPoint, route: List<GeoPoint>?, lineSnapM: Double, here: GeoPoint? = null,

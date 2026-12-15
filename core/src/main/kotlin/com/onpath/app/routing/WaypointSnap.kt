@@ -28,7 +28,7 @@ object WaypointSnap {
     /**
      * The router matched [point] on a way ([matched], ≤ [ON_WAY_M] from it) but the drawn [line] misses that spot by
      * more than max([MISSED_MIN_M], [MISSED_FACTOR] × the point's distance to its way) – BRouter's via correction cut the
-     * there-and-back to it (field bug 2026-10-30: matched 4.5 m from the tap, line 47 m from the spot). Relative, because
+     * there-and-back to it (field bug: matched 4.5 m from the tap, line 47 m from the spot). Relative, because
      * a tap right on a path means that path, while a tap 20 m beside two ways may mean either.
      */
     fun missesMatched(point: GeoPoint, matched: GeoPoint?, line: List<GeoPoint>): Boolean {

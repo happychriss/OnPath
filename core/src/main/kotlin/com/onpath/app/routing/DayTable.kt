@@ -5,7 +5,7 @@ import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
 
 /**
- * The multi-day overview as a table of days (owner 2026-11-27, `docs/design/img/profilauswahl/mehrtage-tabelle.png`):
+ * The multi-day overview as a table of days (owner, `docs/design/img/profilauswahl/mehrtage-tabelle.png`):
  * per day the cells km · Σ km (running total) · ↑ m · time, the unit behind each number so the columns line up, a total
  * row („Gesamt“), and a day above a limit per day with only the exceeded values marked ([Cells.overTime],
  * [Cells.overAscent]). The open day's fact line says by how much („1 h 10 und 120 m über deinem Tag“ – facts only).
