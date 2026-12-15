@@ -3385,7 +3385,7 @@
       "perf": []
     },
     "app/src/main/java/com/onpath/app/routing/BRouterEngine.kt": {
-      "blob": "6a595b5c4b9c499134d43639276363c5ec0d0ad7",
+      "blob": "a9b7558a68073bd6baa95add16b300c274536d38",
       "perf": [
         "* request (same points, activity and SAC limit) returns instantly.",
         "* Via points are hints: BRouter snaps each to the nearest usable way (within [MAX_SNAP_M]) and,",

@@ -422,7 +422,7 @@ class BRouterEngine(
             }
             else -> Unit
         }
-        // „Markierten Wegen folgen“ (Settings → Plan, owner): how strongly marked trails are preferred
+        // „Markierten Wegen folgen“ (Settings → Plan, owner 2026-11-27): how strongly marked trails are preferred
         kv.putAll(MarkedTrails.keyValues(activity, trails))
         return kv
     }
