@@ -9,10 +9,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { SEGMENTS, CELL_STORE } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
-const dataDir = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
 const [lon, lat] = (process.argv[4] ?? '6.9583,50.9413').split(',').map(Number);
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
 // the machine's GPU (ANGLE on OpenGL) – SwiftShader draws this map at ~1 fps whatever the POIs; GL=swiftshader for it

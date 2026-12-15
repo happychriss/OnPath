@@ -12,11 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { writeFakePackage } from './fake-package.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
 if (!fs.existsSync(path.join(dist, 'overview/base.pmtiles'))) { console.log('skipped: this build has no overview files (ONPATH_OVERVIEW_DIR)'); process.exit(0); }
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const shots = process.argv[4] ?? path.join(here, '../../engine/build');
 // the store the page reads at /data/: the fake package (z7 tile 68/44: Munich, Augsburg) + the real cells if given

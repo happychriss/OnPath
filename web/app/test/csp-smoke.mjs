@@ -9,10 +9,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { SEGMENTS, CELL_STORE } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
-const cellArg = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const cellArg = path.resolve(process.argv[3] ?? CELL_STORE);
 const dataDir = fs.existsSync(cellArg) ? cellArg : null;
 const dist = path.resolve(process.argv[4] ?? path.join(here, '../dist'));
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)

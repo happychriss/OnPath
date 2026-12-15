@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { answerReplace, replacing } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const first = path.join(here, 'fixtures', 'komoot-hike.gpx'); // starts near 46.687, 11.235
 // the second file: the same walk's second half as its own track (starts near 46.6964, 11.2408) – a track, not a plan GPX
 const second = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gpx2-')), 'second-half.gpx');

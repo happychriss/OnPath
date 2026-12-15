@@ -7,9 +7,10 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue, waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/edits.png');
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });

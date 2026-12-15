@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { SEGMENTS } from './harness.mjs';
 // Node does not exit after loading the TeaVM Wasm GC module (and keeps allocating – seen on donald): the checks run in
 // a child process that this one ends when it printed its last line, as lang-engine.mjs / sync-engine.mjs do.
 if (process.argv[4] !== '--child') {
@@ -28,7 +29,7 @@ if (process.argv[4] !== '--child') {
 } else {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] || '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] || SEGMENTS);
 const appFile = path.resolve(process.argv[3] || path.join(here, '../../engine/build/parity-app.json'));
 const cases = JSON.parse(fs.readFileSync(path.join(here, '../../test/plans.json'), 'utf8'));
 const app = JSON.parse(fs.readFileSync(appFile, 'utf8'));

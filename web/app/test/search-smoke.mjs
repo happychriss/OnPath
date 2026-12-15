@@ -8,10 +8,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { SEGMENTS, CELL_STORE } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
-const dataDir = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/search.png');
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
 const proxy = process.env.ONLINE === '1' && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;

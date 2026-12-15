@@ -10,9 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { replacing } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const dir = path.resolve(process.argv[3] ?? path.join(here, '../../../external-docs/gpx'));
 const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.gpx')).sort() : [];
 if (!files.length) { console.log(`no *.gpx in ${dir} – nothing to check`); process.exit(0); }

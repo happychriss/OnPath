@@ -12,10 +12,11 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const dataDir = process.argv[3] && process.argv[3] !== '-' ? path.resolve(process.argv[3]) : null;
 const shots = process.argv[4] ? path.resolve(process.argv[4]) : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });

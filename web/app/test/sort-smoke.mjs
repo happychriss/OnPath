@@ -12,12 +12,13 @@ import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { SEGMENTS } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau (PlanCodeTest)
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
 const C = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const shot = process.argv[3] ?? null;
 const env = { SYNC: fakeD1() };

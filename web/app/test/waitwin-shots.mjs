@@ -11,9 +11,10 @@ import os from 'node:os';
 import { serve } from './serve.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { replacing, gotoLink } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const out = path.resolve(process.argv[3] ?? path.join(here, '../../engine/build/waitwin'));
 fs.mkdirSync(out, { recursive: true });
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });

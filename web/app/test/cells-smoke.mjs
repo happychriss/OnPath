@@ -24,10 +24,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { writeFakeCell } from './fake-package.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-cells-'));
 const [CX, CY] = [531, 342]; // Hilden (the owner's report)
 writeFakeCell(store, CX, CY, 'test-s1');

@@ -5,9 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 // /near answered by the test server itself, not by a Playwright route: a route's answer goes through Node and CDP, which
 // under CI load took longer than the page's 800 ms wait for the rough place (red once in a full run, 2026-12-09)
 let nearAnswer = null; // null: no /near on this host (404), as before

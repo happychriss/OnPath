@@ -17,12 +17,13 @@ import { waitForDrawing } from './drawing.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
+import { SEGMENTS, CELL_STORE } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
 const segments = fs.existsSync(segArg) ? segArg : here;
-const cellArg = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
+const cellArg = path.resolve(process.argv[3] ?? CELL_STORE);
 const dataDir = fs.existsSync(cellArg) ? cellArg : null;
 const shotDir = process.argv[4] ?? null;
 if (shotDir) fs.mkdirSync(shotDir, { recursive: true });

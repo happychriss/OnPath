@@ -11,9 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
 const segments = fs.existsSync(segArg) ? segArg : here; // no routing is needed: the search is stubbed
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 if (shots) fs.mkdirSync(shots, { recursive: true });
