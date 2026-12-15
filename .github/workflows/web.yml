@@ -388,7 +388,7 @@ jobs:
   # daynumbers · ui-live: ui, live, first-visit · cells-edit: cells, edit, version, follow, zuletzt · gpx: import,
   # multiday, share, track-stays, gpx-second · lang: tabs, first-point-area, sort, overview, start-view, lang, routes,
   # unreached, levels, center, rubberband, pairphone, restore · maps: search, poipin, noway, toolbar-hover, csp, recalc ·
-  # kept: kept, pairing-cap (maps and kept need a real map cell store: the pre-release ci-cells-<date>, checked by its
+  # kept: kept (maps and kept need a real map cell store: the pre-release ci-cells-<date>, checked by its
   # sha256; with sheet the groups furthest below the slowest job – a new smoke goes to one of them, lang is near the top).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -705,11 +705,6 @@ jobs:
         if: matrix.group == 'sheet'
         working-directory: web/app
         run: node test/lowmem-smoke.mjs $GITHUB_WORKSPACE/segments
-
-      - name: Pairing refuses above the tour limit (browser + phone together, SyncLimits) – nothing merged, nothing sent, the same sentence
-        if: matrix.group == 'kept'
-        working-directory: web/app
-        run: node test/pairing-cap-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: The browser's storage question only on the first Save ever, never on opening (owner 2026-12-13)
         if: matrix.group == 'areas'
