@@ -63,26 +63,11 @@ object StoredLine {
     fun preview(via: List<GeoPoint>, activity: Activity, sac: Int, pinned: Set<Int>, legs: LegCache,
                 line: List<GeoPoint>): Preview? {
         if (via.size < 2) return null
-        val n = via.size - 1
-        if ((0 until n).all { legs.has(via[it], via[it + 1], activity, sac) }) return null
-        var pieces: List<List<GeoPoint>>? = null
-        var piecesTried = false
-        val temp = LegCache(capacity = n + 1)
-        var stale = 0; var fromLine = 0
-        for (i in 0 until n) {
-            val known = legs.stale(via[i], via[i + 1], activity, sac)
-            val leg = if (known != null) { if (!legs.has(via[i], via[i + 1], activity, sac)) stale++; known } else {
-                if (!piecesTried) { pieces = split(via, line); piecesTried = true }
-                val p = pieces?.get(i) ?: return null
-                fromLine++
-                val (up, down) = Planner.climb(p)
-                val d = Geo.length(p)
-                RouteResult(p, d, up, down, com.onpath.app.time.PaceModel.seconds(d, up, activity), matched = listOf(p.first(), p.last()))
-            }
-            temp.put(via[i], via[i + 1], activity, sac, leg)
-        }
-        val route = Planner(NoRouter, legs = temp).plan(via, activity, sac, pinned)
-        return Preview(route, stale, fromLine)
+        if ((0 until via.size - 1).all { legs.has(via[it], via[it + 1], activity, sac) }) return null
+        val s = standInLegs(via, activity, sac, line, known = { legs.stale(via[it], via[it + 1], activity, sac) },
+            fresh = { legs.has(via[it], via[it + 1], activity, sac) }) ?: return null
+        val route = Planner(NoRouter, legs = s.legs).plan(via, activity, sac, pinned)
+        return Preview(route, s.stale, s.fromLine)
     }
 
     /** Every leg of the expanded [plan] fresh in [legs] (a leg that touches an anchor: its cut leg or the plain one, §8.9). */
@@ -98,15 +83,28 @@ object StoredLine {
     fun preview(plan: ExpandedPlan, activity: Activity, sac: Int, legs: LegCache, line: List<GeoPoint>): Preview? {
         val via = plan.points
         if (via.size < 2 || plan.visibleCount < 2) return null
-        val n = via.size - 1
         if (allFresh(plan, activity, sac, legs)) return null
+        val s = standInLegs(via, activity, sac, line, known = { legs.staleLeg(plan, it, activity, sac) },
+            fresh = { legs.lookupLeg(plan, it, activity, sac) != null }) ?: return null
+        return Preview(Planner(NoRouter, legs = s.legs).plan(plan, activity, sac), s.stale, s.fromLine)
+    }
+
+    private class StandInLegs(val legs: LegCache, val stale: Int, val fromLine: Int)
+
+    /**
+     * The stand-in's legs for both [preview]s: leg i is the stored leg [known] (counted stale unless [fresh]), else the
+     * piece of [line] between its two points ([split]). null = [line] has no piece for a leg.
+     */
+    private inline fun standInLegs(via: List<GeoPoint>, activity: Activity, sac: Int, line: List<GeoPoint>,
+                                   known: (Int) -> RouteResult?, fresh: (Int) -> Boolean): StandInLegs? {
+        val n = via.size - 1
         var pieces: List<List<GeoPoint>>? = null
         var piecesTried = false
         val temp = LegCache(capacity = n + 1)
         var stale = 0; var fromLine = 0
         for (i in 0 until n) {
-            val known = legs.staleLeg(plan, i, activity, sac)
-            val leg = if (known != null) { if (legs.lookupLeg(plan, i, activity, sac) == null) stale++; known } else {
+            val stored = known(i)
+            val leg = if (stored != null) { if (!fresh(i)) stale++; stored } else {
                 if (!piecesTried) { pieces = split(via, line); piecesTried = true }
                 val p = pieces?.get(i) ?: return null
                 fromLine++
@@ -116,7 +114,7 @@ object StoredLine {
             }
             temp.put(via[i], via[i + 1], activity, sac, leg)
         }
-        return Preview(Planner(NoRouter, legs = temp).plan(plan, activity, sac), stale, fromLine)
+        return StandInLegs(temp, stale, fromLine)
     }
 
     /**
