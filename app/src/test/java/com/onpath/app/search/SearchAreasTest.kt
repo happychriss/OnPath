@@ -102,43 +102,6 @@ class SearchAreasTest {
         assertEquals(1, File(files, "search-areas").listFiles()!!.size)
     }
 
-    /**
-     * Old installs: the 0.12 per-area files are read instead of the map files (then deleted with the single place
-     * cache); a damaged one is extracted again.
-     */
-    @Test fun migrationAndDamagedFile() {
-        val data = tmp.newFolder("data")
-        CellFixtures.region(data)
-        val store = CellStore(data)
-        store.apply(add = listOf(download(store, a, "v1"), download(store, b, "v1")))
-        val files = tmp.newFolder("files")
-        val legacy = File(files, "search-places-v1.tsv").apply { writeText("1:2\n") }
-        val areasDir = File(files, "search-areas")
-        val areas = SearchAreas(areasDir, legacy, opener = JdbcSearchDb.opener)
-        val plan = AreaPlan.of(data)
-        // 0.12 files: a and the region (marked, to see they were read), b damaged (cut short)
-        for (s in plan.areas) {
-            val c = s.cell?.center
-            val poi = Place.fromPoi(com.onpath.app.poi.Poi("L-${s.key}", "hut", "Legacy ${s.key}", c?.lat ?: 46.6, c?.lon ?: 11.1))
-            SearchAreas.write(areas.fileOf(s), s, SearchAreas.Content(listOf(poi), emptyList(), emptyList()))
-        }
-        val fb = areas.fileOf(plan.areas.first { it.cell == b })
-        fb.writeText(fb.readLines().dropLast(1).joinToString("\n"))
-        val idx = areas.build(plan)
-        assertEquals(2, areas.lastStats!!.fromFiles); assertEquals(1, areas.lastStats!!.extracted)
-        val names = idx.places().mapNotNull { it.name }
-        assertTrue(names.contains("Legacy cell-${a.id}"))
-        assertFalse(names.any { it == "Legacy cell-${b.id}" })
-        assertTrue(names.any { it.startsWith("$b@v1") }) // b extracted from the map
-        assertFalse(legacy.exists())
-        assertEquals(listOf(SearchAreas.FILE), areasDir.listFiles()!!.map { it.name }.filter { !it.endsWith("-wal") && !it.endsWith("-shm") })
-        // after an app start: everything from the index file
-        val restarted = SearchAreas(areasDir, legacy, opener = JdbcSearchDb.opener)
-        val again = restarted.build(plan)
-        assertEquals(3, restarted.lastStats!!.fromFiles); assertEquals(0, restarted.lastStats!!.extracted)
-        assertEquals(keys(idx), keys(again))
-    }
-
     /** A damaged or foreign index file is deleted and built again – same index, no crash. */
     @Test fun damagedIndexFileIsBuiltAgain() {
         val data = tmp.newFolder("data")

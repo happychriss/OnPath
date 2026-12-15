@@ -1668,8 +1668,6 @@ class RecordingService : Service() {
             LastActivity.sac(extra.takeIf { it in 1..5 }, stored)
 
         const val CHANNEL_REC = TourChannels.RECORDING
-        /** Old off-route channel (vibrated by itself); deleted, see [CHANNEL_NAV]. */
-        private const val CHANNEL_ALERT_OLD = "offroute"
         /** Off-route question: high importance with sound, no channel vibration (the service vibrates once itself). */
         const val CHANNEL_NAV = TourChannels.QUESTION
         val OFF_ROUTE_VIBRATION = longArrayOf(0, 400, 200, 400, 200, 600)
@@ -1723,7 +1721,6 @@ class RecordingService : Service() {
                     if (nav.lockScreenPublic) lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
             )
-            runCatching { nm.deleteNotificationChannel(CHANNEL_ALERT_OLD) } // expected: the old channel may not exist; nothing to delete then
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_NAV, Txt.s(Res.string.nav_channel_off_route), NotificationManager.IMPORTANCE_HIGH).apply {
                     description = Txt.s(Res.string.nav_channel_off_route_desc)

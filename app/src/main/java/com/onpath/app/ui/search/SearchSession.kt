@@ -330,7 +330,7 @@ class SearchSession(
         /** One [SearchAreas] per app folder for the whole process (one open index file). */
         @Synchronized fun areasFor(filesDir: File, opener: (File) -> SearchDb = { AndroidSearchDb(it) }): SearchAreas =
             areaStores.getOrPut(filesDir.path) {
-                SearchAreas(File(filesDir, "search-areas"), legacyCache = File(filesDir, "search-places-v1.tsv"), opener = opener)
+                SearchAreas(File(filesDir, "search-areas"), opener = opener)
             }
 
         /** The [SearchAreas] of this app folder if a search created it already, else null (health line: never creates one). */
