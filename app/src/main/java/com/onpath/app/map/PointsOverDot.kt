@@ -7,7 +7,7 @@ import org.maplibre.android.style.layers.PropertyFactory as PF
 import org.maplibre.android.style.layers.SymbolLayer
 
 /**
- * The numbered plan points once more, above the position dot, shown only in Plan (owner 2026-11-26, „wichtig ist, dass
+ * The numbered plan points once more, above the position dot, shown only in Plan (owner, „wichtig ist, dass
  * man den Startpunkt sieht“ – option 1): planning you look at the points, navigating at yourself
  * ([PositionDot.pointsOverDot]). Added after the position layers exist, so a plain addLayer is the top of the map.
  * Failing, the dot covers a point as before – reported, never thrown.

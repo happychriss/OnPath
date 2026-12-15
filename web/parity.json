@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "50abec29083bfd67b8609c60be8b5df3dd97a7da"
+      "blob": "286c163969633d46c033c25ee8d32d377fab2f18"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -114,7 +114,7 @@
         "web/app/src/overview.ts",
         "web/engine/src/jvm/kotlin/com/onpath/web/OverviewStyle.kt"
       ],
-      "blob": "79d654427b1cfb912062f4528b8f790d8257a556"
+      "blob": "665b8f76d7ec5d2aba98d20733b592a29d3b1220"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -305,7 +305,7 @@
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "f097124d46d5cca8c016697ba54412effedc69e4"
+      "blob": "7d3992f8e4faf7ccbbee711f487dd645c79a11af"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/ThumbMaker.kt",
@@ -313,7 +313,7 @@
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "d09e1192855e551e2b3e2fc42950e1570d9e2054"
+      "blob": "7f11f36397ed67309e34f07b38031e2d0a6ad078"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt",
@@ -450,7 +450,7 @@
         "web/app/src/routereveal.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "8331ebcff726375978ef05e928e0313013abdb7b"
+      "blob": "2e92e85108607f748f8c678716ef452148ac1f2c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
@@ -467,7 +467,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "1273efb99e604685d0f70e2498240e5f793b044d"
+      "blob": "a8ebb1158995f12bea6d2f99d31a58a60880c2d0"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ProfileScrub.kt",
@@ -483,7 +483,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "8ea8e5a338f27ee3d394d95b24d8f324778be029"
+      "blob": "bc5e6f2ebd6f8aed846169cfce4cd71ede44b044"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/PlanWait.kt",
@@ -3437,7 +3437,7 @@
       "perf": []
     },
     "app/src/main/java/com/onpath/app/map/ActivityLayers.kt": {
-      "blob": "daff315bf987a7e921a9aa43c1ead9653efe426f",
+      "blob": "8aa0d60c52de6f78ffe8a3a080df6d1f944e85cb",
       "perf": [
         "* Filters of the hiking band for the T level [limit] (SAC T1–T5): [HIKE_BAND_LAYERS] id → MapLibre style",
         "fun hikeRouteFilters(limit: Int): Map<String, String> {",

@@ -149,7 +149,7 @@ class HeadingFilter {
 }
 
 /**
- * Whether the phone's compass can be trusted now (owner 2026-10-30). Pure, unit-tested.
+ * Whether the phone's compass can be trusted now (owner). Pure, unit-tested.
  *
  * Untrusted while Android says the sensor's accuracy is UNRELIABLE / LOW (or no contact), while the rotation vector's
  * own heading accuracy estimate is worse than [BAD_ACCURACY_DEG] (back below [GOOD_ACCURACY_DEG] – hysteresis), and for

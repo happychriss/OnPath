@@ -13,7 +13,7 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 /**
- * The planned route's ferry crossings drawn as a ferry (captain 2026-12-08; the planner's 'planned-ferry' alike): over the
+ * The planned route's ferry crossings drawn as a ferry (captain; the planner's 'planned-ferry' alike): over the
  * route and its arrows a white band hides the route there, the ferry blue of the way bars (BreakdownRules "ferry") dashed
  * on it. The pieces come from [RouteWarnings.ferryLines] – the amber "Ferry … – check times" line's own rule.
  */
