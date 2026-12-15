@@ -23,15 +23,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cloud"))
 import r2  # noqa: E402
 from copy_maps_to_production import CONFIRM_FLAG, ROOT, TARGET_BUCKET, VERSION_RE, load_env_file  # noqa: E402
+from job_build import content_type  # noqa: E402
 
 IMMUTABLE = "public, max-age=31536000, immutable"
-
-
-def content_type(name):
-    """As job_build.py content_type."""
-    if name.endswith(".geojson"):
-        return "application/geo+json"
-    return "application/json" if name.endswith(".json") else "application/octet-stream"
 
 
 def digests(path):
