@@ -202,6 +202,9 @@ jobs:
           node web/app/test/pinmenu-check.mjs
           node web/app/test/poidensity-check.mjs
 
+      - name: The long-route memory check's measured points (refused where Chromium's tab died, a 4 GB heap passes)
+        run: node web/app/test/heapfit-check.mjs
+
       # The APK's world overview (docs/map-pipeline.md §9b), from the same GitHub release the app's release workflow
       # downloads (repository variable ONPATH_OVERVIEW_URL there); checked against its SHA256SUMS. Served next to the
       # page so the map is never blank below zoom 10 (docs/design/web-planner.md §16).
@@ -346,6 +349,12 @@ jobs:
       - name: GPX import + long-route rule in Wasm = the JVM (the web's SAX stand-in reads like the JDK's)
         run: node web/app/test/gpx-engine.mjs
 
+      - name: A long plan link opens on a freshly loaded page (Wasm's slow tier, a small stack – no RangeError)
+        run: node web/app/test/longlink-engine.mjs
+
+      - name: A damaged or made-up pairing link gets the page's plain "not a code", never an error (small stack)
+        run: node web/app/test/pairlink-engine.mjs
+
       - name: Planner host tests (web/host)
         working-directory: web/host
         run: node --test
@@ -375,10 +384,12 @@ jobs:
   # ~13 min with 654 s of smokes). sheet-smoke (~480 s) and phonelink-smoke (~350 s, its four "routing data fails" cases
   # each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md) are the long single smokes.
   # link: phonelink, onboarding · sheet: sheet, sync-rate, stop + lowmem (need the Ruhr), snap · sync: sync, deep, activity-look, waitfaces ·
-  # robust: nowebgl, robust, legcache, quiet, perf · areas: areas, parity · ui-live: ui, live, first-visit · cells-edit: cells,
-  # edit, version, follow, zuletzt · gpx: import, multiday, share, track-stays, gpx-second · lang: tabs, first-point-area,
-  # sort, overview, start-view, lang, routes, unreached, levels, center, rubberband, pairphone, restore (the light group: a new smoke goes here) ·
-  # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
+  # robust: nowebgl, robust, legcache, quiet, perf, rd5-busy, rd5-count, legcache-tour · areas: areas, parity, persist-ask,
+  # newplan, daynumbers · ui-live: ui, live, first-visit · cells-edit: cells, edit, version, follow, zuletzt · gpx: import,
+  # multiday, share, track-stays, gpx-second · lang: tabs, first-point-area, sort, overview, start-view, lang, routes,
+  # unreached, levels, center, rubberband, pairphone, restore · maps: search, poipin, noway, menufit, toolbar-hover, csp ·
+  # kept: kept, pairing-cap (maps and kept need a real map cell store: the pre-release ci-cells-<date>, checked by its
+  # sha256; with sheet the groups furthest below the slowest job – a new smoke goes to one of them, lang is near the top).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
   smokes:
@@ -695,6 +706,56 @@ jobs:
         working-directory: web/app
         run: node test/lowmem-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Pairing refuses above the tour limit (browser + phone together, SyncLimits) – nothing merged, nothing sent, the same sentence
+        if: matrix.group == 'kept'
+        working-directory: web/app
+        run: node test/pairing-cap-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The browser's storage question only on the first Save ever, never on opening (owner 2026-12-13)
+        if: matrix.group == 'areas'
+        working-directory: web/app
+        run: node test/persist-ask-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A plan emptied is a new plan – the saved route stays, Undo brings the link back (the app's PlanDocument.cutLink)
+        if: matrix.group == 'areas'
+        working-directory: web/app
+        run: node test/newplan-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Day numbers and the overview line of a saved multi-day trip, read back as the phone reads them (a day without a way – no numbers)
+        if: matrix.group == 'areas'
+        working-directory: web/app
+        run: node test/daynumbers-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Routing data answered 429 – the page waits Retry-After and the route still comes, every leg routed
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/rd5-busy-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Few requests for the routing data – side-by-side parts in one range request, never more than 25 a minute
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/rd5-count-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A multi-day tour from a GPX track opened again (reload, a fresh tab) routes no leg
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/legcache-tour-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A leg without a way – the straight line is no way – no day numbers on it, not drawn as a solid route (Chriss 2026-12-04)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: node test/noway-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A point's menu is always whole in the free map (above the profile, under the top bar, at the left edge)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: node test/menufit-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The map tools explain themselves only on hover (a title on every tool, no note that stays)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: node test/toolbar-hover-smoke.mjs $GITHUB_WORKSPACE/segments
+
       # The map cell store of the maps and kept groups: OSM data built by the laptop, a pre-release asset (never an app build: the
       # app offers only test-<hash> releases). A new store = a new tag + its sha256 here. A wrong sum is red, never a skip.
       - name: Map cell store (cache)
@@ -737,6 +798,10 @@ jobs:
           set -o pipefail
           node test/poipin-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/poipin.log"
           ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/poipin.log" || { echo "::error::poipin-smoke skipped a part"; exit 1; }
+      - name: The planner under the host's Content-Security-Policy (public/_headers) – page, workers, map cells, routing, live page
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: node test/csp-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store
 
       - uses: actions/upload-artifact@v4
         if: always()
