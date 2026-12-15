@@ -2180,7 +2180,7 @@ function keepPlanStats(code: string) {
  */
 async function quietLine(code: string): Promise<'kept' | 'later' | 'never'> {
   if (!(await ready)) return 'later';
-  const shared = await engine.parse('p=' + code).catch(() => null);
+  const shared = await engine.parse('p=' + code).catch((e) => { problem('plan', 'a saved plan not read for its Meine Touren line', e); return null; });
   if (!shared || shared.points.length < 2) return 'never';
   const own = shared.trails != null && [0, 1, 2, 4, 5, 6].includes(shared.trails) ? shared.trails : deviceTrails;
   if (own !== trails) return 'later';
