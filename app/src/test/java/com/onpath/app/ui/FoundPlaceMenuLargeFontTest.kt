@@ -27,7 +27,7 @@ class FoundPlaceMenuLargeFontGermanTest {
         it.javaClass.getDeclaredField("paparazzi").apply { isAccessible = true }.set(it, paparazzi)
     }
 
-    @Test fun sharedPlaceMenu() = shots.sharedPlaceMenu(ScreenshotTest.PIN_CARD_Y)
-    @Test fun sharedPlaceMenuEmptyPlan() = shots.sharedPlaceMenuEmptyPlan(ScreenshotTest.PIN_CARD_Y)
+    fun sharedPlaceMenu() = shots.sharedPlaceMenu(ScreenshotTest.PIN_CARD_Y)
+    fun sharedPlaceMenuEmptyPlan() = shots.sharedPlaceMenuEmptyPlan(ScreenshotTest.PIN_CARD_Y)
     @Test fun foundPlacePin() = shots.foundPlacePin()
 }

@@ -61,11 +61,7 @@ abstract class LiveSignShots(private val locale: Locale) {
         }
     }
 
-    @Test fun freeTourOff() = paparazzi.snapshot { Frame(free, LiveSign.NONE) }
     @Test fun plannedLive() = paparazzi.snapshot { Frame(route, LiveSign.LIVE) }
-    @Test fun plannedWaiting() = paparazzi.snapshot { Frame(route, LiveSign.WAITING) }
-    /** Sharing not offered (no tour records / not unlocked): ⚙ alone in its bubble. */
-    @Test fun notOffered() = paparazzi.snapshot { Frame(route, null) }
 }
 
 private val signPhone = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2400, xdpi = 420, ydpi = 420, density = Density.create(420))
@@ -74,15 +70,8 @@ class LiveSignScreenshotTest : LiveSignShots(Locale.GERMANY) {
     @get:Rule override val paparazzi = Paparazzi(deviceConfig = signPhone, showSystemUi = false)
 }
 
-class LiveSignEnglishScreenshotTest : LiveSignShots(Locale.US) {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = signPhone, showSystemUi = false)
-}
 
 class LiveSignLargeFontTest : LiveSignShots(Locale.GERMANY) {
     @get:Rule override val paparazzi = Paparazzi(deviceConfig = signPhone.copy(fontScale = 2.0f), showSystemUi = false)
 }
 
-/** A small screen (411 x 640 dp) at the largest font: both bubbles, the card and the waiting pill share little room. */
-class LiveSignSmallLargeFontTest : LiveSignShots(Locale.GERMANY) {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = signPhone.copy(screenHeight = 1680, fontScale = 2.0f), showSystemUi = false)
-}

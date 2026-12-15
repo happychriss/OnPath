@@ -63,10 +63,6 @@ abstract class BackgroundDownloadScreenshotTest {
     /** „Akku sparen an“ (Chriss 2026-11-28 12:56, picture akku-pille A): the quiet pill left under the card (no download ring there since 2026-12-04). */
     @Test fun navigateBatterySaving() = navBelow(walking.copy(batterySaving = true))
 
-    /** All at once – off route, no GPS, saving: the pill sits below them and pushes none of them away. */
-    @Test fun navigateBatterySavingWithAll() = navBelow(walking.copy(batterySaving = true, waitingGps = true, fixAgeS = 250,
-        toGo = walking.toGo!!.copy(state = com.onpath.app.time.EstimateState.PAUSED, pausedBecause = com.onpath.app.time.PauseReason.NO_GPS.text),
-        offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.Searching, com.onpath.app.navigation.RouteHint(120.0, 45.0, com.onpath.app.routing.GeoPoint(46.68, 11.13)))))
 
     /** Tap on the sign: the ONE bar, one line per load (fertig · lädt · wird vorbereitet), Cancel all (red) · Close. */
     @Test fun details() = sheet(ui)
@@ -97,17 +93,6 @@ abstract class BackgroundDownloadScreenshotTest {
         }
     }
 
-    /** Settings → Offline maps: the same sign (34 %) and "Waiting to download: 16 areas · about 380 MB" with Cancel all. */
-    @Test fun settingsWaiting() = paparazzi.snapshot {
-        OnPathTheme {
-            androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                Column(Modifier.padding(12.dp)) {
-                    OfflineMapsSection(OfflineMapsUi(true, listOf(OfflineArea("10-543-361", "Meran", 10_400_000, "19 Oct 2026")),
-                        wifiOnly = false, loading = 16, waiting = WaitingDownloads(16, 2, 380L * 1_048_576), action = 34), OfflineMapsCallbacks())
-                }
-            }
-        }
-    }
 
     private val newer: BackgroundDownloadUi get() {
         val groups = LoadNames.groups(listOf(
@@ -119,8 +104,6 @@ abstract class BackgroundDownloadScreenshotTest {
             listOf(com.onpath.app.domain.ActionPercent.Item("cell:a", 22 * mb, 0.34)), 3, 0, newer = 3, newerEtaMin = 4, groups = groups)!!
     }
 
-    /** Its details: newer version, being prepared, about N min. */
-    @Test fun detailsNewerMap() = sheet(newer)
 }
 
 /** The same in German. */

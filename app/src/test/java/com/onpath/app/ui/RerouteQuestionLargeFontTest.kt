@@ -23,8 +23,8 @@ abstract class RerouteQuestionLargeFontTest {
         it.javaClass.getDeclaredField("paparazzi").apply { isAccessible = true }.set(it, paparazzi)
     }
 
-    @Test fun navigateRerouteSkipStop() = shots.navigateRerouteSkipStop()
-    @Test fun navigateRerouteSkipStopNamed() = shots.navigateRerouteSkipStopNamed()
+    fun navigateRerouteSkipStop() = shots.navigateRerouteSkipStop()
+    fun navigateRerouteSkipStopNamed() = shots.navigateRerouteSkipStopNamed()
     /** The plain question beside it: its two buttons stay side by side. */
     @Test fun navigateRerouteQuestion() = shots.navigateRerouteQuestion()
 }

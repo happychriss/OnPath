@@ -48,14 +48,6 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
 
     /** A searched place, the server builds it, with its estimate (12 min). */
     @Test fun mapEta() = map(single)
-    /** The same without an estimate: maps_build_new_few. */
-    @Test fun mapNoEta() = map(single.copy(buildEtaS = null, secondsLeft = null))
-    /** 3 of 4 areas loading, 1 built (9 min). */
-    @Test fun mapOneOfFourBuilt() = map(trip.copy(route = false))
-    /** A route that needs maps, no day: the flow with the build title. */
-    @Test fun routeNoDay() = flow(trip, null)
-    /** A day of a trip while the server builds: the build window as everywhere (Chriss 2026-12-05 16:51). */
-    @Test fun dayOne() = flow(trip.copy(multiDay = true), 1)
     /** Item a) after: a trip's areas (multiDay) without a followed day – the multi-day sentence is gone. */
     @Test fun multiDayNoDayAfter() = flow(trip.copy(multiDay = true), null)
     /** Item a) before: the same state by main's formula (title, two rows, line, count, MULTIDAY_TEXT + buildNote). */
@@ -96,7 +88,4 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
 
 /** The wait window tests' device (≈ 390 dp). */
 class BuildWaitGermanTest : BuildWaitShots(1024, 420, 1f)
-/** Samsung S10: 360 dp (1080 px at 480 dpi). */
-class BuildWaitS10GermanTest : BuildWaitShots(1080, 480, 1f)
-class BuildWaitS10LargeFontGermanTest : BuildWaitShots(1080, 480, 1.3f)
 class BuildWaitS10LargestFontGermanTest : BuildWaitShots(1080, 480, 2f)

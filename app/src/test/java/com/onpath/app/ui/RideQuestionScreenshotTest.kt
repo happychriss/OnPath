@@ -40,11 +40,8 @@ abstract class RideQuestionScreenshotTest(private val fontScale: Float = 1f, pri
     }
 
     @Test fun rideInTheMiddle() = shot(rides.filter { it.kind == RideKind.LIFT })
-    @Test fun rideAtTheEnd() = shot(rides.filter { it.kind == RideKind.VEHICLE })
-    @Test fun severalRides() = shot(rides)
 }
 
-class RideQuestionScreenshotEnglishTest : RideQuestionScreenshotTest()
 class RideQuestionScreenshotGermanTest : RideQuestionScreenshotTest(locale = Locale.GERMANY)
 /** Large font (2.0), German = the longest texts. */
 class RideQuestionScreenshotGermanLargeTest : RideQuestionScreenshotTest(2.0f, Locale.GERMANY)

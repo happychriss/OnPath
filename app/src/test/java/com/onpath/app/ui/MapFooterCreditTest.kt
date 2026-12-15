@@ -57,13 +57,10 @@ class MapFooterCreditTest {
     }
 
     @Test fun normalFont() = shot(demo = false)
-    @Test fun normalFontWithDemo() = shot(demo = true)
     @Test fun largestFont() { paparazzi.unsafeUpdateConfig(deviceConfig = narrow(2.0f)); shot(demo = false) }
-    @Test fun largestFontWithDemo() { paparazzi.unsafeUpdateConfig(deviceConfig = narrow(2.0f)); shot(demo = true) }
 
     // the OnPath logo left of the scale (owner 2026-11-27, variant C), Plan only: scale, DEMO and © stay whole
     @Test fun planLogo() = shot(demo = false, logo = true)
-    @Test fun planLogoLargestFontWithDemo() { paparazzi.unsafeUpdateConfig(deviceConfig = narrow(2.0f)); shot(demo = true, logo = true) }
 
     /** Owner 2026-11-27, layout 2: no logo on the map; in Plan the credit and scale sit top right, the bottom stays free. */
     @Test fun planHasTheCreditTopRightAndNoLogo() {

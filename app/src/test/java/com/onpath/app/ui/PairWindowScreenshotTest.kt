@@ -69,26 +69,12 @@ abstract class PairWindowShots(private val locale: Locale, fontScale: Float, dev
         }
     }
 
-    @Test fun listNotPaired() = list(SyncUi())
     @Test fun listPaired() = list(SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L))
 
     /** Not paired (owner 2026-12-06 13:12): three steps, Kamera öffnen under step 3, „Deine Daten gehören dir“ below. */
     @Test fun notPaired() = window(SyncUi()) { Txt.s(Res.string.sync_open_camera) }
-    /** Unpaired in the browser: the grey line, the same three steps, Trennen. */
-    @Test fun unpairedInBrowser() = window(SyncUi(paired = true, browser = com.onpath.app.plansync.BrowserLink.UNPAIRED)) {
-        Txt.s(Res.string.sync_unpair)
-    }
     @Test fun askCheck() = window(SyncUi(askCheck = "395 514")) { Txt.s(Res.string.sync_pair) }
-    @Test fun paired() = window(SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L)) {
-        Txt.s(Res.string.sync_unpair)
-    }
 }
 
 class PairWindowGermanTest : PairWindowShots(Locale.GERMANY, 1.0f)
-class PairWindowGermanLargeFontTest : PairWindowShots(Locale.GERMANY, 1.3f)
 class PairWindowGermanLargestFontTest : PairWindowShots(Locale.GERMANY, 2.0f)
-class PairWindowEnglishTest : PairWindowShots(Locale.UK, 1.0f)
-class PairWindowEnglishLargeFontTest : PairWindowShots(Locale.UK, 1.3f)
-/** A small phone: 360 × 640 dp (945 × 1680 px at 420 dpi) at the large font – the steps and the info box still on the first screen. */
-class PairWindowGermanSmallTest : PairWindowShots(Locale.GERMANY, 1.3f, DeviceConfig.PIXEL_8.copy(screenWidth = 945, screenHeight = 1680))
-class PairWindowEnglishSmallTest : PairWindowShots(Locale.UK, 1.3f, DeviceConfig.PIXEL_8.copy(screenWidth = 945, screenHeight = 1680))

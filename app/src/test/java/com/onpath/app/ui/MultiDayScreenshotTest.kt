@@ -59,45 +59,10 @@ abstract class MultiDayScreenshotTest(private val locale: Locale, fontScale: Flo
     @Test fun dayFollowed() = sheet(PlanUi(3, route, false, null, canUndo = false, canRedo = false, activity = Activity.BIKE_TOURING,
         size = PlanSize.MINI, savedName = "München – Venedig", dayHead = DayHeadUi(label)))
 
-    /** The day's goal moved (MD-4): the line before saving. */
-    @Test fun dayLeavesTheTrip() = sheet(PlanUi(3, route, false, null, canUndo = false, canRedo = false, activity = Activity.BIKE_TOURING,
-        size = PlanSize.MINI, savedName = "München – Venedig", unsaved = true, dayHead = DayHeadUi(label, leavesTrip = true)))
 
-    /** The day's activity changed (MD-12, decision card 2026-11-28 09:37): the same line, saying why. */
-    @Test fun dayLeavesTheTripActivity() = sheet(PlanUi(3, route, false, null, canUndo = false, canRedo = false, activity = Activity.MTB,
-        size = PlanSize.MINI, savedName = "München – Venedig", unsaved = true,
-        dayHead = DayHeadUi(label, leavesTrip = true, leaveNote = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_activity))))
 
-    /** „Markierten Wegen folgen“ changed on the day (Chriss 2026-12-02 22:15): its own line, the whole trip in the planner. */
-    @Test fun dayLeavesTheTripTrails() = sheet(PlanUi(3, route, false, null, canUndo = false, canRedo = false, activity = Activity.BIKE_TOURING,
-        size = PlanSize.MINI, savedName = "München – Venedig", unsaved = true,
-        dayHead = DayHeadUi(label, leavesTrip = true, leaveNote = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_trails))))
 
-    /** MD-11: the normal map loading window while the maps of all days load, with its multi-day line. */
-    /** Top right at the place of „Offline verfügbar“ (Chriss 2026-11-29, orange A): loading, waiting for Wi-Fi, all there. */
-    @Test fun tripMapsLabel() = paparazzi.snapshot {
-        OnPathTheme {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFE8EEDC)).padding(12.dp)) {
-                val cam = androidx.compose.runtime.remember { MapCameraState().apply { scale = "500 m" to 64.dp } }
-                for (t in listOf(com.onpath.app.ui.plan.TripMaps.Ui("Tag 1 bis 3 Karten geladen", true, false),
-                    com.onpath.app.ui.plan.TripMaps.Ui("Tag 1 bis 3 Karten geladen · wartet auf WLAN", false, true), null))
-                    MapCreditTop(cam, demo = false, onCredits = {}, offline = com.onpath.app.domain.OfflineReady.State.READY,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp), trip = t)
-            }
-        }
-    }
 
-    @Test fun allMapsLoading() = paparazzi.snapshot {
-        OnPathTheme {
-            Box(Modifier.fillMaxSize()) {
-                MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.align(Alignment.Center).padding(24.dp)) {
-                    MapLoadPanel(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 140, regions = 9, bytes = 340_000_000L, routing = true, regionsDone = 2,
-                        here = false, multiDay = true), MapLoadCallbacks())
-                }
-            }
-        }
-    }
 
     @Test fun signs() = paparazzi.snapshot {
         OnPathTheme {

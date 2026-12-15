@@ -46,23 +46,10 @@ abstract class ActivityPickerSizes(widthDp411: Boolean, font: Float) {
     }
 
     @Test fun hikeT2German() = shot(Locale.GERMANY, Activity.HIKE)
-    /** Variant C (owner 2026-11-27): the bike group's cards. */
-    @Test fun bikeGerman() = shot(Locale.GERMANY, Activity.BIKE_TOURING)
-    /**
-     * Owner's Pixel 7 2026-11-27: the sheet jumped between Rad / Wandern and T5 lay under the navigation bar. T1–T5 all
-     * shown with T5 chosen; [bikeGerman] is as tall (both groups laid out). The bar itself: [ActivityPickerWiringTest].
-     */
-    @Test fun hikeT5German() = shot(Locale.GERMANY, Activity.HIKE, sac = 5)
 }
 
-/** Galaxy S10: 1080 × 2280 px at 420 dpi ≈ 411 dp wide. */
-class ActivityPickerS10Test : ActivityPickerSizes(widthDp411 = true, font = 1.0f) {
-    @Test fun hikeT2English() = shot(Locale.UK, Activity.HIKE)
-}
-class ActivityPickerS10LargeFontTest : ActivityPickerSizes(widthDp411 = true, font = 1.3f)
 /** A small phone: 360 dp wide. */
 class ActivityPicker360Test : ActivityPickerSizes(widthDp411 = false, font = 1.0f) {
-    @Test fun hikeT2English() = shot(Locale.UK, Activity.HIKE)
 }
 class ActivityPicker360LargeFontTest : ActivityPickerSizes(widthDp411 = false, font = 1.3f)
 

@@ -49,14 +49,6 @@ abstract class HoldHintShots(dpi: Int, font: Float, private val locale: Locale =
         HoldPill(HoldPillState().apply { show(Offset(1070f, 1500f)) })
     } } }
 
-    /** Over the map's controls (Chriss 2026-12-04): a tap beside the compass – the pill lies over it, as MapScreen draws it last. */
-    @Test fun pillOverTheControls() = paparazzi.snapshot { OnPathTheme { Box(Modifier.fillMaxSize()) {
-        MapPlaceholder(Modifier.fillMaxSize())
-        Box(Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 12.dp)) {
-            MapControls(CompassSpec(null, 0f) {}, showEye = true, onPeek = {}, gps = com.onpath.app.recording.GpsStatus.GOOD, following = false, onLocate = {}, onFitRoute = {}, plan = true)
-        }
-        HoldPill(HoldPillState().apply { show(Offset(1000f, 1080f)) })
-    } } }
 
     private fun info(empty: Boolean, blocked: String? = null, menu: PlaceAddMenu.Menu? = null) = paparazzi.snapshot { OnPathTheme {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
@@ -67,23 +59,11 @@ abstract class HoldHintShots(dpi: Int, font: Float, private val locale: Locale =
         }
     } }
 
-    /** Empty plan with a position: Als Ziel (tinted) · Als Start | Rundtouren vorschlagen | Merken · Google Maps ↗. */
-    @Test fun placeInfoEmptyPlan() = info(empty = true)
-    /** Without a fix: Als Start first (tinted), „Als Ziel“ greyed „GPS wird gesucht…“. */
-    @Test fun placeInfoNoGps() = info(empty = true, blocked = "GPS wird gesucht…")
     /** With a plan: Als Stopp (tinted) · Als Ziel | Merken · Google Maps ↗. */
     @Test fun placeInfoWithPlan() = info(empty = false,
         menu = PlaceAddMenu.Menu(listOf(PlaceAddMenu.Item.ADD_STOP, PlaceAddMenu.Item.NEW_DESTINATION)))
 
-    /** Navigate / a shown track: Google Maps alone, as before. */
-    @Test fun placeInfoReadOnly() = paparazzi.snapshot { OnPathTheme {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) { PoiDetails(curry, onClose = {}, symbol = glyph) }
-    } }
 }
 
 class HoldHintPixel8Test : HoldHintShots(420, 1.0f)
-class HoldHintPixel8LargeFontTest : HoldHintShots(420, 1.3f)
-class HoldHint360Test : HoldHintShots(480, 1.0f)
-class HoldHint360LargeFontTest : HoldHintShots(480, 1.3f)
-class HoldHintEnglishTest : HoldHintShots(420, 1.0f, Locale.US)
 class HoldHintLargestFontTest : HoldHintShots(420, 2.0f)

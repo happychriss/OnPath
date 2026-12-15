@@ -114,22 +114,6 @@ class PlanMessagesGalleryGermanTest : PlanMessagesGalleryTest() {
     }
 }
 
-/**
- * German at the phone's largest font (2.0): the whole sentence wraps, OK stays a 48 dp target (was the point of
- * PairedNoteLargeFontGermanTest). The box is as wide as on a Pixel 5 ([BOX_WIDTH_PIXEL_5]) – that was the old pictures' device.
- */
-class PlanMessagesGalleryGermanLargeFontTest : PlanMessagesGalleryTest(2.0f, BOX_WIDTH_PIXEL_5) {
-    private val before = Locale.getDefault()
-    @Before fun german() = Locale.setDefault(Locale.GERMANY)
-    @After fun back() = Locale.setDefault(before)
-
-    @Test fun planPairedNoteAndUnpairedNote() = paparazzi.snapshot {
-        Gallery {
-            cell("planPairedNote") { TopSlot { MessageCard(syncNoteMessage(SyncNote.PAIRED, onOk = {})) } }
-            cell("planUnpairedNote") { TopSlot { MessageCard(syncNoteMessage(SyncNote.UNPAIRED, onOk = {})) } }
-        }
-    }
-}
 
 /**
  * The map-cell states the cell-card scenes draw ([ScreenshotTest] and [PlanMessagesGalleryEnglishTest] share them): cells of

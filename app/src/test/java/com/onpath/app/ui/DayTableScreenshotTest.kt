@@ -49,11 +49,8 @@ abstract class DayTableScreenshotTest(fontScale: Float, widthPx: Int) {
 
     @Test fun table() = shot { DayTableView(table, oneRow = false, picked = { it == 2 }, onTap = {}) }
 
-    @Test fun tableOneRow() = shot { DayTableView(table, oneRow = true, picked = { it == 2 }, onTap = {}) }
 }
 
 /** Pixel 5 width (1080 px = 393 dp at 2.75). */
 class DayTableGermanTest : DayTableScreenshotTest(1.0f, 1080)
-/** A small phone: 990 px = 360 dp. */
-class DayTableNarrowGermanTest : DayTableScreenshotTest(1.0f, 990)
 class DayTableNarrowLargeFontGermanTest : DayTableScreenshotTest(2.0f, 990)

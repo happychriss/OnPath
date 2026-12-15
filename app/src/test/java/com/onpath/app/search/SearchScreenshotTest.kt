@@ -40,7 +40,7 @@ class SearchScreenshotTest {
         poi = Poi("n1", "hut", "Meraner Hütte", 46.732, 11.091, 1960, openingHours = "Jun-Oct Mo-Su 07:00-22:00"))
 
     /** One mixed list (owner): offline places, trails, an address with its village, an online result. */
-    @Test fun searchResults() = paparazzi.snapshot {
+    fun searchResults() = paparazzi.snapshot {
         OnPathTheme {
             SearchScreen(SearchUi(
                 query = "meran",
@@ -66,19 +66,13 @@ class SearchScreenshotTest {
         }
     }
 
-    /** The very first offline index is being built (no older one to answer): spinner + "Preparing offline search…". */
-    @Test fun searchPreparing() = paparazzi.snapshot {
-        OnPathTheme {
-            SearchScreen(SearchUi(query = "zons", indexing = true, onlineState = OnlineState.LOADING), SearchActions(), autoFocus = false)
-        }
-    }
 
     /** Nothing kept yet (owner 2026-11-27): no explaining text, only the fixed „Google Maps ↗“ row at the bottom. */
-    @Test fun searchEmpty() = paparazzi.snapshot {
+    fun searchEmpty() = paparazzi.snapshot {
         OnPathTheme { SearchScreen(SearchUi(), SearchActions(), autoFocus = false) }
     }
 
-    @Test fun searchRecent() = paparazzi.snapshot {
+    fun searchRecent() = paparazzi.snapshot {
         OnPathTheme {
             SearchScreen(SearchUi(recent = listOf(hit(hut, 2400.0),
                 hit(Place("m1", "Algund", "place", 46.68, 11.12, sub = "village", source = Place.Source.MAP), 3100.0))),

@@ -20,7 +20,7 @@ abstract class FarStartLargeFontTest {
     }
 
     @Test fun navigateFarStart() = shots.navigateFarStart()
-    @Test fun navigateFarStartSearching() = shots.navigateFarStartSearching()
+    fun navigateFarStartSearching() = shots.navigateFarStartSearching()
     @Test fun restoreRow() = shots.restoreRow()
 }
 

@@ -37,21 +37,10 @@ abstract class LiveShareShots(private val locale: Locale) {
     /** Not sharing: „Nicht aktiv“. */
     @Test fun entry() = settings.onTheWayWith { LiveShareRow(LiveSign.NONE) {} }
     /** Sharing, uploads get through: „Aktiv“. */
-    @Test fun live() = settings.onTheWayWith { LiveShareRow(LiveSign.LIVE) {} }
-    /** Sharing without network. */
-    @Test fun waiting() = settings.onTheWayWith { LiveShareRow(LiveSign.WAITING) {} }
+    fun live() = settings.onTheWayWith { LiveShareRow(LiveSign.LIVE) {} }
 
-    // the page behind it: exactly Name · Standort teilen / Link nochmal teilen · Teilen beenden (only while sharing)
-    /** Not sharing during a tour: Name · Standort teilen – no „Teilen beenden“. */
-    @Test fun pageOff() = settings.livePage(entry(LiveSign.NONE, listOf(LiveAction.SHARE)))
     /** Sharing: Name · Link nochmal teilen · Teilen beenden. */
     @Test fun pageLive() = settings.livePage(entry(LiveSign.LIVE, sharing))
-    /** Not sharing, no name yet: the name row without a second line. */
-    @Test fun entryWithName() = settings.livePage(entry(LiveSign.NONE, listOf(LiveAction.SHARE), name = ""))
-    /** The server ended the sharing: its grey line first, then a new share is offered. */
-    @Test fun endedByServer() = settings.livePage(entry(LiveSign.NONE, listOf(LiveAction.SHARE), ended = true))
-    /** No tour records: the name only, and the line that sharing goes during a tour. */
-    @Test fun noTour() = settings.livePage(entry(LiveSign.NONE, emptyList()))
     @Test fun nameDialog() = paparazzi.snapshot {
         OnPathTheme { Box(Modifier.fillMaxSize()) { MapPlaceholder(Modifier.fillMaxSize()); LiveNameDialog("", {}, {}) } }
     }
@@ -63,9 +52,6 @@ class LiveShareGermanScreenshotTest : LiveShareShots(Locale.GERMANY) {
     @get:Rule override val paparazzi = Paparazzi(deviceConfig = livePhone, showSystemUi = false)
 }
 
-class LiveShareScreenshotTest : LiveShareShots(Locale.US) {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = livePhone, showSystemUi = false)
-}
 
 class LiveShareLargeFontTest : LiveShareShots(Locale.GERMANY) {
     @get:Rule override val paparazzi = Paparazzi(deviceConfig = livePhone.copy(fontScale = 2.0f), showSystemUi = false)

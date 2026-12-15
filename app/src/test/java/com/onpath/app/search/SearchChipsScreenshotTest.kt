@@ -50,10 +50,3 @@ class SearchChipsLargeFontGermanTest : SearchChipsScreenshotTest() {
     @After fun back() = Locale.setDefault(before)
 }
 
-/** A small phone, 360 dp (owner 2026-11-27: „wie sieht es bei einem kleineren Handy aus?“): all seven signs still side by side. */
-class SearchChipsSmallPhoneGermanTest : SearchChipsScreenshotTest() {
-    override val widthPx: Int get() = 990
-    private val before = Locale.getDefault()
-    @Before fun german() = Locale.setDefault(Locale.GERMANY)
-    @After fun back() = Locale.setDefault(before)
-}

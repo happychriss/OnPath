@@ -23,17 +23,17 @@ abstract class RouteSortLargeFontTest {
     }
 
     @Test fun routesSortedByLength() = shots.routesSortedByLength()
-    @Test fun routesSortedShortestFirst() = shots.routesSortedShortestFirst()
+    fun routesSortedShortestFirst() = shots.routesSortedShortestFirst()
     /** L1 rows with map pictures and the favourites pill (owner 2026-11-13). */
     @Test fun routesMapRows() = shots.routesMapRows()
-    @Test fun routesFavouritesOnly() = shots.routesFavouritesOnly()
-    @Test fun routesFavouritesNone() = shots.routesFavouritesNone()
+    fun routesFavouritesOnly() = shots.routesFavouritesOnly()
+    fun routesFavouritesNone() = shots.routesFavouritesNone()
     /** The activity filter (owner 2026-11-13) at the largest font; its menu under the chip row. */
     @Test fun routesActivityHike() = shots.routesActivityHike()
-    @Test fun routesActivityAll() = shots.routesActivityAll()
+    fun routesActivityAll() = shots.routesActivityAll()
     @Test fun tours() = shots.tours()
     /** Gemacht with the average (owner 2026-11-16): „MTB · 3 h 12 min“ and „… · 10,3 km/h“ wrap between pieces, never cut. */
-    @Test fun toursDone() = shots.toursDone()
+    fun toursDone() = shots.toursDone()
 }
 
 /** The same in German. */

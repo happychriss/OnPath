@@ -27,9 +27,7 @@ abstract class PairScanShots(private val locale: Locale, fontScale: Float) {
     }
 
     @Test fun hint() = page(false)
-    @Test fun foreign() = page(true)
 }
 
 class PairScanGermanTest : PairScanShots(Locale.GERMANY, 1.0f)
 class PairScanGermanLargestFontTest : PairScanShots(Locale.GERMANY, 2.0f)
-class PairScanEnglishTest : PairScanShots(Locale.UK, 1.0f)

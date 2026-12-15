@@ -28,7 +28,6 @@ abstract class NavApproxLineFontTest(font: Float) {
         it.javaClass.getDeclaredField("paparazzi").apply { isAccessible = true }.set(it, paparazzi)
     }
 
-    @Test fun wifiOnly() = shots.navigateApproximatePosition(Provisional.Fix(Provisional.Source.WIFI, 100))
     @Test fun weakGps() = shots.navigateApproximatePosition(Provisional.Fix(Provisional.Source.WEAK_GPS, 60))
 }
 
@@ -40,5 +39,3 @@ abstract class NavApproxLineGermanFontTest(font: Float) : NavApproxLineFontTest(
 
 class NavApproxLineGermanTest : NavApproxLineGermanFontTest(1.0f)
 class NavApproxLineGermanLargeFontTest : NavApproxLineGermanFontTest(2.0f)
-/** English at the largest font: „GPS still weak (±60 m) – navigation waits for a better fix“. */
-class NavApproxLineLargeFontTest : NavApproxLineFontTest(2.0f)

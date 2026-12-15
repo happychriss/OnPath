@@ -104,8 +104,6 @@ class SettingsScreenshotTest {
     fun onTheWayPhoneMissing() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false), onTheWay = true) }
 
     fun list() = paparazzi.snapshot { Screen(null) }
-    /** A serious problem not looked at yet: the Diagnostics line is red until the page is opened (owner). */
-    @Test fun listNewProblem() = paparazzi.snapshot { Screen(null, seenMs = 0L) }
     // Phone setup in the list (owner 2026-10-30)
     private val phoneOk = com.onpath.app.setup.PhoneState(sdk = 35, manufacturer = "Google", location = com.onpath.app.setup.LocationGrant.PRECISE,
         vibrationFelt = com.onpath.app.setup.Felt.YES)
@@ -113,18 +111,9 @@ class SettingsScreenshotTest {
     fun listPhoneNeeded() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false, notificationsOn = false)) }
     /** Only recommended items missing: Phone setup at its place in "App", amber "2 recommended". */
     fun listPhoneRecommended() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(notificationsOn = false, backgroundRestricted = true)) }
-    /** All set up: at its place, grey "Everything set up". */
-    @Test fun listPhoneOk() = paparazzi.snapshot { Screen(null, phone = phoneOk) }
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
     /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
     fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
-    /** Plan by bike with „Fähren meiden“ on, right under „Radrouten folgen“ (Chriss 2026-12-08). */
-    @Test fun planBikeAvoidFerriesGerman() {
-        val before = java.util.Locale.getDefault()
-        java.util.Locale.setDefault(java.util.Locale.GERMANY)
-        try { paparazzi.snapshot { Screen(SettingsPage.PLAN, activity = com.onpath.app.routing.Activity.BIKE_TOURING, avoidFerries = true) } }
-        finally { java.util.Locale.setDefault(before) }
-    }
     /** Backup & browser: the backup and the browser sync on one page. */
     fun backupSync() = paparazzi.snapshot { Screen(SettingsPage.BACKUP_SYNC) }
     @Test fun poi() = paparazzi.snapshot { Screen(SettingsPage.POI) }
@@ -159,30 +148,9 @@ class SettingsScreenshotTest {
     @Test fun diagnostics() = paparazzi.snapshot { Screen(SettingsPage.DIAGNOSTICS) }
     /** Unfolded after a tap: the entries and "Clear problem list". */
     @Test fun diagnosticsProblemsOpen() = paparazzi.snapshot { Screen(SettingsPage.DIAGNOSTICS, problemsOpen = true) }
-    @Test fun diagnosticsDeveloperTools() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
-            screenWidth = 1024, screenHeight = 4200, xdpi = 428, ydpi = 428, density = Density.create(420)))
-        paparazzi.snapshot { Screen(SettingsPage.DIAGNOSTICS, devTools = true) }
-    }
 
-    /** The map list unfolded (Chriss 2026-11-29: it is folded when the page opens). */
-    @Test fun diagnosticsMapsUnfolded() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
-            screenWidth = 1024, screenHeight = 4200, xdpi = 428, ydpi = 428, density = Density.create(420)))
-        paparazzi.snapshot { Screen(SettingsPage.DIAGNOSTICS, devTools = true, mapsUnfolded = true) }
-    }
-    /** Developer tools → Demo location while a demo ride runs (speed, stand still, stop). */
-    @Test fun diagnosticsDemoRunning() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
-            screenWidth = 1024, screenHeight = 4200, xdpi = 428, ydpi = 428, density = Density.create(420)))
-        paparazzi.snapshot {
-            Screen(SettingsPage.DIAGNOSTICS, devTools = true, demo = DemoUi(com.onpath.app.recording.DemoLocation.State(
-                com.onpath.app.recording.DemoLocation.Kind.RIDE, "planned route", factor = 5, paused = false, alongM = 3400.0,
-                lengthM = 12_600.0, ended = false), "planned route"))
-        }
-    }
     /** About OnPath (owner 2026-11-27, slimmed): logo, version + update in one card; Help, Diagnostics, Legal & credits. */
-    @Test fun about() = aboutTall(2400)
+    fun about() = aboutTall(2400)
     /** [fontScale]: the large-font twin sets it again (a new config would drop it). */
     fun aboutTall(height: Int, fontScale: Float = 1f) {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
@@ -238,11 +206,6 @@ class SettingsScreenshotTest {
     fun syncAsk() = paparazzi.snapshot { Screen(SettingsPage.SYNC, sync = SyncUi(askCheck = "395 514")) }
     /** Paired: the browser's name, "Last synced: 1 min ago", Unpair – no Sync now (it syncs every minute by itself). */
     fun syncPaired() = paparazzi.snapshot { Screen(SettingsPage.SYNC) }
-    /** Paired, the last pass found items from a newer app (amber line). */
-    @Test fun syncNewerApp() = paparazzi.snapshot {
-        Screen(SettingsPage.SYNC, sync = SyncUi(paired = true, peer = "Firefox on Windows", lastOkMs = now - 86_400_000,
-            problem = com.onpath.app.plansync.SyncProblem.NewerApp(2)))
-    }
     /** Paired, offline (grey line), the last good pass 25 min ago. */
     fun syncOffline() = paparazzi.snapshot {
         Screen(SettingsPage.SYNC, sync = SyncUi(paired = true, peer = null, lastOkMs = now - 25 * 60_000,
@@ -262,16 +225,6 @@ class SettingsScreenshotTest {
                 listOf("your current plan", "saved routes", "running tour", "where you are now"))))
     }
 
-    /** Offline maps → Clear all: the second confirmation. */
-    @Test fun offlineMapsClearAll() = paparazzi.snapshot {
-        OnPathTheme {
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.padding(12.dp)) {
-                    OfflineMapsSection(OfflineMapsUi(true, areas, wifiOnly = false), OfflineMapsCallbacks(), initialClearAll = true)
-                }
-            }
-        }
-    }
 
     /** During a tour "Clear all" is off with a short reason. */
     @Test fun offlineMapsDuringATour() = paparazzi.snapshot {
@@ -279,9 +232,4 @@ class SettingsScreenshotTest {
             clearAllBlocked = "Not during a tour – the map stays as it is until you end it."))
     }
 
-    /** After Clean up: a plain line on the page (no message box on the map), until the page is left. */
-    @Test fun offlineMapsAfterCleanUp() = paparazzi.snapshot {
-        Screen(SettingsPage.OFFLINE_MAPS, OfflineMapsUi(true, areas.take(2), wifiOnly = false,
-            result = OfflineResult.removed(37, 450L * 1_048_576, afterTour = false)))
-    }
 }

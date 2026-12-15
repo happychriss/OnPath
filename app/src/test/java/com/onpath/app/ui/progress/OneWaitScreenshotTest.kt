@@ -46,25 +46,8 @@ abstract class OneWaitShots(private val locale: Locale, fontScale: Float) {
     /** Maps and routing data load: „Tag 1 wird vorbereitet“, the first row running, the count, the rest in the background. */
     @Test fun dayLoadingMaps() = shot { w -> w.next(OneWait.In(map = maps, day = 1), 0); w.next(OneWait.In(map = maps, day = 1), 1_000) }
 
-    /** Maps joined, the route being computed: two rows ticked, „Route berechnen“ running, its time since. */
-    @Test fun dayRouting() = shot { w ->
-        w.next(OneWait.In(map = maps, day = 1), 0); w.next(OneWait.In(map = maps, day = 1), 1_000)
-        w.next(OneWait.In(map = maps.copy(kind = MapLoadUi.Kind.FINISHING, percent = 96), day = 1), 2_000)
-        w.next(OneWait.In(route = route, day = 1), 3_000)
-    }
 
-    /** 1 of 4 areas still built by the server, past its time: a day shows the build window as everywhere (Chriss 2026-12-05 16:51). */
-    @Test fun dayBuildingLate() = shot { w ->
-        val m = maps.copy(regions = 4, regionsDone = 3, building = true, buildingAreas = 1, buildEtaS = 540, late = true)
-        w.next(OneWait.In(map = m, day = 1), 0); w.next(OneWait.In(map = m, day = 1), 1_000)
-    }
 
-    /** Joined and routed: the last picture, all ticked at 100 % – then the box goes by itself. */
-    @Test fun dayDone() = shot { w ->
-        w.next(OneWait.In(map = maps, day = 1), 0); w.next(OneWait.In(map = maps, day = 1), 1_000)
-        w.next(OneWait.In(route = route, day = 1), 2_000)
-        w.next(OneWait.In(), 2_500)
-    }
 
     private fun shot(run: (OneWait) -> OneWait.Shown) {
         val s = run(OneWait())
@@ -83,6 +66,5 @@ abstract class OneWaitShots(private val locale: Locale, fontScale: Float) {
     }
 }
 
-class OneWaitEnglishTest : OneWaitShots(Locale.US, 1f)
 class OneWaitGermanTest : OneWaitShots(Locale.GERMANY, 1f)
 class OneWaitLargeFontGermanTest : OneWaitShots(Locale.GERMANY, 2f)

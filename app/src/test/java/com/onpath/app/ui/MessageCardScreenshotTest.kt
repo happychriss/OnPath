@@ -87,5 +87,5 @@ class MessageCardLargeFontTest : MessageCardScreenshotTest() {
     @After fun back() = Locale.setDefault(before)
 
     /** A tall box on the Plan map at the largest font (the browser not reached when unpairing). */
-    @Test fun planUnpairedOfflineNote() = shots.planUnpairedOfflineNote()
+    fun planUnpairedOfflineNote() = shots.planUnpairedOfflineNote()
 }

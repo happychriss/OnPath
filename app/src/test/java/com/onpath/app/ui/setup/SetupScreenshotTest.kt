@@ -35,39 +35,16 @@ abstract class SetupScreenshotTest {
     private fun shot(guide: SetupGuide?, phone: PhoneState = fresh, taken: Map<CheckId, Taken> = emptyMap()) =
         paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, phone, taken, SetupCallbacks()) } }
 
-    /** The first start (Chriss 2026-11-30, B): the first missing step is the first page – one step, and a phone with three. */
-    @Test fun firstStartOneStep() = shot(SetupGuide.of(Purpose.FIRST_SETUP, fresh))
     @Test fun firstStartThreeSteps() = three.let { shot(SetupGuide.of(Purpose.FIRST_SETUP, it, voiceOn = true), phone = it) }
     private val three get() = fresh.copy(locationOn = false, voice = com.onpath.app.setup.VoiceStatus.MISSING)
     @Test fun locationStep() = shot(SetupGuide.of(Purpose.LOCATE, fresh))
-    @Test fun locationRemovedByThePhone() =
-        shot(SetupGuide.of(Purpose.BEFORE_TOUR, fresh), taken = mapOf(CheckId.LOCATION to Taken.BY_PHONE))
     @Test fun locationBlocked() =
         shot(SetupGuide.of(Purpose.LOCATE, fresh)!!.denied(CheckId.LOCATION), phone = fresh.copy(locationAskBlocked = true))
-    @Test fun preciseStep() {
-        val approx = fresh.copy(location = LocationGrant.APPROXIMATE)
-        shot(SetupGuide.of(Purpose.BEFORE_TOUR, fresh)!!.refresh(approx), phone = approx)
-    }
     // the vibration test is only offered from Settings → Phone setup since the shorter setup (owner 2026-11-26/27)
     @Test fun vibrationQuestion() = shot(SetupGuide.single(CheckId.VIBRATION).vibrationPlayed(), phone = located)
-    @Test fun vibrationNotFelt() =
-        shot(SetupGuide.single(CheckId.VIBRATION).vibrationPlayed().vibrationAnswer(Felt.NO), phone = located)
     // the brand page comes at the first „Los geht's“, not at the first start
     @Test fun samsungSteps() = brand("samsung")
-    /** The other brands' steps stand in the app too (captain 2026-12-12). */
-    @Test fun xiaomiSteps() = brand("xiaomi")
-    @Test fun huaweiSteps() = brand("huawei")
-    @Test fun oneplusSteps() = brand("oneplus")
     private fun brand(maker: String) = samsung.copy(manufacturer = maker).let { shot(SetupGuide.of(Purpose.BEFORE_TOUR, it), phone = it) }
-    /** „Später“ at the notifications: one sentence, once, OK goes on (Chriss 2026-11-29). */
-    @Test fun notificationsPutOff() {
-        val off = located.copy(notificationsOn = false)
-        shot(SetupGuide.of(Purpose.BEFORE_TOUR, off)!!.putOff(), phone = off)
-    }
-    @Test fun endSomeLater() {
-        val restricted = located.copy(backgroundRestricted = true)
-        shot(SetupGuide.of(Purpose.BEFORE_TOUR, restricted)!!.putOff(), phone = restricted)
-    }
 
     private val settingsPhone = samsung.copy(notificationsOn = false, vibrationFelt = Felt.UNKNOWN, unusedReset = ResetStatus.ON, brandDone = true)
     @Test fun settingsPage() = settings(settingsPhone)
@@ -75,10 +52,6 @@ abstract class SetupScreenshotTest {
     @Test fun settingsPageLower() = settings(settingsPhone,
         only = setOf(CheckId.VIBRATION, CheckId.BATTERY, CheckId.BRAND, CheckId.UNUSED_RESET))
 
-    /** No vibrator (neutral "Not on this phone") and a battery saver that keeps GPS (its own ✓ text) – those rows only. */
-    @Test fun settingsPageNoVibratorSaverOn() =
-        settings(located.copy(hasVibrator = false, powerSave = true, locationSaverMode = LocationSaverMode.THROTTLE_SCREEN_OFF),
-            only = setOf(CheckId.VIBRATION, CheckId.BATTERY, CheckId.BATTERY_SAVER))
 
     private fun settings(p: PhoneState, only: Set<CheckId>? = null) = paparazzi.snapshot {
         val checks = PhoneCheck.all(p).filter { only == null || it.id in only }

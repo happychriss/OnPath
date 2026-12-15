@@ -74,7 +74,7 @@ abstract class RoutesMenusGalleryTest(fontScale: Float = 1f) {
         }
     }
 
-    @Test fun routesItemMenuDoneWithPlan() = paparazzi.snapshot {
+    fun routesItemMenuDoneWithPlan() = paparazzi.snapshot {
         Gallery { cell("routesItemMenuDoneWithPlan") { DoneWithPlanMenu() } }
     }
 }

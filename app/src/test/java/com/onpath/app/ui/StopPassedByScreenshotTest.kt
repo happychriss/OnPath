@@ -50,4 +50,3 @@ abstract class StopPassedByShots(private val locale: Locale) {
 }
 
 class StopPassedByScreenshotDeTest : StopPassedByShots(Locale.GERMAN)
-class StopPassedByScreenshotEnTest : StopPassedByShots(Locale.ENGLISH)

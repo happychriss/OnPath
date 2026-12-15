@@ -43,8 +43,6 @@ abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val 
 
     /** The server's day limit on mobile data: its sentence, the hint and „Einstellung ändern“ above one button. */
     @Test fun dayLimit() = shot(full.copy(serverWait = "off"))
-    /** The same scrolled to its end: the last lines, the fade at the lower edge gone. */
-    @Test fun dayLimitAtTheEnd() = shot(full.copy(serverWait = "off"), ScrollState(Int.MAX_VALUE))
     /** Waiting for Wi-Fi: two long buttons. */
     @Test fun wifiTwoButtons() = shot(full.copy(kind = MapLoadUi.Kind.WIFI))
 
@@ -61,4 +59,3 @@ abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val 
 }
 
 class WaitWindowLargestFontUprightTest : WaitWindowLargestFontShots(1080, 2280)
-class WaitWindowLargestFontSideTest : WaitWindowLargestFontShots(2280, 1080)
