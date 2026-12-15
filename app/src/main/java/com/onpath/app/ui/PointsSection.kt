@@ -99,7 +99,7 @@ fun PointsSection(
     /** That container's visible part (for the auto-scroll edges). */
     viewport: () -> LayoutCoordinates? = { null },
     /**
-     * Undo / redo at the title's right (owner 2026-11-18, answer 4): the full sheet hides the map's undo pill, so the
+     * Undo / redo at the title's right (owner, answer 4): the full sheet hides the map's undo pill, so the
      * same actions stand here ([UndoPill] inSheet); null = cannot act now, both null = not shown.
      */
     onUndo: (() -> Unit)? = null,
@@ -301,7 +301,7 @@ private fun PointMarker(r: PlanPointRow, count: Int) {
         PointRole.STOP -> OnPathColors.PointStop
     }
     Box(Modifier.size(28.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-        // the goal: a flag like on the map (owner 2026-11-06, polish 7)
+        // the goal: a flag like on the map (owner, polish 7)
         if (r.role == PointRole.GOAL && !r.loop) Icon(Icons.Filled.Flag, null,
             tint = Color.White, modifier = Modifier.size(16.dp))
         else Text(if (r.loop) "↺" else "${r.planIndex + 1}", color = Color.White, fontSize = if (r.loop) 15.sp else 13.sp,
@@ -309,7 +309,7 @@ private fun PointMarker(r: PlanPointRow, count: Int) {
     }
 }
 
-/** The row texts are shared with the web planner (web review M15). */
-private fun roleText(r: PlanPointRow): String? = com.onpath.app.routing.PlanPoints.roleText(r)
+/** The row texts are shared with the web planner. */
+private fun roleText(r: PlanPointRow): String? = PlanPoints.roleText(r)
 
-private fun legText(r: PlanPointRow): String? = com.onpath.app.routing.PlanPoints.legText(r)
+private fun legText(r: PlanPointRow): String? = PlanPoints.legText(r)

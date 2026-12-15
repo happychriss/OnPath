@@ -37,7 +37,7 @@ import com.onpath.app.ui.warmShadow
 import com.onpath.strings.*
 
 /**
- * „Geplant 12 · Gemacht 8“ (owner 2026-11-27; clearer Chriss 2026-11-30, S3): a sliding switch – a darker track, the thumb
+ * „Geplant 12 · Gemacht 8“ (owner; clearer owner, S3): a sliding switch – a darker track, the thumb
  * blue for Geplant and green for Gemacht (the colours of the tours' lines) with a sign each, it glides over; each side with its number of routes / tours, no ✓. 48 dp tall, each half
  * a selectable (TalkBack: a tab). [counts] by tab.
  */

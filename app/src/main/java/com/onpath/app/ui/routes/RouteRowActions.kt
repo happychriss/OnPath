@@ -1,10 +1,15 @@
 package com.onpath.app.ui.routes
 
+import com.onpath.app.data.Format
+import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
+import com.onpath.app.plansync.SyncedRouting
+import com.onpath.app.routing.PlannedNumbers
+import com.onpath.app.ui.ReviewText
 import com.onpath.strings.*
 
 /**
- * Which actions a row in My routes offers and where (owner 2026-11-07 09:40, after the clean-up page): every action lives
+ * Which actions a row in My routes offers and where (owner, after the clean-up page): every action lives
  * in exactly ONE place.
  * - Zuletzt (drafts): Speichern and Löschen right on the row (fast clean-up); its ⋮ holds only what is left (Umbenennen,
  *   GPX exportieren) – never Speichern or Löschen a second time.
@@ -12,11 +17,11 @@ import com.onpath.strings.*
  *   plan, Speichern on the row when it can be saved; no ⋮ on the top row (it is no stored route).
  * - Gespeichert / Gemacht: the clean list – tile + name + facts + ›, no buttons on the row, every action in ⋮.
  * A tap on the row (or on its preview tile, marked ⤢) opens the large overview – except the plan on the map.
- * Edit or follow (owner 2026-11-07): a planned route offers "Planen" (blue, load it to edit) and "Los geht's" (green, load
+ * Edit or follow (owner): a planned route offers "Planen" (blue, load it to edit) and "Los geht's" (green, load
  * it and start the tour – [RoutesGo]) – the plan sheet's words and colours: in a saved row's ⋮ both on top; under
  * Zuletzt "Planen" on the row before Speichern · Löschen, "Los geht's" in its ⋮. Not during a tour (a tap / the overview's
  * "Folgen" follows at once) and not for the plan on the map (a tap goes back to it).
- * A recorded tour that followed a plan (owner 2026-11-07, [com.onpath.app.data.TourPlan]) offers the same "Planen" /
+ * A recorded tour that followed a plan (owner, [com.onpath.app.data.TourPlan]) offers the same "Planen" /
  * "Los geht's" on top of its ⋮ – they load the plan it followed (its last version); "Als Plan übernehmen" (a plan from
  * the track) is then left out – the plan itself is there. Without a stored plan (old tours, "Nur aufzeichnen") "Als Plan
  * übernehmen" stays the way back. Never for the tour being recorded, never during a tour. Pure.
@@ -36,36 +41,36 @@ object RouteRowActions {
     data class RowFacts(val line: String, val time: String?)
 
     /**
-     * A done tour with its average speed (owner 2026-11-16, [com.onpath.app.data.Tour.avgKmh] – the overview's „Ø Tempo“):
+     * A done tour with its average speed (owner, [com.onpath.app.data.Tour.avgKmh] – the overview's „Ø Tempo“):
      * "32,8 km · ↑ 940 m · 10,3 km/h", the time moves to the activity line ("MTB · 3 h 12 min", no-break spaces inside).
      * Without an average (planned routes, imports, tours whose moving time is not known) the facts end with the time as
      * before.
      */
     fun rowFacts(distanceM: Double, ascentM: Double, durationS: Double, avgKmh: Double?): RowFacts {
-        val dist = com.onpath.app.data.Format.distance(distanceM)
-        val up = com.onpath.app.data.Format.meters(ascentM)
-        val time = com.onpath.app.data.Format.duration(durationS)
+        val dist = Format.distance(distanceM)
+        val up = Format.meters(ascentM)
+        val time = Format.duration(durationS)
         return if (avgKmh == null) RowFacts(facts(dist, up, time), null)
-        else RowFacts(facts(dist, up, com.onpath.app.ui.ReviewText.kmh(avgKmh)), time.replace(' ', ' '))
+        else RowFacts(facts(dist, up, ReviewText.kmh(avgKmh)), time.replace(' ', ' '))
     }
 
     /**
      * The facts of My routes' card for [t]: [rowFacts]; a trip changed on the phone that waits to be routed
-     * ([com.onpath.app.data.MultiDay.routePending], captain 2026-12-05) has none at all – never the old ones – so its card says
+     * ([com.onpath.app.data.MultiDay.routePending], captain) has none at all – never the old ones – so its card says
      * only „6 Tage“ until the background routing (or the browser) gives it numbers.
      */
-    fun cardFacts(t: com.onpath.app.data.Tour): RowFacts =
+    fun cardFacts(t: Tour): RowFacts =
         // also a browser trip with a day it sent no numbers for, and a plan from the browser not routed yet (stored 0):
         // none, never a straight line's km (rule 2, [com.onpath.app.data.Tour.numbersUnknown])
-        // a long route from the browser not routed yet: „Wird beim Öffnen berechnet“ (field 2026-12-09, captain variant A)
-        if (com.onpath.app.plansync.SyncedRouting.waitsForOpen(t)) RowFacts(Txt.s(Res.string.routes_calculated_on_open), null)
-        else if (t.numbersUnknown) RowFacts("", null) else if (t.kind == com.onpath.app.data.TourKind.PLANNED) plannedFacts(t.distanceM, com.onpath.app.routing.PlannedNumbers.ofTour(t))
+        // a long route from the browser not routed yet: „Wird beim Öffnen berechnet“ (captain variant A)
+        if (SyncedRouting.waitsForOpen(t)) RowFacts(Txt.s(Res.string.routes_calculated_on_open), null)
+        else if (t.numbersUnknown) RowFacts("", null) else if (t.kind == TourKind.PLANNED) plannedFacts(t.distanceM, PlannedNumbers.ofTour(t))
         else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
 
     /** A planned tour's facts: the shown ↑ and time ([com.onpath.app.routing.PlannedNumbers], a trip = the sum of its days); no average – it was not driven. */
-    fun plannedFacts(distanceM: Double, n: com.onpath.app.routing.PlannedNumbers.Trip): RowFacts =
-        RowFacts(facts(com.onpath.app.data.Format.distance(distanceM), com.onpath.app.data.Format.meters(n.ascentM),
-            com.onpath.app.routing.PlannedNumbers.shown(n.timeS)), null)
+    fun plannedFacts(distanceM: Double, n: PlannedNumbers.Trip): RowFacts =
+        RowFacts(facts(Format.distance(distanceM), Format.meters(n.ascentM),
+            PlannedNumbers.shown(n.timeS)), null)
 
     /** [inline] on the row, [menu] in its ⋮ (in this order), [chevron] = "›" (a tap opens the overview). */
     data class Row(val inline: List<Action>, val menu: List<Action>, val chevron: Boolean, val opensOverview: Boolean)

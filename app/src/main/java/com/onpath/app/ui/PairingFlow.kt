@@ -4,6 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
+import com.onpath.app.plansync.PairStep
+import com.onpath.app.plansync.PlanSync
+import com.onpath.app.sync.SyncKeys
+import com.onpath.app.sync.SyncRound
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,13 +15,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Pairing with a browser (A-007 / A-017, docs/design/web-sync.md) – the pairing half of the browser sync, out of
- * AppViewModel (review Arch 3, owner 2026-11-01), the same code: Pair (My routes, Settings), the camera, a scanned link's question, Pair /
+ * Pairing with a browser (A-007 / A-017, docs/design/web-sync.md) – the pairing half of the browser sync: Pair (My routes, Settings), the camera, a scanned link's question, Pair /
  * Cancel / Unpair and where the app lands afterwards. The sync itself, its passes and the routing of plans from the
  * browser stay in the ViewModel. [screens] = what pairing reads and changes of the app's screens.
  */
 class PairingFlow(
-    private val sync: com.onpath.app.plansync.PlanSync,
+    private val sync: PlanSync,
     private val scope: CoroutineScope,
     /** A pairing was made, wherever the app lands: the quick passes until the browser's tours are here ([com.onpath.app.ui.sync.SyncDriver.awaitFirst]). */
     private val onPaired: () -> Unit,
@@ -39,7 +42,7 @@ class PairingFlow(
 
     fun syncNoteOk() { screens.syncNote = null }
 
-    /** The window was opened from the row in Meine Touren (Chriss 2026-11-30 21:15): pairing and unpairing end there again. */
+    /** The window was opened from the row in Meine Touren (owner): pairing and unpairing end there again. */
     private var fromRoutes = false
 
     /** That window is open right now, over Meine Touren: the camera's link comes back into it. */
@@ -69,14 +72,14 @@ class PairingFlow(
             val current = withContext(Dispatchers.IO) {
                 try { sync.pairedMailbox() } catch (e: Exception) { Problems.warn("sync", "Stored pairing not read", e); null }
             }
-            val step = com.onpath.app.plansync.PairStep.of(current, com.onpath.app.sync.SyncKeys(secret).mailbox)
+            val step = PairStep.of(current, SyncKeys(secret).mailbox)
             Problems.info("sync", "Pairing link ($via): " + when (step) {
-                com.onpath.app.plansync.PairStep.PAIR -> "asking"
-                com.onpath.app.plansync.PairStep.ALREADY -> "already paired"
-                com.onpath.app.plansync.PairStep.JOIN -> "another browser – asking (it joins this phone's mailbox)"
+                PairStep.PAIR -> "asking"
+                PairStep.ALREADY -> "already paired"
+                PairStep.JOIN -> "another browser – asking (it joins this phone's mailbox)"
             })
             when (step) {
-                com.onpath.app.plansync.PairStep.ALREADY -> {
+                PairStep.ALREADY -> {
                     pairEnded(PairResult.ALREADY) // stays on Browser sync, no "Paired. …" strip
                     screens.say(Txt.s(Res.string.sync_already_paired), NoticeKind.INFO, NoticePlace.SETTINGS)
                 }
@@ -107,15 +110,15 @@ class PairingFlow(
             when (o) {
                 // unpaired meanwhile: a normal pairing
                 null -> sync.pair(s) { ok -> pairEnded(if (ok) PairResult.PAIRED else PairResult.NOT_STORED) }
-                is com.onpath.app.sync.SyncRound.Outcome.Done -> pairEnded(PairResult.JOINED)
-                is com.onpath.app.sync.SyncRound.Outcome.Offline -> { pairEnded(PairResult.JOIN_FAILED); screens.say(Txt.s(Res.string.sync_join_offline), NoticeKind.ERROR, NoticePlace.SETTINGS) }
-                is com.onpath.app.sync.SyncRound.Outcome.Ended -> { pairEnded(PairResult.JOIN_FAILED); screens.say(Txt.s(Res.string.sync_join_used), NoticeKind.ERROR, NoticePlace.SETTINGS) }
-                is com.onpath.app.sync.SyncRound.Outcome.Refused -> { pairEnded(PairResult.JOIN_FAILED); screens.say(Txt.s(Res.string.sync_join_failed), NoticeKind.ERROR, NoticePlace.SETTINGS) }
+                is SyncRound.Outcome.Done -> pairEnded(PairResult.JOINED)
+                is SyncRound.Outcome.Offline -> { pairEnded(PairResult.JOIN_FAILED); screens.say(Txt.s(Res.string.sync_join_offline), NoticeKind.ERROR, NoticePlace.SETTINGS) }
+                is SyncRound.Outcome.Ended -> { pairEnded(PairResult.JOIN_FAILED); screens.say(Txt.s(Res.string.sync_join_used), NoticeKind.ERROR, NoticePlace.SETTINGS) }
+                is SyncRound.Outcome.Refused -> { pairEnded(PairResult.JOIN_FAILED); screens.say(Txt.s(Res.string.sync_join_failed), NoticeKind.ERROR, NoticePlace.SETTINGS) }
             }
         }
     }
 
-    /** Pair ended (main thread): made → back to the Plan map with "Paired. …" + OK (owner 2026-10-30); else stay. */
+    /** Pair ended (main thread): made → back to the Plan map with "Paired. …" + OK (owner); else stay. */
     private fun pairEnded(r: PairResult) {
         val s = PairLanding.after(r, landingNow(), fromRoutes)
         Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to ${if (s.routesOpen) "Meine Touren" else "the Plan map"} with the note" else "")
@@ -143,7 +146,7 @@ class PairingFlow(
 
     /**
      * Settings → Unpair (after the question): the mailbox ends for both sides; the routes stay everywhere. Then straight
-     * back to the Plan map with "Unpaired. …" + OK (owner 2026-10-30, like Pair); the phone could not forget the
+     * back to the Plan map with "Unpaired. …" + OK (owner, like Pair); the phone could not forget the
      * pairing → stay on the page with its red line.
      */
     fun unpair() {

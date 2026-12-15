@@ -176,16 +176,16 @@ fun StepSheet(
     accent: Color? = null,
     /**
      * Content of the sheet's foot (above the navigation bar), shown in EVERY step – also rolled up, the sheet sits on it
-     * (owner 2026-11-06, C: during a tour the green way back to Navigate, where "Los geht's" is without one); null = none.
+     * (owner, C: during a tour the green way back to Navigate, where "Los geht's" is without one); null = none.
      */
     foot: (@Composable ColumnScope.() -> Unit)? = null,
     /**
-     * What a tap on the handle does, for TalkBack ("Blatt vergrößern" / "Blatt verkleinern"; owner 2026-11-06 23:42:
+     * What a tap on the handle does, for TalkBack ("Blatt vergrößern" / "Blatt verkleinern"; owner:
      * tap AND drag); null = "Größe ändern".
      */
     handleLabel: String? = null,
     /**
-     * The Daumen-Karte (owner 2026-11-26): a card floating 12 dp over the bottom edge, rounded all round
+     * The Daumen-Karte (owner): a card floating 12 dp over the bottom edge, rounded all round
      * ([OnPathShapes.Thumb]); the caller puts it above the navigation bar. False = the classic edge-to-edge sheet.
      */
     floating: Boolean = false,
@@ -284,7 +284,7 @@ fun StepSheet(
             {
                 val sheetShape = if (floating) OnPathShapes.Thumb else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                 Surface(shape = sheetShape, color = surface, modifier = if (floating) Modifier else Modifier.edgeShadow(sheetShape, up = true).warmShadow(OnPathShadow.HIGH, sheetShape)) {
-                    // Plan's blue top edge (owner 2026-11-03): a stripe along the top, clipped by the rounded shape – not on
+                    // Plan's blue top edge (owner): a stripe along the top, clipped by the rounded shape – not on
                     // the floating card (its tab says the mode)
                     if (accent != null && !floating) Box(Modifier.fillMaxWidth().height(SHEET_EDGE)) {
                         Box(Modifier.fillMaxWidth().height(SHEET_EDGE).background(accent))
@@ -345,17 +345,17 @@ fun StepSheet(
     }
 }
 
-/** Plan's blue edge along the sheet's top (owner 2026-11-03). */
+/** Plan's blue edge along the sheet's top (owner). */
 private val SHEET_EDGE = 3.dp
 
 /** Height of the grab-handle strip at the sheet's top. */
 internal val HANDLE_HEIGHT = 24.dp
 
 /**
- * Material drag handle (32 × 4 dp) in a full-width strip at least [HANDLE_HEIGHT] tall (owner 2026-10-31: less air; the whole
- * sheet can be dragged, and the rolled-up row is one big tap target). A tap steps the sheet (owner 2026-11-06 23:42: tap AND
+ * Material drag handle (32 × 4 dp) in a full-width strip at least [HANDLE_HEIGHT] tall (owner: less air; the whole
+ * sheet can be dragged, and the rolled-up row is one big tap target). A tap steps the sheet (owner: tap AND
  * drag); TalkBack hears [says]. [start] (the PLANEN tab) sits left of the handle; at a large font the strip grows with it –
- * a fixed 24 dp cut the tab's text (2026-11-28, PlanModeTabTest).
+ * a fixed 24 dp cut the tab's text (PlanModeTabTest).
  */
 @Composable
 internal fun HandleStrip(says: String, accent: Color?, onTap: () -> Unit, start: (@Composable () -> Unit)?) {

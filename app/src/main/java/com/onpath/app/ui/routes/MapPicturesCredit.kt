@@ -12,7 +12,7 @@ import com.onpath.app.data.Tour
 import com.onpath.strings.*
 
 /**
- * „Kartenbilder © OpenStreetMap“ at the end of Meine Touren (Chriss 2026-12-04 „1“): the rows' small map pictures are too small
+ * „Kartenbilder © OpenStreetMap“ at the end of Meine Touren (owner „1“): the rows' small map pictures are too small
  * for MapLibre's own credit (it leaves it out under 200 px), so the list says it once – grey and small like the map's credit
  * (MapFooter), only while a row shows a map picture. The large overview picture carries the credit itself.
  */

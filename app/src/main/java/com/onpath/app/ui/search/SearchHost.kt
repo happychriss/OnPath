@@ -10,17 +10,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.onpath.app.debug.Problems
+import com.onpath.app.poi.PoiIntents
 import com.onpath.app.poi.PoiLinks
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.GoogleSearchLink
+import com.onpath.app.search.Place
 import com.onpath.app.ui.AppViewModel
+import com.onpath.app.ui.PageFade
 
 /** Full-screen search view while [AppViewModel.searchOpen] (Plan mode). Back closes it. */
 @Composable
 fun SearchHost(vm: AppViewModel) {
     if (vm.searchFlow.searchOpen) BackHandler { vm.searchFlow.closeSearch() }
-    // fades in and out like the other full pages (PageFade, owner 2026-11-12)
-    com.onpath.app.ui.PageFade(vm.searchFlow.searchOpen) {
+    // fades in and out like the other full pages (PageFade, owner)
+    PageFade(vm.searchFlow.searchOpen) {
         val ctx = LocalContext.current
         val s = vm.search
         SearchScreen(
@@ -48,7 +51,7 @@ fun PlaceCardHost(vm: AppViewModel) {
     // Marker for the place while its card is open (search results may have no map symbol).
     DisposableEffect(place.id) {
         val p = GeoPoint(place.lat, place.lon)
-        if (place.source != com.onpath.app.search.Place.Source.POI) vm.highlight = p
+        if (place.source != Place.Source.POI) vm.highlight = p
         onDispose { if (vm.highlight == p) vm.highlight = null }
     }
     PlaceCard(
@@ -58,7 +61,7 @@ fun PlaceCardHost(vm: AppViewModel) {
             onRemove = { vm.removePlace(place) },
             onStart = { vm.addPlace(place, AppViewModel.PlaceRole.START) },
             onDestination = { vm.addPlace(place, AppViewModel.PlaceRole.DESTINATION) },
-            onGoogle = { com.onpath.app.poi.PoiIntents.openGoogleMaps(ctx, place.poi?.let(PoiLinks::googleMaps)
+            onGoogle = { PoiIntents.openGoogleMaps(ctx, place.poi?.let(PoiLinks::googleMaps)
                 ?: PoiLinks.googleMaps(place.name, place.lat, place.lon, label = place.title())) },
             onClose = vm.placeMenus::closePlaceCard,
         ),

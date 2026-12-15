@@ -28,7 +28,7 @@ import com.onpath.strings.str
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * The tag after a route's name in My routes (owner 2026-10-31, docs/design/ui-style.md "Tags"): **New** = came new from
+ * The tag after a route's name in My routes (owner, docs/design/ui-style.md "Tags"): **New** = came new from
  * the paired browser and not opened yet, **Changed** = changed in the browser since it was last opened. Read from the
  * route's [SyncMark] (plansync/SyncMarks: the sync marks, opening the route clears it) – planned routes and imported
  * tracks alike; no mark (or no uuid) = no tag.
@@ -36,9 +36,9 @@ import org.jetbrains.compose.resources.StringResource
 enum class RouteTag(val text: StringResource) {
     NEW(Res.string.routes_tag_new),
     CHANGED(Res.string.routes_tag_changed),
-    /** The plan on the map right now (owner 2026-11-06 23:00, [LivePlanRows]) – not a sync mark. */
+    /** The plan on the map right now (owner, [LivePlanRows]) – not a sync mark. */
     LIVE(Res.string.routes_tag_live),
-    /** The Zuletzt row is a saved route as it is (owner 2026-11-12): it stays under "Gespeichert" too – not a sync mark. */
+    /** The Zuletzt row is a saved route as it is (owner): it stays under "Gespeichert" too – not a sync mark. */
     SAVED(Res.string.routes_section_saved);
 
     companion object {
@@ -113,7 +113,7 @@ object TagRow {
 
 /**
  * A route's name with its [RouteTag] (My routes): the name ellipsizes before the tag is cut. [tag2] = a second tag after
- * the first (the plan on the map that is a saved route as it is: "In Bearbeitung" and "Gespeichert", owner 2026-11-12).
+ * the first (the plan on the map that is a saved route as it is: "In Bearbeitung" and "Gespeichert", owner).
  */
 @Composable
 fun RouteTitle(name: String, tag: RouteTag?, tag2: RouteTag? = null, modifier: Modifier = Modifier) {
@@ -128,7 +128,7 @@ fun RouteTitle(name: String, tag: RouteTag?, tag2: RouteTag? = null, modifier: M
 }
 
 /**
- * „💻 Neu“ / „💻 Geändert“ at the end of a My routes row's activity line (Fassung E, owner 2026-12-06): the laptop sign
+ * „💻 Neu“ / „💻 Geändert“ at the end of a My routes row's activity line (Fassung E, owner): the laptop sign
  * (16 dp) and the word in the tag's blue, bold, never cut – the browser's mark without a pill.
  */
 @Composable

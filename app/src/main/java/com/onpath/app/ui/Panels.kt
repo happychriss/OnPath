@@ -57,7 +57,7 @@ fun BottomPanel(
     Surface(
         modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        // the light sage over the map like the plan sheet (owner 2026-11-13: the track sheet was still paper)
+        // the light sage over the map like the plan sheet (owner: the track sheet was still paper)
         color = OnPathColors.MapGround) {
         Column(Modifier.animateContentSize().navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
@@ -110,7 +110,7 @@ fun TrackPanel(
     isFollowed: Boolean,
     recording: Boolean,
     /** The activity the track is navigated with (named on the button). */
-    activity: com.onpath.app.routing.Activity,
+    activity: Activity,
     onFollow: () -> Unit,
     onClose: () -> Unit,
     onHighlight: (GeoPoint?) -> Unit,
@@ -118,7 +118,7 @@ fun TrackPanel(
     onPlan: (() -> Unit)? = null,
     planBusy: Boolean = false,
     /**
-     * During a tour (owner 2026-11-06, F1 + C): the green "Navigation ›" under the two buttons – the way back to Navigate
+     * During a tour (owner, F1 + C): the green "Navigation ›" under the two buttons – the way back to Navigate
      * (no status card with Weiter / Pause / Beenden over the panel any more); null = no tour.
      */
     backToNavigation: (@Composable () -> Unit)? = null,
@@ -141,7 +141,7 @@ fun TrackPanel(
         // "Activity set to MTB from the file": an import changed the activity – said, never silent
         track.note?.let { InfoLine(it) }
         track.skippedNote?.let { InfoLine(it) }
-        // a tour without a line (field bug 2026-11-06 22:30: 0 m, "welche Route? Es ist ja gar keine Route da"): one quiet
+        // a tour without a line (0 m, "welche Route? Es ist ja gar keine Route da"): one quiet
         // line instead of the profile, and nothing to make a plan of
         val line = TrackLine.has(track.points.size, track.distanceM)
         if (line) {
@@ -150,8 +150,8 @@ fun TrackPanel(
         } else InfoLine(str(Res.string.plan_no_track_recorded))
         Spacer(Modifier.height(12.dp))
         // no export here, it lives in My routes (owner); the two ways to use a track: follow it as it is (filled plan blue
-        // since 2026-11-12 – every big go button in Plan is blue, ActionButtons.planGo), or make a plan of it to edit
-        // (outlined blue – owner's colour rule, 2026-11-06 F1)
+        // – every big go button in Plan is blue, ActionButtons.planGo), or make a plan of it to edit
+        // (outlined blue – owner's colour rule)
         if (onPlan != null && line) {
             OutlinedButton(onClick = onPlan, enabled = !planBusy, modifier = Modifier.fillMaxWidth().height(48.dp),
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, if (planBusy) OnPathColors.ActionEdit.copy(alpha = 0.38f) else OnPathColors.ActionEdit),
@@ -165,7 +165,7 @@ fun TrackPanel(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // a track without a line (an empty recording, one point) has nothing to follow: Start only records
-            // ("Los geht’s · ohne Route", owner 2026-11-03), during a tour there is nothing to switch to (PlanStart –
+            // ("Los geht’s · ohne Route", owner), during a tour there is nothing to switch to (PlanStart –
             // two points, as the start decides; a few metres can still be followed)
             val follow = track.points.size >= 2
             Button(colors = ActionButtons.planGo(), onClick = onFollow, enabled = (!isFollowed || !recording) && (follow || !recording),
@@ -186,9 +186,9 @@ fun TrackPanel(
  * "Start navigation · Hike" / "Navigate this track · MTB": the button names the activity it navigates with; a track
  * without a line ([line] false) only records: "Start recording · Hike".
  */
-internal fun trackFollowLabel(recording: Boolean, activity: com.onpath.app.routing.Activity, line: Boolean = true, imported: Boolean = false): String =
-    // without a line: "Los geht’s · ohne Route" (owner 2026-11-03, no activity in it)
+internal fun trackFollowLabel(recording: Boolean, activity: Activity, line: Boolean = true, imported: Boolean = false): String =
+    // without a line: "Los geht’s · ohne Route" (owner, no activity in it)
     if (!line && !recording) Txt.s(Res.string.plan_start_recording_for)
-    // during a tour: a done tour is followed as a tour, an imported GPX file as a track (Chriss 2026-12-04)
+    // during a tour: a done tour is followed as a tour, an imported GPX file as a track (owner)
     else Txt.s(if (!recording) Res.string.plan_start_navigation_for else if (imported) Res.string.plan_navigate_gpx_for else Res.string.plan_navigate_track_for, activity.navName)
 

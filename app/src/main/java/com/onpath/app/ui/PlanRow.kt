@@ -9,7 +9,7 @@ object PlanRow {
     enum class Pill { CLEAR, REVERSE, LOOP }
 
     /**
-     * The pills that can act now – the others are not shown (owner 2026-11-27: „Was man nicht braucht, ist auch nicht
+     * The pills that can act now – the others are not shown (owner: „Was man nicht braucht, ist auch nicht
      * sichtbar“, no greyed pills): Neu planen from one point on; Umkehren from two points on and only when it changes
      * the plan ([canReverse] false for an out-and-back over one point, A → B → A); Rundtour from two points on (or while
      * on, to take the way back out) and never in a multi-day tour.

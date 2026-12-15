@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.onpath.app.domain.AppMode
 import com.onpath.app.ui.AppViewModel
 
 /** After a card's tap: the panel's new height reaches the map's fit padding (MapScreen reports it after 120 ms). */
@@ -14,7 +15,7 @@ private const val REFIT_MS = 400L
 
 /**
  * The wish sheet while it is open ([SuggestSlice.wishOpen]); MapScreen composes it over the map. Back in it closes the
- * suggestions ([SuggestSlice.back], owner 2026-12-13); Abbrechen and a tap beside it keep cards shown before.
+ * suggestions ([SuggestSlice.back], owner); Abbrechen and a tap beside it keep cards shown before.
  */
 @Composable
 fun SuggestWishHost(vm: AppViewModel) {
@@ -25,7 +26,7 @@ fun SuggestWishHost(vm: AppViewModel) {
 }
 
 /**
- * Back in the plan just after „Übernehmen“ (owner 2026-12-13, „Zurück geht immer genau einen Schritt zurück“): the cards
+ * Back in the plan just after „Übernehmen“ (owner, „Zurück geht immer genau einen Schritt zurück“): the cards
  * of that take again, no new search – only while the plan is still the one taken ([SuggestSlice.canGoBack]); once it
  * changed, Back is the plan's own as ever. Composed before the search view and MainActivity's own Back rules (a place
  * card, an overlay, a shown track, the tour's way back to Navigate): those come first.
@@ -34,7 +35,7 @@ fun SuggestWishHost(vm: AppViewModel) {
 fun SuggestBackToCards(vm: AppViewModel) {
     val s = vm.suggest
     val mark = s.host.planMark()
-    BackHandler(enabled = vm.tourSession.mode == com.onpath.app.domain.AppMode.PLAN && vm.placeMenus.cardPlace == null &&
+    BackHandler(enabled = vm.tourSession.mode == AppMode.PLAN && vm.placeMenus.cardPlace == null &&
         !vm.placeMenus.mapOverlayOpen && vm.routesFlow.shown == null && s.canGoBack(mark)) { s.backToCards(mark) }
 }
 

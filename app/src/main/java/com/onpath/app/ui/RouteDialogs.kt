@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.domain.SaveAsk
 import com.onpath.strings.*
 import androidx.compose.foundation.layout.heightIn
@@ -43,12 +44,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 fun RouteDialogs(vm: AppViewModel) {
     vm.save.ask?.let { ask -> SaveNameDialog(ask.kind, ask.name, onSave = vm.save::confirm, onCancel = vm.save::cancel) }
     StartBoxHost(vm)
-    // a save problem is a HINWEIS, not a decision: the red box (⚠, OK) of the screen shown, the text as it is (captain 2026-12-11, ui-style.md)
+    // a save problem is a HINWEIS, not a decision: the red box (⚠, OK) of the screen shown, the text as it is (captain, ui-style.md)
     vm.save.problem?.let { msg -> LaunchedEffect(msg) { vm.notices.errorCard = msg; vm.save.problem = null } }
 }
 
 /**
- * Save's name dialog (owner 2026-10-31: every Save asks): the name prefilled – the proposal, the saved route's name, or
+ * Save's name dialog (owner: every Save asks): the name prefilled – the proposal, the saved route's name, or
  * "<name> (2)" for Save as copy – and fully selected, so typing replaces it; Save / Enter saves ([onSave] with the field,
  * a blank one keeps [name]), Cancel / Back / a tap outside saves nothing. A later proposal ([name] changes while the
  * dialog is open: the place name after the date name) replaces the field until the user types.
@@ -73,7 +74,7 @@ fun SaveNameDialog(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, o
             // a screenshot (inspection mode) never asks for the focus: whether it came before the picture was a matter of timing
             if (!androidx.compose.ui.platform.LocalInspectionMode.current) LaunchedEffect(Unit) {
                 // expected: the field may not be attached yet – it is shown without the keyboard then
-                try { focus.requestFocus() } catch (e: IllegalStateException) { com.onpath.app.debug.Problems.trace("ui", "Save dialog: no focus ($e)") }
+                try { focus.requestFocus() } catch (e: IllegalStateException) { Problems.trace("ui", "Save dialog: no focus ($e)") }
             }
         },
         confirmButton = { TextButton(colors = ActionButtons.editText(), onClick = { onSave(text.text) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_save)) } },
@@ -87,7 +88,7 @@ object DecisionLayout {
 }
 
 /**
- * "Planning a route from the track…" (owner 2026-11-01): a modal box while TrackToPlan runs – nothing else at the same
+ * "Planning a route from the track…" (owner): a modal box while TrackToPlan runs – nothing else at the same
  * time, one way out: Cancel (nothing changes). Not closed by a tap outside or Back.
  */
 @Composable

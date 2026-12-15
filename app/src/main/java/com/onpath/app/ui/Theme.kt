@@ -29,7 +29,7 @@ object OnPathColors {
      */
     val Green = Color(0xFF245F46)
     /**
-     * Navigate's one green (owner 2026-11-26 evening: "ist das Grün etwas zu dunkel?") – every go button ([ActionGo]),
+     * Navigate's one green (owner: "ist das Grün etwas zu dunkel?") – every go button ([ActionGo]),
      * Anhalten, the map-button icons and the question edge in Navigate. Today the brand [Green]; to tune Navigate's green
      * alone, give it its own value here.
      */
@@ -37,7 +37,7 @@ object OnPathColors {
 
     /**
      * Light olive container: the selection – selected chips / segments / picker rows, the activity chip (the theme's
-     * secondary + primary container, owner 2026-11-12 palette D "wie die Webseite"; was walnut) and the "easy" badge.
+     * secondary + primary container, owner palette D "wie die Webseite"; was walnut) and the "easy" badge.
      * Two shades stronger than the website's `#EDF1E3`, so it still stands out in sunlight; [Ink] on it 9.6:1.
      */
     val GreenLight = Color(0xFFE1EAD5)
@@ -48,7 +48,7 @@ object OnPathColors {
     /** White: fields one types into, rings around point signs and text / icons on a coloured button – no surfaces. */
     val CardWhite = Color(0xFFFFFFFF)
 
-    // ---- Grounds: the website's palette (owner 2026-11-12, palette D "wie die Webseite" – app and onpath.earth "aus
+    // ---- Grounds: the website's palette (owner, palette D "wie die Webseite" – app and onpath.earth "aus
     // einem Guss"): a sage page, the site's paper for everything that lies on it or floats over the map ----
     /**
      * The paper of every surface – menus, dialogs, sheets, what floats over the map (search pill, message boxes,
@@ -72,18 +72,18 @@ object OnPathColors {
      */
     val PaperDim = Color(0xFFEEF0E8)
     /**
-     * The ground of what floats over the map in Plan and Navigate (owner 2026-11-12 on the Pixel: "nimm das leichte Grün
+     * The ground of what floats over the map in Plan and Navigate (owner on the Pixel: "nimm das leichte Grün
      * auch für die Planseite"): Plan's top band, search pill and ☰, the map control column + undo, the plan sheet (all its
      * steps), the activity chip, Navigate's status card – the website's light sage, the same tone as the page [PaperDim].
      * Inside it the pill row and filled fields stay one step deeper ([PaperDeep]), cards stay [Paper] so they lift; menus,
      * dialogs and message boxes stay [Paper]. Ink 10.3:1, plan blue 6.2:1, amber 4.7:1 on it.
      */
-    // owner 2026-11-26 evening (Daumen-Karte, variant B): one surface for everything that floats over the map – the paper
-    // of the menus and boxes, like Komoot / Google / Apple Maps; was the sage [PaperDim] since 2026-11-12
+    // owner (Daumen-Karte, variant B): one surface for everything that floats over the map – the paper
+    // of the menus and boxes, like Komoot / Google / Apple Maps
     val MapGround = Paper
     val Route = Color(0xFF1E3FAE)
     /**
-     * The plan's numbered points, on the map and in the Points list (owner 2026-11-01, like Komoot): the start in the
+     * The plan's numbered points, on the map and in the Points list (owner, like Komoot): the start in the
      * app's dark green, stops near black, the goal dark red – no white ring; they stand apart from the blue route by hue.
      * Keep in step with MapController.POINT_*.
      */
@@ -94,13 +94,13 @@ object OnPathColors {
     val Rec = Color(0xFFEF6C00)
     val Good = Color(0xFF2E7D32)
     /**
-     * A favourite's star (owner 2026-11-13, My routes favourites C): a dark gold, 3.5:1 on paper – a sign, never a word.
+     * A favourite's star (owner, My routes favourites C): a dark gold, 3.5:1 on paper – a sign, never a word.
      * Only the filled star of a starred route and the ★ in the "Favoriten" pill when it is on.
      */
     val Favourite = Color(0xFFB07D00)
     /** GPS "weak" dot only (map furniture): bright, never for text. */
     val Weak = Color(0xFFF9A825)
-    /** Grey info / a paused sign: ≥ 4.5:1 on paper and on the sage over the map ([MapGround], 4.7:1; owner 2026-11-12). */
+    /** Grey info / a paused sign: ≥ 4.5:1 on paper and on the sage over the map ([MapGround], 4.7:1; owner). */
     val Grey = Color(0xFF676B66)
     /** Own position / "where I face" arrow on the map (map furniture, like the location puck). */
     val Position = Color(0xFF1A73E8)
@@ -117,33 +117,33 @@ object OnPathColors {
     /** Direction, time left, arrival, the tap hint: 6:1 on black (above the 4.5:1 text minimum). */
     val RestDim = Color(0xFF8A8A8A)
 
-    // ---- Actions: one colour = one kind of action (owner 2026-11-02, docs/design/ui-style.md "Colour rule") ----
+    // ---- Actions: one colour = one kind of action (owner, docs/design/ui-style.md "Colour rule") ----
     /**
      * Navigation: start / continue / pause / end, back to the guidance – everything that goes to the navigation is this
-     * one green (owner 2026-11-06: "alles blau, und was zur Navigation geht, grün"; white 7.5:1). It is [Green]: the big
-     * green buttons used to take the theme's primary, which is [Walnut] now.
+     * one green (owner: "alles blau, und was zur Navigation geht, grün"; white 7.5:1). It is [Green]; the theme's
+     * primary is [Walnut].
      */
     val ActionGo = NavGreen
     /**
-     * Edit / plan: change the route – ink blue (owner 2026-11-06 23:00, variant C of the blue page: "das Blau sieht
-     * verspielt aus"; like the trail marks on a printed map), a tick lighter since 2026-11-07 09:50 (owner: #2B4C6F "sieht
+     * Edit / plan: change the route – ink blue (owner, variant C of the blue page: "das Blau sieht
+     * verspielt aus"; like the trail marks on a printed map), a tick lighter (owner: #2B4C6F "sieht
      * auf dem Handy fast aus wie schwarz" → #335A85; white on it 7.1:1, it on paper 6.8:1), told apart from [ActionGo]'s
      * forest green by hue. Calmer than the route line's [Route].
      */
     val ActionEdit = Color(0xFF335A85)
     /** The light ink blue of a plan button that is not the main one (Planen while locked, Speichern of a draft): ink 9.8:1. */
     val EditTonal = Color(0xFFDDE5EE)
-    /** The card under Zuletzt (Chriss 2026-11-30): a lighter [EditTonal], so its tonal buttons and tags stay seen. */
+    /** The card under Zuletzt (owner): a lighter [EditTonal], so its tonal buttons and tags stay seen. */
     val RecentCard = Color(0xFFEEF3F9)
     val OnEditTonal = Color(0xFF1E3550)
     /**
-     * Neutral, the theme's primary (owner 2026-11-06, onpath.private#36 "Wir nehmen erstmal Walnuss"): every button
+     * Neutral, the theme's primary (owner, onpath.private#36 "Wir nehmen erstmal Walnuss"): every button
      * without a meaning of its own – Cancel, OK, Close, settings – a dark earth tone, so green means only "to the
      * navigation" and blue only "plan" (white 10.2:1; told apart from green also with red-green weakness).
      */
     val Walnut = Color(0xFF4A3F37)
     /**
-     * The map compass's needle (owner 2026-11-07 00:50: "die rote Nadel ist unstylisch – ein blauer Kompass"): north half ink
+     * The map compass's needle (owner: "die rote Nadel ist unstylisch – ein blauer Kompass"): north half ink
      * blue ([ActionEdit], 6.8:1 on paper), south half a walnut-tinted grey (3.6:1 on paper, ≥ 3:1 for a graphic) – no red
      * (red only deletes). The "N" above it in [Walnut], the calmer of the two.
      */
@@ -152,19 +152,19 @@ object OnPathColors {
     /** Fine lines on paper and sage (dividers, a card's edge – the theme's outlineVariant): the website's line tone. */
     val Line = Color(0xFFD2DACD)
 
-    // ---- Plan mode (owner 2026-11-06 23:00, variant C): recognised by signs, not by tinted surfaces – the PLANEN pill,
+    // ---- Plan mode (owner, variant C): recognised by signs, not by tinted surfaces – the PLANEN pill,
     // the sheet's blue top edge and handle, blue icons and blue buttons; no light blue surfaces, no blue glow round the
     // screen (they made the warm paper app look cool and playful) ----
     /** Plan's accent: search glass, ☰, map-button icons, the sheet's handle + top edge, the mode label – [ActionEdit]. */
     val PlanAccent = ActionEdit
     /**
-     * Plan's surfaces (sheet, search pill, ☰, map buttons): no blue tint (variant C); since 2026-11-12 the light sage of
+     * Plan's surfaces (sheet, search pill, ☰, map buttons): no blue tint (variant C); the light sage of
      * everything over the map ([MapGround]).
      */
     val PlanTint = MapGround
     /**
      * Every big go / start button shown in Plan ("▶ Los geht's", "▲ Weiter geht's" back to Navigate, "Tour nachfahren",
-     * the route overview's "Los geht's" / "Folgen"): the plan ink blue, white words 7.1:1 – owner 2026-11-12 ("Der ist
+     * the route overview's "Los geht's" / "Folgen"): the plan ink blue, white words 7.1:1 – owner ("Der ist
      * dann auch blau"; one rule: in Plan every go button blue, in Navigate everything green). [ActionButtons.planGo].
      */
     val PlanGo = ActionEdit
@@ -180,9 +180,9 @@ object OnPathColors {
     val TagInk = OnEditTonal
     /** Attention: amber text / icons on white (route spots, off route, no GPS, a download that failed, HINWEIS_WARN edge). */
     val Warn = Color(0xFF9A5B00)
-    /** The trip's label while other days' maps are missing (Chriss 2026-11-29, orange A; ink on it, 6.7 : 1). */
+    /** The trip's label while other days' maps are missing (owner, orange A; ink on it, 6.7 : 1). */
     val TripLoading = Color(0xFFFF9800)
-    /** A button that goes on although something is missing („Los geht’s“ without all maps, Chriss 2026-11-29): yellow, [OnWarnContainer] on it. */
+    /** A button that goes on although something is missing („Los geht’s“ without all maps, owner): yellow, [OnWarnContainer] on it. */
     val WarnGo = Color(0xFFFFD54F)
     val WarnContainer = Color(0xFFFFF0D2)
     val OnWarnContainer = Color(0xFF2C1A00)
@@ -191,7 +191,7 @@ object OnPathColors {
     val ErrorContainer = Color(0xFFFDE0DC)
     val OnErrorContainer = Color(0xFF5F1410)
 
-    // ---- Daumen-Karte (owner 2026-11-26, docs/team/items/2026-11-26-daumen-karte.md): every new colour a named token, so
+    // ---- Daumen-Karte (owner, docs/team/items/2026-11-26-daumen-karte.md): every new colour a named token, so
     // the owner can turn them later ("bei den Farbtönen flexibel sein") – never a hex in a screen ----
     /** The floating card at the bottom (Plan's search / plan sheet, Navigate's Anhalten · Planen): the paper over the map. */
     val ThumbCard = MapGround
@@ -202,15 +202,15 @@ object OnPathColors {
     /** Navigate: the left edge of a question box (FRAGE) – green there, an exception to "blue edge = question". */
     val NavQuestionEdge get() = NavGreen
     /**
-     * Navigate: Anhalten's strong (a tap) and pale (a hold) tone – green like every tour action, Planen stays blue (owner
-     * 2026-11-26 evening on the Pixel: "Anhalten grün und Planen bläulich"; first both blue).
+     * Navigate: Anhalten's strong (a tap) and pale (a hold) tone – green like every tour action, Planen stays blue (owner,
+     * on the Pixel: "Anhalten grün und Planen bläulich"; first both blue).
      */
     val NavPauseStrong get() = NavGreen
     val NavPauseTonal = Color(0xFFD5EADF)
     val OnNavPauseTonal = Color(0xFF0D3A27)
 
     /**
-     * The elevation profile's steepness (owner 2026-11-26, variant A: "ein Grün in Stufen, hell für flach, kräftig für
+     * The elevation profile's steepness (owner, variant A: "ein Grün in Stufen, hell für flach, kräftig für
      * steil" – was amber / orange / red): < 5 %, 5–10 %, 10–15 %, > 15 %.
      */
     val ProfileFlat = Color(0xFF8DBF9E)
@@ -218,7 +218,7 @@ object OnPathColors {
     val ProfileSteep = Color(0xFF2F7A52)
     val ProfileVerySteep = Color(0xFF17492F)
 
-    /** The recording dot on Plan's tab while a tour records (owner 2026-11-27): a clear red, a sign only. */
+    /** The recording dot on Plan's tab while a tour records (owner): a clear red, a sign only. */
     val RecDot = Color(0xFFFF453A)
 
     /** Aliases where the colour's name reads better at the call site. */
@@ -227,12 +227,12 @@ object OnPathColors {
 }
 
 /**
- * The colour of a button by what it does (owner 2026-11-06, docs/design/flow-map.md "Colour rule audit"): to the
+ * The colour of a button by what it does (owner, docs/design/flow-map.md "Colour rule audit"): to the
  * navigation green ([OnPathColors.ActionGo]), plan blue ([OnPathColors.ActionEdit]); without either the theme's walnut.
  */
 object ActionButtons {
     @Composable fun go() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionGo, contentColor = Color.White)
-    /** A big go / start button shown in Plan: plan blue ([OnPathColors.PlanGo], owner 2026-11-12) – Navigate keeps [go]. */
+    /** A big go / start button shown in Plan: plan blue ([OnPathColors.PlanGo], owner) – Navigate keeps [go]. */
     @Composable fun planGo() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.PlanGo, contentColor = Color.White)
     @Composable fun edit() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionEdit, contentColor = Color.White)
     @Composable fun goText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionGo)
@@ -241,24 +241,23 @@ object ActionButtons {
 }
 
 private val scheme = lightColorScheme(
-    // one green for everything (owner 2026-11-27, colour rule 1: „ein Grün für alles“) – buttons, switches, sliders,
+    // one green for everything (owner, colour rule 1: „ein Grün für alles“) – buttons, switches, sliders,
     // selections, spinners; plan blue is set where a button means plan ([ActionButtons]), red only deletes / errors.
-    // Before: neutral walnut (#36, 2026-11-06)
     primary = OnPathColors.Green,
     onPrimary = Color.White,
     // the selection (a selected row, a pressed map button, the setup's icon circle): the website's light green, Ink words
-    // (owner 2026-11-12, palette D "wie die Webseite"; was light walnut)
+    // (owner, palette D "wie die Webseite"; was light walnut)
     primaryContainer = OnPathColors.GreenLight,
     onPrimaryContainer = OnPathColors.Ink,
     secondary = OnPathColors.Route,
     onSecondary = Color.White,
     // selected chips / segments (FilterChip, SegmentedButton, the activity chip): light green with Ink, like the website
-    // (owner 2026-11-12, palette D; before walnut – never light blue, that would make every choice look like "plan")
+    // (owner, palette D; before walnut – never light blue, that would make every choice look like "plan")
     secondaryContainer = OnPathColors.GreenLight,
     onSecondaryContainer = OnPathColors.Ink,
-    // paper is the ground of every surface (owner 2026-11-06), also what floats over the map (search pill, pin card,
+    // paper is the ground of every surface (owner), also what floats over the map (search pill, pin card,
     // message boxes, Navigate's cards – the shadow lifts them off the map); white only for fields one types into.
-    // Since 2026-11-12 the website's palette (palette D): paper #FAFAF6 on a sage page #EEF0E8
+    // The website's palette (palette D): paper #FAFAF6 on a sage page #EEF0E8
     surface = OnPathColors.Paper,
     onSurface = OnPathColors.Ink,
     surfaceVariant = OnPathColors.PaperDim,
@@ -312,7 +311,7 @@ val OnPathType: Typography = Typography().let { t ->
 }
 
 /**
- * The phone setup's reading size (owner 2026-11-08 on his Pixel: "kann ruhig eine Nummer größer sein"): the welcome
+ * The phone setup's reading size (owner on his Pixel: "kann ruhig eine Nummer größer sein"): the welcome
  * page and the guide steps are read once, calmly, on a page of their own – their text sits one step above the app's
  * body ([body] 16 → 18 sp) and the step title follows so it still stands out ([title] 22 → 24 sp). Only
  * `ui/setup/SetupGuideScreen` uses it; everything else keeps [OnPathType] (Settings → Phone setup included).
@@ -323,13 +322,13 @@ object OnPathSetupType {
 }
 
 /**
- * Numbers like an instrument (owner 2026-11-06, polish 3): in a value the digits are big and semi-bold, the unit one
+ * Numbers like an instrument (owner, polish 3): in a value the digits are big and semi-bold, the unit one
  * step of the type scale smaller ([unitSize]), every digit the same width ("tnum") – so Navigate's time and distance
  * never jiggle while they count, and **2,9** km · **↑ 82** m · **50** min reads at a glance. The text itself is not
  * changed (screen readers, tests and copy read the same words); only spans are laid over it. Pure, unit-tested.
  */
 object Instrument {
-    /** One run of a value text: [number] = digits (with their , . : inside) and a leading ↑ / ↓ / + / −. */
+    /** One run of a value text: [number] = digits (with their, . : inside) and a leading ↑ / ↓ / + / −. */
     data class Run(val start: Int, val end: Int, val number: Boolean)
 
     private fun digit(c: Char) = c in '0'..'9'
@@ -414,7 +413,7 @@ val Activity.icon: ImageVector
     }
 
 /**
- * One corner family (owner 2026-11-06, polish 6 "Ecken aus einem Guss"): pills and buttons fully round, cards and boxes
+ * One corner family (owner, polish 6 "Ecken aus einem Guss"): pills and buttons fully round, cards and boxes
  * 20 dp, small elements (a row's highlight, a bar, a badge area, a field) 12 dp; sheets and dialogs keep Material's 28 dp.
  * The Material shapes follow, so chips, cards, menus and fields take the family without a value of their own.
  */
@@ -423,7 +422,7 @@ object OnPathShapes {
     const val CARD_DP = 20
     const val SMALL_DP = 12
     const val SHEET_DP = 28
-    /** The floating thumb card at the bottom (Daumen-Karte, owner 2026-11-26): 22 dp corners, 12 dp from the edges. */
+    /** The floating thumb card at the bottom (Daumen-Karte, owner): 22 dp corners, 12 dp from the edges. */
     const val THUMB_DP = 22
     const val THUMB_EDGE_DP = 12
     val Thumb = androidx.compose.foundation.shape.RoundedCornerShape(THUMB_DP.dp)
@@ -437,7 +436,7 @@ object OnPathShapes {
 }
 
 /**
- * Two shadow heights in a warm walnut tone instead of Material's grey-black (owner 2026-11-06, polish 6): [LOW] for what
+ * Two shadow heights in a warm walnut tone instead of Material's grey-black (owner, polish 6): [LOW] for what
  * sits on a page or the map's edge (settings cards, map buttons, the search pill, small pills), [HIGH] for what floats
  * over the map and asks for attention (message boxes, sheets, the pin and place cards, a lifted row). Use [warmShadow]
  * on the Surface's modifier instead of its shadowElevation.
@@ -463,7 +462,7 @@ fun androidx.compose.ui.Modifier.warmShadow(elevation: androidx.compose.ui.unit.
         ambientColor = OnPathShadow.Tone, spotColor = OnPathShadow.Tone))
 
 /**
- * The light shadow of everything that floats over the map (owner 2026-11-12: „leicht" – „ein leichter Schatten im Plan,
+ * The light shadow of everything that floats over the map (owner: „leicht" – „ein leichter Schatten im Plan,
  * oben und unten, so wie im Menü"; the same family as the ☰ menu's 3 dp): the top band casting down, the sheet casting
  * up, the map columns, the activity chip, the search pill and ☰, Navigate's status card and its bottom bar buttons.
  * One level for all of them – change it here, nowhere else.

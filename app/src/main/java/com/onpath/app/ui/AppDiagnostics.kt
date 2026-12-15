@@ -1,8 +1,11 @@
 package com.onpath.app.ui
 
 import com.onpath.app.debug.Problems
+import com.onpath.app.recording.DemoLocation
+import com.onpath.app.recording.LocationTracker
+import com.onpath.app.setup.PhoneCheck
 
-// The view model's app state for the diagnostics export, moved out of AppViewModel.kt unchanged (its size cap, FileSizeRuleTest).
+// The view model's app state for the diagnostics export.
 
 /** App state for the diagnostics export (Settings → Diagnostics); never throws. */
 fun AppViewModel.diagnosticsState(): org.json.JSONObject = try {
@@ -19,14 +22,14 @@ fun AppViewModel.diagnosticsState(): org.json.JSONObject = try {
             .put("offRouteM", it.offRouteM).put("saveFailed", it.saveFailed)
             .put("toGoS", it.time?.toGoS).put("arrivalMs", it.time?.arrivalMs) } ?: org.json.JSONObject.NULL)
         .put("gps", tracker.status().name)
-        .put("phone", com.onpath.app.setup.PhoneCheck.describe(setup.phone))
+        .put("phone", PhoneCheck.describe(setup.phone))
         .put("voice", prefs.voiceDetail)
-        .put("demo", com.onpath.app.recording.DemoLocation.state.value?.let { d -> org.json.JSONObject().put("kind", d.kind.name)
+        .put("demo", DemoLocation.state.value?.let { d -> org.json.JSONObject().put("kind", d.kind.name)
             .put("label", d.label).put("factor", d.factor).put("paused", d.paused).put("alongM", d.alongM.toInt())
             .put("lengthM", d.lengthM.toInt()).put("ended", d.ended) } ?: org.json.JSONObject.NULL)
         .put("location", loc?.let { org.json.JSONObject().put("lat", "%.5f".format(java.util.Locale.ROOT, it.latitude))
             .put("lon", "%.5f".format(java.util.Locale.ROOT, it.longitude)).put("accuracy", it.accuracy)
-            .put("provider", it.provider).put("ageS", com.onpath.app.recording.LocationTracker.ageSeconds(it)) } ?: org.json.JSONObject.NULL)
+            .put("provider", it.provider).put("ageS", LocationTracker.ageSeconds(it)) } ?: org.json.JSONObject.NULL)
         .put("styleVersion", styleVersion).put("missingData", missing.map { it.name })
         .put("mapDir", dataFiles.mapDir().path)
         .put("mapCells", org.json.JSONObject().put("generation", cells.generation.value)

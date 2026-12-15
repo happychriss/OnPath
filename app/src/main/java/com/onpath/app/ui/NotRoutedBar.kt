@@ -22,8 +22,8 @@ import com.onpath.strings.*
 
 /**
  * The plan has no route on purpose: says why, and calculates it on request (stays until then – no timeout). [busy]: the
- * run its button started goes – the button spins, no waiting sentence (owner 2026-11-27). The button is the plan's thick
- * filled blue one ([ActionButtons.planGo], owner 2026-11-27 „muss dicker“ – the planner's filled twin), at least 48 dp tall;
+ * run its button started goes – the button spins, no waiting sentence (owner). The button is the plan's thick
+ * filled blue one ([ActionButtons.planGo], owner „muss dicker“ – the planner's filled twin), at least 48 dp tall;
  * from [LARGE_FONT] on it goes under the sentence, full width (never squeezed or cut).
  */
 @Composable
@@ -40,7 +40,7 @@ internal fun NotRoutedBar(why: NotRouted, busy: Boolean = false, onPlanAnyway: (
                 androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OnPathColors.PlanAccent) // on the disabled (busy) button
                 Spacer(Modifier.width(8.dp))
             }
-            // a long leg: „Berechnen“ asks again with its estimate (Warten / Zwischenziel) – no „Trotzdem planen“ (owner 2026-11-27)
+            // a long leg: „Berechnen“ asks again with its estimate (Warten / Zwischenziel) – no „Trotzdem planen“ (owner)
             Text(if (why == NotRouted.LONG) str(Res.string.plan_calculate) else PlanStatus.notRoutedAction(why),
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }

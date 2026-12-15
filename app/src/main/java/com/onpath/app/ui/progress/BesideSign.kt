@@ -38,9 +38,9 @@ import com.onpath.app.ui.warmShadow
 import com.onpath.strings.*
 
 /**
- * The background's sign ("ich kann weitermachen", owner 2026-11-19 „einfach nur Prozent, muss aber passen für die gesamte Aktion“): one
+ * The background's sign ("ich kann weitermachen", owner „einfach nur Prozent, muss aber passen für die gesamte Aktion“): one
  * small sign beside the map that covers nothing – a ring only, filled by the map areas of the whole action counted
- * ([fraction], VISION 2026-11-27: facts, no percent; null = Android's calm ring), no names, no words; [count] („3 von 7
+ * ([fraction], VISION: facts, no percent; null = Android's calm ring), no names, no words; [count] („3 von 7
  * Kartenbereichen“) is for TalkBack. The pill looks small; the tap target is ≥ 48 dp.
  * Tap → the details ([BesideDetails]).
  */
@@ -100,7 +100,7 @@ fun BesideDetails(title: String, fraction: Float?, count: String?, rows: List<Be
     }
 }
 
-/** The counted map areas of a loading action as the sign and its details show them (facts – VISION 2026-11-27). */
+/** The counted map areas of a loading action as the sign and its details show them (facts – VISION). */
 object BesideCount {
     /** done / all, or null when none is counted yet (the ring then turns, calm). */
     fun fraction(done: Int, all: Int): Float? = if (all <= 0) null else (done.coerceIn(0, all).toFloat() / all)

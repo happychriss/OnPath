@@ -63,7 +63,7 @@ data class RestUi(
 )
 
 /**
- * The rest view while cycling (owner 2026-10-30, Settings → Navigation → Screen while cycling: Smart): far from the next
+ * The rest view while cycling (owner, Settings → Navigation → Screen while cycling: Smart): far from the next
  * turn the map gives way to a black screen (OLED: black pixels are off) with the next turn's sign, the distance to it,
  * time left and arrival – dim grey, readable at a glance. A tap anywhere brings the full map ([SmartScreen.TAP_MS]).
  * The screen stays on (a tap must work); the map below draws nothing meanwhile (MapController.setQuiet).

@@ -36,7 +36,7 @@ object PlanWait {
 }
 
 /**
- * The ONE wait sign while the user waits for a plan or a day (item 2026-12-04 route-not-ready, rule 3; owner's variant A): the map
+ * The ONE wait sign while the user waits for a plan or a day (item route-not-ready, rule 3; owner's variant A): the map
  * wait and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
  * the flow and the map „Im Hintergrund laden“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
  * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). Never over the phone setup or Settings.
@@ -74,7 +74,7 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
             delay(TICK_MS)
         }
     }
-    // the host goes (Plan → Navigate, the box still up): its box goes with it – the sign's window is no longer blocked (owner 2026-12-06)
+    // the host goes (Plan → Navigate, the box still up): its box goes with it – the sign's window is no longer blocked (owner)
     DisposableEffect(Unit) { onDispose { PlanWait.set(OneWait.Shown.NONE, false); MapWaitTitle.now = null; vm.mapData.loadWindowShown = false } }
     // the pill's title for a map (the overview pill steps aside meanwhile, PlanTop); the box's map part keeps the other map notices away
     SideEffect { MapWaitTitle.now = shown.pill?.takeIf { shown.content != OneWait.Content.ROUTE } }

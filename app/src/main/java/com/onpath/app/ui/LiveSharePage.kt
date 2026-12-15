@@ -20,7 +20,7 @@ import com.onpath.app.ui.live.LiveAction
 import com.onpath.app.ui.live.LiveSign
 
 /**
- * Live sharing in one place of its own (Chriss 2026-11-28 14:11, like „Mit Browser verbinden“): in Settings one row
+ * Live sharing in one place of its own (owner, like „Mit Browser verbinden“): in Settings one row
  * „Standort teilen“ with its state in one line ([LiveShareRow]); behind it the page ([SettingsPage.LIVE], [LiveSharePage])
  * with exactly three points – Name auf der Seite · Standort teilen / Link nochmal teilen · Teilen beenden (only while
  * sharing). Every way in – the share button on Navigate's tour bubble, the waiting pill, the ⚙ row – opens that page.

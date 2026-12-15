@@ -25,7 +25,7 @@ fun FavouriteStar(on: Boolean, name: String, onToggle: (Boolean) -> Unit) {
     }
 }
 
-/** "★ Favoriten" set: a dark chip with a gold ★ and × (Chriss 2026-11-28, F-PLAN-27); off is the star in the search box (RoutesHead). */
+/** "★ Favoriten" set: a dark chip with a gold ★ and × (owner, F-PLAN-27); off is the star in the search box (RoutesHead). */
 @Composable
 fun FavouriteChip(onToggle: (Boolean) -> Unit) = SetFilterChip(Icons.Filled.Star, str(Res.string.routes_fav_chip), onBody = { onToggle(false) },
     onClear = { onToggle(false) }, spokenBody = str(Res.string.routes_fav_chip_on), iconTint = OnPathColors.Favourite)

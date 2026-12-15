@@ -177,7 +177,7 @@ fun BackupSection(b: BackupUi, cb: BackupCallbacks) {
 object RestoreOfferRule {
     /**
      * Whether to show it at all: until it was put away, with no tours in the app, and only when Documents/OnPath is on the
-     * phone – OnPath ran here before or the folder was copied over; a new user never sees it (owner 2026-11-27).
+     * phone – OnPath ran here before or the folder was copied over; a new user never sees it (owner).
      */
     fun offer(offeredBefore: Boolean, toursInApp: Int, folderThere: Boolean): Boolean = !offeredBefore && toursInApp == 0 && folderThere
 }

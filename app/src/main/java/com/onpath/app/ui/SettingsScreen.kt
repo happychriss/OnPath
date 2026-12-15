@@ -84,9 +84,20 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.data.AppSettings
+import com.onpath.app.data.BikeScreen
 import com.onpath.app.data.DataFiles
+import com.onpath.app.data.HoldSetting
+import com.onpath.app.data.JunctionGuide
+import com.onpath.app.data.Licences
+import com.onpath.app.data.MapServer
+import com.onpath.app.debug.Problems
+import com.onpath.app.map.StyleLoader
 import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
+import com.onpath.app.routing.Activity
+import com.onpath.app.setup.CheckId
+import com.onpath.app.setup.PhoneState
+import com.onpath.app.ui.setup.PhoneSetupSection
 import com.onpath.strings.*
 
 val PoiGroup.label: String
@@ -123,9 +134,9 @@ fun SettingsScreen(
     onImportData: () -> Unit = {},
     /** Settings → Phone setup: the checks of this phone; null = topic hidden (screenshots of older pages). */
     phoneChecks: List<com.onpath.app.setup.Check>? = null,
-    phone: com.onpath.app.setup.PhoneState = com.onpath.app.setup.PhoneState(sdk = 35),
+    phone: PhoneState = PhoneState(sdk = 35),
     /** A row's "Set up" (or the vibration test): that step of the guide. */
-    onPhoneFix: (com.onpath.app.setup.CheckId) -> Unit = {},
+    onPhoneFix: (CheckId) -> Unit = {},
     /** Diagnostics → "Download routing data" (normally it comes with the map by itself). */
     onDownloadRouting: () -> Unit = {},
     /** Diagnostics → Developer tools → the planned route's time estimate with its formulas; null = no route (greyed). */
@@ -145,7 +156,7 @@ fun SettingsScreen(
     diagnosticsBusy: Boolean = false,
     onExportDiagnostics: () -> Unit = {},
     /** Problem log (debug/Problems), most recent first. */
-    problems: List<com.onpath.app.debug.Problems.Entry> = emptyList(),
+    problems: List<Problems.Entry> = emptyList(),
     onClearProblems: () -> Unit = {},
     /** Diagnostics → Developer tools → "Map areas (debug)"; null = hidden. */
     mapCells: MapCellsDebug? = null,
@@ -159,12 +170,12 @@ fun SettingsScreen(
     sync: SyncUi? = null,
     syncCb: SyncCallbacks = SyncCallbacks(),
     /** Current activity: "Your pace" explains the cycling levels for this bike. */
-    activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE,
-    /** Plan → „Fähren meiden“ of the open plan (Chriss 2026-12-08, under „Radrouten folgen“); null = no switch. */
+    activity: Activity = Activity.HIKE,
+    /** Plan → „Fähren meiden“ of the open plan (owner, under „Radrouten folgen“); null = no switch. */
     avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {},
     /** Diagnostics → "Developer tools" open at first (screenshots). */
     devToolsOpen: Boolean = false,
-    /** Diagnostics: the problem list unfolded (screenshot tests); on the phone it always opens folded (owner 2026-11-02). */
+    /** Diagnostics: the problem list unfolded (screenshot tests); on the phone it always opens folded (owner). */
     problemsOpen: Boolean = false,
     /**
      * Developer tools shown in Diagnostics (owner): hidden until the version line in About is tapped 7 times
@@ -175,7 +186,7 @@ fun SettingsScreen(
     /** Last visit to Diagnostics (ms): a serious problem after it makes the list line red (owner). */
     diagnosticsSeenMs: Long = 0L,
     /** Developer tools: the map server line (MapServer.describe; fixed in screenshots). */
-    mapServer: String = com.onpath.app.data.MapServer.describe(),
+    mapServer: String = MapServer.describe(),
     /** Developer tools: the test style line + Reload map style (tools/dev/push_style.sh); null = hidden. */
     testStyle: TestStyleUi? = null,
     /** Diagnostics: the active language line; Developer tools: System / English / Deutsch. */
@@ -187,14 +198,14 @@ fun SettingsScreen(
     /** Developer tools → „Tourvorschläge“ (round trips, on by default – the off-switch); null = hidden. */
     suggestTest: SuggestTestUi? = null,
     /** About → Licences: the list (fixed in screenshots); null = read from the APK's assets when opened. */
-    licences: List<com.onpath.app.data.Licences.Entry>? = null,
+    licences: List<Licences.Entry>? = null,
     /** About → Licences open from the start (screenshots). */
     licencesOpen: Boolean = false,
     /** Privacy: every activity open from the start (screenshots). */
     privacyOpen: Boolean = false,
     now: Long = System.currentTimeMillis(),
     /**
-     * Opened from Navigate's ⚙ (owner 2026-11-07): the list is the Navigation page itself, then only the topics for
+     * Opened from Navigate's ⚙ (owner): the list is the Navigation page itself, then only the topics for
      * the way ([SettingsSummary.onTheWay]) and "Alle Einstellungen ›" ([onAllSettings]); the tour is not touched.
      */
     onTheWay: Boolean = false,
@@ -233,7 +244,7 @@ fun SettingsScreen(
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { LocalSettingsFirst.current?.invoke() // live sharing's rows ([LiveShareLayer]) – first on the way
-                        // V1 (Chriss 2026-11-28 10:59, picture einstellungen-unterwegs): only what one changes on the way
+                        // V1 (owner, picture einstellungen-unterwegs): only what one changes on the way
                         OnTheWaySection(settings, onChange, activity, onPhoneSetup = { onPage(SettingsPage.PHONE) },
                             phoneChecks = phoneChecks, phone = phone)
                     }
@@ -252,11 +263,11 @@ fun SettingsScreen(
                 }
             } else if (page == null) {
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-                    // six topics in two groups (owner 2026-11-27): what the user sets, then the smaller "App" group;
-                    // Navigation on top (no heading) while Phone setup – a row on it – has a step open (owner 2026-10-30)
+                    // six topics in two groups (owner): what the user sets, then the smaller "App" group;
+                    // Navigation on top (no heading) while Phone setup – a row on it – has a step open (owner)
                     SettingsSummary.groups(available, phoneChecks).forEachIndexed { gi, (kind, group) ->
                         val app = kind == TopicGroup.APP
-                        // the browser's own card above "Your settings" (owner 2026-11-28, P1): status + the pairing window
+                        // the browser's own card above "Your settings" (owner, P1): status + the pairing window
                         val card = kind == TopicGroup.YOURS && sync != null
                         if (card) sync?.let { sy -> item { PairTopicCard(sy, top = if (gi > 0) 20.dp else 4.dp) { onPage(SettingsPage.SYNC) } } }
                         if (kind == TopicGroup.YOURS) live?.let { l -> item { Column { Spacer(Modifier.height(12.dp)); l.row { onPage(SettingsPage.LIVE) } } } }
@@ -289,7 +300,7 @@ fun SettingsScreen(
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (shown!!) {
-                        // Plan (owner 2026-11-27): your pace, following marked trails, the vibration while planning
+                        // Plan (owner): your pace, following marked trails, the vibration while planning
                         SettingsPage.PLAN, SettingsPage.PACE -> {
                             item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SettingsGroupHeader(SettingsPage.PACE.title)
@@ -318,18 +329,18 @@ fun SettingsScreen(
                         SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb) }
                         SettingsPage.NAVIGATION -> item {
                             NavigationSection(settings, onChange, onPhoneSetup = { onPage(SettingsPage.PHONE) },
-                                onTestVibration = { onPhoneFix(com.onpath.app.setup.CheckId.VIBRATION) },
-                                onTestVoice = { onPhoneFix(com.onpath.app.setup.CheckId.VOICE) },
+                                onTestVibration = { onPhoneFix(CheckId.VIBRATION) },
+                                onTestVoice = { onPhoneFix(CheckId.VOICE) },
                                 phoneChecks = phoneChecks, phone = phone)
                         }
                         SettingsPage.PHONE -> if (phoneChecks != null) item {
-                            com.onpath.app.ui.setup.PhoneSetupSection(phoneChecks, phone, onPhoneFix,
-                                onTestVibration = { onPhoneFix(com.onpath.app.setup.CheckId.VIBRATION) })
+                            PhoneSetupSection(phoneChecks, phone, onPhoneFix,
+                                onTestVibration = { onPhoneFix(CheckId.VIBRATION) })
                         }
-                        // the pairing window „Mit Browser verbinden“ (owner 2026-11-28, A-018): only the browser part
+                        // the pairing window „Mit Browser verbinden“ (owner, A-018): only the browser part
                         SettingsPage.SYNC -> if (sync != null) pairWindow(sync, syncCb, now)
                         SettingsPage.LIVE -> live?.let { l -> item { l.page() } }
-                        // Backup (owner 2026-11-28: the browser has its own window; „Sicherung & Browser“ is an alias of it)
+                        // Backup (owner: the browser has its own window; „Sicherung & Browser“ is an alias of it)
                         SettingsPage.BACKUP_SYNC, SettingsPage.BACKUP -> if (backup != null) item { BackupSection(backup, backupCb) }
                         SettingsPage.DIAGNOSTICS -> if (diagnostics) {
                             item { DiagnosticsSection(diagnosticsBusy, onExportDiagnostics, problems, onClearProblems, language.active, routingInfo, problemsOpen) }
@@ -339,7 +350,7 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPage.PRIVACY -> item { PrivacySection(privacyOpen) }
-                        // About OnPath (owner 2026-11-27, slimmed): one card with logo, version (7 taps → developer tools) and the
+                        // About OnPath (owner, slimmed): one card with logo, version (7 taps → developer tools) and the
                         // update state with its one button; then Help ↗, Diagnostics ›, Legal & credits ›
                         SettingsPage.ABOUT, SettingsPage.UPDATES -> {
                             item {
@@ -375,7 +386,7 @@ fun SettingsScreen(
 }
 
 /** The summary line of a topic on the on-the-way list ([SettingsSummary.ON_THE_WAY]). */
-private fun topicSummary(t: SettingsPage, settings: AppSettings, activity: com.onpath.app.routing.Activity, offlineMaps: OfflineMapsUi?): Summary =
+private fun topicSummary(t: SettingsPage, settings: AppSettings, activity: Activity, offlineMaps: OfflineMapsUi?): Summary =
     when (t) {
         SettingsPage.PACE -> SettingsSummary.pace(settings, activity)
         SettingsPage.POI -> SettingsSummary.poi(settings.hiddenPoiKinds)
@@ -427,7 +438,7 @@ private fun TopicRow(t: SettingsPage, s: Summary, small: Boolean = false, onClic
         // a topic that blocks tours (Phone setup, a row of Navigation): the red ✗-mark of the phone checks instead of its icon
         val phoneRow = t == SettingsPage.PHONE || t == SettingsPage.NAVIGATION
         val blocking = s.attention == Summary.Attention.PROBLEM && phoneRow
-        // steps open (owner 2026-11-08): a small amber dot on the icon, the row on top with "N steps open"
+        // steps open (owner): a small amber dot on the icon, the row on top with "N steps open"
         val open = s.attention == Summary.Attention.WARNING && phoneRow
         Box {
             Icon(if (blocking) Icons.Outlined.ErrorOutline else t.icon, null,
@@ -502,9 +513,9 @@ private fun PoiSection(settings: AppSettings, onChange: (AppSettings) -> Unit, i
 @Composable
 private fun MapSection(settings: AppSettings, onChange: (AppSettings) -> Unit, themes: List<String>) {
     SettingsCard {
-        // value rows (owner 2026-11-06 23:05): the choice opens as a sheet ([ChoiceRow])
+        // value rows (owner): the choice opens as a sheet ([ChoiceRow])
         if (themes.size > 1) ChoiceRow(str(Res.string.settings_map_style), null,
-            themes.map { Choice(it, com.onpath.app.map.StyleLoader.label(it)) }, settings.mapTheme,
+            themes.map { Choice(it, StyleLoader.label(it)) }, settings.mapTheme,
             onPick = { onChange(settings.copy(mapTheme = it)) })
         SwitchRow(str(Res.string.settings_map_contours), null, settings.contours) { onChange(settings.copy(contours = it)) }
         SwitchRow(str(Res.string.settings_map_hillshade), null, settings.hillshade) { onChange(settings.copy(hillshade = it)) }
@@ -515,8 +526,8 @@ private fun MapSection(settings: AppSettings, onChange: (AppSettings) -> Unit, t
 }
 
 /**
- * Navigation in groups of value rows (owner 2026-11-06 23:05, variant C – "Ich mag Wertezeilen am meisten"): Hinweise
- * entlang der Route (Chriss 2026-12-10: cue kind + ONE test of the chosen kind, the off-route warning, automatic re-plan
+ * Navigation in groups of value rows (owner, variant C – "Ich mag Wertezeilen am meisten"): Hinweise
+ * entlang der Route (owner: cue kind + ONE test of the chosen kind, the off-route warning, automatic re-plan
  * greyed while the warning is off) · Bildschirm und Karte · Sperre während der Tour (the hold slider) · "Handy einrichten" –
  * at the top with ⚠ and what is missing while something is not set up ([SettingRows.phoneRow]), else the last row.
  */
@@ -524,7 +535,7 @@ private fun MapSection(settings: AppSettings, onChange: (AppSettings) -> Unit, t
 internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) -> Unit, onPhoneSetup: () -> Unit,
                                onTestVibration: () -> Unit, onTestVoice: () -> Unit = {},
                                phoneChecks: List<com.onpath.app.setup.Check>? = null,
-                               phone: com.onpath.app.setup.PhoneState = com.onpath.app.setup.PhoneState(sdk = 35)) {
+                               phone: PhoneState = PhoneState(sdk = 35)) {
     val place = SettingRows.phoneRow(phoneChecks)
     val missing = SettingRows.missing(phoneChecks).map { com.onpath.app.ui.setup.checkTitle(it, phone, row = true) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -587,7 +598,7 @@ internal fun BatteryAndAlongRouteGroups(settings: AppSettings, onChange: (AppSet
 /** The one test button of the junction cue ("Vibration testen" / "Stimme testen"), Walnuss like every neutral action. */
 @Composable
 private fun TestButton(text: String, onClick: () -> Unit) =
-    // variant B (2026-11-27): an outlined button on its own tile – it looked like half a row before
+    // variant B: an outlined button on its own tile – it looked like half a row before
     Box(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
         androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 40.dp),
             contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
@@ -598,13 +609,13 @@ private fun TestButton(text: String, onClick: () -> Unit) =
     }
 
 /**
- * "Knöpfe während der Tour halten" (owner 2026-11-06 22:50, replaces the lock switch): a slider 0 · 0,5 · 1 · 1,5 · 2 s
+ * "Knöpfe während der Tour halten" (owner, replaces the lock switch): a slider 0 · 0,5 · 1 · 1,5 · 2 s
  * ([com.onpath.app.data.HoldSetting]) – how long a button of the tour's bar must be held; "Aus" = a plain tap. The value
  * beside the title, one line under it.
  */
 @Composable
 private fun HoldTimeRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
-    val hs = com.onpath.app.data.HoldSetting
+    val hs = HoldSetting
     val value = hs.seconds(settings.navHoldMs, str(Res.string.settings_nav_lock_decimal).firstOrNull() ?: ',')
         ?.let { str(Res.string.settings_nav_lock_seconds, it) } ?: str(Res.string.settings_nav_lock_off)
     val title = str(Res.string.settings_nav_lock)
@@ -630,17 +641,17 @@ private fun Modifier.holdSliderSemantics(title: String, value: String): Modifier
     this.then(Modifier.semantics { contentDescription = title; stateDescription = value })
 
 /**
- * "Screen while cycling: Always on / Smart / Like the phone" (owner 2026-10-30) as a value row: the chosen one explained
+ * "Screen while cycling: Always on / Smart / Like the phone" (owner) as a value row: the chosen one explained
  * in the line under the title; in the sheet every option with its line.
  */
 @Composable
 internal fun BikeScreenRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 
     val options = listOf(
-        Choice(com.onpath.app.data.BikeScreen.ALWAYS, str(Res.string.settings_nav_bike_screen_always), str(Res.string.settings_nav_bike_screen_always_sub)),
-        Choice(com.onpath.app.data.BikeScreen.SMART, str(Res.string.settings_nav_bike_screen_smart), str(Res.string.settings_nav_bike_screen_smart_sub)),
-        Choice(com.onpath.app.data.BikeScreen.PHONE, str(Res.string.settings_nav_bike_screen_phone), str(Res.string.settings_nav_bike_screen_phone_sub)))
-    // the menu only the words: the chosen one's line already stands under the title (variant B, 2026-11-27)
+        Choice(BikeScreen.ALWAYS, str(Res.string.settings_nav_bike_screen_always), str(Res.string.settings_nav_bike_screen_always_sub)),
+        Choice(BikeScreen.SMART, str(Res.string.settings_nav_bike_screen_smart), str(Res.string.settings_nav_bike_screen_smart_sub)),
+        Choice(BikeScreen.PHONE, str(Res.string.settings_nav_bike_screen_phone), str(Res.string.settings_nav_bike_screen_phone_sub)))
+    // the menu only the words: the chosen one's line already stands under the title (variant B)
     ChoiceRow(str(Res.string.settings_nav_bike_screen), options.first { it.value == settings.bikeScreen }.line, options,
         settings.bikeScreen, onPick = { onChange(settings.copy(bikeScreen = it)) }, menuLines = false)
 }
@@ -648,7 +659,7 @@ internal fun BikeScreenRow(settings: AppSettings, onChange: (AppSettings) -> Uni
 /** Diagnostics: the problem report button (no switch), then the problem list. */
 @Composable
 private fun DiagnosticsSection(busy: Boolean, onExport: () -> Unit,
-                               problems: List<com.onpath.app.debug.Problems.Entry>, onClearProblems: () -> Unit,
+                               problems: List<Problems.Entry>, onClearProblems: () -> Unit,
                                language: String = "English (phone language)", routing: String? = null,
                                problemsOpen: Boolean = false) {
     Section("Diagnostics") {
@@ -670,12 +681,12 @@ private fun DiagnosticsSection(busy: Boolean, onExport: () -> Unit,
 
 /**
  * Problems the app noticed (errors it recovered from, map engine warnings, crashes) – nothing is hidden, but the list
- * starts folded to one line, "127 entries, 3 errors ▸" (owner 2026-11-02: the developer tools under it are reached
+ * starts folded to one line, "127 entries, 3 errors ▸" (owner: the developer tools under it are reached
  * without scrolling); a tap unfolds it. Not remembered: every visit opens folded. English like the whole page.
  */
 @Composable
-private fun ProblemList(problems: List<com.onpath.app.debug.Problems.Entry>, onClear: () -> Unit, initiallyOpen: Boolean = false) {
-    val serious = problems.count { it.level >= com.onpath.app.debug.Problems.Level.ERROR }
+private fun ProblemList(problems: List<Problems.Entry>, onClear: () -> Unit, initiallyOpen: Boolean = false) {
+    val serious = problems.count { it.level >= Problems.Level.ERROR }
     var open by remember { mutableStateOf(initiallyOpen) }
     if (problems.isEmpty()) {
         Text(ProblemFold.summary(0, 0, open), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
@@ -691,7 +702,7 @@ private fun ProblemList(problems: List<com.onpath.app.debug.Problems.Entry>, onC
     val fmt = remember { java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()) }
     problems.take(15).forEach { p ->
         val color = when (p.level) {
-            com.onpath.app.debug.Problems.Level.CRASH, com.onpath.app.debug.Problems.Level.ERROR -> OnPathColors.Bad
+            Problems.Level.CRASH, Problems.Level.ERROR -> OnPathColors.Bad
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         }
         Text("${fmt.format(java.util.Date(p.last))} · ${p.level.name.lowercase()} · ${p.area}: ${p.message}" +
@@ -747,7 +758,7 @@ internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, enabl
 }
 
 /**
- * The settings' switch (variant B, 2026-11-27): the accent green with a ✓ in the thumb, Android's standard – the dark
+ * The settings' switch (variant B): the accent green with a ✓ in the thumb, Android's standard – the dark
  * Walnuss tracks were the heaviest things on the page.
  */
 @Composable
@@ -763,11 +774,11 @@ internal fun settingsSliderColors() = androidx.compose.material3.SliderDefaults.
     activeTrackColor = OnPathColors.Green, activeTickColor = androidx.compose.ui.graphics.Color.White,
     inactiveTrackColor = SettingsGround, inactiveTickColor = OnPathColors.Green)
 
-/** „Hinweise an Abzweigungen“ – a value row like every choice (owner 2026-11-27): Aus · Vibration · Stimme in its menu. */
+/** „Hinweise an Abzweigungen“ – a value row like every choice (owner): Aus · Vibration · Stimme in its menu. */
 @Composable
 internal fun JunctionGuideRow(settings: AppSettings, onChange: (AppSettings) -> Unit) =
     ChoiceRow(str(Res.string.settings_nav_guide), null,
-        listOf(Choice(com.onpath.app.data.JunctionGuide.OFF, str(Res.string.settings_nav_guide_off)),
-            Choice(com.onpath.app.data.JunctionGuide.VIBRATION, str(Res.string.settings_nav_guide_vibration)),
-            Choice(com.onpath.app.data.JunctionGuide.VOICE, str(Res.string.settings_nav_guide_voice))),
+        listOf(Choice(JunctionGuide.OFF, str(Res.string.settings_nav_guide_off)),
+            Choice(JunctionGuide.VIBRATION, str(Res.string.settings_nav_guide_vibration)),
+            Choice(JunctionGuide.VOICE, str(Res.string.settings_nav_guide_voice))),
         settings.junctionGuide, onPick = { onChange(settings.copy(junctionGuide = it)) })

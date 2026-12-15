@@ -13,9 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 
 /**
- * The row under Navigate's status card (Chriss 2026-11-28 12:56, picture akku-pille.png A): on the left the quiet pill
+ * The row under Navigate's status card (owner, picture akku-pille.png A): on the left the quiet pill
  * „Akku sparen an“ while saving holds for this tour ([saving]) – a tap opens ⚙ with „Akku sparen“ on top; no warning
- * colour. (The download ring that stood on the right is gone: the offline sign over the scale says it, Chriss 2026-12-04.) It never covers „Kein GPS“ (in the card) or
+ * colour. (The download ring that stood on the right is gone: the offline sign over the scale says it, owner.) It never covers „Kein GPS“ (in the card) or
  * „Abseits“ (the card above it): it only sits below them.
  */
 @Composable

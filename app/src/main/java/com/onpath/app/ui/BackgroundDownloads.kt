@@ -26,7 +26,7 @@ import com.onpath.app.ui.progress.BesideCount
 
 /**
  * What loads in the background right now (owner: downloads must be visible and stoppable) – "ich kann
- * weitermachen" (owner 2026-11-19): map regions along the plan's route or a multi-day tour, the map ahead on a tour,
+ * weitermachen" (owner): map regions along the plan's route or a multi-day tour, the map ahead on a tour,
  * newer versions, routing data – anything the user is not waiting for in the wait window. [percent] = ONE number over
  * the whole action, every load of it together ([ActionPercent], each by its steps' learned shares), never back – the
  * sign, its details and the notification say the same.
@@ -52,7 +52,7 @@ data class BackgroundDownloadUi(
     /** One line per load of the action with where it stands – the finished ones too ("fertig"). */
     val rows: List<BesideRow> = emptyList(),
 ) {
-    /** The details' notes: when a newer map is ready (owner 2026-11-27: no "The maps you have stay"). */
+    /** The details' notes: when a newer map is ready (owner: no "The maps you have stay"). */
     val notes: List<String> get() = listOfNotNull(
         newerEtaMin?.takeIf { newer > 0 }?.let { Txt.s(Res.string.maps_bg_newer_ready, it) })
 }
@@ -142,7 +142,7 @@ object BackgroundAction {
 
 /**
  * Tap on the sign: the ONE bar of the action, what loads (one line each, the finished ones "fertig"), and "Cancel all"
- * (same as Settings → Offline maps; installed maps stay) – a bottom sheet (owner 2026-10-31: the details of a state are a
+ * (same as Settings → Offline maps; installed maps stay) – a bottom sheet (owner: the details of a state are a
  * sheet, dialogs only for decisions). Drag down or Close closes it.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
