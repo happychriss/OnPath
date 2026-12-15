@@ -895,7 +895,7 @@ class MapDataFlow(
         }
         val removing = try { cells.removing() } catch (e: Exception) { Problems.warn("cells", "Areas being removed unknown", e); emptySet() }
         val areas = sorted.map { c ->
-            val built = c.built?.take(10)?.let { b -> runCatching { iso.parse(b) }.getOrNull() }
+            val built = c.built?.take(10)?.let { b -> runCatching { iso.parse(b) }.getOrNull() } // expected: an unreadable build date (older format) just shows no date
             val st = states[c.id]
             OfflineArea(c.id.id, areaNames[c.id] ?: coordName(c.id), c.totalBytes + (routingBytes[c.id] ?: 0L),
                 fmt.format(built ?: Date(c.installedAt)),
