@@ -49,20 +49,20 @@ class PlannedArrivalTest {
     /** An app restart during a tour (a new process, the same file): the tour keeps its plan, the late estimate is no new plan. */
     @Test fun thePlanSurvivesARestart() {
         val dir = tmp.newFolder("live")
-        val first = PlannedArrivals(LiveFiles(dir, LiveFiles.PLANNED))
+        val first = PlannedArrivals(LiveFiles(dir.path, LiveFiles.PLANNED))
         assertEquals(1_000L, first.next(7, 1, 1_000L)!!.arrivalMs)
         assertEquals(1_000L, first.next(7, 1, 1_400L)!!.arrivalMs)
 
-        val again = PlannedArrivals(LiveFiles(dir, LiveFiles.PLANNED))
+        val again = PlannedArrivals(LiveFiles(dir.path, LiveFiles.PLANNED))
         // right after the restart the navigator has no line yet, then the same line with a later estimate
         assertEquals(1_000L, again.next(7, null, null)!!.arrivalMs)
         assertEquals(1_000L, again.next(7, 1, 1_900L)!!.arrivalMs)
         // a re-plan or another tour plans anew – also after the next restart
         assertEquals(2_500L, again.next(7, 2, 2_500L)!!.arrivalMs)
-        assertEquals(2_500L, PlannedArrivals(LiveFiles(dir, LiveFiles.PLANNED)).next(7, 2, 3_000L)!!.arrivalMs)
-        assertEquals(5_000L, PlannedArrivals(LiveFiles(dir, LiveFiles.PLANNED)).next(8, 1, 5_000L)!!.arrivalMs)
+        assertEquals(2_500L, PlannedArrivals(LiveFiles(dir.path, LiveFiles.PLANNED)).next(7, 2, 3_000L)!!.arrivalMs)
+        assertEquals(5_000L, PlannedArrivals(LiveFiles(dir.path, LiveFiles.PLANNED)).next(8, 1, 5_000L)!!.arrivalMs)
         // the share's own file is not touched
-        assertNull(LiveFiles(dir).read())
+        assertNull(LiveFiles(dir.path).read())
     }
 
     /** No file (a test, or one that cannot be read): memory only, the rule the same. */

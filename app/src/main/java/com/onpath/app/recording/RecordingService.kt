@@ -1357,7 +1357,7 @@ class RecordingService : Service() {
             Backups.tourChanged(this, tourId)
             parts.forEach { Backups.tourChanged(this, it) }
             try {
-                TourTimesStore(File(filesDir, TourTimesStore.FILE))
+                TourTimesStore(File(filesDir, TourTimesStore.FILE).path)
                     .put(tourId, tourTimes().copy(startMs = tourMeta?.second, endMs = System.currentTimeMillis()))
                 // learning per tour only (owner): this tour's pace ends with it (after the writes still waiting)
                 tripWriter.delete()
@@ -1484,7 +1484,7 @@ class RecordingService : Service() {
     /** The trip file's disk work (an fsync) on its own thread, not in the main-thread tick (695 ms seen in the field). */
     private val tripExec by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "onpath-trip-file") } }
     private val tripWriter by lazy {
-        LatestFileWriter(File(filesDir, TRIP_FILE), tripExec) { e ->
+        LatestFileWriter(File(filesDir, TRIP_FILE).path, tripExec) { e ->
             Problems.error("time", "Trip pace file could not be saved (break time may be lost on restart)", e)
         }
     }

@@ -156,10 +156,10 @@ class LiveEdgeTest {
     /** The share survives a kill as one text; a missing or unreadable file is "no share", never a throw. */
     @Test fun theStateFileKeepsTheShareAndNeverThrows() {
         val dir = File(tmp.root, "live")
-        val files = LiveFiles(dir)
+        val files = LiveFiles(dir.path)
         assertNull("nothing there yet", files.read())
         files.write("onpath-live 1 abc")
-        assertEquals("onpath-live 1 abc", LiveFiles(dir).read())
+        assertEquals("onpath-live 1 abc", LiveFiles(dir.path).read())
         files.write("onpath-live 1 def")
         assertEquals("onpath-live 1 def", files.read())
         assertEquals("no temp file stays behind", listOf(LiveFiles.FILE), dir.list()!!.toList())
@@ -169,9 +169,9 @@ class LiveEdgeTest {
 
         // the folder cannot be made (a file is in its place), the file is a folder: reported, not thrown
         val blocked = File(tmp.root, "blocked").apply { writeText("x") }
-        LiveFiles(blocked).write("t"); assertNull(LiveFiles(blocked).read())
+        LiveFiles(blocked.path).write("t"); assertNull(LiveFiles(blocked.path).read())
         val odd = File(tmp.root, "odd").apply { File(this, LiveFiles.FILE).mkdirs() }
-        LiveFiles(odd).write("t"); assertNull(LiveFiles(odd).read())
+        LiveFiles(odd.path).write("t"); assertNull(LiveFiles(odd.path).read())
     }
 
     // ---- HttpLiveBox ----

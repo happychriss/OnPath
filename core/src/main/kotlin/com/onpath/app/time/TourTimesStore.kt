@@ -1,16 +1,15 @@
 package com.onpath.app.time
 
-import com.onpath.app.data.AtomicFiles
+import com.onpath.app.files.Disk
 import com.onpath.app.debug.Problems
 import org.json.JSONObject
-import java.io.File
 
 /**
  * Moving time / breaks / planned vs. needed per recorded tour id (`tour-times.json`, atomic tmp + rename). Written by
  * the recording service when a tour ends; read by the tour summary. Never throws: a broken file = nothing known
  * (the summary then falls back to [BreakDetector.breaksIn] on the stored points).
  */
-class TourTimesStore(private val file: File) {
+class TourTimesStore(private val file: String) {
 
     fun get(tourId: Long): TourTimes? = try {
         read().optJSONObject(tourId.toString())?.let { TourTimes.fromJson(it) }
@@ -40,14 +39,14 @@ class TourTimesStore(private val file: File) {
             // keep the file small: the newest [MAX] tours
             val keys = o.keys().asSequence().mapNotNull { it.toLongOrNull() }.sorted().toList()
             keys.take((keys.size - MAX).coerceAtLeast(0)).forEach { o.remove(it.toString()) }
-            AtomicFiles.writeText(file, o.toString())
+            Disk.writeText(file, o.toString())
         } catch (e: Exception) {
             Problems.error("time", "Tour times file (tour-times.json) could not be saved", e)
         }
     }
 
     private fun read(): JSONObject = try {
-        if (file.isFile) JSONObject(file.readText()) else JSONObject()
+        if (Disk.isFile(file)) JSONObject(Disk.readText(file)) else JSONObject()
     } catch (e: Exception) {
         Problems.warn("time", "Tour times file (tour-times.json) unreadable; starting empty", e)
         JSONObject()

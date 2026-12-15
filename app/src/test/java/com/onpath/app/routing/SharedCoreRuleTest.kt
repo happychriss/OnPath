@@ -27,6 +27,20 @@ class SharedCoreRuleTest {
      */
     private val jvmCallsInCore: List<Pair<Regex, Set<String>>> = listOf(
         Regex("""System\.(currentTimeMillis|nanoTime)""") to setOf("time/Clocks.kt"), // the clock port's JVM driver
+        // java.io.File: 36 files, each with its reason; the list may only shrink. Disk (files/Disk.kt) is the port for whole small text files
+        Regex("""\bjava\.io\.File\b""") to setOf(
+            "files/JvmDisk.kt", // the file port's JVM driver
+            "data/AtomicFiles.kt", "backup/TourBackup.kt", "data/LegFiles.kt", "data/DataImporter.kt", // class 1 (never lose a track), own plan
+            "cells/CellStore.kt", "cells/MapCells.kt", "cells/AddressFetch.kt", "cells/CellApi.kt", "cells/PoiTilesJoin.kt", // class 1: map store, own plan
+            "suggest/app/SuggestFetch.kt", "net/HttpDownload.kt", "domain/MapReload.kt", // class 1: map store / download, own plan
+            "cells/GeoJsonMerge.kt", "cells/PmTiles.kt", "cells/PoiTiles.kt", "cells/RegionBounds.kt", "routing/Rd5Parts.kt", // streams / random access on map files
+            "search/BaseMapPlaces.kt", "search/OfflineIndex.kt", "search/AddressSearch.kt", "navigation/StreetNames.kt", // read map files (random access / length stamps)
+            "suggest/NetReader.kt", "suggest/RouterProfile.kt", "suggest/app/SuggestService.kt", "plansync/SyncRouting.kt", // read routing data (rd5 / profile files)
+            "debug/EventLog.kt", "debug/Problems.kt", // the log files themselves (web: Problems has a stand-in)
+            "data/FollowFile.kt", "data/SyncLater.kt", "navigation/FollowStore.kt", "navigation/NavSession.kt", // class 1: the follow / session file
+            "plansync/SyncFiles.kt", // small store of the sync (dir shared with the sync workers)
+            "map/OverviewPictures.kt", "map/RouteThumbs.kt", "map/MapPictureGuard.kt", // small stores: file(uuid) is handed to the picture code, own slice
+        ),
     )
 
     @Test fun sharedLogicStillInTheAppStaysFreeOfAndroid() {
@@ -40,7 +54,7 @@ class SharedCoreRuleTest {
                 }
             }.toList()
         }
-        assertEquals("JVM call in :core outside its port (Clocks.nowMs() / Clocks.nanos(), docs/design/multiplatform.md):\n" +
+        assertEquals("JVM call in :core outside its port (Clocks.nowMs() / Clocks.nanos(); java.io.File: only the files listed in jvmCallsInCore, docs/design/multiplatform.md):\n" +
             jvm.joinToString("\n"), emptyList<String>(), jvm)
 
         val hits = appSide.flatMap { key ->
