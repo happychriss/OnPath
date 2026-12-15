@@ -6,7 +6,7 @@ import com.onpath.app.domain.PlanGaps
 import kotlin.math.min
 
 /**
- * A plan point the hike's T level sends on a long detour (owner 2026-11-21, „Hinweis, du entscheidest“): the route stays as
+ * A plan point the hike's T level sends on a long detour (owner, „Hinweis, du entscheidest“): the route stays as
  * it is, the plan sheet's red line says "② macht 4,2 km Umweg" ([PlanGaps.detourText]) and he changes the level or deletes
  * the point himself. [extraM] = what the level costs at this point, from real routes – never a distance to a straight line.
  * [way] = the drawn route around the point (a tap shows it).
@@ -25,7 +25,7 @@ import kotlin.math.min
  * Pure (shared with the planner); blocking – the caller runs it off the main thread, after the route is shown. Never changes
  * the route. A failed or cancelled check gives no hint.
  */
-data class PlanDetour(val index: Int, val extraM: Double, val way: List<GeoPoint>, /** The T level that is clearly shorter (owner 2026-11-24: the line names it). */ val level: Int) {
+data class PlanDetour(val index: Int, val extraM: Double, val way: List<GeoPoint>, /** The T level that is clearly shorter (owner: the line names it). */ val level: Int) {
     companion object {
         /** Worth a look: the way via the point is this many times the straight line of its neighbours … */
         const val LOOK_RATIO = 1.5

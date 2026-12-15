@@ -25,7 +25,7 @@ data class SharedPlan(
     /** Name of the route, when it has one. */
     val title: String? = null,
     /**
-     * Multi-day tour (docs/design/multi-day-tours.md, owner 2026-11-17): the number of days N; null = a normal plan.
+     * Multi-day tour (docs/design/multi-day-tours.md, owner): the number of days N; null = a normal plan.
      * The grey proposals are worked out each time ([PlanDays]), never stored.
      */
     val days: Int? = null,
@@ -45,19 +45,19 @@ data class SharedPlan(
      */
     val anchors: Map<Int, Anchors> = emptyMap(),
     /**
-     * „Markierten Wegen folgen“ this plan is routed with ([MarkedTrails], Chriss 2026-11-29 – like [activity] and [sac]);
+     * „Markierten Wegen folgen“ this plan is routed with ([MarkedTrails], owner – like [activity] and [sac]);
      * null = not known (an older plan): the device's own setting counts.
      */
     val trails: Int? = null,
     /**
-     * The open (grey) day ends of a multi-day tour as the planner showed them (Chriss 2026-11-29: the phone sets no day ends
+     * The open (grey) day ends of a multi-day tour as the planner showed them (owner: the phone sets no day ends
      * of its own); null = not known, the device works them out. The planner writes them when it saves or shares and never
      * reads them back (it works them out); the phone keeps and passes them on as they are.
      */
     val openEnds: List<OpenEnd>? = null,
     /**
      * The numbers of each day of a multi-day tour as the planner worked them out on its routed line (tag 11, captain
-     * 2026-12-05 „the day is the unit“): derived, never content – one entry per day, null = that day has no numbers (a
+     * „the day is the unit“): derived, never content – one entry per day, null = that day has no numbers (a
      * stretch without a route, rule 2, or a day changed since); null = none known. Each entry belongs to its day's key
      * ([PlanCode.dayKeys]): a reader keeps the entries whose day is still the same places and drops the others. The planner
      * writes them, the phone passes them on day by day ([PlanCode.carryDerived]) and never writes its own.
@@ -74,7 +74,7 @@ data class DayFacts(val distanceM: Int, val ascentM: Int, val descentM: Int, val
  */
 data class OpenEnd(val after: Int, val lat: Double, val lon: Double)
 
-/** Limits per day of a multi-day tour (owner 2026-11-17: "Natürlich bleiben die Grenzen pro Tag"); null = no limit. */
+/** Limits per day of a multi-day tour (owner: "Natürlich bleiben die Grenzen pro Tag"); null = no limit. */
 data class DayLimits(val maxTimeMin: Int? = null, val maxAscentM: Int? = null) {
     val isNone: Boolean get() = maxTimeMin == null && maxAscentM == null
 
@@ -84,7 +84,7 @@ data class DayLimits(val maxTimeMin: Int? = null, val maxAscentM: Int? = null) {
 }
 
 /**
- * A night mark on a plan point (owner 2026-11-17, round 3 variant A): [hotel] null = Übernachtung (blue moon, the point
+ * A night mark on a plan point (owner, round 3 variant A): [hotel] null = Übernachtung (blue moon, the point
  * stays on the route), else Hotel (green bed: the point sits at the hotel, the route leads there).
  */
 data class NightMark(val hotel: Hotel? = null) {
@@ -111,7 +111,7 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  * - pinned points: ceil(n / 8) bytes, bit i = point i
  * - optional fields until the end: tag (varint), length (varint), bytes. 1 = title (UTF-8),
  *   2 = point name (varint index + UTF-8). Unknown tags are skipped, so newer codes still open in older apps.
- * - multi-day tours (owner 2026-11-17, still version 1 – an older app reads a multi-day plan as a normal long plan, its
+ * - multi-day tours (owner, still version 1 – an older app reads a multi-day plan as a normal long plan, its
  *   hotels as named points): 3 = number of days (varint), 4 = limits per day (varint minutes, varint metres of ascent;
  *   0 = none), 5 = night mark (varint index, varint kind 1 = Übernachtung / 2 = hotel, then the hotel's own fields as
  *   tag, length, UTF-8: 1 = name, 2 = address, 3 = link; unknown ones skipped, an unknown kind reads as Übernachtung),
@@ -130,9 +130,9 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  * - 9 = open day ends (multi-day tours only): varint format (1), varint point count (another format or count ignores the
  *   tag), then per end in tour order: varint index of the plan point its leg starts at, lat and lon in 1e-5° as zigzag deltas
  *   to the end before. Damaged = the whole tag is ignored (reported), the plan stays.
- * - 10 = the day numbers of 2026-12-04 bound to the whole trip: retired (captain 2026-12-05) – neither written nor read,
+ * - 10 = the day numbers bound to the whole trip: retired (captain) – neither written nor read,
  *   skipped like a newer app's tag; [withoutDerived] strips it.
- * - 11 = day numbers per day (multi-day tours only, derived – [SharedPlan.dayFacts]; captain 2026-12-05 „the day is the
+ * - 11 = day numbers per day (multi-day tours only, derived – [SharedPlan.dayFacts]; captain „the day is the
  *   unit“): varint format (1), varint entry count (≤ [MAX_DAYS]), then per entry in tour order: varint day key ([dayKeys],
  *   0 … 2³²−1), varint flag (0 = no numbers, 1 = numbers) and with 1: varint metres, varint metres up, varint metres down,
  *   varint seconds. A reader gives each day of the plan the numbers of the entry with that day's key (none = no numbers
@@ -184,7 +184,7 @@ object PlanCode {
     /** The highest tag this reader knows is [TAG_LAST]; tests read as an older app with a lower one ([decode]). */
     private const val TAG_TRAILS = 8
     private const val TAG_OPEN_ENDS = 9
-    /** Tag 10 (day numbers bound to the whole trip, 2026-12-04): retired, neither written nor read. */
+    /** Tag 10 (day numbers bound to the whole trip): retired, neither written nor read. */
     private const val TAG_TRIP_FACTS = 10
     private const val TAG_DAY_FACTS = 11
     private const val TAG_LAST = TAG_DAY_FACTS
@@ -276,10 +276,10 @@ object PlanCode {
         val keys = keysOf(before) ?: return null
         if (keys.size < 2) return null
         if (facts.size != keys.size) {
-            com.onpath.app.debug.Problems.warn("sync", "Day numbers not written: ${facts.size} for a plan of ${keys.size} day(s)"); return null
+            Problems.warn("sync", "Day numbers not written: ${facts.size} for a plan of ${keys.size} day(s)"); return null
         }
         if (keys.size > MAX_DAYS) {
-            com.onpath.app.debug.Problems.warn("sync", "Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS"); return null
+            Problems.warn("sync", "Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS"); return null
         }
         return dayFactsPayload(keys.zip(facts))
     }
@@ -341,7 +341,7 @@ object PlanCode {
     }
 
     /**
-     * The key of each day of a multi-day plan code, in tour order (captain 2026-12-05 „the day is the unit“: the one shared
+     * The key of each day of a multi-day plan code, in tour order (captain „the day is the unit“: the one shared
      * definition – the planner's writer, the phone's readers and the passing on all use this): what decides the day's route,
      * from the code's bytes only. Null = not a readable code, no multi-day tour, or its days are not all given by the code
      * (night marks + tag 9 ends ≠ days − 1: the device works its own ends out, nothing is bound to them).
@@ -463,7 +463,7 @@ object PlanCode {
     }
 
     /**
-     * [code] with the day numbers (tag 11) of [before], day by day (captain 2026-12-05 „the day is the unit“): when [code]
+     * [code] with the day numbers (tag 11) of [before], day by day (captain „the day is the unit“): when [code]
      * has none of its own, each of its days takes [before]'s entry with the same day key ([dayKeys]); a day without one
      * (changed, or none sent) gets flag 0 (unknown). How the phone passes the planner's numbers on although it writes its
      * plans itself – it never writes numbers of its own. [code] as it is when no day keeps numbers.
@@ -698,7 +698,7 @@ object PlanCode {
     private fun read(r: Reader, knownTags: Int): SharedPlan? {
         if (r.byte() != VERSION) return null
         val activity = ACTIVITIES.getOrNull(r.byte()) ?: return null
-        // T0 from a bike plan (field bug 2026-10-31): the level means nothing there – read it as the default T2
+        // T0 from a bike plan: the level means nothing there – read it as the default T2
         val sac = r.byte().let { if (it == 0 && activity != Activity.HIKE) 2 else it }.takeIf { it in 1..5 } ?: return null
         val n = r.varint()
         if (n < 0 || n > MAX_POINTS) return null
@@ -753,7 +753,7 @@ object PlanCode {
                 TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) }?.toInt() else null
                 TAG_OPEN_ENDS -> endBytes = f.rest()
                 TAG_DAY_FACTS -> Unit // read in [decode] with the code's day keys
-                TAG_TRIP_FACTS -> Unit // retired (2026-12-05): skipped like a newer app's tag
+                TAG_TRIP_FACTS -> Unit // retired: skipped like a newer app's tag
                 else -> Unit // a field from a newer app: skip it
             }
         }

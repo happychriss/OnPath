@@ -1,7 +1,8 @@
 package com.onpath.app.routing
 
-import com.onpath.strings.*
 import com.onpath.app.data.Geo
+import com.onpath.app.time.PaceModel
+import com.onpath.strings.*
 import kotlin.math.roundToInt
 
 /**
@@ -15,7 +16,7 @@ object LongRoute {
     const val DETOUR = 1.3
 
     fun estimateS(points: List<GeoPoint>, activity: Activity): Double =
-        if (points.size < 2) 0.0 else com.onpath.app.time.PaceModel.seconds(Geo.length(points) * DETOUR, 0.0, activity)
+        if (points.size < 2) 0.0 else PaceModel.seconds(Geo.length(points) * DETOUR, 0.0, activity)
 
     fun needsAsk(points: List<GeoPoint>, activity: Activity): Boolean = estimateS(points, activity) > ASK_ABOVE_S
 

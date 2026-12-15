@@ -6,7 +6,7 @@ import com.onpath.app.domain.PlanGap
 import com.onpath.app.domain.PlanGaps
 
 /**
- * What reaches a plan point the route does not reach (owner 2026-11-07, Pixel "Meran → Mutkopf": at Hike T1 the line
+ * What reaches a plan point the route does not reach (owner, Pixel "Meran → Mutkopf": at Hike T1 the line
  * stopped 552 m short of ② and the sheet only said "kein Weg für Wandern"). The plan sheet's red line then says
  * "② erst ab T2 erreichbar" ([PlanGaps.reachText]); a tap shows [way] on the map. No switch button (owner: "Ohne
  * Knopf" – the level is changed with the activity button).
@@ -48,7 +48,7 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
          * A near gap (a named or pinned point 30–150 m beside the way, [PlanGaps.of]): every profile ends within FAR_M of it, most
          * on the very spot the route already has. Reached = within [WaypointSnap.ON_WAY_M]; nothing gets there → null, the sheet
          * says the missing metres ([PlanGaps.text]) – the route is right, „① nicht erreichbar“ / „nur mit Gravelbike“ was not
-         * (a town's middle as the start, Play test 2026-12-13).
+         * (a town's middle as the start, Play test).
          *
          * Background work (rule 1, [RouterGate]; S10 field case 0.18.19: 7 tries × 5 s waited for a busy router, then
          * "② nicht erreichbar"): every try is [RouteLimits.background] with its own cancel, so it never waits for the router
