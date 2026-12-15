@@ -2005,7 +2005,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/HttpMailbox.kt": {
-      "blob": "a9a1cd67d68ca6143b633877091cccdff653d483",
+      "blob": "c723ffb21a04859cfae9f1ac3f1367cd3a7b17b9",
       "perf": [
         "* [TIMEOUT_MS] for connect and read, the token as `Authorization: Bearer`. Never throws: no answer is",
         "connectTimeout = TIMEOUT_MS; readTimeout = TIMEOUT_MS",
