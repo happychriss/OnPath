@@ -14,7 +14,7 @@ import com.onpath.strings.*
  *  3. an inn or café (often an Alm) within [INN_M] when no village or town is within 1 km,
  *  4. a town / village / hamlet / farm close by (radius by class, nearest relative to its radius wins),
  *  5. "near X" / „bei X“: the nearest town or village within [NEAR_M]. A name of one such place reads "Near X" /
- *     „In der Nähe von X“, never "In near X" (the German app, chain run 2026-12-13).
+ *     „In der Nähe von X“, never "In near X" (the German app, chain run).
  * Returns null when nothing fits – the caller then keeps its old default name.
  */
 object RouteNamer {
@@ -23,7 +23,7 @@ object RouteNamer {
     const val LOOP_M = 200.0
     /**
      * A round trip goes somewhere: its farthest point is at least this far from the start (a 300 m test ride that ends
-     * where it began is no "Rundtour", owner's Pixel 2026-11-06).
+     * where it began is no "Rundtour", owner's Pixel).
      */
     const val OUT_M = 500.0
     const val LANDMARK_M = 150.0
@@ -77,7 +77,7 @@ object RouteNamer {
             val top = via ?: farthestLandmark(line, near)?.takeIf { it != s }
             if (s == null) return top?.let { fit(Txt.s(Res.string.search_route_round_to, it)) }
             if (!loop && top != null) "$s – $top – $s".takeIf { it.length <= MAX_LEN }?.let { return it }
-            // start and end in the same place but no loop (owner's Pixel 2026-11-06: a 554 m ride across Hilden was
+            // start and end in the same place but no loop (owner's Pixel: a 554 m ride across Hilden was
             // "Rundtour ab Hilden"): a round trip only when it went out and came back – else "In Hilden"
             if (loop || far >= maxOf(2 * OUT_M, 2 * gap)) return fit(
                 if (sNear != null) Txt.s(Res.string.search_route_round_near, sNear) else Txt.s(Res.string.search_route_round_from, s))

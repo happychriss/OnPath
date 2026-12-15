@@ -686,7 +686,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt",
       "why": "Google Maps share (phone only)",
-      "blob": "56b4a3f2b4cd4868a6b2563cd53f43c6492f3b9f"
+      "blob": "9b4b7aa6d0eb576e6d751c81de4a98666b86b0a5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/routing/EngineProvider.kt",
@@ -2834,7 +2834,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/AddPreview.kt": {
-      "blob": "4b8d3a82003561ec2109339c0a07357c3725c4ae",
+      "blob": "6ffe4976d0439de6dd6aff9846eea00cde92faa3",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/AddressQuery.kt": {
@@ -2855,11 +2855,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/BaseMapPlaces.kt": {
-      "blob": "cf8e84875a59b5b107238aaacabdf2aefb1698ed",
+      "blob": "8f2c7a564d95e4669674626b3c9eec54088e9797",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "8ca28ffc35d2d2d62ff9f86f38ec5b4690937384",
+      "blob": "ecf7484864dfdab9b5a7948cbd217bcc73cfc084",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2875,29 +2875,34 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "b602006662db4013fbb493868c271feeb61c8656",
+      "blob": "7b2ff7d298f24481e8f9612fc4d6db1495bf27a5",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
         "fun placesUrl(query: String, lat: Double, lon: Double, limit: Int): String = placesUrlOf(baseUrl, query, lat, lon, limit)",
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val (mainUrl, placesUrl) = requests(query, lat, lon, limit, baseUrl)",
+        "val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)",
         "const val LIMIT = 10",
         "fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
-        "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12): String {",
-        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=de\"",
+        "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))",
+        "* Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.",
+        "urlOf(base, query, lat, lon, PARKS_LIMIT, PLACES_ZOOM) + PARK_TAGS.joinToString(\"\") { \"&osm_tag=$it\" }",
+        "const val PARKS_LIMIT = 3",
+        "* at most [PARKS_LIMIT] parks in all. Pure.",
+        "return out.filter { it.kind != \"park\" || ++n <= PARKS_LIMIT }",
+        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,",
+        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang\"",
         "fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =",
         "urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
         "const val PLACES_LIMIT = 5"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "c5323721141d31d2b06f1af619a5d6faf6b136bc",
+      "blob": "e34820ac607fd05141c4a5b4ba0c297f047d8138",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
-      "blob": "e6ad1f0f18e84f2be5b254e6c37f79e84a8a3ade",
+      "blob": "6d7e5b854ae444e369a6ed8445ba197a522f0c2b",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceIndex.kt": {
@@ -2908,7 +2913,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/RouteNamer.kt": {
-      "blob": "bb59cf1e23889774b7838e956f2345928d3fd2ec",
+      "blob": "ad85135c04ddea195d2aaf4a55a97ff85a1e2434",
       "perf": [
         "const val MAX_LEN = 40",
         "if (!loop && top != null) \"$s – $top – $s\".takeIf { it.length <= MAX_LEN }?.let { return it }",
@@ -2917,7 +2922,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": {
-      "blob": "bad38bba5a4a70205769eaa8c57a464066f97f32",
+      "blob": "67ce5d29dd5ffe02e3e0d31470d2b6bdc542ab8e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchLines.kt": {
@@ -2937,19 +2942,19 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt": {
-      "blob": "56b4a3f2b4cd4868a6b2563cd53f43c6492f3b9f",
+      "blob": "9b4b7aa6d0eb576e6d751c81de4a98666b86b0a5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceLookup.kt": {
-      "blob": "4e05520fc9ac1696a28ed66a97083f657bb8b6a9",
+      "blob": "6bfda1356438e25514dafd8ffa3b434751c93104",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceResolve.kt": {
-      "blob": "75d707c13c1cb2481d4e57b4fd727fea44748166",
+      "blob": "34f943bf01a60eb15845f04bab7da03020fbf9d8",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceText.kt": {
-      "blob": "cc2f7ad1eb46f842c8e6d7050d140c1377f4389d",
+      "blob": "adcbe6aca0c1f57b7a3de27f86bd8fa08dee75c5",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/setup/PhoneCheck.kt": {
@@ -4238,7 +4243,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
-      "blob": "0f9f27cb9364a3bff8c0d1b8d712fdcd82d5790a",
+      "blob": "bebcf5163115173e285e768199b925a112e25902",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val u = urlOf(baseUrl, query, lat, lon, limit)",

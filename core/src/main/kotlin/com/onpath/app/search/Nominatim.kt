@@ -9,7 +9,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Nominatim (OpenStreetMap Foundation) as the stand-in when Photon does not answer (Chriss 2026-12-09, field case
+ * Nominatim (OpenStreetMap Foundation) as the stand-in when Photon does not answer (owner, field case
  * „Perth“: Photon timed out, Nominatim answered). Asked only for a SUBMITTED search (the keyboard's search key / Enter),
  * never while typing. The usage policy (https://operations.osmfoundation.org/policies/nominatim/) is kept here:
  * at most one request a second ([NominatimGate]), an own User-Agent (the planner: the browser's Referer), answers kept
@@ -56,7 +56,7 @@ class NominatimProvider(
         /**
          * THE request (app and planner alike; the planner fetches it itself, WebApi.nominatimUrl). The position goes out
          * only on Photon's ~3 km grid, as the centre of a preferred viewbox (not `bounded`: far places still come). Names
-         * in the app's / planner's language ([lang], captain 2026-12-09).
+         * in the app's / planner's language ([lang], captain).
          */
         fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT,
                   lang: String = com.onpath.strings.Txt.language()): String {

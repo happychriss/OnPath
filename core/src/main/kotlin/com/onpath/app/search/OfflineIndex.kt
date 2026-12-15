@@ -2,6 +2,7 @@ package com.onpath.app.search
 
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import com.onpath.app.data.DataNames
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.poi.Poi
@@ -59,7 +60,7 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
         const val POIS = "pois.geojson"
         const val TRAILS = "trailnames.geojson"
         const val BASE = "base.pmtiles"
-        const val OVERLAYS = com.onpath.app.data.DataNames.OVERLAYS
+        const val OVERLAYS = DataNames.OVERLAYS
         private const val CACHE = "search-places-v1.tsv"
 
         /** Changes when any of the source files changes (size + modification time). */
@@ -299,7 +300,7 @@ object SearchRanking {
         var tier = if (allPrefix) 2 else 1
         when {
             // only a town / village / peak named exactly like the query leads („Paris“); a shop / POI so named counts as a name
-            // that starts with it – the distance decides (owner's Pixel 8 2026-11-28: „Olive“ 11.6 km and cafés 487 km away
+            // that starts with it – the distance decides (owner's Pixel 8: „Olive“ 11.6 km and cafés 487 km away
             // came before „Restaurant Olive“ in 470 m)
             e.place.kind in EXACT_NAME_LEADS && e.fullNames.any { it == qFull } -> { score += 0.35; tier = 3 }
             e.fullNames.any { it.startsWith(qFull) } -> { score += 0.15; tier = maxOf(tier, 2) }
@@ -369,7 +370,7 @@ object SearchRanking {
             var score = 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
-            // name (owner's Pixel 2026-11-27: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
+            // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
             if (p.kind == "place" && p.name != null && SearchText.normalize(p.name) == qFull) score += OnlineRanking.EXACT_PLACE_BONUS
             SearchHit(p, score, tier, d, false)
         }
@@ -399,7 +400,7 @@ object SearchRanking {
     fun keepShown(shown: List<SearchHit>, next: List<SearchHit>, query: String? = null): List<SearchHit> {
         val kept = shown.map { s -> next.firstOrNull { it.place.id == s.place.id } ?: s }
         val added = next.filter { n -> shown.none { it.place.id == n.place.id || SearchMerge.samePlace(it.place, n.place) } }
-        // one exception (owner 2026-11-27, „Paris“ from Hilden: the city was row 23, under „Bäckerei de paris“, „PARS“ …):
+        // one exception (owner, „Paris“ from Hilden: the city was row 23, under „Bäckerei de paris“, „PARS“ …):
         // an online town / city / village named exactly like the query goes up – after the rows on screen whose name IS the
         // query, before the fuzzy ones. Everything else keeps the rule above.
         val q = SearchText.normalize(query)

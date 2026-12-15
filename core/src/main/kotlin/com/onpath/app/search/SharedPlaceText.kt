@@ -4,7 +4,7 @@ import java.net.URI
 import java.net.URLDecoder
 import kotlin.math.abs
 
-// The pure part of a shared place (moved out of SharedPlace.kt 2026-11-17 for the web planner's "Hotel hinterlegen",
+// The pure part of a shared place (split from SharedPlace.kt for the web planner's "Hotel hinterlegen",
 // multi-day tours stage 2: a pasted Google Maps / Booking link or address – app/web-shared-files.txt). The network part
 // (ShortLinkResolver) stays in SharedPlace.kt.
 /**
