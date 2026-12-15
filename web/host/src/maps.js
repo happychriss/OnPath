@@ -20,12 +20,12 @@
 const PATHS = { "/maps/v1/cells/request": "POST", "/maps/v1/cells/status": "GET" };
 export const MAX_IDS = 12;
 // a status poll asks for up to 40 areas at once (the doorman's MAX_CELLS_PER_REQUEST): fewer calls per IP – the doorman
-// counts every call of a household (2026-12-02: phone + planner on one IP over the minute's limit)
+// counts every call of a household (phone + planner on one IP over the minute's limit)
 export const MAX_STATUS_IDS = 40;
 const REASONS = new Set(["point", "near", "corridor", "refresh"]);
 const CELL = /^10-\d{1,4}-\d{1,4}$/;
 // a region package (map-cells.md): the z7 tile, asked for quietly with reason refresh (the app's CellReason.PACKAGE);
-// counted like an area (captain 2026-12-06: Chriss' limits, „a first visit costs 2 to 5 areas“)
+// counted like an area (captain: Chriss' limits, „a first visit costs 2 to 5 areas“)
 const PACKAGE = /^7-\d{1,3}-\d{1,3}$/;
 const MAX_BODY = 2048;
 const UPSTREAM_MS = 15_000;
@@ -121,7 +121,7 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
       const browser = (request.headers.get("x-onpath-browser") ?? "").toLowerCase();
       quotaKeys = await counters(env, ip, BROWSER.test(browser) ? browser : null, now);
       const over = await overQuota(env.SYNC, quotaKeys);
-      // which limit, how many, until when (captain 2026-12-05: the page said nothing / „in diesem Browser“ for the IP)
+      // which limit, how many, until when (captain: the page said nothing / „in diesem Browser“ for the IP)
       if (over) return json({ error: "quota reached", quota: over.name, limit: over.limit,
         period: over.period.length === 7 ? "month" : "day", retry_at: periodEnd(over.period) }, 429);
     }

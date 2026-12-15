@@ -97,7 +97,7 @@ test("limits: item size, item count, bad requests", async () => {
   } finally { LIMITS.items = save; }
 });
 
-test("the mailbox takes item 1001 and more (2 000 since 2026-12-06 – was 1 000); item 2001 is refused", async () => {
+test("the mailbox takes item 1001 and more (the limit is 2 000); item 2001 is refused", async () => {
   const c = client(fresh());
   await c.claim();
   const id = (i) => Buffer.from(new Uint8Array(16).map((_, k) => (k < 4 ? (i >> (8 * k)) & 255 : 7))).toString("base64url");
@@ -190,7 +190,7 @@ test("appSeen: when the phone app last used the mailbox (to the minute); web pla
     ["app_rev", "app_seen", "created", "deleted", "id", "rev", "seen", "token_hash"], "no IP, no device column");
 });
 
-test("appRev: how far the phone app has read – exact, raised only by the app's GET (Chriss's first install 2026-12-13)", async () => {
+test("appRev: how far the phone app has read – exact, raised only by the app's GET", async () => {
   const env = fresh();
   const t = Date.UTC(2026, 11, 13, 14, 30, 5);
   const req = (method, path, headers, body) => handleSync(new Request(H + path, { method, body, headers: { authorization: "Bearer " + TOKEN, ...headers } }), env, t);
@@ -221,7 +221,7 @@ test("the pull tells the mailbox's use (all items incl. tombstones, bytes, the s
   assert.ok(LIMITS.mailboxBytes >= 10 * 1024 * 1024, "room for 500 long imported tracks (16 KB each)");
 });
 
-// Field bug 2026-11-12 (re-pairing, ~220 PUTs from one home IP): the phone logged "server refused (500)" with no JSON
+// Field bug (re-pairing, ~220 PUTs from one home IP): the phone logged "server refused (500)" with no JSON
 // – an uncaught exception in the Worker (D1 overloaded / timed out under the burst, or the rate-limit binding failing).
 // Transient failures answer 503 with retry-after (the clients retry quietly, SyncRound.busy); the rate limit says when.
 test("the per-IP rate limit answers 429 with retry-after", async () => {
@@ -258,7 +258,7 @@ test("through the host's router as well: a thrown sync request is a 503", async 
   assert.equal(r.status, 503);
 });
 
-// donald 2026-11-13: sync-smoke / sync-rate-smoke red at pairing ("sync POST: column index out of range") – an older
+// sync-smoke / sync-rate-smoke red at pairing ("sync POST: column index out of range") – an older
 // node:sqlite does not bind plain arguments to D1's `?NNN` slots. The fake hands SQLite only plain `?` now.
 test("the fake D1 binds D1's numbered parameters itself (any Node version): ?NNN → ? with its value, repeats included", async () => {
   const p = plainParams("INSERT INTO mailbox (id, token_hash, rev, created, seen) VALUES (?1, ?2, 0, ?3, ?3)", ["b", "h", 7]);

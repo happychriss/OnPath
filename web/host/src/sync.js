@@ -9,7 +9,7 @@
 //                                      → {rev}; 409 {rev} when someone wrote first (read, merge, try again)
 //   DELETE /sync/v1/<mailbox>          unpair: all items gone, the mailbox answers 410 from then on
 //
-// "Phone last synced" (owner 2026-10-30): POST / GET answers carry appSeen = when the phone app last used this
+// "Phone last synced" (owner): POST / GET answers carry appSeen = when the phone app last used this
 // mailbox (ms, to the minute; null = not yet). The app needs no change: a request is the app's unless it comes from
 // the web planner (header x-onpath-client: web, or a browser user agent "Mozilla/…"). Stored as mailbox.app_seen,
 // written at most once a minute; no IP, no device id. appRev = the highest revision a GET of the app handed out (the
@@ -29,9 +29,9 @@ import { ipHash } from "./maps.js";
 export const LIMITS = {
   blobBytes: 32 * 1024,       // one item (a plan of 500 points is ~3 KB)
   // per mailbox, tombstones and conflict copies included – only a safety net: the user-facing limit is 500 tours (the
-  // shared SyncLimits.MAX_TOURS, owner 2026-12-06), counted by app and browser, which can read the items. Deleted tours
+  // shared SyncLimits.MAX_TOURS, owner), counted by app and browser, which can read the items. Deleted tours
   // stay here as tombstones (never purged), so the cap leaves room for them; 500 long imported tracks (16 KB each) are ~8 MB
-  // (measurement 2026-12-06, tourengrenze-500-messung.md)
+  // (measured)
   items: 2000,
   mailboxBytes: 10 * 1024 * 1024,
   page: 200,
@@ -69,7 +69,7 @@ function b64url(bytes) {
 }
 
 /**
- * The mailbox request – never an uncaught exception (field bug 2026-11-12: the phone saw "500" with no JSON when phone
+ * The mailbox request – never an uncaught exception (field bug: the phone saw "500" with no JSON when phone
  * and browser re-paired with ~220 PUTs from one IP; a Worker that throws answers Cloudflare's bare 500). A failure here
  * is transient (D1 overloaded / timed out under a burst, a storage hiccup): 503 with retry-after – the clients retry
  * quietly (SyncRound.busy). Logged without IP or token.
