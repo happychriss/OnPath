@@ -54,6 +54,13 @@ class SyncTrackTest {
         assertNull(TrackCode.of("!!"))
         assertNull(TrackCode.header(null))
         assertNull(TrackCode.fit(SyncTrack(listOf(emptyList()), Activity.HIKE)))
+        // D1 (shared Wire reader): after the points a field (tag 1) whose length is a 10-byte varint (0xff×9, 0x01 – read
+        // on, it would be negative / huge): no track, reported with BrokenBytes as the cause
+        com.onpath.app.debug.Problems.clear()
+        assertNull(TrackCode.decode(good + byteArrayOf(1) + ByteArray(9) { 0xff.toByte() } + byteArrayOf(1)))
+        assertTrue("reported with BrokenBytes: ${com.onpath.app.debug.Problems.snapshot()}", com.onpath.app.debug.Problems.snapshot().any {
+            it.area == "sync" && it.message.startsWith("Track code of a synced track not readable") && it.detail.orEmpty().contains("BrokenBytes")
+        })
     }
 
     @Test fun aLongTrackIsThinnedToFitAndKeepsItsShape() {

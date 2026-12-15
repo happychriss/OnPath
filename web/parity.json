@@ -1580,11 +1580,11 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveBytes.kt": {
-      "blob": "b9370f15698f0e51408ce92149373c3a9764f1b2",
+      "blob": "54ac077e5da1b9199191a6adfb1ee6d670de9934",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveChunker.kt": {
-      "blob": "7b91e2e5e2525a4b16ad02f253348b333104e182",
+      "blob": "01ac7545fccdb9f742188f874cb3391889ad562f",
       "perf": [
         "const val MAX_POINTS = 4000",
         "* The first chunk of [points] – as many as fit into [maxBytes] (at most [MAX_POINTS]) – or null when there are none.",
@@ -1604,7 +1604,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveItem.kt": {
-      "blob": "34f623da1a5093ccf6ada24d47731e60621fbf5a",
+      "blob": "1d45cd07a5cd0f5762a4536bcf23eb4fb67f4ebd",
       "perf": [
         "const val MAX_NAME = 60",
         "const val MAX_ACTIVITY = 32",
@@ -2476,7 +2476,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "08c406d36b5eb47d8fd05af1eaf57107b05c910c",
+      "blob": "ed2c8afea89ad8aec33355fbc607dfdd6d9d11b5",
       "perf": [
         "/** Limits per day of a multi-day tour (owner: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
@@ -2500,7 +2500,7 @@
         "/** The code for [plan] (without \"p=\"). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. */",
         "// a plan must stay openable ([parse] refuses over MAX_TEXT): too long with anchors = without them",
         "return if (full.length > MAX_TEXT - LINK_ROOM) write(plan, pts, null) else full",
-        "plan.days?.let { out.field(TAG_DAYS, Bytes().apply { varint(it.coerceIn(1, MAX_DAYS).toLong()) }.toArray()) }",
+        "plan.days?.let { out.field(TAG_DAYS, Wire.Out().apply { varint(it.coerceIn(1, MAX_DAYS).toLong()) }.toArray()) }",
         "varint(limit(plan.limits.maxTimeMin, MAX_LIMIT_MIN).toLong()); varint(limit(plan.limits.maxAscentM, MAX_LIMIT_ASCENT).toLong())",
         "clean(h.address, MAX_ADDRESS)?.let { b.field(HOTEL_ADDRESS, it.encodeToByteArray()) }",
         "clean(h.link, MAX_LINK)?.let { b.field(HOTEL_LINK, it.encodeToByteArray()) }",
@@ -2607,7 +2607,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanWire.kt": {
-      "blob": "bcc8d2f5de076376225715d025d03d216708989e",
+      "blob": "bc936b063400c5e57af39fb6fa5559cb899105cc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
@@ -3174,7 +3174,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/PlanOverview.kt": {
-      "blob": "bcc92c0ea62bd8a98bd512f61e13feb189825bb5",
+      "blob": "c9676b252ba61c9de586f00782645b6ea4b77fb2",
       "perf": [
         "* Format 1 (bytes): varint format (1), varint tolerance in metres, varint entry count (≤ [PlanCode.MAX_DAYS]), then per",
         "* ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km). Longer than [MAX_BYTES] even at 100 m (beyond ~2 800 km): whole",
@@ -3204,7 +3204,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncItem.kt": {
-      "blob": "36b8fd438fc19270cd0a8ba21806d3dccf261bde",
+      "blob": "0e10713c953923bdd5647ffa5a2fbd517c4b6121",
       "perf": [
         "* only, missing = unknown), 7 = routing fingerprint (ASCII, \"r1-\" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),",
         "* 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no",
@@ -3304,7 +3304,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/TrackCode.kt": {
-      "blob": "4b723d3808180053cba09fc55ad12ad4d37ec2e5",
+      "blob": "d97646d8157e67ef39cd609e8efb9e1e8429b586",
       "perf": [
         "const val MAX_POINTS = 200_000",
         "const val MAX_SEGMENTS = 2_000",
@@ -3475,10 +3475,21 @@
       ]
     },
     "core/src/test/kotlin/com/onpath/app/routing/PlanCodeTest.kt": {
-      "blob": "6d4aeb37388478b3dd4b1862c450c3335d081e53",
+      "blob": "c42a47cd6fa102c5221e65d0af9618d7938f4f0e",
       "perf": [
+        "val long = two.copyOf(3) + byteArrayOf(0x82.toByte()) + ByteArray(8) { 0x80.toByte() } + byteArrayOf(0) + two.copyOfRange(4, two.size)",
+        "assertTrue(runCatching { com.onpath.app.wire.Wire.In(ByteArray(0)).byte() }.exceptionOrNull() is com.onpath.app.wire.BrokenBytes)",
+        "val many = (0 until PlanCode.MAX_POINTS).map { GeoPoint(46.0 + it * 1e-3, 11.0) }",
         "assertEquals(PlanCode.MAX_POINTS, back.points.size)",
-        "assertEquals(PlanCode.MAX_NAME, back.names[0]!!.length)"
+        "assertEquals(PlanCode.MAX_NAME, back.names[0]!!.length)",
+        "* A plan of [PlanCode.MAX_POINTS] points of a long ride (2.7 km apart, every 10th named) fits where it goes: the code",
+        "* reads back (under the reader's text limit) and, as base64 inside a sync item, far below the mailbox's 32 KiB.",
+        "val pts = (0 until PlanCode.MAX_POINTS).map { k -> lat += 0.017 * kotlin.math.sin(k * 0.7); lon += 0.021 * kotlin.math.cos(k * 0.3); GeoPoint(lat, lon) }",
+        "assertEquals(PlanCode.MAX_POINTS, PlanCode.decode(code)!!.points.size)",
+        "/** A plan over [PlanCode.MAX_POINTS] is never cut silently (Chriss' 2706 km ride came back with its first 500 points). */",
+        "val pts = (0 until PlanCode.MAX_POINTS + 100).map { GeoPoint(46.0 + it * 0.001, 11.0) }",
+        "assertTrue(\"encode refuses it instead of keeping the first ${PlanCode.MAX_POINTS}\", cut.exceptionOrNull() is PlanCode.TooManyPoints)",
+        "assertTrue(!PlanCode.tooManyPoints(plan.copy(points = pts.take(PlanCode.MAX_POINTS))))"
       ]
     },
     "core/src/test/kotlin/com/onpath/app/routing/PlanCodeDaysTest.kt": {
@@ -3576,10 +3587,11 @@
       "perf": []
     },
     "app/src/test/java/com/onpath/app/sync/SyncTrackTest.kt": {
-      "blob": "4cd9cf0152ef1dc7813d2209905ce4632d7b73fb",
+      "blob": "26ab9a6181c3c030e135fa247264a11ac13e4541",
       "perf": [
         "private val phone = SyncFormat.newDevice(ByteArray(8) { 1 })",
         "private val web = SyncFormat.newDevice(ByteArray(8) { 2 })",
+        "assertNull(TrackCode.decode(good + byteArrayOf(1) + ByteArray(9) { 0xff.toByte() } + byteArrayOf(1)))",
         "assertTrue(TrackCode.encode(t).size > SyncFormat.MAX_TRACK)",
         "assertTrue(bytes.size <= SyncFormat.MAX_TRACK)",
         "// the item with it fits the blob limit",
@@ -4451,6 +4463,17 @@
     "core/src/main/kotlin/com/onpath/app/ui/scan/PairScan.kt": {
       "blob": "efee7a44146cc276d862ebb6dc321e0d89627879",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/wire/Wire.kt": {
+      "blob": "55385feb8eb838e332ed5a35f5767774a9c9909a",
+      "perf": [
+        "const val MAX_VARINT_BYTES = 9",
+        "class Out(capacity: Int = 128) {",
+        "private var buf = ByteArray(maxOf(capacity, 16))",
+        "/** A varint of at most [MAX_VARINT_BYTES] bytes – never negative. */",
+        "for (i in 0 until MAX_VARINT_BYTES) {",
+        "throw BrokenBytes(\"varint longer than $MAX_VARINT_BYTES bytes at ${pos - MAX_VARINT_BYTES}\")"
+      ]
     }
   },
   "refs": {

@@ -94,6 +94,18 @@ class PlanCodeTest {
         for (text in listOf("", "   ", "hello world", "https://example.org/", "p=", "p=!!!!", "#p=A", "AAAA", "_____"))
             assertNull(text, PlanCode.parse(text))
         assertNull(PlanCode.parse("x".repeat(20_000)))
+        // D1 (shared Wire reader): the point count 2 as a 10-byte varint (0x82, 0x80×8, 0x00) – longer than the 9 bytes a
+        // varint may take – is a damaged code: null, reported with BrokenBytes as the cause
+        val two = java.util.Base64.getUrlDecoder().decode(PlanCode.encode(SharedPlan(listOf(meran, algund), Activity.HIKE)))
+        assertEquals("version, activity, SAC, then the count 2", 2, two[3].toInt())
+        val long = two.copyOf(3) + byteArrayOf(0x82.toByte()) + ByteArray(8) { 0x80.toByte() } + byteArrayOf(0) + two.copyOfRange(4, two.size)
+        com.onpath.app.debug.Problems.clear()
+        assertNull(PlanCode.decode(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(long)))
+        assertTrue("reported with BrokenBytes: ${com.onpath.app.debug.Problems.snapshot()}", com.onpath.app.debug.Problems.snapshot().any {
+            it.area == "plan" && it.message.startsWith("Plan code not readable") && it.detail.orEmpty().contains("BrokenBytes")
+        })
+        // the reader checks the end itself (the Wasm build need not raise an index exception): BrokenBytes, nothing else
+        assertTrue(runCatching { com.onpath.app.wire.Wire.In(ByteArray(0)).byte() }.exceptionOrNull() is com.onpath.app.wire.BrokenBytes)
     }
 
     @Test fun newerVersionIsRefused() {

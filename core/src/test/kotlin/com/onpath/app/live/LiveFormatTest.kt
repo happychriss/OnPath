@@ -151,6 +151,14 @@ class LiveFormatTest {
         assertNull(LiveItem.readChunk(LiveItem.head(head)))
         assertNull(LiveItem.readHead(byteArrayOf(2, 1)))
         assertNull("a state this reader does not know", LiveItem.readHead(byteArrayOf(1, 1, 1, 1, 9)))
+        // D1 (shared Wire reader): a field tag as a 10-byte varint whose 10th byte is 0x7f (the old LiveIn took it as a
+        // negative tag and skipped the field) – varints end after 9 bytes: no head, reported with BrokenBytes
+        val tenBytes = byteArrayOf(1, 1, 1, 1, 1) + ByteArray(9) { 0xff.toByte() } + byteArrayOf(0x7f, 0)
+        com.onpath.app.debug.Problems.clear()
+        assertNull(LiveItem.readHead(tenBytes))
+        assertTrue("reported with BrokenBytes: ${com.onpath.app.debug.Problems.snapshot()}", com.onpath.app.debug.Problems.snapshot().any {
+            it.area == "live" && it.message.startsWith("Live item not readable") && it.detail.orEmpty().contains("BrokenBytes")
+        })
     }
 
     /** Guards: the sealed blob's layout, and that it opens to exactly what went in. */
