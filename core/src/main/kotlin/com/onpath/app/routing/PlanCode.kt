@@ -1,7 +1,7 @@
 package com.onpath.app.routing
 
 import com.onpath.app.debug.Problems
-import com.onpath.app.routing.PlanWire.Base64Url
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.wire.Wire
 import kotlin.math.abs
 import kotlin.math.roundToLong

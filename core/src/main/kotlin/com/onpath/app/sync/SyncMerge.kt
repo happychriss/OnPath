@@ -1,5 +1,7 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
+
 /**
  * An item as one device keeps it: [rev] = the mailbox revision this version is based on (0 = never uploaded),
  * [dirty] = changed here since, still to upload.
@@ -67,10 +69,10 @@ object SyncMerge {
 
     /** The copy that keeps a losing version. */
     fun copyOf(loser: SyncItem): SyncItem {
-        val seed = "OnPath copy ".encodeToByteArray() + (B64.decode(loser.id) ?: ByteArray(0)) +
+        val seed = "OnPath copy ".encodeToByteArray() + (Base64Url.decode(loser.id) ?: ByteArray(0)) +
             loser.updatedAt.toString().encodeToByteArray() + loser.device.encodeToByteArray()
         val base = (loser.title ?: "Plan").take(SyncFormat.MAX_TITLE - COPY.length)
-        return loser.copy(id = B64.encode(Sha256.hash(seed).copyOf(SyncFormat.ID_BYTES)), title = base + COPY)
+        return loser.copy(id = Base64Url.encode(Sha256.hash(seed).copyOf(SyncFormat.ID_BYTES)), title = base + COPY)
     }
 
     /**

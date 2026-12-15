@@ -1,6 +1,6 @@
 package com.onpath.app.live
 
-import com.onpath.app.sync.B64
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.sync.Hkdf
 
 /**
@@ -23,7 +23,7 @@ object LiveCode {
     /** The code for [secret] (32 random bytes from the platform's secure random). */
     fun encode(secret: ByteArray): String {
         require(secret.size == SECRET_BYTES) { "live secret must be $SECRET_BYTES bytes" }
-        return B64.encode(byteArrayOf(VERSION.toByte()) + secret)
+        return Base64Url.encode(byteArrayOf(VERSION.toByte()) + secret)
     }
 
     /** The link to send, at the viewer page [base]. */
@@ -33,8 +33,8 @@ object LiveCode {
     fun parse(text: String): ByteArray? {
         val t = text.trim()
         if (t.isEmpty() || t.length > 4000) return null
-        val code = MARKER.find(t)?.groupValues?.get(1) ?: t.takeIf { it.all(B64::isCodeChar) } ?: return null
-        val b = B64.decode(code) ?: return null
+        val code = MARKER.find(t)?.groupValues?.get(1) ?: t.takeIf { it.all(Base64Url::isCodeChar) } ?: return null
+        val b = Base64Url.decode(code) ?: return null
         if (b.size < 1 + SECRET_BYTES || b[0].toInt() != VERSION) return null
         return b.copyOfRange(1, 1 + SECRET_BYTES)
     }
@@ -52,8 +52,8 @@ class LiveKeys(secret: ByteArray) {
     init { require(secret.size == LiveCode.SECRET_BYTES) }
 
     internal val boxBytes = derive(secret, "box id", 16)
-    val boxId: String = B64.encode(boxBytes)
-    val readToken: String = B64.encode(derive(secret, "read token", 32))
+    val boxId: String = Base64Url.encode(boxBytes)
+    val readToken: String = Base64Url.encode(derive(secret, "read token", 32))
     internal val content: ByteArray = derive(secret, "content key", 32)
 
     private fun derive(secret: ByteArray, label: String, n: Int) =

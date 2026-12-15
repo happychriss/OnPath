@@ -4,7 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.sync.Aead
 import com.onpath.app.sync.AesGcm
-import com.onpath.app.sync.B64
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.sync.Sha256
 
 /** The server's answer to one call: the HTTP status; 0 = no network / timeout / no answer. */
@@ -87,10 +87,10 @@ data class LiveShare(
 ) {
     /** One line: `onpath-live 1 <fields>`; a newer version may append fields. */
     fun toText(): String = listOf(
-        MAGIC, "1", B64.encode(secret), writeToken, tourId.toString(), if (claimed) "1" else "0", cursorSeq.toString(),
+        MAGIC, "1", Base64Url.encode(secret), writeToken, tourId.toString(), if (claimed) "1" else "0", cursorSeq.toString(),
         nextChunk.toString(), routeVersion.toString(), counter.toString(),
         ((if (ending) 1 else 0) or (if (stopping) 2 else 0)).toString(),
-        B64.encode(name.encodeToByteArray()).ifEmpty { "-" }, lastHead?.let(B64::encode)?.ifEmpty { null } ?: "-",
+        Base64Url.encode(name.encodeToByteArray()).ifEmpty { "-" }, lastHead?.let(Base64Url::encode)?.ifEmpty { null } ?: "-",
     ).joinToString(" ")
 
     override fun equals(other: Any?) = other is LiveShare && toText() == other.toText()
@@ -104,12 +104,12 @@ data class LiveShare(
         fun parse(text: String?): LiveShare? = try {
             val f = text?.trim()?.split(' ').orEmpty()
             if (f.size < 13 || f[0] != MAGIC || f[1] != "1") null else {
-                val secret = B64.decode(f[2])
+                val secret = Base64Url.decode(f[2])
                 val flags = f[10].toInt()
-                fun opt(s: String) = if (s == "-") ByteArray(0) else B64.decode(s)
+                fun opt(s: String) = if (s == "-") ByteArray(0) else Base64Url.decode(s)
                 val name = opt(f[11])
                 val head = opt(f[12])
-                if (secret == null || secret.size != LiveCode.SECRET_BYTES || f[3].isEmpty() || !f[3].all(B64::isCodeChar) ||
+                if (secret == null || secret.size != LiveCode.SECRET_BYTES || f[3].isEmpty() || !f[3].all(Base64Url::isCodeChar) ||
                     name == null || head == null) null
                 else LiveShare(
                     secret, f[3], f[4].toLong(), name.decodeToString(), f[5] == "1", maxOf(-1, f[6].toInt()),
@@ -138,7 +138,7 @@ data class LiveLeftover(val boxId: String, val writeToken: String, val sinceMs: 
         fun parse(line: String): LiveLeftover? {
             val f = line.trim().split(' ')
             return if (f.size >= 3 && f[0] == MAGIC && f[1].isNotEmpty() && f[2].isNotEmpty() &&
-                f[1].all(B64::isCodeChar) && f[2].all(B64::isCodeChar)) LiveLeftover(f[1], f[2], f.getOrNull(3)?.toLongOrNull()?.coerceAtLeast(0) ?: 0L) else null
+                f[1].all(Base64Url::isCodeChar) && f[2].all(Base64Url::isCodeChar)) LiveLeftover(f[1], f[2], f.getOrNull(3)?.toLongOrNull()?.coerceAtLeast(0) ?: 0L) else null
         }
     }
 }
@@ -237,7 +237,7 @@ class LiveUploader(
         // for days); one still ending is dropped – its box keeps the way the user meant to share and goes by the
         // server's own clean-up
         if (old != null && old.stopping) leftovers = leftovers + LiveLeftover(LiveKeys(old.secret).boxId, old.writeToken, wall())
-        val s = LiveShare(random(LiveCode.SECRET_BYTES), B64.encode(random(32)), tourId, name.trim().take(LiveItem.MAX_NAME))
+        val s = LiveShare(random(LiveCode.SECRET_BYTES), Base64Url.encode(random(32)), tourId, name.trim().take(LiveItem.MAX_NAME))
         reset()
         stoppedByServer = false
         event = true

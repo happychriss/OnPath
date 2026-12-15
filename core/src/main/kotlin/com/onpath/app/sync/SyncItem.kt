@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.debug.Problems
 import com.onpath.app.wire.Wire
@@ -176,36 +177,36 @@ object SyncFormat {
     private const val TAG_LAST = TAG_TOURS
 
     /** A new item id from 16 random bytes. */
-    fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return B64.encode(random.copyOf(ID_BYTES)) }
+    fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return Base64Url.encode(random.copyOf(ID_BYTES)) }
 
     /** A new device id from 8 random bytes. */
-    fun newDevice(random: ByteArray): String { require(random.size >= DEVICE_BYTES); return B64.encode(random.copyOf(DEVICE_BYTES)) }
+    fun newDevice(random: ByteArray): String { require(random.size >= DEVICE_BYTES); return Base64Url.encode(random.copyOf(DEVICE_BYTES)) }
 
-    fun isId(s: String) = s.length == 22 && B64.decode(s)?.size == ID_BYTES
-    fun isDevice(s: String) = s.length == 11 && B64.decode(s)?.size == DEVICE_BYTES
+    fun isId(s: String) = s.length == 22 && Base64Url.decode(s)?.size == ID_BYTES
+    fun isDevice(s: String) = s.length == 11 && Base64Url.decode(s)?.size == DEVICE_BYTES
 
     /** The id of a device's hello item (one per device, the same on every side). */
     fun deviceItemId(device: String): String =
-        B64.encode(Sha256.hash("OnPath device ".encodeToByteArray() + device.encodeToByteArray()).copyOf(ID_BYTES))
+        Base64Url.encode(Sha256.hash("OnPath device ".encodeToByteArray() + device.encodeToByteArray()).copyOf(ID_BYTES))
 
     fun encode(item: SyncItem): ByteArray {
         val out = Wire.Out()
         out.byte(ITEM_VERSION); out.byte(item.kind)
-        out.bytes(B64.decode(item.id)?.takeIf { it.size == ID_BYTES } ?: throw IllegalArgumentException("bad item id"))
-        out.bytes(B64.decode(item.device)?.takeIf { it.size == DEVICE_BYTES } ?: throw IllegalArgumentException("bad device id"))
+        out.bytes(Base64Url.decode(item.id)?.takeIf { it.size == ID_BYTES } ?: throw IllegalArgumentException("bad item id"))
+        out.bytes(Base64Url.decode(item.device)?.takeIf { it.size == DEVICE_BYTES } ?: throw IllegalArgumentException("bad device id"))
         out.varint(item.updatedAt.coerceAtLeast(0))
         out.byte(if (item.deleted) 1 else 0)
         clean(item.title, MAX_TITLE)?.let { out.field(TAG_TITLE, it.encodeToByteArray()) }
-        item.plan?.filter(B64::isCodeChar)?.take(MAX_PLAN)?.takeIf { it.isNotEmpty() }?.let { out.field(TAG_PLAN, it.encodeToByteArray()) }
+        item.plan?.filter(Base64Url::isCodeChar)?.take(MAX_PLAN)?.takeIf { it.isNotEmpty() }?.let { out.field(TAG_PLAN, it.encodeToByteArray()) }
         clean(item.name, MAX_NAME)?.let { out.field(TAG_NAME, it.encodeToByteArray()) }
-        item.track?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }
-        item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }
+        item.track?.let(Base64Url::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }
+        item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(Base64Url::isCodeChar) }
             ?.let { out.field(TAG_PAIR_CODE, it.encodeToByteArray()) }
         item.role?.takeIf { it > 0 }?.let { r -> out.field(TAG_ROLE, Wire.Out().apply { varint(r.toLong()) }.toArray()) }
         if (item.kind == SyncItem.PLAN) {
             routingOf(item.routing)?.let { out.field(TAG_ROUTING, it.encodeToByteArray()) }
             SyncRoutingData.clean(item.routingData)?.let { out.field(TAG_ROUTING_DATA, it.encodeToByteArray()) }
-            if (!item.deleted) item.overview?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }
+            if (!item.deleted) item.overview?.let(Base64Url::decode)?.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }
                 ?.let { out.field(TAG_OVERVIEW, it) }
         }
         if (item.isUserItem && !item.deleted) item.favourite?.let { f ->
@@ -224,8 +225,8 @@ object SyncFormat {
         val r = Wire.In(bytes)
         if (r.byte() != ITEM_VERSION) null else {
             val kind = r.byte()
-            val id = B64.encode(r.take(ID_BYTES))
-            val device = B64.encode(r.take(DEVICE_BYTES))
+            val id = Base64Url.encode(r.take(ID_BYTES))
+            val device = Base64Url.encode(r.take(DEVICE_BYTES))
             val at = r.varint()
             val flags = r.byte()
             var title: String? = null; var plan: String? = null; var name: String? = null; var track: String? = null
@@ -239,11 +240,11 @@ object SyncFormat {
                 val raw = r.take(len.toInt())
                 when (if (tag > knownTags) -1L else tag) {
                     TAG_TITLE.toLong() -> title = clean(raw.decodeToString(), MAX_TITLE)
-                    TAG_PLAN.toLong() -> plan = raw.decodeToString().takeIf { it.isNotEmpty() && it.length <= MAX_PLAN && it.all(B64::isCodeChar) }
+                    TAG_PLAN.toLong() -> plan = raw.decodeToString().takeIf { it.isNotEmpty() && it.length <= MAX_PLAN && it.all(Base64Url::isCodeChar) }
                     TAG_NAME.toLong() -> name = clean(raw.decodeToString(), MAX_NAME)
-                    TAG_TRACK.toLong() -> track = raw.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let(B64::encode)
+                    TAG_TRACK.toLong() -> track = raw.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let(Base64Url::encode)
                     TAG_PAIR_CODE.toLong() -> pairCode = raw.decodeToString()
-                        .takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }
+                        .takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(Base64Url::isCodeChar) }
                     TAG_ROLE.toLong() -> role = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }
                         ?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()
                     TAG_ROUTING.toLong() -> routing = routingOf(raw.decodeToString())
@@ -252,7 +253,7 @@ object SyncFormat {
                         ?.let { v -> if (v == 1L) true else if (v == 0L) false else null } // another value: not said
                     TAG_STAR_BASE.toLong() -> starBase = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }?.takeIf { it > 0 }
                     TAG_PLACE.toLong() -> place = SyncPlaces.clean(raw.decodeToString())
-                    TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)
+                    TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(Base64Url::encode)
                     TAG_TOURS.toLong() -> tours = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }
                         ?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()
                     TAG_TRIP_OVERVIEW.toLong() -> Unit // retired: skipped like a newer app's field
@@ -304,14 +305,14 @@ object SyncFormat {
     fun cleanTitle(s: String?): String? = clean(s, MAX_TITLE)
 
     /** Base64url for blobs on the wire (the server's JSON and its D1 rows). */
-    fun toText(b: ByteArray) = B64.encode(b)
-    fun fromText(s: String): ByteArray? = B64.decode(s)
+    fun toText(b: ByteArray) = Base64Url.encode(b)
+    fun fromText(s: String): ByteArray? = Base64Url.decode(s)
 
     private fun aad(keys: SyncKeys, itemId: String) =
-        byteArrayOf(BLOB_VERSION.toByte()) + keys.mailboxBytes + (B64.decode(itemId) ?: ByteArray(0))
+        byteArrayOf(BLOB_VERSION.toByte()) + keys.mailboxBytes + (Base64Url.decode(itemId) ?: ByteArray(0))
 
     /** A fingerprint as the item keeps it: code characters only ("r1-3fa9c2e81b04"), ≤ [MAX_ROUTING]; else none. */
-    private fun routingOf(s: String?): String? = s?.takeIf { it.isNotEmpty() && it.length <= MAX_ROUTING && it.all(B64::isCodeChar) }
+    private fun routingOf(s: String?): String? = s?.takeIf { it.isNotEmpty() && it.length <= MAX_ROUTING && it.all(Base64Url::isCodeChar) }
 
     private fun clean(s: String?, max: Int): String? =
         s?.filter { it >= ' ' }?.trim()?.take(max)?.trim()?.takeIf { it.isNotEmpty() }
@@ -384,7 +385,7 @@ object SyncRoutingData {
  */
 object SyncJoin {
     /** The JOIN item's id: the first 16 bytes of SHA-256("OnPath join") – one JOIN per mailbox, the same everywhere. */
-    val ID: String = B64.encode(Sha256.hash("OnPath join".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))
+    val ID: String = Base64Url.encode(Sha256.hash("OnPath join".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))
 
     /** The JOIN item that sends a browser to the mailbox of [phoneSecret] (the phone's own pairing secret). */
     fun item(phoneSecret: ByteArray, device: String, now: Long): SyncItem =
@@ -415,11 +416,11 @@ object SyncJoin {
  */
 object SyncPlaces {
     /** The id of the home item: the first 16 bytes of SHA-256("OnPath home") – one per mailbox, the same everywhere. */
-    val HOME_ID: String = B64.encode(Sha256.hash("OnPath home".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))
+    val HOME_ID: String = Base64Url.encode(Sha256.hash("OnPath home".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))
 
     /** A favourite's item id: the first 16 bytes of SHA-256("OnPath place " + line) – the same line, the same item. */
     fun itemId(line: String): String =
-        B64.encode(Sha256.hash(("OnPath place " + line).encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))
+        Base64Url.encode(Sha256.hash(("OnPath place " + line).encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))
 
     /**
      * The line as an item keeps it, or null: one line (no line break), at most [SyncFormat.MAX_PLACE] bytes, at least

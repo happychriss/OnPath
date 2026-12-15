@@ -1594,7 +1594,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveCode.kt": {
-      "blob": "e3515e95a94f8d772200e29262e2c4af742c9461",
+      "blob": "d5e64f94ad1999efb091f0829c27d9a4fc6b4b7b",
       "perf": [
         "const val SECRET_BYTES = 32",
         "require(secret.size == SECRET_BYTES) { \"live secret must be $SECRET_BYTES bytes\" }",
@@ -1604,7 +1604,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveItem.kt": {
-      "blob": "1d45cd07a5cd0f5762a4536bcf23eb4fb67f4ebd",
+      "blob": "13e81df73307c15b29c51441126e61c970e51bab",
       "perf": [
         "const val MAX_NAME = 60",
         "const val MAX_ACTIVITY = 32",
@@ -1679,12 +1679,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveUploader.kt": {
-      "blob": "77f746c2c9f624af6f67b145e99ba2d8478196f7",
+      "blob": "084c8cd001d68cd99f274a6c7d76efaa6a64a596",
       "perf": [
         "/** The server's answer to one call: the HTTP status; 0 = no network / timeout / no answer. */",
-        "fun opt(s: String) = if (s == \"-\") ByteArray(0) else B64.decode(s)",
-        "if (secret == null || secret.size != LiveCode.SECRET_BYTES || f[3].isEmpty() || !f[3].all(B64::isCodeChar) ||",
-        "val s = LiveShare(random(LiveCode.SECRET_BYTES), B64.encode(random(32)), tourId, name.trim().take(LiveItem.MAX_NAME))",
+        "fun opt(s: String) = if (s == \"-\") ByteArray(0) else Base64Url.decode(s)",
+        "if (secret == null || secret.size != LiveCode.SECRET_BYTES || f[3].isEmpty() || !f[3].all(Base64Url::isCodeChar) ||",
+        "val s = LiveShare(random(LiveCode.SECRET_BYTES), Base64Url.encode(random(32)), tourId, name.trim().take(LiveItem.MAX_NAME))",
         "put(s.copy(name = name.trim().take(LiveItem.MAX_NAME)))",
         "else t + CATCH_UP_MS",
         "if (failures == 0 && (more || s.stopping || s.ending)) return lastTryMs?.plus(CATCH_UP_MS) ?: 0L",
@@ -2476,7 +2476,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "ed2c8afea89ad8aec33355fbc607dfdd6d9d11b5",
+      "blob": "c7cd6e579c19b094d71f3296aa51e330f8461861",
       "perf": [
         "/** Limits per day of a multi-day tour (owner: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
@@ -2607,7 +2607,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanWire.kt": {
-      "blob": "bc936b063400c5e57af39fb6fa5559cb899105cc",
+      "blob": "2b756a92efe41988ad49104875e95d9c247a755a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
@@ -3164,7 +3164,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/PairCode.kt": {
-      "blob": "4340ba7f216cd56727842fc3a4e65c862e5c25b1",
+      "blob": "2d4ebae6333140a8fbd15b822e54753d2dd78639",
       "perf": [
         "const val SECRET_BYTES = 32",
         "require(secret.size == SECRET_BYTES) { \"pairing secret must be $SECRET_BYTES bytes\" }",
@@ -3174,7 +3174,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/PlanOverview.kt": {
-      "blob": "c9676b252ba61c9de586f00782645b6ea4b77fb2",
+      "blob": "becff6be72597f52facfecc5fa1c166dc29fdbf0",
       "perf": [
         "* Format 1 (bytes): varint format (1), varint tolerance in metres, varint entry count (≤ [PlanCode.MAX_DAYS]), then per",
         "* ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km). Longer than [MAX_BYTES] even at 100 m (beyond ~2 800 km): whole",
@@ -3204,7 +3204,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncItem.kt": {
-      "blob": "0e10713c953923bdd5647ffa5a2fbd517c4b6121",
+      "blob": "6a6f12c0ba30e0d4257c7469aec5ee40ab73d177",
       "perf": [
         "* only, missing = unknown), 7 = routing fingerprint (ASCII, \"r1-\" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),",
         "* 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no",
@@ -3221,45 +3221,45 @@
         "const val MAX_ROUTING = 32",
         "const val MAX_ROUTING_DATA = 200",
         "const val MAX_PLACE = 2000",
-        "fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return B64.encode(random.copyOf(ID_BYTES)) }",
-        "fun newDevice(random: ByteArray): String { require(random.size >= DEVICE_BYTES); return B64.encode(random.copyOf(DEVICE_BYTES)) }",
-        "fun isId(s: String) = s.length == 22 && B64.decode(s)?.size == ID_BYTES",
-        "fun isDevice(s: String) = s.length == 11 && B64.decode(s)?.size == DEVICE_BYTES",
-        "B64.encode(Sha256.hash(\"OnPath device \".encodeToByteArray() + device.encodeToByteArray()).copyOf(ID_BYTES))",
-        "out.bytes(B64.decode(item.id)?.takeIf { it.size == ID_BYTES } ?: throw IllegalArgumentException(\"bad item id\"))",
-        "out.bytes(B64.decode(item.device)?.takeIf { it.size == DEVICE_BYTES } ?: throw IllegalArgumentException(\"bad device id\"))",
+        "fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return Base64Url.encode(random.copyOf(ID_BYTES)) }",
+        "fun newDevice(random: ByteArray): String { require(random.size >= DEVICE_BYTES); return Base64Url.encode(random.copyOf(DEVICE_BYTES)) }",
+        "fun isId(s: String) = s.length == 22 && Base64Url.decode(s)?.size == ID_BYTES",
+        "fun isDevice(s: String) = s.length == 11 && Base64Url.decode(s)?.size == DEVICE_BYTES",
+        "Base64Url.encode(Sha256.hash(\"OnPath device \".encodeToByteArray() + device.encodeToByteArray()).copyOf(ID_BYTES))",
+        "out.bytes(Base64Url.decode(item.id)?.takeIf { it.size == ID_BYTES } ?: throw IllegalArgumentException(\"bad item id\"))",
+        "out.bytes(Base64Url.decode(item.device)?.takeIf { it.size == DEVICE_BYTES } ?: throw IllegalArgumentException(\"bad device id\"))",
         "clean(item.title, MAX_TITLE)?.let { out.field(TAG_TITLE, it.encodeToByteArray()) }",
-        "item.plan?.filter(B64::isCodeChar)?.take(MAX_PLAN)?.takeIf { it.isNotEmpty() }?.let { out.field(TAG_PLAN, it.encodeToByteArray()) }",
+        "item.plan?.filter(Base64Url::isCodeChar)?.take(MAX_PLAN)?.takeIf { it.isNotEmpty() }?.let { out.field(TAG_PLAN, it.encodeToByteArray()) }",
         "clean(item.name, MAX_NAME)?.let { out.field(TAG_NAME, it.encodeToByteArray()) }",
-        "item.track?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }",
-        "item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }",
-        "if (!item.deleted) item.overview?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }",
-        "val id = B64.encode(r.take(ID_BYTES))",
-        "val device = B64.encode(r.take(DEVICE_BYTES))",
+        "item.track?.let(Base64Url::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }",
+        "item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(Base64Url::isCodeChar) }",
+        "if (!item.deleted) item.overview?.let(Base64Url::decode)?.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }",
+        "val id = Base64Url.encode(r.take(ID_BYTES))",
+        "val device = Base64Url.encode(r.take(DEVICE_BYTES))",
         "TAG_TITLE.toLong() -> title = clean(raw.decodeToString(), MAX_TITLE)",
-        "TAG_PLAN.toLong() -> plan = raw.decodeToString().takeIf { it.isNotEmpty() && it.length <= MAX_PLAN && it.all(B64::isCodeChar) }",
+        "TAG_PLAN.toLong() -> plan = raw.decodeToString().takeIf { it.isNotEmpty() && it.length <= MAX_PLAN && it.all(Base64Url::isCodeChar) }",
         "TAG_NAME.toLong() -> name = clean(raw.decodeToString(), MAX_NAME)",
-        "TAG_TRACK.toLong() -> track = raw.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let(B64::encode)",
-        ".takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }",
+        "TAG_TRACK.toLong() -> track = raw.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let(Base64Url::encode)",
+        ".takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(Base64Url::isCodeChar) }",
         "?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()",
-        "TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)",
+        "TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(Base64Url::encode)",
         "?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()",
         "/** A title as an item keeps it (no control characters, trimmed, at most [MAX_TITLE]) – to compare with a local name. */",
         "fun cleanTitle(s: String?): String? = clean(s, MAX_TITLE)",
-        "byteArrayOf(BLOB_VERSION.toByte()) + keys.mailboxBytes + (B64.decode(itemId) ?: ByteArray(0))",
+        "byteArrayOf(BLOB_VERSION.toByte()) + keys.mailboxBytes + (Base64Url.decode(itemId) ?: ByteArray(0))",
         "/** A fingerprint as the item keeps it: code characters only (\"r1-3fa9c2e81b04\"), ≤ [MAX_ROUTING]; else none. */",
-        "private fun routingOf(s: String?): String? = s?.takeIf { it.isNotEmpty() && it.length <= MAX_ROUTING && it.all(B64::isCodeChar) }",
+        "private fun routingOf(s: String?): String? = s?.takeIf { it.isNotEmpty() && it.length <= MAX_ROUTING && it.all(Base64Url::isCodeChar) }",
         "* not read are dropped; the text ends before [SyncFormat.MAX_ROUTING_DATA] bytes (whole entries only).",
         "if (sb.length + e.length + 1 > SyncFormat.MAX_ROUTING_DATA) break",
-        "val ID: String = B64.encode(Sha256.hash(\"OnPath join\".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))",
-        "val HOME_ID: String = B64.encode(Sha256.hash(\"OnPath home\".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))",
-        "B64.encode(Sha256.hash((\"OnPath place \" + line).encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))",
+        "val ID: String = Base64Url.encode(Sha256.hash(\"OnPath join\".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))",
+        "val HOME_ID: String = Base64Url.encode(Sha256.hash(\"OnPath home\".encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))",
+        "Base64Url.encode(Sha256.hash((\"OnPath place \" + line).encodeToByteArray()).copyOf(SyncFormat.ID_BYTES))",
         "* The line as an item keeps it, or null: one line (no line break), at most [SyncFormat.MAX_PLACE] bytes, at least",
         "if (l.isEmpty() || '\\n' in l || '\\r' in l || l.encodeToByteArray().size > SyncFormat.MAX_PLACE) return null"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLedger.kt": {
-      "blob": "743d9658a197e30a0fb5ca88da02f1a1ff1432be",
+      "blob": "6b2ee129e86a4c11820316370a986c59f14d0402",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLimits.kt": {
@@ -3272,11 +3272,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncMerge.kt": {
-      "blob": "ac388e23690aad8b3e6767368d9c845e4c09a8f2",
+      "blob": "d7df6842a97cb55899f40dfd23394235d5ae2731",
       "perf": [
-        "val seed = \"OnPath copy \".encodeToByteArray() + (B64.decode(loser.id) ?: ByteArray(0)) +",
+        "val seed = \"OnPath copy \".encodeToByteArray() + (Base64Url.decode(loser.id) ?: ByteArray(0)) +",
         "val base = (loser.title ?: \"Plan\").take(SyncFormat.MAX_TITLE - COPY.length)",
-        "return loser.copy(id = B64.encode(Sha256.hash(seed).copyOf(SyncFormat.ID_BYTES)), title = base + COPY)"
+        "return loser.copy(id = Base64Url.encode(Sha256.hash(seed).copyOf(SyncFormat.ID_BYTES)), title = base + COPY)"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncRound.kt": {
@@ -3304,7 +3304,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/TrackCode.kt": {
-      "blob": "d97646d8157e67ef39cd609e8efb9e1e8429b586",
+      "blob": "0d191f67ed603d5a12f3df3b72a5f7b89ab7603d",
       "perf": [
         "const val MAX_POINTS = 200_000",
         "const val MAX_SEGMENTS = 2_000",
@@ -4379,7 +4379,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/live/HttpLiveBox.kt": {
-      "blob": "7a144bab56cc7088e9f25a3c5046c3750bfabc3d",
+      "blob": "57ec5897f0cb1be335055a29e15f7861eb09a976",
       "perf": [
         "* plan.onpath.earth): `HttpURLConnection`, [CONNECT_MS] / [READ_MS], the write token as `Authorization: Bearer`.",
         "* **Never throws**: no answer (no network, timeout, DNS, anything else) is `LiveReply(0)`, an answer is its status with",
@@ -4474,6 +4474,10 @@
         "for (i in 0 until MAX_VARINT_BYTES) {",
         "throw BrokenBytes(\"varint longer than $MAX_VARINT_BYTES bytes at ${pos - MAX_VARINT_BYTES}\")"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/wire/Base64Url.kt": {
+      "blob": "72f5fbdd13b372aea4968a735b819cbfdb736cff",
+      "perf": []
     }
   },
   "refs": {

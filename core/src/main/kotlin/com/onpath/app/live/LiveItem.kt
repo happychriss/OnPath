@@ -4,7 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.sync.Aead
 import com.onpath.app.sync.AesGcm
-import com.onpath.app.sync.B64
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.sync.TrackCode
 import com.onpath.app.sync.TrackPt
 import com.onpath.app.wire.Wire
@@ -310,8 +310,8 @@ object LiveItem {
     }
 
     /** Base64url for blobs on the wire (the server's JSON and its D1 rows). */
-    fun toText(b: ByteArray) = B64.encode(b)
-    fun fromText(s: String): ByteArray? = B64.decode(s)
+    fun toText(b: ByteArray) = Base64Url.encode(b)
+    fun fromText(s: String): ByteArray? = Base64Url.decode(s)
 
     private fun aad(keys: LiveKeys, name: String) = byteArrayOf(BLOB_VERSION.toByte()) + keys.boxBytes + name.encodeToByteArray()
 

@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanCode
@@ -67,14 +68,14 @@ object PlanOverview {
         for (tol in TOLERANCES) {
             val entries = keys.indices.mapNotNull { i -> pieces[i].takeIf { it.isNotEmpty() }?.let { entry(keys[i], thin(it, tol)) } }
             val b = encode(tol.toInt(), entries)
-            if (b.size <= maxBytes) return B64.encode(b)
+            if (b.size <= maxBytes) return Base64Url.encode(b)
             if (tol == TOLERANCES.last()) {
                 // decision 6: whole days drop from the back until it fits; the one fallback holds for them
                 for (n in entries.size - 1 downTo 1) {
                     val cut = encode(tol.toInt(), entries.take(n))
                     if (cut.size <= maxBytes) {
                         Problems.info("sync", "Overview line: the last ${entries.size - n} day piece(s) do not fit $maxBytes bytes – sent without them")
-                        return B64.encode(cut)
+                        return Base64Url.encode(cut)
                     }
                 }
             }
@@ -120,7 +121,7 @@ object PlanOverview {
         val kept = keys.mapNotNull { byKey[it] }
         if (kept.isEmpty()) return null
         if (kept.size == entries.size && kept.indices.all { kept[it] === entries[it] }) return text
-        return B64.encode(encode(tol, kept))
+        return Base64Url.encode(encode(tol, kept))
     }
 
     private fun byKey(entries: List<Entry>): Map<Long, Entry> {
@@ -131,7 +132,7 @@ object PlanOverview {
 
     /** The tolerance and the entries of [text]; null = damaged (reported) or empty. */
     private fun entries(text: String): Pair<Int, List<Entry>>? {
-        val b = B64.decode(text) ?: return null
+        val b = Base64Url.decode(text) ?: return null
         return try {
             val r = Wire.In(b)
             if (r.varint() != FORMAT) return damaged("another format")

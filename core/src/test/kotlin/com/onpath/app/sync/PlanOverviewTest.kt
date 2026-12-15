@@ -1,5 +1,6 @@
 package com.onpath.app.sync
 
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
@@ -87,9 +88,9 @@ class PlanOverviewTest {
         val pieces = listOf(listOf(zig(stops[0], e0)), listOf(zig(e0, e1)), listOf(zig(e1, stops[2])))
         val all = PlanOverview.makeDays(code, pieces, maxBytes = 1_000_000)!!
         // room for about two days
-        val limit = (B64.decode(all)!!.size * 0.72).toInt()
+        val limit = (Base64Url.decode(all)!!.size * 0.72).toInt()
         val cut = PlanOverview.makeDays(code, pieces, maxBytes = limit)!!
-        assertTrue(B64.decode(cut)!!.size <= limit)
+        assertTrue(Base64Url.decode(cut)!!.size <= limit)
         val days = PlanOverview.readDays(code, cut)!!.second
         assertEquals(100, PlanOverview.readDays(code, cut)!!.first)
         assertNotNull(days[0]); assertNotNull(days[1])
@@ -173,7 +174,7 @@ class PlanOverviewTest {
     @Test fun theLayoutOfFieldThirteen() {
         val keys = PlanCode.dayKeys(code)!!
         val text = PlanOverview.makeDays(code, listOf(listOf(listOf(GeoPoint(47.0, 13.0), GeoPoint(47.00001, 13.00002))), emptyList(), emptyList()))!!
-        val b = B64.decode(text)!!.map { it.toInt() and 0xff }
+        val b = Base64Url.decode(text)!!.map { it.toInt() and 0xff }
         val key = mutableListOf<Int>().apply { var y = keys[0]; while (y >= 0x80) { add(((y and 0x7f) or 0x80).toInt()); y = y ushr 7 }; add(y.toInt()) }
         fun zz(v: Long): List<Int> { var y = (v shl 1) xor (v shr 63); val o = mutableListOf<Int>(); while (y >= 0x80) { o += ((y and 0x7f) or 0x80).toInt(); y = y ushr 7 }; o += y.toInt(); return o }
         val entry = key + listOf(1, 2) + zz(4_700_000) + zz(1_300_000) + zz(1) + zz(2)

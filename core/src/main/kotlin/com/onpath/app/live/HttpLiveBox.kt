@@ -1,7 +1,7 @@
 package com.onpath.app.live
 
 import com.onpath.app.debug.Problems
-import com.onpath.app.sync.B64
+import com.onpath.app.wire.Base64Url
 import com.onpath.app.plansync.HttpMailbox
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -28,7 +28,7 @@ class HttpLiveBox(base: String, private val boxId: String, private val writeToke
         append("{\"items\":[")
         items.forEachIndexed { i, it ->
             if (i > 0) append(',')
-            append("{\"name\":\"").append(safe(it.name)).append("\",\"blob\":\"").append(B64.encode(it.blob)).append("\"}")
+            append("{\"name\":\"").append(safe(it.name)).append("\",\"blob\":\"").append(Base64Url.encode(it.blob)).append("\"}")
         }
         append(']')
         if (ended) append(",\"ended\":true")
