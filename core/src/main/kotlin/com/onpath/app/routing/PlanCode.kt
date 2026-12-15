@@ -2,8 +2,7 @@ package com.onpath.app.routing
 
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.PlanWire.Base64Url
-import com.onpath.app.routing.PlanWire.Bytes
-import com.onpath.app.routing.PlanWire.Reader
+import com.onpath.app.wire.Wire
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -219,7 +218,7 @@ object PlanCode {
 
     /** The code; with tag 7's [field] the 1e-5° base comes from the points rounded to 1e-6° (stable codes), else as ever. */
     private fun write(plan: SharedPlan, pts: List<GeoPoint>, field: ByteArray?): String {
-        val out = Bytes()
+        val out = Wire.Out()
         out.byte(VERSION)
         out.byte(ACTIVITIES.indexOf(plan.activity).coerceAtLeast(0))
         out.byte(plan.sac.coerceIn(1, 5))
@@ -239,16 +238,16 @@ object PlanCode {
         for ((i, name) in plan.names.toSortedMap()) {
             val n = clean(name) ?: continue
             if (i !in pts.indices) continue
-            val b = Bytes().apply { varint(i.toLong()) }
+            val b = Wire.Out().apply { varint(i.toLong()) }
             out.field(TAG_NAME, b.toArray() + n.encodeToByteArray())
         }
-        plan.days?.let { out.field(TAG_DAYS, Bytes().apply { varint(it.coerceIn(1, MAX_DAYS).toLong()) }.toArray()) }
-        if (!plan.limits.isNone) out.field(TAG_LIMITS, Bytes().apply {
+        plan.days?.let { out.field(TAG_DAYS, Wire.Out().apply { varint(it.coerceIn(1, MAX_DAYS).toLong()) }.toArray()) }
+        if (!plan.limits.isNone) out.field(TAG_LIMITS, Wire.Out().apply {
             varint(limit(plan.limits.maxTimeMin, MAX_LIMIT_MIN).toLong()); varint(limit(plan.limits.maxAscentM, MAX_LIMIT_ASCENT).toLong())
         }.toArray())
         for ((i, mark) in plan.nights.toSortedMap()) {
             if (i <= 0 || i >= pts.lastIndex) continue // never on the start or the last point
-            val b = Bytes().apply { varint(i.toLong()) }
+            val b = Wire.Out().apply { varint(i.toLong()) }
             val h = mark.hotel
             if (h == null) b.varint(NIGHT_OVERNIGHT.toLong())
             else {
@@ -261,7 +260,7 @@ object PlanCode {
         }
         cleanText(plan.description)?.let { out.field(TAG_DESCRIPTION, it.encodeToByteArray()) }
         field?.let { out.field(TAG_ANCHORS, it) }
-        plan.trails?.takeIf(MarkedTrails::isValid)?.let { out.field(TAG_TRAILS, Bytes().apply { varint(it.toLong()) }.toArray()) }
+        plan.trails?.takeIf(MarkedTrails::isValid)?.let { out.field(TAG_TRAILS, Wire.Out().apply { varint(it.toLong()) }.toArray()) }
         openEndsField(plan, pts.size)?.let { out.field(TAG_OPEN_ENDS, it) }
         dayFactsField(plan, out.toArray())?.let { out.field(TAG_DAY_FACTS, it) }
         return Base64Url.encode(out.toArray())
@@ -286,7 +285,7 @@ object PlanCode {
 
     /** Tag 11's payload for [entries] (day key, numbers or null) in tour order. */
     private fun dayFactsPayload(entries: List<Pair<Long, DayFacts?>>): ByteArray {
-        val b = Bytes()
+        val b = Wire.Out()
         b.varint(DAY_FACTS_FORMAT); b.varint(entries.size.toLong())
         for ((key, f) in entries) {
             b.varint(key)
@@ -297,7 +296,7 @@ object PlanCode {
     }
 
     /** Reads tag 11: its entries (day key, numbers or null) in order; null = ignored (reported). */
-    private fun readDayFacts(f: Reader): List<Pair<Long, DayFacts?>>? {
+    private fun readDayFacts(f: Wire.In): List<Pair<Long, DayFacts?>>? {
         try {
             if (f.varint() != DAY_FACTS_FORMAT) return ignoredFacts("another format")
             val n = f.varint()
@@ -377,7 +376,7 @@ object PlanCode {
 
     private fun keysOrNull(bytes: ByteArray): List<Long>? {
         val (head, fields) = split(bytes) ?: return null
-        val r = Reader(head)
+        val r = Wire.In(head)
         r.byte() // version
         val activity = r.byte(); val sac = r.byte()
         val n = r.varint().toInt()
@@ -391,7 +390,7 @@ object PlanCode {
         var trails = -1L
         var endBytes: ByteArray? = null
         for ((tag, data) in fields) {
-            val f = Reader(data)
+            val f = Wire.In(data)
             when (tag) {
                 TAG_DAYS -> days = f.varint().takeIf { it in 1..MAX_DAYS }?.toInt()
                 TAG_NIGHT -> f.varint().takeIf { it > 0 && it < n - 1 }?.let { nights += it.toInt() }
@@ -401,9 +400,9 @@ object PlanCode {
             }
         }
         val d = days ?: return null
-        val ends = endBytes?.let { readOpenEnds(Reader(it), n, quiet = true) }.orEmpty()
+        val ends = endBytes?.let { readOpenEnds(Wire.In(it), n, quiet = true) }.orEmpty()
         if (maxOf(d, nights.size + 1) != nights.size + ends.size + 1) return null
-        val exact = anchorBytes?.let { readAnchors(Reader(it), la5, lo5) }
+        val exact = anchorBytes?.let { readAnchors(Wire.In(it), la5, lo5) }
         val places = List(n) { i ->
             val pin = pins[i / 8].toInt() and (1 shl (i % 8)) != 0
             val (rla, rlo) = exact?.first?.get(i)?.let { p -> micro(p.lat, 90.0) - la5[i] * 10 to micro(p.lon, 180.0) - lo5[i] * 10 } ?: (0L to 0L)
@@ -419,7 +418,7 @@ object PlanCode {
         for (day in 0..borders.size) {
             val start = borders.getOrNull(day - 1)
             val stop = borders.getOrNull(day)
-            val b = Bytes()
+            val b = Wire.Out()
             b.varint(activity.toLong()); b.varint(sac.toLong()); b.varint(trails + 1)
             fun side(a: List<Pair<Long, Long>>) { b.varint(a.size.toLong()); a.forEach { (x, y) -> b.zigzag(x); b.zigzag(y) } }
             fun inner(p: Place) { b.zigzag(p.la); b.zigzag(p.lo); b.zigzag(p.rla); b.zigzag(p.rlo); b.varint(if (p.pin) 1 else 0); side(p.before); side(p.after) }
@@ -456,7 +455,7 @@ object PlanCode {
         val b = Base64Url.decode(code) ?: return code
         val parts = split(b) ?: return code
         if (parts.second.none { it.first in DERIVED }) return code
-        val out = Bytes()
+        val out = Wire.Out()
         parts.first.forEach { out.byte(it.toInt()) }
         for ((tag, data) in parts.second) if (tag !in DERIVED) out.field(tag, data)
         return Base64Url.encode(out.toArray())
@@ -475,7 +474,7 @@ object PlanCode {
         if (parts.second.any { it.first == TAG_DAY_FACTS }) return code
         val old = Base64Url.decode(before)?.let(::split) ?: return code
         val data = old.second.lastOrNull { it.first == TAG_DAY_FACTS }?.second ?: return code
-        val entries = readDayFacts(Reader(data)) ?: return code
+        val entries = readDayFacts(Wire.In(data)) ?: return code
         val keys = keysOf(b)
         if (keys == null) {
             Problems.trace("plan", "Day numbers not passed on: the changed plan's days are not all given by its code")
@@ -491,7 +490,7 @@ object PlanCode {
         }
         if (n < keys.size) Problems.trace("plan", "Day numbers passed on for $n of ${keys.size} day(s) – the changed day(s) go without them")
         // the whole code without any retired tag 10, then the numbers
-        val out = Bytes()
+        val out = Wire.Out()
         parts.first.forEach { out.byte(it.toInt()) }
         for ((tag, d) in parts.second) if (tag !in DERIVED) out.field(tag, d)
         out.field(TAG_DAY_FACTS, dayFactsPayload(kept))
@@ -500,7 +499,7 @@ object PlanCode {
 
     /** A code's bytes cut into its fixed head and its fields (tag, payload); null = damaged. */
     private fun split(bytes: ByteArray): Pair<ByteArray, List<Pair<Int, ByteArray>>>? = try {
-        val r = Reader(bytes)
+        val r = Wire.In(bytes)
         r.byte(); r.byte(); r.byte()
         val n = r.varint()
         require(n in 0..MAX_POINTS.toLong())
@@ -526,7 +525,7 @@ object PlanCode {
         val ends = plan.openEnds ?: return null
         if (plan.days == null || ends.size >= MAX_DAYS) return null
         if (ends.any { !it.lat.isFinite() || !it.lon.isFinite() || it.after !in 0 until points - 1 }) return null
-        val b = Bytes()
+        val b = Wire.Out()
         b.varint(OPEN_ENDS_FORMAT); b.varint(points.toLong())
         var lat = 0L
         var lon = 0L
@@ -539,7 +538,7 @@ object PlanCode {
     }
 
     /** Reads tag 9; null = the tag is ignored (another format or point count, damaged; reported unless [quiet]). */
-    private fun readOpenEnds(f: Reader, points: Int, quiet: Boolean = false): List<OpenEnd>? {
+    private fun readOpenEnds(f: Wire.In, points: Int, quiet: Boolean = false): List<OpenEnd>? {
         fun skip(why: String, e: Exception? = null): List<OpenEnd>? = if (quiet) null else ignoredEnds(why, e)
         try {
             if (f.varint() != OPEN_ENDS_FORMAT || f.varint() != points.toLong()) return skip("another format or point count")
@@ -585,7 +584,7 @@ object PlanCode {
             total += a.size; entries += i to a
         }
         if (entries.isEmpty()) return null
-        val b = Bytes()
+        val b = Wire.Out()
         b.varint(ANCHORS_FORMAT)
         b.varint(pts.size.toLong())
         for (p in pts) {
@@ -593,7 +592,7 @@ object PlanCode {
             b.zigzag(m - base5(m) * 10); b.zigzag(n - base5(n) * 10)
         }
         for ((i, a) in entries) {
-            val e = Bytes()
+            val e = Wire.Out()
             e.varint(i.toLong()); e.varint(a.before.size.toLong()); e.varint(a.after.size.toLong())
             var lat = micro(pts[i].lat, 90.0)
             var lon = micro(pts[i].lon, 180.0)
@@ -614,7 +613,7 @@ object PlanCode {
      * Reads tag 7 over the points' 1e-5° values [la5] / [lo5]: the exact points and the anchors, or null when the whole
      * tag is to be ignored (damaged, other format, other point count). A single bad entry is only dropped.
      */
-    private fun readAnchors(f: Reader, la5: LongArray, lo5: LongArray): Pair<List<GeoPoint>, Map<Int, Anchors>>? {
+    private fun readAnchors(f: Wire.In, la5: LongArray, lo5: LongArray): Pair<List<GeoPoint>, Map<Int, Anchors>>? {
         return try {
             val n = la5.size
             if (f.varint() != ANCHORS_FORMAT) return null
@@ -632,7 +631,7 @@ object PlanCode {
             while (f.more()) {
                 val len = f.varint()
                 if (len < 0 || len > f.left()) return null
-                val e = Reader(f.take(len.toInt()))
+                val e = Wire.In(f.take(len.toInt()))
                 val i = e.varint(); val nb = e.varint(); val na = e.varint()
                 if (nb < 0 || na < 0 || nb > e.left() || na > e.left() || (nb + na) * 2 > e.left()) return null // each anchor needs two bytes at least
                 total += nb + na
@@ -681,11 +680,11 @@ object PlanCode {
     fun decode(code: String, knownTags: Int = TAG_LAST): SharedPlan? {
         val bytes = Base64Url.decode(code) ?: return null
         return try {
-            read(Reader(bytes), knownTags)?.let { p ->
+            read(Wire.In(bytes), knownTags)?.let { p ->
                 // tag 11 needs the day keys of the code it came in – read here, where the code's bytes are
                 if (p.days == null || knownTags < TAG_DAY_FACTS) p
                 else split(bytes)?.second?.lastOrNull { it.first == TAG_DAY_FACTS }?.let { (_, data) ->
-                    p.copy(dayFacts = factsFor(readDayFacts(Reader(data)), keysOf(bytes)))
+                    p.copy(dayFacts = factsFor(readDayFacts(Wire.In(data)), keysOf(bytes)))
                 } ?: p
             }
         } catch (_: IndexOutOfBoundsException) {
@@ -695,7 +694,7 @@ object PlanCode {
         }
     }
 
-    private fun read(r: Reader, knownTags: Int): SharedPlan? {
+    private fun read(r: Wire.In, knownTags: Int): SharedPlan? {
         if (r.byte() != VERSION) return null
         val activity = ACTIVITIES.getOrNull(r.byte()) ?: return null
         // T0 from a bike plan (field bug 2026-10-31): the level means nothing there – read it as the default T2
@@ -732,7 +731,7 @@ object PlanCode {
             val tag = r.varint()
             val len = r.varint()
             require(len in 0..r.left().toLong())
-            val f = Reader(r.take(len.toInt()))
+            val f = Wire.In(r.take(len.toInt()))
             when (if (tag > knownTags) -1 else tag.toInt()) {
                 TAG_TITLE -> title = clean(f.rest().decodeToString())
                 TAG_NAME -> {
@@ -760,13 +759,13 @@ object PlanCode {
         var exact: List<GeoPoint> = points
         var anchors: Map<Int, Anchors> = emptyMap()
         anchorBytes?.let { bytes ->
-            readAnchors(Reader(bytes), la5, lo5)?.let { (p, a) -> exact = p; anchors = a }
+            readAnchors(Wire.In(bytes), la5, lo5)?.let { (p, a) -> exact = p; anchors = a }
         }
         return SharedPlan(exact, activity, sac, pinned, names, title, days, limits, nights, description, anchors, trails,
-            if (days != null) endBytes?.let { readOpenEnds(Reader(it), points.size) } else null)
+            if (days != null) endBytes?.let { readOpenEnds(Wire.In(it), points.size) } else null)
     }
 
-    private fun readHotel(f: Reader): Hotel {
+    private fun readHotel(f: Wire.In): Hotel {
         var name: String? = null; var address: String? = null; var link: String? = null
         while (f.more()) {
             val tag = f.varint()
