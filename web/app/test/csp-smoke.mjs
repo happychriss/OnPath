@@ -7,18 +7,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { SEGMENTS, CELL_STORE } from './harness.mjs';
+import { segmentsDir, cellStoreDir, checks, launch } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const cellArg = path.resolve(process.argv[3] ?? CELL_STORE);
+const segments = segmentsDir(process.argv[2]);
+const cellArg = cellStoreDir(process.argv[3]);
 const dataDir = fs.existsSync(cellArg) ? cellArg : null;
 const dist = path.resolve(process.argv[4] ?? path.join(here, '../dist'));
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { check, fails } = checks();
 
 /** The headers of the `/*` block of a Cloudflare `_headers` file ({} when the file is missing or has none). */
 export function readHeaders(file) {
@@ -46,7 +44,7 @@ if (fails.length) { console.log('\nFAILED:', fails); process.exit(1); }
 
 const MUC = fs.readFileSync(path.join(here, 'fixtures/photon-muenchen.json'), 'utf8');
 const { server, url } = await serve({ dist, segments, dataDir, headers });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
 await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
   headers: { 'access-control-allow-origin': '*' }, body: MUC }));

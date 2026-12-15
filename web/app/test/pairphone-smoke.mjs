@@ -5,22 +5,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, sync: (r) => handleSync(r, env) });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, sync: (r) => handleSync(r, env) });
 const ANDROID = 'Mozilla/5.0 (Linux; Android 12; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 const PAIR = 'AAAA';
 

@@ -11,34 +11,27 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitForDrawing } from './drawing.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
-import { SEGMENTS, CELL_STORE } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, watchErrors } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here;
-const cellArg = path.resolve(process.argv[3] ?? CELL_STORE);
+const cellArg = cellStoreDir(process.argv[3]);
 const dataDir = fs.existsSync(cellArg) ? cellArg : null;
 const shotDir = process.argv[4] ?? null;
 if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
 const env = { SYNC: fakeD1() };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir, sync: (r) => handleSync(r, env) });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, dataDir, sync: (r) => handleSync(r, env) });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function open(ctx, q = '') {
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  watchErrors(page, errors);
   await page.goto(url + 'index.html' + q);
   await page.waitForFunction(() => window.__sync?.status && document.body.dataset.engine === 'ready', null, { timeout: 120_000 }).catch(() => {});
   await page.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });

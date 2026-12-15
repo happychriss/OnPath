@@ -13,19 +13,17 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue, waitUntil } from './waittrue.mjs';
 import { unsavedFlows } from './unsaved-flows.mjs';
 import { answerReplace, replacing } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, finish, checks, launch, watchErrors } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
 const C = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana
 const here = path.dirname(fileURLToPath(import.meta.url));
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { check, fails, errors } = checks();
 
 // ---------------- (1) recent.ts in Node: the store without its slice ----------------
 // The decisions (the place, the bin, the one-time trim, restore, LivePlanRows) are the app's RoutesState, run on the
@@ -57,11 +55,10 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 }
 
 // ---------------- (2) the page ----------------
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const errors = [];
+const browser = await launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
 await ctx.addInitScript(({ A, B, C }) => {
   if (sessionStorage.getItem('seeded')) return;
@@ -74,8 +71,7 @@ await ctx.addInitScript(({ A, B, C }) => {
     { id: 'old3', code: A, title: 'Old Waalweg', points: '46.1,11.1;46.2,11.2', at: now - 3600_000 }]));
 }, { A, B, C });
 const page = await ctx.newPage();
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+watchErrors(page, errors);
 const ready = () => page.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
 const planned = () => page.waitForFunction(() => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
 const store = () => page.evaluate(() => { const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]');
@@ -302,8 +298,4 @@ await ctx.close();
 // ---------------- (4) a changed plan is never lost when another replaces it – unsaved-flows.mjs (captain 2026-12-10) ----------------
 await unsavedFlows({ browser, url, check, errors, A, B, C });
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-console.log(fails.length ? `zuletzt-smoke: ${fails.length} FAILED` : 'zuletzt-smoke: all ok');
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors, name: 'zuletzt-smoke' });

@@ -5,23 +5,18 @@
 // Usage: node test/search-spinner-smoke.mjs [segmentsDir] [cellStoreDir]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import fs from 'node:fs';
-import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
-import { SEGMENTS, CELL_STORE } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
-const { server, url } = await serve({ dist: path.resolve(process.env.DIST ?? path.resolve(here, '../dist')), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
+const segments = segmentsDir(process.argv[2]);
+const dataDir = cellStoreDir(process.argv[3]);
+const { server, url, browser, check, fails } = await start({ segments, dataDir, dist: path.resolve(process.env.DIST ?? path.resolve(here, '../dist')) });
 // the end words as the page has them (shared strings, web/app/src/gen/texts.ts – English first): a wording change stays one place
 const texts = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
 const word = (k) => JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(texts)[1]);
 const ON_MAP = word('search_nothing_on_map'), ANYWHERE = word('search_nothing_anywhere');
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 
 async function page(photon) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });

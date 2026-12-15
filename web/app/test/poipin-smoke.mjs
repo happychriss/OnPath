@@ -6,25 +6,18 @@
 // Usage: node test/poipin-smoke.mjs [segmentsDir] [mapStoreDir] [screenshot.png]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
-import { SEGMENTS, CELL_STORE } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, watchErrors } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
-const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
+const segments = segmentsDir(process.argv[2]);
+const dataDir = cellStoreDir(process.argv[3]);
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/poipin.png');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { server, url, browser, check, fails, errors } = await start({ segments, dataDir });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
 await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
 const page = await ctx.newPage();
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+watchErrors(page, errors);
 const VIEW = '11.1450,46.6880,16'; // Algund / Vellau: inns and a few huts
 
 // With software GL (SwiftShader, the tests' headless Chromium) the map's GPU work can lag the page by half a minute on a

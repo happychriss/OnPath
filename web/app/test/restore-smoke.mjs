@@ -8,29 +8,22 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
 import { replacing } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, finish, watchErrors } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
 const C = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana
 const C_PTS = 'AujkuQSU6YcB', B_PTS = 'AvCBugSuzocB'; // where the plans' points sit in the page's address
 const here = path.dirname(fileURLToPath(import.meta.url));
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 
-const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
+const segArg = segmentsDir(process.argv[2]);
 const segments = fs.existsSync(segArg) ? segArg : here;
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
 const page = await ctx.newPage();
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+watchErrors(page, errors);
 const ready = () => page.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
 const planned = () => page.waitForFunction(() => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
 const openLink = async (code, pts) => {
@@ -158,8 +151,4 @@ check(z2.length === 0, `(2) Zuletzt stays as it was, empty (${JSON.stringify(z2)
 // nothing lost, nothing twice: the three plans discarded on the way, each once
 check(d2.length === 3 && [reversed, bPts, cPts].every((p) => d2.filter((d) => d.points === p).length === 1), `(2) the bin holds each of the three discarded plans once (${d2.length})`);
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-console.log(fails.length ? `restore-smoke: ${fails.length} FAILED` : 'restore-smoke: all ok');
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors, name: 'restore-smoke' });

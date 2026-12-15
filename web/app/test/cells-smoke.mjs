@@ -21,14 +21,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { writeFakeCell } from './fake-package.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-cells-'));
 const [CX, CY] = [531, 342]; // Hilden (the owner's report)
 writeFakeCell(store, CX, CY, 'test-s1');
@@ -36,12 +34,9 @@ writeFakeCell(store, CX, CY, 'test-s2', false);
 const CELL = `cells/f2/10/${CX}/${CY}/`;
 const AT = '6.93,51.16,12.5'; // inside the cell, its neighbours not built
 
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
 let fault = () => false; // (key, req, res) => true when it answered
 const hits = [];
-const { server, url } = await serve({ dist, segments, dataDir: store, intercept: (req, res) => {
+const { server, url, browser, check, fails, errors } = await start({ segments, dist, dataDir: store, intercept: (req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (!p.startsWith('/data/')) return false;
   const key = p.slice(6);
@@ -49,7 +44,6 @@ const { server, url } = await serve({ dist, segments, dataDir: store, intercept:
   return fault(key, req, res);
 } });
 const count = (re, since = 0) => hits.filter((h) => h.t >= since && re.test(h.key)).length;
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 async function open(query = '') {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

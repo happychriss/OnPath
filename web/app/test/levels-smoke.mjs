@@ -7,26 +7,18 @@
 // Usage: node test/levels-smoke.mjs [segmentsDir]
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { server, url, browser, check, fails, errors } = await start({ segments });
 /** Closer than this to the routed line = reached (the router's snapping stays well below). */
 const ON_M = 30;
 const A = [46.6870, 11.1760], Z = [46.6980, 11.1870]; // Vellau → up the slope
 const T2_PATH = [46.689963, 11.177083]; // on the path T2's route takes, ~270 m from T1's line
 
 const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'de-DE' })).newPage();
-const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.route('**/near', (r) => r.fulfill({ status: 204 }));
 await page.goto(url + 'index.html');

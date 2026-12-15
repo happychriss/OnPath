@@ -11,12 +11,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, watchErrors } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const filesDir = path.resolve(process.argv[3] ?? path.join(os.homedir(), 'onpath-suggest-poc/suggest-file/cells-c2'));
 const HILDEN = [51.168, 6.9395];
 if (!fs.existsSync(path.join(segments, 'E5_N50.rd5')) || !fs.existsSync(path.join(filesDir, '10-531-341/suggest.bin'))) {
@@ -32,10 +30,7 @@ for (const d of fs.readdirSync(filesDir).filter((n) => /^10-\d+-\d+$/.test(n))) 
   fs.writeFileSync(path.join(dir, 'current.json'), JSON.stringify({ version: 't1' }));
   fs.copyFileSync(path.join(filesDir, d, 'suggest.bin'), path.join(dir, 't1', 'suggest.bin'));
 }
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir: store });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const { server, url, browser, check, fails } = await start({ segments, dataDir: store });
 /** „etwa 2 h“ / „etwa 400 m“ as the German page shows them (the shared strings_suggest.xml). */
 const de = fs.readFileSync(path.resolve(here, '../../../strings/src/commonMain/composeResources/values-de/strings_suggest.xml'), 'utf8');
 const egal = new RegExp('<string name="suggest_ui_ascent_any">([^<]*)</string>').exec(de)[1];
@@ -47,8 +42,7 @@ async function open(lang, on, viewport = { width: 1280, height: 860 }) {
   if (!on) await ctx.addInitScript(() => { try { localStorage.setItem('onpath.suggestTest', '0'); } catch { /* expected: no storage */ } });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  watchErrors(page, errors);
   await page.goto(`${url}index.html?lang=${lang}&data=${encodeURIComponent(url + 'data/')}`);
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la], zoom: 14 }), HILDEN);

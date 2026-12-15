@@ -9,15 +9,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { writeFakePackage } from './fake-package.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
 if (!fs.existsSync(path.join(dist, 'overview/base.pmtiles'))) { console.log('skipped: this build has no overview files (ONPATH_OVERVIEW_DIR)'); process.exit(0); }
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const shots = process.argv[4] ?? path.join(here, '../../engine/build');
 // the store the page reads at /data/: the fake package (z7 tile 68/44: Munich, Augsburg) + the real cells if given
@@ -25,14 +24,7 @@ const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-store-'));
 const PKG = [68, 44];
 const box = writeFakePackage(store, ...PKG);
 if (dataDir) fs.symlinkSync(path.join(dataDir, 'cells/f2/10'), path.join(store, 'cells/f2/10'));
-const { server, url } = await serve({ dist, segments, dataDir: store });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const { server, url, browser, page, check, fails, errors } = await start({ segments, dist, dataDir: store, viewport: { width: 1280, height: 800 } });
 const features = (source) => page.evaluate((src) => window.__map.queryRenderedFeatures().filter((f) => f.source === src).length, source);
 const idle = () => page.evaluate(() => new Promise((r) => { const m = window.__map; if (m.loaded() && !m.isMoving()) setTimeout(r, 300); m.once('idle', () => setTimeout(r, 300)); setTimeout(r, 20_000); }));
 

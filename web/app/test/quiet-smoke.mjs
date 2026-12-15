@@ -10,31 +10,22 @@
 // Usage: node test/quiet-smoke.mjs [segmentsDir]
 import path from 'node:path';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start, watchErrors } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log(`skip: no E10_N45.rd5 in ${segments}`); process.exit(0); }
 const FAR_TILE = 'E5_N50.rd5'; // Hilden's routing data – it must never be asked for
 const env = { SYNC: fakeD1() };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, sync: (r) => handleSync(r, env) });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
+const { server, url, browser, check, fails, errors } = await start({ segments, sync: (r) => handleSync(r, env) });
 const farAsked = [];
 
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE' });
 // automated browsers fill rows and make map pictures only when asked (plans.ts quietAllowed, routethumbs.ts)
 await ctx.addInitScript(() => { window.__quietOn = true; window.__thumbsOn = true; });
 const P = await ctx.newPage();
-P.on('pageerror', (e) => errors.push(String(e)));
-P.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+watchErrors(P, errors);
 P.on('request', (r) => { if (r.url().includes(FAR_TILE)) farAsked.push(r.url()); });
 await P.goto(url + 'index.html?at=11.16,46.67,12');
 await P.waitForFunction(() => window.__sync?.status && document.body.dataset.engine === 'ready', null, { timeout: 120_000 });

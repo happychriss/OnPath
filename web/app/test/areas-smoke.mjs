@@ -20,14 +20,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitForDrawing } from './drawing.mjs';
 import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, checks, launch } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the app's own words (strings/…/values/*.xml, English – the wait window's titles come from there): a wording change
@@ -35,7 +34,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const appXml = path.resolve(here, '../../../strings/src/commonMain/composeResources/values');
 const word = (k) => { for (const f of fs.readdirSync(appXml)) { const m = new RegExp(`<string name="${k}">([^<]*)</string>`).exec(fs.readFileSync(path.join(appXml, f), 'utf8')); if (m) return m[1].replace(/\\'/g, "'"); } throw new Error(`no string ${k}`); };
 const dist = path.resolve(here, '../dist');
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const overview = fs.existsSync(path.join(dist, 'overview/base.pmtiles'));
 const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-areas-'));
 writeFakePackage(store, 68, 44); // Munich, Augsburg: magenta relief z7–9
@@ -44,10 +43,8 @@ const cellX = Math.floor(((MUNICH.longitude + 180) / 360) * 1024);
 const cellY = Math.floor(((1 - Math.log(Math.tan((MUNICH.latitude * Math.PI) / 180) + 1 / Math.cos((MUNICH.latitude * Math.PI) / 180)) / Math.PI) / 2) * 1024);
 const CELL = `10-${cellX}-${cellY}`;
 
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { check, fails, errors } = checks();
+const browser = await launch();
 async function open(ctxOpts, at, serverOpts, before = null) {
   const log = [];
   const { server, url } = await serve({ dist, segments, dataDir: store, log, ...serverOpts });

@@ -3,15 +3,10 @@
 // requests to /segments/ with 429 (Retry-After: 1) in a row – more than one quick retry covers – then serves them: the
 // route must still come, every leg routed, and the page must have waited (no request again before Retry-After).
 // Usage: node test/rd5-busy-smoke.mjs [segmentsDir]
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { SEGMENTS } from './harness.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const segments = segmentsDir(process.argv[2]);
 const BUSY = 6; // 429 answers in a row before the server serves the data again
 const asked = []; // [time, status, what] of each rd5 request (what = file + range)
 let busy = 0;
@@ -27,11 +22,8 @@ const intercept = (req, res) => {
   asked.push([Date.now(), 200, what]);
   return false;
 };
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, intercept });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const { server, url, browser, check, fails } = await start({ segments, intercept });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 const lines = [];
 page.on('console', (m) => lines.push(m.text()));
 
