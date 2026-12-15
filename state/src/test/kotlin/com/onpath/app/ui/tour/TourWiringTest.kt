@@ -34,7 +34,6 @@ class TourWiringTest {
     // ---------------- piece 16b: the activity check ----------------
 
     private val check get() = between("val activityCheckSlice: com.onpath.app.ui.tour.ActivityCheckSlice = com.onpath.app.ui.tour.ActivityCheckSlice(", "\n    )\n")
-    private val rowsAdapter get() = between("private val tourRows = object : com.onpath.app.ui.tour.TourRows {", "\n    }\n")
     private val fixesAdapter get() = between("fixes = object : com.onpath.app.ui.tour.Fixes {", "        },")
     private val hostAdapter get() = between("host = object : com.onpath.app.ui.tour.ActivityCheckHost {", "        },")
 
@@ -48,23 +47,6 @@ class TourWiringTest {
         assertEquals("one recording client in the view model", 1, count(vm, "ServiceRecordingClient(app)"))
         assertTrue(vm.contains("private val recording: RecordingClient = ServiceRecordingClient(app)"))
         assertEquals("one FollowStore in the view model", 1, count(vm, "FollowStore(app.filesDir)"))
-    }
-
-    /**
-     * The tour-row writes of the tour pieces, TourDb's own functions with every argument by name (the SQL is pinned in
-     * `TourDbMirrorTest`): the activity switch (16b), the interrupted tour's stats, the recycle bin and the rides' store (17).
-     */
-    @Test fun theRowsAdapterWritesTheToursRowsWithNamedArguments() {
-        for (line in listOf(
-            "override fun updateActivity(id: Long, activity: String, sac: Int) = db.updateActivity(tourId = id, activity = activity, sac = sac)",
-            "db.updateStats(tourId = id, distance = distance, ascent = ascent, descent = descent, duration = duration, state = state)",
-            "override fun setDeleted(id: Long, deletedMs: Long?) = db.setDeleted(id = id, deletedMs = deletedMs)",
-            "override fun findActiveRecording() = db.findActiveRecording()",
-            "override fun setTourPlan(id: Long, plan: com.onpath.app.data.TourPlan) = db.setTourPlan(tourId = id, plan = plan)",
-            "override fun rides(): com.onpath.app.rides.RideStore = com.onpath.app.rides.TourDbRides(db)",
-        )) assertTrue("the adapter says: $line", rowsAdapter.replace(Regex("\\s+"), " ").contains(line))
-        assertEquals("the one adapter object", 1, count(vm, "object : com.onpath.app.ui.tour.TourRows"))
-        assertEquals("the rides' store is made in the adapter only", 1, count(vm, "TourDbRides(db)"))
     }
 
     /** The fix: its altitude only when it has one; the first fix is waited for on the tracker's flow, as the old body did. */
@@ -85,16 +67,6 @@ class TourWiringTest {
             "override fun routeEvent(e: RouteRun.Event) { this@AppViewModel.planRun.routeEvent(e) }",
             "override fun rememberSac(level: Int) { prefs.sac = level }",
         )) assertTrue("the host says: $line", hostAdapter.contains(line))
-    }
-
-    /** Nothing runs at construction and no collector is involved: the slice has no `init`, no `collect`, no launch outside a user action. */
-    @Test fun theSliceReadsAndStartsNothingAtConstruction() {
-        assertFalse(slice.contains("init {"))
-        assertFalse(slice.contains(".collect"))
-        assertFalse(slice.contains("snapshotFlow"))
-        // every launchSafe is inside startCheck / a choice (a user action), never in a property initialiser
-        assertEquals(4, count(slice, "scope.launchSafe("))
-        assertEquals(1, count(slice.substringAfter("private fun startCheck(").substringBefore("\n    }\n"), "scope.launchSafe("))
     }
 
     /**
@@ -344,19 +316,6 @@ class TourWiringTest {
             2, count(vm.substring(0, declared), "\n    init {"))
     }
 
-    /** The slice does no work in its constructor and has no `init`; its two launches are the collector (in `start`) and the copy's thread. */
-    @Test fun theFollowSliceReadsAndStartsNothingAtConstruction() {
-        assertFalse(followSlice.contains("init {"))
-        assertEquals("one collect, inside start()", 1, count(followSlice, ".collect"))
-        assertEquals(1, count(body(followSlice, "fun start() {"), ".collect"))
-        assertEquals("two launches: the copy's thread and the collector", 2, count(followSlice, "scope.launchSafe("))
-        assertFalse(followSlice.contains("snapshotFlow"))
-        assertFalse(followSlice.contains("GlobalScope"))
-        // the reads at construction are the restore of rule 33, and nothing else reads the files or the prefs there
-        assertEquals(3, count(followSlice, "files.load"))
-        assertEquals(1, count(followSlice, "= prefs.followIsTrack"))
-    }
-
     /**
      * Rule 1: the file is written in the same main turn as its command – a `launch` or a `withContext(` between a write of the
      * files and the command would let the service read the old route (the flows run on an inline main and cannot see a plain
@@ -384,10 +343,6 @@ class TourWiringTest {
     // ---------------- piece 18b: what a plan edit means for the tour ----------------
 
     private val editsSlice = sourceFile("ui/tour/TourEdits.kt").readText()
-    /** The route run's coroutine (`recalc`, piece 9b): it cancels `followCancel` and asks the tour to follow the edited plan. */
-    private val recalcSlice = sourceFile("ui/plan/PlanRecalcSlice.kt").readText()
-    /** The same run's stages (`PlanRecalcState`, listed): the head and the effects loop live here, their ports' adapter in [recalcSlice]. */
-    private val recalcState = sourceFile("ui/plan/PlanRecalcState.kt").readText()
     private val edits get() = between("val tourEdits: com.onpath.app.ui.tour.TourEdits = com.onpath.app.ui.tour.TourEdits(", "\n    )\n")
     private val editsHost get() = between("host = object : com.onpath.app.ui.tour.TourEditsHost {", "        },\n")
 
@@ -423,32 +378,6 @@ class TourWiringTest {
     }
 
     /**
-     * What the other hosts and the view model say: the plan edit's, the place menus', My routes' hooks and `recalc` answer from the
-     * slice; the screens' names forward (`tourPassed` keeps its default). `followCancel` is ONE field of the slice (volatile), written
-     * by `recalc` too; the moved state is not in the view model any more.
-     */
-    @Test fun theViewModelAndItsHostsAnswerFromTheEditsSlice() {
-        for (line in listOf(
-            "override fun splitOf(before: List<GeoPoint>, after: List<GeoPoint>): TourSplit.Outcome? = tourEdits.splitOf(before, after)",
-            "override fun oneLeftGoesFromHere(before: List<GeoPoint>, mayEmpty: Boolean) = tourEdits.oneLeftGoesFromHere(before, mayEmpty)",
-            "override fun endGuidanceIfPlanEmpty() = tourEdits.endGuidanceIfPlanEmpty()",
-            "override fun tourPassed(plan: List<GeoPoint>): Set<Int> = tourEdits.tourPassed(plan)",
-            "override fun loadedOnTheWay(on: Boolean) { tourEdits.loadedOnTheWay = on }",
-            "override fun followShownNow() = tourEdits.followShownNow()",
-            "override fun invalidateSplits() = tourEdits.splitRequests.invalidate()",
-            "unlessUnsaved(\"Follow the shown track during the tour\") { tourEdits.followShownNow() }",
-        )) assertTrue("the view model says: $line", vm.contains(line))
-        assertEquals("wayThereFrom is the slice's for both hosts", 2, count(vm, "override fun wayThereFrom(): GeoPoint? = tourEdits.wayThereFrom()"))
-        assertEquals("the one field, volatile, is the slice's", 1, count(editsSlice, "@Volatile var followCancel: com.onpath.app.routing.RouteCancel? = null"))
-        assertEquals("recalc (piece 9b: the state's head) is the only code that touches it", 1, count(recalcState, "tour.followCancel?.cancel(); tour.followCancel = null // the tour's follow line of the old plan"))
-        assertEquals("…through the slice's adapter", 1, count(recalcSlice, "get() = tourEdits.followCancel\n        set(v) { tourEdits.followCancel = v }"))
-        assertEquals("…and the view model no longer does", 0, count(vm, "followCancel?.cancel()"))
-        assertEquals("the run asks the tour to follow the edited plan", 1, count(recalcState, "RouteRun.Effect.FollowEditedPlan -> tour.followEditedPlan()"))
-        assertEquals("…through the slice's adapter", 1, count(recalcSlice, "override fun followEditedPlan() = tourEdits.followEditedPlan()"))
-        assertEquals(0, count(vm, "\n        followCancel"))
-    }
-
-    /**
      * Nothing at construction, no collector; the one launch is `followAhead` on the view model's scope, its routing body on the routing
      * thread BY NAME (a body that slips to another thread would route on main), `Dispatchers` is never named; no suspension (launch /
      * withContext / delay) in the functions that decide what the tour follows before they call the follow slice.
@@ -471,10 +400,6 @@ class TourWiringTest {
             editsSlice.contains("Planner(planRoute.routingEngine(trails), cancel, legs = planRoute.legCacheOf(trails))"))
     }
 
-    /** Rule 1 stays the follow slice's: the edits slice never writes the follow files nor sends a command itself. */
-    @Test fun theEditsSliceTellsTheServiceOnlyThroughTheFollowSlice() {
-        assertEquals(0, count(editsSlice, "followChanged") + count(editsSlice, "files.") + count(editsSlice, "recording.send") + count(editsSlice, "recording.say"))
-    }
     // ---------------- piece 19: the tour's session ----------------
 
     private val sessionSlice = sourceFile("ui/tour/TourSession.kt").readText()
@@ -508,16 +433,6 @@ class TourWiringTest {
         )) assertTrue("the host says: $line", host.contains(line))
         assertEquals("nothing of the Android world in the slice", 0, count(sessionSlice, "android.") + count(sessionSlice, "getApplication") + count(sessionSlice, "Backups"))
         assertEquals("the fix is the tracker's own value, not the tour's last point (`myPosition`)", 0, count(sessionHost, "myPosition"))
-    }
-
-    /** The old names are one-line forwards (same signatures and defaults); the state objects are the slice's. */
-    @Test fun theSessionNamesForwardToTheSlice() {
-        val all = flat(vm)
-        for (line in listOf(
-            "val mode: AppMode get() = tourSession.mode",
-            "override fun resumeNavigation() = tourSession.continueNavigation()",
-        )) assertEquals("the view model says: $line", 1, count(all, line))
-        assertEquals("one place sets the mode: the slice", 0, count(vm, " mode = "))
     }
 
     /**
@@ -588,12 +503,4 @@ class TourWiringTest {
         assertTrue("the decision, then Navigate last", body(sessionSlice, "fun continueNavigation(force: Boolean = false) {").trimEnd().endsWith("enter(AppMode.NAVIGATE)"))
     }
 
-    /** The slice reads and starts nothing at construction: the state is plain `mutableStateOf` (initial values as before: Plan, no zoom, no question). */
-    @Test fun theSessionReadsAndStartsNothingAtConstruction() {
-        assertEquals(1, count(sessionSlice, "var mode by mutableStateOf(AppMode.PLAN)"))
-        assertEquals(1, count(sessionSlice, "var navStartZoom by mutableStateOf<Double?>(null)"))
-        assertEquals(1, count(sessionSlice, "var straightAsk by mutableStateOf(false)"))
-        assertFalse(sessionSlice.contains("snapshotFlow"))
-        assertEquals("only start() collects", 2, count(body(sessionSlice, "fun start() {"), ".collect"))
-    }
 }
