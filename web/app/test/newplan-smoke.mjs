@@ -19,7 +19,7 @@ const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
 const { server, url, browser, check, fails, errors } = await start({ segments, sync: (r) => handleSync(r, env) });
 try {
-  const P = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' })).newPage();
+  const P = globalThis.__P = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' })).newPage();
   P.on('pageerror', (e) => errors.push(String(e)));
   await gotoLink(P, url + 'index.html#p=' + A);
   await P.waitForFunction(() => window.__sync?.status && document.body.dataset.engine === 'ready', null, { timeout: 120_000 }).catch(() => {});
@@ -83,6 +83,8 @@ try {
   check(l3.length === 3 && l3.some((p) => p.title === 'Plan C'), `plan C a third route (${JSON.stringify(l3.map((p) => p.title))})`);
   check(errors.length === 0, `no page errors (${errors.join(' | ')})`);
 } catch (e) {
+  await globalThis.__P?.screenshot({ path: new URL('../../engine/build/', import.meta.url).pathname + 'newplan-fail.png' }).catch(() => {});
+  console.log('DBG sheet', JSON.stringify(await globalThis.__P?.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(); return { sheet: r('#sheet'), menu: r('.pointmenu'), vw: innerWidth, vh: innerHeight }; }).catch(() => null)));
   check(false, 'smoke ran: ' + e);
 } finally {
   await browser.close(); server.close();

@@ -43,7 +43,9 @@ async function menuAt(i, x, y) {
     return { menu: box('.holdpopup .maplibregl-popup-content'), profile: box('#bigProfile'), bar: box('#topbar'), stage: box('#stage'), sheet: box('#sheet') };
   });
 }
-const inside = (b, what) => {
+let shotN = 0;
+const inside = async (b, what) => {
+  await page.screenshot({ path: new URL('../../engine/build/', import.meta.url).pathname + `menufit-${++shotN}.png` }).catch(() => {}); console.log('DBG', what, JSON.stringify(b));
   const m = b.menu, lo = b.profile ? b.profile.top : b.stage.bottom, hi = b.bar ? b.bar.bottom : b.stage.top;
   const sheetRight = b.sheet ? b.sheet.right : b.stage.left;
   check(!!m && m.bottom <= lo + 1 && m.top >= hi - 1 && m.left >= Math.max(b.stage.left, 0) - 1 && m.right <= b.stage.right + 1,
@@ -53,10 +55,10 @@ const inside = (b, what) => {
 const geo = await page.evaluate(() => ({ prof: document.getElementById('bigProfile').getBoundingClientRect().top,
   bar: document.getElementById('topbar').getBoundingClientRect().bottom, sheet: document.getElementById('sheet').getBoundingClientRect().right }));
 const midX = Math.round((geo.sheet + 1440) / 2);
-inside(await menuAt(5, midX, geo.prof - 40), 'a stop just above the profile');
-for (const d of [80, 120, 160, 200]) inside(await menuAt(5, midX, geo.prof - d), `a stop ${d} px above the profile`);
-inside(await menuAt(5, midX, geo.bar + 30), 'a stop just under the top bar');
-inside(await menuAt(5, midX, Math.round((geo.bar + geo.prof) / 2)), 'a stop in the middle');
+await inside(await menuAt(5, midX, geo.prof - 40), 'a stop just above the profile');
+for (const d of [80, 120, 160, 200]) await inside(await menuAt(5, midX, geo.prof - d), `a stop ${d} px above the profile`);
+await inside(await menuAt(5, midX, geo.bar + 30), 'a stop just under the top bar');
+await inside(await menuAt(5, midX, Math.round((geo.bar + geo.prof) / 2)), 'a stop in the middle');
 
 // a low window (laptop, owner's screenshot): neither below nor above the point has room for the whole menu – the map
 // moves so it fits
@@ -66,7 +68,7 @@ await page.setViewportSize({ width: 1440, height: 700 });
 await page.waitForFunction(() => innerHeight === 700 && document.getElementById('bigProfile').getBoundingClientRect().bottom <= 701, null, { timeout: 60_000 }).catch(() => {});
 const low = await page.evaluate(() => ({ prof: document.getElementById('bigProfile').getBoundingClientRect().top,
   bar: document.getElementById('topbar').getBoundingClientRect().bottom }));
-inside(await menuAt(5, midX, Math.round((low.bar + low.prof) / 2)), `a low window (${Math.round(low.prof - low.bar)} px of map): a stop in the middle`);
+await inside(await menuAt(5, midX, Math.round((low.bar + low.prof) / 2)), `a low window (${Math.round(low.prof - low.bar)} px of map): a stop in the middle`);
 
 await browser.close(); server.close();
 if (errors.length) { console.log('errors:', errors); fails.push('page errors'); }
