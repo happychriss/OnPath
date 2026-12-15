@@ -232,12 +232,12 @@
       "blob": "9c5e2f3b2412d4cc2063cfb0ea3fc8c0c461db64"
     },
     {
-      "app": "app/src/main/java/com/onpath/app/data/Prefs.kt",
+      "app": "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt",
       "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>)",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "a9232214de563dfc6703768adeb6285a9d4205e7"
+      "blob": "feda0e6f63b91dc6018cf02de9ad597db4a51fd0"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4474,6 +4474,20 @@
         "for (i in 0 until MAX_VARINT_BYTES) {",
         "throw BrokenBytes(\"varint longer than $MAX_VARINT_BYTES bytes at ${pos - MAX_VARINT_BYTES}\")"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
+      "blob": "feda0e6f63b91dc6018cf02de9ad597db4a51fd0",
+      "perf": [
+        "const val NAV_HOLD_MS = \"navHoldMs\"",
+        "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
+        "Problems.warn(\"settings\", \"Setting navHoldMs / navLock unreadable, using ${HoldSetting.DEFAULT_MS} ms\", e)",
+        "HoldSetting.DEFAULT_MS",
+        ".putInt(SettingKeys.NAV_HOLD_MS, v.navHoldMs).remove(SettingKeys.NAV_LOCK) // the old on/off switch, migrated by [navHoldMs]"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/data/KeyValueStore.kt": {
+      "blob": "49735b8effa0f9c1c90eb1c76f3841d02adf0251",
+      "perf": []
     }
   },
   "refs": {
