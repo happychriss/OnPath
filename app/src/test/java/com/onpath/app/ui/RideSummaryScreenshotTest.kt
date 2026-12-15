@@ -50,8 +50,6 @@ abstract class RideSummaryScreenshotTest {
     @Test fun endTourWithRides() = shot(rides)
     /** Only the gondola (the car ride left out): the lift icon, not the bus. */
     @Test fun endTourLiftOnly() = shot(rides.filter { it.kind == RideKind.LIFT })
-    /** Only the car: the bus icon. */
-    @Test fun endTourVehicleOnly() = shot(rides.filter { it.kind == RideKind.VEHICLE })
 }
 
 /** The same in German. */

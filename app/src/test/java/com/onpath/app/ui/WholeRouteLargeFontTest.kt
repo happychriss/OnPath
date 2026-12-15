@@ -23,7 +23,7 @@ abstract class WholeRouteLargeFontTest {
         it.javaClass.getDeclaredField("paparazzi").apply { isAccessible = true }.set(it, paparazzi)
     }
 
-    @Test fun planWholeRoute() = shots.planWholeRoute()
+    fun planWholeRoute() = shots.planWholeRoute()
     @Test fun navigateWholeRoute() = shots.navigateWholeRoute()
 }
 

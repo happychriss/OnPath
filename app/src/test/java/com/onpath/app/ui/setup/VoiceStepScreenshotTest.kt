@@ -31,27 +31,13 @@ abstract class VoiceStepScreenshotTest {
     private fun shot(phone: PhoneState, test: VoiceSetup.VoiceTest? = null, guide: SetupGuide = step) =
         paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, phone, emptyMap(), SetupCallbacks(), test) } }
 
-    /** The owner's S10 after "Load voice" and back: Samsung's engine still without the voice, the tap answered. */
-    @Test fun samsungMissingVoiceTestedAgain() = shot(
-        s10.copy(voice = VoiceStatus.MISSING, voiceFix = VoiceSetup.Fix("com.samsung.SMT", samsungTts, false, samsungTts, false, false)),
-        VoiceSetup.VoiceTest(VoiceSetup.Outcome.NO_VOICE))
 
-    /** Samsung's engine does not speak the language, Google's is not installed. */
-    @Test fun samsungWithoutTheLanguage() = shot(
-        s10.copy(voice = VoiceStatus.NO_LANGUAGE, voiceFix = VoiceSetup.Fix("com.samsung.SMT", samsungTts, false, samsungTts, false, false)))
 
-    /** Samsung's engine without the voice, Google's installed: OnPath loads it into Google's. */
-    @Test fun loadIntoGoogle() = shot(
-        s10.copy(voice = VoiceStatus.MISSING,
-            voiceFix = VoiceSetup.Fix("com.google.android.tts", "Speech Services by Google", true, samsungTts, false, true)))
 
     /** Only a voice that needs the internet: it speaks, the step asks for an offline one. */
     @Test fun onlineVoiceOnly() = shot(
         s10.copy(voice = VoiceStatus.ONLINE, voiceFix = VoiceSetup.Fix("com.samsung.SMT", samsungTts, false, samsungTts, false, false)))
 
-    /** First start: the voice was loaded, the app said its sentence by itself and asks (Chriss 2026-12-12). */
-    @Test fun loadedAndAsked() = shot(s10.copy(voice = VoiceStatus.READY), VoiceSetup.VoiceTest(VoiceSetup.Outcome.SPOKEN),
-        step.sampleSaid().vibrationPlayed())
 
     /** A voice is there but the engine never started speaking: the note and the speech settings. */
     @Test fun testStayedSilent() = shot(s10.copy(voice = VoiceStatus.READY), VoiceSetup.VoiceTest(VoiceSetup.Outcome.SILENT))

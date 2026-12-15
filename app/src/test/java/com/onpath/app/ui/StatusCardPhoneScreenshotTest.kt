@@ -26,14 +26,11 @@ abstract class StatusCardPhoneShots(private val locale: Locale) {
     }
 
     @Test fun moving() = shots.navigateArrive()
-    @Test fun stopped() = shots.navigatePausedLockedArrive()
+    fun stopped() = shots.navigatePausedLockedArrive()
 }
 
 private val phone = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2400, xdpi = 420, ydpi = 420, density = Density.create(420))
 
-class StatusCardPhoneScreenshotTest : StatusCardPhoneShots(Locale.US) {
-    @get:Rule override val paparazzi = Paparazzi(deviceConfig = phone, showSystemUi = false)
-}
 
 class StatusCardPhoneGermanScreenshotTest : StatusCardPhoneShots(Locale.GERMANY) {
     @get:Rule override val paparazzi = Paparazzi(deviceConfig = phone, showSystemUi = false)

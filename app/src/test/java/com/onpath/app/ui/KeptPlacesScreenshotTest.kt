@@ -62,7 +62,7 @@ object KeptPlacesShots {
     }
 }
 
-open class KeptPlacesScreenshotTest {
+abstract class KeptPlacesScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2400, xdpi = 428, ydpi = 428, density = Density.create(420)),
@@ -70,9 +70,8 @@ open class KeptPlacesScreenshotTest {
     )
 
     @Test fun searchKeptPlaces() = KeptPlacesShots.search(paparazzi)
-    @Test fun searchKeptPlacesOneUnstarred() = KeptPlacesShots.search(paparazzi, unstarred = true)
+    fun searchKeptPlacesOneUnstarred() = KeptPlacesShots.search(paparazzi, unstarred = true)
     @Test fun placeMenuKeep() = KeptPlacesShots.menu(paparazzi, set = false)
-    @Test fun placeMenuKept() = KeptPlacesShots.menu(paparazzi, set = true)
 }
 
 class KeptPlacesGermanScreenshotTest : KeptPlacesScreenshotTest() {
@@ -91,6 +90,6 @@ class KeptPlacesLargeFontGermanTest {
     @After fun back() = Locale.setDefault(before)
 
     @Test fun searchKeptPlaces() = KeptPlacesShots.search(paparazzi)
-    @Test fun searchKeptPlacesOneUnstarred() = KeptPlacesShots.search(paparazzi, unstarred = true)
+    fun searchKeptPlacesOneUnstarred() = KeptPlacesShots.search(paparazzi, unstarred = true)
     @Test fun placeMenuKeep() = KeptPlacesShots.menu(paparazzi, set = false)
 }

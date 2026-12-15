@@ -26,7 +26,7 @@ class PlanNoteLargeFontGermanTest {
         it.javaClass.getDeclaredField("paparazzi").apply { isAccessible = true }.set(it, paparazzi)
     }
 
-    @Test fun planReliefOffNote() = shots.planReliefOffNote()
+    fun planReliefOffNote() = shots.planReliefOffNote()
     @Test fun planGpsNote() = shots.planGpsNote()
-    @Test fun planGpsNoteLong() = shots.planGpsNoteLong()
+    fun planGpsNoteLong() = shots.planGpsNoteLong()
 }

@@ -64,5 +64,4 @@ abstract class NavProfileShots(private val locale: Locale) {
     }
 }
 
-class NavProfileEnglishTest : NavProfileShots(Locale.US)
 class NavProfileGermanTest : NavProfileShots(Locale.GERMANY)

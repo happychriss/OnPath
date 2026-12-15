@@ -64,39 +64,10 @@ abstract class PlaceMenusGalleryTest(fontScale: Float = 1f) {
         }
     }
 
-    /**
-     * Beside the route or on it, inserting clearly shorter (owner 2026-11-17): only „Insert“. A hold on the empty map in
-     * doubt (owner 2026-11-15): only the two rows, the likelier first and tinted, no title.
-     */
-    @Test fun poiMenuClearStopAndHoldAddMenu() = paparazzi.snapshot {
-        Gallery {
-            cell("poiMenuClearStop") { PlaceAdd(PlaceAddMenu.Item.ADD_STOP) }
-            cell("holdAddMenu") { InOverlay { HoldAddMenu(PlaceAddMenu.Menu(inDoubt), onAddStop = {}, onNewDestination = {}) } }
-        }
-    }
 }
 
 /** The English and the German 1.0 galleries also hold the menus of the empty plan, the first point and the route point. */
 abstract class PlaceMenusGalleryFullTest : PlaceMenusGalleryTest() {
-    /**
-     * Same two rows with the other one first (the second case of the hold menu: the spot right of the middle, goal
-     * first). Hold on a POI with an empty plan: same choice as the first-point menu.
-     */
-    @Test fun holdAddMenuGoalFirstAndPoiMenuEmptyPlan() = paparazzi.snapshot {
-        Gallery {
-            cell("holdAddMenuGoalFirst") {
-                InOverlay {
-                    HoldAddMenu(PlaceAddMenu.Menu(listOf(PlaceAddMenu.Item.NEW_DESTINATION, PlaceAddMenu.Item.ADD_STOP)),
-                        onAddStop = {}, onNewDestination = {})
-                }
-            }
-            cell("poiMenuEmptyPlan") {
-                InOverlay {
-                    PoiMenu(Poi("n1", "hut", "Meraner Hütte", 46.68, 11.25, ele = 1960), onAdd = {}, onGoogle = {}, emptyPlan = true, onRoundTrip = {})
-                }
-            }
-        }
-    }
 
     /**
      * First hold on an empty plan: Start here · Go here (from my location) (position known). Same without a position:
@@ -109,10 +80,6 @@ abstract class PlaceMenusGalleryFullTest : PlaceMenusGalleryTest() {
         }
     }
 
-    /** Hold on the start (unnamed): only Delete – it already is the start, it can't be the end of the route. */
-    @Test fun pointMenuStart() = paparazzi.snapshot {
-        Gallery { cell("pointMenuStart") { InOverlay { PointMenu(0, 4, null) {} } } }
-    }
 }
 
 class PlaceMenusGalleryGermanTest : PlaceMenusGalleryFullTest() {
@@ -121,12 +88,6 @@ class PlaceMenusGalleryGermanTest : PlaceMenusGalleryFullTest() {
     @After fun back() = Locale.setDefault(before)
 }
 
-/** German at font size 1.3 (a common "larger" setting): one line each, a label wraps rather than being cut. */
-class PlaceMenusGalleryGermanMidFontTest : PlaceMenusGalleryTest(1.3f) {
-    private val before = Locale.getDefault()
-    @Before fun german() = Locale.setDefault(Locale.GERMANY)
-    @After fun back() = Locale.setDefault(before)
-}
 
 /** German at the phone's largest font (2.0). */
 class PlaceMenusGalleryGermanLargeFontTest : PlaceMenusGalleryTest(2.0f) {

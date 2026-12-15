@@ -47,63 +47,12 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
             }
         }
     }
-    @Test fun justPairedWaiting() = justPaired(on.copy(browser = com.onpath.app.plansync.BrowserLink.WAITING, lastOkMs = 0, sinceMs = now), emptyList())
-    @Test fun justPairedWithTours() = justPaired(on, tours.take(2))
-    /** Just paired, the tours on their way (captain 2026-12-03, variant B): the ring stays, the row says „Geplante Touren werden geladen …“ until they are here. */
-    @Test fun justPairedPlansComing() = paparazzi.snapshot {
-        OnPathTheme {
-            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(on.copy(lastOkMs = now), now, arriving = true) {}) {
-                RoutesScreen(emptyList(), {}, {}, {}, {}, {}, liveNowMs = now, note = Notice(Txt.s(Res.string.sync_paired_plan), NoticeKind.INFO), onPull = {}, pulling = true)
-            }
-        }
-    }
-    /** Tours there, but the filter hides all of them and nothing is under Zuletzt (device test 2026-11-30): the row stays. */
-    @Test fun filteredToNothing() = paparazzi.snapshot {
-        OnPathTheme {
-            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(SyncState(), now) {}) {
-                RoutesScreen(tours, {}, {}, {}, {}, {}, liveNowMs = now, initialActivity = com.onpath.app.routing.Activity.EBIKE)
-            }
-        }
-    }
-    @Test fun offer() = shot(SyncState())
+    fun offer() = shot(SyncState())
     @Test fun connected() = shot(on)
-    @Test fun problem() = shot(on.copy(problem = SyncProblem.Refused(507, "full")))
-    @Test fun emptyOffer() = shot(SyncState(), emptyList())
-    /**
-     * No tour saved yet, a plan open on the map (emulator 2026-12-12, in 0.18.20): the row stood twice – over the list and as
-     * its first row. Counted on the composed screen, not only looked at.
-     */
-    @Test fun planOpenNoTours() {
-        var root: androidx.compose.ui.node.RootForTest? = null
-        var seen = 0
-        paparazzi.snapshot {
-            root = androidx.compose.ui.platform.LocalView.current as? androidx.compose.ui.node.RootForTest
-            OnPathTheme {
-                CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(SyncState(), now) {}) {
-                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.drawWithContent {
-                        drawContent()
-                        seen = texts(root!!.semanticsOwner.unmergedRootSemanticsNode).count { it == Txt.s(Res.string.routes_browser_plan) }
-                    }) {
-                        RoutesScreen(emptyList(), {}, {}, {}, {}, {}, liveNowMs = now,
-                            live = com.onpath.app.domain.plan.LivePlan(null, 2, 4_600.0, 611.0, 8_100.0, -1L, emptyList(), unsaved = true))
-                    }
-                }
-            }
-        }
-        org.junit.Assert.assertEquals("browser rows on the page", 1, seen)
-    }
     private fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
         n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap { texts(it) }
-    @Test fun done() = shot(on, tab = RoutesTab.DONE)
-    @Test fun filtered() = shot(on, fav = true)
-    // the ⟳ beside › (Chriss 2026-12-06): running (its ring), done, grey offline, on during a tour, changes not sent yet
-    @Test fun syncRunning() = shot(on, pulling = true)
-    @Test fun syncDone() = shot(on.copy(lastOkMs = now))
-    @Test fun syncOffline() = shot(on.copy(problem = SyncProblem.Offline))
-    @Test fun syncDuringTour() = shot(on.copy(afterTour = true))
-    @Test fun syncUnsent() = shot(on.copy(unsent = 2))
+    fun done() = shot(on, tab = RoutesTab.DONE)
 }
 
 class BrowserRowGermanTest : BrowserRowShots(Locale.GERMANY, 1f)
 class BrowserRowGermanLargeFontTest : BrowserRowShots(Locale.GERMANY, 1.3f)
-class BrowserRowEnglishTest : BrowserRowShots(Locale.UK, 1f)

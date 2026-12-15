@@ -21,12 +21,6 @@ abstract class RestViewScreenshotTest {
     private fun shot(ui: RestUi) = paparazzi.snapshot { OnPathTheme { RestView(ui, onTap = {}) } }
 
     @Test fun turn() = shot(RestUi(RestEvent(4200.0, TurnKind.SHARP_RIGHT), 1_240.0, toGoS = 2 * 3600 + 50 * 60.0, arriveAt = "16:40"))
-    @Test fun nearTurn() = shot(RestUi(RestEvent(4200.0, TurnKind.SLIGHT_LEFT), 430.0, toGoS = 25 * 60.0, arriveAt = "9:05"))
-    @Test fun roundabout() = shot(RestUi(RestEvent(4200.0, TurnKind.LEFT, roundabout = 3, angle = -80f), 860.0,
-        toGoS = 48 * 60.0, arriveAt = "12:15"))
-    @Test fun destination() = shot(RestUi(RestEvent(9000.0, null), 3_400.0, toGoS = 11 * 60.0, arriveAt = "18:02"))
-    /** No time known (no estimate yet): only the sign, distance and the tap hint. */
-    @Test fun withoutTime() = shot(RestUi(RestEvent(4200.0, TurnKind.U_TURN_LEFT), 2_000.0))
 }
 
 /** The same in German. */

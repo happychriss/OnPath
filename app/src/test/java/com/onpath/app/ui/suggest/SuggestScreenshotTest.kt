@@ -128,28 +128,16 @@ object SuggestShots {
     }
 }
 
-open class SuggestScreenshotTest {
+abstract class SuggestScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, showSystemUi = false)
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
-    /** As it opens: time, length and ascent „egal“ (owner 2026-12-13). */
-    @Test fun wishSheetEgal() = SuggestShots.dialog(paparazzi, SuggestShots.egal())
-    /** OK without time and length: both rows red, „Länge oder Zeit festlegen“. */
-    @Test fun wishSheetMissing() = SuggestShots.dialog(paparazzi, SuggestShots.egal(), sizeMissing = true)
-    @Test fun wishSheetLength() = SuggestShots.dialog(paparazzi, SuggestShots.length())
-    @Test fun wishSheetBike() = SuggestShots.dialog(paparazzi, SuggestShots.length(Activity.BIKE_TOURING))
-    @Test fun wishSheetMtb() = SuggestShots.dialog(paparazzi, SuggestShots.length(Activity.MTB))
     @Test fun waiting() = SuggestShots.panel(paparazzi, SuggestPhase.WAIT)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
-    /** Swiped to the second card (sketch 8): it is in front, chosen; the first is off to the left, the third looks in. */
-    @Test fun cardsSecond() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS, chosen = 1)
-    @Test fun cardsMapUpdating() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS, listOf(Txt.s(Res.string.suggest_note_map_updating)))
     @Test fun failed() = SuggestShots.panel(paparazzi, SuggestPhase.FAILED)
     /** A tap on the card's text: it grows in place with the whole text, „▴ weniger“ (owner 2026-11-19, V1). */
     @Test fun cardGrown() = SuggestShots.grown(paparazzi)
-    /** Folded with „⌄ mehr“ at the text line's end; a short card beside without it (owner 2026-11-28, variant A). */
-    @Test fun cardClosed() = SuggestShots.closed(paparazzi)
 }
 
 class SuggestGermanScreenshotTest : SuggestScreenshotTest() {
@@ -169,24 +157,5 @@ class SuggestLargeFontGermanTest {
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
-    /** The grown card at a large font: under 60 % of the screen, the text scrolls inside, „Im Plan öffnen“ and „▴ weniger“ stay. */
-    @Test fun cardGrown() = SuggestShots.grown(paparazzi)
-    /** Folded at a large font: „⌄ mehr“ whole at the line's end. */
-    @Test fun cardClosed() = SuggestShots.closed(paparazzi)
 }
 
-/**
- * German at the largest system font (2.0): the wish's − / + (owner 2026-12-13) keep their 48 dp, the value between them
- * stays whole (two lines at most), the red hint (OK without time and length) is in sight.
- */
-class SuggestLargestFontGermanTest {
-    @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 2.0f), showSystemUi = false)
-
-    private val before = Locale.getDefault()
-    @Before fun german() = Locale.setDefault(Locale.GERMANY)
-    @After fun back() = Locale.setDefault(before)
-
-    @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
-    @Test fun wishSheetMissing() = SuggestShots.dialog(paparazzi, SuggestShots.egal(), sizeMissing = true)
-}

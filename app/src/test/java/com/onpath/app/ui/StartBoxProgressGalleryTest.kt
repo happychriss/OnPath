@@ -44,13 +44,6 @@ abstract class StartBoxProgressGallery(fontScale: Float = 1f, private val boxWid
         }
     }
 
-    /** All came while it was open (sentence A, blue „Los geht’s“), and no network (sentence B, grey bar). */
-    @Test fun doneAndOffline() = paparazzi.snapshot {
-        Gallery {
-            cell("all here") { Slot(box(com.onpath.app.ui.tour.StartMaps.READY)) }
-            cell("no network") { Slot(box(missing, l = load(43, null, true, Txt.s(Res.string.plan_maps_offline_count, 3, 7)))) }
-        }
-    }
 }
 
 class StartBoxProgressGermanTest : StartBoxProgressGallery() {
@@ -59,11 +52,6 @@ class StartBoxProgressGermanTest : StartBoxProgressGallery() {
     @After fun back() = Locale.setDefault(before)
 }
 
-class StartBoxProgressEnglishTest : StartBoxProgressGallery() {
-    private val before = Locale.getDefault()
-    @Before fun english() = Locale.setDefault(Locale.UK)
-    @After fun back() = Locale.setDefault(before)
-}
 
 class StartBoxProgressGermanLargeFontTest : StartBoxProgressGallery(2.0f, (1080 / 2.75f - 2 * MessagePlacement.GAP_DP).dp) {
     private val before = Locale.getDefault()

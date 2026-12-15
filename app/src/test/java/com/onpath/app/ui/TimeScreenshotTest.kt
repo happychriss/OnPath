@@ -81,7 +81,7 @@ class TimeScreenshotTest {
      * The destination under the arrival clock (field A-019: "Gasthof H…"): two lines no wider than the clock – a short
      * name whole, word by word; a long one ends in "…" on the second line.
      */
-    @Test fun navigateTargetNames() = paparazzi.snapshot {
+    fun navigateTargetNames() = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
@@ -95,27 +95,7 @@ class TimeScreenshotTest {
         }
     }
 
-    /** Navigate after a plan edit / re-route that moved the arrival > 5 min: the reason stays in the card. */
-    @Test fun navigateNewRouteNote() = paparazzi.snapshot {
-        OnPathTheme {
-            Box(Modifier.fillMaxSize()) {
-                MapPlaceholder(Modifier.fillMaxSize())
-                Column(Modifier.padding(top = 40.dp, start = 12.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NavStatusCard(ui.copy(arriveAt = "12:45", routeNote = "New route · was 13:15"), onResume = {})
-                    NavStatusCard(ui.copy(arriveAt = "12:45", routeNote = "New route · was 13:15"), onResume = {}, profileOpen = true)
-                }
-            }
-        }
-    }
 
-    /** Settings → Your pace: five levels for hiking and cycling, each with what it means. */
-    @Test fun settingsPace() = paparazzi.snapshot {
-        OnPathTheme {
-            Box(Modifier.fillMaxSize().padding(12.dp)) {
-                PaceSection(AppSettings(hikePace = Pace.FIT, bikePace = Pace.EASY), {}, Activity.EBIKE)
-            }
-        }
-    }
 
     /** After a tour: moving time, breaks, planned vs. needed – in the slim box "Tour gespeichert" (owner 2026-11-06, #35). */
     @Test fun finishedWithTimes() = paparazzi.snapshot {

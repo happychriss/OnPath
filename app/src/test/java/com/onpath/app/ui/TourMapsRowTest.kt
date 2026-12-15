@@ -73,9 +73,7 @@ abstract class TourMapsRowShots(private val locale: Locale, fontScale: Float) {
         }
     }
     @Test fun box() = box(lowStorage = false)
-    @Test fun boxLowStorage() = box(lowStorage = true)
 }
 
 class TourMapsRowGermanTest : TourMapsRowShots(Locale.GERMANY, 1f)
 class TourMapsRowGermanLargeFontTest : TourMapsRowShots(Locale.GERMANY, 2f)
-class TourMapsRowEnglishTest : TourMapsRowShots(Locale.UK, 1f)

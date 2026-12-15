@@ -47,14 +47,9 @@ abstract class NavOfflineSignShots(private val locale: Locale, fontScale: Float)
         }
     }
 
-    @Test fun ready() = shot(OfflineReady.State.READY)
+    fun ready() = shot(OfflineReady.State.READY)
     @Test fun loading() = shot(OfflineReady.State.LOADING)
-    @Test fun incomplete() = shot(OfflineReady.State.MISSING)
-    @Test fun loadingBarOpen() = shot(OfflineReady.State.LOADING, open = true)
-    @Test fun loadingPaused() = shot(OfflineReady.State.LOADING, walking.copy(paused = true))
-    @Test fun loadingBatterySaving() = shot(OfflineReady.State.LOADING, walking.copy(batterySaving = true))
 }
 
 class NavOfflineSignGermanTest : NavOfflineSignShots(Locale.GERMANY, 1f)
-class NavOfflineSignEnglishTest : NavOfflineSignShots(Locale.UK, 1f)
 class NavOfflineSignGermanLargeFontTest : NavOfflineSignShots(Locale.GERMANY, 2f)

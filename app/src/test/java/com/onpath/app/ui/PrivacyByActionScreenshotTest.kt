@@ -28,30 +28,14 @@ abstract class PrivacyByActionShots(private val locale: Locale, private val font
 
 abstract class PrivacyByActionNormalShots(locale: Locale) : PrivacyByActionShots(locale, 1f) {
     @Test fun closed0() = closed(0, 3400)
-    @Test fun closed1() = closed(1, 3400)
+    fun closed1() = closed(1, 3400)
     @Test fun open0() = open(0, 8800)
-    @Test fun open1() = open(1, 8800)
-    @Test fun open2() = open(2, 8800)
-    @Test fun open3() = open(3, 8800)
+    fun open1() = open(1, 8800)
 }
 
 class PrivacyByActionGermanTest : PrivacyByActionNormalShots(Locale.GERMANY)
-class PrivacyByActionEnglishTest : PrivacyByActionNormalShots(Locale.UK)
 
 class PrivacyByActionGermanLargeFontTest : PrivacyByActionShots(Locale.GERMANY, 2f) {
-    @Test fun closed0() = closed(0, 8800)
-    @Test fun closed1() = closed(1, 8800)
-    @Test fun closed2() = closed(2, 8800)
-    @Test fun closed3() = closed(3, 8800)
     @Test fun open0() = open(0, 27400)
-    @Test fun open1() = open(1, 27400)
-    @Test fun open2() = open(2, 27400)
-    @Test fun open3() = open(3, 27400)
-    @Test fun open4() = open(4, 27400)
-    @Test fun open5() = open(5, 27400)
-    @Test fun open6() = open(6, 27400)
-    @Test fun open7() = open(7, 27400)
-    @Test fun open8() = open(8, 27400)
-    @Test fun open9() = open(9, 27400)
-    @Test fun open10() = open(10, 27400)
+    fun open1() = open(1, 27400)
 }

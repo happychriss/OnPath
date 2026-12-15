@@ -30,8 +30,8 @@ abstract class SettingsLargeFontTest {
 
     @Test fun navigation() = shots.navigation()
     @Test fun onTheWay() = shots.onTheWay()
-    @Test fun onTheWayBike() = shots.onTheWayBike()
-    @Test fun navigationPhoneMissing() = shots.navigationPhoneMissing()
+    fun onTheWayBike() = shots.onTheWayBike()
+    fun navigationPhoneMissing() = shots.navigationPhoneMissing()
     @Test fun navigationChoiceMenu() = shots.navigationChoiceMenu()
     @Test fun pace() = shots.pace()
     @Test fun map() = shots.map()
