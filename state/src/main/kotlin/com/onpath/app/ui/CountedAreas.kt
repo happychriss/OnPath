@@ -44,7 +44,7 @@ class CountedAreas {
          * one that failed is neither done nor one of all.
          */
         fun of(areas: Collection<CellId>, states: Map<CellId, CellState>, installed: Set<CellId>): Pair<Int, Int> {
-            fun st(c: CellId) = states[c] ?: if (c in installed) CellState.Ready("") else CellState.Requested
+            fun st(c: CellId) = CellCards.areaState(states[c], c in installed)
             return areas.count { c -> st(c).let { it is CellState.Ready || it == CellState.Installing || it == CellState.Downloaded } } to
                 areas.count { st(it) !is CellState.Failed }
         }

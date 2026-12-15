@@ -85,6 +85,14 @@ object CellCards {
     ): CellCardUi.NeedPosition? =
         if (job == null && available && noDetailedMap && waitingForPosition && !hidden) CellCardUi.NeedPosition(permission) else null
 
+    /**
+     * The state an area of a wait or card is taken in: its [state], else ready when it is on the phone ([installed]),
+     * else [CellState.None] – an area the app knows nothing of was not asked for, so it is never [CellState.Requested].
+     * Every screen reads None and Requested alike („wartet“).
+     */
+    fun areaState(state: CellState?, installed: Boolean): CellState =
+        state?.takeIf { it != CellState.None } ?: if (installed) CellState.Ready("") else CellState.None
+
     /** Why an area loads – for the events trace / Diagnostics only; the strip shows no "why" line. */
     fun why(w: CellWhy): String = when (w) {
         CellWhy.PLANNED -> "Getting the detailed map because you planned here."
@@ -104,8 +112,7 @@ object CellCards {
     ): CellCardUi? {
         if (job == null || job.cells.isEmpty()) return null
         if (!available) return CellCardUi.NotAvailable
-        fun st(c: CellId): CellState = states[c]?.takeIf { it != CellState.None }
-            ?: if (c in sizes) CellState.Ready("") else CellState.None
+        fun st(c: CellId): CellState = areaState(states[c], c in sizes)
         val all = job.cells
         val s = all.associateWith { st(it) }
         val ready = all.filter { s[it] is CellState.Ready }

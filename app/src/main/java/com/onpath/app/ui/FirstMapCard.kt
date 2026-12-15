@@ -53,7 +53,7 @@ object FirstMapCard {
     ): Ui? {
         if (!plan || setupOpen || !available || !viewWithoutDetail) return null
         if (job == null || job.why != CellWhy.HERE || job.cells.isEmpty()) return null
-        fun st(c: CellId): CellState = states[c]?.takeIf { it != CellState.None } ?: if (c in sizes) CellState.Ready("") else CellState.None
+        fun st(c: CellId): CellState = CellCards.areaState(states[c], c in sizes)
         fun ready(s: CellState) = s is CellState.Ready || s == CellState.Downloaded
         val s = job.cells.associateWith(::st)
         val open = job.cells.filter { !ready(s[it]!!) }
