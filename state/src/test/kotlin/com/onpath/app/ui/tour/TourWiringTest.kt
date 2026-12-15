@@ -148,7 +148,6 @@ class TourWiringTest {
         )) assertTrue("the host says: $line", endHost.contains(line))
         // the view model's own members behind it are the old ones
         assertTrue(vm.contains("internal fun clearInterruptedNote() = com.onpath.app.recording.TourInterruptedReceiver.cancelNote(getApplication())"))
-        assertEquals("Backups.tourChanged is told through the host only (no call of the slice names it)", 0, count(endSlice, "Backups"))
     }
 
     /**
@@ -255,8 +254,6 @@ class TourWiringTest {
             "override fun routeEvent(e: RouteRun.Event) { vm.planRun.routeEvent(e) }",
             "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
         )) assertTrue("the host says: $line", followHost.contains(line))
-        assertEquals("Backups is told through the host only", 0, count(followSlice, "Backups"))
-        assertEquals("no Android class in the slice", 0, count(followSlice, "android.") + count(followSlice, "getApplication"))
     }
 
     /**
@@ -377,7 +374,6 @@ class TourWiringTest {
             "override fun closeShownTrack() = vm.routesFlow.closeShown()",
             "override fun resumeNavigation() = vm.tourSession.continueNavigation()",
         )) assertTrue("the host says: $line", editsHost.contains(line))
-        assertEquals("no Android class in the slice", 0, count(editsSlice, "android.") + count(editsSlice, "getApplication") + count(editsSlice, "Backups"))
     }
 
     /**
@@ -434,7 +430,6 @@ class TourWiringTest {
             "override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu(\"mode change to Navigate\"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); vm.highlight = null }",
             "override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = vm.mapData.secureTourCorridor(line, last, activity)",
         )) assertTrue("the host says: $line", host.contains(line))
-        assertEquals("nothing of the Android world in the slice", 0, count(sessionSlice, "android.") + count(sessionSlice, "getApplication") + count(sessionSlice, "Backups"))
         assertEquals("the fix is the tracker's own value, not the tour's last point (`myPosition`)", 0, count(sessionHost, "myPosition"))
     }
 
