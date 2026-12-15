@@ -686,7 +686,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt",
       "why": "Google Maps share (phone only)",
-      "blob": "9b4b7aa6d0eb576e6d751c81de4a98666b86b0a5"
+      "blob": "b7130d70e6c718652a4d47541d19f022b0d4c9ad"
     },
     {
       "app": "app/src/main/java/com/onpath/app/routing/EngineProvider.kt",
@@ -2893,7 +2893,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "7b2ff7d298f24481e8f9612fc4d6db1495bf27a5",
+      "blob": "ca92def533e77ad082d037762d07cf54495f73df",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
@@ -2960,7 +2960,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt": {
-      "blob": "9b4b7aa6d0eb576e6d751c81de4a98666b86b0a5",
+      "blob": "b7130d70e6c718652a4d47541d19f022b0d4c9ad",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SharedPlaceLookup.kt": {
@@ -4267,7 +4267,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
-      "blob": "bebcf5163115173e285e768199b925a112e25902",
+      "blob": "3d8f3770fd7fad6e9c40c036bbd46562ed13bc6e",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val u = urlOf(baseUrl, query, lat, lon, limit)",
@@ -4525,6 +4525,18 @@
     "core/src/main/kotlin/com/onpath/app/map/RouteLayers.kt": {
       "blob": "9fec272aefce71ae5a7bbdcc7aab443be0becf70",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/net/Http.kt": {
+      "blob": "43675a07dc914a96ad2bc02e4ea8eeb18ddc23cd",
+      "perf": [
+        "* timeout; [followRedirects] false hands a 3xx back with its `Location`. A [body] is sent as it is (POST / PUT)."
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/net/JvmHttp.kt": {
+      "blob": "424a5c59066837266bb1e8e132795d35c2171914",
+      "perf": [
+        "val body = if (req.readBody && code in 200..299) c.inputStream.use { it.readBytes() } else ByteArray(0)"
+      ]
     }
   },
   "refs": {

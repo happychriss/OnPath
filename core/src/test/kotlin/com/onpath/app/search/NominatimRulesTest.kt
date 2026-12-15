@@ -89,5 +89,30 @@ class NominatimRulesTest {
         g.reserve() // someone asked just now
         runCatching { p.search("Hilden", 51.17, 6.94, 20) } // nothing listens: fails, but only after its turn
         assertEquals(listOf(1000L), slept)
+        // what really goes out (Http port, JVM driver) against a local server: our User-Agent, Accept, method, body; a non-200 is an IOException
+        val seen = java.util.Collections.synchronizedList(ArrayList<String>())
+        var status = 200
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { ex ->
+            seen += "${ex.requestMethod}|${ex.requestHeaders.getFirst("User-Agent")}|${ex.requestHeaders.getFirst("Accept")}|${ex.requestBody.readBytes().toString(Charsets.UTF_8)}"
+            val b = perth.toByteArray(); ex.sendResponseHeaders(status, b.size.toLong()); ex.responseBody.use { it.write(b) }
+        }
+        server.start()
+        try {
+            val base = "http://127.0.0.1:${server.address.port}/search"
+            val ua = com.onpath.app.net.UserAgent.of("0.6.0")
+            assertEquals(3, NominatimProvider(ua, base, 3000, NominatimGate { t }) { }.search("Perth", 51.17, 6.94, 20).size)
+            assertEquals(listOf("GET|$ua|application/json|"), seen.toList())
+            seen.clear()
+            val post = com.onpath.app.net.Http.request(com.onpath.app.net.HttpRequest("http://127.0.0.1:${server.address.port}/x", "POST",
+                mapOf("User-Agent" to ua, "Accept" to "text/plain"), "hello".toByteArray(), 3000))
+            assertEquals(listOf("POST|$ua|text/plain|hello"), seen.toList())
+            assertEquals(200, post.code)
+            status = 503
+            val failed = try { NominatimProvider(ua, base, 3000, NominatimGate { t }) { }.search("Hilden", 51.17, 6.94, 20); null } catch (e: java.io.IOException) { e }
+            assertEquals("HTTP 503", failed?.message)
+        } finally {
+            server.stop(0)
+        }
     }
 }

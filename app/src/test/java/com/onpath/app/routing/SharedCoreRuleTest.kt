@@ -27,6 +27,11 @@ class SharedCoreRuleTest {
      */
     private val jvmCallsInCore: List<Pair<Regex, Set<String>>> = listOf(
         Regex("""System\.(currentTimeMillis|nanoTime)""") to setOf("time/Clocks.kt"), // the clock port's JVM driver
+        // HttpURLConnection / java.net.URL: the HTTP port (net/Http.kt) is the way; its JVM driver and the class 1 files (sync, live sharing, map download) may still hold it
+        Regex("""\bjava\.net\.(HttpURLConnection|URL)\b""") to setOf(
+            "net/JvmHttp.kt", // the HTTP port's JVM driver
+            "plansync/HttpMailbox.kt", "live/HttpLiveBox.kt", "cells/CellApi.kt", "net/HttpDownload.kt", // class 1, own plan
+        ),
         // java.io.File: 38 files, each with its reason; the list may only shrink. Disk (files/Disk.kt) is the port for whole small text files
         Regex("""\bjava\.io\.File\b""") to setOf(
             "files/JvmDisk.kt", // the file port's JVM driver
@@ -55,7 +60,7 @@ class SharedCoreRuleTest {
                 }
             }.toList()
         }
-        assertEquals("JVM call in :core outside its port (Clocks.nowMs() / Clocks.nanos(); java.io.File: only the files listed in jvmCallsInCore, docs/design/multiplatform.md):\n" +
+        assertEquals("JVM call in :core outside its port (Clocks.nowMs() / Clocks.nanos(); java.net.URL / HttpURLConnection → Http.request(); java.io.File: only the files listed in jvmCallsInCore, docs/design/multiplatform.md):\n" +
             jvm.joinToString("\n"), emptyList<String>(), jvm)
 
         val hits = appSide.flatMap { key ->

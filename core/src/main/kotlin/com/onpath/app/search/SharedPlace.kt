@@ -2,8 +2,8 @@ package com.onpath.app.search
 
 import com.onpath.strings.*
 import com.onpath.app.debug.Problems
-import java.net.HttpURLConnection
-import java.net.URL
+import com.onpath.app.net.Http
+import com.onpath.app.net.HttpRequest
 
 /** What one HTTP request answered: status and `Location` header (a page's content is never read). */
 data class HttpHop(val code: Int, val location: String?)
@@ -55,23 +55,14 @@ class ShortLinkResolver(
     private fun merge(a: SharedPlace?, b: SharedPlace) =
         if (a == null) b else a.copy(name = a.name ?: b.name, address = a.address ?: b.address, query = a.query ?: b.query)
 
-    private fun absolute(base: String, loc: String): String = try { URL(URL(base), loc).toString() } catch (e: Exception) {
-        loc // expected: Location is already absolute or unparsable – use as is
-    }
+    private fun absolute(base: String, loc: String): String = Http.resolve(base, loc) ?: loc // unparsable: use the Location as it is
 
     companion object {
-        /** The real network: HttpURLConnection without automatic redirects, [timeoutMs] each; no body is read. */
+        /** The real network: [Http] without automatic redirects, [timeoutMs] each; no body is read. */
         fun http(userAgent: String, timeoutMs: Int = 6000): (String) -> HttpHop = { url ->
-            val c = URL(url).openConnection() as HttpURLConnection
-            try {
-                c.instanceFollowRedirects = false
-                c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
-                c.setRequestProperty("User-Agent", userAgent)
-                c.setRequestProperty("Accept-Language", "de,en;q=0.8")
-                HttpHop(c.responseCode, c.getHeaderField("Location"))
-            } finally {
-                c.disconnect()
-            }
+            val r = Http.request(HttpRequest(url, headers = mapOf("User-Agent" to userAgent, "Accept-Language" to "de,en;q=0.8"),
+                timeoutMs = timeoutMs, followRedirects = false, readBody = false))
+            HttpHop(r.code, r.header("Location"))
         }
     }
 }

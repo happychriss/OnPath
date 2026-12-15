@@ -4,8 +4,8 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.onpath.app.debug.Problems
-import java.net.HttpURLConnection
-import java.net.URL
+import com.onpath.app.net.Http
+import com.onpath.app.net.HttpRequest
 import java.net.URLEncoder
 import com.onpath.app.time.Clocks
 
@@ -36,16 +36,9 @@ class NominatimProvider(
     }
 
     private fun get(u: String): String {
-        val c = URL(u).openConnection() as HttpURLConnection
-        try {
-            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
-            c.setRequestProperty("User-Agent", userAgent)
-            c.setRequestProperty("Accept", "application/json")
-            if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
-            return c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-        } finally {
-            c.disconnect()
-        }
+        val r = Http.request(HttpRequest(u, headers = mapOf("User-Agent" to userAgent, "Accept" to "application/json"), timeoutMs = timeoutMs))
+        if (r.code != 200) throw java.io.IOException("HTTP ${r.code}")
+        return r.text()
     }
 
     companion object {
