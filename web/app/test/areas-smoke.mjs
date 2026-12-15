@@ -27,6 +27,7 @@ import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // the app's own words (strings/…/values/*.xml, English – the wait window's titles come from there): a wording change
@@ -34,7 +35,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const appXml = path.resolve(here, '../../../strings/src/commonMain/composeResources/values');
 const word = (k) => { for (const f of fs.readdirSync(appXml)) { const m = new RegExp(`<string name="${k}">([^<]*)</string>`).exec(fs.readFileSync(path.join(appXml, f), 'utf8')); if (m) return m[1].replace(/\\'/g, "'"); } throw new Error(`no string ${k}`); };
 const dist = path.resolve(here, '../dist');
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const overview = fs.existsSync(path.join(dist, 'overview/base.pmtiles'));
 const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-areas-'));
 writeFakePackage(store, 68, 44); // Munich, Augsburg: magenta relief z7–9

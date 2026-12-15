@@ -4,7 +4,7 @@
 // the replace (its Cancel replaces nothing); Verwerfen = the replace, the old plan in the recycle bin (30 days); Abbrechen =
 // nothing changes. Kept as before: Speichern's plan is a saved route, Zuletzt holds the replaced plan otherwise. Also the
 // ways that lost a plan: a link opened in a new tab after the last one was closed (W4b), the multi-day guide's ✕ (W1b).
-// Needs no map data (the plans' points are enough). Run by zuletzt-smoke.mjs (CI), alone: node test/unsaved-smoke.mjs.
+// Needs no map data (the plans' points are enough). Run by zuletzt-smoke.mjs (CI).
 import { waitTrue } from './waittrue.mjs';
 
 const enc = () => window.__state.points.map(([a, b]) => `${a.toFixed(6)},${b.toFixed(6)}`).join(';');

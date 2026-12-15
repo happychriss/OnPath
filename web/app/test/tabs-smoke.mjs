@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau („Waalweg“)
 const C = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana
@@ -18,7 +19,7 @@ const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBT
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

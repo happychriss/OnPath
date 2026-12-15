@@ -7,9 +7,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const jvmFile = path.resolve(process.argv[3] ?? path.join(here, '../../engine/build/jvm-results.json'));
 const dist = path.resolve(here, '../dist');
 const { server, url } = await serve({ dist, segments, extra: { '/cases.json': path.join(here, '../../test/cases.json') } });

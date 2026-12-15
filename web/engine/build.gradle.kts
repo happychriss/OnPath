@@ -212,12 +212,15 @@ val jvm by sourceSets.creating {
     compileClasspath += sourceSets["main"].output + configurations["runtimeClasspath"]
     runtimeClasspath += output + compileClasspath
 }
+// The routing data when -Psegments is not given: ONPATH_SEGMENTS, else ~/onpath-routing/segments (as the planner's smokes,
+// web/app/test/harness.mjs, and the engine tests, RoutedEngine.kt)
+val defaultSegments: String = System.getenv("ONPATH_SEGMENTS") ?: (System.getProperty("user.home") + "/onpath-routing/segments")
 tasks.register<JavaExec>("runJvm") {
     classpath = jvm.runtimeClasspath
     mainClass = "com.onpath.web.JvmRunKt"
     systemProperty("onpath.root", root.canonicalPath)
     args((project.findProperty("cases") as String?) ?: "../test/cases.json",
-        (project.findProperty("segments") as String?) ?: "/home/user/build/routing-test/segments",
+        (project.findProperty("segments") as String?) ?: defaultSegments,
         (project.findProperty("out") as String?) ?: "build/jvm-results.json")
 }
 // App side of the plan parity test (web/test/plans.json → build/parity-app.json; web/app/test/plan-parity.mjs runs the
@@ -227,7 +230,7 @@ tasks.register<JavaExec>("parityJvm") {
     mainClass = "com.onpath.web.ParityRunKt"
     systemProperty("onpath.root", root.canonicalPath)
     args((project.findProperty("plans") as String?) ?: "../test/plans.json",
-        (project.findProperty("segments") as String?) ?: "/home/user/build/routing-test/segments",
+        (project.findProperty("segments") as String?) ?: defaultSegments,
         (project.findProperty("out") as String?) ?: "build/parity-app.json")
 }
 // The app's style with the world overview merged in (map/Overview.kt, the app's own code, run here at build time;

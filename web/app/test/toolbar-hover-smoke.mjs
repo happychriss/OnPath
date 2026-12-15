@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

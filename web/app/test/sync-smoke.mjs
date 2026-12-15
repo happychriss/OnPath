@@ -22,6 +22,7 @@ import { waitUntil } from './waittrue.mjs';
 import { handleSync, LIMITS } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 import { replacing } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,7 @@ const plural = (k, q) => {
  *  OnPath opens“, or saved here and not sent yet. */
 const PILL = { test: (x) => x === word('web_pill_all_on_phone') || ['web_pill_soon', 'web_pill_next_open', 'web_sync_not_on_phone'].some((k) =>
   ['one', 'other'].some((q) => new RegExp('^' + plural(k, q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('%1\\$d', '\\d+') + '$').test(x))) };
-const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segArg = path.resolve(process.argv[2] ?? SEGMENTS);
 const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, sync: (r) => handleSync(r, env) });

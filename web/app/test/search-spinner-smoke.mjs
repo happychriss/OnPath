@@ -9,10 +9,11 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import { serve } from './serve.mjs';
 import { waitUntil } from './waittrue.mjs';
+import { SEGMENTS, CELL_STORE } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
-const dataDir = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
 const { server, url } = await serve({ dist: path.resolve(process.env.DIST ?? path.resolve(here, '../dist')), segments, dataDir });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];

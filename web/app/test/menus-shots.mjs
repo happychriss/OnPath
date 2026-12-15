@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { replacing, gotoLink } from './replaceask.mjs';
+import { SEGMENTS, CELL_STORE } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
-const dataDir = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
+const dataDir = path.resolve(process.argv[3] ?? CELL_STORE);
 const out = path.resolve(process.argv[4] ?? 'shots');
 const menusDir = path.join(out, 'menus-real'), daysDir = path.join(out, 'multiday-real');
 fs.mkdirSync(menusDir, { recursive: true }); fs.mkdirSync(daysDir, { recursive: true });

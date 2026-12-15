@@ -28,7 +28,6 @@ class WebSuggestTest {
     private val repo = File("../..").canonicalFile
     private val root = Files.createTempDirectory("websuggest").toFile()
     private val home = System.getProperty("user.home")
-    private val segments = File(System.getenv("ONPATH_SEGMENTS") ?: "$home/onpath-routing/segments")
     private val cells = File(System.getenv("SUGGEST_FILES") ?: "$home/onpath-suggest-poc/suggest-file/cells-c2")
     private val hilden = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":2,"ascent":400,"ziel":[]}"""
 
@@ -153,13 +152,11 @@ class WebSuggestTest {
     }
 
     @Test fun aRealRunGivesCardsWithLoops() {
-        assumeTrue("no E5_N50.rd5 in $segments", File(segments, "E5_N50.rd5").isFile)
+        RoutedEngine.need("E5_N50.rd5")
         assumeTrue("no Hilden suggest files in $cells", File(cells, "10-531-341/suggest.bin").isFile)
         withSettings()
         Txt.setLanguage("de")
-        File(root, "segments").mkdirs()
-        Files.createSymbolicLink(File(root, "segments/E5_N50.rd5").toPath(), File(segments, "E5_N50.rd5").toPath())
-        repo.resolve("app/src/main/assets/brouter").copyRecursively(File(root, "assets/brouter"))
+        RoutedEngine.link(root, "E5_N50.rd5")
         for (d in cells.listFiles()!!.filter { it.name.startsWith("10-") }) {
             File(root, "suggest/${d.name}").mkdirs()
             Files.createSymbolicLink(File(root, "suggest/${d.name}/suggest.bin").toPath(), File(d, "suggest.bin").toPath())

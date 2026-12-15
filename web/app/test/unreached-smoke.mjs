@@ -3,17 +3,11 @@
 // keeps its place, the router snaps under 150 m), a point far from any way, the profile changed afterwards, start and goal
 // unreachable, a shared link, a multi-day tour's night. Usage: node test/unreached-smoke.mjs [segmentsDir]
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
+import { segmentsDir, start } from './harness.mjs';
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const segments = segmentsDir(process.argv[2]);
+const { server, url, browser, check, fails } = await start({ segments });
 /** Farther than this from the routed line = not reached (the router's normal snapping stays well below). */
 const SAID_M = 30;
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' })).newPage();

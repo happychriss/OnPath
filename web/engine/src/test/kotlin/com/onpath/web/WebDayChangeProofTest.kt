@@ -16,7 +16,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -27,13 +26,11 @@ import java.nio.file.Files
  * and a line piece for ALL days → day 2 changed on the phone ([DayFollow.writeBack] + [DayFollow.pinIfChanged], its code
  * without numbers, saved through the ledger) → the item has no numbers and no piece only for day 2, its two ends are blue
  * (Übernachtungen, tag 9 empty), and the planner ([syncItemDerived], what the page reads) shows days 1 and 3 unchanged –
- * the same numbers, the same pieces. A real run on E10_N45.rd5 (ONPATH_SEGMENTS, else ~/onpath-routing/segments); skipped
+ * the same numbers, the same pieces. A real run on E10_N45.rd5 (RoutedEngine.segments); skipped
  * otherwise.
  */
 class WebDayChangeProofTest {
-    private val repo = File("../..").canonicalFile
     private val root = Files.createTempDirectory("webdaychange").toFile()
-    private val segments = File(System.getenv("ONPATH_SEGMENTS") ?: (System.getProperty("user.home") + "/onpath-routing/segments"))
     private val pts = "46.671000,11.159000;46.690000,11.400000;46.716000,11.657000" // Meran → Brixen
     private val web = "QkJCQkJCQkI"
     private val phone = "UFFSU1RVVlc"
@@ -42,11 +39,7 @@ class WebDayChangeProofTest {
     @After fun tidy() { root.deleteRecursively() }
 
     @Test fun aDayChangedOnThePhoneTouchesOnlyThatDayFromSaveToPlanner() {
-        assumeTrue("no E10_N45.rd5 in $segments", File(segments, "E10_N45.rd5").isFile)
-        Engine.init(root.path)
-        File(root, "segments").mkdirs()
-        Files.createSymbolicLink(File(root, "segments/E10_N45.rd5").toPath(), File(segments, "E10_N45.rd5").toPath())
-        repo.resolve("app/src/main/assets/brouter").copyRecursively(File(root, "assets/brouter"))
+        RoutedEngine.start(root)
         Engine.plan(pts, "BIKE_TOURING", 2)
 
         // 1. the planner's Save: code with the numbers (tag 11), item with the day pieces (field 13)

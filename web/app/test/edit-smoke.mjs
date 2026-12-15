@@ -3,23 +3,15 @@
 // Reverse. Usage: node test/edit-smoke.mjs [segmentsDir] [mapStoreDir] [screenshot.png]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { waitTrue, waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
+import { segmentsDir, start, finish } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = segmentsDir(process.argv[2]);
 const dataDir = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/edits.png');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const { server, url, browser, page, check, fails, errors } = await start({ segments, dataDir, viewport: { width: 1280, height: 800 } });
 const summary = async () => (await page.textContent('#summary')).replace(/\s+/g, ' ').trim();
 const planned = async (before) => {
   await page.waitForFunction((b) => { const s = document.querySelector('#summary'); return s?.querySelector('.big') && s.textContent.replace(/\s+/g, ' ').trim() !== b && !document.getElementById('status').textContent.includes('Planning'); }, before, { timeout: 120_000 });
@@ -494,7 +486,4 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await ctx5.close();
 }
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

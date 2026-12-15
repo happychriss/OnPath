@@ -16,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -127,9 +126,7 @@ class WebLegStoreTest {
     }
 
     // ---- a real plan, opened again on a new page ----
-    private val repo = File("../..").canonicalFile
     private val root = Files.createTempDirectory("weblegs").toFile()
-    private val segments = File(System.getenv("ONPATH_SEGMENTS") ?: (System.getProperty("user.home") + "/Projects/work/onpath-data/segments"))
     private val hoehenweg = "AQUDDPiLugSE8YcBogbZH94K8yedLO898Q7VHK0ZuUWwL99M6GK6N7AHsFyWPLJgDOyUAauSAdlUAAABEU1lcmFuZXIgSMO2aGVud2VnAhEAR2FzdGhvZiBIb2NobXV0aAIKAUxlaXRlcmFsbQINAkhvY2hnYW5naGF1cwILA0dpZ2dlbGJlcmcCCgRIb2NoZm9yY2gCCwVVbnRlcnN0ZWxsAg4GS2F0aGFyaW5hYmVyZwIHB0Vpc2hvZgIRCFN0ZXR0aW5lciBIw7x0dGUCCQlQZmVsZGVycwIGClVsZmFzAhELR2FzdGhvZiBIb2NobXV0aA"
 
     @After fun tidy() { root.deleteRecursively() }
@@ -146,11 +143,7 @@ class WebLegStoreTest {
     private fun legs() = Engine.lastLegs
 
     @Test fun aReopenedPlanRoutesNoLegAndIsTheSamePlan() {
-        assumeTrue("no E10_N45.rd5 in $segments", File(segments, "E10_N45.rd5").isFile)
-        Engine.init(root.path)
-        File(root, "segments").mkdirs()
-        Files.createSymbolicLink(File(root, "segments/E10_N45.rd5").toPath(), File(segments, "E10_N45.rd5").toPath())
-        repo.resolve("app/src/main/assets/brouter").copyRecursively(File(root, "assets/brouter"))
+        RoutedEngine.start(root)
         val plan = PlanCode.decode(hoehenweg)!!
         val pts = plan.points.joinToString(";") { "${it.lat},${it.lon}" }
         val n = plan.points.size - 1

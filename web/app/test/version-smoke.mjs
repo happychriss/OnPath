@@ -3,26 +3,15 @@
 // HINWEIS) "New version of the planner" [Reload], 12 px under the search bar – never a reload by itself; Reload keeps
 // the route (it is in the address). The engine is loaded with ?v=<build>.
 // Usage: node test/version-smoke.mjs [segmentsDir]
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
+import { segmentsDir, start, finish } from './harness.mjs';
 
 /** A shared link where no detailed map is built asks „Load maps?“ first (captain 2026-12-09): answered „Close“ as a person would. */
 const closeLinkMaps = (pg) => pg.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau, Hike T3 (the app's frozen PlanCode)
-const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = segmentsDir(process.argv[2]);
 const log = [];
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, log });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-const fails = [];
-const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+const { server, url, browser, page, check, fails, errors } = await start({ segments, log, viewport: { width: 1280, height: 800 } });
 const box = () => page.evaluate(() => { const c = document.querySelector('#msgcards:not([hidden]) .msgcard');
   return c ? { kind: c.className, text: c.querySelector('.msgtitle').textContent + ' | ' + (c.querySelector('.msgdetail')?.textContent ?? ''),
     buttons: [...c.querySelectorAll('button')].map((b) => b.textContent), top: c.getBoundingClientRect().top,
@@ -61,7 +50,4 @@ await page.waitForFunction(() => document.querySelector('#summary .big'), null, 
 check(await page.evaluate(() => window.__stays === undefined) && (await page.textContent('#points')).includes('Vellau'),
   'Reload: the page loads again, the route stays (it is in the address)');
 
-await browser.close(); server.close();
-const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
-if (real.length) { console.log('errors:', real); fails.push('page errors'); }
-process.exit(fails.length ? 1 : 0);
+await finish({ browser, server, fails, errors });

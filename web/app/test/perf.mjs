@@ -10,11 +10,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const mode = process.argv[2] ?? 'normal';
 const folder = path.resolve(mode === 'packed' ? process.argv[3] : path.join(here, '../dist'));
-const segments = mode === 'packed' ? path.join(folder, 'segments') : path.resolve(process.argv[3] ?? '/home/user/build/routing-test/segments');
+const segments = mode === 'packed' ? path.join(folder, 'segments') : path.resolve(process.argv[3] ?? SEGMENTS);
 // Meran (normal test data) or Hilden (the preview's area)
 const pts = mode === 'packed'
   ? { a: [[51.1690, 6.9300], [51.1600, 6.9500]], b: [[51.1690, 6.9300], [51.1750, 6.9450], [51.1600, 6.9500]] }

@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { gotoLink } from './replaceask.mjs';
+import { SEGMENTS } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const segments = path.resolve(process.argv[2] ?? SEGMENTS);
 const has = (...names) => names.every((n) => fs.existsSync(path.join(segments, `${n}.rd5`)));
 if (!has('E5_N50')) { console.log('skip: needs E5_N50.rd5 in ' + segments); process.exit(0); }
 const { server, url } = await serve({ dist: process.env.DIST ?? path.resolve(here, '../dist'), segments });
