@@ -8,7 +8,7 @@ package com.onpath.app.recording
  */
 class SentenceWatch(private val silentAfterMs: Long) {
     private val asked = LinkedHashMap<String, Long>()
-    private var engineAskedAt: Long? = null
+    private var engineDue: Long? = null
 
     /**
      * `speak` accepted direction [id] at [nowMs] (spoken with QUEUE_FLUSH: the earlier ones are dropped). (The phone setup's test sentence has its own longer watch,
@@ -29,21 +29,20 @@ class SentenceWatch(private val silentAfterMs: Long) {
         return late
     }
 
-    /** The engine was asked to start ([Speaker.start]) at [nowMs]. */
-    fun engineAsked(nowMs: Long) { engineAskedAt = nowMs }
+    /** The engine was asked at [nowMs] to start, or for its voices; it has [withinMs] (replaces what it was asked before). */
+    fun engineAsked(nowMs: Long, withinMs: Long = silentAfterMs) { engineDue = nowMs + withinMs }
 
-    /** The engine answered its start (any status). */
-    fun engineAnswered() { engineAskedAt = null }
+    /** The engine is ready, or is known not to be. */
+    fun engineAnswered() { engineDue = null }
 
-    /** The engine has not answered its start within [silentAfterMs] (reported once). */
+    /** The engine has not answered in its time (reported once). */
     fun engineSilent(nowMs: Long): Boolean {
-        val at = engineAskedAt ?: return false
-        if (nowMs - at < silentAfterMs) return false
-        engineAskedAt = null
+        if (nowMs < (engineDue ?: return false)) return false
+        engineDue = null
         return true
     }
 
-    fun clear() { asked.clear(); engineAskedAt = null }
+    fun clear() { asked.clear(); engineDue = null }
 
     companion object {
         /**
@@ -53,5 +52,14 @@ class SentenceWatch(private val silentAfterMs: Long) {
          * seen – and inside [VoiceOutage]'s 6 s, so the turn the sentence was for is still vibrated.
          */
         const val SILENT_AFTER_MS = 3_000L
+
+        /**
+         * The engine answered its start and is asked for its voices (off the main thread): a slow reading is waited for,
+         * as when it held the main thread; only one this long counts as hung. Measured 2026-12-14: Pixel 7 0.1–0.5 s,
+         * S10 1 s, slow emulators up to 1.8 s; GitHub's emulator once more than 2.5 s (E2E run 49396929598 – a watch of
+         * 2.5 s gave the voice up there: three engines, the first sentence 20 s late, the voice failed for the tour).
+         * A direction that waits meanwhile is not: after [SILENT_AFTER_MS] its turn is vibrated and it is dropped (Speaker).
+         */
+        const val VOICES_HUNG_MS = 20_000L
     }
 }

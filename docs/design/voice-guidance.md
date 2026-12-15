@@ -56,7 +56,9 @@ which junctions count in `navigation-cues.md`.
 **Voice and sound**
 17. The voice is the best offline voice of the phone's speech engine for the app's language; any engine works.
 18. It speaks as navigation guidance: music ducks for the sentence and comes back; Bluetooth headsets work.
-19. Speech errors are reported, never a crash, never silent.
+19. Speech errors are reported, never a crash, never silent. The engine loads beside the app: a slow or hanging one never
+    holds the screen; an engine that does not answer its start within 3 s is
+    started again and the turn vibrated; a slow one that answered is waited for (20 s), but a direction that waits for it more than 3 s is vibrated and not said late.
 20. Phone setup plays a test sentence and asks whether it was heard; without an offline voice it offers to load one.
     The check runs again on every return.
 

@@ -2960,7 +2960,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/setup/VoiceSetup.kt": {
-      "blob": "f976c8379c715b6228a8a69e55da286da8f888ff",
+      "blob": "64093c23f7d3870d98cda61d4e672b4c7daab681",
       "perf": [
         "const val SILENT_AFTER_MS = 6_000L"
       ]
@@ -4288,10 +4288,12 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
-      "blob": "d09ede67ff16403899bfb38c8e2d7d1a3c66dcd0",
+      "blob": "ad0f075fd44b10d498f2c0f140483495ed1c618e",
       "perf": [
         "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
-        "const val SILENT_AFTER_MS = 3_000L"
+        "const val SILENT_AFTER_MS = 3_000L",
+        "* A direction that waits meanwhile is not: after [SILENT_AFTER_MS] its turn is vibrated and it is dropped (Speaker).",
+        "const val VOICES_HUNG_MS = 20_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/recording/JumpRun.kt": {

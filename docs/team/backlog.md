@@ -49,7 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **Saving the navigation never waits for the storage; a lost file is noticed** (captain 2026-12-14), fix/nav-save-no-wait: SyncLater, FollowMemory, FollowStore, NavSession, FollowFile, RecordingService, TourDb.savedLine, FollowLostE2ETest; parity: app only (tours run on the phone) → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- [donald] **The voice loads without holding the main thread** (captain 2026-12-14), fix/voice-off-main: Speaker.kt, SpeechEngine.kt (new), SentenceWatch.kt, VoiceSetup.kt, SpeakerOffMainTest; parity: app only (the planner does not speak) → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
@@ -119,12 +119,14 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald + laptop] Why "② nicht erreichbar" /…** → [detail](items/2026-12-04-why-2-nicht-erreichbar-punkt-1-2-kein-we.md)
 - **[hp] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
 - **[donald] Speech loads on the main thread (1 s)** → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- **[laptop] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
 - **[donald] Samsung steps on the phone, no website link** → [detail](items/2026-12-04-samsung-steps-on-the-phone-no-website-li.md)
 - **[after 0.18.19] Map append (step 2)** → [detail](items/2026-12-04-map-append-step-2.md)
 - **[after 0.18.19, high] Main thread free** → [detail](items/2026-12-04-main-thread-free.md)
 - **[after 0.18.19] Map JOIN rewrites the whole store** → [detail](items/2026-12-04-map-join-rewrites-the-whole-store.md)
 - **[donald] Device test…** → [detail](items/2026-12-04-device-test-los-geht-s-while-map-areas-a.md)
 - **[donald] First map: the bar stands at 99 % while the…** → [detail](items/2026-12-02-first-map-the-bar-stands-at-99-while-the.md)
+- **[donald] Picture tests depend on the order** → [detail](items/2026-12-14-picture-tests-depend-on-the-order.md)
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
 - **[hp] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md) · [Cancel](items/2026-12-06-phonelink-cancel.md)
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
