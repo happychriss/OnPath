@@ -3,6 +3,7 @@ package com.onpath.app.gpx
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.onpath.app.time.Clocks
 
 /** Writes valid GPX 1.1. Planned routes are written as a track (most apps prefer trk). */
 object GpxWriter {
@@ -11,7 +12,7 @@ object GpxWriter {
         name: String,
         segments: List<List<TrackPoint>>,
         waypoints: List<GpxWaypoint> = emptyList(),
-        timeMs: Long = System.currentTimeMillis(),
+        timeMs: Long = Clocks.nowMs(),
         /** Extra XML inside `<metadata><extensions>` (the backup record, backup/BackupCodec); needs [extensionNs]. */
         extensions: String? = null,
         /** Namespace declarations for [extensions], e.g. `xmlns:onpath="…"`. */

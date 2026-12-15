@@ -6,6 +6,7 @@ import com.onpath.app.debug.UserText
 import com.onpath.app.domain.PlanGaps
 import com.onpath.app.time.PaceModel
 import com.onpath.strings.*
+import com.onpath.app.time.Clocks
 
 /**
  * One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). [direct] = a leg under [Planner.MINI_LEG_M]
@@ -94,7 +95,7 @@ class Planner(
     /** "Cancel" while a route is calculated: stops the router at once, no straight lines. */
     private val cancel: RouteCancel? = null,
     /** Wall clock in ms (tests pass their own: the short-trip retry's time budget, [retryShortDetour]). */
-    private val now: () -> Long = { System.currentTimeMillis() },
+    private val now: () -> Long = { Clocks.nowMs() },
     /** false = no short-trip detour retry ([retryShortDetour]) – only for A/B runs (tools/routing/jvm-test/ShortDetourTest.kt). */
     private val shortDetourRetry: Boolean = true,
     /**

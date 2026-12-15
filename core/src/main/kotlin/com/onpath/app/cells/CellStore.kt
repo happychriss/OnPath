@@ -8,6 +8,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
+import com.onpath.app.time.Clocks
 
 /**
  * The local cell store (docs/design/map-cells.md): all installed cells – plus a format-2 region package, if one is
@@ -243,9 +244,9 @@ class CellStore(
      * written (each layer about every [PmTiles.WRITTEN_STEP]), (done, total); total once more at the end.
      */
     @Synchronized
-    fun apply(add: List<Download> = emptyList(), remove: Set<CellId> = emptySet(), now: Long = System.currentTimeMillis(),
+    fun apply(add: List<Download> = emptyList(), remove: Set<CellId> = emptySet(), now: Long = Clocks.nowMs(),
               progress: (Long, Long) -> Unit = { _, _ -> }): Generation {
-        val t0 = System.currentTimeMillis()
+        val t0 = Clocks.nowMs()
         // the data folder must be readable: unreadable (storage not ready after a phone restart) it looks empty, and a
         // generation written now would hold only [add] – and the clean-up after it would delete the real ones
         if (!readable()) throw StoreException(Txt.s(Res.string.maps_err_store_not_writable),
@@ -323,14 +324,14 @@ class CellStore(
                 val out = File(tmp, n)
                 val bounds = boundsOf(allIds, inputs.zip(owners).filter { it.second == null && it.first.file.parentFile == dataDir }.map { it.first.file })
                 val piece = inputs.sumOf { it.file.length() }
-                val m0 = System.currentTimeMillis()
+                val m0 = Clocks.nowMs()
                 val r = try { PmTiles.merge(inputs, out, bounds, mergedMetadata(inputs.map { it.file }), tileRun) { w -> tell(minOf(w, piece)) } }
                 catch (e: PmTiles.IncompatibleException) { throw StoreException(Txt.s(Res.string.maps_err_store_incompatible), IOException(n, e)) }
                 inPieces += piece; tell(0)
                 if (r == null) continue
-                val v0 = System.currentTimeMillis()
+                val v0 = Clocks.nowMs()
                 files[n] = PmTiles.verify(out).let { out.length() }
-                part(n, final.name, v0 - m0, System.currentTimeMillis() - v0, out.length(), "${r.copies} tiles in ${r.copyCalls} copies")
+                part(n, final.name, v0 - m0, Clocks.nowMs() - v0, out.length(), "${r.copies} tiles in ${r.copyCalls} copies")
                 r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[n] = b } }
             }
             // POIs: same ownership, by point
@@ -349,22 +350,22 @@ class CellStore(
                 val pin = inputs.sumOf { it.file.length() }
                 if (inputs.isNotEmpty()) {
                     val out = File(tmp, POIS)
-                    val g0 = System.currentTimeMillis()
+                    val g0 = Clocks.nowMs()
                     val r = GeoJsonMerge.merge(inputs, out, { b -> tell(minOf(b, pin) * POI_MERGE_COST) }, fastPois)
                     if (r.skipped > 0) Problems.warn("cells", "${r.skipped} points of interest without coordinates left out of the map")
                     files[POIS] = out.length()
-                    part(POIS, final.name, System.currentTimeMillis() - g0, null, out.length())
+                    part(POIS, final.name, Clocks.nowMs() - g0, null, out.length())
                     r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[POIS] = b } }
                 }
                 inPieces += pin * POI_MERGE_COST; tell(0)
             }
             // POIs as vector tiles (PoiTiles): kept cells' tiles copied from the previous generation, the rest encoded
             // here. Robust first: a failure leaves the map with the GeoJSON POIs (style fallback), never without a map.
-            val p0 = System.currentTimeMillis()
+            val p0 = Clocks.nowMs()
             val poiTilesFailed = try {
                 poiJoin.poiTiles(tmp, cur, region, keptIds, allIds, add) { d -> tell(minOf(d, poiWork)) }?.let { (size, per) ->
                     files[PoiTiles.FILE] = size
-                    part(PoiTiles.FILE, final.name, System.currentTimeMillis() - p0, null, size)
+                    part(PoiTiles.FILE, final.name, Clocks.nowMs() - p0, null, size)
                     per.forEach { (c, b) -> bytes.getOrPut(c) { HashMap() }[PoiTiles.FILE] = b }
                 }
                 false
@@ -382,7 +383,7 @@ class CellStore(
             val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed)
             // on disk before the folder becomes a generation: temp + fsync + rename – a cut write never leaves a renamed generation
             // with an empty store.json (emulator, „g000020 unreadable“; backlog „store.json without fsync“)
-            val f0 = System.currentTimeMillis()
+            val f0 = Clocks.nowMs()
             AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
             committed = gen to f0

@@ -16,6 +16,7 @@ import com.onpath.app.suggest.SuggestFiles
 import com.onpath.app.suggest.SuggestSettings
 import com.onpath.app.suggest.TourSuggester
 import java.io.File
+import com.onpath.app.time.Clocks
 
 /**
  * The app's entry to the tour suggestions (docs/design/tour-suggestions.md, stage 4 – the part without UI): a wish
@@ -82,7 +83,7 @@ class SuggestService(
         }
         val reader = NetReader(segmentsDir)
         val source = ReaderNetSource(reader) { _ -> RouterProfile.of(profileDir, ask.activity, ask.sac, markedTrails()) }
-        val t0 = System.currentTimeMillis()
+        val t0 = Clocks.nowMs()
         val r = try {
             TourSuggester.suggest(wish, source, files, S, check, lapped)
         } catch (e: NetReader.ReadException) {
@@ -96,7 +97,7 @@ class SuggestService(
         }
         val fetch = need.cells.filter { files.cell(it[0], it[1]).let { f -> f == null || f.content < SuggestFile.CONTENT } }
         val cards = SuggestCards.of(r, fetch)
-        Problems.trace("suggest", "${cards.cards.size} cards of ${cards.loops} loops, ${System.currentTimeMillis() - t0} ms, " +
+        Problems.trace("suggest", "${cards.cards.size} cards of ${cards.loops} loops, ${Clocks.nowMs() - t0} ms, " +
             "${cards.times}, network ${reader.stats}" + (if (fetch.isNotEmpty()) ", ${fetch.size} cells without a current suggest file" else ""))
         return cards
     }

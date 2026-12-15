@@ -13,6 +13,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import com.onpath.app.time.Clocks
 
 /**
  * The long event trace on disk (owner: "no errors is the objective"); the in-memory list covers only a few hours.
@@ -53,7 +54,7 @@ object EventLog {
         val done = writer.submit {
             closeOut()
             dir = d
-            dropOld(System.currentTimeMillis())
+            dropOld(Clocks.nowMs())
         }
         try { done.get(2, TimeUnit.SECONDS) } catch (_: Exception) { } // expected: a slow disk; the writer still finishes
     }
@@ -93,7 +94,7 @@ object EventLog {
     }
 
     /** Writes both files into [os] without lines older than [MAX_AGE_MS]. */
-    fun copyTo(os: OutputStream, now: Long = System.currentTimeMillis()) {
+    fun copyTo(os: OutputStream, now: Long = Clocks.nowMs()) {
         flush()
         for (f in files()) {
             try {
@@ -130,7 +131,7 @@ object EventLog {
         try {
             val sb = StringBuilder()
             val lost = dropped.getAndSet(0)
-            if (lost > 0) sb.append(System.currentTimeMillis()).append("\t\u0000\tlog\t").append(lost).append(" events dropped (queue full)\n")
+            if (lost > 0) sb.append(Clocks.nowMs()).append("\t\u0000\tlog\t").append(lost).append(" events dropped (queue full)\n")
             while (true) {
                 val l = queue.poll() ?: break
                 queued.decrementAndGet()
@@ -168,7 +169,7 @@ object EventLog {
         closeOut()
         try { AtomicFiles.replace(File(d, CURRENT), File(d, OLDER), quiet = true) } catch (_: Exception) { } // expected: not reported into Problems (it writes here – would loop); the current file grows until the next rotation
         currentBytes = 0
-        dropOld(System.currentTimeMillis())
+        dropOld(Clocks.nowMs())
     }
 
     private fun dropOld(now: Long) {

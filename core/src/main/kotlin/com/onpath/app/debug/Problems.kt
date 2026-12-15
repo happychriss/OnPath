@@ -8,6 +8,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import com.onpath.app.time.Clocks
 
 /**
  * The one place where every problem of the app goes – nothing may fail silently (owner): e.g. a missing glyph range
@@ -117,7 +118,7 @@ object Problems {
     fun report(area: String, message: String, t: Throwable? = null, level: Level = Level.WARN) {
         try {
             if (t is kotlinx.coroutines.CancellationException) return
-            val now = System.currentTimeMillis()
+            val now = Clocks.nowMs()
             val detail = t?.let { describe(it) }
             val key = keyOf(area, message)
             val entry: Entry
@@ -150,7 +151,7 @@ object Problems {
      */
     fun trace(area: String, message: String) {
         try {
-            val e = Event(System.currentTimeMillis(), area, message.take(500))
+            val e = Event(Clocks.nowMs(), area, message.take(500))
             synchronized(lock) {
                 events.addLast(e)
                 while (events.size > MAX_EVENTS) events.removeFirst()

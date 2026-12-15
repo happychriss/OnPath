@@ -21,7 +21,28 @@ class SharedCoreRuleTest {
         "data/RoutingDataNotice.kt", "routing/BreakdownRules.kt")
     private val platform = Regex("""\b(android|androidx|org\.maplibre|btools|org\.json)\.""")
 
+    /**
+     * JVM calls in :core that must go through a port (docs/design/multiplatform.md req. 2) – "may only shrink": the pattern, and
+     * the files (below com/onpath/app) that may still hold it, each with its reason. Clock: only the driver itself.
+     */
+    private val jvmCallsInCore: List<Pair<Regex, Set<String>>> = listOf(
+        Regex("""System\.(currentTimeMillis|nanoTime)""") to setOf("time/Clocks.kt"), // the clock port's JVM driver
+    )
+
     @Test fun sharedLogicStillInTheAppStaysFreeOfAndroid() {
+        val coreRoot = Sources.appRoots.first { it.invariantSeparatorsPath.contains("core/src/main/kotlin") }
+        val jvm = jvmCallsInCore.flatMap { (pattern, allowed) ->
+            coreRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.flatMap { f ->
+                val key = f.relativeTo(coreRoot).invariantSeparatorsPath
+                if (key in allowed) emptyList() else f.readLines().mapIndexedNotNull { i, line ->
+                    val code = line.substringBefore("//").trim()
+                    if (code.startsWith("*") || code.startsWith("/*") || !pattern.containsMatchIn(code)) null else "$key:${i + 1}: $code"
+                }
+            }.toList()
+        }
+        assertEquals("JVM call in :core outside its port (Clocks.nowMs() / Clocks.nanos(), docs/design/multiplatform.md):\n" +
+            jvm.joinToString("\n"), emptyList<String>(), jvm)
+
         val hits = appSide.flatMap { key ->
             val f = sourceFile(key)
             if (!f.isFile) listOf("$key: missing – update SharedCoreRuleTest.appSide (moved to :core? then drop it)")
