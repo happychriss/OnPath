@@ -116,7 +116,7 @@ test("Android App Links: assetlinks.json, 200, JSON, no redirect (A-016)", async
   assert.equal((await handle(new Request(H + "/.well-known/other"), env)).status, 404);
 });
 
-test("plan links under /p/ (owner 2026-11-28): /p and /p/… go to the planner page, the query kept (the #fragment stays in the browser)", async () => {
+test("plan links under /p/ (owner): /p and /p/… go to the planner page, the query kept (the #fragment stays in the browser)", async () => {
   for (const [path, to] of [["/p", "/"], ["/p/", "/"], ["/p/?lang=de", "/?lang=de"], ["/p/index.html", "/"]]) {
     const r = await handle(new Request(H + path, { redirect: "manual" }), env);
     assert.equal(r.status, 302, path);
@@ -155,7 +155,7 @@ test("security headers: on every worker answer and equal to web/app/public/_head
 });
 
 // the overview files (/overview/*.pmtiles, 2.8 + 11.5 MB) are static assets – the assets answer a range with the whole file
-// (planer-start-messung 2026-12-06: 14 MB on every start); the host cuts the range itself: 206, only the bytes asked for
+// (measured: 14 MB on every start); the host cuts the range itself: 206, only the bytes asked for
 const big = "0123456789".repeat(100000); // 1 MB
 const envAssets = { ...env, ASSETS: { fetch: async (r) => new URL(r.url).pathname === "/overview/base.pmtiles"
   ? new Response(big, { headers: { etag: '"ov1"', "content-type": "application/octet-stream", "content-length": String(big.length) } }) : new Response("page", { status: 200 }) } };
@@ -184,7 +184,7 @@ test("overview file: a range past the end is 416", async () => {
   assert.equal(r.headers.get("content-range"), `bytes */${big.length}`);
 });
 
-// the first visit's rough place (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus der
+// the first visit's rough place (owner: „beim ersten mal brauchen wir den ungefähren ort aus der
 // internet-adresse“): /near answers Cloudflare's place of the request rounded to 0.1° (about 10 km) – nothing stored, no IP
 test("near: the request's rough place, rounded to 0.1°, never cached", async () => {
   const req = new Request(H + "/near", { headers: { "x-onpath-page": "1" } });

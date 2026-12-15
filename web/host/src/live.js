@@ -42,7 +42,7 @@ export const LIMITS = {
   pushesPerHour: 60,             // per box (the phone pushes 30 times an hour when moving)
   page: 500,                     // items in one GET answer
   newPerIpDay: 10,               // new boxes per IP per UTC day
-  endedMs: 12 * 3_600_000,       // a finished tour stays visible this long (owner 2026-11-20), then 410
+  endedMs: 12 * 3_600_000,       // a finished tour stays visible this long (owner), then 410
   idleMs: 48 * 3_600_000,        // any box this long after its last push: 410; a 410 row is forgotten after the same time
 };
 export const NEW_BOX_CAP = "new-box-cap";

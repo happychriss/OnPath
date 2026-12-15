@@ -76,7 +76,7 @@ async function route(request, env, fetchImpl) {
     const key = await ipHash(env, request.headers.get("cf-connecting-ip") ?? "?", new Date().toISOString().slice(0, 10));
     if (limit && !(await limit.limit({ key })).success) return tooMany();
   }
-  // plan and pairing links have their own path (owner 2026-11-28: https://plan.onpath.earth/p/#p=… – a new app opens /p/
+  // plan and pairing links have their own path (owner: https://plan.onpath.earth/p/#p=… – a new app opens /p/
   // as its App Link): in a browser they go to the planner page; the #fragment (the plan, the pairing) is never sent to
   // the server and the browser keeps it across the redirect
   if (p === "/p" || p.startsWith("/p/")) return Response.redirect(url.origin + "/" + url.search, 302);
@@ -116,7 +116,7 @@ async function route(request, env, fetchImpl) {
 }
 
 /**
- * The planner's first view without a kept one (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus
+ * The planner's first view without a kept one (owner: „beim ersten mal brauchen wir den ungefähren ort aus
  * der internet-adresse“): the place Cloudflare gives this request (request.cf, from the IP address), rounded to 0.1° – about
  * 10 km, a town, never an address – and the town's name (cf.city) for the first visit's question. Only the page is answered
  * (header x-onpath-page: 1 – a fixed sign, no browser id). Nothing is stored or logged, no third party; no place known → 204 and the page opens as before.
@@ -130,7 +130,7 @@ function near(request) {
   const headers = { "cache-control": "no-store", "content-type": "application/json" };
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
   const r = (v) => Math.round(v * 10) / 10;
-  // the town's name as Cloudflare gives it (owner 2026-12-06 11:08: „du bist vermutlich in der gegend von …“) – a town, never
+  // the town's name as Cloudflare gives it (owner: „du bist vermutlich in der gegend von …“) – a town, never
   // an address: no country, postcode, region or IP
   const city = typeof cf.city === "string" && cf.city.trim() ? cf.city.trim().slice(0, 64) : undefined;
   return new Response(JSON.stringify({ lon: r(lon), lat: r(lat), ...(city ? { city } : {}) }), { headers });
@@ -138,7 +138,7 @@ function near(request) {
 
 /**
  * A range of an overview file (/overview/*.pmtiles: base 2.8 MB, hillshade 11.5 MB). The static assets answer a range with
- * the whole file, so the page loaded 14 MB on every start (planer-start-messung 2026-12-06); here the host cuts the range
+ * the whole file, so the page loaded 14 MB on every start (measured); here the host cuts the range
  * from the asset's stream – only the bytes up to the range's end are read, only the range goes out (206). One range
  * `bytes=a-b` / `bytes=a-` (what pmtiles asks); anything else, or an asset without a size: the asset as it is.
  */

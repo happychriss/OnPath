@@ -10,7 +10,7 @@ const migrations = path.join(path.dirname(fileURLToPath(import.meta.url)), "../m
 /**
  * D1 binds `?NNN` (numbered) parameters by their number, and the host's SQL uses them (`?1` and `?3` twice …). Node's
  * SQLite binds plain arguments to `?NNN` slots only in newer releases; older ones skip every named slot, `?NNN`
- * included, and fail with SQLite's SQLITE_RANGE text "column index out of range" (donald 2026-11-13: sync-smoke and
+ * included, and fail with SQLite's SQLITE_RANGE text "column index out of range" (donald: sync-smoke and
  * sync-rate-smoke red at pairing, "sync POST: column index out of range"). So the fake rewrites each `?NNN` to a plain
  * `?` with its argument in place: the same binding on every Node version.
  */
