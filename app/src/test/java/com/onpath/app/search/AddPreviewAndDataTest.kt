@@ -51,13 +51,13 @@ class AddPreviewAndDataTest {
     }
 
     @Test fun pmtilesTileIds() {
-        assertEquals(Triple(0, 0, 0), BaseMapPlaces.tileIdToZxy(0))
-        assertEquals(Triple(1, 0, 0), BaseMapPlaces.tileIdToZxy(1))
-        assertEquals(Triple(1, 0, 1), BaseMapPlaces.tileIdToZxy(2))
-        assertEquals(Triple(1, 1, 1), BaseMapPlaces.tileIdToZxy(3))
-        assertEquals(Triple(1, 1, 0), BaseMapPlaces.tileIdToZxy(4))
-        assertEquals(Triple(2, 0, 0), BaseMapPlaces.tileIdToZxy(5))
-        assertEquals(21L, BaseMapPlaces.zoomStart(3))
+        assertEquals(Triple(0, 0, 0), com.onpath.app.cells.PmTiles.tileIdToZxy(0))
+        assertEquals(Triple(1, 0, 0), com.onpath.app.cells.PmTiles.tileIdToZxy(1))
+        assertEquals(Triple(1, 0, 1), com.onpath.app.cells.PmTiles.tileIdToZxy(2))
+        assertEquals(Triple(1, 1, 1), com.onpath.app.cells.PmTiles.tileIdToZxy(3))
+        assertEquals(Triple(1, 1, 0), com.onpath.app.cells.PmTiles.tileIdToZxy(4))
+        assertEquals(Triple(2, 0, 0), com.onpath.app.cells.PmTiles.tileIdToZxy(5))
+        assertEquals(21L, com.onpath.app.cells.PmTiles.zoomStart(3))
     }
 
     @Test fun readsPeaksAndPlacesFromBaseMap() {

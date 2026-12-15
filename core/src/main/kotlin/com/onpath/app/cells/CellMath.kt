@@ -91,8 +91,12 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
             return if (xi < (1 shl zi) && yi < (1 shl zi)) CellId(xi, yi, zi) else null
         }
 
-        fun lonOf(x: Int, z: Int = Z): Double = x.toDouble() / (1 shl z) * 360.0 - 180.0
-        fun latOf(y: Int, z: Int = Z): Double = Math.toDegrees(atan(sinh(PI * (1 - 2.0 * y / (1 shl z)))))
+        fun lonOf(x: Int, z: Int = Z): Double = lonOf(x.toDouble(), z)
+        fun latOf(y: Int, z: Int = Z): Double = latOf(y.toDouble(), z)
+        /** West edge of the (fractional) tile column [x] at zoom [z]: a point inside a tile is x + its share. */
+        fun lonOf(x: Double, z: Int): Double = x / (1 shl z) * 360.0 - 180.0
+        /** North edge of the (fractional) tile row [y] at zoom [z]. */
+        fun latOf(y: Double, z: Int): Double = Math.toDegrees(atan(sinh(PI * (1 - 2 * y / (1 shl z)))))
 
         /** The region package [c] lies in (a package is its own). */
         fun packageOf(c: CellId): CellId =
