@@ -46,7 +46,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         fun metersPerScreenPx(metersPerDp: Double, density: Float): Double =
             metersPerDp / (if (density > 0f && density.isFinite()) density.toDouble() else 1.0)
 
-        const val ROUTE_COLOR = "#1E3FAE"     // deep blue, high contrast on green/beige
+        const val ROUTE_COLOR = RouteLayers.ROUTE_COLOR   // deep blue, high contrast on green/beige
         /** The plan's points (owner, like Komoot; same as OnPathColors.Point*): start, stops, goal – no ring. */
         const val POINT_START_COLOR = "#245F46"
         const val POINT_STOP_COLOR = "#262A2E"
@@ -292,25 +292,10 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun setNavGuide(from: GeoPoint?, to: GeoPoint?) =
         setTrack(SRC_NAV_GUIDE, if (from != null && to != null) listOf(listOf(from, to)) else emptyList())
 
-    /** Routed legs solid, failed legs (straight fallback) dashed. */
+    /** Routed legs solid, failed legs (straight fallback) dashed: the look is [RouteLayers.planned] (core). */
     private fun addPlannedLayers() {
         style.addSource(GeoJsonSource(SRC_PLANNED))
-        val routed = Expression.eq(Expression.get("straight"), Expression.literal(false))
-        val straight = Expression.eq(Expression.get("straight"), Expression.literal(true))
-        addBelowPosition(LineLayer("planned-route-casing", SRC_PLANNED).withFilter(routed).withProperties(
-            PF.lineColor("#FFFFFF"), PF.lineWidth(RouteLook.CASING_DP),
-            PF.lineJoin(Property.LINE_JOIN_ROUND), PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
-        addBelowPosition(LineLayer("planned-route", SRC_PLANNED).withFilter(routed).withProperties(
-            PF.lineColor(ROUTE_COLOR), PF.lineWidth(RouteLook.LINE_DP),
-            PF.lineJoin(Property.LINE_JOIN_ROUND), PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
-        addBelowPosition(LineLayer("planned-straight-casing", SRC_PLANNED).withFilter(straight).withProperties(
-            PF.lineColor("#FFFFFF"), PF.lineWidth(7f), PF.lineCap(Property.LINE_CAP_ROUND),
-        ))
-        addBelowPosition(LineLayer("planned-straight", SRC_PLANNED).withFilter(straight).withProperties(
-            PF.lineColor(Expression.toColor(Expression.get("c"))), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)), // PlanGapLine.look
-        ))
+        for (spec in RouteLayers.planned) addBelowPosition(spec.toLayer())
     }
 
     /**
