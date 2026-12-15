@@ -3,7 +3,7 @@ package com.onpath.app.ui
 import com.onpath.strings.*
 
 /**
- * A plan point's numbered circle inside a text (owner 2026-11-03: "anstelle des Wortes Stopp diese Kreise mit der Zahl"):
+ * A plan point's numbered circle inside a text (owner: "anstelle des Wortes Stopp diese Kreise mit der Zahl"):
  * "Über {3}" shows "Über ③" with the same sign as on the map – near-black stop, dark green start, dark red goal with a
  * flag. Only in buttons and the turn card (big enough to read); voice, notifications and small grey lines keep the word.
  * TalkBack reads "Stopp 3" / "Start" / "Ziel" in its place ([StopTokens.spoken]).

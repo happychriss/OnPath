@@ -70,7 +70,7 @@ object PoiKinds {
      */
     val defaultHidden: Set<String> = setOf(
         "shop", "parking", "toilets", "picnic", "info", "bike_shop", "charging",
-        // hotels, guest houses, hostels (2026-11-26): a town full of beds is no hiking map – found with the
+        // hotels, guest houses, hostels: a town full of beds is no hiking map – found with the
         // „Übernachten“ chip ([LODGING]), shown on the map once the user turns them on
         "hotel", "guest_house", "hostel",
     )
@@ -79,7 +79,7 @@ object PoiKinds {
     const val DEFAULTS_VERSION = 3
 
     /**
-     * Places to stay – THE one definition (owner 2026-11-26, the „Übernachten“ chip in app and planner,
+     * Places to stay – THE one definition (owner, the „Übernachten“ chip in app and planner,
      * `SearchKinds.Category.SLEEP`; the multi-day tour's „Als Übernachtung“ sets a lodging place as the night's hotel at
      * once): staffed huts, bivouacs, campsites, hotels / motels, guest houses, hostels. Not shelters (a roof against the
      * rain, not planned to sleep in).

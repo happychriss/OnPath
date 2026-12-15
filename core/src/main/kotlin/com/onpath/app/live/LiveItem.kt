@@ -39,7 +39,7 @@ data class LiveHead(
     val toGoM: Int? = null,
     val arrivalMs: Long? = null,
     /**
-     * The arrival as planned (owner 2026-11-26: the viewer says „Etwas später als geplant“): the first estimate for the
+     * The arrival as planned (owner: the viewer says „Etwas später als geplant“): the first estimate for the
      * line followed now – a new line (a re-plan) plans anew; null without a route.
      */
     val plannedArrivalMs: Long? = null,

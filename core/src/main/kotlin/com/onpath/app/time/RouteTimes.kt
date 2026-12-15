@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 /**
  * Predicted moving time along one line (plan, followed route, re-route), worked out per ~50 m segment with its DEM
  * gradient ([PaceModel]) and kept as cumulative sums per learning group, so "time from here to the end" is O(1)
- * (docs/plan-time-estimate.md §7). The same object answers the plan sheet, the route list and Navigate "to go",
+ * (docs/design/time-estimate.md R3). The same object answers the plan sheet, the route list and Navigate "to go",
  * so the time never jumps when navigation starts.
  *
  * Along positions are metres from the start of the line as [Geo.cumulative] counts them (same as NavLine).

@@ -1,6 +1,7 @@
 package com.onpath.app.backup
 
 import com.onpath.app.data.Tour
+import com.onpath.app.data.TourPlan
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.strings.*
 
@@ -11,7 +12,7 @@ interface BackupSource {
     /** Every tour incl. the recycle bin. */
     fun all(): List<Tour>
     /** The plan a recorded tour followed ([com.onpath.app.data.TourPlan]); null = none. */
-    fun plan(id: Long): com.onpath.app.data.TourPlan? = null
+    fun plan(id: Long): TourPlan? = null
 }
 
 /**
@@ -21,7 +22,7 @@ interface BackupSource {
  * another folder chosen, a move to Deleted/ that did not happen). All work runs on [run] (one background thread in the
  * app): recording is never blocked. Failures are reported to [listener] with a plain reason, never thrown.
  *
- * Storage not ready yet ([BackupVolumes.isNotReady], field bug 2026-11-08: "Volume external_primary not found" right
+ * Storage not ready yet ([BackupVolumes.isNotReady], field bug: "Volume external_primary not found" right
  * after a restart) is no failure for the user: the tour stays queued ([Pending], kept across restarts), is retried
  * after [RETRY_DELAYS_MS] (via [later]), at the next backup (tour end, save …) and at the next app start, and only
  * [Listener.waiting] hears of it (an INFO). The user's notice ([Listener.failed]) comes only when it keeps failing:

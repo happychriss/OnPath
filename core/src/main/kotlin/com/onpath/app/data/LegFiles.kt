@@ -15,7 +15,7 @@ import com.onpath.app.routing.WayAttrs
 import java.io.File
 
 /**
- * The phone's leg store (owner 2026-11-07, "saved routes load without routing again"; docs/design/long-bike-routes.md
+ * The phone's leg store (owner, "saved routes load without routing again"; docs/design/long-bike-routes.md
  * "Saved routes"): every leg the Planner routes is kept as one small file in [dir] (`files/legs/`), with everything the
  * plan uses – the line with its way attributes, junction cues and junction shapes, the router's numbers, the breakdown
  * and the matched ends. A saved route, a Zuletzt draft, a done tour's plan copy or a browser plan loaded after an app

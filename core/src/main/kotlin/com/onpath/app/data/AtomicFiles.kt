@@ -24,7 +24,7 @@ object AtomicFiles {
 
     /**
      * The temp file's name base beside [target] (same folder = same volume, so the move is one rename). Each write makes
-     * its own unique file from it ([uniqueTemp]) – field bug 2026-11-07: two writers of one file (two app screens, two
+     * its own unique file from it ([uniqueTemp]) – field bug: two writers of one file (two app screens, two
      * sync workers) shared one fixed temp file; the first moved it, the second found nothing ("NoSuchFileException
      * links.txt.tmp -> links.txt") and could have moved the other's half-written content.
      */
@@ -99,9 +99,9 @@ object AtomicFiles {
 
     /**
      * Syncs the folder [dir] itself (its entries: a file created or renamed in it), so that after a power loss the folder still
-     * holds what was put there (captain 2026-12-04, the map store's generations). Never throws: a folder that cannot be opened
+     * holds what was put there (captain, the map store's generations). Never throws: a folder that cannot be opened
      * or synced (missing, a file system without it) returns false – the data is written either way. Reported ONCE per process as
-     * INFO, then silent (captain 2026-12-04): a phone that cannot sync folders must not turn every new map generation into a WARN.
+     * INFO, then silent (captain): a phone that cannot sync folders must not turn every new map generation into a WARN.
      */
     fun syncDir(dir: File): Boolean = try {
         java.nio.channels.FileChannel.open(dir.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) }

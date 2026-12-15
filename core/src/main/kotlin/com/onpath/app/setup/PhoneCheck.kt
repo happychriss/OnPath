@@ -41,11 +41,11 @@ enum class VoiceStatus {
     /** An engine knows the language but has no offline voice for it yet: load one ([VoiceSetup.advice]). */
     MISSING,
     NO_ENGINE,
-    /** The phone's engines do not speak the language at all (field report 2026-11-07, Samsung): install Google's. */
+    /** The phone's engines do not speak the language at all (field report, Samsung): install Google's. */
     NO_LANGUAGE,
     /**
      * Only a voice that needs the internet (no offline one on the phone): OnPath speaks with it rather than not at all,
-     * the step keeps asking for an offline voice, and without a network the tour vibrates instead (owner 2026-11-07).
+     * the step keeps asking for an offline voice, and without a network the tour vibrates instead (owner).
      */
     ONLINE,
 }
@@ -76,7 +76,7 @@ object LocationSaverMode {
     fun stopsGps(mode: Int?): Boolean = mode == GPS_OFF_SCREEN_OFF || mode == ALL_OFF_SCREEN_OFF
 
     /**
-     * Review recording M5: battery saver came on during a tour (often by itself at 15–20 %) on a phone where it stops GPS
+     * Battery saver came on during a tour (often by itself at 15–20 %) on a phone where it stops GPS
      * with the screen off – said once per tour ([warned]), loud: the track would get gaps.
      */
     fun warnDuringTour(powerSave: Boolean, mode: Int?, warned: Boolean): Boolean = powerSave && stopsGps(mode) && !warned
@@ -170,11 +170,11 @@ object PhoneCheck {
               voiceOn: Boolean = false): List<CheckId> {
         val ids = when (purpose) {
             Purpose.LOCATE -> listOf(CheckId.LOCATION, CheckId.LOCATION_ON)
-            // shorter setup (owner 2026-11-26, built 2026-11-27 „ja, mach es so“): the first start asks only what the map
+            // shorter setup (owner, built „ja, mach es so“): the first start asks only what the map
             // needs to know where you are; notifications, battery, brand, saver and voice come at „Los geht's“ – before
             // the first recording, so no point is lost; the vibration is never asked (it simply works; the test stays in
             // Settings → Phone setup)
-            // the voice (owner 2026-11-27, „ja“): at the first start – still at home, on Wi-Fi – and only when the offline
+            // the voice (owner, „ja“): at the first start – still at home, on Wi-Fi – and only when the offline
             // voice is missing ([voiceMissing]); never at „Los geht's“ (a voice download at the trailhead); without a voice
             // the tour vibrates instead (Speaker.canSpeak); the test sentence only in Settings → Phone setup
             Purpose.FIRST_SETUP -> listOf(CheckId.LOCATION, CheckId.PRECISE, CheckId.LOCATION_ON, CheckId.VOICE)
@@ -200,9 +200,9 @@ object PhoneCheck {
         if (id == CheckId.VOICE && purpose != Purpose.SETTINGS) !voiceMissing(s) else isOk(id, s)
 
     /**
-     * Steps asked before a tour only until the user answered them once (owner 2026-11-08, father's feedback: the
+     * Steps asked before a tour only until the user answered them once (owner, father's feedback: the
      * Samsung page popped up at „Los geht's“): after „Erledigt“ or „Später“ the brand page never comes before a tour
-     * again – the reminder stays only in Settings → Phone setup. Notifications alike (Chriss 2026-11-29: „genau einmal“).
+     * again – the reminder stays only in Settings → Phone setup. Notifications alike (owner: „genau einmal“).
      */
     val ONCE_BEFORE_TOUR = setOf(CheckId.BRAND, CheckId.NOTIFICATIONS)
 

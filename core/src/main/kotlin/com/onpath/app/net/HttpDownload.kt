@@ -8,7 +8,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * The one resumable download of the app (review Arch 6: four hand-rolled copies with different care) – the app update,
+ * The one resumable download of the app (one copy for all downloads) – the app update,
  * map cells and routing data use it. GET [url] into [part], continuing from its length (Range):
  * - redirects followed by hand, to **https only** (a downgrade to http is refused), at most [MAX_REDIRECTS];
  * - 200 although a range was asked: the server ignored it, start over; 416: complete when the size matches (or is not

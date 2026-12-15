@@ -1,19 +1,21 @@
 package com.onpath.app.map
 
 import com.onpath.app.data.Tour
+import com.onpath.app.rides.RideChoice
+import com.onpath.app.routing.GeoPoint
 
 /** Which pictures to make, and the key of a line (JVM tested). */
 object ThumbRules {
     /** Raised when the picture's look changes (size, line width): every picture is made again once. */
-    // 2: no route networks, the whole route with its ends inside (owner 2026-11-13); 3: the pictures up to 0.18.1 made
+    // 2: no route networks, the whole route with its ends inside (owner); 3: the pictures up to 0.18.1 made
     // again – some were drawn while their map files were being replaced and showed the line on an empty map (field
-    // report 2026-11-19; [plan] now really makes a picture of an older version again, it was only re-keyed)
+    // report)
     const val VERSION = 3
 
     /** The edge of a picture (dp): the L1 tile. */
     const val TILE_DP = 84
     /**
-     * The room around the route (owner 2026-11-13: always the WHOLE route with start and end): [MARGIN] of the picture on
+     * The room around the route (owner: always the WHOLE route with start and end): [MARGIN] of the picture on
      * each side plus a marker's radius ([MARKER_DP]) – [region] makes the map region square and that much larger.
      */
     const val MARGIN = 0.14
@@ -22,7 +24,7 @@ object ThumbRules {
     /** The route line on the small picture against the map's ([RouteLook]): 3.6 dp in a 6 dp casing on 84 dp. */
     const val LINE_SCALE = 0.6f
 
-    /** The mark in a picture's key ([key]) when its line is drawn dotted ([Tour.lineUnrouted], owner 2026-12-06). */
+    /** The mark in a picture's key ([key]) when its line is drawn dotted ([Tour.lineUnrouted], owner). */
     const val DOTTED = " dotted"
 
     /**
@@ -30,7 +32,7 @@ object ThumbRules {
      * middle, so a long thin route and a round trip fit whole, with [MARGIN] + a marker's radius free on every side.
      * Null without points. Pure.
      */
-    fun region(points: List<com.onpath.app.routing.GeoPoint>): DoubleArray? {
+    fun region(points: List<GeoPoint>): DoubleArray? {
         if (points.isEmpty()) return null
         val xs = points.map { mx(it.lon) }; val ys = points.map { my(it.lat) }
         val cx = (xs.min() + xs.max()) / 2; val cy = (ys.min() + ys.max()) / 2
@@ -42,7 +44,7 @@ object ThumbRules {
     }
 
     /** A point on a square picture of [region] [size] px wide (x, y; Web Mercator) – for the markers and the tests. */
-    fun project(p: com.onpath.app.routing.GeoPoint, region: DoubleArray, size: Double): Pair<Double, Double> {
+    fun project(p: GeoPoint, region: DoubleArray, size: Double): Pair<Double, Double> {
         val x0 = mx(region[1]); val x1 = mx(region[3]); val y0 = my(region[2]); val y1 = my(region[0])
         return (mx(p.lon) - x0) / (x1 - x0) * size to (my(p.lat) - y0) / (y1 - y0) * size
     }
@@ -77,13 +79,13 @@ object ThumbRules {
     fun dottedTag(t: Tour): String = if (t.lineUnrouted) DOTTED else ""
 
     /**
-     * What a ride choice ("Fahrten bearbeiten", 2026-11-21) does to the drawn line, part of every line key: the stored
+     * What a ride choice ("Fahrten bearbeiten") does to the drawn line, part of every line key: the stored
      * points stay the same under every choice, the line drawn from them does not. Empty without a record and for "as
      * recorded" – those tours keep the keys (and pictures) they had.
      */
     fun rideTag(t: Tour): String {
         val r = t.rides ?: return ""
-        if (r.choice == com.onpath.app.rides.RideChoice.AS_RECORDED) return ""
+        if (r.choice == RideChoice.AS_RECORDED) return ""
         return " r${r.choice.name}:${r.rides.size}:${r.rides.sumOf { it.from + it.to }}"
     }
 
