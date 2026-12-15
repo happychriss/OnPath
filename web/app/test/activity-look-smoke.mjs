@@ -41,8 +41,22 @@ const tiers = await page.evaluate(() => ['routes-bike-regional', 'routes-hike-re
 for (const t of tiers) check(t.minzoom === 10 && t.at10 >= 1.8, `${t.id}: from z10, ≥ 1.8 px at z10 (${JSON.stringify(t)})`);
 check(!v['greenway-touring'] && !v['bike-oneway-streets'] && !v['surface-loose-path'] && !v['routes-bike'], 'Hike T2: no bike layers');
 
+// the six activities' names by their keys (was WebActivityNamesTest): the engine's rows in Activity.entries' order, each
+// row's name, line and chip = the page's text of activity_<name>, _line, _chip; the menu shows the bikes' names and Hike's
+const SIX = ['BIKE_TOURING', 'BIKE_TREKKING', 'EBIKE', 'MTB', 'EMTB', 'HIKE'];
+const names = await page.evaluate(async () => JSON.parse(await window.__engine.call('activities')).map((r) => {
+  const k = 'activity_' + r.key.toLowerCase();
+  return { key: r.key, ok: r.label === window.__t(k) && r.line === window.__t(k + '_line') && r.chip === window.__t(k + '_chip')
+    && ![r.label, r.line, r.chip].some((x) => !x || x.startsWith('activity_')), label: r.label };
+}));
+check(JSON.stringify(names.map((r) => r.key)) === JSON.stringify(SIX), `the engine's activities, in order (${names.map((r) => r.key)})`);
+for (const r of names) check(r.ok, `${r.key}: name, line and chip are the page's texts of activity_${r.key.toLowerCase()} (${r.label})`);
 await page.click('#activityChip');
 await page.click('#activityMenu [data-group=bike]'); // variant C: the switch shows the bikes
+const shown = await page.evaluate(() => [...document.querySelectorAll('#activityMenu [data-act] b')].map((b) => b.textContent)
+  .concat(document.querySelector('#activityMenu [data-group=hike] span')?.textContent));
+check(JSON.stringify(shown) === JSON.stringify([...SIX.slice(0, 5), 'HIKE'].map((k) => names.find((r) => r.key === k)?.label)),
+  `the menu shows the six names (${shown})`);
 await page.click('#activityMenu [data-act=BIKE_TOURING]');
 await looked('BIKE_TOURING', 2);
 v = await vis(IDS);
