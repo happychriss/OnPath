@@ -37,6 +37,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import suggest_file as SF  # noqa: E402
 import suggest_tiles as pmt  # noqa: E402
 
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cells"))  # at the end: the POC's cells.py keeps its name
+import tilemath  # noqa: E402
+
 DLAT = 0.0004
 DLON = 0.00064
 NO_HEIGHT = SF.NO_HEIGHT
@@ -51,15 +54,12 @@ PLACE_CLASSES = SF.PLACE_CLASSES
 
 
 def cell_of(lon, lat):
-    return (int((lon + 180.0) / 360.0 * 1024),
-            int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * 1024))
+    return tilemath.tile_of(10, lon, lat)
 
 
 def cell_bbox(x, y):
     """west, south, east, north of the z10 cell."""
-    def lat(yy):
-        return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * yy / 1024.0))))
-    return x / 1024.0 * 360 - 180, lat(y + 1), (x + 1) / 1024.0 * 360 - 180, lat(y)
+    return tilemath.tile_bbox(10, x, y)
 
 
 def dist(a, b):

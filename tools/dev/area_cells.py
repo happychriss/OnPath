@@ -11,9 +11,13 @@ polygon, grown by --buffer-km, touches it: border cells are in, open-sea-only ce
 """
 import argparse
 import math
+import os
 import sqlite3
 import struct
 import sys
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cells"))
+from tilemath import tile_bbox as tile_bounds, tile_of  # noqa: E402  (tile_bounds: w, s, e, n)
 
 KM_PER_DEG_LAT = 110.57
 
@@ -47,19 +51,6 @@ def parse_wkb(b):
 
     geom()
     return rings
-
-
-def tile_bounds(z, x, y):
-    n = 2 ** z
-    lat = lambda yy: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * yy / n))))  # noqa: E731
-    return x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y)  # w, s, e, n
-
-
-def tile_of(z, lon, lat):
-    n = 2 ** z
-    x = int((lon + 180) / 360 * n)
-    y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
-    return x, y
 
 
 def inside(rings, px, py):

@@ -38,6 +38,8 @@ from shapely.geometry import LineString, Point
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+sys.path.append(os.path.join(HERE, "..", "..", "cells"))
+import tilemath  # noqa: E402
 Z = 14
 GROUPS = [("hike", "ch", "HIKE"), ("trekking", "ct", "BIKE_TREKKING"), ("touring", "cf", "BIKE_TOURING"),
           ("mtb", "cm", "MTB")]
@@ -57,10 +59,7 @@ def lonlat(x, y):
 
 
 def tile_of(lon, lat, z=Z):
-    n = 2 ** z
-    x = int((lon + 180) / 360 * n)
-    y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
-    return x, y
+    return tilemath.tile_of(z, lon, lat)
 
 
 class Tiles:

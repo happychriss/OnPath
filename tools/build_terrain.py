@@ -26,9 +26,13 @@ import argparse
 import io
 import math
 import os
+import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cells"))
+from tilemath import tile_bbox as cell_bbox  # noqa: E402
 
 URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
 EPS = 1e-9  # in tile units: a bbox edge closer than this to a tile edge counts as on it
@@ -67,12 +71,6 @@ def cell_tiles(cz, cx, cy, minzoom, maxzoom):
         d = z - cz
         out += [(z, x, y) for x in range(cx << d, (cx + 1) << d) for y in range(cy << d, (cy + 1) << d)]
     return out
-
-
-def cell_bbox(cz, cx, cy):
-    n = 2 ** cz
-    lat = lambda y: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / n))))
-    return cx / n * 360 - 180, lat(cy + 1), (cx + 1) / n * 360 - 180, lat(cy)
 
 
 def fetch(t, cache=None):

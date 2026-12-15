@@ -86,17 +86,7 @@ ATTRIBUTION = ["© OpenStreetMap contributors", "© OpenMapTiles", "Terrain: Map
 
 
 # ------------------------------------------------------------------------------------------- cell math
-def tile_lon(x, z):
-    return x / 2 ** z * 360.0 - 180.0
-
-
-def tile_lat(y, z):
-    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / 2 ** z))))
-
-
-def cell_bbox(z, x, y):
-    """(minlon, minlat, maxlon, maxlat) of tile z/x/y – exact, not rounded."""
-    return tile_lon(x, z), tile_lat(y + 1, z), tile_lon(x + 1, z), tile_lat(y, z)
+from tilemath import tile_bbox as cell_bbox, tile_lat, tile_lon  # noqa: E402,F401 (cells.tile_lon … stay its API)
 
 
 def plain_number(v):
