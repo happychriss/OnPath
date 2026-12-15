@@ -20,6 +20,7 @@ import com.onpath.strings.nav_keep_recording
 import com.onpath.strings.plan_hint_first_point_question
 import com.onpath.strings.nav_hold_hint
 import com.onpath.strings.nav_status_paused
+import com.onpath.strings.nav_battery_saving
 import com.onpath.strings.nav_settings_cd
 import com.onpath.strings.settings_group_along_route
 import com.onpath.strings.nav_off_route
@@ -1260,6 +1261,22 @@ class CoreFieldE2ETest : E2EBase() {
             routeSettled()
             scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
             waitUntil("Navigate (recording started)", 20_000) { mode() == AppMode.NAVIGATE }
+            // „Akku sparen“ for this tour (Chriss 2026-11-28): the pill under the card, a tap on the pill opens ⚙
+            val pill = Txt.s(Res.string.nav_battery_saving)
+            assertTrue("no pill before saving is on", goneFresh(By.text(pill), 2_000))
+            try {
+                scenario.onActivity { com.onpath.app.recording.BatteryWatch.setSaving(true) }
+                val shown = findFresh(By.text(pill), 10_000)
+                assertNotNull("„Akku sparen an“ under the card", shown)
+                shown!!.click()
+                var open = false
+                waitUntil("the pill's tap opens ⚙ on the way", 10_000) { scenario.onActivity { open = vm(it).settingsSlice.showSettings && vm(it).settingsSlice.settingsOnTheWay }; open }
+                device.pressBack()
+                waitUntil("settings closed", 5_000) { var s = true; scenario.onActivity { s = vm(it).settingsSlice.showSettings }; !s }
+            } finally {
+                scenario.onActivity { com.onpath.app.recording.BatteryWatch.setSaving(false) }
+            }
+            assertTrue("the pill goes with the switch", goneFresh(By.text(pill), 10_000))
             val gear = findFresh(By.desc(Txt.s(Res.string.nav_settings_cd)), 10_000)
             assertNotNull("⚙ in Navigate's map controls", gear)
             gear!!.click()
@@ -1612,6 +1629,18 @@ class CoreFieldE2ETest : E2EBase() {
                 findFresh(By.text(com.onpath.app.navigation.NavText.TAKE), 10_000))
             assertNotNull("the card stays with the question", findFresh(card, 5_000))
             shot("off-route-two-steps")
+            // the same question as a notification: quiet while the app is on screen (its box asks), a heads-up when it is not,
+            // and quiet again when the user comes back (owner 2026-10-31: no double question)
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            fun alertChannel() = nm.activeNotifications.firstOrNull { it.id == com.onpath.app.recording.RecordingService.ALERT_ID }?.notification?.channelId
+            waitUntil("the question's notification is on the quiet channel while the app is on screen", 20_000, { "channel ${alertChannel()}" }) {
+                alertChannel() == com.onpath.app.recording.TourChannels.NAVIGATION }
+            device.pressHome()
+            waitUntil("the question's notification is a heads-up while the app is not on screen", 30_000, { "channel ${alertChannel()}" }) {
+                alertChannel() == com.onpath.app.recording.TourChannels.QUESTION }
+            ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            waitUntil("back on screen the notification is quiet again", 30_000, { "channel ${alertChannel()}" }) {
+                alertChannel() == com.onpath.app.recording.TourChannels.NAVIGATION }
             val trace = com.onpath.app.debug.Problems.events().map { it.message }
             assertTrue("both steps traced: ${trace.take(20)}", trace.any { it.startsWith("Navigate: off the route (step 1) + question") })
             // back onto the line and along it: the card goes
