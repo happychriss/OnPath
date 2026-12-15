@@ -73,8 +73,8 @@ class SaveGuardTest {
     private var stopsFail = 0
 
     private val recentHost = object : RecentPlansHost {
-        override fun updateDraft(id: Long, row: RecentPlans.DraftRow) = false
-        override fun insertDraft(row: RecentPlans.DraftRow) = 0L
+        override fun updateDraft(id: Long, row: DraftRow) = false
+        override fun insertDraft(row: DraftRow) = 0L
         override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) {}
         override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?): String? = null
         override fun tourChanged(id: Long) {}

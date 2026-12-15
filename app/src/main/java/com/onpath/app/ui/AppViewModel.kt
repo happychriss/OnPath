@@ -196,10 +196,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     /** Zuletzt and the recycle bin as the user's actions ([com.onpath.app.ui.routes.RecentPlans]): keep, save, delete, restore. */
     val recent: com.onpath.app.ui.routes.RecentPlans = com.onpath.app.ui.routes.RecentPlans(routes, routesStore, object : com.onpath.app.ui.routes.RecentPlansHost {
-        override fun insertDraft(row: com.onpath.app.ui.routes.RecentPlans.DraftRow) =
+        override fun insertDraft(row: com.onpath.app.ui.routes.DraftRow) =
             db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS,
                 row.segments, row.waypoints, pinned = row.pinned, draft = true, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails, draftOf = row.draftOf)
-        override fun updateDraft(id: Long, row: com.onpath.app.ui.routes.RecentPlans.DraftRow) =
+        override fun updateDraft(id: Long, row: com.onpath.app.ui.routes.DraftRow) =
             db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                 row.pinned, row.difficulty, row.days, clearDays = row.days == null, anchors = row.anchors, trails = row.trails)
         override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) = planRoute.storePlanTimes(id, route, activity)

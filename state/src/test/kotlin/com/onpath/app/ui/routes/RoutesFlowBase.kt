@@ -171,7 +171,7 @@ abstract class RoutesFlowBase {
         val router = FakeRouter(File(tmp.root, "legs")).also { r -> r.onRoute = { log += "$where: router call" } }
         val plansOf = HashMap<Long, List<GpxWaypoint>>()
         /** Every row written under Zuletzt, in order. */
-        val draftRows = ArrayList<RecentPlans.DraftRow>()
+        val draftRows = ArrayList<DraftRow>()
         val timesOf = HashMap<Long, TourTimes>()
         val ridesOf = HashMap<Long, com.onpath.app.rides.RideRecord>()
         var failPlanPoints = false
@@ -256,10 +256,10 @@ abstract class RoutesFlowBase {
         val routes = RoutesState(routesStore, clock = { 5_000L })
         val board = NoticeBoard(routesOpen = { routes.open }, settingsOpen = { false }, mapShown = { true })
         val recent = RecentPlans(routes, routesStore, object : RecentPlansHost {
-            override fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean =
+            override fun updateDraft(id: Long, row: DraftRow): Boolean =
                 db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                     row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null, anchors = row.anchors)
-            override fun insertDraft(row: RecentPlans.DraftRow): Long =
+            override fun insertDraft(row: DraftRow): Long =
                 db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM, draft = true,
                     pinned = row.pinned, anchors = row.anchors)
                     .also { draftRows += row }

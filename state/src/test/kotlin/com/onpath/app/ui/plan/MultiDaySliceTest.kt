@@ -43,6 +43,7 @@ import com.onpath.app.ui.NoticeBoard
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
 import com.onpath.app.ui.TourMapAreas
+import com.onpath.app.ui.routes.DraftRow
 import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.RecentPlans
 import com.onpath.app.ui.routes.RecentPlansHost
@@ -376,10 +377,10 @@ class MultiDaySliceTest {
             override fun rename(id: Long, name: String) = db.rename(id, name)
         }, object : RecentPlansHost {
             var created = 1_000L
-            override fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean =
+            override fun updateDraft(id: Long, row: DraftRow): Boolean =
                 db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                     row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null)
-            override fun insertDraft(row: RecentPlans.DraftRow): Long =
+            override fun insertDraft(row: DraftRow): Long =
                 db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM,
                     createdMs = created++, draft = true)
             override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) = Unit

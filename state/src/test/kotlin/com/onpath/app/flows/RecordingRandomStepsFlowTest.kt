@@ -70,6 +70,7 @@ import com.onpath.app.ui.plan.RoutedFor
 import com.onpath.app.ui.plan.RouterPort
 import com.onpath.app.ui.plan.RoutingThreads
 import com.onpath.app.ui.plan.TimesStore
+import com.onpath.app.ui.routes.DraftRow
 import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.RecentPlans
 import com.onpath.app.ui.routes.RecentPlansHost
@@ -441,10 +442,10 @@ class RecordingRandomStepsFlowTest {
         val routes = RoutesState(routesStore, clock = { now })
         var draftCreated = 1_000L
         val recent = RecentPlans(routes, routesStore, object : RecentPlansHost {
-            override fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean =
+            override fun updateDraft(id: Long, row: DraftRow): Boolean =
                 db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                     row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null)
-            override fun insertDraft(row: RecentPlans.DraftRow): Long =
+            override fun insertDraft(row: DraftRow): Long =
                 db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM,
                     ascent = row.ascentM, descent = row.descentM, duration = row.durationS, createdMs = draftCreated++, draft = true)
             override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) = Unit
