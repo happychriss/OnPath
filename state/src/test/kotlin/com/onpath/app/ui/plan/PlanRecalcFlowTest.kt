@@ -84,7 +84,8 @@ import java.io.File
  *  - the map data port ([MapDataPort]) and the host ([PlanRecalcHost]) record each call, the thread and the state.
  * The head's order is read through hooks that run synchronously at the moment of each reset: the completion of the old job, the
  * cancel hook of the old router signal and of the tour's follow signal, the host's setters.
- * What these tests do NOT prove: the view model's adapters (`PlanRecalcWiringTest`), the real `MapDataFlow` / `BRouterEngine`.
+ * What these tests do NOT prove: the view model's adapters and the real `MapDataFlow` / `BRouterEngine` – the app's E2E tests run those
+ * (`StartSmokeE2ETest`: a saved plan routed while the view model is built; `CorePlanE2ETest`, `CoreFieldE2ETest`).
  */
 class PlanRecalcFlowTest {
     @get:Rule val tmp = TemporaryFolder()
