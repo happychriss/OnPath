@@ -478,7 +478,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         internal set
     var routeError by mutableStateOf<String?>(null)
         internal set
-    var highlight by mutableStateOf<GeoPoint?>(null)
     /**
      * Plan points the route does not reach (owner, [PlanGaps]): grey dashed piece + hollow point on the map,
      * one red line in the plan sheet – while it holds, never dismissed. Derived from the route of exactly these points.
@@ -698,6 +697,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // the tour's end (the `finished` collector) – TourEndSlice, launched at the place the collector always was
         tourEnd.start()
     }
+    var highlight by mutableStateOf<GeoPoint?>(null)
 
     fun initialCamera(): Triple<Double, Double, Double> = prefs.camera ?: Triple(46.67, 11.16, 12.0)
     fun saveCamera(lat: Double, lon: Double, zoom: Double) { prefs.camera = Triple(lat, lon, zoom) }
