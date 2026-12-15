@@ -69,9 +69,6 @@ object AppUpdater {
         return null
     }
 
-    /** True if [candidate] ("0.4.1") is newer than [current] ("0.4.0"). Non-numeric parts count as 0. */
-    fun isNewer(candidate: String, current: String): Boolean = AppVersions.isNewer(candidate, current)
-
     /** Quiet automatic check at most once per day. */
     fun dueForAutoCheck(lastCheckMs: Long, nowMs: Long) = nowMs - lastCheckMs > 24L * 3600 * 1000
 

@@ -18,6 +18,7 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanNames
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.ui.NoticeKind
 import com.onpath.app.ui.NoticePlace
@@ -171,7 +172,7 @@ open class SaveState(
 
     /**
      * My routes → ⋮ → Save as copy (planned routes; owner 2026-10-31, was the plan sheet's ⋯): the same dialog with
-     * "<name> (2)" ([RouteRules.copyName]); Save copies the stored route ([copyRoute]) – the plan stays as it is.
+     * "<name> (2)" ([PlanNames.copyName]); Save copies the stored route ([copyRoute]) – the plan stays as it is.
      */
     fun requestCopy(t: Tour) {
         if (t.kind != TourKind.PLANNED || saving) return
@@ -377,7 +378,7 @@ open class SaveState(
                 .onFailure { Problems.warn("db", "Saved route not read before overwriting; overwritten as before", it) }.getOrNull()
         }) { stored ->
             if (com.onpath.app.sync.SaveRule.keepsOtherEdit(opened, stored?.let(com.onpath.app.sync.SaveRule::pointsKey))) {
-                val copy = RouteRules.copyName(name, plannedNames())
+                val copy = PlanNames.copyName(name, plannedNames())
                 Problems.trace("plan", "Save over \"$old\": changed elsewhere since opened (browser sync) – saved as \"$copy\"")
                 host.say(Txt.s(Res.string.msg_route_changed_elsewhere, copy), NoticeKind.INFO, NoticePlace.MAP)
                 insertPlanned("overwriteSaved", end, copy, pts, r, then)

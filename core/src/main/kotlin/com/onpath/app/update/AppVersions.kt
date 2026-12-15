@@ -1,6 +1,6 @@
 package com.onpath.app.update
 
-/** Comparing app version names – pure; [AppUpdater.isNewer] delegates here (map cells need it too). */
+/** Comparing app version names – pure (the app's update check and the map cells). */
 object AppVersions {
     /** True if [candidate] ("0.4.1") is newer than [current] ("0.4.0"). Non-numeric parts count as 0. */
     fun isNewer(candidate: String, current: String): Boolean {

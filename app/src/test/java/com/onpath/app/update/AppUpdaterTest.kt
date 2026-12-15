@@ -50,12 +50,12 @@ class AppUpdaterTest {
     @Test fun draftIsIgnored() = assertNull(AppUpdater.parseRelease(json.replace("\"draft\":false", "\"draft\":true")))
 
     @Test fun versionComparison() {
-        assertTrue(AppUpdater.isNewer("0.4.1", "0.4.0"))
-        assertTrue(AppUpdater.isNewer("v0.10.0", "0.9.9"))
-        assertTrue(AppUpdater.isNewer("1.0", "0.9.12"))
-        assertFalse(AppUpdater.isNewer("0.4.0", "0.4.0"))
-        assertFalse(AppUpdater.isNewer("0.3.9", "0.4.0"))
-        assertFalse(AppUpdater.isNewer("0.4.0-beta", "0.4.0"))
+        assertTrue(AppVersions.isNewer("0.4.1", "0.4.0"))
+        assertTrue(AppVersions.isNewer("v0.10.0", "0.9.9"))
+        assertTrue(AppVersions.isNewer("1.0", "0.9.12"))
+        assertFalse(AppVersions.isNewer("0.4.0", "0.4.0"))
+        assertFalse(AppVersions.isNewer("0.3.9", "0.4.0"))
+        assertFalse(AppVersions.isNewer("0.4.0-beta", "0.4.0"))
     }
 
     @Test fun autoCheckOncePerDay() {
