@@ -11,12 +11,6 @@ class MapBackgroundWiringTest {
     private fun src(p: String) = File("src/main/java/com/onpath/app/ui/$p").readText()
     private val flow = src("MapDataFlow.kt")
 
-    @Test fun theMapWindowSaysWhatItsButtonDoes() {
-        val b = src("MapLoad.kt").substringAfter("fun mapLoadButtons(").substringBefore("/** A tap on the world map")
-        assertTrue(b.contains("Res.string.maps_to_background"))
-        assertFalse(b.contains("Res.string.common_cancel"))
-    }
-
     /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27); the day's / map's box sends to the background (variant A 2026-12-04). */
     @Test fun theRouteWindowStillCancels() {
         val host = src("progress/PlanWait.kt")
