@@ -33,6 +33,7 @@
 // per day are capped like new sync mailboxes (table map_quota, k = "live:<daily salted hash of the IP>"; var
 // LIVE_NEW_PER_IP_DAY). Nothing lives long: purgeLive (scheduled).
 import { ipHash } from "./maps.js";
+import { fail, json, rateAllows, sameText, sha256 } from "./http.js";
 
 export const LIMITS = {
   blobChars: 16 * 1024,          // one item as Base64url text (the phone's largest sealed chunk is ~16,040 characters)
@@ -57,21 +58,6 @@ const BUSY_RETRY_S = 30;
 /** A push body can hold [LIMITS.pushItems] full blobs plus JSON around them. */
 const maxBody = () => LIMITS.pushItems * (LIMITS.blobChars + 64) + 256;
 
-const json = (status, body, extra = {}) => new Response(JSON.stringify(body), {
-  status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra },
-});
-const fail = (status, error) => json(status, { error });
-
-async function sha256(text) {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function sameText(a, b) { // constant time for equal lengths
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
 
 /** The body as a JSON object, or null (too long, not JSON, not an object) – the caller answers 400 / 413. */
 async function readJson(request) {
@@ -107,13 +93,9 @@ async function box(request, env, now) {
   if (!db) return json(503, { error: "live tracking is not set up on this server" }, { "retry-after": String(BUSY_RETRY_S) });
   const ip = request.headers.get("cf-connecting-ip") ?? "?";
   const day = new Date(now).toISOString().slice(0, 10);
-  if (env.LIVE_RATE) {
-    let success = true;
-    try { ({ success } = await env.LIVE_RATE.limit({ key: await ipHash(env, ip, day) })); } catch (e) {
-      // the limiter itself failed: let the request through (the box's own limits still hold), and say so
-      console.warn(`live: rate limiter failed (${String(e?.message ?? e).slice(0, 120)}) – request let through`);
-    }
-    if (!success) return json(429, { error: "too many requests – try again in a minute" }, { "retry-after": "60" });
+  // a failing limiter lets the request through (the box's own limits still hold)
+  if (env.LIVE_RATE && !(await rateAllows(env.LIVE_RATE, () => ipHash(env, ip, day), "live"))) {
+    return json(429, { error: "too many requests – try again in a minute" }, { "retry-after": "60" });
   }
   const id = m[1], push = !!m[2], method = request.method;
   const token = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";

@@ -16,6 +16,7 @@
 // and per month, per IP per day (the IP only as a salted hash), and for everyone per day. Counted are the cells the
 // doorman answers as queued / building (new work); a browser over its quota gets 429 {"quota": "browser" | "ip" |
 // "global"} and the page says so plainly. Defaults below, changeable per environment (wrangler.toml [vars]).
+import { json } from "./http.js";
 
 const PATHS = { "/maps/v1/cells/request": "POST", "/maps/v1/cells/status": "GET" };
 export const MAX_IDS = 12;
@@ -87,9 +88,6 @@ export async function purgeQuota(env, now = Date.now()) {
   await env.SYNC.prepare("DELETE FROM map_quota WHERE (length(period) = 10 AND period < ?1) OR (length(period) = 7 AND period < ?2)").bind(day, month).run();
 }
 
-const json = (body, status = 200, extra = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
-
 const validIds = (ids, max = MAX_IDS, packages = true) => Array.isArray(ids) && ids.length >= 1 && ids.length <= max &&
   ids.every((s) => typeof s === "string" && (CELL.test(s) ? s.split("-").slice(1).every((n) => Number(n) < 1024)
     : packages && PACKAGE.test(s) && s.split("-").slice(1).every((n) => Number(n) < 128)));
@@ -97,12 +95,12 @@ const validIds = (ids, max = MAX_IDS, packages = true) => Array.isArray(ids) && 
 export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now()) {
   const url = new URL(request.url);
   const want = PATHS[url.pathname];
-  if (!want) return json({ error: "not found" }, 404);
-  if (request.method !== want) return json({ error: "method not allowed" }, 405, { allow: want });
-  if (!env.MAP_KEY) return json({ error: "not available", code: "no-key" }, 503);
+  if (!want) return json(404, { error: "not found" });
+  if (request.method !== want) return json(405, { error: "method not allowed" }, { allow: want });
+  if (!env.MAP_KEY) return json(503, { error: "not available", code: "no-key" });
   const ip = request.headers.get("cf-connecting-ip") ?? "?";
   for (const [limit, key] of [[env.MAPS_RATE, ip], [env.MAPS_RATE_ALL, "all"]]) {
-    if (limit && !(await limit.limit({ key })).success) return json({ error: "too many requests" }, 429, { "retry-after": "60" });
+    if (limit && !(await limit.limit({ key })).success) return json(429, { error: "too many requests" }, { "retry-after": "60" });
   }
 
   let body;
@@ -110,24 +108,24 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
   let quotaKeys = null;
   if (want === "POST") {
     const text = await request.text();
-    if (text.length > MAX_BODY) return json({ error: "request too large" }, 413);
+    if (text.length > MAX_BODY) return json(413, { error: "request too large" });
     let b;
-    try { b = JSON.parse(text); } catch { return json({ error: "JSON body expected" }, 400); } // expected: a bad body is the caller's error
+    try { b = JSON.parse(text); } catch { return json(400, { error: "JSON body expected" }); } // expected: a bad body is the caller's error
     const reason = b?.reason ?? "point";
     if (!validIds(b?.cells, MAX_IDS, reason === "refresh") || !REASONS.has(reason))
-      return json({ error: `cells: 1–${MAX_IDS} zoom-10 cell ids (zoom-7 region packages with reason refresh); reason: point, near, corridor, refresh` }, 400);
+      return json(400, { error: `cells: 1–${MAX_IDS} zoom-10 cell ids (zoom-7 region packages with reason refresh); reason: point, near, corridor, refresh` });
     body = JSON.stringify({ cells: [...new Set(b.cells)], reason, formats: [2] }); // rebuilt: nothing else passes
     if (env.SYNC) {
       const browser = (request.headers.get("x-onpath-browser") ?? "").toLowerCase();
       quotaKeys = await counters(env, ip, BROWSER.test(browser) ? browser : null, now);
       const over = await overQuota(env.SYNC, quotaKeys);
       // which limit, how many, until when (captain: the page said nothing / „in diesem Browser“ for the IP)
-      if (over) return json({ error: "quota reached", quota: over.name, limit: over.limit,
-        period: over.period.length === 7 ? "month" : "day", retry_at: periodEnd(over.period) }, 429);
+      if (over) return json(429, { error: "quota reached", quota: over.name, limit: over.limit,
+        period: over.period.length === 7 ? "month" : "day", retry_at: periodEnd(over.period) });
     }
   } else {
     const ids = (url.searchParams.get("ids") ?? "").split(",").filter(Boolean);
-    if (!validIds(ids, MAX_STATUS_IDS)) return json({ error: `ids: 1–${MAX_STATUS_IDS} zoom-10 cell ids or zoom-7 region packages` }, 400);
+    if (!validIds(ids, MAX_STATUS_IDS)) return json(400, { error: `ids: 1–${MAX_STATUS_IDS} zoom-10 cell ids or zoom-7 region packages` });
     target += "?ids=" + [...new Set(ids)].join(",") + "&format=2";
   }
 
@@ -141,13 +139,13 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
       : env.MAPS_HOST ? await fetchImpl(`https://${env.MAPS_HOST}${target}`, init) : null;
   } catch (e) {
     console.warn(`maps proxy: doorman not reachable (${String(e).slice(0, 120)})`); // the page retries later
-    return json({ error: "map server not reachable" }, 502);
+    return json(502, { error: "map server not reachable" });
   }
-  if (!r) return json({ error: "not available", code: "no-upstream" }, 503);
+  if (!r) return json(503, { error: "not available", code: "no-upstream" });
   // the doorman refused our key (rotated?) – the browser cannot fix that: same answer as no key, plus a log line
   if (r.status === 401) {
     console.error("maps proxy: the doorman refused MAP_KEY (401) – update the planner's secret");
-    return json({ error: "not available", code: "key-refused" }, 503);
+    return json(503, { error: "not available", code: "key-refused" });
   }
   const out = { "content-type": "application/json", "cache-control": "no-store" };
   const retry = r.headers.get("retry-after");

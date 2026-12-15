@@ -25,6 +25,7 @@
 // with retry-after = seconds to the next UTC day. Only a claim that creates a mailbox counts; another device using an
 // existing mailbox (pairing) does not.
 import { ipHash } from "./maps.js";
+import { fail, json, rateAllows, sameText, sha256 } from "./http.js";
 
 export const LIMITS = {
   blobBytes: 32 * 1024,       // one item (a plan of 500 points is ~3 KB)
@@ -47,21 +48,6 @@ const MINUTE = 60_000;
 /** retry-after (s) of a 503 for a transient failure ([handleSync]). */
 const BUSY_RETRY_S = 30;
 
-const json = (status, body, extra = {}) => new Response(JSON.stringify(body), {
-  status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra },
-});
-const fail = (status, error) => json(status, { error });
-
-async function sha256(text) {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function sameText(a, b) { // constant time for equal lengths
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
 function b64url(bytes) {
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -90,14 +76,10 @@ async function mailbox(request, env, now) {
   if (!env.SYNC) return fail(503, "sync is not set up on this server");
   const ip = request.headers.get("cf-connecting-ip") ?? "?";
   const day = new Date(now).toISOString().slice(0, 10);
-  if (env.SYNC_RATE) {
-    let success = true;
-    // the limiter's key is the daily salted hash, never the plain IP (as live.js, maps.js, index.js)
-    try { ({ success } = await env.SYNC_RATE.limit({ key: await ipHash(env, ip, day) })); } catch (e) {
-      // the limiter itself failed: let the request through (the mailbox's own size limits still hold), and say so
-      console.warn(`sync: rate limiter failed (${String(e?.message ?? e).slice(0, 120)}) – request let through`);
-    }
-    if (!success) return json(429, { error: "too many requests – try again in a minute" }, { "retry-after": "60" });
+  // the limiter's key is the daily salted hash, never the plain IP (as live.js, maps.js, index.js); a failing limiter
+  // lets the request through (the mailbox's own size limits still hold)
+  if (env.SYNC_RATE && !(await rateAllows(env.SYNC_RATE, () => ipHash(env, ip, day), "sync"))) {
+    return json(429, { error: "too many requests – try again in a minute" }, { "retry-after": "60" });
   }
   const [, box, item] = m;
   const token = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1] ?? "";
