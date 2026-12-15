@@ -1,7 +1,7 @@
 package com.onpath.app.domain
 
 /**
- * Learning to hold (Chriss 2026-11-28 09:41, picture halten-lernen-abc (a)): a short tap on the empty map of an empty
+ * Learning to hold (owner, picture halten-lernen-abc (a)): a short tap on the empty map of an empty
  * plan – where a tap did nothing before – shows the quiet pill „Halten, um hier zu planen“ at the tapped spot. It goes by
  * itself after [SHOW_MS] (a short line without a button, `VISION.md`) and no longer comes once the user has held
  * [LEARNED_HOLDS] times with something happening (remembered across restarts). A tap on a place keeps showing its info;

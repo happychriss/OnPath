@@ -4,7 +4,7 @@ import com.onpath.app.data.Tour
 import com.onpath.app.data.TourKind
 
 /**
- * The two tabs of My routes (owner 2026-10-30): **Planned** = saved plan-mode routes + imported GPX tracks (exactly
+ * The two tabs of My routes (owner): **Planned** = saved plan-mode routes + imported GPX tracks (exactly
  * what Browser sync carries, `PlanSyncPass`), **Done** = recorded tours (demo tours too – they are recorded tours named
  * "Demo · …"). Planned is the default; the last chosen tab is kept while the app runs (`AppViewModel.routesTab`).
  */
@@ -21,7 +21,7 @@ enum class RoutesTab {
         fun filter(tours: List<Tour>, tab: RoutesTab): List<Tour> = tours.filter { of(it.kind) == tab }
 
         /**
-         * The search box of Meine Touren (owner 2026-11-06): every word of [query] is in the name – case and accents
+         * The search box of Meine Touren (owner): every word of [query] is in the name – case and accents
          * do not matter ("koln" finds "Köln", "rund kofel" finds "Rund um den Kofel"); blank = everything.
          */
         fun search(tours: List<Tour>, query: String): List<Tour> {

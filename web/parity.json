@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "c87093d56661386f67223fceb44ec9d379591f1e"
+      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -646,7 +646,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
       "why": "plan ⇄ navigation (web: plan only)",
-      "blob": "a2155713c9b5e2283f7a2b7db81034f5c488f8c5"
+      "blob": "2f316554142e95723e39633f1aab5518c9b0b4cc"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/NoticeTypes.kt",
@@ -1150,15 +1150,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/AppMode.kt": {
-      "blob": "8f7452f7e7001fe41492adba454d142828d320ea",
+      "blob": "3cf0355b036418cb2ca007527965c51816cf00eb",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
-      "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
+      "blob": "de6dddeadc60431213a1c6512d532a5f5b90a02a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FromMe.kt": {
-      "blob": "65003ff60f0f07e21d478f43c0baa3cb397dc64a",
+      "blob": "f13e8d287fbf30db730a7a83c23d0eaf5a0a5952",
       "perf": [
         "* limit for an indoor start ([Provisional.MAX_AGE_MS]); longer than the GPS chip's 20 s because Android throttles",
         "const val MAX_AGE_MS = Provisional.MAX_AGE_MS",
@@ -1171,20 +1171,20 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/HoldHint.kt": {
-      "blob": "2bf4037b5ce3e5c9978b362bf59a910e90aa09c6",
+      "blob": "d9439a1d9f3d783842415c8c4a7bb00ea34312c3",
       "perf": [
         "* itself after [SHOW_MS] (a short line without a button, `VISION.md`) and no longer comes once the user has held",
         "const val SHOW_MS = 4_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/HoldMeasure.kt": {
-      "blob": "2ad67d5fbda4dbce2760a238dc37fa905303e277",
+      "blob": "7edf53d921ec2b9b5e33ff84a955322c3c6502b7",
       "perf": [
         "* after a timeout or any failure, so a hold always gets its decision (core feature C1). One measure at a time: [start]"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/HoldPaths.kt": {
-      "blob": "c25620e456c9c40dadc7205746a561ff6733d8ae",
+      "blob": "04528ea993ffbcdd92c48a83f54b6c3c6b4dc752",
       "perf": [
         "* timeout or any failure (no routing data, an engine error, a spot on an island) gives the straight-line numbers back",
         "private val timeoutMs: Long = TIMEOUT_MS,",
@@ -1193,7 +1193,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/LocateDistance.kt": {
-      "blob": "a4fb4972052cf96e2dec5d5af6cdf29bc5b0cad0",
+      "blob": "db345983bc9a13d9aa223802725493d90cefe68c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/LockScreenNav.kt": {
@@ -1201,7 +1201,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": {
-      "blob": "87cf7b7e38fa57b6bba78257b35d165cd5d39abf",
+      "blob": "c10fdcbca86aa96a16c7beaebbeeefdd097d38f7",
       "perf": [
         "* symbol or anything after the vibration\"). The ring is full and buzzes after 300 ms (MapHost's HOLD_MS) by our own",
         "* clock, but MapLibre reports the press only later: as a long click at the phone's long-press timeout (400 ms and"
@@ -1212,40 +1212,40 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MenuGroups.kt": {
-      "blob": "796559badb5d25df253b62ae410f1dd1bd492102",
+      "blob": "0f376d3a140d3c8ad8db6f3161679f8fcb1a4ae0",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/OfflineReady.kt": {
-      "blob": "d24670ba2c7a7ec3fd3d6e4ebb75c424b092d930",
+      "blob": "4f17f8f92d970a00d39f6ba20e5aa56a8d97430e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {
-      "blob": "ab141479034c1d6c453aff72d7de9a947ef43ab0",
+      "blob": "0fab71bf06e7439f338ad5fd5a9eccaa3bf5cb88",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlaceAddMenu.kt": {
-      "blob": "e240a9e227a08fe8fbce56f3e186e7d44026a1f6",
+      "blob": "cf311f7b24f30301712e05f79c7ab6cdee89a8de",
       "perf": [
         "var insert = Double.MAX_VALUE",
         "var detour = Double.MAX_VALUE"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlaceMenuMeasure.kt": {
-      "blob": "bb2a19f2b97a1870dd86fea5c00ef2eaa9089657",
+      "blob": "fe1df30021d3b91a5dbe3a483e2950ea31edc8a8",
       "perf": [
         "* are measured on the paths ([HoldPaths]: off the main thread, at most its time limit, the straight lines on a timeout or"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanCamera.kt": {
-      "blob": "de91cd51bc14bebe2b4441c24bf44ded11fadba5",
+      "blob": "587e99c5213cab8a876ffb6250d417b5e36783d2",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanGaps.kt": {
-      "blob": "fce1e76393dd084c0b6b70236714a6696ff465f2",
+      "blob": "df63d575afe728003ed359b900660fc058bc8555",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt": {
-      "blob": "a2155713c9b5e2283f7a2b7db81034f5c488f8c5",
+      "blob": "2f316554142e95723e39633f1aab5518c9b0b4cc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanHaptics.kt": {
@@ -1264,13 +1264,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "c87093d56661386f67223fceb44ec9d379591f1e",
+      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointMarks.kt": {
-      "blob": "ad389f74b8395de45bc28e3696021348472fc6b4",
+      "blob": "e81b591f63a2d83089971a19a74c4606509bb8d6",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointsDeleteGuard.kt": {
@@ -1282,11 +1282,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteRules.kt": {
-      "blob": "55b0c0b09edaa2607eb3af049ffcbe890b72574d",
+      "blob": "30bbc798cbc04ab3d06a627bcec50e09ff631aa7",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteShape.kt": {
-      "blob": "2d8c73c68a8341e9fc8fdb8d8fdefa168b2f5f3b",
+      "blob": "81ab254ed8a985bae1ec196f1b67de81d2dc6417",
       "perf": [
         "const val MAX_POINTS = 200",
         "fun of(segments: List<List<GeoPoint>>, w: Float, h: Float, pad: Float, maxPoints: Int = MAX_POINTS,",
@@ -1296,7 +1296,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteWarnings.kt": {
-      "blob": "c92a101492dab80260f8b4c81a099a851aadd8f3",
+      "blob": "7fa7bd1b5887a56365d08246e17e0a62267f6e76",
       "perf": [
         "const val MAX_ITEMS = 3",
         "steepPercent(activity)?.let { limit ->",
@@ -1307,11 +1307,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RoutesTab.kt": {
-      "blob": "4d4409dc64ad66fa6fd75a3af5919f1696670876",
+      "blob": "89f105d7a377d1da4fc92686db7533fe7e751839",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/SharedPlaceMenu.kt": {
-      "blob": "9554d0c8e9980fcba47e3be144748f0a4b463f0d",
+      "blob": "8c5d4b50a1cc57da9e543a300ae33765a6290cba",
       "perf": [
         "const val SETTLE_MS = 150L"
       ]
@@ -1321,7 +1321,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/StartCamera.kt": {
-      "blob": "7b07980385c2141930b22ff8eb958d0e312d20a4",
+      "blob": "4c95987820878f2da4cf77a0fec88ad99fc9cc55",
       "perf": [
         "* A fresh fix centres at once; if none comes within [FRESH_WAIT_MS], the last known position is used (even if",
         "const val FRESH_WAIT_MS = 4_000L",
@@ -1332,11 +1332,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/TakenPin.kt": {
-      "blob": "29705e3145f3e421709a9536cfd719a23a23b321",
+      "blob": "7ad561fa665c47ab0ce5594d559a0f6a2ad0e209",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/WaitProgress.kt": {
-      "blob": "2bee0a4c31a6d5fff7efb0556847ea8d92862138",
+      "blob": "7281eb9248c7462a8adbd33c4ebb004eb06c4271",
       "perf": [
         "if (ran.size < 2 || sum < MIN_LEARN_MS) return this",
         "const val MIN_LEARN_MS = 2_000L",
@@ -1365,29 +1365,29 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/map/MapOrientation.kt": {
-      "blob": "5f099851981ab3e634eddfdca6aa8510823742c0",
+      "blob": "b287675031f2345f16897041211af106e0b5f0d1",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/ClearRule.kt": {
-      "blob": "86841fc2da63d722aef2f691cced9fdafcdc4719",
+      "blob": "1908f977390fdeafb0ed1c64807d09fa8fc32484",
       "perf": [
-        "* when it was the way there (\"Guide me\") or the app restarted meanwhile (followFromPlan lives in memory only; Pixel"
+        "* when it was the way there (\"Guide me\") or the app restarted meanwhile (followFromPlan lives in memory only: a blue line without points"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/DayFollow.kt": {
-      "blob": "0fce163ca8e4cb79618708b1e07b11dfb38a42ac",
+      "blob": "fbea59383ec5836878bd9df55cf1bb228fd74e7e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/FollowHistory.kt": {
-      "blob": "51b123f937fe88957be90fe19aaafac3f81bda5f",
+      "blob": "b9184a35f625d957b4477327e07d90133b5a6d02",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/LivePlan.kt": {
-      "blob": "eb712706d25e18321fe2720f8f04cdf5913cdb5a",
+      "blob": "7b372497b56e251a56833084d3a8473fee4f7334",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/PlanSession.kt": {
-      "blob": "833db5337606721366efc29f2f0058c4d9a9b16c",
+      "blob": "5886cd9df694af47df4145127e04dca74cf0aa39",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RouteBack.kt": {
@@ -1395,13 +1395,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RouteRun.kt": {
-      "blob": "3920e0e4d5b1805788e112cebddb0cafa1ea6fc1",
+      "blob": "84abbb7b278055c5455af49e762c912a51123373",
       "perf": [
         "*   route, the orders to follow / fit dropped (a long-plan question still open stays – kept as it was). A plan the [longRule] asks about (the planner: beyond a day; the app: a leg too slow or too long for the phone), not said yes to ([longOk]; beyond capacity always) and that may be asked about ([Event.Recalc.askLong]) →",
         "*   [Phase.AskLong], nothing routed or loaded. Else → [Phase.Routing] + [Effect.StartRouting]. Always: the time-limit",
         "/** Time-limit periods of the next run: 1, or more after \"Weiter warten\". */",
-        "* its phone rule (`PhoneLongRule`, owner 2026-11-27 – the longest leg's search time, beyond the phone's capacity).",
-        "* A Plan run asks \"Weiter warten?\" at its time limit ([SlowPlan], the web planner); false (the app since 2026-11-27):",
+        "* its phone rule (`PhoneLongRule`, owner – the longest leg's search time, beyond the phone's capacity).",
+        "* A Plan run asks \"Weiter warten?\" at its time limit ([SlowPlan], the web planner); false (the app since):",
         "* the limit already allows twice the leg's estimate – at it the legs left become straight lines with the usual line.",
         "* \"This route is very long\" is open ([estimateS] seconds; [Double.POSITIVE_INFINITY] = beyond the phone's capacity):",
         "/** The run reached its time limit after [rounds] period(s): \"Weiter warten?\" is open. */",
@@ -1411,43 +1411,43 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RoutingSpot.kt": {
-      "blob": "dbcdd218b5aeba7e8a78739bdb522c5bffe93af2",
+      "blob": "c97e4e931c1231cdd70fe4dcf5dc53f4b858ae27",
       "perf": [
         "const val DELAY_MS = 400L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/RunCause.kt": {
-      "blob": "749278378ebaefb9359a93ee083a42c44a3d0504",
+      "blob": "39039303ce91bf79e39c93d96b04c930dbf0381f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/ListTop.kt": {
-      "blob": "bde32b373be51a3b8a802cc7964e0625ea6ca5f7",
+      "blob": "d35bfd9718df29f4cdb9f0e29dae6ecc9e3cecef",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/OverviewPages.kt": {
-      "blob": "ba016c0a73563866389ebe4919979ce8480ede20",
+      "blob": "8997af5eb552f28c970f214379a09ad7cdb835cf",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/RoundTrip.kt": {
-      "blob": "f1b5d1b2fe4cef5d7e6879649ada57234fdd4de4",
+      "blob": "ef44bf8dccc44fbc38a00b6dc3c7e4359eaba50f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/RouteSort.kt": {
-      "blob": "c9df4bada6014a5a13fa0ebcccb515f4c127aa17",
+      "blob": "ab0a5f3b0bf5faf57124ff97f2e528cf4a236b4a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/RoutesGo.kt": {
-      "blob": "57be4a27601c1dc9af2d042cb9e7753d5d041994",
+      "blob": "ebd1ef4783fd9466024000abbf045ba9ac447786",
       "perf": [
         "const val MAX_WAIT_MS = 60_000L"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/routes/SaveFlow.kt": {
-      "blob": "9d0523464a100c7686ae8da9478abae57f757478",
+      "blob": "7474d4f984f49e533ba2cce13d17f41413a6b87c",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatteryEstimate.kt": {
-      "blob": "ed2dacdb31f882b7405eba1b4e4ca5afdd69bcfa",
+      "blob": "85bfe8af428ce9a2ee39a77fdd9d62a06303c6f8",
       "perf": [
         "* ran [MIN_MS] and the level fell [MIN_DROP] since the start. Charging, or a level that goes up, starts the count over.",
         "/** Percent per hour, null until the tour ran [MIN_MS] and fell [MIN_DROP] since its start (two steps at least). */",
@@ -1456,10 +1456,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/BatterySave.kt": {
-      "blob": "d64174830699b7131fdbb09583234f7339d066d6",
+      "blob": "449a05afb63bae1e110188cea5e0896c6e7414d1",
       "perf": [
         "* „Sparen“ in the question ([BatteryEstimate.asks]); it stays set. While on, GPS runs slow – a fix every [HIKE_MS] on foot,",
-        "* [BIKE_MS] by bike – except where it matters (Chriss: „Ankommen zuerst“): near a junction of the followed route and off",
+        "* [BIKE_MS] by bike – except where it matters (owner: „Ankommen zuerst“): near a junction of the followed route and off",
         "const val HIKE_MS = 30_000L",
         "const val BIKE_MS = 10_000L",
         "const val FAST_MS = 1_000L",
@@ -1469,11 +1469,11 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/NextStop.kt": {
-      "blob": "239c94e8c6d3c9976b7ee726551bb6e854460e7d",
+      "blob": "b66a3c01be5cbc2ae01f89b7894617cf17aebe1e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/PocketLogic.kt": {
-      "blob": "50f268a5480149a9ed01a6168afb8917d9cba9ae",
+      "blob": "d19eb186a4c31a8803667ec69175c3b2c92d0f5c",
       "perf": [
         "const val POCKET_SLEEP_MS = 60_000L",
         "*   the system turns the screen off whenever the sensor is covered and on when uncovered). Hike: [HIKE_ARM_MS], bike:",
@@ -1491,21 +1491,21 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SaveRate.kt": {
-      "blob": "3107cdaba4922b1c8aa94da18b53c712e9573d12",
+      "blob": "40fe6e09c0153d2b5dae421d9479094cd67bc5a1",
       "perf": [
         "val slowS = (if (bike) BatterySave.BIKE_MS else BatterySave.HIKE_MS) / 1000.0"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/ShortRecording.kt": {
-      "blob": "90bb26363f9900d46ec475f892f3c2b78ae87da5",
+      "blob": "d2031495ff7a949c95d99d40176702f071f64966",
       "perf": [
         "* [com.onpath.app.recording.PointFilter.BRIDGE_MAX_MS] or a jump starts a new piece that adds 0 m – a two-hour hike"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/SmartScreen.kt": {
-      "blob": "c6caa9dda402078341dc8eefbd04198553e8444b",
+      "blob": "4146bd47ff3632089748c0075bda7270f6be68d3",
       "perf": [
-        "* only after [PocketLogic.BIKE_ARM_MS] covered (owner 2026-10-30: a hand reaching for the handlebar phone must not turn",
+        "* only after [PocketLogic.BIKE_ARM_MS] covered (owner: a hand reaching for the handlebar phone must not turn",
         "if (activity == Activity.HIKE) ScreenPolicy(keepOn = s.keepScreenOn, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false)",
         "else ScreenPolicy(keepOn = s.bikeScreen.keepsOn, pocketAfterMs = PocketLogic.BIKE_ARM_MS.takeIf { s.bikeScreen.keepsOn },",
         "* - [LEAD_S] before the next event at the current speed (the highest of the last [SPEED_WINDOW_MS]), but at least",
@@ -1522,19 +1522,19 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/TourEndRules.kt": {
-      "blob": "86f21cc4fdb901a8998a42bfc462745524376a50",
+      "blob": "2bfed75e340b5901d963d7d7764d06a8bfd94d3a",
       "perf": [
-        "* The end sheet ignores a tap whose finger went down within [GUARD_MS] of the sheet appearing (field bug 2026-11-06",
+        "* The end sheet ignores a tap whose finger went down within [GUARD_MS] of the sheet appearing (field bug",
         "const val GUARD_MS = 500L",
         "fun accepts(shownAtMs: Long, pressedAtMs: Long): Boolean = pressedAtMs - shownAtMs >= GUARD_MS"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/TourPlanCopy.kt": {
-      "blob": "41f5b82f1c1f0a9b9bc1549848caece486c42657",
+      "blob": "fca4da86b75ec5aaa8da76f830d5e2d162674cd7",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/UnlockWindow.kt": {
-      "blob": "8ddf507c72a872a3c9cc7d699b83798b78e34734",
+      "blob": "584612cc3ef5c13e4c7a2c2608fadfb8b277de7c",
       "perf": [
         "* for [OPEN_MS]. While it is open every button (Pause | Planen; paused Weiter · Beenden · ✎) acts on a plain tap and shows",
         "* its full colour, and every tap starts the window again. It locks again after [OPEN_MS] without a tap, when the screen",
@@ -4304,7 +4304,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/tour/NavProfile.kt": {
-      "blob": "40747368a78ed7a672749a6a62900ba742517670",
+      "blob": "841075d042eaa4ac1b93529fc2feab3702d9f6b8",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PointDrag.kt": {

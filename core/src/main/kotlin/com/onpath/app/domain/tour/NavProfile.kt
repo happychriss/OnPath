@@ -4,7 +4,7 @@ import com.onpath.app.navigation.NavKind
 import com.onpath.app.navigation.NavSession
 
 /**
- * Navigate's elevation profile shows the whole way, start to goal, with a mark where the walker is (Chriss 2026-12-12 –
+ * Navigate's elevation profile shows the whole way, start to goal, with a mark where the walker is (owner –
  * like Komoot, Outdooractive, AllTrails: one sees what is done): the part behind pale, the part ahead in the steepness
  * colours, the plan's stops at their fixed places on the line, the goal's flag. The line is the one navigated now – a
  * multi-day trip's day, after a re-route the new line (its walked part is the old way up to the splice, [NavSession]).

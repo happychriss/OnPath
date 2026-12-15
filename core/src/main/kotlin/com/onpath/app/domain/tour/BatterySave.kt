@@ -1,17 +1,17 @@
 package com.onpath.app.domain.tour
 
 /**
- * „Akku sparen“ (Chriss 2026-11-28 10:32 / 10:38 / 10:55; R-10): a setting the user sets any time (⚙ → Akku) or with
+ * „Akku sparen“ (owner; R-10): a setting the user sets any time (⚙ → Akku) or with
  * „Sparen“ in the question ([BatteryEstimate.asks]); it stays set. While on, GPS runs slow – a fix every [HIKE_MS] on foot,
- * [BIKE_MS] by bike – except where it matters (Chriss: „Ankommen zuerst“): near a junction of the followed route and off
+ * [BIKE_MS] by bike – except where it matters (owner: „Ankommen zuerst“): near a junction of the followed route and off
  * it ([SaveRate] sets [fast]) it is every second again. Live sharing uploads at its slow rate and stays on. Nothing else
  * is dropped: screen, guidance and recording stay. The app writes [on] from the stored setting; the recording writes
  * [bike] and [fast]; `RestWatch.normalMs` reads [rateMs].
  */
 object BatterySave {
-    /** On foot while saving: a fix every 30 s (Chriss 10:55: „reichen da nicht alle 30 s?“). */
+    /** On foot while saving: a fix every 30 s (owner: „reichen da nicht alle 30 s?“). */
     const val HIKE_MS = 30_000L
-    /** By bike while saving: every 10 s (captain 2026-11-28) – 70 m at 25 km/h. */
+    /** By bike while saving: every 10 s (captain) – 70 m at 25 km/h. */
     const val BIKE_MS = 10_000L
     /** The rate where it matters, and without saving. */
     const val FAST_MS = 1_000L
@@ -20,7 +20,7 @@ object BatterySave {
     const val NEXT = -2L
 
     /**
-     * For which tour „Akku sparen“ is on (Chriss 2026-11-28 12:55: „gilt immer nur für die aktuelle Route“): null = off,
+     * For which tour „Akku sparen“ is on (owner: „gilt immer nur für die aktuelle Route“): null = off,
      * [NEXT] = set before a start, else the tour's id. Stored by the app; [afterTourChange] binds and ends it.
      */
     @Volatile var mark: Long? = null

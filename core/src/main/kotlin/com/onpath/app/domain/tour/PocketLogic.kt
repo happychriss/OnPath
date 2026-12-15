@@ -4,7 +4,7 @@ package com.onpath.app.domain.tour
 const val POCKET_SLEEP_MS = 60_000L
 
 /**
- * When the proximity sensor switches the screen off while navigating with "keep screen on" (owner 2026-10-30). Pure,
+ * When the proximity sensor switches the screen off while navigating with "keep screen on" (owner). Pure,
  * unit-tested (`PocketLogicTest`); ui/PocketScreen.kt's guard feeds it the sensor and the clock and applies [Out].
  *
  * - Covered [armMs] without a break: the screen goes off ([Out.lock] = the proximity wake lock is held; while it is held
@@ -40,7 +40,7 @@ class PocketLogic(private val armMs: Long, private val sleepMs: Long = POCKET_SL
     /**
      * The phone is in the pocket / bag now: covered long enough that the proximity sensor turns the screen off (on foot at
      * once, on the bike after [armMs]). The activity is not stopped by that – Navigate's unlock window listens to this
-     * (owner 2026-11-07 10:45: "Pause drücken, dann in die Tasche – danach soll wieder gesperrt sein").
+     * (owner: "Pause drücken, dann in die Tasche – danach soll wieder gesperrt sein").
      */
     fun inPocket(nowMs: Long): Boolean {
         val since = coveredSince ?: return false
@@ -56,18 +56,18 @@ class PocketLogic(private val armMs: Long, private val sleepMs: Long = POCKET_SL
     }
 
     companion object {
-        /** Bike: covered this long before the sensor counts (owner 2026-10-30: 5 s). */
+        /** Bike: covered this long before the sensor counts (owner: 5 s). */
         const val BIKE_ARM_MS = 5_000L
 
-        /** On foot: covered this long (Chriss 2026-11-29, C; before: at once – a hand of 0.7 s turned the screen black). */
+        /** On foot: covered this long (owner, C; before: at once – a hand of 0.7 s turned the screen black). */
         const val HIKE_ARM_MS = 2_000L
 
         /**
          * The pocket guard runs: keep-on wanted ([on]) and OnPath itself in front ([resumed]). Another activity in front (the
          * share sheet, another app's dialog) holds no proximity lock – a finger near the sensor while sharing turned the
-         * screen black (owner's Pixel 2026-11-28). Already in the pocket ([inPocket]: the sensor has the screen off) it goes on
+         * screen black. Already in the pocket ([inPocket]: the sensor has the screen off) it goes on
          * whatever Android says about the activity then – the phone comes back on when taken out, as before. Navigate's map only
-         * (Chriss 2026-11-29, C): a [page] of OnPath over it (Standort teilen, Einstellungen, Meine Touren, Einrichtung) has no guard.
+         * (owner, C): a [page] of OnPath over it (Standort teilen, Einstellungen, Meine Touren, Einrichtung) has no guard.
          */
         fun guards(on: Boolean, resumed: Boolean, inPocket: Boolean = false, page: Boolean = false): Boolean = on && (inPocket || resumed && !page)
     }

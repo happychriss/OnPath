@@ -9,11 +9,11 @@ import com.onpath.strings.Txt
 import com.onpath.strings.plan_start_approx
 
 /**
- * „Als Ziel“ from my position (owner 2026-12-04, S10 indoors: „Ja, mit WLAN-Position planen“): which position a route
+ * „Als Ziel“ from my position (owner, S10 indoors: „Ja, mit WLAN-Position planen“): which position a route
  * may start from. A GPS fix as before (the chip says WEAK / GOOD). Without one, a fresh approximate position – the
  * tracker's own Wi-Fi / fused fix, published or kept for planning only (LocationTracker.planApprox) – is used too, and
- * the plan sheet says „Start ungefähr (±… m)“ ([hint], [com.onpath.app.domain.plan.PlanSession.approxStart]; owner
- * 2026-12-05). The start never moves to a later GPS fix by itself. Old or very coarse stays blocked. Pure.
+ * the plan sheet says „Start ungefähr (±… m)“ ([hint], [com.onpath.app.domain.plan.PlanSession.approxStart]; owner).
+ * The start never moves to a later GPS fix by itself. Old or very coarse stays blocked. Pure.
  */
 object FromMe {
     /**
@@ -59,7 +59,7 @@ object FromMe {
 
     /**
      * THE rule for „Als Ziel“ from my position – the first-point menu, the POI menu and the place card ask this one
-     * function (owner 2026-12-04, „mit WLAN-Position planen“): the [published] fix (the map's dot) by [use]; when it is
+     * function (owner, „mit WLAN-Position planen“): the [published] fix (the map's dot) by [use]; when it is
      * not usable and older than [GPS_FRESH_MS] (or there is none), the tracker's [planApprox] – a Wi-Fi / fused fix the
      * map and the track did not take ([network] → [Route.PLAN_ONLY], e.g. indoors after a GPS fix at the door) – by the
      * same [use] limits (≤ [APPROX_MAX_M], ≤ [MAX_AGE_MS] old, so it ages out by itself). null = no usable start.
@@ -101,8 +101,8 @@ object FromMe {
     fun shownM(m: Int): Int = maxOf(10, Math.round(m / 10.0).toInt() * 10)
 
     /**
-     * The sheet says so only above this (captain 2026-12-05): at ±30 m the start sits visibly right, and outdoors under trees
-     * a line from 25 m on would be constant noise – the line is for the Wi-Fi case (owner 2026-12-05).
+     * The sheet says so only above this (captain): at ±30 m the start sits visibly right, and outdoors under trees
+     * a line from 25 m on would be constant noise – the line is for the Wi-Fi case (owner).
      */
     const val HINT_ABOVE_M = 50
 

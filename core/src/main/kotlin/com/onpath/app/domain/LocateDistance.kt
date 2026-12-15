@@ -6,7 +6,7 @@ import com.onpath.app.routing.GeoPoint
 import kotlin.math.roundToLong
 
 /**
- * Where am I, when the plan is far away (owner 2026-11-07, variant 3 of the "far position" page): in Plan, while my
+ * Where am I, when the plan is far away (owner, variant 3 of the "far position" page): in Plan, while my
  * position is outside the visible map, the locate button carries a small distance under its icon ("790 km") and a tap
  * frames the plan and me together. In view, without a position (Plan is quiet about GPS, [PlanGps]) and in Navigate:
  * no label, the tap does what it did. Pure.
@@ -34,7 +34,7 @@ object LocateDistance {
 
     /**
      * "850 m" (to 10 m), "3,2 km", "59 km", "790 km" – calm: no metre jitter under a kilometre; whole kilometres from
-     * 10 km, so the label fits inside the round locate button (owner 2026-11-12: „59,2 km“ was cut off by the circle).
+     * 10 km, so the label fits inside the round locate button (owner: „59,2 km“ was cut off by the circle).
      */
     fun text(m: Double): String = when {
         m < 1000 -> Format.distance((m / 10).roundToLong() * 10.0)

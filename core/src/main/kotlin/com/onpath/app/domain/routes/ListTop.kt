@@ -2,7 +2,7 @@ package com.onpath.app.domain.routes
 
 /**
  * My routes' list at its top stays at its top when a row comes before its first one – a route just saved or synced, or
- * the fresh read after the list opened with the one read before (E2E 2026-11-07: "E2E saved route" in the list but above
+ * the fresh read after the list opened with the one read before (E2E: "E2E saved route" in the list but above
  * the screen). A LazyColumn holds its first visible row by key, so without this the new row lay above the screen and
  * nothing said so. A list scrolled down keeps its place (nothing jumps under the finger).
  */

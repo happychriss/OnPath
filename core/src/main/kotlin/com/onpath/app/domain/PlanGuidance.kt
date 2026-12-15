@@ -1,6 +1,7 @@
 package com.onpath.app.domain
 
 import com.onpath.app.domain.plan.RouteBack
+import com.onpath.app.routing.GeoPoint
 
 /**
  * Owner rule: what Plan shows = what Navigate follows; an empty plan = nothing followed. AppViewModel applies it after
@@ -15,13 +16,13 @@ object PlanGuidance {
         planPoints == 0 && recording && following && !followIsTrack
 
     /**
-     * ✕ Neu planen during a tour (owner 2026-11-05): every guidance ends – the plan's route and a followed GPX track
+     * ✕ Neu planen during a tour (owner): every guidance ends – the plan's route and a followed GPX track
      * alike; Navigate is a free tour, the recording goes on.
      */
     fun clearEndsGuidance(recording: Boolean, following: Boolean): Boolean = recording && following
 
     /**
-     * One point left during a tour (owner 2026-11-06, onpath.private#39 – the start of start → goal deleted on the way):
+     * One point left during a tour (owner, onpath.private#39 – the start of start → goal deleted on the way):
      * it means "Hierhin" – the plan becomes position → that point and the tour follows it. Only after an edit that
      * left exactly one of two or more points while a tour follows the planned route; not while "Route back to the
      * start?" ([routeBackAsk], the goal was deleted) is open. A followed GPX track and a free recording are untouched.
@@ -33,7 +34,7 @@ object PlanGuidance {
     /**
      * Closer than this to the one point left there is nowhere to go (the same 50 m as "Route back to the start?",
      * [RouteBack.AT_START_M]): GPS alone wanders ~10–30 m, and a plan "position → a point under my feet" only made
-     * "Punkt 1 → 2: kein Weg gefunden" and came back after every delete (field bug 2026-11-06 21:18).
+     * "Punkt 1 → 2: kein Weg gefunden" and came back after every delete.
      */
     const val ONE_LEFT_NEAR_M = RouteBack.AT_START_M
 
@@ -48,7 +49,7 @@ object PlanGuidance {
         leftIsAutoStart || (distanceToLeftM != null && distanceToLeftM < ONE_LEFT_NEAR_M)
 
     /**
-     * What an edit during a tour that left one point does (owner 2026-11-06, #39 + field bug 21:18 "es gibt keinen Punkt
+     * What an edit during a tour that left one point does (owner, #39 + field bug 21:18 "es gibt keinen Punkt
      * 1 mehr"): [OneLeft.FROM_HERE] = plan position → that point (like Hierhin); [OneLeft.EMPTY] = the plan empties like
      * "all points deleted" (guidance ends, recording goes on, Undo brings it back) – when the point left is the start the
      * rule itself put in ([leftIsAutoStart]: my position then, never a point of mine; also no "Route back to the start?"
@@ -77,7 +78,7 @@ object PlanGuidance {
      * the plan's points when the track was taken; null = unknown, e.g. after an app restart). Then "Continue" follows the
      * plan again, and Plan draws the followed track grey behind it. An unedited plan (or Undo back to it) keeps the track.
      */
-    fun planReplacesTrack(followIsTrack: Boolean, plan: List<com.onpath.app.routing.GeoPoint>,
-                          planAtTrackFollow: List<com.onpath.app.routing.GeoPoint>?): Boolean =
+    fun planReplacesTrack(followIsTrack: Boolean, plan: List<GeoPoint>,
+                          planAtTrackFollow: List<GeoPoint>?): Boolean =
         followIsTrack && plan.size >= 2 && planAtTrackFollow != null && plan != planAtTrackFollow
 }

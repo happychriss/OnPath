@@ -1,11 +1,13 @@
 package com.onpath.app.domain.plan
 
 import com.onpath.app.data.Geo
+import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.DayEndKind
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.NightMark
 import com.onpath.app.routing.OpenEnd
+import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
 import com.onpath.app.routing.TourDays
@@ -42,7 +44,7 @@ data class DayPart(
 }
 
 /**
- * Following a day of a multi-day tour (docs/design/multi-day-tours.md "Phone", §5; owner 2026-11-17: „Einen Tag
+ * Following a day of a multi-day tour (docs/design/multi-day-tours.md "Phone", §5; owner: „Einen Tag
  * werden wir immer auswählen“): the picked day(s) become a normal plan ([part]); every edit of that plan ("Planen" while
  * riding, #14) goes back into the whole tour ([writeBack]), the night marks follow their points ([PlanDays.afterEdit]);
  * saving stores the whole tour with the day's new line in place of the old one ([splice]). Pure – `DayFollowTest`.
@@ -65,7 +67,7 @@ object DayFollow {
         val startLine = startEnd?.lineIndex?.coerceIn(0, lastLine) ?: 0
         val endLine = endEnd?.lineIndex?.coerceIn(0, lastLine) ?: lastLine
         // the start: the tour's start, a night's plan point, or a grey day end (a plan point right there, else a new one); a
-        // planner's end (fixed, owner 2026-12-05): exactly its place, before the plan point after its leg – where the day before ends
+        // planner's end (fixed, owner): exactly its place, before the plan point after its leg – where the day before ends
         var startAdded: GeoPoint? = null
         val from = when {
             first == 1 -> 0
@@ -85,7 +87,7 @@ object DayFollow {
         val to = when {
             endEnd == null -> plan.points.lastIndex
             endEnd.kind != DayEndKind.PROPOSAL && endEnd.planIndex != null -> endEnd.planIndex!!
-            // a planner's end: the day routes exactly there (owner 2026-12-05: „Das Handy routet dann dahin.“)
+            // a planner's end: the day routes exactly there (owner: „Das Handy routet dann dahin.“)
             endEnd.after != null && endEnd.after in plan.points.indices -> {
                 val j = endEnd.after
                 if (!samePlace(plan.points[j], endEnd.point)) endAdded = endEnd.point.bare()
@@ -125,8 +127,8 @@ object DayFollow {
         if (part.endAdded != null && middle.lastOrNull() == part.endAdded) middle = middle.dropLast(1)
         val keptTo = maxOf(part.to, part.from - 1)
         val look = middle // the plan's values: pins, names and marks are found by them
-        // the day's borders are the trip's places (owner 2026-12-05): one the edit moved only a router's snap away stays where
-        // the trip has it – else the next day's key changed for nothing (captain 2026-12-05, day keys)
+        // the day's borders are the trip's places (owner): one the edit moved only a router's snap away stays where
+        // the trip has it – else the next day's key changed for nothing (captain, day keys)
         if (middle.size >= 2 && part.from <= part.to) {
             val m = middle.toMutableList()
             if (part.startAdded == null) whole.points.getOrNull(part.from)?.let { if (Geo.distance(it, m[0]) <= SNAP_KEEP_M) m[0] = it }
@@ -149,7 +151,7 @@ object DayFollow {
         }
         // a border the user moved (deleted, a place „Als Start“ / „Als Ziel“) but within [BORDER_KEEP_M] is still the day's start /
         // goal: the trip's night there stays (owner: „Der Ort der Übernachtung gilt immer“) – the marks above go by value and the
-        // new point has none (random multi-day days 2026-12-05, seeds 17, 22, 39: the night at the border was dropped)
+        // new point has none (random multi-day days, seeds 17, 22, 39: the night at the border was dropped)
         val keptAt = HashMap<Int, NightMark>() // by index of [edited]: the plan's marks follow (MultiDayFlow.pointsChanged)
         if (middle.isNotEmpty() && part.from <= part.to) {
             fun keep(old: Int, k: Int) {
@@ -179,7 +181,7 @@ object DayFollow {
     }
 
     /**
-     * The changed day [part] is stored into the trip [whole] (Save over the trip, owner 2026-12-05 09:45: „only the two ends of
+     * The changed day [part] is stored into the trip [whole] (Save over the trip, owner: „only the two ends of
      * the changed day turn blue“): each of the day's two ends that is a planner's grey end put in ([DayPart.startAdded] /
      * [DayPart.endAdded], found in tag 9 on the leg it lies on) becomes a plan point at exactly the end's place (1e-5°, so the
      * neighbour days keep their keys – [com.onpath.app.routing.PlanCode.dayKeys]) with an Übernachtung mark, and exactly those
@@ -191,9 +193,9 @@ object DayFollow {
      */
     fun pinIfChanged(storedCode: String?, wholeCode: String?, whole: SharedPlan, part: DayPart): Pair<SharedPlan, DayPart>? {
         val k = part.first - 1
-        val before = storedCode?.let(com.onpath.app.routing.PlanCode::dayKeys)
-        val now = wholeCode?.let(com.onpath.app.routing.PlanCode::dayKeys)
-        // the day's key (captain 2026-12-05): unchanged = the day as opened (an Undo back, a rename, a point's name) – grey stays grey
+        val before = storedCode?.let(PlanCode::dayKeys)
+        val now = wholeCode?.let(PlanCode::dayKeys)
+        // the day's key (captain): unchanged = the day as opened (an Undo back, a rename, a point's name) – grey stays grey
         if (before != null && now != null && before.getOrNull(k) == now.getOrNull(k)) return null
         return pinEnds(whole, part).takeIf { it.first != whole }
     }
@@ -230,7 +232,7 @@ object DayFollow {
         }
         val plan = whole.copy(points = points, pinned = whole.pinned.map(::at).toSet(), names = whole.names.mapKeys { at(it.key) },
             nights = PlanDays.clean(points, nights), anchors = whole.anchors.mapKeys { at(it.key) }, openEnds = left)
-        com.onpath.app.debug.Problems.info("plan", "Day ${part.first}: ${ds + de} grey end(s) of the planner now Übernachtung(en) – ${left.size} end(s) stay grey")
+        Problems.info("plan", "Day ${part.first}: ${ds + de} grey end(s) of the planner now Übernachtung(en) – ${left.size} end(s) stay grey")
         val last = part.points.lastIndex
         val now = part.copy(from = part.from, to = part.to + ds + de, startAdded = part.startAdded.takeIf { sp == null },
             endAdded = part.endAdded.takeIf { ep == null },
@@ -241,9 +243,9 @@ object DayFollow {
     /**
      * The open day ends after the day's edit (its part of the plan is [middle] points now): the ends before the day and after
      * it stay at their places – an end sits after the last point of the day it closes, also when a point was added before it.
-     * Every end keeps its own place (lat / lon): the phone never moves one (owner 2026-12-05). An end inside the edited days
+     * Every end keeps its own place (lat / lon): the phone never moves one (owner). An end inside the edited days
      * (only a range of days has one – the phone opens one day at a time, so this is a safeguard) drops alone, reported; the
-     * others keep their places in tag 9 (captain 2026-12-05, rule 5).
+     * others keep their places in tag 9 (captain, rule 5).
      */
     private fun endsAfter(whole: SharedPlan, part: DayPart, middle: Int): List<OpenEnd>? {
         val ends = whole.openEnds ?: return null
@@ -263,7 +265,7 @@ object DayFollow {
                 else -> e.copy(after = e.after + shift)
             }
         }
-        if (out.size < ends.size) com.onpath.app.debug.Problems.warn("plan",
+        if (out.size < ends.size) Problems.warn("plan",
             "${ends.size - out.size} open day end(s) inside the edited days ${part.first}–${part.last} dropped – the others keep their places")
         return out
     }
@@ -287,8 +289,8 @@ object DayFollow {
      */
     fun spliceAt(wholeLine: List<GeoPoint>, startAt: GeoPoint, endAt: GeoPoint, dayLine: List<GeoPoint>): List<GeoPoint> {
         if (wholeLine.isEmpty() || dayLine.isEmpty()) return wholeLine
-        val s = wholeLine.indices.minBy { com.onpath.app.data.Geo.distance(wholeLine[it], startAt) }
-        val e = (s until wholeLine.size).minBy { com.onpath.app.data.Geo.distance(wholeLine[it], endAt) }
+        val s = wholeLine.indices.minBy { Geo.distance(wholeLine[it], startAt) }
+        val e = (s until wholeLine.size).minBy { Geo.distance(wholeLine[it], endAt) }
         return wholeLine.subList(0, s) + dayLine + wholeLine.subList(e + 1, wholeLine.size)
     }
 
@@ -301,7 +303,7 @@ object DayFollow {
     const val SNAP_KEEP_M = 5.0
 
     /**
-     * How far a day's start / goal may move and still be that day (MD-3 / MD-5, owner 2026-11-27 / 11-28: 200 m; the one source
+     * How far a day's start / goal may move and still be that day (MD-3 / MD-5, owner: 200 m; the one source
      * of `MultiDayFlow.SAME_END_M` and `DayPick.SAME_END_M`): a border moved within it keeps the trip's night there.
      */
     const val BORDER_KEEP_M = 200.0
