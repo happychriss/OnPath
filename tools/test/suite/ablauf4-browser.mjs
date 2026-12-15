@@ -61,6 +61,13 @@ const list = [
       if (await x.count()) await x.click().catch(() => {});
       if (await page.locator('dialog.pair[open]').count()) await page.keyboard.press('Escape');
       await waitState(page, () => !document.querySelector('dialog.pair[open]'), null, 15_000, () => Promise.resolve('das Verbinden-Fenster bleibt offen'));
+      // closed after a pairing, the open plan goes to the phone: a new plan's Save asks for its name (main.ts afterPairing,
+      // the app's way) – answered as a person does, with the trip's name (donald's run 20:3x: „Plan speichern“ stayed open)
+      if (await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 5_000 }).then(() => true, () => false)) {
+        say('  „Plan speichern“ nach dem Verbinden: Name der Reise');
+        await page.fill('#saveTitle', C.tourName); await page.click('dialog.savename #saveOk');
+        await waitState(page, () => !document.querySelector('dialog.savename[open]'), null, 30_000, () => Promise.resolve('„Plan speichern“ bleibt offen'));
+      }
     }
     if (!page) { // this step alone (--only): the way of step 1 opened as its link
       await open();
