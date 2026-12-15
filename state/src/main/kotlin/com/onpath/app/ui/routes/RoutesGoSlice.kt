@@ -32,7 +32,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Routes II (cut out of `AppViewModel`, rebuild phase 2 piece 14; the sibling of [RoutesSlice], which it uses): what a tap or
  * a "Los geht's" in My routes does ([requestOpen], [goFromRoutes], [undoNewPlan]), a recorded tour's followed plan
  * ([planFollowedPlan], [goFollowedPlan], [followedPlanLine], [exportFollowedPlan]), the look back at a done tour
- * ([tourReview]), "Als Plan übernehmen" ([planFromTour]) and the plan links in and out ([openSharedPlan], [sharePlan],
+ * ([tourReview]), "Als Plan übernehmen" ([planFromTour]) and the plan links in and out ([openSharedPlan],
  * [shareRoute]).
  *
  * THE BORDER TO THE TOUR: starting or changing what a tour follows (`startNavigation`, `setFollow`, `followShown`,
@@ -282,19 +282,6 @@ class RoutesGoSlice(
             set(v) { host.freeLookAt = v }
         override fun routeEvent(e: RouteRun.Event) = host.routeEvent(e)
     })
-
-    /**
-     * The open plan as a plan.onpath.earth link (PlanLinks) in the share sheet; from two points. No button since 0.13.5
-     * (the sheet's ⋯ is gone – My routes → ⋮ → Share plan, [shareRoute]); kept for the plan-link round trip
-     * (`CorePlanLinkE2ETest`) and the same link shape.
-     */
-    fun sharePlan() {
-        if (plan.points.size < 2) return
-        val pts = plan.points.toList()
-        // the route's name: as saved, else the name a link brought while its points are unchanged
-        val title = plan.savedName ?: links.title(pts)
-        links.share(com.onpath.app.routing.PlanLinks.share(pts, planRoute.activity, planRoute.sac, plan.pinnedIndices(), host::stopName, title, plan.anchorsFor(planRoute.activity, planRoute.sac), planRoute.trails), pts.size, title)
-    }
 
     /**
      * My routes → ⋮ → Share plan (planned routes; owner 2026-10-31, was the plan sheet's ⋯): the saved route as a

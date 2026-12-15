@@ -1217,29 +1217,6 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertNull(app.linkFlow.title(listOf(a, b)))
     }
 
-    @Test fun thePlanOnTheMapIsSharedAsALinkWithItsNamePinsAndActivity() {
-        val app = App()
-        app.go.sharePlan()
-        assertTrue("fewer than two points: no link", app.links.isEmpty())
-        app.draw(a, b, c); app.plan.pin(b)
-        app.stopNames[a] = "Start"
-        app.planRoute.activity = Activity.BIKE_TREKKING
-        app.plan.setSaved("Saved name", 7, listOf(a, b, c))
-        app.go.sharePlan()
-        val (link, title) = app.links.single()
-        assertEquals("Saved name", title)
-        val back = (com.onpath.app.routing.PlanLinks.fromText(link) as com.onpath.app.routing.PlanLinks.Found.Plan).plan
-        assertEquals(listOf(a, b, c), back.points); assertEquals(Activity.BIKE_TREKKING, back.activity); assertEquals(setOf(1), back.pinned)
-        assertEquals(mapOf(0 to "Start"), back.names); assertEquals("Saved name", back.title)
-    }
-
-    @Test fun anUnsavedPlanFromALinkIsSharedWithTheNameTheLinkBrought() {
-        val app = App()
-        app.go.openSharedPlan(sharedPlan(title = "From link")); app.log.clear()
-        app.go.sharePlan()
-        assertEquals("From link", app.links.single().second)
-    }
-
     @Test fun aSavedPlannedRouteIsSharedAsALinkWithItsStopNamesPinsAndAnUnknownActivityIsHike() {
         val app = App()
         app.go.shareRoute(recorded("Track")); app.go.shareRoute(planned("One", via = arrayOf(a)))
