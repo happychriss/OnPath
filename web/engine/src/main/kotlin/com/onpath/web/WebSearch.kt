@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.data.Format
@@ -18,6 +20,7 @@ import com.onpath.app.ui.search.SearchPorts
 import com.onpath.app.ui.search.SearchState
 import com.onpath.app.ui.search.SearchUi
 import java.io.File
+import org.teavm.jso.JSExport
 
 /**
  * The web planner's search (docs/design/web-planner.md) – the app's search code, run in the browser:
@@ -234,3 +237,22 @@ object WebSearch {
         append('"')
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+@JSExport fun searchAddArea(key: String, dir: String): Int = WebSearch.addArea(key, dir)
+@JSExport fun searchHasArea(key: String): Boolean = WebSearch.hasArea(key)
+@JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
+    WebSearch.search(text, lat, lon, route, category)
+/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
+@JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
+    com.onpath.app.search.PhotonProvider.requests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
+    WebSearch.online(text, photonJson, category, placesJson, parksJson)
+/** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
+@JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
+    com.onpath.app.search.NominatimProvider.urlOf(com.onpath.app.search.NominatimProvider.BASE_URL, text, lat, lon)
+/** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
+@JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
+/** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
+@JSExport fun searchCategories(): String = WebSearch.categories()
+@JSExport fun searchReset() = WebSearch.reset()

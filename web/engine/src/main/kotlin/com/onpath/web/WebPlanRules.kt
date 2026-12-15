@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.routing.Activity
@@ -5,6 +7,7 @@ import com.onpath.app.routing.PlanResult
 import com.onpath.app.routing.LongRoute
 import com.onpath.app.domain.PlanStatus
 import com.onpath.strings.*
+import org.teavm.jso.JSExport
 
 /**
  * The app's plan rules the page asks before it routes (docs/design/web-planner.md): the long-route question
@@ -99,3 +102,7 @@ object WebPlanRules {
         } + "}"
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+// plan rules before routing
+@JSExport fun longRoute(points: String, activity: String, multiDay: Boolean): String = WebPlanRules.longRoute(points, activity, multiDay)

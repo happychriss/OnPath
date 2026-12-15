@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.cells.CellState
@@ -12,6 +14,7 @@ import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
 import com.onpath.strings.*
+import org.teavm.jso.JSExport
 
 /**
  * The planner's wait window (form A, owner 2026-11-19 „A, aber nie mehr als 3 Häkchen“) – the app's MapWait + RouteWait
@@ -531,3 +534,22 @@ object WebBgSign {
     /** A new background wait: the green follows only what was seen loading. */
     fun reset() { done.seen(loading = false, done = false, now = 0L) }
 }
+
+// ---- the wait window (form A): WebWait.kt, the page's second engine (waitengine.ts) ----
+@JSExport fun waitStart(shares: String, check: String, part: String) = WebWait.start(shares, check, part)
+/** The search estimate of the run the page starts (runHead's estimateS; < 0 = none): the route wait's line. */
+@JSExport fun waitEstimate(seconds: Double) = WebWait.estimate(seconds)
+@JSExport fun waitTick(now: Double, areas: String, dlDone: Double, dlTotal: Double, map: Boolean, routing: Boolean, join: Double,
+                       routeDone: Int, routeTotal: Int, checking: Boolean, names: String, points: Int, paused: Boolean): String =
+    WebWait.tick(now, areas, dlDone, dlTotal, map, routing, join, routeDone, routeTotal, checking, names, points, paused)
+@JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
+/** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
+@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
+    WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
+/** The background map's sign (WebBgSign / the app's MapBackground): "text\tLOOK\tturning\topens", "" = none. */
+@JSExport fun bgSign(areas: String, notice: Boolean, now: Double): String = WebBgSign.label(areas, notice, now)
+/** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
+@JSExport fun waitLimits(): String = WebWaitFaces.limits()
+/** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */
+@JSExport fun waitPillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+    WebWaitFaces.pillTop(top, bottom, width, pillW, pillH, hasDot, dotX, dotY, gap)

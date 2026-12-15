@@ -1,8 +1,11 @@
 // the page's slice calls live in WebState.kt (WebStateApi): exported beside these as the module's "WebStateApi"
 @file:org.teavm.jso.JSExportClasses(WebStateApi::class)
+// the exports below and in the topic files (WebSync.kt, WebWait.kt, …) form ONE class WebApiKt, TeaVM's main class: their
+// names stay top-level names of the module (each topic file's part is also exported as WebApiKt__<File>Kt; the page never uses it)
+@file:JvmName("WebApiKt")
+@file:JvmMultifileClass
 package com.onpath.web
 
-import kotlin.math.roundToLong
 import com.onpath.app.data.AnchorsJson
 import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.Anchors
@@ -1097,7 +1100,6 @@ object Engine {
         }
     }
 
-
     /** The plan [points] was said yes to earlier on this page (RouteRun.RoutedBefore): not asked again. */
     fun runRoutedBefore(points: String) = chain.routedBefore(parsePoints(points))
 
@@ -1456,16 +1458,6 @@ external fun planProgress(text: String)
 
 @JSExport fun historySnap(routed: String, snapped: String) = Engine.historySnap(routed, snapped)
 
-// the browser's leg store (WebLegStore, worker.ts legs*): which legs to read, hand them over, take the new ones
-@JSExport fun legsWanted(points: String, activity: String, sac: Int): String = Engine.legsWanted(points, activity, sac)
-@JSExport fun legGive(name: String, text: String) = Engine.legStore.give(name, text)
-@JSExport fun legsTaken(): String = Engine.legStore.taken().joinToString(",", "[", "]") { Engine.str(it) }
-@JSExport fun legText(name: String): String = Engine.legStore.text(name)
-@JSExport fun legsLast(): String = Engine.lastLegs
-/** The browser store's bounds = the phone's leg store ([com.onpath.app.data.LegFiles]): `{"files":3000,"bytes":41943040}` (legstore.ts). */
-@JSExport fun legLimits(): String =
-    "{\"files\":${com.onpath.app.data.LegFiles.MAX_FILES},\"bytes\":${com.onpath.app.data.LegFiles.MAX_BYTES}}"
-
 /** The most plan points a shared plan shows as a QR code ([com.onpath.app.routing.PlanLinks.QR_MAX_POINTS], share.ts). */
 @JSExport fun shareQrMax(): String = com.onpath.app.routing.PlanLinks.QR_MAX_POINTS.toString()
 
@@ -1509,43 +1501,6 @@ external fun planProgress(text: String)
     Engine.placeBeside(ax, ay, w, h, left, top, right, bottom, gap, column)
 @JSExport fun locateLabel(located: Boolean, lat: Double, lon: Double, south: Double, west: Double, north: Double, east: Double): String = Engine.locateLabel(located, lat, lon, south, west, north, east)
 
-@JSExport fun searchAddArea(key: String, dir: String): Int = WebSearch.addArea(key, dir)
-
-@JSExport fun searchHasArea(key: String): Boolean = WebSearch.hasArea(key)
-
-@JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
-    WebSearch.search(text, lat, lon, route, category)
-
-/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
-@JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
-    com.onpath.app.search.PhotonProvider.requests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
-
-@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
-    WebSearch.online(text, photonJson, category, placesJson, parksJson)
-
-/** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
-@JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
-    com.onpath.app.search.NominatimProvider.urlOf(com.onpath.app.search.NominatimProvider.BASE_URL, text, lat, lon)
-
-/** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
-@JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
-
-/** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
-@JSExport fun searchCategories(): String = WebSearch.categories()
-
-@JSExport fun searchReset() = WebSearch.reset()
-
-// kept places (WebKept.kt – the app's search/SavedPlaces, owner 2026-11-15 „Orte merken“) and „Zuletzt gesucht“
-@JSExport fun keptState(home: String, favourites: String, code: String): String = WebKept.state(home, favourites, code)
-/** A named route point's kept-place line (its „Merken“ in the point menu, owner 2026-11-26 – the app's Place.ofRoutePoint). */
-@JSExport fun routePointCode(name: String, lat: Double, lon: Double): String =
-    WebKept.encode(com.onpath.app.search.Place.ofRoutePoint(name, lat, lon))
-@JSExport fun keptApply(home: String, favourites: String, op: String, code: String): String = WebKept.apply(home, favourites, op, code)
-@JSExport fun keptStart(home: String, favourites: String, recent: String, all: Boolean, lat: Double, lon: Double, fresh: Boolean): String =
-    WebKept.start(home, favourites, recent, all, lat, lon, fresh)
-@JSExport fun keptStarTapped(code: String, on: Boolean): String { WebKept.starTapped(code, on); return "" }
-@JSExport fun recentAdd(recent: String, code: String): String = WebKept.addRecent(recent, code)
-
 @JSExport fun insertIndex(points: String, lat: Double, lon: Double, lineSnapM: Double): Int =
     Engine.insertIndex(points, lat, lon, lineSnapM)
 
@@ -1581,8 +1536,6 @@ external fun planProgress(text: String)
 
 @JSExport fun problems(): String = Engine.problems()
 
-// plan rules before routing (WebPlanRules.kt) and GPX import (WebImport.kt)
-@JSExport fun longRoute(points: String, activity: String, multiDay: Boolean): String = WebPlanRules.longRoute(points, activity, multiDay)
 @JSExport fun planCancel(cause: String, points: String, activity: String, sac: Int, why: String): String = Engine.planCancel(cause, points, activity, sac, why)
 @JSExport fun runHead(points: String, activity: String, sac: Int, askLong: Boolean, pinned: String, names: String): String = Engine.runHead(points, activity, sac, askLong, pinned, names)
 /** The browser's routing factor and memory (RouteCost, owner 2026-11-27); returns the factor in use. */
@@ -1595,198 +1548,9 @@ external fun planProgress(text: String)
 
 @JSExport fun settleStep(names: String): String = Engine.settleStep(names)
 
-
 @JSExport fun runPlanAnyway(points: String) = Engine.runPlanAnyway(points)
 @JSExport fun runRoutedBefore(points: String) = Engine.runRoutedBefore(points)
-@JSExport fun gpxRead(data: Int8Array, fileName: String, activity: String, sac: Int): String =
-    WebImport.read(data.copyToJavaArray(), fileName, activity, sac)
-@JSExport fun planFromTrack(track: String, activity: String, sac: Int): String =
-    // the wait box's share done (TrackToPlan's calls of its most calls, multi-day tours stage 3): "37 %" via planProgress
-    WebImport.planFromTrack(track, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
-// the track panel's „Als Plan übernehmen“: the app's TrackToPlanState on the page's points (WebTrackToPlan.kt)
-@JSExport fun trackToPlan(plan: String, segments: String, waypoints: String, activity: String, sac: Int): String =
-    WebTrackToPlan.plan(plan, segments, waypoints, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
-// the app's texts for map areas on demand and waits (WebMaps.kt, web-planner.md)
-@JSExport fun mapTexts(): String = WebMaps.texts()
-// ---- plan sync (WebSync.kt, docs/design/web-sync.md) ----
-@JSExport fun syncPairNew(random: String): String = WebSync.pairNew(random)
-@JSExport fun syncPairParse(text: String): String = WebSync.pairParse(text)
-@JSExport fun syncKeys(pair: String): String = WebSync.keys(pair)
-@JSExport fun syncNewId(random: String): String = WebSync.newId(random)
-@JSExport fun syncNewDevice(random: String): String = WebSync.newDevice(random)
-@JSExport fun syncList(ledger: String, device: String): String = WebSync.list(ledger, device)
-@JSExport fun syncDevices(ledger: String, device: String): String = WebSync.devices(ledger, device)
-@JSExport fun syncPhoneGone(ledger: String, phone: String): Boolean = WebSync.phoneGone(ledger, phone)
-@JSExport fun syncState(ledger: String): String = WebSync.state(ledger)
-@JSExport fun syncLimits(): String = WebSync.limits()
-@JSExport fun syncSave(ledger: String, id: String, plan: String, title: String, now: Double, device: String,
-                       routing: String, routingData: String): String =
-    WebSync.save(ledger, id, plan, title, now, device, routing, routingData)
-/**
- * What the phone will read of the plan item [id] in [ledger] – the shared readers it runs too (captain 2026-12-05 „the day is
- * the unit“: tag 11 / field 13 by day key): `{"facts":[{"m":…,"up":…,"down":…,"s":…}|null,…]|null,"overview":{"segments":[n,…],
- * "tol":30,"bytes":…,"days":[[n,…]|null,…],"hash":["…"|null,…],"tips":[[lat,lon,lat,lon],…]}|null,"nights":[i,…],"ends":k}` – per
- * day its piece's point counts and a short hash of its points (null = no piece for that day), each segment's first and last
- * point, the plan points with a night mark and the count of open ends (tag 9). For the tests and the diagnostics.
- */
-@JSExport fun syncItemDerived(ledger: String, id: String): String = try {
-    val item = com.onpath.app.sync.SyncLedger.read(ledger).get(id)
-    val facts = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }?.dayFacts
-    val line = com.onpath.app.sync.PlanOverview.read(item?.plan, item?.overview)
-    val days = com.onpath.app.sync.PlanOverview.readDays(item?.plan, item?.overview)?.second
-    val plan = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }
-    buildString {
-        append("{\"facts\":")
-        append(facts?.joinToString(",", "[", "]") { f -> f?.let { "{\"m\":${it.distanceM},\"up\":${it.ascentM},\"down\":${it.descentM},\"s\":${it.timeS}}" } ?: "null" } ?: "null")
-        append(",\"overview\":")
-        append(line?.let { l -> "{\"segments\":" + l.segments.joinToString(",", "[", "]") { it.size.toString() } + ",\"tol\":${l.toleranceM},\"bytes\":${item?.overview?.length ?: 0}" +
-            ",\"days\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.joinToString(",", "[", "]") { it.size.toString() } ?: "null" } +
-            ",\"hash\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.let { "\"" + pieceHash(it) + "\"" } ?: "null" } +
-            ",\"tips\":" + l.segments.joinToString(",", "[", "]") { s -> listOf(s.first(), s.last()).joinToString(",", "[", "]") { "${it.lat},${it.lon}" } } + "}" } ?: "null")
-        append(",\"nights\":"); append(plan?.nights?.keys?.sorted()?.joinToString(",", "[", "]") ?: "[]")
-        append(",\"ends\":"); append(plan?.openEnds?.size ?: 0)
-        append('}')
-    }
-} catch (e: Exception) {
-    com.onpath.app.debug.Problems.warn("sync", "Reading a plan item's derived parts failed", e); "{\"facts\":null,\"overview\":null}"
-}
-/** A short hash of a day's piece (FNV-1a over its points in 1e-5°) – the same piece, the same hash. */
-internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): String {
-    var h = 0x811c9dc5L
-    fun mix(v: Long) { h = ((h xor (v and 0xffffffffL)) * 0x01000193L) and 0xffffffffL }
-    for (s in segs) { mix(0x7fL); for (g in s) { mix((g.lat * 1e5).roundToLong()); mix((g.lon * 1e5).roundToLong()) } }
-    return h.toString(16)
-}
-/** Save (Speichern) of the page's plan: with this engine's routing fingerprint and rd5 dates (fields 7 / 8, §5.2). */
-@JSExport fun syncSaveRouted(ledger: String, id: String, plan: String, title: String, now: Double, device: String): String =
-    WebSync.saveRouted(ledger, id, plan, title, now, device)
-@JSExport fun syncRename(ledger: String, id: String, title: String, now: Double, device: String): String =
-    WebSync.rename(ledger, id, title, now, device)
-@JSExport fun syncSetFavourite(ledger: String, id: String, favourite: Int, now: Double, device: String): String =
-    WebSync.setFavourite(ledger, id, favourite != 0, now, device)
-@JSExport fun syncPlanFacts(plan: String): String = WebSync.planFacts(plan)
-@JSExport fun syncDelete(ledger: String, id: String, now: Double, device: String): String = WebSync.delete(ledger, id, now, device)
-@JSExport fun syncHello(ledger: String, device: String, name: String, now: Double): String = WebSync.hello(ledger, device, name, now)
-@JSExport fun syncForget(ledger: String): String = WebSync.forget(ledger)
-/** The mailbox lost its history (review sync M4, the app's SyncRound): read from 0, every live item to send again. */
-@JSExport fun syncRestart(ledger: String): String = com.onpath.app.sync.SyncLedger.read(ledger).also { it.restart() }.write()
-/** Save over a saved route that sync changed meanwhile → a copy (review sync H3, the app's sync/SaveRule). */
-@JSExport fun saveKeepsOtherEdit(opened: String, stored: String): Boolean =
-    com.onpath.app.sync.SaveRule.keepsOtherEdit(opened.ifEmpty { null }, stored.ifEmpty { null })
-// names of saved routes and when a route is fitted (the app's routing/PlanNames.kt – was mirrored in plans.ts / main.ts);
-// [taken] = names, one per line
-@JSExport fun planNewRouteName(proposed: String, dated: String, taken: String): String =
-    com.onpath.app.routing.PlanNames.newRouteName(proposed, dated, taken.split('\n').filter { it.isNotEmpty() })
-@JSExport fun planCopyName(name: String, taken: String): String =
-    com.onpath.app.routing.PlanNames.copyName(name, taken.split('\n').filter { it.isNotEmpty() })
-@JSExport fun routeFirst(before: Int, after: Int): Boolean = com.onpath.app.routing.RouteFit.firstRoute(before, after)
-@JSExport fun routeFitAfterPlace(before: String, after: String): Boolean =
-    com.onpath.app.routing.RouteFit.fitAfterPlace(Engine.parsePoints(before), Engine.parsePoints(after))
-@JSExport fun syncApply(ledger: String, pair: String, page: String, upTo: Double): String = WebSync.apply(ledger, pair, page, upTo)
-@JSExport fun syncOutbox(ledger: String, pair: String, random: String): String = WebSync.outbox(ledger, pair, random)
-@JSExport fun syncAcked(ledger: String, sent: String, rev: Double): String = WebSync.acked(ledger, sent, rev)
-// A-017 (web-sync.md folders): JOIN redirect, device role, tracks, push only on Save, read again from the start
-@JSExport fun syncOutboxOf(ledger: String, pair: String, random: String, only: String): String =
-    WebSync.outbox(ledger, pair, random, only)
-@JSExport fun syncHelloAs(ledger: String, device: String, name: String, now: Double, role: Int): String =
-    WebSync.hello(ledger, device, name, now, role)
-/** A hello with the tour count (field 14) as the phone app writes it – for the page's tests that play the phone. */
-@JSExport fun syncHelloTours(ledger: String, device: String, name: String, now: Double, role: Int, tours: Int): String =
-    WebSync.hello(ledger, device, name, now, role, tours)
-@JSExport fun syncPeek(pair: String, page: String): String = WebSync.peek(pair, page)
-@JSExport fun syncJoinBlob(pair: String, device: String, phoneCode: String, now: Double, nonce: String): String =
-    WebSync.joinBlob(pair, device, phoneCode, now, nonce)
-@JSExport fun syncHelloId(device: String): String = WebSync.helloId(device)
-@JSExport fun syncRebase(ledger: String, sameMailbox: Int): String = WebSync.rebase(ledger, sameMailbox != 0)
-/** Tours of folder [from] moved into folder [into] – never stamped newer, nothing in [into] pushed away (owner 2026-11-12). */
-@JSExport fun syncTake(into: String, from: String): String = WebSync.take(into, from)
-@JSExport fun syncSaveTrack(ledger: String, id: String, track: String, title: String, now: Double, device: String): String =
-    WebSync.saveTrack(ledger, id, track, title, now, device)
-@JSExport fun syncTrackFit(segments: String, marks: String, activity: String, sac: Int): String = WebSync.trackFit(segments, marks, activity, sac)
-@JSExport fun syncTrackGpx(track: String, title: String): String = WebSync.trackGpx(track, title)
-/** A synced track's line and numbers for its row in Meine Touren (WebSync.trackLine). */
-@JSExport fun syncTrackLine(track: String): String = WebSync.trackLine(track)
-// kept places ⇄ the sync (web-sync.md: kind 5, the shared PlaceSync with WebKept's line codec)
-@JSExport fun syncPlacesExport(ledger: String, home: String, favourites: String, now: Double, device: String, waiting: String): String =
-    WebSync.placesExport(ledger, home, favourites, now, device, waiting)
-@JSExport fun syncPlacesImport(ledger: String, ids: String, home: String, favourites: String, seenHome: String, seenFavourites: String,
-    seenKnown: Int): String = WebSync.placesImport(ledger, ids, home, favourites, seenHome, seenFavourites, seenKnown != 0)
-@JSExport fun syncPlacesChanged(before: String, after: String): String = WebSync.placesChanged(before, after)
-@JSExport fun syncPlaceItems(ledger: String): String = WebSync.placeItems(ledger)
-@JSExport fun syncPlacesForget(ledger: String): String = WebSync.placesForget(ledger)
-
-// ---- web UI rules (WebUi.kt): route name proposal, POI kind filters ----
-@JSExport fun routeName(line: String, names: String): String = WebUi.routeName(line, names)
-@JSExport fun poiKinds(): String = WebUi.poiKinds()
-// pace setting (WebPace.kt – the app's Settings → Pace)
-@JSExport fun paceSet(hike: String, bike: String): String = WebPace.set(hike, bike)
 /** „Markierten Wegen folgen“ for every route of the engine (Engine.setMarkedTrails): 0 Weniger · 1 Standard · 2 Mehr. */
 @JSExport fun markedTrailsSet(level: Int): Int = Engine.setMarkedTrails(level)
-@JSExport fun paceChoices(activity: String): String = WebPace.choices(activity)
-@JSExport fun planTime(points: String, activity: String, sac: Int): String = WebPace.planTime(points, activity, sac)
-/** The big profile's marked range: length, time and climb of the last plan between two distances (WebPace.rangeStats). */
-@JSExport fun rangeStats(points: String, activity: String, sac: Int, fromM: Double, toM: Double): String = WebPace.rangeStats(points, activity, sac, fromM, toM)
-@JSExport fun poiFilter(original: String, hidden: String): String = WebUi.poiFilter(original, hidden)
-/**
- * The map look for the activity (the app's map/ActivityLayers, as MapController.setOverlay / setSacLimit apply it):
- * `{"visibility":{"<layer id>":true|false,…},"filters":{"routes-hike":[…],"routes-hike-over":[…]}}` for the style's
- * layer ids [layerIds] (comma-separated, style order).
- */
-@JSExport fun activityLayers(activity: String, sac: Int, layerIds: String): String =
-    com.onpath.app.map.ActivityLayers.toJson(Activity.valueOf(activity), sac, layerIds.split(',').filter { it.isNotEmpty() })
-
-// round-trip suggestions (WebSuggest.kt, docs/design/tour-suggestions.md stage 3): op need | run, the wish as JSON
-@JSExport fun suggest(op: String, json: String): String = WebSuggest.call(op, json)
-
-// ---- multi-day tours (WebDays.kt, docs/design/multi-day-tours.md stages 2 + 3, session „mehrtage“ 2026-11-17) ----
-// [tour] = the page's tour text (WebDays.parseTour), "" = a normal plan
-@JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String,
-                          trails: Int, ends: String, facts: Boolean): String =
-    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends, facts)
-@JSExport fun daysView(points: String, activity: String, sac: Int, pinned: String, names: String, tour: String): String =
-    WebDays.view(points, activity, sac, pinned, names, tour)
-@JSExport fun daysRule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
-                       n: Int, lat: Double, lon: Double, text: String): String =
-    WebDays.rule(op, points, activity, sac, pinned, names, tour, n, lat, lon, text)
-@JSExport fun hotelText(text: String): String = WebDays.hotelText(text)
-/** TrackToPlan's range (the trim handles): the track between [fromM] and [toM] along it, "lat,lon;…". */
-@JSExport fun trackCut(track: String, fromM: Double, toM: Double): String =
-    com.onpath.app.routing.TrackToPlan.cut(Engine.parsePoints(track), fromM, toM).joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }
-/** "An die Route anhängen": [add]'s route points after [points] (turned round when its end is nearer). */
-@JSExport fun trackAppend(points: String, add: String): String =
-    com.onpath.app.routing.TrackToPlan.append(Engine.parsePoints(points), Engine.parsePoints(add)).joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }
 
 fun main() {}
-
-// ---- the wait window (form A): WebWait.kt, the page's second engine (waitengine.ts) ----
-@JSExport fun waitStart(shares: String, check: String, part: String) = WebWait.start(shares, check, part)
-/** The search estimate of the run the page starts (runHead's estimateS; < 0 = none): the route wait's line. */
-@JSExport fun waitEstimate(seconds: Double) = WebWait.estimate(seconds)
-@JSExport fun waitTick(now: Double, areas: String, dlDone: Double, dlTotal: Double, map: Boolean, routing: Boolean, join: Double,
-                       routeDone: Int, routeTotal: Int, checking: Boolean, names: String, points: Int, paused: Boolean): String =
-    WebWait.tick(now, areas, dlDone, dlTotal, map, routing, join, routeDone, routeTotal, checking, names, points, paused)
-@JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
-/** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
-@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
-    WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
-/** The background map's sign (WebBgSign / the app's MapBackground): "text\tLOOK\tturning\topens", "" = none. */
-@JSExport fun bgSign(areas: String, notice: Boolean, now: Double): String = WebBgSign.label(areas, notice, now)
-/** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
-@JSExport fun waitLimits(): String = WebWaitFaces.limits()
-/** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */
-@JSExport fun waitPillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
-    WebWaitFaces.pillTop(top, bottom, width, pillW, pillH, hasDot, dotX, dotY, gap)
-
-// ---- live tracking, the viewer page (WebLive.kt, docs/design/live-tracking.md) ----
-@JSExport fun liveKeys(link: String): String = WebLive.keys(link)
-@JSExport fun liveOpen(link: String, name: String, blob: String): String = WebLive.open(link, name, blob)
-@JSExport fun liveStatus(link: String, headBlob: String, gone: Boolean, broken: Boolean, sinceLastWriteMs: Double, endedMs: Double): String =
-    WebLive.status(link, headBlob, gone, broken, sinceLastWriteMs, endedMs)
-@JSExport fun liveNext(sinceLastWriteMs: Double, nextS: Int, emptyAsks: Int, over: Boolean, retryAfterMs: Double): Double =
-    WebLive.next(sinceLastWriteMs, nextS, emptyAsks, over, retryAfterMs)
-// the phone's side for live-smoke.mjs (a fake phone) – the page never calls these
-@JSExport fun liveLink(random: String, base: String): String = WebLive.link(random, base)
-@JSExport fun liveSealHead(link: String, fields: String, nonce: String): String = WebLive.sealHead(link, fields, nonce)
-@JSExport fun liveSealRoute(link: String, line: String, nonce: String): String = WebLive.sealRoute(link, line, nonce)
-@JSExport fun liveSealChunk(link: String, n: Int, points: String, nonce: String): String = WebLive.sealChunk(link, n, points, nonce)
-

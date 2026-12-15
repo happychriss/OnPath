@@ -1,3 +1,5 @@
+@file:JvmName("WebApiKt") // one facade with WebApi.kt: the page's exports stay top-level names of the module
+@file:JvmMultifileClass
 package com.onpath.web
 
 import com.onpath.app.data.Format
@@ -10,6 +12,8 @@ import com.onpath.app.routing.TrackToPlan
 import com.onpath.app.time.TimeEstimate
 import com.onpath.app.ui.ImportRules
 import com.onpath.strings.*
+import org.teavm.jso.JSExport
+import org.teavm.jso.typedarrays.Int8Array
 
 /**
  * GPX import like the app's My routes → Import GPX (AppViewModel.importGpx, docs/design/web-planner.md): the app's
@@ -99,3 +103,10 @@ object WebImport {
         "{\"error\":" + Engine.str(Txt.s(Res.string.plan_from_track_failed)) + "}"
     }
 }
+
+// ---- exports for the page (TeaVM; the module's names, see WebApi.kt) ----
+@JSExport fun gpxRead(data: Int8Array, fileName: String, activity: String, sac: Int): String =
+    WebImport.read(data.copyToJavaArray(), fileName, activity, sac)
+@JSExport fun planFromTrack(track: String, activity: String, sac: Int): String =
+    // the wait box's share done (TrackToPlan's calls of its most calls, multi-day tours stage 3): "37 %" via planProgress
+    WebImport.planFromTrack(track, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
