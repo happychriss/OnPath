@@ -45,6 +45,22 @@ object Provisional {
     fun asksPosition(tourRunning: Boolean, paused: Boolean, serviceHadGps: Boolean): Boolean =
         tourRunning && !paused && !serviceHadGps
 
+    /**
+     * The service's state asks the location tracker for the fused position only on a CHANGE of [asksPosition] ([setWanted] true /
+     * false): not on every state (a request that never stops, battery), and off again with the first GPS fix, a pause, the end.
+     * Runs until [state] ends.
+     */
+    suspend fun follow(state: kotlinx.coroutines.flow.Flow<com.onpath.app.recording.RecState?>, setWanted: (Boolean) -> Unit) {
+        var asked = false
+        state.collect { r ->
+            val ask = asksPosition(r != null, r?.paused == true, r?.hadGpsFix == true)
+            if (ask != asked) {
+                asked = ask
+                setWanted(ask)
+            }
+        }
+    }
+
     /** Near enough to the line ([offM] from it) to count "to go" from the nearest point of it. */
     fun onRoute(offM: Double, fix: Fix): Boolean = offM <= fix.accuracyM + ON_ROUTE_SLACK_M
 

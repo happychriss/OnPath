@@ -14,6 +14,10 @@ import com.onpath.app.navigation.TourSplit
 import com.onpath.app.poi.Poi
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.LegCache
+import com.onpath.app.routing.Planner
+import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.RoutingException
 import com.onpath.app.routing.PlanEdits
 import com.onpath.app.routing.RouteCancel
 import com.onpath.app.routing.WaypointInsertion
@@ -31,6 +35,17 @@ fun interface HoldRouter {
      * spot, an island) or [cancel] fired.
      */
     fun routedLength(a: GeoPoint, b: GeoPoint, act: Activity, level: Int, cancel: RouteCancel): Double
+}
+
+/**
+ * The app's [HoldRouter]: a leg in [legs] answers at once; otherwise one leg by the [Planner] (it lands in the cache for the run
+ * after the decision). A straight leg is a failure, never a length: a measure on the straight line would be a false number.
+ */
+fun engineHoldRouter(legs: () -> LegCache, engine: () -> RoutingEngine) = HoldRouter { a, b, act, level, cancel ->
+    legs().lookup(a, b, act, level)?.let { return@HoldRouter it.leg.distanceM }
+    val r = Planner(engine(), cancel, legs = legs()).plan(listOf(a, b), act, level)
+    if (r.legs.any { it.straight }) throw RoutingException(r.error ?: "no route for the leg")
+    r.distanceM
 }
 
 /**
