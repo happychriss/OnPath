@@ -2,22 +2,11 @@
 // (IndexedDB, by the plan's id) so it lies grey under the plan again when the plan is opened here. Never synced, never in
 // the phone's mailbox, never counted as a tour. Deleting the plan leaves a stray entry – harmless, it is never listed.
 import { problem } from './diag';
+import { openStore, req } from './idb';
 
 const DB = 'onpath-track-under';
 const STORE = 'tracks';
-let dbp: Promise<IDBDatabase | null> | null = null;
-
-function db(): Promise<IDBDatabase | null> {
-  return (dbp ??= new Promise((res) => {
-    try {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => { r.result.createObjectStore(STORE); };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => { problem('gpx', 'track under the plan: no IndexedDB – shown while the page is open', r.error); res(null); };
-    } catch (e) { problem('gpx', 'track under the plan: no IndexedDB – shown while the page is open', e); res(null); }
-  }));
-}
-function req<T>(r: IDBRequest<T>): Promise<T> { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const db = openStore(DB, STORE, (e) => problem('gpx', 'track under the plan: no IndexedDB – shown while the page is open', e));
 
 /** Keeps [track] with the saved plan [id] (replaces what was kept for it). */
 export async function keepUnder(id: string, track: object): Promise<void> {

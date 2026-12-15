@@ -18,6 +18,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification } from 'maplibre-gl';
 import type { Seg } from './routeshape';
 import { problem } from './diag';
+import { openStore, req } from './idb';
 
 /** ThumbRules.TILE_DP – the picture's edge in CSS px (the row's tile). */
 export const TILE = 84;
@@ -94,18 +95,7 @@ export function thumbKey(lineKey: string, segs: Seg[]): string {
 // ---- IndexedDB: key → { blob, bytes, used } ----
 const DB = 'onpath-thumbs', STORE = 'thumbs';
 interface Stored { blob: Blob; bytes: number; used: number }
-let dbp: Promise<IDBDatabase | null> | null = null;
-function db(): Promise<IDBDatabase | null> {
-  return (dbp ??= new Promise((res) => {
-    try {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => { r.result.createObjectStore(STORE); };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => { problem('routes', 'map pictures: no IndexedDB – kept while the page is open', r.error); res(null); };
-    } catch (e) { problem('routes', 'map pictures: no IndexedDB – kept while the page is open', e); res(null); }
-  }));
-}
-function req<T>(r: IDBRequest<T>): Promise<T> { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const db = openStore(DB, STORE, (e) => problem('routes', 'map pictures: no IndexedDB – kept while the page is open', e));
 async function stored(key: string): Promise<Blob | null> {
   const d = await db();
   if (!d) return null;
