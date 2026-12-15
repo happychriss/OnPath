@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch already-built map cells (and their region packages) of an area into a local store, for the planner's local
-tests, measurements and screenshots (laptop: /home/development/Projects/work/onpath-data, never in git).
+tests, measurements and screenshots (a folder outside the repo, never in git).
 
     python3 -I tools/dev/fetch_area.py --store DIR --bbox 5.85,50.32,9.47,52.53          # NRW
     python3 -I tools/dev/fetch_area.py --store DIR --centre 46.67,11.16 --radius-km 40     # Meran

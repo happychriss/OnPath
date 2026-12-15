@@ -10,9 +10,9 @@
 # byte code changes), so btools.router.OnPathHints reaches the island list without reflection – the web planner (TeaVM)
 # then snaps an island point to the next way like the app (docs/design/web-planner.md "Lessons"). Raise the label when the patch
 # changes; RoutingFingerprint.BROUTER_VERSION must match the jar names (RoutingFingerprintTest).
-# Usage: tools/routing/build_brouter_jars.sh [BROUTER_SRC_DIR]
+# Usage: tools/routing/build_brouter_jars.sh BROUTER_SRC_DIR
 set -euo pipefail
-SRC=${1:-/home/user/build/brouter}
+SRC=${1:?usage: build_brouter_jars.sh BROUTER_SRC_DIR}
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 VER=$(grep -oE "version = '[^']+'" "$SRC/buildSrc/src/main/groovy/brouter.version-conventions.gradle" | cut -d"'" -f2)
 VER=${VER:-unknown}-onpath1

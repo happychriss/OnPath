@@ -19,7 +19,7 @@ if [ "$WHAT" != phone ]; then
 fi
 if [ "$WHAT" != jvm ]; then
   SDK=$(sed -n 's/^sdk.dir=//p' "$ROOT/local.properties" 2>/dev/null || true)
-  [ -n "$SDK" ] || SDK=$(sed -n 's/^sdk.dir=//p' /home/development/Projects/work/onpath-app/local.properties)
+  [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
   D8=$(ls "$SDK"/build-tools/*/d8 | sort -V | tail -1)
   "$D8" --release --min-api 26 --output "$W/dex" "$W/cls/PhoneBench.class" "$ROOT"/app/libs/*.jar
   S=${ANDROID_SERIAL:?set ANDROID_SERIAL (the Pixel)}
