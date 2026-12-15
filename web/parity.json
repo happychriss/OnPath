@@ -4488,6 +4488,15 @@
     "core/src/main/kotlin/com/onpath/app/data/KeyValueStore.kt": {
       "blob": "49735b8effa0f9c1c90eb1c76f3841d02adf0251",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/data/StoredState.kt": {
+      "blob": "393552582793e25db21b109cf04b699a02b90f90",
+      "perf": [
+        "const val DIAGNOSTICS_SEEN_MS = \"diagnosticsSeenMs\"",
+        "now - s.getLong(StateKeys.snooze(it), 0L) < PhoneCheck.SNOOZE_MS",
+        "fun diagnosticsSeenMs(s: KeyValueStore): Long = s.getLong(StateKeys.DIAGNOSTICS_SEEN_MS, 0L)",
+        "fun setDiagnosticsSeenMs(s: KeyValueStore, v: Long) = s.putLng(StateKeys.DIAGNOSTICS_SEEN_MS, v)"
+      ]
     }
   },
   "refs": {
