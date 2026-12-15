@@ -592,29 +592,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val holdRouter = com.onpath.app.ui.plan.HoldRouter { a, b, act, level, cancel -> routedLength(a, b, act, level, cancel) }
     val placeAdd: PlaceAddSlice = PlaceAddSlice(
         plan = plan, planEdit = planEdit, planRun = planRun,
-        host = object : com.onpath.app.ui.plan.PlaceAddHost {
-            override fun closeMapOverlays(why: String) = placeMenus.closeMapOverlays(why)
-            override fun openPointMenu(index: Int, via: String) = placeMenus.openPointMenu(index, via = via)
-            override fun closePlaceCard() = placeMenus.closePlaceCard()
-            override fun planMode(): Boolean = tourSession.mode == AppMode.PLAN
-            override fun canEditMap(): Boolean = this@AppViewModel.canEditMap
-            override fun activity(): Activity = this@AppViewModel.planRoute.activity
-            override fun sac(): Int = this@AppViewModel.planRoute.sac
-            override fun routeLine(): List<GeoPoint>? = route?.points
-            override fun touring(): Boolean = recState.value != null
-            override fun myPosition(): GeoPoint? = this@AppViewModel.myPosition()
-            override fun tourPassed(plan: List<GeoPoint>): Set<Int> = tourEdits.tourPassed(plan)
-            override fun followLine(): List<GeoPoint>? = this@AppViewModel.tourFollow.followLine
-            override fun wayThereFrom(): GeoPoint? = tourEdits.wayThereFrom()
-            override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? = tracker.fromMeStart()
-            override fun searchMark(): com.onpath.app.search.Place? = this@AppViewModel.searchFlow.searchMark
-            override fun takePin(lat: Double, lon: Double): com.onpath.app.search.Place? = this@AppViewModel.takePin(lat, lon)
-            override fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean = this@AppViewModel.searchFlow.isCandidate(poi)
-            override fun rememberPlaceName(p: GeoPoint, name: String) = this@AppViewModel.searchFlow.rememberPlaceName(p, name)
-            override fun rememberPoiKind(p: GeoPoint, kind: String?) = placeMenus.rememberPoiKind(p, kind)
-            override fun stopIndexAt(lat: Double, lon: Double): Int = plan.points.indexOfFirst { sameSpot(it, lat, lon) }
-            override fun routeIndexOf(place: com.onpath.app.search.Place): Int? = this@AppViewModel.routeIndexOf(place)
-        },
+        host = com.onpath.app.ui.plan.AppPlaceAddHost(this),
         router = holdRouter,
         holdWorker = planRoute.threads.hold, scope = viewModelScope,
     )
@@ -626,25 +604,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     val placeMenus: com.onpath.app.ui.plan.PlaceMenusSlice = com.onpath.app.ui.plan.PlaceMenusSlice(
         plan = plan, planRun = planRun, placeAdd = placeAdd,
-        host = object : com.onpath.app.ui.plan.PlaceMenusHost {
-            override fun planMode(): Boolean = tourSession.mode == AppMode.PLAN
-            override fun touring(): Boolean = recState.value != null
-            override fun activity(): Activity = this@AppViewModel.planRoute.activity
-            override fun sac(): Int = this@AppViewModel.planRoute.sac
-            override fun route(): PlannedRoute? = this@AppViewModel.route
-            override fun wayThereFrom(): GeoPoint? = tourEdits.wayThereFrom()
-            override fun routeIndexOf(place: com.onpath.app.search.Place): Int? = this@AppViewModel.routeIndexOf(place)
-            override var searchMark: com.onpath.app.search.Place?
-                get() = this@AppViewModel.searchFlow.searchMark
-                set(v) { this@AppViewModel.searchFlow.searchMark = v }
-            override var searchPlace: com.onpath.app.search.Place?
-                get() = this@AppViewModel.searchFlow.searchPlace
-                set(v) { this@AppViewModel.searchFlow.searchPlace = v }
-            override suspend fun offlineIndex(): com.onpath.app.ui.plan.PlaceLookup {
-                val index = search.offlineIndex()
-                return com.onpath.app.ui.plan.PlaceLookup { minLat, minLon, maxLat, maxLon, kinds -> index.placesIn(minLat, minLon, maxLat, maxLon, kinds) }
-            }
-        },
+        host = com.onpath.app.ui.plan.AppPlaceMenusHost(this),
         router = holdRouter, io = Dispatchers.IO, scope = viewModelScope,
     )
     /**
@@ -653,17 +613,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * arguments on unchanged.
      */
     val keptPlaces: com.onpath.app.ui.plan.KeptPlacesSlice = com.onpath.app.ui.plan.KeptPlacesSlice(
-        store = object : com.onpath.app.ui.plan.PlacesStore {
-            override fun saved(): com.onpath.app.search.SavedPlaces = searchStore.saved()
-            override fun update(change: (com.onpath.app.search.SavedPlaces) -> com.onpath.app.search.SavedPlaces): com.onpath.app.search.SavedPlaces =
-                searchStore.update(change = change)
-            override fun backupChanged() = com.onpath.app.backup.Backups.placesChanged(getApplication())
-            override fun syncChanged() = sync.changed("kept places")
-        },
-        host = object : com.onpath.app.ui.plan.KeptPlacesHost {
-            override fun searchMark(): com.onpath.app.search.Place? = this@AppViewModel.searchFlow.searchMark
-            override fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean = this@AppViewModel.searchFlow.isCandidate(poi)
-        },
+        store = com.onpath.app.ui.plan.AppPlacesStore(this),
+        host = com.onpath.app.ui.plan.AppKeptPlacesHost(this),
     )
     /** The point the last edit added or moved: the map's spinner turns there while its route is computed ([RoutingSpot]). */
     var routingSpot by mutableStateOf<GeoPoint?>(null)
@@ -780,7 +731,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val planTimes by lazy {
         com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE))
     }
-    private val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
+    internal val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
     val search by lazy {
         com.onpath.app.ui.search.SearchSession(helperScope, dataFiles.dir, getApplication<Application>().filesDir, searchStore,
             com.onpath.app.search.PhotonProvider(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
@@ -1100,7 +1051,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun isStop(poi: com.onpath.app.poi.Poi): Boolean = plan.points.any { sameSpot(it, poi.lat, poi.lon) }
 
     /** [p] is at [lat] / [lon] (a POI, place or search mark that became a route point keeps its exact coordinate). */
-    private fun sameSpot(p: GeoPoint, lat: Double, lon: Double) =
+    internal fun sameSpot(p: GeoPoint, lat: Double, lon: Double) =
         kotlin.math.abs(p.lat - lat) < 1e-7 && kotlin.math.abs(p.lon - lon) < 1e-7
 
     // ---------------- search + place card (UI in ui/search, logic in search/) ----------------
@@ -1116,14 +1067,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // --- kept places: Zuhause + favourites (owner 2026-11-15, „Orte merken“; SavedPlaces) ---
 
     /** The found place at ([lat], [lon]) goes into the plan: its pin goes; returns that place (null = no pin there). */
-    private fun takePin(lat: Double, lon: Double): com.onpath.app.search.Place? {
+    internal fun takePin(lat: Double, lon: Double): com.onpath.app.search.Place? {
         val m = searchFlow.searchMark?.takeIf { sameSpot(GeoPoint(it.lat, it.lon), lat, lon) }
         searchFlow.clearSearchMarkAt(lat, lon)
         if (m != null) Problems.trace("plan", "Pin taken into the plan: \"${m.title()}\"")
         return m
     }
 
-    private fun routeIndexOf(place: com.onpath.app.search.Place) =
+    internal fun routeIndexOf(place: com.onpath.app.search.Place) =
         plan.points.indexOfFirst { sameSpot(it, place.lat, place.lon) }.takeIf { it >= 0 }
 
     /** Adds the place as a pinned stop (passed exactly), named after the place ([PlaceAddSlice.addPlace]). */
