@@ -213,13 +213,4 @@ object Official {
         for (e in edges) if (out.isNotEmpty() && out[out.size - 1] == e) out.removeAt(out.size - 1) else out.add(e)
         return out.toIntArray() to kept
     }
-
-    /**
-     * official.py `lay_on`: the loop on our network – links along it cheap, others 25 × dearer; from [start] through a
-     * point every ~200 m of it (in its order) and home; a piece our network lacks is skipped. → links, or null.
-     */
-    fun layOn(P: Place, coords: DoubleArray, start: Int): IntArray? {
-        val t = trail(P, coords)
-        return follow(P, t.cost, start, thin(t.index, start))?.first
-    }
 }

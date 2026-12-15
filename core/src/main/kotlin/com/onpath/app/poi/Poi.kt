@@ -32,9 +32,6 @@ data class Poi(
     val firstPhone: String? get() = phone?.split(';')?.firstOrNull()?.trim()?.ifEmpty { null }
 
     companion object {
-        /** The app's texts are German (phone language or the Developer tools override, com.onpath.strings.Txt). */
-        fun isGerman(): Boolean = com.onpath.strings.Txt.language() == "de"
-
         /** Pure mapping from GeoJSON properties (values may be String / Number / null). */
         fun fromProperties(props: Map<String, Any?>, lat: Double, lon: Double): Poi? {
             fun str(k: String): String? = props[k]?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != "null" }

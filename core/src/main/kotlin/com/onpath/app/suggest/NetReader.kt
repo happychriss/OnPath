@@ -548,26 +548,16 @@ class NetReader(private val segmentsDir: File) {
             src.ilon = net.ilonOf(v); src.ilat = net.ilatOf(v); src.selev = selevV
             dst.ilon = tLon; dst.ilat = tLat; dst.selev = ft.selev[j]
             var len = 0.0
-            var up = 0.0
-            var down = 0.0
             var pl = src.ilon; var pa = src.ilat
-            var pe = selevV.toInt()
             var tn = if (geom == null) null else rc.geometryDecoder.decodeGeometry(geom, src, dst, reverse)
             while (tn != null) {
                 len += WayNet.metres(pl, pa, tn.ilon, tn.ilat)
                 pl = tn.ilon; pa = tn.ilat
                 net.shape(pl, pa)
-                val e = tn.selev.toInt()
-                if (e != WayNet.NO_ELE.toInt()) {
-                    if (pe != WayNet.NO_ELE.toInt()) { if (e > pe) up += e - pe else down += pe - e }
-                    pe = e
-                }
                 tn = tn.next
             }
             len += WayNet.metres(pl, pa, tLon, tLat)
-            val e = dst.selev.toInt()
-            if (e != WayNet.NO_ELE.toInt() && pe != WayNet.NO_ELE.toInt()) { if (e > pe) up += e - pe else down += pe - e }
-            net.endLink(len.toFloat(), (up / 4.0).toFloat(), (down / 4.0).toFloat())
+            net.endLink(len.toFloat())
         }
     }
 

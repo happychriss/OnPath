@@ -32,10 +32,10 @@ class SuggestLengthTest {
         fun ele(x: Int) = if (Math.floorMod(x - half, 2) == 0) 800.0 else 800.0 + wave
         for (y in 0 until n) for (x in 0 until n)
             b.addNode(WayNet.ilon(lon + (x - half) * dLon), WayNet.ilat(lat + (y - half) * dLat), (ele(x) * 4).toInt().toShort())
-        fun link(p: Int, q: Int, dz: Double) { b.addLink(p, q, step.toFloat(), kind, up = maxOf(0.0, dz).toFloat(), down = maxOf(0.0, -dz).toFloat()) }
+        fun link(p: Int, q: Int) { b.addLink(p, q, step.toFloat(), kind) }
         for (y in 0 until n) for (x in 0 until n) {
-            if (x + 1 < n) link(y * n + x, y * n + x + 1, ele(x + 1) - ele(x))
-            if (y + 1 < n) link(y * n + x, (y + 1) * n + x, 0.0)
+            if (x + 1 < n) link(y * n + x, y * n + x + 1)
+            if (y + 1 < n) link(y * n + x, (y + 1) * n + x)
         }
         return b.build(half * n + half)
     }
