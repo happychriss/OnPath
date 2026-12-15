@@ -2,15 +2,12 @@ package com.onpath.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.onpath.app.debug.Problems
-import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.map.ReliefAuto
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.setup.CheckId
 import com.onpath.app.setup.Felt
 import com.onpath.app.setup.LastSeen
-import com.onpath.app.setup.PhoneCheck
 import com.onpath.app.setup.VoiceSetup
 import com.onpath.app.setup.VoiceStatus
 import java.io.File
@@ -33,30 +30,26 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
 
     /** When the automatic update check last ran (epoch ms; 0 = never). */
     var updateCheckMs: Long
-        get() = store.getLong("updateCheck", 0)
-        set(v) = store.edit().putLong("updateCheck", v).apply()
+        get() = StoredState.updateCheckMs(store)
+        set(v) = StoredState.setUpdateCheckMs(store, v)
 
     /** Holds on the map that did something, up to [com.onpath.app.domain.HoldHint.LEARNED_HOLDS] (the „Halten“ pill stops then). */
     var holdsDone: Int
-        get() = try { store.getInt("holdsDone", 0) } catch (e: ClassCastException) {
-            Problems.warn("settings", "Setting holdsDone unreadable, counted from 0", e); 0
-        }
-        set(v) = store.edit().putInt("holdsDone", v).apply()
+        get() = StoredState.holdsDone(store)
+        set(v) = StoredState.setHoldsDone(store, v)
 
     /**
      * „Akku sparen“ for one tour (owner, R-10): null = off, [com.onpath.app.domain.tour.BatterySave.NEXT] =
      * the next tour, else that tour's id – kept across a restart (R-07); `recording/BatteryWatch` writes it.
      */
     var batterySaveMark: Long?
-        get() = try { store.getLong("batterySaveMark", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE } } catch (e: ClassCastException) {
-            Problems.warn("settings", "Setting batterySaveMark unreadable, off", e); null
-        }
-        set(v) = store.edit().apply { if (v == null) remove("batterySaveMark") else putLong("batterySaveMark", v) }.apply()
+        get() = StoredState.batterySaveMark(store)
+        set(v) = StoredState.setBatterySaveMark(store, v)
 
     /** The newest crash already announced (Problems' time; the next one is said once). */
     var crashShownUntil: Long
-        get() = store.getLong("crashShownUntil", 0)
-        set(v) = store.edit().putLong("crashShownUntil", v).apply()
+        get() = StoredState.crashShownUntil(store)
+        set(v) = StoredState.setCrashShownUntil(store, v)
 
     /**
      * Live sharing: the name on the viewer page ("Tour von …"); null = never asked, "" = asked and left empty. In Android's
@@ -64,40 +57,36 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
      * (live/LiveFiles, not in backup_rules.xml).
      */
     var liveName: String?
-        get() = try { store.getString("liveName", null) } catch (e: Exception) {
-            Problems.warn("settings", "Setting liveName unreadable, asked again", e); null
-        }
-        set(v) = store.edit().putString("liveName", v).apply()
+        get() = StoredState.liveName(store)
+        set(v) = StoredState.setLiveName(store, v)
 
     /** The app language override (LanguageChoice name; null = the phone's). */
     var appLanguage: String?
-        get() = store.getString("appLanguage", null)
-        set(v) = store.edit().putString("appLanguage", v).apply()
+        get() = StoredState.appLanguage(store)
+        set(v) = StoredState.setAppLanguage(store, v)
 
     /** Fingerprint of the last share / open intent handled (IncomingIntent: not handled twice after a restart). */
     /** My routes' order as `RouteSort.encode` wrote it (owner); null = never chosen (newest first). */
     var routesSort: String?
-        get() = try { store.getString("routesSort", null) } catch (e: Exception) {
-            Problems.warn("settings", "Setting routesSort unreadable, newest first", e); null
-        }
-        set(v) = store.edit().putString("routesSort", v).apply()
+        get() = StoredState.routesSort(store)
+        set(v) = StoredState.setRoutesSort(store, v)
 
     /**
      * The tour under My routes → Zuletzt while the map is empty (owner: exactly one plan there – the one
      * worked on last; RoutesState.recentId); -1 = none known.
      */
     var zuletztId: Long
-        get() = store.getLong("zuletztId", -1L)
-        set(v) = store.edit().putLong("zuletztId", v).apply()
+        get() = StoredState.zuletztId(store)
+        set(v) = StoredState.setZuletztId(store, v)
 
     /** The one-time clean-up of older Zuletzt plans ran (RoutesState.trimDrafts): never again. */
     var zuletztTrimmed: Boolean
-        get() = store.getBoolean("zuletztTrimmed", false)
-        set(v) = store.edit().putBoolean("zuletztTrimmed", v).apply()
+        get() = StoredState.zuletztTrimmed(store)
+        set(v) = StoredState.setZuletztTrimmed(store, v)
 
     var lastIncomingIntent: String?
-        get() = store.getString("lastIncomingIntent", null)
-        set(v) = store.edit().putString("lastIncomingIntent", v).apply()
+        get() = StoredState.lastIncomingIntent(store)
+        set(v) = StoredState.setLastIncomingIntent(store, v)
 
     /**
      * Last chosen activity (owner: the app always starts with it; fresh install → Hike). Older installs:
@@ -128,14 +117,12 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() {
             @Suppress("UNCHECKED_CAST")
             (later.peek("camera") as? Triple<Double, Double, Double>)?.let { return it }
-            return if (!store.contains("camLat")) null else Triple(
-                store.getFloat("camLat", 0f).toDouble(), store.getFloat("camLon", 0f).toDouble(), store.getFloat("camZoom", 12f).toDouble()
-            )
+            return StoredState.camera(store)
         }
         set(v) {
             if (v == null) return
             later.put("camera", v) { e ->
-                e.putFloat("camLat", v.first.toFloat()).putFloat("camLon", v.second.toFloat()).putFloat("camZoom", v.third.toFloat())
+                e.putFloat(StateKeys.CAM_LAT, v.first.toFloat()).putFloat(StateKeys.CAM_LON, v.second.toFloat()).putFloat(StateKeys.CAM_ZOOM, v.third.toFloat())
             }
         }
 
@@ -144,230 +131,217 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = StoredSettings.write(store, v)
 
     var planWaypoints: List<GeoPoint>
-        get() = TourJson.jsonToWaypoints(store.getString("plan", null)).map { GeoPoint(it.lat, it.lon) }
-        set(v) = store.edit().putString("plan", TourJson.waypointsToJson(v.map { GpxWaypoint(it.lat, it.lon, null) })).apply()
+        get() = StoredState.planWaypoints(store)
+        set(v) = StoredState.setPlanWaypoints(store, v)
 
     /**
      * What the plan was last saved or loaded as (name, tour id, points): the plan counts as unsaved when its
      * points differ (RouteRules.isUnsaved). Null name = never saved / loaded.
      */
     var planSavedName: String?
-        get() = store.getString("planSavedName", null)
-        set(v) = store.edit().putString("planSavedName", v).apply()
+        get() = StoredState.planSavedName(store)
+        set(v) = StoredState.setPlanSavedName(store, v)
     var planSavedId: Long
-        get() = store.getLong("planSavedId", -1)
-        set(v) = store.edit().putLong("planSavedId", v).apply()
+        get() = StoredState.planSavedId(store)
+        set(v) = StoredState.setPlanSavedId(store, v)
     var planSavedPoints: List<GeoPoint>?
-        get() = store.getString("planSavedPoints", null)?.let { s -> TourJson.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
-        set(v) = store.edit().putString("planSavedPoints", v?.let { l -> TourJson.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
+        get() = StoredState.planSavedPoints(store)
+        set(v) = StoredState.setPlanSavedPoints(store, v)
 
     /** The detour points the plan's saved route had ([PlanStore.savedAnchorsJson]: "" = none, null = never written). */
     var planSavedAnchors: String?
-        get() = store.getString("planSavedAnchors", null)
-        set(v) = store.edit().putString("planSavedAnchors", v).apply()
+        get() = StoredState.planSavedAnchors(store)
+        set(v) = StoredState.setPlanSavedAnchors(store, v)
 
     /** The profile the plan's saved route had ([PlanStore.savedProfile]); null = none written. */
     var planSavedProfile: String?
-        get() = store.getString("planSavedProfile", null)
-        set(v) = store.edit().putString("planSavedProfile", v).apply()
+        get() = StoredState.planSavedProfile(store)
+        set(v) = StoredState.setPlanSavedProfile(store, v)
     /** The plan was emptied since it was saved / loaded: no longer that route (PlanStore.linkCut). */
     var planLinkCut: Boolean
-        get() = store.getBoolean("planLinkCut", false)
-        set(v) = store.edit().putBoolean("planLinkCut", v).apply()
+        get() = StoredState.planLinkCut(store)
+        set(v) = StoredState.setPlanLinkCut(store, v)
 
     /** The open plan's hidden via points with their profile ([AnchorsJson.writeSet]); null = none. */
     var planAnchors: String?
-        get() = store.getString("planAnchors", null)
-        set(v) = store.edit().putString("planAnchors", v).apply()
+        get() = StoredState.planAnchors(store)
+        set(v) = StoredState.setPlanAnchors(store, v)
 
     /**
      * Multi-day tours (stage 4, ui/MultiDayFlow): the open tour's days and night marks (JSON); null = a normal plan. Kept
      * like the plan's points, so a restart keeps them.
      */
     var planMultiDay: String?
-        get() = store.getString("planMultiDay", null)
-        set(v) = store.edit().putString("planMultiDay", v).apply()
+        get() = StoredState.planMultiDay(store)
+        set(v) = StoredState.setPlanMultiDay(store, v)
 
     /** The day of a multi-day tour being followed as the plan (JSON, ui/MultiDayFlow); null = none. */
     var planDayFollow: String?
-        get() = store.getString("planDayFollow", null)
-        set(v) = store.edit().putString("planDayFollow", v).apply()
+        get() = StoredState.planDayFollow(store)
+        set(v) = StoredState.setPlanDayFollow(store, v)
 
     /** Map areas of multi-day tours the user said "load" to (cell ids), kept beside every plan's corridor. */
     var multiDayMapCells: Set<String>
-        get() = store.getStringSet("multiDayMapCells", null)?.toSet() ?: emptySet()
-        set(v) = store.edit().putStringSet("multiDayMapCells", v).apply()
+        get() = StoredState.multiDayMapCells(store)
+        set(v) = StoredState.setMultiDayMapCells(store, v)
 
     /** The opened trip's map areas per day (the label top right, TripMaps). */
     var multiDayTripMaps: String?
-        get() = store.getString("multiDayTripMaps", null)
-        set(v) = store.edit().putString("multiDayTripMaps", v).apply()
+        get() = StoredState.multiDayTripMaps(store)
+        set(v) = StoredState.setMultiDayTripMaps(store, v)
 
     /** The plan's points as the last plan link brought them (snapped by the router); null = none (core feature C15). */
     var planLinkPoints: List<GeoPoint>?
-        get() = store.getString("planLinkPoints", null)?.let { s -> TourJson.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
-        set(v) = store.edit().putString("planLinkPoints", v?.let { l -> TourJson.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
+        get() = StoredState.planLinkPoints(store)
+        set(v) = StoredState.setPlanLinkPoints(store, v)
 
     /** Waypoints placed on a POI: passed exactly, never straightened by the router. */
     var planPinned: Set<GeoPoint>
-        get() = TourJson.jsonToWaypoints(store.getString("planPinned", null)).map { GeoPoint(it.lat, it.lon) }.toSet()
-        set(v) = store.edit().putString("planPinned", TourJson.waypointsToJson(v.map { GpxWaypoint(it.lat, it.lon, null) })).apply()
+        get() = StoredState.planPinned(store)
+        set(v) = StoredState.setPlanPinned(store, v)
 
     /**
      * Removes the stored pace learned across tours ("paceStore") once – pace is learned per tour only (owner).
      * Returns true when there was one.
      */
-    fun dropOldLearnedPace(): Boolean {
-        if (!store.contains("paceStore")) return false
-        store.edit().remove("paceStore").apply()
-        return true
-    }
+    fun dropOldLearnedPace(): Boolean = StoredState.dropOldLearnedPace(store)
 
     /**
      * Relief switched off by the app on a slow phone (map/ReliefAuto) – kept apart from the setting itself: "reliefAutoOff"
      * = the app did it once (never twice), "reliefByUser" = the user set Relief by hand in Settings → Map (always wins).
      */
     var reliefAuto: ReliefAuto.State
-        get() = ReliefAuto.State(autoOff = store.getBoolean("reliefAutoOff", false),
-            byUser = store.getBoolean("reliefByUser", false))
-        set(v) = store.edit().putBoolean("reliefAutoOff", v.autoOff).putBoolean("reliefByUser", v.byUser).apply()
+        get() = StoredState.reliefAuto(store)
+        set(v) = StoredState.setReliefAuto(store, v)
 
     // ---- Phone setup (docs/design/onboarding-phone-check.md) ----
     /** Phone setup: the voice's test sentence was heard (spoken directions start only then). */
     var voiceHeard: Felt
-        get() = com.onpath.app.debug.enumOrNull<Felt>(store.getString("voiceHeard", null), "settings")
-            ?: Felt.UNKNOWN
-        set(v) = store.edit().putString("voiceHeard", v.name).apply()
+        get() = StoredState.voiceHeard(store)
+        set(v) = StoredState.setVoiceHeard(store, v)
 
     /** The speech output for the app language as last found (recording/Speaker). */
     var voiceStatus: VoiceStatus
-        get() = com.onpath.app.debug.enumOrNull<VoiceStatus>(store.getString("voiceStatus", null), "settings")
-            ?: VoiceStatus.UNKNOWN
-        set(v) = store.edit().putString("voiceStatus", v.name).apply()
+        get() = StoredState.voiceStatus(store)
+        set(v) = StoredState.setVoiceStatus(store, v)
 
     /** Which engine lacks the voice and whether Google's is there (the voice step's text), as last found. */
     var voiceFix: VoiceSetup.Fix?
-        get() = VoiceSetup.decode(store.getString("voiceFix", null))
-        set(v) = store.edit().putString("voiceFix", VoiceSetup.encode(v)).apply()
+        get() = StoredState.voiceFix(store)
+        set(v) = StoredState.setVoiceFix(store, v)
 
     /** The last check of the speech engines as one line (diagnostics export: engine, version, voices). */
     var voiceDetail: String
-        get() = store.getString("voiceDetail", null) ?: "voice not checked yet"
-        set(v) = store.edit().putString("voiceDetail", v).apply()
+        get() = StoredState.voiceDetail(store)
+        set(v) = StoredState.setVoiceDetail(store, v)
 
     /** The user's answer to the vibration test ("Did you feel it?"). */
     var vibrationFelt: Felt
-        get() = com.onpath.app.debug.enumOrNull<Felt>(store.getString("vibrationFelt", null), "settings")
-            ?: Felt.UNKNOWN
-        set(v) = store.edit().putString("vibrationFelt", v.name).apply()
+        get() = StoredState.vibrationFelt(store)
+        set(v) = StoredState.setVibrationFelt(store, v)
 
     /** The user went through the steps for their phone brand ("Done"). */
     var brandStepsDone: Boolean
-        get() = store.getBoolean("brandStepsDone", false)
-        set(v) = store.edit().putBoolean("brandStepsDone", v).apply()
+        get() = StoredState.brandStepsDone(store)
+        set(v) = StoredState.setBrandStepsDone(store, v)
 
     /**
      * The brand page was answered once („Erledigt“ or „Später“, owner): it never comes before a tour again
      * (PhoneCheck.ONCE_BEFORE_TOUR) – only Settings → Phone setup keeps it.
      */
     var brandAnswered: Boolean
-        get() = store.getBoolean("brandAnswered", false)
-        set(v) = store.edit().putBoolean("brandAnswered", v).apply()
+        get() = StoredState.brandAnswered(store)
+        set(v) = StoredState.setBrandAnswered(store, v)
 
     /** Notifications were put off once („Später“, owner): never asked before a tour again – Settings keeps it. */
     var notificationsAnswered: Boolean
-        get() = store.getBoolean("notificationsAnswered", false)
-        set(v) = store.edit().putBoolean("notificationsAnswered", v).apply()
+        get() = StoredState.notificationsAnswered(store)
+        set(v) = StoredState.setNotificationsAnswered(store, v)
 
     /** The welcome ("Set up now / Later") was answered – it is shown once. */
     var setupWelcomeSeen: Boolean
-        get() = store.getBoolean("setupWelcomeSeen", false)
-        set(v) = store.edit().putBoolean("setupWelcomeSeen", v).apply()
+        get() = StoredState.setupWelcomeSeen(store)
+        set(v) = StoredState.setSetupWelcomeSeen(store, v)
 
     /** How often each system dialog was shown (location, notifications) – after a denial Android may stop showing it. */
-    fun asks(what: String): Int = store.getInt("asks_$what", 0)
-    fun countAsk(what: String) = store.edit().putInt("asks_$what", asks(what) + 1).apply()
+    fun asks(what: String): Int = StoredState.asks(store, what)
+    fun countAsk(what: String) = StoredState.countAsk(store, what)
 
     /** Recommended checks put off with "Later" before a tour: id → when (ms). */
-    fun snoozed(now: Long): Set<CheckId> = CheckId.entries.filter {
-        now - store.getLong("snooze_${it.name}", 0L) < PhoneCheck.SNOOZE_MS
-    }.toSet()
-    fun snooze(id: CheckId, now: Long) = store.edit().putLong("snooze_${id.name}", now).apply()
+    fun snoozed(now: Long): Set<CheckId> = StoredState.snoozed(store, now)
+    fun snooze(id: CheckId, now: Long) = StoredState.snooze(store, id, now)
 
     /** What was fine when OnPath was last open, and when (for "your phone removed …"). */
     var lastSeen: LastSeen?
         get() {
             (later.peek("lastSeen") as? LastSeen)?.let { return it }
-            val at = store.getLong("lastSeenAt", 0L).takeIf { it > 0 } ?: return null
-            val ok = store.getString("lastSeenOk", "").orEmpty().split(',').filter { it.isNotEmpty() }.mapNotNull { n ->
-                com.onpath.app.debug.enumOrNull<CheckId>(n, "settings") }.toSet()
-            return LastSeen(ok, at)
+            return StoredState.lastSeen(store)
         }
         // written in Activity.onStop – through [later], so onStop never waits for the disk
-        set(v) { if (v != null) later.put("lastSeen", v) { e -> e.putLong("lastSeenAt", v.atMs).putString("lastSeenOk", v.ok.joinToString(",") { it.name }) } }
+        set(v) { if (v != null) later.put("lastSeen", v) { e -> e.putLong(StateKeys.LAST_SEEN_AT, v.atMs).putString(StateKeys.LAST_SEEN_OK, v.ok.joinToString(",") { it.name }) } }
 
     /** Developer tools unlocked by 7 taps on the version in Settings → About (owner); stays. */
     var devToolsUnlocked: Boolean
-        get() = store.getBoolean("devToolsUnlocked", false)
-        set(v) = store.edit().putBoolean("devToolsUnlocked", v).apply()
+        get() = StoredState.devToolsUnlocked(store)
+        set(v) = StoredState.setDevToolsUnlocked(store, v)
 
     /**
      * Developer tools → „Tourvorschläge“ (docs/design/tour-suggestions.md stage 4): on by default
      * (owner: on for everyone with the card row); the switch stays as an off-switch.
      */
     var suggestTest: Boolean
-        get() = store.getBoolean("suggestTest", true)
-        set(v) = store.edit().putBoolean("suggestTest", v).apply()
+        get() = StoredState.suggestTest(store)
+        set(v) = StoredState.setSuggestTest(store, v)
 
     /**
      * Developer tools → „Day table: all columns in one row“ (night answers 27./28.11.): the multi-day day table with km · Σ km ·
      * ↑ m · time in one row as in the planner; off (default) = Σ km grey under the day's km (ui/DayTableLayout).
      */
     var dayTableOneRow: Boolean
-        get() = store.getBoolean("dayTableOneRow", false)
-        set(v) = store.edit().putBoolean("dayTableOneRow", v).apply()
+        get() = StoredState.dayTableOneRow(store)
+        set(v) = StoredState.setDayTableOneRow(store, v)
 
     /** Developer tools → „Wait box: longer sentence“ (night answer): which sentence the map wait box says; the owner chooses. */
     var waitWhyLong: Boolean
-        get() = store.getBoolean("waitWhyLong", false)
-        set(v) = store.edit().putBoolean("waitWhyLong", v).apply()
+        get() = StoredState.waitWhyLong(store)
+        set(v) = StoredState.setWaitWhyLong(store, v)
 
     /**
      * Developer tools → „Interne Updates“ (captain): the updater also offers test builds (`test-…` pre-releases,
      * update/UpdateChoice); off (default) = only the released versions, as before.
      */
     var internalUpdates: Boolean
-        get() = store.getBoolean("internalUpdates", false)
-        set(v) = store.edit().putBoolean("internalUpdates", v).apply()
+        get() = StoredState.internalUpdates(store)
+        set(v) = StoredState.setInternalUpdates(store, v)
 
     /**
      * Developer tools → „Straßennamen ansagen“ (captain): a turn says the street it goes onto – "rechts in die
      * Laurinstraße" (navigation/StreetNames); on by default (owner), off = no names.
      */
     var announceStreetNames: Boolean
-        get() = store.getBoolean("announceStreetNames", true)
-        set(v) = store.edit().putBoolean("announceStreetNames", v).apply()
+        get() = StoredState.announceStreetNames(store)
+        set(v) = StoredState.setAnnounceStreetNames(store, v)
 
     /**
      * Developer tools → „Kreuzungen ansagen“ (captain): bike "Kreuzung überqueren, dann noch 2 Kilometer
      * weiter", on foot "Geradeaus" at a lone branch (navigation/CrossingCues); on by default (owner), off = none.
      */
     var announceCrossings: Boolean
-        get() = store.getBoolean("announceCrossings", true)
-        set(v) = store.edit().putBoolean("announceCrossings", v).apply()
+        get() = StoredState.announceCrossings(store)
+        set(v) = StoredState.setAnnounceCrossings(store, v)
 
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long
-        get() = store.getLong("diagnosticsSeenMs", 0L)
-        set(v) = store.edit().putLong("diagnosticsSeenMs", v).apply()
+        get() = StoredState.diagnosticsSeenMs(store)
+        set(v) = StoredState.setDiagnosticsSeenMs(store, v)
 
     /** Last check for newer routing data after a route (ms since epoch; AppViewModel.checkRoutingData). */
     var routingDataCheckedAt: Long
-        get() = store.getLong("routingDataCheckedAt", 0L)
-        set(v) = store.edit().putLong("routingDataCheckedAt", v).apply()
+        get() = StoredState.routingDataCheckedAt(store)
+        set(v) = StoredState.setRoutingDataCheckedAt(store, v)
 
     /** The followed line is a shown/imported track, not the plan ("Continue navigation" then does not re-plan). */
     var followIsTrack: Boolean
-        get() = store.getBoolean("followIsTrack", false)
-        set(v) = store.edit().putBoolean("followIsTrack", v).apply()
+        get() = StoredState.followIsTrack(store)
+        set(v) = StoredState.setFollowIsTrack(store, v)
 }
