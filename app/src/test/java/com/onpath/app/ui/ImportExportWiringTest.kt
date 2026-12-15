@@ -24,39 +24,38 @@ class ImportExportWiringTest {
     }
 
     @Test fun theViewModelBuildsTheHelperLazilyWithItsScopeIoAndStore() {
-        has(vm, """val importExport: ImportExport by lazy \{\s+ImportExport\(app, viewModelScope, Dispatchers\.IO, db, object : ImportExportHost""", true)
+        has(vm, """val importExport: ImportExport by lazy \{\s+ImportExport\(app, viewModelScope, Dispatchers\.IO, db, com\.onpath\.app\.ui\.AppImportExportHost\(this\)""", true)
     }
 
     @Test fun theHostAdapterForwardsEachMemberToItsOwn() {
-        val a = vm.indexOf("object : ImportExportHost {"); assertTrue("adapter not found", a >= 0)
-        val b = vm.substring(a, vm.indexOf("        })\n", a))
+        val b = sourceFile("ui/AppImportExportHost.kt").readText()
         for (l in listOf(
-            "override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState",
-            "override val dataFiles: DataFiles get() = this@AppViewModel.dataFiles",
-            "override val prefs: Prefs get() = this@AppViewModel.prefs",
-            "override val cells: com.onpath.app.cells.MapCells get() = this@AppViewModel.cells",
-            "override val sync: com.onpath.app.plansync.PlanSync get() = this@AppViewModel.sync",
-            "override val events: MutableList<UiEvent> get() = this@AppViewModel.events",
-            "override val activity: Activity get() = this@AppViewModel.planRoute.activity",
-            "override val showSettings: Boolean get() = this@AppViewModel.settingsSlice.showSettings",
-            "override fun recheckData() = this@AppViewModel.recheckData()",
-            "override fun packageNote() = this@AppViewModel.packageNote()",
-            "override fun say(text: String, kind: NoticeKind, place: NoticePlace) = this@AppViewModel.notices.say(text, kind, place)",
-            "override fun sayInfo(text: String, place: NoticePlace) = this@AppViewModel.notices.sayInfo(text, place)",
-            "override fun sayError(text: String, place: NoticePlace) = this@AppViewModel.notices.sayError(text, place)",
-            "override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()",
-            "override fun planFactors(a: Activity) = this@AppViewModel.planRoute.planFactors(a)",
-            "override fun defaultName(prefix: String) = this@AppViewModel.defaultName(prefix)",
-            "override fun selectActivity(a: Activity, userChange: Boolean) = this@AppViewModel.planRoute.selectActivity(a, userChange)",
-            "override fun showTrack(s: ShownTrack) = this@AppViewModel.routesFlow.showTrack(s)")) has(b, l)
+            "override val recState: StateFlow<RecState?> get() = vm.recState",
+            "override val dataFiles: DataFiles get() = vm.dataFiles",
+            "override val prefs: Prefs get() = vm.prefs",
+            "override val cells: com.onpath.app.cells.MapCells get() = vm.cells",
+            "override val sync: com.onpath.app.plansync.PlanSync get() = vm.sync",
+            "override val events: MutableList<UiEvent> get() = vm.events",
+            "override val activity: Activity get() = vm.planRoute.activity",
+            "override val showSettings: Boolean get() = vm.settingsSlice.showSettings",
+            "override fun recheckData() = vm.recheckData()",
+            "override fun packageNote() = vm.packageNote()",
+            "override fun say(text: String, kind: NoticeKind, place: NoticePlace) = vm.notices.say(text, kind, place)",
+            "override fun sayInfo(text: String, place: NoticePlace) = vm.notices.sayInfo(text, place)",
+            "override fun sayError(text: String, place: NoticePlace) = vm.notices.sayError(text, place)",
+            "override fun refreshTours() = vm.routesFlow.refreshTours()",
+            "override fun planFactors(a: Activity) = vm.planRoute.planFactors(a)",
+            "override fun defaultName(prefix: String) = vm.defaultName(prefix)",
+            "override fun selectActivity(a: Activity, userChange: Boolean) = vm.planRoute.selectActivity(a, userChange)",
+            "override fun showTrack(s: ShownTrack) = vm.routesFlow.showTrack(s)")) has(b, l)
         for (v in listOf("dataBusy: String?", "restoreProgress: String?", "restoreOffer: Boolean", "restartForData: Boolean",
             "styleVersion: Int", "busy: Busy?", "sac: Int", "routesOpen: Boolean")) {
             val name = v.substringBefore(":")
             val target = mapOf("busy" to "notices.busy", "sac" to "planRoute.sac", "routesOpen" to "routes.open")[name] ?: name // the slice each one is read from (piece 21)
-            has(b, "override var $v\n                get() = this@AppViewModel.$target\n                set(v) { this@AppViewModel.$target = v }")
+            has(b, "override var $v\n        get() = vm.$target\n        set(v) { vm.$target = v }")
         }
         // the kept places live in their slice (piece 12): a restore sets its cache to null through the host
-        has(b, "override var savedPlaces: com.onpath.app.search.SavedPlaces?\n                get() = keptPlaces.savedPlaces\n                set(v) { keptPlaces.savedPlaces = v }")
+        has(b, "override var savedPlaces: com.onpath.app.search.SavedPlaces?\n        get() = vm.keptPlaces.savedPlaces\n        set(v) { vm.keptPlaces.savedPlaces = v }")
     }
 
     @Test fun theBackupAndRestoreGuardsAndWritesAreAsTheyWere() {

@@ -390,17 +390,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Navigate's "▶ Sim", a recorded tour ridden again, the map centre.
      */
     val demo: DemoRides by lazy {
-        DemoRides(viewModelScope, Dispatchers.IO, db, object : DemoRidesHost {
-            override val route: PlannedRoute? get() = this@AppViewModel.route
-            override val shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown
-            override val activity: Activity get() = this@AppViewModel.planRoute.activity
-            override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState
-            override val tours: List<Tour> get() = this@AppViewModel.routes.tours
-            override fun planFactors() = this@AppViewModel.planRoute.planFactors()
-            override fun sayInfo(text: String, place: NoticePlace) = this@AppViewModel.notices.sayInfo(text, place)
-            override fun sayError(text: String, place: NoticePlace) = this@AppViewModel.notices.sayError(text, place)
-            override fun initialCamera() = this@AppViewModel.initialCamera()
-        })
+        DemoRides(viewModelScope, Dispatchers.IO, db, com.onpath.app.ui.AppDemoRidesHost(this))
     }
 
     /** Settings → Diagnostics → "Map cells (debug)": request the cell under the map centre (own-point rule). */
@@ -414,30 +404,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Map cells + routing data on the phone: [MapDataFlow], forwarded member by member (the UI and the E2E tests use these). */
     val mapData: MapDataFlow by lazy {
-        MapDataFlow(getApplication(), db, helperScope, { cells }, object : MapDataFlow.Host {
-            override val mode: AppMode get() = this@AppViewModel.tourSession.mode
-            override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState
-            override val waypoints: List<GeoPoint> get() = this@AppViewModel.plan.points
-            override val route: PlannedRoute? get() = this@AppViewModel.route
-            override val tracker: LocationTracker get() = this@AppViewModel.tracker
-            override val settings: AppSettings get() = this@AppViewModel.settingsSlice.settings
-            override val missing: List<DataFiles.Check> get() = this@AppViewModel.missing
-            override val startModeKnown: Boolean get() = this@AppViewModel.map.startModeKnown
-            override val searchMark: com.onpath.app.search.Place? get() = this@AppViewModel.searchFlow.searchMark
-            override val activity: com.onpath.app.routing.Activity get() = this@AppViewModel.planRoute.activity
-            override var routeError: String?
-                get() = this@AppViewModel.routeError
-                set(v) { this@AppViewModel.routeError = v }
-            override var dataBusy: String?
-                get() = this@AppViewModel.dataBusy
-                set(v) { this@AppViewModel.dataBusy = v }
-            override fun initialCamera() = this@AppViewModel.initialCamera()
-            override fun placeName(at: GeoPoint): String? = searchFlow.stopName(at) ?: planEdit.nearbyNames[at]
-            override suspend fun offlineIndex() = search.offlineIndex()
-            override fun invalidateEngine() { planRoute.dropEngine() }
-            override fun routingDataArrived(names: List<String>) = this@AppViewModel.routingDataArrived(names)
-            override fun say(text: String, kind: NoticeKind, place: NoticePlace) = this@AppViewModel.notices.say(text, kind, place)
-        })
+        MapDataFlow(getApplication(), db, helperScope, { cells }, com.onpath.app.ui.AppMapDataHost(this))
     }
     /** The first-map card on the map (owner 2026-11-08): the map for here still loading / offline after the setup. */
     fun firstMapCard(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>,
@@ -466,7 +433,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Main thread: routing data arrived – the plan is computed again at once (no question: this is planning, not
      * re-routing a tour), so the straight line becomes a route with elevation.
      */
-    private fun routingDataArrived(names: List<String>) {
+    internal fun routingDataArrived(names: List<String>) {
         Problems.info("routing", "Routing data installed (${names.joinToString()}); plan computed again")
         recheckData()
         planRoute.dropEngine() // a new engine reads the new tile
@@ -744,7 +711,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var routingSpot by mutableStateOf<GeoPoint?>(null)
         private set
     var routeError by mutableStateOf<String?>(null)
-        private set
+        internal set
     var highlight by mutableStateOf<GeoPoint?>(null)
     /**
      * Plan points the route does not reach (owner, [PlanGaps]): grey dashed piece + hollow point on the map,
@@ -956,36 +923,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Search + shared places: [SearchFlow], forwarded member by member below
      * (the UI and the E2E tests use these); declared above the init that calls recalc() (stopName). */
     val searchFlow: SearchFlow by lazy {
-        SearchFlow(helperScope, { search }, { searchStore }, object : SearchFlow.Host {
-            override val mode: AppMode get() = this@AppViewModel.tourSession.mode
-            override val startModeKnown: Boolean get() = this@AppViewModel.map.startModeKnown
-            override val canEditMap: Boolean get() = this@AppViewModel.canEditMap
-            override val mapOverlayOpen: Boolean get() = this@AppViewModel.placeMenus.mapOverlayOpen
-            override val routesOpen: Boolean get() = this@AppViewModel.routes.open
-            override val showSettings: Boolean get() = this@AppViewModel.settingsSlice.showSettings
-            override val loadModalOpen: Boolean get() = this@AppViewModel.mapData.loadModalOpen
-            override val waypoints: List<GeoPoint> get() = this@AppViewModel.plan.points
-            override fun historyPoints(): Set<GeoPoint> = plan.historyPoints()
-            override fun enter(m: AppMode) = this@AppViewModel.tourSession.enter(m)
-            override fun closeMapOverlays(why: String) = this@AppViewModel.placeMenus.closeMapOverlays(why)
-            override fun backToMap() {
-                this@AppViewModel.routes.open = false; this@AppViewModel.settingsSlice.showSettings = false
-                mapData.offlineResult = null; planRoute.timeDetails = null; planEdit.routeDetailsOpen = false
-            }
-            override fun closeShownTrack() { if (routesFlow.shown != null) routesFlow.closeShown() }
-            override fun flyTo(at: GeoPoint, zoom: Double) {
-                map.followMe = false; map.freeLookAt = null
-                // an intended fly to a found place: the start camera must not jump back to a late first fix afterwards
-                // (field 2026-11-07, S10: the far destination left the screen once its map had loaded)
-                map.startCameraDone = true; map.userMovedMap = true
-                events += UiEvent.CenterOn(at, zoom)
-            }
-            override fun loadMapsFor(at: GeoPoint, name: String) = mapData.placeSearched(at, name)
-            override fun stopFollowing() { map.followMe = false }
-            override fun holdStartCamera() { map.startCameraDone = true; map.userMovedMap = true }
-            override fun openPoiMenu(poi: com.onpath.app.poi.Poi) = this@AppViewModel.placeMenus.openPoiMenu(poi)
-            override fun say(text: String, kind: NoticeKind, place: NoticePlace) = this@AppViewModel.notices.say(text, kind, place)
-        })
+        SearchFlow(helperScope, { search }, { searchStore }, com.onpath.app.ui.AppSearchHost(this))
     }
 
     /**
@@ -1198,7 +1136,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var restartForData by mutableStateOf(false)
 
     /** " Mixed map files: …" when files from different packages are on the phone, else "". */
-    private fun packageNote(): String {
+    internal fun packageNote(): String {
         val p = dataFiles.packageCheck() ?: return ""
         return if (p.ok) "" else " " + Txt.s(Res.string.msg_package_mixed, p.mismatched.joinToString())
     }
@@ -1222,10 +1160,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Progress text while importing / downloading map data, null when idle. */
     var dataBusy by mutableStateOf<String?>(null)
-        private set
+        internal set
     /** Bumped when map style files changed, so the map reloads its style. */
     var styleVersion by mutableStateOf(0)
-        private set
+        internal set
 
     /** Reload the map style as after a map update (emulator test of the core features, CorePlanE2ETest). */
     @androidx.annotation.VisibleForTesting
@@ -1248,53 +1186,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * import, "Export all" / Export GPX, "Restore from folder", the first-start restore offer.
      */
     val importExport: ImportExport by lazy {
-        ImportExport(app, viewModelScope, Dispatchers.IO, db, object : ImportExportHost {
-            override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState
-            override val dataFiles: DataFiles get() = this@AppViewModel.dataFiles
-            override val prefs: Prefs get() = this@AppViewModel.prefs
-            override val cells: com.onpath.app.cells.MapCells get() = this@AppViewModel.cells
-            override val sync: com.onpath.app.plansync.PlanSync get() = this@AppViewModel.sync
-            override val events: MutableList<UiEvent> get() = this@AppViewModel.events
-            override val activity: Activity get() = this@AppViewModel.planRoute.activity
-            override val showSettings: Boolean get() = this@AppViewModel.settingsSlice.showSettings
-            override var dataBusy: String?
-                get() = this@AppViewModel.dataBusy
-                set(v) { this@AppViewModel.dataBusy = v }
-            override var restoreProgress: String?
-                get() = this@AppViewModel.restoreProgress
-                set(v) { this@AppViewModel.restoreProgress = v }
-            override var restoreOffer: Boolean
-                get() = this@AppViewModel.restoreOffer
-                set(v) { this@AppViewModel.restoreOffer = v }
-            override var restartForData: Boolean
-                get() = this@AppViewModel.restartForData
-                set(v) { this@AppViewModel.restartForData = v }
-            override var styleVersion: Int
-                get() = this@AppViewModel.styleVersion
-                set(v) { this@AppViewModel.styleVersion = v }
-            override var busy: Busy?
-                get() = this@AppViewModel.notices.busy
-                set(v) { this@AppViewModel.notices.busy = v }
-            override var sac: Int
-                get() = this@AppViewModel.planRoute.sac
-                set(v) { this@AppViewModel.planRoute.sac = v }
-            override var routesOpen: Boolean
-                get() = this@AppViewModel.routes.open
-                set(v) { this@AppViewModel.routes.open = v }
-            override var savedPlaces: com.onpath.app.search.SavedPlaces?
-                get() = keptPlaces.savedPlaces
-                set(v) { keptPlaces.savedPlaces = v }
-            override fun recheckData() = this@AppViewModel.recheckData()
-            override fun packageNote() = this@AppViewModel.packageNote()
-            override fun say(text: String, kind: NoticeKind, place: NoticePlace) = this@AppViewModel.notices.say(text, kind, place)
-            override fun sayInfo(text: String, place: NoticePlace) = this@AppViewModel.notices.sayInfo(text, place)
-            override fun sayError(text: String, place: NoticePlace) = this@AppViewModel.notices.sayError(text, place)
-            override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()
-            override fun planFactors(a: Activity) = this@AppViewModel.planRoute.planFactors(a)
-            override fun defaultName(prefix: String) = this@AppViewModel.defaultName(prefix)
-            override fun selectActivity(a: Activity, userChange: Boolean) = this@AppViewModel.planRoute.selectActivity(a, userChange)
-            override fun showTrack(s: ShownTrack) = this@AppViewModel.routesFlow.showTrack(s)
-        })
+        ImportExport(app, viewModelScope, Dispatchers.IO, db, com.onpath.app.ui.AppImportExportHost(this))
     }
 
     // ---------------- activity: [PlanRouteSlice] (rebuild phase 2 piece 8) ----------------
@@ -1716,7 +1608,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** A restore is running: its progress line ("Restoring 5 / 28"); null = none. */
     var restoreProgress by mutableStateOf<String?>(null)
-        private set
+        internal set
 
     init {
         Backups.init(app)

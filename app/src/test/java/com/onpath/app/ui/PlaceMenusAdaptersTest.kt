@@ -25,7 +25,7 @@ class PlaceMenusAdaptersTest {
             "override fun syncChanged() = sync.changed(\"kept places\")",
         ).forEach { assertTrue("the keptPlaces block must have: $it", keptBlock.contains(it)) }
         // the restore and the browser sync drop the cache of the kept places through their hosts
-        assertTrue(vm.contains("            override var savedPlaces: com.onpath.app.search.SavedPlaces?\n                get() = keptPlaces.savedPlaces\n                set(v) { keptPlaces.savedPlaces = v }"))
+        assertTrue(sourceFile("ui/AppImportExportHost.kt").readText().contains("override var savedPlaces: com.onpath.app.search.SavedPlaces?\n        get() = vm.keptPlaces.savedPlaces\n        set(v) { vm.keptPlaces.savedPlaces = v }"))
         assertTrue(vm.contains("            override fun placesChanged() { keptPlaces.savedPlaces = null }"))
     }
 }
