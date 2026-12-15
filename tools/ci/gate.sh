@@ -96,6 +96,16 @@ if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^tools/release/'
   echo "gate: tools/release → python3 -m unittest test_play_publish"
   if [ "$DRY" = 0 ]; then (cd tools/release && python3 -m unittest -q test_play_publish) || rc=1; fi
 fi
+# the map build tools (tools/*.py, trim_base.sh, the themes, the styles and sprites they read): their own tests when they changed
+if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^(tools/[^/]+\.(py|sh)|tools/themes/|tools/cells/|app/src/main/assets/(style|sprites)/)'; then
+  echo "gate: map build tools → python3 -m unittest test_build_terrain test_trim_base test_check_poi_names"
+  if [ "$DRY" = 0 ]; then (cd tools && python3 -m unittest -q test_build_terrain test_trim_base test_check_poi_names >/dev/null 2>&1) || { echo "gate: map build tool tests FAILED (cd tools && python3 -m unittest test_build_terrain test_trim_base test_check_poi_names)"; rc=1; }; fi
+fi
+# the production map upload (tools/dev/*_maps_to_production.py, class 1) and what it imports from tools/cloud/: its own tests when they changed
+if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^tools/(dev/(test_)?(copy|upload)_maps_to_production\.py|cloud/|cells/)'; then
+  echo "gate: tools/dev/*_maps_to_production.py → python3 -m unittest test_copy_maps_to_production test_upload_maps_to_production"
+  if [ "$DRY" = 0 ]; then (cd tools/dev && python3 -m unittest -q test_copy_maps_to_production test_upload_maps_to_production >/dev/null 2>&1) || { echo "gate: production upload tests FAILED (cd tools/dev && python3 -m unittest test_copy_maps_to_production test_upload_maps_to_production)"; rc=1; }; fi
+fi
 # the phone guard (device.sh, the hooks): its own tests when they changed (captain 2026-12-04)
 if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^(tools/dev/(device|gradle_slot)\.sh|tools/dev/test_device_sh\.py|tools/hooks/)'; then
   echo "gate: tools/dev/device.sh → python3 tools/dev/test_device_sh.py"
