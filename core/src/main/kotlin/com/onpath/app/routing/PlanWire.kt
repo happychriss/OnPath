@@ -1,51 +1,14 @@
 package com.onpath.app.routing
 
 /**
- * The bytes under [PlanCode]: varint / zigzag writer and reader and Base64url, split off PlanCode.kt (file size rule).
- * Shared with the web planner as it is (compiled into the engine).
+ * The text under [PlanCode]: Base64url, split off PlanCode.kt (file size rule). The varint writer and reader are the
+ * shared [com.onpath.app.wire.Wire] (D1, 2026-12-15). Shared with the web planner as it is (compiled into the engine).
  */
 internal object PlanWire {
-    class Bytes {
-        private var buf = ByteArray(64)
-        private var size = 0
-        fun byte(v: Int) {
-            if (size == buf.size) buf = buf.copyOf(buf.size * 2)
-            buf[size++] = v.toByte()
-        }
-        fun varint(v: Long) {
-            var x = v
-            while (x >= 0x80) { byte(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }
-            byte(x.toInt())
-        }
-        fun zigzag(v: Long) = varint((v shl 1) xor (v shr 63))
-        fun field(tag: Int, data: ByteArray) {
-            varint(tag.toLong()); varint(data.size.toLong()); data.forEach { byte(it.toInt()) }
-        }
-        fun toArray() = buf.copyOf(size)
-    }
-
-    class Reader(private val b: ByteArray) {
-        private var pos = 0
-        fun more() = pos < b.size
-        fun left() = b.size - pos
-        fun byte(): Int {
-            if (pos >= b.size) throw IndexOutOfBoundsException() // explicit: the web build need not raise it by itself
-            return b[pos++].toInt() and 0xff
-        }
-        fun varint(): Long {
-            var result = 0L
-            var shift = 0
-            while (true) {
-                val v = byte()
-                result = result or ((v and 0x7f).toLong() shl shift)
-                if (v and 0x80 == 0) return result
-                shift += 7
-                require(shift < 63)
-            }
-        }
-        fun zigzag(): Long { val v = varint(); return (v ushr 1) xor -(v and 1) }
-        fun take(n: Int): ByteArray { if (n > left()) throw IndexOutOfBoundsException(); return b.copyOfRange(pos, pos + n).also { pos += n } }
-        fun rest(): ByteArray = take(left())
+    /** A plan code (or one of its tags) that does not read: reported once (the exception as detail, mostly BrokenBytes), then null. */
+    fun <T> damaged(what: String, e: Exception): T? {
+        com.onpath.app.debug.Problems.warn("plan", what, e)
+        return null
     }
 
     /** Base64url without padding (RFC 4648 §5), small and platform free. */

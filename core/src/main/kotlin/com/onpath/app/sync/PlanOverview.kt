@@ -3,6 +3,7 @@ package com.onpath.app.sync
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanCode
+import com.onpath.app.wire.Wire
 import kotlin.math.roundToLong
 
 /**
@@ -132,7 +133,7 @@ object PlanOverview {
     private fun entries(text: String): Pair<Int, List<Entry>>? {
         val b = B64.decode(text) ?: return null
         return try {
-            val r = In(b)
+            val r = Wire.In(b)
             if (r.varint() != FORMAT) return damaged("another format")
             val tol = r.varint().also { require(it in 0..10_000) }.toInt()
             val n = r.varint().also { require(it in 0..PlanCode.MAX_DAYS.toLong()) }.toInt()
@@ -140,7 +141,7 @@ object PlanOverview {
             val out = List(n) {
                 val len = r.varint().also { require(it in 1..r.left().toLong()) }.toInt()
                 val bytes = r.take(len)
-                val e = In(bytes)
+                val e = Wire.In(bytes)
                 val key = e.varint().also { require(it in 0..0xffffffffL) }
                 val segs = e.varint().also { require(it in 1..MAX_SEGMENTS.toLong()) }.toInt()
                 val sizes = IntArray(segs) { e.varint().also { v -> require(v in 2..MAX_POINTS.toLong()) }.toInt() }
@@ -170,7 +171,7 @@ object PlanOverview {
 
     /** One day's entry: its key and its thinned segments. */
     private fun entry(key: Long, segs: List<List<GeoPoint>>): Entry {
-        val out = Out()
+        val out = Wire.Out()
         out.varint(key); out.varint(segs.size.toLong())
         segs.forEach { out.varint(it.size.toLong()) }
         var lat = 0L; var lon = 0L
@@ -183,36 +184,9 @@ object PlanOverview {
     }
 
     private fun encode(tol: Int, entries: List<Entry>): ByteArray {
-        val out = Out()
+        val out = Wire.Out()
         out.varint(FORMAT); out.varint(tol.toLong()); out.varint(entries.size.toLong())
         for (e in entries) { out.varint(e.bytes.size.toLong()); e.bytes.forEach { out.byte(it.toInt()) } }
         return out.toArray()
-    }
-
-    private class Out {
-        private var buf = ByteArray(256)
-        private var size = 0
-        fun byte(v: Int) { if (size == buf.size) buf = buf.copyOf(buf.size * 2); buf[size++] = v.toByte() }
-        fun varint(v: Long) { var x = v; while (x >= 0x80) { byte(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }; byte(x.toInt()) }
-        fun zigzag(v: Long) = varint((v shl 1) xor (v shr 63))
-        fun toArray() = buf.copyOf(size)
-    }
-
-    private class In(private val b: ByteArray) {
-        private var pos = 0
-        fun left() = b.size - pos
-        fun byte(): Int { if (pos >= b.size) throw IndexOutOfBoundsException(); return b[pos++].toInt() and 0xff }
-        fun varint(): Long {
-            var result = 0L; var shift = 0
-            while (true) {
-                val v = byte()
-                result = result or ((v and 0x7f).toLong() shl shift)
-                if (v and 0x80 == 0) return result
-                shift += 7
-                require(shift < 63)
-            }
-        }
-        fun zigzag(): Long { val v = varint(); return (v ushr 1) xor -(v and 1) }
-        fun take(n: Int): ByteArray { if (n > left()) throw IndexOutOfBoundsException(); return b.copyOfRange(pos, pos + n).also { pos += n } }
     }
 }

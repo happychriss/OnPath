@@ -1,6 +1,8 @@
 package com.onpath.app.sync
 
 import com.onpath.app.routing.PlanCode
+import com.onpath.app.debug.Problems
+import com.onpath.app.wire.Wire
 
 /**
  * One synced thing (docs/design/web-sync.md): a saved plan, an imported GPX track, a device's "hello" (its name and
@@ -187,7 +189,7 @@ object SyncFormat {
         B64.encode(Sha256.hash("OnPath device ".encodeToByteArray() + device.encodeToByteArray()).copyOf(ID_BYTES))
 
     fun encode(item: SyncItem): ByteArray {
-        val out = Out()
+        val out = Wire.Out()
         out.byte(ITEM_VERSION); out.byte(item.kind)
         out.bytes(B64.decode(item.id)?.takeIf { it.size == ID_BYTES } ?: throw IllegalArgumentException("bad item id"))
         out.bytes(B64.decode(item.device)?.takeIf { it.size == DEVICE_BYTES } ?: throw IllegalArgumentException("bad device id"))
@@ -199,7 +201,7 @@ object SyncFormat {
         item.track?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }
         item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }
             ?.let { out.field(TAG_PAIR_CODE, it.encodeToByteArray()) }
-        item.role?.takeIf { it > 0 }?.let { r -> out.field(TAG_ROLE, Out().apply { varint(r.toLong()) }.toArray()) }
+        item.role?.takeIf { it > 0 }?.let { r -> out.field(TAG_ROLE, Wire.Out().apply { varint(r.toLong()) }.toArray()) }
         if (item.kind == SyncItem.PLAN) {
             routingOf(item.routing)?.let { out.field(TAG_ROUTING, it.encodeToByteArray()) }
             SyncRoutingData.clean(item.routingData)?.let { out.field(TAG_ROUTING_DATA, it.encodeToByteArray()) }
@@ -207,19 +209,19 @@ object SyncFormat {
                 ?.let { out.field(TAG_OVERVIEW, it) }
         }
         if (item.isUserItem && !item.deleted) item.favourite?.let { f ->
-            out.field(TAG_FAVOURITE, Out().apply { varint(if (f) 1 else 0) }.toArray())
+            out.field(TAG_FAVOURITE, Wire.Out().apply { varint(if (f) 1 else 0) }.toArray())
         }
         if (item.isUserItem && !item.deleted) item.starBase?.takeIf { it > 0 }?.let { b ->
-            out.field(TAG_STAR_BASE, Out().apply { varint(b) }.toArray())
+            out.field(TAG_STAR_BASE, Wire.Out().apply { varint(b) }.toArray())
         }
         if (item.kind == SyncItem.PLACE) SyncPlaces.clean(item.place)?.let { out.field(TAG_PLACE, it.encodeToByteArray()) }
-        if (item.kind == SyncItem.DEVICE) item.tours?.takeIf { it >= 0 }?.let { n -> out.field(TAG_TOURS, Out().apply { varint(n.toLong()) }.toArray()) }
+        if (item.kind == SyncItem.DEVICE) item.tours?.takeIf { it >= 0 }?.let { n -> out.field(TAG_TOURS, Wire.Out().apply { varint(n.toLong()) }.toArray()) }
         return out.toArray()
     }
 
     /** The item in [bytes], or null. [knownTags] = the highest field this reader knows (tests: 12 reads as an app before field 13). */
     fun decode(bytes: ByteArray, knownTags: Int = TAG_LAST): SyncItem? = try {
-        val r = In(bytes)
+        val r = Wire.In(bytes)
         if (r.byte() != ITEM_VERSION) null else {
             val kind = r.byte()
             val id = B64.encode(r.take(ID_BYTES))
@@ -242,16 +244,16 @@ object SyncFormat {
                     TAG_TRACK.toLong() -> track = raw.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let(B64::encode)
                     TAG_PAIR_CODE.toLong() -> pairCode = raw.decodeToString()
                         .takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }
-                    TAG_ROLE.toLong() -> role = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }
+                    TAG_ROLE.toLong() -> role = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }
                         ?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()
                     TAG_ROUTING.toLong() -> routing = routingOf(raw.decodeToString())
                     TAG_ROUTING_DATA.toLong() -> routingData = SyncRoutingData.clean(raw.decodeToString())
-                    TAG_FAVOURITE.toLong() -> favourite = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }
+                    TAG_FAVOURITE.toLong() -> favourite = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }
                         ?.let { v -> if (v == 1L) true else if (v == 0L) false else null } // another value: not said
-                    TAG_STAR_BASE.toLong() -> starBase = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }?.takeIf { it > 0 }
+                    TAG_STAR_BASE.toLong() -> starBase = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }?.takeIf { it > 0 }
                     TAG_PLACE.toLong() -> place = SyncPlaces.clean(raw.decodeToString())
                     TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)
-                    TAG_TOURS.toLong() -> tours = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }
+                    TAG_TOURS.toLong() -> tours = raw.takeIf { it.isNotEmpty() }?.let { Wire.In(it).varint() }
                         ?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()
                     TAG_TRIP_OVERVIEW.toLong() -> Unit // retired: skipped like a newer app's field
                     else -> Unit // a field from a newer app: skip it
@@ -264,10 +266,15 @@ object SyncFormat {
                 place.takeIf { kind == SyncItem.PLACE }, overview.takeIf { !deleted && kind == SyncItem.PLAN },
                 tours.takeIf { kind == SyncItem.DEVICE })
         }
-    } catch (_: IndexOutOfBoundsException) {
-        null // expected: cut-off bytes (damaged local store line); the caller counts it as unreadable
-    } catch (_: IllegalArgumentException) {
-        null // expected: lengths or numbers out of range in damaged bytes
+    } catch (e: IndexOutOfBoundsException) {
+        lost(e) // cut-off bytes (damaged local store line); the caller counts it as unreadable
+    } catch (e: IllegalArgumentException) {
+        lost(e) // damaged bytes (BrokenBytes) or numbers out of range
+    }
+
+    private fun lost(e: Exception): SyncItem? {
+        Problems.warn("sync", "Sync item not readable (cut off or damaged bytes) – skipped", e)
+        return null
     }
 
     /** The blob for [item] in the mailbox of [keys]; [nonce] = 12 fresh random bytes (never reuse one). */
@@ -280,8 +287,17 @@ object SyncFormat {
     /** The item in a [blob] stored as [itemId], or null (wrong key, damaged, moved, newer format). */
     fun open(keys: SyncKeys, itemId: String, blob: ByteArray, aead: Aead = AesGcm): SyncItem? {
         if (blob.size < 1 + AesGcm.NONCE + AesGcm.TAG || blob[0].toInt() != BLOB_VERSION || !isId(itemId)) return null
-        val plain = aead.open(keys.content, blob.copyOfRange(1, 13), aad(keys, itemId), blob.copyOfRange(13, blob.size)) ?: return null
-        return decode(plain)?.takeIf { it.id == itemId }
+        val plain = aead.open(keys.content, blob.copyOfRange(1, 13), aad(keys, itemId), blob.copyOfRange(13, blob.size))
+        if (plain == null) {
+            Problems.warn("sync", "Sync item does not open (wrong key or damaged blob) – skipped")
+            return null
+        }
+        val item = decode(plain) ?: return null // decode reported it
+        if (item.id != itemId) {
+            Problems.warn("sync", "Sync item stored under another id – skipped")
+            return null
+        }
+        return item
     }
 
     /** A title as an item keeps it (no control characters, trimmed, at most [MAX_TITLE]) – to compare with a local name. */
@@ -299,35 +315,6 @@ object SyncFormat {
 
     private fun clean(s: String?, max: Int): String? =
         s?.filter { it >= ' ' }?.trim()?.take(max)?.trim()?.takeIf { it.isNotEmpty() }
-
-    private class Out {
-        private var buf = ByteArray(128)
-        private var size = 0
-        fun byte(v: Int) { if (size == buf.size) buf = buf.copyOf(buf.size * 2); buf[size++] = v.toByte() }
-        fun bytes(b: ByteArray) = b.forEach { byte(it.toInt()) }
-        fun varint(v: Long) { var x = v; while (x >= 0x80) { byte(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }; byte(x.toInt()) }
-        fun field(tag: Int, data: ByteArray) { varint(tag.toLong()); varint(data.size.toLong()); bytes(data) }
-        fun toArray() = buf.copyOf(size)
-    }
-
-    private class In(private val b: ByteArray) {
-        private var pos = 0
-        fun more() = pos < b.size
-        fun left() = b.size - pos
-        fun byte(): Int = b[pos++].toInt() and 0xff
-        fun varint(): Long {
-            var result = 0L
-            var shift = 0
-            while (true) {
-                val v = byte()
-                result = result or ((v and 0x7f).toLong() shl shift)
-                if (v and 0x80 == 0) return result
-                shift += 7
-                require(shift < 63)
-            }
-        }
-        fun take(n: Int): ByteArray { if (n > left()) throw IndexOutOfBoundsException(); return b.copyOfRange(pos, pos + n).also { pos += n } }
-    }
 }
 
 /**
