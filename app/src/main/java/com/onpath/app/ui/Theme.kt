@@ -116,11 +116,6 @@ object OnPathColors {
     val RestInk = Color(0xFFB3B3B3)
     /** Direction, time left, arrival, the tap hint: 6:1 on black (above the 4.5:1 text minimum). */
     val RestDim = Color(0xFF8A8A8A)
-    /**
-     * Small secondary text on the dark Navigate slider track ("Change route · Pause · End"): the rest view's grey,
-     * ≥ 5:1 on the track even over a white map.
-     */
-    val OnDarkMuted = RestInk
 
     // ---- Actions: one colour = one kind of action (owner 2026-11-02, docs/design/ui-style.md "Colour rule") ----
     /**
@@ -247,9 +242,6 @@ object ActionButtons {
     @Composable fun goText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionGo)
     @Composable fun editText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionEdit)
     @Composable fun editOutlined() = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.ActionEdit)
-    /** Pause in the plan's tour row: the light green of Navigate's Pause ([TourActions.GoTonal]). */
-    @Composable fun goTonal() = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-        containerColor = TourActions.GoTonal, contentColor = TourActions.OnGoTonal)
 }
 
 private val scheme = lightColorScheme(
