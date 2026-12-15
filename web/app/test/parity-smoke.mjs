@@ -562,6 +562,9 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   await hp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await hp.evaluate(([pts]) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [0, 1], names: {}, title: null }), [[A, B]]);
   await gotoLink(hp, url + 'index.html?lang=en#p=' + code);
+  // a link where no map is built asks „load maps?“ (askLinkMaps) – answered as a person does before working on the map:
+  // the card stood over the hold menu's „Set as stop“ in CI run 49568360112 (here it may come late or not at all)
+  await hp.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
   const done = () => hp.waitForFunction(() => document.querySelector('#summary .big') && !document.getElementById('status').textContent.includes('Planning'), null, { timeout: 120_000 });
   await done();
   const pts = async () => (await hp.evaluate(() => window.__engine.parse(location.href))).points;
