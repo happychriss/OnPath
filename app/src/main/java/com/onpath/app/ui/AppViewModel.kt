@@ -1247,7 +1247,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * Import, export and backup ([ImportExport] in `:app`; the decisions are [ImportRules] in `:state`): GPX and map-data
      * import, "Export all" / Export GPX, "Restore from folder", the first-start restore offer.
      */
-    val importExport: ImportExport by lazy {
+    val importExport: ImportExport = run {
         ImportExport(app, viewModelScope, Dispatchers.IO, db, object : ImportExportHost {
             override val recState: StateFlow<RecState?> get() = this@AppViewModel.recState
             override val dataFiles: DataFiles get() = this@AppViewModel.dataFiles
