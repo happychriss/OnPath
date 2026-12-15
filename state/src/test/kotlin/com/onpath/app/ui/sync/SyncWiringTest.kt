@@ -22,18 +22,18 @@ class SyncWiringTest {
         return from.substringBefore(end)
     }
 
-    private val routingHost get() = between("object : com.onpath.app.ui.sync.SyncedRoutingHost {", "}, viewModelScope, Dispatchers.IO)")
-    private val driverEngine get() = between("engine = object : com.onpath.app.ui.sync.SyncEngine {", "        host = object")
-    private val driverHost get() = between("host = object : com.onpath.app.ui.sync.SyncHost {", "        recording = recState")
+    private val routingHost get() = sourceFile("ui/sync/AppSyncedRoutingHost.kt").readText()
+    private val driverEngine get() = sourceFile("ui/sync/AppSyncEngine.kt").readText()
+    private val driverHost get() = sourceFile("ui/sync/AppSyncHost.kt").readText()
 
     @Test fun theRoutingHostHandsEachCallToTheMemberTheOldBodyUsed() {
         for (line in listOf(
-            "override fun opened(uuid: String, points: List<GeoPoint>) = sync.opened(uuid, points)",
-            "override fun refreshRoutingTiles(tiles: List<String>, why: String) = this@AppViewModel.refreshRoutingTiles(tiles, why)",
-            "override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()",
-            "override fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) = this@AppViewModel.tourFollow.setSaved(name, id, points)",
-            "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
-            "override fun loadRoutingData(points: List<GeoPoint>) = SyncedPlanData.load(points, cells, mapData.routingData, mapData.mapsLocked)",
+            "override fun opened(uuid: String, points: List<GeoPoint>) = vm.sync.opened(uuid, points)",
+            "override fun refreshRoutingTiles(tiles: List<String>, why: String) = vm.refreshRoutingTiles(tiles, why)",
+            "override fun refreshTours() = vm.routesFlow.refreshTours()",
+            "override fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) = vm.tourFollow.setSaved(name, id, points)",
+            "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
+            "override fun loadRoutingData(points: List<GeoPoint>) = SyncedPlanData.load(points, vm.cells, vm.mapData.routingData, vm.mapData.mapsLocked)",
         )) assertTrue("routing host: $line", routingHost.contains(line))
         assertEquals("nothing else is handed over", 6, Regex("override fun ").findAll(routingHost).count())
     }
@@ -53,15 +53,15 @@ class SyncWiringTest {
     /** The sync object is given the same recording check as before; the driver's engine port is one call each. */
     @Test fun theDriversEnginePortIsOneCallOfThePlanSyncEach() {
         for (line in listOf(
-            "override val state get() = sync.state",
-            "override val marks get() = sync.files.marks.state",
-            "override fun loadMarks() { sync.files.marks.all() }",
-            "override fun markSeen(uuid: String) { sync.files.marks.remove(uuid) }",
-            "override fun start() { sync.start() }",
-            "override fun quiet() = sync.quiet()",
-            "override fun busy() = sync.busy()",
-            "override fun request(why: String, manual: Boolean) { sync.request(why, manual) }",
-            "override fun poll(why: String) = sync.poll(why)",
+            "override val state get() = vm.sync.state",
+            "override val marks get() = vm.sync.files.marks.state",
+            "override fun loadMarks() { vm.sync.files.marks.all() }",
+            "override fun markSeen(uuid: String) { vm.sync.files.marks.remove(uuid) }",
+            "override fun start() { vm.sync.start() }",
+            "override fun quiet() = vm.sync.quiet()",
+            "override fun busy() = vm.sync.busy()",
+            "override fun request(why: String, manual: Boolean) { vm.sync.request(why, manual) }",
+            "override fun poll(why: String) = vm.sync.poll(why)",
         )) assertTrue("engine: $line", driverEngine.contains(line))
         assertEquals(9, Regex("override ").findAll(driverEngine).count())
         assertTrue(vm.contains("recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) }, followed = { plan.linkId })"))
@@ -75,14 +75,14 @@ class SyncWiringTest {
      * driver; this pins that the app's host is that).
      */
     @Test fun theDriversHostSaysItInTheSamePlacesAndRunsTheThreeStepsInOrder() {
-        assertTrue(driverHost.contains("override fun ended() { notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }"))
-        assertTrue(driverHost.contains("override fun placesChanged() { keptPlaces.savedPlaces = null }"))
+        assertTrue(driverHost.contains("override fun ended() { vm.notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }"))
+        assertTrue(driverHost.contains("override fun placesChanged() { vm.keptPlaces.savedPlaces = null }"))
         // a routed plan makes the browser tours' map queue look again (its routed corridor – ToursMapCount, owner 2026-12-06)
-        assertTrue(driverHost.contains("override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) { toursMapCount.recheck() } }"))
-        assertTrue(driverHost.contains("override fun passEnded(toursChanged: Boolean) { toursMapCount.afterPass(toursChanged) }"))
-        assertTrue(driverHost.contains("override fun newerData(tiles: List<String>) { refreshRoutingTiles(tiles, \"a plan from the browser was routed with newer data\") }"))
-        assertTrue(driverHost.contains("SyncPoll.routesScreen(routes.open, settingsSlice.showSettings, settingsSlice.settingsPage?.showsSync == true)"))
-        assertTrue(driverHost.contains("SyncPoll.shown(map.appOnScreen, routes.open, routes.tab == RoutesTab.PLANNED, settingsSlice.showSettings,"))
+        assertTrue(driverHost.contains("override fun toursChanged(toRoute: List<Long>) { vm.routesFlow.refreshTours(); vm.syncedRouting.followSyncedSavedPlan(); vm.syncedRouting.routeSyncedPlans(toRoute) { vm.toursMapCount.recheck() } }"))
+        assertTrue(driverHost.contains("override fun passEnded(toursChanged: Boolean) { vm.toursMapCount.afterPass(toursChanged) }"))
+        assertTrue(driverHost.contains("override fun newerData(tiles: List<String>) { vm.refreshRoutingTiles(tiles, \"a plan from the browser was routed with newer data\") }"))
+        assertTrue(driverHost.contains("SyncPoll.routesScreen(vm.routes.open, vm.settingsSlice.showSettings, vm.settingsSlice.settingsPage?.showsSync == true)"))
+        assertTrue(driverHost.contains("SyncPoll.shown(vm.map.appOnScreen, vm.routes.open, vm.routes.tab == RoutesTab.PLANNED, vm.settingsSlice.showSettings,"))
         assertTrue("the driver starts once, in its own init", vm.contains("init { syncDriver.start() }"))
     }
 
