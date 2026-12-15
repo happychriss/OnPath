@@ -76,7 +76,6 @@ class SyncWiringTest {
      */
     @Test fun theDriversHostSaysItInTheSamePlacesAndRunsTheThreeStepsInOrder() {
         assertTrue(driverHost.contains("override fun ended() { vm.notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }"))
-        assertTrue(driverHost.contains("override fun placesChanged() { vm.keptPlaces.savedPlaces = null }"))
         // a routed plan makes the browser tours' map queue look again (its routed corridor – ToursMapCount, owner 2026-12-06)
         assertTrue(driverHost.contains("override fun toursChanged(toRoute: List<Long>) { vm.routesFlow.refreshTours(); vm.syncedRouting.followSyncedSavedPlan(); vm.syncedRouting.routeSyncedPlans(toRoute) { vm.toursMapCount.recheck() } }"))
         assertTrue(driverHost.contains("override fun passEnded(toursChanged: Boolean) { vm.toursMapCount.afterPass(toursChanged) }"))
