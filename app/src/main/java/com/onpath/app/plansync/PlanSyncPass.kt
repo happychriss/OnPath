@@ -27,6 +27,8 @@ interface TourStore {
     /** Planned routes and imported tracks, recycle bin included (recordings are filtered out by the caller too). */
     fun tours(): List<Tour>
     fun segments(id: Long): List<List<TrackPoint>>
+    /** How many of [tours] the sync brings (live, with a uuid) – a count only, no tour read: the hello during a tour. */
+    fun count(): Int
     /** A new planned route from another device; returns the new tour (its line is routed later – [SyncPassResult.toRoute]). */
     fun addPlan(name: String, plan: PlanContent): Tour
     fun replacePlan(t: Tour, plan: PlanContent): Boolean
@@ -105,7 +107,7 @@ class PlanSyncPass(
         // the hello says how many tours this phone brings into a mailbox (field 14): a browser pairing for the first time
         // knows the 500 together before all of them came up (owner). Only until the mailbox has stored a hello with
         // it – later changes do not rewrite it (a later browser comes by JOIN and reads the whole mailbox). The handshake
-        // during a tour reads no tours and says none: the first full pass after the tour says it. Counted: the
+        // during a tour says it by a count ([handshake]); a pass adds it where an older hello has none. Counted: the
         // items linked to a tour of this phone – not a browser's route still waiting to come in
         val hello = ledger.entries[SyncFormat.deviceItemId(device)]
         val tours = if ((hello?.rev ?: 0L) == 0L || hello?.item?.tours == null)
@@ -148,8 +150,8 @@ class PlanSyncPass(
     /**
      * The pairing handshake during a tour (paired while a tour recorded, the browser waited for
      * the phone forever): only this phone's hello goes up, and one pull shows the browser's hello. No export, no import
-     * – the tours are not read or written; routes the pull brought stay [SyncLinks.pending] and come in after the tour,
-     * the phone's own routes stay in the outbox. Not a good pass ([SyncFiles.lastOk] stays). Null when not paired.
+     * – the tours are not read or written (only counted, [TourStore.count]); routes the pull brought stay
+     * [SyncLinks.pending] and come in after the tour, the phone's own routes stay in the outbox. Not a good pass ([SyncFiles.lastOk] stays). Null when not paired.
      */
     fun handshake(): SyncPassResult? {
         val pairing = files.pairing() ?: return null
@@ -157,8 +159,14 @@ class PlanSyncPass(
         val device = files.device(random)
         val ledger = files.ledger()
         val links = files.links()
-        ledger.hello(device, deviceName, clock(), SyncItem.ROLE_PHONE)
         val hello = SyncFormat.deviceItemId(device)
+        // the count as run() says it (field 14) – a browser waiting for it pairs without it after a while, and during a
+        // tour no full pass comes: one SQL count, no tour read; it does not fail the handshake
+        val stored = ledger.entries[hello]
+        val tours = if ((stored?.rev ?: 0L) == 0L || stored?.item?.tours == null) try { store.count() } catch (e: Exception) {
+            Problems.warn("sync", "Tours not counted for the pairing – the browser gets the number with the next pass", e); null
+        } else null
+        ledger.hello(device, deviceName, clock(), SyncItem.ROLE_PHONE, tours = tours)
         val before = ledger.entries.mapValues { it.value.item }
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger) { it.id == hello }
         for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]), before[id])

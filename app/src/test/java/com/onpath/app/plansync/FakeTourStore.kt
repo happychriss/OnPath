@@ -18,6 +18,7 @@ class FakeTourStore : TourStore {
 
     override fun tours(): List<Tour> = list.toList()
     override fun segments(id: Long) = lines[id] ?: emptyList()
+    override fun count() = list.count { RouteItems.synced(it) && it.deletedMs == null && !it.draft && it.uuid.isNotEmpty() }
 
     fun byName(name: String) = list.single { it.name == name }
     fun live() = list.filter { it.deletedMs == null }

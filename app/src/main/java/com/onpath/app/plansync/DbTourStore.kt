@@ -28,6 +28,8 @@ class DbTourStore(
 
     override fun segments(id: Long): List<List<TrackPoint>> = db.loadSegments(id)
 
+    override fun count(): Int = db.countSynced()
+
     override fun addPlan(name: String, plan: PlanContent): Tour {
         val n = numbers(plan)
         val id = db.insertTour(TourKind.PLANNED, name, plan.activity.name, plan.sac, n[0], n[1], n[2], n[3],
