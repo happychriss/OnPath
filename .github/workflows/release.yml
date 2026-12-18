@@ -140,9 +140,9 @@ jobs:
           cat >> dist/notes.md <<'TXT'
 
           ---
-          **Install on the phone:** open this page on the phone, tap the `.apk` below, then Install.
-          Already installed? OnPath → Settings → Updates → Check for updates.
-          Map data: OnPath → Settings → Map data → Import map data (.zip).
+          **Testen / Try it:** OnPath für Android ist im geschlossenen Test bei Google Play, mitmachen in zwei Schritten: https://onpath.earth/ausprobieren/ · OnPath for Android is in a closed test on Google Play, join in two steps: https://onpath.earth/try/
+
+          **For developers only:** the `.apk` below is "OnPath Test" (`com.onpath.app.test`), a development build signed with a public test key; it installs next to the Google Play app. Update: OnPath Test → Settings → Updates → Check for updates.
           TXT
           ls -la dist
 
