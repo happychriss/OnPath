@@ -101,21 +101,24 @@ class SuggestAsk(
     val ziel: List<String> = emptyList(),
     /** km from–to, measured on the loop itself; it counts instead of [hours] */
     val km: DoubleArray? = null,
+    /** „möglichst eben“ (owner 2026-12-20): relative to the way, no steep stretch – [ascent] is then null */
+    val flat: Boolean = false,
 ) {
     init { require(hours != null || km != null) { "a round-trip wish needs a time or a length" } }
 
     fun wish(S: SuggestSettings): Wish = Wish.of(S, lon, lat, methodActivity(activity), sac.coerceIn(1, 5),
-        hours ?: doubleArrayOf(SuggestAbout.HOURS_START), ascent = ascent, ziel = ziel, km = km, anyUp = ascent == null)
+        hours ?: doubleArrayOf(SuggestAbout.HOURS_START), ascent = ascent, ziel = ziel, km = km, anyUp = ascent == null && !flat, flat = flat)
 
     companion object {
         /**
-         * The wish as the sheets set it: one time or one length, one ascent ([SuggestAbout] gives the span; ≤ 0 = „egal“).
+         * The wish as the sheets set it: one time or one length, one ascent ([SuggestAbout] gives the span; 0 = „egal“, [SuggestAbout.FLAT] = „möglichst eben“).
          * A length counts before a time; with neither there is no question to ask ([SuggestAbout.valid]).
          */
         fun about(lat: Double, lon: Double, activity: Activity, sac: Int, hours: Double, km: Double, ascent: Double?,
                   ziel: List<String> = emptyList()): SuggestAsk =
             SuggestAsk(lat, lon, activity, sac, if (km <= 0.0 && hours > 0.0) SuggestAbout.hours(hours) else null,
-                SuggestAbout.ascent(ascent), ziel, if (km > 0.0) SuggestAbout.km(km, activity) else null)
+                SuggestAbout.ascent(ascent), ziel, if (km > 0.0) SuggestAbout.km(km, activity) else null,
+                flat = ascent != null && ascent < 0.0)
 
         /** The app's activity → the method's (settings.json activities): hike, bike, gravel, mtb. */
         fun methodActivity(a: Activity): String = when (a) {

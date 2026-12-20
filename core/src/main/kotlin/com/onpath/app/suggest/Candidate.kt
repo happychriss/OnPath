@@ -29,6 +29,8 @@ class Candidate(
     /** natur, ruhe, weg, besonderes, form – each 0..1 */
     val axes = DoubleArray(5)
     var score = 0.0
+    /** the steepest stretch of the loop, up or down, as a share ([Generate.steepestGrade]; set by [Generate.measure]) */
+    var steepest = 0.0
     /** the Form parts below 0.995 by name (Zeit, Höhenmeter, doppelt, kreuzt sich) */
     var formParts: LinkedHashMap<String, Double> = LinkedHashMap()
     lateinit var numbers: Numbers
