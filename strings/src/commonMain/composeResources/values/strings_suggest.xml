@@ -6,7 +6,7 @@
     <string name="suggest_note_start_moved">The start was on a path that connects to no other – the loops start %1$s m away on the nearest path.</string>
     <string name="suggest_note_steep">No loop from here fits this time with less than %1$s m of ascent – these are the flattest (from about %2$s m).</string>
     <string name="suggest_note_steep_length">No loop of this length from here has less than %1$s m of ascent – these are the flattest (from about %2$s m).</string>
-    <string name="suggest_note_flat">There is no really flat round trip from here – these are the flattest.</string>
+    <string name="suggest_note_flat">The flattest loops from here. The area is not completely flat.</string>
     <string name="suggest_note_none">No suitable loop could be found from here.</string>
     <string name="suggest_note_less_ascent">No loop from here has that much ascent in this time – these suggestions have less.</string>
     <string name="suggest_note_less_ascent_length">No loop of this length from here has that much ascent – these suggestions have less.</string>

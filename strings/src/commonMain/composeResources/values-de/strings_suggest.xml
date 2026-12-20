@@ -4,7 +4,7 @@
     <string name="suggest_note_start_moved">Der Startpunkt lag auf einem Weg ohne Anschluss – die Runden beginnen %1$s m weiter am nächsten Weg.</string>
     <string name="suggest_note_steep">Unter %1$s Höhenmetern gibt es von hier in dieser Zeit keine Runde – gezeigt sind die flachsten (ab etwa %2$s m).</string>
     <string name="suggest_note_steep_length">Unter %1$s Höhenmetern gibt es von hier in dieser Länge keine Runde – gezeigt sind die flachsten (ab etwa %2$s m).</string>
-    <string name="suggest_note_flat">Ganz ebene Runden gibt es von hier nicht – gezeigt sind die flachsten.</string>
+    <string name="suggest_note_flat">Die flachsten Runden ab hier. Ganz eben ist die Gegend nicht.</string>
     <string name="suggest_note_none">Von hier ließ sich keine passende Runde finden.</string>
     <string name="suggest_note_less_ascent">So viele Höhenmeter sind in dieser Zeit von hier aus nicht zu finden – die Vorschläge haben weniger.</string>
     <string name="suggest_note_less_ascent_length">So viele Höhenmeter sind in dieser Länge von hier aus nicht zu finden – die Vorschläge haben weniger.</string>
