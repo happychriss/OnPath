@@ -25,14 +25,17 @@ class NationalParkSearchTest {
         assertEquals("park", p.first { it.name == "Reserva de Biosfera Torres del Paine" }.kind)
     }
 
-    @Test fun nominatimKeepsParksAndDropsAdministrativeBoundaries() {
+    @Test fun nominatimKeepsParksAndTownsAndDropsCounties() {
         val json = """[{"osm_type":"relation","osm_id":9000001,"lat":"-50.95","lon":"-73.0","category":"boundary",
             "type":"national_park","addresstype":"national_park","name":"Parque Nacional Torres del Paine",
             "address":{"state":"Región de Magallanes y de la Antártica Chilena","country":"Chile","country_code":"cl"}},
             {"osm_type":"relation","osm_id":9000002,"lat":"-51.1","lon":"-72.7","category":"boundary","type":"administrative",
-            "addresstype":"municipality","name":"Torres del Paine"}]"""
+            "addresstype":"municipality","name":"Torres del Paine"},
+            {"osm_type":"relation","osm_id":9000003,"lat":"-51.5","lon":"-72.5","category":"boundary","type":"administrative",
+            "addresstype":"county","name":"Última Esperanza"}]"""
         val p = NominatimParser.parse(json)
-        assertEquals(listOf("Parque Nacional Torres del Paine"), p.map { it.name })
+        // a municipality is a settlement since 2026-12-23 (captain: many towns in AT, CH, IT come so)
+        assertEquals(listOf("Parque Nacional Torres del Paine", "Torres del Paine"), p.map { it.name })
         assertEquals("park", p[0].kind)
     }
 

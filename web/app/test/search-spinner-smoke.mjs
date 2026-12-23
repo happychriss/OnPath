@@ -16,6 +16,7 @@ const { server, url, browser, check, fails } = await start({ segments, dataDir, 
 // the end words as the page has them (shared strings, web/app/src/gen/texts.ts – English first): a wording change stays one place
 const texts = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
 const word = (k) => JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(texts)[1]);
+const DOWN = word('search_online_down'), AGAIN = word('search_online_again');
 const ON_MAP = word('search_nothing_on_map'), ANYWHERE = word('search_nothing_anywhere');
 
 async function page(photon) {
@@ -47,8 +48,8 @@ const state = (p) => p.evaluate(() => ({
   console.log(`   (the spinner stopped ${Date.now() - t0} ms after the first look)`);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
-  check(after.text.endsWith(ON_MAP) && !/Searching online|Online search/.test(after.text),
-    `6 s without an answer, nothing on the map: the map's own „nothing found“, no words about online (online unknown) („${after.text.slice(-120)}“)`);
+  // the map's own „nothing found“, then the line that the online search is not answering (captain 2026-12-09) and its row
+  check(after.text.endsWith(`${ON_MAP} ${DOWN} ${AGAIN}`), `6 s without an answer, nothing on the map: „nothing found“ of the map, the line, the row („${after.text.slice(-190)}“)`);
   await ctx.close();
 }
 // 2. Photon answers at once with nothing: the spinner goes, one sentence for both searches (owner 2026-12-06 10:20)

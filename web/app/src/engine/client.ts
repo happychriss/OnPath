@@ -294,20 +294,30 @@ export class EngineClient {
   }
 
   /** Offline + online hits for the last query, given Photon's answer (the app's merge). */
+  private townsAsk: Promise<boolean> | null = null;
   /**
-   * The online search (the app's PhotonProvider.search): the shared code's requests fetched here – the normal one must
-   * answer, the places-only one may fail – then merged and ranked in the engine. null = the normal request failed.
+   * The world's towns (the app's TownList, ~1.2 MB): fetched with the first search, never with the page. Resolves with true
+   * once the engine has them; a failed fetch is tried again with the next search.
+   */
+  loadTowns(): Promise<boolean> {
+    this.townsAsk ??= this.ask({ type: 'searchTowns' }).then((r) => { if (!r.ok) throw new Error(r.error ?? 'no answer'); return true; })
+      .catch((e) => { problem('search', 'Town list not loaded; searched without it', e); this.townsAsk = null; return false; });
+    return this.townsAsk;
+  }
+
+  /**
+   * The online search (the app's PhotonProvider.search): the shared code's requests fetched here, each with the app's 6 s,
+   * then read, merged and ranked in the engine (OnlineServices). The normal or the places-only answer is enough.
+   * null = the service did not answer.
    */
   async searchOnlineFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
-    const [main, places, parks] = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
-    const placesAsk = places ? fetch(places).then((p) => (p.ok ? p.text() : ''), () => '') : Promise.resolve('');
-    // the parks-only request (captain 2026-12-11, „Yosemite“) beside the others: failing or late, the rest shows as before
-    const parksAsk = parks ? fetch(parks).then((p) => (p.ok ? p.text() : Promise.reject(new Error(`HTTP ${p.status}`))))
-      .catch((e) => { problem('search', 'Online search for parks failed; shown without it', e); return ''; }) : Promise.resolve('');
-    const r = await fetch(main);
-    if (!r.ok) return null;
-    const body = await r.text();
-    return this.searchOnline(text, body, category, await placesAsk, await parksAsk);
+    const urls = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
+    const failed: string[] = [];
+    const bodies = await Promise.all(urls.map((u, i) => fetch(u, { signal: AbortSignal.timeout(ONLINE_TIMEOUT_MS) })
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .catch((e) => { failed.push(`${['normal', 'places', 'parks'][i]}: ${e instanceof Error ? e.message : e}`); return ''; })));
+    if (failed.length) problem('search', `Online search: ${failed.length} of ${urls.length} requests failed; shown without them`, new Error(failed.join(' · ')));
+    return this.searchOnline(text, bodies[0], category, bodies[1], bodies[2]);
   }
 
   /**
@@ -403,6 +413,9 @@ export class EngineClient {
 export const encPoints = (points: [number, number][]) => points.map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`).join(';');
 export const decPoints = (text: string): [number, number][] =>
   text ? text.split(';').map((p) => p.split(',').map(Number) as [number, number]) : [];
+
+/** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner 2026-12-06). */
+export const ONLINE_TIMEOUT_MS = 6000;
 
 /** Nominatim's policy in the page (the app's NominatimGate): one request a second, answers kept a while. */
 const NOMINATIM_GAP_MS = 1000, NOMINATIM_KEEP_MS = 10 * 60_000, NOMINATIM_KEEP_MAX = 30;

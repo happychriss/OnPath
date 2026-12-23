@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "09e8caca5819e07f147040398dc1588c1f9444c7"
+      "blob": "2ca6f57db7e2d6c2629c589fef0b9319dbcd36d4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -97,7 +97,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "f237f44e0479ab0c8169232930b25c055bc14399"
+      "blob": "ee45bfd32833f8be892b0e2dea8500326b16954a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/OptionalSources.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "c355dd94ec40ea1012b8e14e7053d64c3c0e06e4"
+      "blob": "454e5f8d7724899cbe3ea3c84534c095e3c72f15"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -377,7 +377,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "1ba44268289be3c150e3e6155fb23298bfdc8864"
+      "blob": "82ba740d22efb742982e36023e0d4f902c17c956"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "09e8caca5819e07f147040398dc1588c1f9444c7"
+      "blob": "2ca6f57db7e2d6c2629c589fef0b9319dbcd36d4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -3945,11 +3945,12 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "09e8caca5819e07f147040398dc1588c1f9444c7",
+      "blob": "2ca6f57db7e2d6c2629c589fef0b9319dbcd36d4",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
-        "const val DEBOUNCE_MS = 350L"
+        "const val DEBOUNCE_MS = 350L",
+        "else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
@@ -4028,7 +4029,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapCredits.kt": {
-      "blob": "f237f44e0479ab0c8169232930b25c055bc14399",
+      "blob": "ee45bfd32833f8be892b0e2dea8500326b16954a",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {
@@ -4537,6 +4538,19 @@
       "perf": [
         "val body = if (req.readBody && code in 200..299) c.inputStream.use { it.readBytes() } else ByteArray(0)"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
+      "blob": "5580d9e8e50670ed2fce5cff5cc2c45994640395",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
+      "blob": "9d4997ee9653d28e61c1eb93a12caa4b113d1e36",
+      "perf": [
+        "const val MAX_EXACT = 5",
+        "const val MAX_PREFIX = 3",
+        "val EMPTY = TownList(ByteArray(0))",
+        "return all.filter { it.tier == 3 }.take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)"
+      ]
     }
   },
   "refs": {
@@ -4565,7 +4579,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanSettle.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": "engine: NominatimProvider.urlOf via nominatimUrl, NominatimParser + the merge via searchNominatim (Chriss) – the page fetches, so NominatimGate's three numbers (1 request/s, 10 min, 30 answers) are kept in client.ts too; change both"
+      "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": "engine: NominatimProvider.urlOf via nominatimUrl, NominatimParser + the merge via searchNominatim (Chriss) – the page fetches, so NominatimGate's three numbers (1 request/s, 10 min, 30 answers) are kept in client.ts too; change both",
+      "core/src/main/kotlin/com/onpath/app/search/TownList.kt": "engine: searchTowns / search call the shared TownList (Chriss 2026-12-23) – the page only fetches the file, with the first search"
     },
     "web/app/src/engine/types.ts": {
       "app/src/main/java/com/onpath/app/search/SearchStore.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
@@ -4712,8 +4727,7 @@
       "core/src/main/kotlin/com/onpath/app/domain/SharedPlaceMenu.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/domain/TakenPin.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/search/Place.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": "engine: PhotonProvider.requests (the page builds no request itself) · the 0.03° position grid (~3 km, Chriss) – reason (3): shared code the planner compiles as is, the same rounding in both"
+      "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/slices.ts": {
       "core/src/main/kotlin/com/onpath/app/data/Format.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",

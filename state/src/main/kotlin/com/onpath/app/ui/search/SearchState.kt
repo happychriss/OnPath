@@ -15,6 +15,7 @@ import com.onpath.app.search.SearchMerge
 import com.onpath.app.search.SearchQuery
 import com.onpath.app.search.SearchRanking
 import com.onpath.app.search.SearchText
+import com.onpath.app.search.TownList
 
 /** Where the user is and what is planned – read when a search runs. */
 data class SearchContext(val refLat: Double, val refLon: Double, val route: List<GeoPoint>?)
@@ -229,7 +230,7 @@ abstract class SearchState(
     /** [next] as the list on screen: for the text already shown, rows on screen stay and new ones go below. */
     protected fun shownList(cur: SearchUi, key: String, next: List<SearchHit>, query: String? = null): List<SearchHit> {
         val shown = cur.shown
-        return if (shown != null && cur.shownFor == key) SearchRanking.keepShown(shown, next, query) else next
+        return SearchRanking.goalsFirst(if (shown != null && cur.shownFor == key) SearchRanking.keepShown(shown, next) else next, query)
     }
 
     // ---------------- a run, as stages ----------------
@@ -276,12 +277,17 @@ abstract class SearchState(
         return SearchRanking.onlineHits(SearchMerge.onlineExtras(hits.map { it.place }, keep), s.q, queryTowns, cLat, cLon)
     }
 
+    /** Offline stage: [hits] with the world's towns named like the text ([TownList]). */
+    fun withTowns(s: Search, hits: List<SearchHit>, towns: TownList): List<SearchHit> =
+        if (s.kinds != null && "place" !in s.kinds) hits
+        else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)
+
     /** The offline answer is there. False = a newer run came meanwhile (dropped). */
     fun offlineDone(s: Search, hits: List<SearchHit>, carried: List<SearchHit>): Boolean {
         if (s.gen != generation) return false
         val cur = ui
         ui = cur.copy(hits = hits, online = carried, hasRoute = s.ctx.route != null,
-            shown = shownList(cur, s.key, SearchRanking.mix(hits, carried)), shownFor = s.key, offlineFor = s.key)
+            shown = shownList(cur, s.key, SearchRanking.mix(hits, carried), s.text), shownFor = s.key, offlineFor = s.key)
         return true
     }
 
@@ -314,12 +320,17 @@ abstract class SearchState(
         if (answer == null) { ui = ui.copy(onlineState = OnlineState.FAILED); return }
         onlineCentre = answer.lat to answer.lon
         val cur = ui
-        val offline = if (cur.shownFor == s.key) cur.hits else emptyList()
-        val extras = SearchMerge.onlineExtras(offline.map { it.place } + cur.online.map { it.place }, answer.places)
+        val before = if (cur.shownFor == s.key) cur.hits else emptyList()
+        // a town of the list that OpenStreetMap answered too is one row: OpenStreetMap's, with the list's other names
+        val answered = answer.places.map { SearchMerge.withListNames(it, before.map { h -> h.place }) }
+        val offline = before.filterNot { h -> SearchMerge.fromTownList(h.place) && answered.any { SearchMerge.sameTown(h.place, it) } }
+        val extras = SearchMerge.onlineExtras(offline.map { it.place } + cur.online.map { it.place }, answered)
             .filter { s.kinds == null || it.kind in s.kinds }
         // scored like the offline hits, so both rank in one list
-        val all = cur.online + SearchRanking.onlineHits(extras, s.q, answer.towns, answer.lat, answer.lon)
-        ui = cur.copy(online = all, onlineState = OnlineState.DONE,
+        val all = cur.online + SearchRanking.onlineHits(extras, s.q, answer.towns, answer.lat, answer.lon).map { h ->
+            h.copy(people = before.firstOrNull { SearchMerge.fromTownList(it.place) && SearchMerge.sameTown(it.place, h.place) }?.people ?: 0)
+        }
+        ui = cur.copy(hits = if (cur.shownFor == s.key) offline else cur.hits, online = all, onlineState = OnlineState.DONE,
             shown = shownList(cur, s.key, SearchRanking.mix(offline, all), s.text), shownFor = s.key)
     }
 }

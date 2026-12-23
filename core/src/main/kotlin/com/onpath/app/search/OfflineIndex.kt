@@ -26,8 +26,9 @@ data class SearchQuery(
 /**
  * One ranked result. [tier]: 3 = whole name equals the query, 2 = name/words start with it, 1 = other match.
  * [score]: text match, kind boost, minus distance (higher = better); see [SearchRanking.ORDER].
+ * [people]: how many live there, for a town the [TownList] knows; else 0.
  */
-data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean)
+data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0)
 
 /**
  * In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names
@@ -371,7 +372,7 @@ object SearchRanking {
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
-            if (p.kind == "place" && p.name != null && SearchText.normalize(p.name) == qFull) score += OnlineRanking.EXACT_PLACE_BONUS
+            if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
             SearchHit(p, score, tier, d, false)
         }
     }
@@ -394,29 +395,69 @@ object SearchRanking {
 
     /**
      * The next list for the SAME text as the one on screen ([shown]): every row shown stays where it is (updated when
-     * [next] has it again), rows of [next] not shown yet go below, in [next]'s order. Nothing moves or vanishes under
-     * the finger (owner; field bug 0.13.2: the restaurant shown, then the list jumped). A new text is ranked afresh.
+     * [next] has it again – a town of the [TownList] by the same town from OpenStreetMap), rows of [next] not shown yet go
+     * below, in [next]'s order. Nothing moves or vanishes under the finger (owner; field bug 0.13.2: the restaurant shown,
+     * then the list jumped). A new text is ranked afresh.
      */
-    fun keepShown(shown: List<SearchHit>, next: List<SearchHit>, query: String? = null): List<SearchHit> {
-        val kept = shown.map { s -> next.firstOrNull { it.place.id == s.place.id } ?: s }
-        val added = next.filter { n -> shown.none { it.place.id == n.place.id || SearchMerge.samePlace(it.place, n.place) } }
-        // one exception (owner, „Paris“ from Hilden: the city was row 23, under „Bäckerei de paris“, „PARS“ …):
-        // an online town / city / village named exactly like the query goes up – after the rows on screen whose name IS the
-        // query, before the fuzzy ones. Everything else keeps the rule above.
-        val q = SearchText.normalize(query)
-        if (q.isEmpty()) return kept + added
-        val exact = added.filter { isExactPlace(it.place, q) }
-        if (exact.isEmpty()) return kept + added
-        val lead = kept.takeWhile { it.place.name != null && SearchText.normalize(it.place.name) == q }
-        return lead + exact + kept.drop(lead.size) + added.filter { it !in exact }
+    fun keepShown(shown: List<SearchHit>, next: List<SearchHit>): List<SearchHit> {
+        fun same(a: Place, b: Place) = a.id == b.id || SearchMerge.samePlace(a, b) || SearchMerge.sameTown(a, b)
+        val kept = shown.map { s ->
+            next.firstOrNull { it.place.id == s.place.id }
+                ?: next.firstOrNull { SearchMerge.fromTownList(s.place) && SearchMerge.sameTown(s.place, it.place) } ?: s
+        }
+        return kept + next.filter { n -> kept.none { same(it.place, n.place) } }
     }
 
-    /** The settlements [keepShown] lifts: an online place of these kinds whose name is the (normalized) query [q]. */
-    val EXACT_PLACE_SUBS = setOf("city", "town", "village")
+    /**
+     * The places named exactly like the query lead the list – over a station, a stop or a shop of that name, also when they
+     * arrive after the other rows (the one exception to [keepShown]; owner, „Paris“ and „Meran“ from Hilden). Among them
+     * (captain 2026-12-23): one within [NEAR_PLACE_M] of the search's position first, farther away the larger one („Rom“:
+     * Italy before the German hamlet), the nearest never below the third row. A far hamlet goes up only behind a town of its
+     * name: alone it does not push a hut or peak down. Then [parksBeforeAreas]. All other rows keep their order.
+     */
+    fun goalsFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
+        val q = SearchText.normalize(query)
+        if (q.isEmpty()) return list
+        val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && isNamed(it.place, q) }
+        val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
+        val (towns, hamlets) = far.partition { SearchMerge.isTown(it.place) }
+        val lead = (near + towns.sortedByDescending { it.people } + (if (towns.isEmpty()) emptyList() else hamlets)).toMutableList()
+        val nearest = lead.minByOrNull { it.distanceM } ?: return list
+        if (lead.indexOf(nearest) > 2) { lead.remove(nearest); lead.add(2, nearest) }
+        return parksBeforeAreas(lead + list.filter { it !in lead }, query)
+    }
 
-    private fun isExactPlace(p: Place, q: String): Boolean =
-        p.source == Place.Source.ONLINE && p.kind == "place" && p.sub in EXACT_PLACE_SUBS && p.name != null &&
-            SearchText.normalize(p.name) == q
+    /** A place this near the search's position leads its namesakes, however large they are. */
+    const val NEAR_PLACE_M = 30_000.0
+
+    /**
+     * A park named with all words of the query goes before a municipality named like it („Torres del Paine“; captain
+     * 2026-12-23): a municipality is an area, the park is the goal. A city, town or village keeps its lead over a park.
+     */
+    private fun parksBeforeAreas(list: List<SearchHit>, query: String?): List<SearchHit> {
+        val words = SearchText.tokens(query)
+        val at = list.indexOfFirst { it.place.kind == "place" && it.place.sub == "municipality" && isNamed(it.place, words.joinToString(" ")) }
+        if (at < 0) return list
+        val parks = list.drop(at).filter { it.place.kind == "park" && PhotonProvider.named(it.place, words) }
+        return if (parks.isEmpty()) list else list.take(at) + parks + list.drop(at).filter { it !in parks }
+    }
+
+    /** One of [p]'s names is the (normalized) query [q]. */
+    private fun isNamed(p: Place, q: String): Boolean = (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == q }
+
+    /**
+     * The offline [hits] with the [towns] of the [TownList]: a town the map has too is one row – the map's, with the list's
+     * other names, its size and at least its score.
+     */
+    fun withTowns(hits: List<SearchHit>, towns: List<SearchHit>, limit: Int): List<SearchHit> {
+        if (towns.isEmpty()) return hits
+        val list = towns.map { it.place }
+        val map = hits.map { h ->
+            val t = towns.firstOrNull { SearchMerge.sameTown(it.place, h.place) } ?: return@map h
+            h.copy(place = SearchMerge.withListNames(h.place, list), score = maxOf(h.score, t.score), tier = maxOf(h.tier, t.tier), people = t.people)
+        }
+        return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)
+    }
 
     /**
      * Offline and online hits as one list in [ORDER]. [keepShown]: the offline rows were already on screen when the

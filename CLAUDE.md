@@ -39,7 +39,7 @@ devices, servers, lists or other „how“ (those go to `docs/team/`). Every new
 - A pull request only for `.github/workflows/`, signing / build config, keys, privacy / licence texts. The session merges
   it itself once all checks are green and a second model read it (owner 2026-11-24; workflows and `tools/ci/`: see
   Standing approvals). Never without the owner: secrets / signing keys, outside contributions, anything red or unclear.
-- Never commit map data, APKs or `local.properties`.
+- Never commit map data, APKs or `local.properties` (one exception, owner 2026-12-23: the town list `towns.bin` from `tools/build_towns.py`, at most 3 MB).
 - Never search from `/`, `~`, `/mnt` or `/media` (`find`, `bfs`, `fd`, `du`, `grep -r`, `locate`): the 3.6 TB disk
   `/mnt/DATEN` and the photo share stall donald. Search only in the repo or these known paths: routing + map data
   `~/onpath-routing/` (rd5 in `segments/`), cell builds `~/onpath-cells-work/`, tour POC `~/onpath-suggest-poc/` +

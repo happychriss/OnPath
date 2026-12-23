@@ -8,7 +8,8 @@ import org.junit.rules.TestRule
 
 /**
  * Flow 1 of the full suite – „Neues Handy, ich will einfach los“ (Chriss 2026-12-11, docs/team/full-suite.md): a fresh
- * install, the first map from the TEST map server and the zoom levels, wild taps (a goal without a way), a POI to Google
+ * install, the first map from the TEST map server and the zoom levels, the place search with its service down (local answers, nothing
+ * goes out), wild taps (a goal without a way), a POI to Google
  * Maps and back and as a stop, a place shared from Google Maps, T1 vs a T2 path, a round trip from here, a point removed on
  * the way, the end. Places from tools/test/suite-config.properties (`-e cfg_flow1.…`). Emulator only: the first step wipes
  * the app's data ([NewcomerSteps.freshStart]); location is NOT granted beforehand – the person meets Android's dialog.
@@ -29,6 +30,9 @@ class FlowNewPhoneE2ETest : SuiteFlow() {
             n.firstStartLocationAllowed()
             n.firstMapLoads(stallMs = 30_000L, expectedMs = cfgSeconds("flow1.first_map_s") * 1000)
             n.zoomLevelsDraw()
+        },
+        step("search-places", "Suche mit gestörtem Suchdienst: „Meran“ und „Bozen“ stehen als Ort oben, auch nach „Weiter online suchen“; danach „Restaurant Olive Hilden“ oben") {
+            SearchPlacesSteps(hands).townsAndRestaurantOnTop()
         },
         step("no-way", "Start in Meran, Ziel ohne Weg: das letzte Stück rot gestrichelt, die rote Zeile nennt das Ziel") {
             n.feedGps()
