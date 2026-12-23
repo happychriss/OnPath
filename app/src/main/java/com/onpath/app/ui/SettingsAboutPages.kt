@@ -71,6 +71,8 @@ internal fun CreditsSection() {
     Section(str(Res.string.settings_about_credits)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(str(Res.string.settings_about_credits), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            // the licence of the search's town list asks for a link (CC BY 4.0)
+            CreditLine(str(Res.string.settings_credit_geonames), OnPathLinks.GEONAMES)
             MAP_CREDITS.forEach { CreditLine(it.text, it.link) }
         }
     }

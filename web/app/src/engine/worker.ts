@@ -36,6 +36,7 @@ interface WasmEngine {
   placePreview(points: string, lat: number, lon: number): string;
   searchAddArea(key: string, dir: string): number;
   searchHasArea(key: string): boolean;
+  searchTowns(data: Int8Array): void;
   search(text: string, lat: number, lon: number, route: string, category: string): string;
   searchOnline(text: string, photonJson: string, category: string, placesJson: string, parksJson: string): string;
   nominatimUrl(text: string, lat: number, lon: number): string;
@@ -615,6 +616,13 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
     if (req.type === 'placePreview') { reply({ id: req.id, ok: true, text: e.placePreview(req.points, req.lat, req.lon) }); return; }
     if (req.type === 'searchAreas') {
       for (const a of req.areas) await indexArea(e, a.key, a.dir);
+      reply({ id: req.id, ok: true });
+      return;
+    }
+    if (req.type === 'searchTowns') {
+      const r = await fetchRetry(new URL('search/towns.bin?v=' + BUILD, base).href);
+      if (!r.ok) throw new Error(`town list: HTTP ${r.status}`);
+      e.searchTowns(new Int8Array(await r.arrayBuffer()));
       reply({ id: req.id, ok: true });
       return;
     }

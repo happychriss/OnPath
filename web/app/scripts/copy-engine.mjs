@@ -21,6 +21,9 @@ fs.writeFileSync(path.join(pub, 'brouter', 'index.json'), JSON.stringify(profile
 // the tour suggestions' numbers (one file for the POC, the app and the planner – docs/design/tour-suggestions.md)
 fs.mkdirSync(path.join(pub, 'suggest'), { recursive: true });
 fs.copyFileSync(path.join(repo, 'tools/suggest-poc/settings.json'), path.join(pub, 'suggest', 'settings.json'));
+// the world's towns for the search (the app's file) – fetched with the first search, not with the page
+fs.mkdirSync(path.join(pub, 'search'), { recursive: true });
+fs.copyFileSync(path.join(repo, 'app/src/main/assets/search/towns.bin'), path.join(pub, 'search', 'towns.bin'));
 console.log('engine + profiles copied to public/');
 
 // The app's map style (format 2) and its glyphs + sprite, unchanged; the page points the URLs at the web paths.

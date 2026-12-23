@@ -41,6 +41,15 @@ class FarCityBehindNamesakeTest {
         val top = shown("Rom", "rom-kassel", "rom-kassel-places").take(3)
         assertEquals("the nearby German Rom first", "DE", top.first().cc)
         assertTrue("Rome (Italy) among the first three: ${top.map { "${it.name} ${it.cc}" }}", top.any { it.name == "Rom" && it.cc == "IT" && it.kind == "place" })
+        // with the world's towns (TownList) Rome is there before any answer; the nearby Rom joins and stays in sight
+        val q = SearchQuery("Rom", null, kassel.first, kassel.second, null)
+        val towns = TownList.read(File("../app/src/main/assets/search/${TownList.FILE}").readBytes())
+        val offline = SearchRanking.withTowns(emptyList(), TownList.hits(towns.find("Rom", "de"), q), q.limit)
+        assertEquals("Rom IT", offline.first().place.let { "${it.name} ${it.cc}" })
+        val online = SearchRanking.onlineHits(PhotonProvider.mergePlaces("Rom", photon("rom-kassel-places"), photon("rom-kassel")), q)
+        val both = SearchRanking.keepShown(offline, SearchRanking.mix(offline, online), "Rom").map { it.place }
+        assertTrue("the nearby Rom in sight: ${both.map { "${it.name} ${it.cc} ${it.id}" }}", both.take(6).any { it.name == "Rom" && it.cc == "DE" })
+        assertEquals("Rome once", 1, both.count { it.name == "Rom" && it.cc == "IT" && SearchMerge.isTown(it) })
     }
 
     @Test fun otherWorldCitiesWithAGermanNamesakeStayFirst() {
