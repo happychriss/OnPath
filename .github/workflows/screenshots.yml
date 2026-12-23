@@ -10,6 +10,9 @@ name: Record screenshots
 
 on:
   workflow_dispatch:
+  push: # TRIAL ONLY
+    branches: [claude/project-thread-vftxki]
+    paths: [.github/workflows/screenshots.yml]
 
 permissions:
   contents: read
@@ -46,6 +49,9 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: unit-deps-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: unit-deps-
+
+      - name: TRIAL a changed text
+        run: sed -i 's/>Diagnose</>Diagnose Probe</' strings/src/commonMain/composeResources/values-de/strings_settings.xml
 
       - name: Which pictures differ (the check of unit.yml; red is expected here)
         run: |
