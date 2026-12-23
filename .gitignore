@@ -2,6 +2,8 @@
 build/
 local.properties
 *.apk
+# the commit of a test build, written by prerelease.yml (BuildName.kt)
+/app/src/debug/assets/build.txt
 .idea/
 *.iml
 .kotlin/

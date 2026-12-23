@@ -340,7 +340,7 @@ class MainActivity : ComponentActivity() {
                                 onLoads = { loadsOpen = true },
                             ),
                             dataDir = vm.dataFiles.dir.absolutePath,
-                            version = "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                            version = remember { com.onpath.app.debug.BuildName.version(this@MainActivity) },
                             onBack = { vm.settingsSlice.settingsPage = null; vm.settingsSlice.showSettings = false },
                             themes = remember(vm.styleVersion) { com.onpath.app.map.StyleLoader.themes(this@MainActivity, vm.dataFiles.dir) },
                             onImportData = { openData.launch(arrayOf("*/*")) },
