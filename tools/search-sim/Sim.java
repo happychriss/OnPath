@@ -38,7 +38,7 @@ public class Sim {
   static Path fetch(String path, Path to) throws Exception {
     if (Files.exists(to)) return to;
     byte[] b = get(path); if (b == null) return null;
-    Files.createDirectories(to.getParent()); Files.write(to, b); return to;
+    Files.createDirectories(to.getParent()); Path tmp = to.resolveSibling(to.getFileName() + ".tmp" + ProcessHandle.current().pid()); Files.write(tmp, b); Files.move(tmp, to, StandardCopyOption.ATOMIC_MOVE); return to;
   }
   static Cell cell(int x, int y) {
     return cells.computeIfAbsent(x + "/" + y, k -> { try {
@@ -89,13 +89,15 @@ public class Sim {
   // ---- stage 1: which town does the text name?
   record Cand(TownList.Town t, int from, int to, double score, boolean typo) {}
   record Row(String[] norms, String line) {}
-  static List<Row> rows; static TownList towns; static Map<String, List<Row>> byName = new HashMap<>();
+  static List<Row> rows; static TownList towns; static Map<String, List<Row>> byName = new HashMap<>(), byWord = new HashMap<>();
+  static final Set<String> KIND2 = new HashSet<>(Arrays.asList("restaurant restaurante ristorante restauracja restaurace restavracija gostilna gostisce gasthaus gasthof gaststatte wirtshaus wirtschaft brauhaus brauerei bistro bistrot brasserie auberge taverne taverna tasca trattoria osteria pizzeria enoteca cafe caffe cafeteria kavarna kawiarnia kavarna konditorei backerei bakery eetcafe grand grandcafe bar pub inn grill imbiss hotel hostel pension museum musee museo muzeum muzej hospoda pivnice hostinec bageri kro".split(" ")));
   static void load(Path f) throws IOException {
     byte[] b = Files.readAllBytes(f); towns = TownList.Companion.read(b); rows = new ArrayList<>();
     for (String l : new String(new GZIPInputStream(new ByteArrayInputStream(b)).readAllBytes(), "UTF-8").split("\n")) {
       String[] c = l.split("\t"); var n = new LinkedHashSet<String>();
       for (int i = 0; i < 4; i++) add(n, c[i]); for (String o : c[4].split("\\|")) add(n, o);
-      Row r = new Row(n.toArray(new String[0]), l); rows.add(r); for (String s : n) byName.computeIfAbsent(s, k -> new ArrayList<>()).add(r);
+      Row r = new Row(n.toArray(new String[0]), l); rows.add(r); for (String s : n) for (String x : s.split(" ")) { var z = byWord.computeIfAbsent(x, k -> new ArrayList<>()); if (z.isEmpty() || z.get(z.size() - 1) != r) z.add(r); }
+      for (String s : n) byName.computeIfAbsent(s, k -> new ArrayList<>()).add(r);
     } }
   static void add(Set<String> n, String s) { String x = SearchText.INSTANCE.normalize(s); if (!x.isEmpty()) n.add(x); }
   static TownList.Town town(Row r) {
@@ -113,14 +115,18 @@ public class Sim {
     List<String> w = SearchText.INSTANCE.tokens(text); var out = new ArrayList<Cand>();
     for (int i = 0; i < w.size(); i++) for (int j = i + 1; j <= Math.min(w.size(), i + 6); j++) {
       if (w.get(i).matches("[0-9].*") || (j - i == 1 && w.get(i).length() < 2)) continue;
-      for (Row r : byName.getOrDefault(String.join(" ", w.subList(i, j)), List.of())) { var t = town(r);
+      boolean dull = j - i == 1 && w.size() > 1 && (FILL.contains(w.get(i)) || KIND2.contains(w.get(i)) || w.get(i).equals("bad"));
+      for (Row r : byName.getOrDefault(String.join(" ", w.subList(i, j)), List.of())) { var t = town(r); if (dull && t.getPopulation() < 20000) continue;
         // the last words are the town more often than the first ("Laurinstraße 5, Meran"), except a text that starts with it
         out.add(new Cand(t, i, j, townScore(t, j - i, w.size(), q) + (j == w.size() ? 25 : i == 0 ? 10 : 0) + (i >= comma && text.contains(",") ? 25 : 0) + (pc != null && nearPostal(pc, t.getPlace().getLat(), t.getPlace().getLon()) < 10000 ? 120 : 0), false)); } }
+    boolean tail = text.contains(",") && comma < w.size() && out.stream().noneMatch(c -> c.from >= comma); // the part after the comma names no known town: perhaps misspelled
     boolean pcHit = pc != null && out.stream().anyMatch(c -> nearPostal(pc, c.t.getPlace().getLat(), c.t.getPlace().getLon()) < 10000);
-    if (out.isEmpty() || (pc != null && !postal.isEmpty() && !pcHit)) for (int i = 0; i < w.size(); i++) for (int j = i + 1; j <= Math.min(w.size(), i + 4); j++) {
+    if (out.isEmpty() || tail || (pc != null && !postal.isEmpty() && !pcHit)) for (int i = 0; i < w.size(); i++) for (int j = i + 1; j <= Math.min(w.size(), i + 4); j++) {
       String s = String.join(" ", w.subList(i, j)); if (s.length() < 5 || Character.isDigit(s.charAt(0))) continue;
       for (Row r : rows) for (String n : r.norms) if (Math.abs(n.length() - s.length()) <= 1 && SearchText.INSTANCE.osaAtMostOne(s, n, n.length())) { var t = town(r);
         out.add(new Cand(t, i, j, townScore(t, j - i, w.size(), q) + (j == w.size() ? 25 : 0) + (pc != null && nearPostal(pc, t.getPlace().getLat(), t.getPlace().getLon()) < 10000 ? 120 : 0), true)); break; } }
+    if (w.stream().noneMatch(x -> x.matches("[0-9].*"))) { List<Row> b = null; for (String x : w) { var l = byWord.getOrDefault(x, List.of()); if (b == null || l.size() < b.size()) b = l; } // "Frankfurt" = Frankfurt am Main, "Neustadt Weinstraße"
+      if (b != null) for (Row r : b) for (String n : r.norms) { var nw = Arrays.asList(n.split(" ")); if (nw.size() > w.size() && nw.get(0).equals(w.get(0)) && nw.containsAll(w)) { var t = town(r); if (t.getPopulation() >= 5000 || w.size() > 1) { out.add(new Cand(t, 0, w.size(), townScore(t, w.size(), w.size(), q), false)); break; } } } }
     if (pc != null && out.stream().noneMatch(c -> nearPostal(pc, c.t.getPlace().getLat(), c.t.getPlace().getLon()) < 10000)) { var l = postal.getOrDefault(pc, List.of()); var seen = new ArrayList<double[]>();
       for (double[] p : l) if (seen.stream().noneMatch(z -> Geo.INSTANCE.distance(z[0], z[1], p[0], p[1]) < 15000)) { seen.add(p); // the postcode alone; the words after the last comma are the (unknown) town
         double d = Geo.INSTANCE.distance(REF_LAT, REF_LON, p[0], p[1]); out.add(new Cand(new TownList.Town(new Place("p:" + pc + p[0], pc, "place", p[0], p[1], null, "village", null, Place.Source.MAP, List.of(), null, null, null, null, null, false, null), 0, true), Math.min(comma, w.size()), w.size(), 100 - SearchRanking.INSTANCE.distancePenalty(d), false)); } }
@@ -135,26 +141,47 @@ public class Sim {
   static double fit(List<String> q, Place p) { double best = 0; for (String n : p.getAlt()) { var s = core(n); double got = 0, all = 0, extra = 0;
       for (String w : q) { double v = FILL.contains(w) ? .15 : 1; all += v; if (s.contains(w)) got += v; else if (s.stream().anyMatch(x -> same(w, x))) got += .85 * v; }
       for (String x : s) if (!FILL.contains(x) && q.stream().noneMatch(w -> same(w, x))) extra++; best = Math.max(best, all == 0 ? 0 : got / all - .12 * Math.min(4, extra)); } return best; }
-  static List<Hit> inCell(Cell c, String rest, TownList.Town t) {
-    var out = new ArrayList<Hit>(); if (!c.built) return out;
-    var at = t.getPlace(); AddressFile af = addr(c); var q = AddressQuery.Companion.parse(rest); var words = core(rest);
-    if (af != null) { var strong = q.getWords().stream().filter(w -> !FILL.contains(w)).toList(); if (strong.isEmpty()) strong = q.getWords();
-      var hits = new ArrayList<AddressHit>(af.search(new AddressQuery(strong, q.getNumber(), null, null), 400));
-      if (hits.isEmpty() && strong.size() > 1) for (String w : strong) if (w.length() > 3) hits.addAll(af.search(new AddressQuery(List.of(w), q.getNumber(), null, null), 400));
-      var best = new HashMap<String, Hit>();
-      for (AddressHit h : hits) { Place p = h.getPlace(); double f = fit(words, p); if (f < .5) continue; boolean no = p.getId().split(":").length > 3;
-        double s = f + (no ? .25 : 0) - Geo.INSTANCE.distance(at.getLat(), at.getLon(), p.getLat(), p.getLon()) / 1000 * .02; best.merge(p.getId(), new Hit(p, s, no ? 3 : f > .8 ? 2 : 1), (x, y) -> x.score > y.score ? x : y); }
-      out.addAll(best.values()); }
-    var bare = SearchText.INSTANCE.tokens(rest).stream().filter(w -> !FILL.contains(w)).toList(); var sq = new SearchQuery(bare.isEmpty() ? rest : String.join(" ", bare), null, at.getLat(), at.getLon(), null, 20);
-    for (SearchHit h : SearchRanking.INSTANCE.rank(pois(c), sq, List.of())) out.add(new Hit(h.getPlace(), (h.getTier() > 1 ? 1.1 : .6) + (q.getNumber() != null ? -.4 : 0) - h.getDistanceM() / 1000 * .02, h.getTier()));
+  static Map<String, String[]> vocab = new ConcurrentHashMap<>();
+  /** A word the area's streets do not have: the nearest one (1 wrong letter from 4 letters on, 2 from 8), or null. */
+  static String known(Cell c, AddressFile af, String w) {
+    String[] v = vocab.computeIfAbsent(c.x + "/" + c.y, k -> { try { return new Db(c.addr).rows("SELECT DISTINCT w FROM word").stream().map(o -> (String) o[0]).toArray(String[]::new); } catch (SQLException e) { throw new RuntimeException(e); } });
+    for (String x : v) if (x.startsWith(w)) return w;
+    if (w.length() >= 4) for (String x : v) if (SearchText.INSTANCE.osaAtMostOne(w, x, x.length())) return x;
+    if (w.length() >= 8) for (String x : v) if (Math.abs(x.length() - w.length()) < 3 && AddressFile.Companion.editDistance(w, x) <= 2) return x;
+    return null; }
+  static final double KM = .04, FAR_KM = 25;
+  static List<Hit> inCell(Cell c, String rest, TownList.Town t, String text) {
+    var out = new ArrayList<Hit>(); if (!c.built) return out; var at = t.getPlace(); AddressFile af = addr(c);
+    if (opt.containsKey("old")) { // the search as it is on main: the whole text against the area, one ranking
+      List<AddressHit> ah = af == null ? List.of() : af.search(AddressQuery.Companion.parse(text), 30); int n = 0;
+      for (String q : new LinkedHashSet<>(List.of(text, rest))) { for (SearchHit h : SearchRanking.INSTANCE.rank(pois(c), new SearchQuery(q, null, at.getLat(), at.getLon(), null, 20), ah)) out.add(new Hit(h.getPlace(), h.getTier() + h.getScore() / 1000 - .01 * n++, h.getTier())); if (!out.isEmpty()) break; }
+      return out; }
+    if (core(rest).isEmpty()) rest = at.getName() + " " + rest; // "Příseka 18": the houses of a village without street names
+    var q = AddressQuery.Companion.parse(rest); var words = core(rest);
+    if (af != null) { var strong = new ArrayList<String>(); for (String w : words) if (!FILL.contains(w)) { String k = known(c, af, w); if (k != null) strong.add(k); } if (strong.isEmpty() && words.stream().allMatch(FILL::contains)) strong.addAll(words);
+      if (!strong.isEmpty()) { var hits = new ArrayList<AddressHit>(af.search(new AddressQuery(strong, q.getNumber(), null, null), 400));
+        if (hits.isEmpty() && strong.size() > 1) for (String w : strong) if (w.length() > 3) hits.addAll(af.search(new AddressQuery(List.of(w), q.getNumber(), null, null), 400));
+        var best = new HashMap<String, Hit>();
+        for (AddressHit h : hits) { Place p = h.getPlace(); double f = fit(words, p), km = Geo.INSTANCE.distance(at.getLat(), at.getLon(), p.getLat(), p.getLon()) / 1000; if (f < .5 || km > FAR_KM) continue; boolean no = p.getId().split(":").length > 3;
+          best.merge(p.getId(), new Hit(p, f + (no ? .25 : 0) - km * KM, no ? 3 : f > .8 ? 2 : 1), (x, y) -> x.score > y.score ? x : y); }
+        out.addAll(best.values()); } }
+    // places by name: every word counts, a word of the kind ("Restaurant") little; a missing word costs, it does not exclude
+    var kinds = new ArrayList<Set<String>>(); var ws = words.stream().filter(w -> !FILL.contains(w) || w.length() > 3).toList(); for (String w : ws) kinds.add(SearchText.INSTANCE.kindsFor(w));
+    for (Entry e : pois(c)) { double got = 0, all = 0; if (e.getPlace().getName() == null) continue;
+      for (int i = 0; i < ws.size(); i++) { String w = ws.get(i); double v = FILL.contains(w) ? .15 : kinds.get(i).isEmpty() && !KIND2.contains(w) ? 1 : .3, m = 0; all += v;
+        for (String x : e.getWords()) m = Math.max(m, x.equals(w) ? 1 : x.startsWith(w) ? .9 : w.length() >= 4 && SearchText.INSTANCE.osaAtMostOne(w, x, x.length()) ? .8 : w.length() >= 8 && Math.abs(x.length() - w.length()) < 3 && AddressFile.Companion.editDistance(w, x) <= 2 ? .7 : w.length() >= 4 && x.contains(w) ? .6 : 0);
+        if (m == 0 && kinds.get(i).contains(e.getPlace().getKind())) m = .8; got += v * m; }
+      double f = all == 0 ? 0 : got / all; if (f < .75 && Arrays.stream(e.getWords()).filter(x -> !FILL.contains(x) && !KIND2.contains(x)).mapToInt(String::length).sum() >= 5 && Arrays.stream(e.getWords()).filter(x -> !FILL.contains(x) && !KIND2.contains(x)).allMatch(ws::contains)) f = .75; /* the whole name stands in the text */ if (f < .55) continue; double km = Geo.INSTANCE.distance(at.getLat(), at.getLon(), e.getPlace().getLat(), e.getPlace().getLon()) / 1000; if (km > FAR_KM) continue;
+      long extra = Arrays.stream(e.getWords()).filter(x -> !FILL.contains(x) && ws.stream().noneMatch(w -> same(w, x))).count();
+      out.add(new Hit(e.getPlace(), f + .1 - .04 * Math.min(4, extra) - km * KM - (q.getNumber() != null ? .3 : 0) - (e.getPlace().getKind().matches("bus|parking|train") ? .1 : 0), f > .8 ? 2 : 1)); }
     return out; }
   /** Enough to stop loading: the house, or the street of that name near the town. */
-  static boolean good(Hit h) { return h.score >= .75; }
+  static boolean good(Hit h) { return opt.containsKey("old") ? h.tier >= 2 : h.score >= .75; }
 
   static final Comparator<Hit> BEST = Comparator.comparingDouble((Hit h) -> -h.score);
   record Answer(List<Place> list, String town, int nCells, long bytes, int missing, double ms1, double ms2, String note) {}
   static Answer ask(String text) {
-    long t0 = System.nanoTime(); var rd = opt.containsKey("postal") || true ? read(text) : new Read(text, null); String full = text; text = rd.text; String pc = rd.pc; var aq = AddressQuery.Companion.parse(text); var cands = locate(text, aq, pc); double ms1 = (System.nanoTime() - t0) / 1e6;
+    long t0 = System.nanoTime(); var rd = opt.containsKey("postal") || true ? read(text) : new Read(text, null); if (!opt.containsKey("old")) text = rd.text; String pc = postal.isEmpty() ? null : rd.pc; var aq = AddressQuery.Companion.parse(text); var cands = locate(text, aq, pc); double ms1 = (System.nanoTime() - t0) / 1e6;
     int k = Integer.parseInt(opt.getOrDefault("k", "3")); var list = new ArrayList<Place>(); var tok = SearchText.INSTANCE.tokens(text);
     var wholes = cands.stream().filter(c -> c.to - c.from == tok.size()).map(c -> c.t.getPlace()).limit(5).toList();
     list.addAll(wholes);
@@ -165,9 +192,9 @@ public class Sim {
       var r = new ArrayList<String>(tok); r.subList(c.from, c.to).clear();
       String rest = String.join(" ", r); if (rest.isEmpty()) { list.add(p); continue; }
       int[] xy = tile(p.getLat(), p.getLon()); var got = new ArrayList<Hit>(); Cell mid = cell(xy[0], xy[1]); used.put(xy[0] + "/" + xy[1], mid); if (!mid.built) missing++;
-      got.addAll(inCell(mid, rest, c.t));
+      got.addAll(inCell(mid, rest, c.t, text));
       if (got.stream().noneMatch(h -> good(h)) && opt.containsKey("ring")) { // the neighbours, nearest edge first, up to 12 km from the town
-        note = "ring"; for (int[] q : ring(p, xy)) { Cell z = cell(q[0], q[1]); used.put(q[0] + "/" + q[1], z); var g = inCell(z, rest, c.t); got.addAll(g); if (g.stream().anyMatch(h -> good(h))) break; } }
+        note = "ring"; for (int[] q : ring(p, xy)) { Cell z = cell(q[0], q[1]); used.put(q[0] + "/" + q[1], z); var g = inCell(z, rest, c.t, text); got.addAll(g); if (g.stream().anyMatch(h -> good(h))) break; } }
       for (Hit h : got) hits.add(new Hit(h.p, h.score + Math.max(-60, c.score - cands.get(0).score) * .003, h.tier));
       if (got.stream().anyMatch(h -> good(h))) break;
     }
