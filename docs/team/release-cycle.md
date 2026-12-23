@@ -87,7 +87,7 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
 | fix + tests | branch from the cloud. No Android SDK there: `unit.yml` by dispatch on the branch (`scope` full) stands in for `gate.sh`; E2E: `tools/ci/e2e_github.sh`; planner: `web.yml` by dispatch. Read a red run in the job log (artifacts are not reachable from the cloud) | cloud thread |
 | a changed screen | `screenshots.yml` by dispatch on the branch records the changed pictures and commits them to it; pull, look, show them in the chat | cloud thread |
 | onto `main` | the captain's go, the train | merge thread |
-| try it on the phone | `prerelease.yml` by dispatch → `test-<hash>`; „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
+| try it on the phone | `prerelease.yml` by dispatch (the full 40-character hash, or empty for `main`) → `test-<hash>`; „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
 | release | the owner's word, then the push of version + notes (`release.yml`) | merge thread |
 | planner to production | `web.yml` by dispatch: deploy + environment production → his approval | cloud, owner approves |
 | Play | `play.yml` by dispatch: `upload` with dry run off, after the release run (needs his word; only once a rehearsal has shown that `play-closed` waits for him) → internal → his approval → closed test | cloud, owner approves |
@@ -98,6 +98,9 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
   release, or closed test → create a release → add from library. A session never approves.
 - **Runs that wait until donald is back:** the chain, the device check on the Pixel 7, map builds in bulk, the website
   pictures. A release without them says so in the message that asks for his word. A new area is still built on demand.
+- **The Play upload fails:** the testers keep their version. The run keeps the signed bundle for 3 days (artifact
+  `play-bundle`): the owner downloads it in the browser, unzips it and uploads it in the Play Console; or he uses the fix
+  in „OnPath Test“ until he is back.
 - A run that waits for an approval holds the queue of `play.yml`: cancel a rehearsal nobody will approve.
 
 ## Limits of the Play way
