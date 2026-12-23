@@ -447,6 +447,19 @@ object SearchRanking {
     private fun isNamed(p: Place, q: String): Boolean = (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == q }
 
     /**
+     * The map's rows with each bus stop once, the nearest ([SearchMerge.sameStop]; OpenStreetMap has a point per side of the
+     * road: „Meran, Brunnenplatz“ stood three times). Only stops: two shops or huts of one name side by side stay two.
+     */
+    fun stopsOnce(hits: List<SearchHit>): List<SearchHit> {
+        val out = ArrayList<SearchHit>()
+        for (h in hits) {
+            val at = if (h.place.kind == "bus") out.indexOfFirst { SearchMerge.sameStop(it.place, h.place) } else -1
+            if (at < 0) out += h else if (h.distanceM < out[at].distanceM) out[at] = h
+        }
+        return out
+    }
+
+    /**
      * The offline [hits] with the [towns] of the [TownList]: a town the map has too is one row – the map's, with the list's
      * other names, its size and at least its score.
      */

@@ -281,10 +281,10 @@ abstract class SearchState(
         return SearchRanking.onlineHits(SearchMerge.onlineExtras(hits.map { it.place }, keep), s.q, queryTowns, cLat, cLon)
     }
 
-    /** Offline stage: [hits] with the world's towns named like the text ([TownList]). */
+    /** Offline stage: [hits], each bus stop once, with the world's towns named like the text ([TownList]). */
     fun withTowns(s: Search, hits: List<SearchHit>, towns: TownList): List<SearchHit> =
-        if (s.kinds != null && "place" !in s.kinds) hits
-        else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)
+        if (s.kinds != null && "place" !in s.kinds) SearchRanking.stopsOnce(hits)
+        else SearchRanking.withTowns(SearchRanking.stopsOnce(hits), TownList.hits(towns.find(s.text), s.q), s.q.limit)
 
     /**
      * The offline answer is there. False = a newer run came meanwhile (dropped). Rows that fit only a part of the text
