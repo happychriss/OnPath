@@ -53,9 +53,22 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           cp -r app/build/paparazzi/failures/. "$RUNNER_TEMP/failures/" 2>/dev/null || true
           ls "$RUNNER_TEMP/failures" | head -60
+          # only the picture classes that were red are recorded: other tests can turn red in record mode (it is slower)
+          python3 - <<'PY' > "$RUNNER_TEMP/classes"
+          import glob, pathlib, re, xml.etree.ElementTree as ET
+          red = {tc.get("classname") for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")
+                 for tc in ET.parse(f).getroot().iter("testcase") if tc.find("failure") is not None}
+          pictures = {c for f in pathlib.Path("app/src/test/java").rglob("*.kt") if "aparazzi" in (t := f.read_text())
+                      for c in re.findall(r"^\s*(?:\w+ )*class (\w+)", t, re.M)}
+          print("\n".join(sorted(c for c in red if c.rsplit(".", 1)[-1] in pictures)))
+          PY
+          echo "to record:"; cat "$RUNNER_TEMP/classes"
 
       - name: Record
-        run: ./gradlew --no-daemon --continue :app:recordPaparazziDebug || echo "::warning::a test is red beside the pictures – unit.yml will name it"
+        run: |
+          mapfile -t C < <(grep . "$RUNNER_TEMP/classes" || true)
+          [ "${#C[@]}" -gt 0 ] || { echo "no picture differs"; exit 0; }
+          ./gradlew --no-daemon --continue :app:recordPaparazziDebug "${C[@]/#/--tests=}"
 
       - name: Keep only new pictures and those the check called different
         id: pick
