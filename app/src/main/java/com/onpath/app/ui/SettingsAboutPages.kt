@@ -71,6 +71,11 @@ internal fun CreditsSection() {
     Section(str(Res.string.settings_about_credits)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(str(Res.string.settings_about_credits), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            // the licence of the search's town list asks for a link (CC BY 4.0)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            Text(str(Res.string.settings_credit_geonames) + " ↗", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green,
+                modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { OnPathLinks.open(context, OnPathLinks.GEONAMES) }
+                    .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
             MAP_CREDITS.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }

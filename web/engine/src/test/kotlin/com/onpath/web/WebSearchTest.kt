@@ -104,7 +104,7 @@ class WebSearchTest {
         assertEquals("the city Berlin on top ($with)", "Berlin", with.firstOrNull())
     }
 
-    /** Owner 2026-11-27: „Paris“ near Hilden – the city goes above the fuzzy rows (the hairdresser „Paris“ may stay first). */
+    /** Owner 2026-11-27: „Paris“ near Hilden – the city goes above the fuzzy rows (since 2026-12-23 over the hairdresser „Paris“ too). */
     @Test fun parisFromHildenPutsTheCityAboveFuzzyRows() {
         area()
         val main = File("../app/test/fixtures/photon-paris-hilden.json").readText()
@@ -115,7 +115,20 @@ class WebSearchTest {
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
         val city = rows.indexOfFirst { it == ("Paris" to "place") }
         val firstFuzzy = rows.indexOfFirst { it.first != "Paris" }
-        assertTrue("the city is there and above every fuzzy row: $rows", city >= 0 && (firstFuzzy < 0 || city < firstFuzzy))
+        assertTrue("the city is there and above every fuzzy row: $rows", city == 0 && firstFuzzy != 0)
+        // the normal request failed: the places one is enough; both failed: no answer
+        WebSearch.reset()
+        WebSearch.search("paris", 51.17, 6.94, "", "")
+        assertEquals("", WebSearch.online("paris", "", "", ""))
+        assertEquals("Paris", titles(WebSearch.online("paris", "", "", places)).first())
+        // Photon down, „Meran“ (Chriss 2026-12-23): from the town list at once, then from the stand-in – one row, OpenStreetMap's
+        WebSearch.setTowns(File("../../app/src/main/assets/search/towns.bin").readBytes())
+        val meran = File("../../app/src/test/resources/nominatim/meran-hilden.json").readText()
+        val listed = WebSearch.search("Merano", 51.17, 6.94, "", "")
+        assertTrue(listed, ids(listed).first().startsWith("g:IT:"))
+        val answered = ids(WebSearch.onlineNominatim("Merano", meran))
+        assertEquals("o:R47283", answered.first())
+        assertTrue("$answered", answered.none { it.startsWith("g:IT:46.668") })
     }
 
     @Test fun aLateOnlineAnswerWithoutTheChipDoesNotFillTheChipsList() {

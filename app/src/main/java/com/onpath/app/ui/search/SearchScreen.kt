@@ -373,12 +373,29 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
             }))
         }
     }
-    if (ui.onlineDown) item { Hint(str(Res.string.search_online_down)) }
+    if (ui.onlineDown) {
+        item { Hint(str(Res.string.search_online_down)) }
+        item { SearchAgainRow(actions.onSubmit) }
+    }
     if (ui.online.isNotEmpty()) {
         item {
             Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
         }
+    }
+}
+
+/** „Weiter online suchen“ under the line that the online search is not answering: asks the stand-in, only on this tap. */
+@Composable
+private fun SearchAgainRow(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, contentDescription = null, tint = OnPathColors.Green)
+        Spacer(Modifier.width(16.dp))
+        Text(str(Res.string.search_online_again), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            color = OnPathColors.Green)
     }
 }
 

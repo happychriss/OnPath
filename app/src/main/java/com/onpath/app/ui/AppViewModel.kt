@@ -583,12 +583,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE).path)
     }
     internal val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
+    /** The world's towns (assets/search/towns.bin); without the file the search runs as before. */
+    private val townList by lazy {
+        try {
+            com.onpath.app.search.TownList.read(getApplication<Application>().assets.open("search/" + com.onpath.app.search.TownList.FILE).use { it.readBytes() })
+        } catch (e: java.io.IOException) {
+            com.onpath.app.debug.Problems.warn("search", "Town list not in the app; searched without it", e); com.onpath.app.search.TownList.EMPTY
+        }
+    }
     val search by lazy {
         com.onpath.app.ui.search.SearchSession(helperScope, dataFiles.dir, getApplication<Application>().filesDir, searchStore,
-            com.onpath.app.search.PhotonProvider(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
+            com.onpath.app.search.OnlineServices.main(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
             geocoder = com.onpath.app.search.AndroidPlaceGeocoder(getApplication()),
-            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.NominatimProvider(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME))) {
+            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.OnlineServices.standIn(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
+            towns = { townList }) {
             val loc = tracker.location.value
             val (cLat, cLon, _) = initialCamera()
             // Position when known and near what the user looks at, else the map centre.

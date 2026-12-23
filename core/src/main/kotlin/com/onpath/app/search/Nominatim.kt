@@ -116,8 +116,13 @@ object NominatimParser {
             val a = o.get("address") as? JsonObject
             fun ad(k: String) = s(a, k)
             val key = s(o, "category") ?: ""; val value = s(o, "type") ?: ""
-            if (PhotonParser.skipped(key, value)) continue // the same rule as Photon's: parks stay
-            val (kind, sub) = PhotonParser.kindOf(key, value, if (s(o, "addresstype") in setOf("house", "building")) "house" else null)
+            val addressType = s(o, "addresstype")
+            // Nominatim gives most towns as their administrative boundary, with the town's own centre (field case
+            // 2026-12-23: Meran and Bozen were dropped here); a county or state so given stays out like Photon's
+            val settlement = addressType.takeIf { key == "boundary" && value == "administrative" && it in SearchKinds.SETTLEMENTS }
+            if (settlement == null && PhotonParser.skipped(key, value)) continue // the same rule as Photon's: parks stay
+            val (kind, sub) = if (settlement != null) "place" to settlement
+                else PhotonParser.kindOf(key, value, if (addressType in setOf("house", "building")) "house" else null)
             val street = listOfNotNull(ad("road") ?: ad("pedestrian") ?: ad("footway"), ad("house_number")).joinToString(" ").ifEmpty { null }
             val name = s(o, "name") ?: street ?: continue
             val town = ad("city") ?: ad("town") ?: ad("village")

@@ -371,7 +371,7 @@ object SearchRanking {
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
-            if (p.kind == "place" && p.name != null && SearchText.normalize(p.name) == qFull) score += OnlineRanking.EXACT_PLACE_BONUS
+            if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
             SearchHit(p, score, tier, d, false)
         }
     }
@@ -394,29 +394,41 @@ object SearchRanking {
 
     /**
      * The next list for the SAME text as the one on screen ([shown]): every row shown stays where it is (updated when
-     * [next] has it again), rows of [next] not shown yet go below, in [next]'s order. Nothing moves or vanishes under
-     * the finger (owner; field bug 0.13.2: the restaurant shown, then the list jumped). A new text is ranked afresh.
+     * [next] has it again – a town of the [TownList] by the same town from OpenStreetMap), rows of [next] not shown yet go
+     * below, in [next]'s order. Nothing moves or vanishes under the finger (owner; field bug 0.13.2: the restaurant shown,
+     * then the list jumped). A new text is ranked afresh.
      */
     fun keepShown(shown: List<SearchHit>, next: List<SearchHit>, query: String? = null): List<SearchHit> {
-        val kept = shown.map { s -> next.firstOrNull { it.place.id == s.place.id } ?: s }
-        val added = next.filter { n -> shown.none { it.place.id == n.place.id || SearchMerge.samePlace(it.place, n.place) } }
-        // one exception (owner, „Paris“ from Hilden: the city was row 23, under „Bäckerei de paris“, „PARS“ …):
-        // an online town / city / village named exactly like the query goes up – after the rows on screen whose name IS the
-        // query, before the fuzzy ones. Everything else keeps the rule above.
+        fun same(a: Place, b: Place) = a.id == b.id || SearchMerge.samePlace(a, b) || SearchMerge.sameTown(a, b)
+        val kept = shown.map { s ->
+            next.firstOrNull { it.place.id == s.place.id }
+                ?: next.firstOrNull { SearchMerge.fromTownList(s.place) && SearchMerge.sameTown(s.place, it.place) } ?: s
+        }
+        val added = next.filter { n -> kept.none { same(it.place, n.place) } }
+        // one exception (owner, „Paris“ from Hilden: the city was row 23, under „Bäckerei de paris“, „PARS“ …): a town named
+        // exactly like the query goes up, over every other row – also a station, a stop or a shop of that very name
+        // (Chriss 2026-12-23) –, below the towns of that name on screen. Everything else keeps the rule above.
         val q = SearchText.normalize(query)
         if (q.isEmpty()) return kept + added
-        val exact = added.filter { isExactPlace(it.place, q) }
+        val exact = added.filter { isExactTown(it.place, q) }
         if (exact.isEmpty()) return kept + added
-        val lead = kept.takeWhile { it.place.name != null && SearchText.normalize(it.place.name) == q }
+        val lead = kept.takeWhile { isExactTown(it.place, q) }
         return lead + exact + kept.drop(lead.size) + added.filter { it !in exact }
     }
 
-    /** The settlements [keepShown] lifts: an online place of these kinds whose name is the (normalized) query [q]. */
-    val EXACT_PLACE_SUBS = setOf("city", "town", "village")
+    private fun isExactTown(p: Place, q: String): Boolean =
+        SearchMerge.isTown(p) && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == q }
 
-    private fun isExactPlace(p: Place, q: String): Boolean =
-        p.source == Place.Source.ONLINE && p.kind == "place" && p.sub in EXACT_PLACE_SUBS && p.name != null &&
-            SearchText.normalize(p.name) == q
+    /**
+     * The offline [hits] with the [towns] of the [TownList]: a town the map has too is one row – the map's, with the list's
+     * other names.
+     */
+    fun withTowns(hits: List<SearchHit>, towns: List<SearchHit>, limit: Int): List<SearchHit> {
+        if (towns.isEmpty()) return hits
+        val list = towns.map { it.place }
+        val map = hits.map { h -> SearchMerge.withListNames(h.place, list).let { if (it == h.place) h else h.copy(place = it) } }
+        return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)
+    }
 
     /**
      * Offline and online hits as one list in [ORDER]. [keepShown]: the offline rows were already on screen when the

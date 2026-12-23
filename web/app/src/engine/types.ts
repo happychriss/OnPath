@@ -16,6 +16,7 @@ export type EngineRequest =
   | { id: number; type: 'parse'; text: string }
   | { id: number; type: 'edit'; op: string; points: string; index: number; to: number }
   | { id: number; type: 'rows'; points: string; names: string }
+  | { id: number; type: 'searchTowns' }
   | { id: number; type: 'searchAreas'; areas: { key: string; dir: string }[] }
   | { id: number; type: 'search'; text: string; lat: number; lon: number; route: string; category: string }
   | { id: number; type: 'searchOnline'; text: string; photon: string; category: string; places?: string; parks?: string }

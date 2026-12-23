@@ -772,6 +772,8 @@ export class MultiDay {
       const s = read?.search ?? text;
       const rowOf = (h: Hit): Row => ({ title: h.title, sub: h.subtitle, lat: h.lat, lon: h.lon, name: h.name ?? h.title, address: h.address ?? (h.subtitle || null), link: read?.link ?? null });
       await this.h.searchAreas();
+      await Promise.race([this.h.engine.loadTowns(), new Promise((ok) => setTimeout(ok, 1500))]);
+      if (my !== gen) return;
       const offline = await this.h.engine.search(s, end[0], end[1], [], '');
       if (my !== gen) return;
       show(offline.slice(0, 8).map(rowOf), s.length >= 3 ? t('search_searching_online') : offline.length ? '' : t('days_hotel_none'));
