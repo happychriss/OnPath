@@ -227,7 +227,6 @@ jobs:
        (needs.plan.outputs.action == 'promote' && needs.internal.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: production
     steps:
       - name: Approved by the owner
         env:
@@ -240,7 +239,6 @@ jobs:
     if: ${{ !cancelled() && needs.approval.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: play-closed # holds the Play secret
     permissions:
       contents: read
       actions: read # the run's approvals

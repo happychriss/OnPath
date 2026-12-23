@@ -108,3 +108,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "screenshots: recorded by CI (run $GITHUB_RUN_ID) – to be looked at before the go"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME" # refused when the branch moved on meanwhile: run again
+# trial 2
