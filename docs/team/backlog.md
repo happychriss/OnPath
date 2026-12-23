@@ -66,6 +66,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
 - [cloud] **Meine Touren: pictures + numbers for the phone's plans** (Chriss 2026-12-13, thread „Vorschaubilder für Handy-Touren im Planer“), branch `claude/project-thread-raci47`: web/app/src plans.ts, main.ts (quietLine), engine/client.ts + worker.ts + types.ts, web/engine WebApi.kt (planIdle); test quiet-smoke.mjs (web.yml group robust) – since 2026-12-13
+- [donald] **place search: towns first** (Chriss 2026-12-23: „Meran“/„Bozen“ show everything but the town), thread „Ortssuche: Städte zuerst (donald)“: cause + proposal first, then the captain's go; next collected version – since 2026-12-23
+- [donald] **full credits link OSM copyright + OpenMapTiles** (Chriss 2026-12-21), branch fix/credit-links: app MapCredits + planner credits(), parity rule 4; next collected version – since 2026-12-21
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
