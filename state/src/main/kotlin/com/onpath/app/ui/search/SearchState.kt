@@ -100,7 +100,7 @@ data class SearchUi(
 
     /**
      * The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet
-     * gerade nicht – gezeigt werden nur Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
+     * gerade nicht – gezeigt werden Städte und Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
      * (captain: Photon was down and the list silently held only the map's rows). The planner shows the same.
      */
     val onlineDown: Boolean get() = active && !searching && !indexing && onlineState == OnlineState.FAILED
@@ -281,10 +281,10 @@ abstract class SearchState(
         return SearchRanking.onlineHits(SearchMerge.onlineExtras(hits.map { it.place }, keep), s.q, queryTowns, cLat, cLon)
     }
 
-    /** Offline stage: [hits] with the world's towns named like the text ([TownList]). */
+    /** Offline stage: [hits], each bus stop once, with the world's towns named like the text ([TownList]). */
     fun withTowns(s: Search, hits: List<SearchHit>, towns: TownList): List<SearchHit> =
-        if (s.kinds != null && "place" !in s.kinds) hits
-        else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)
+        if (s.kinds != null && "place" !in s.kinds) SearchRanking.stopsOnce(hits)
+        else SearchRanking.withTowns(SearchRanking.stopsOnce(hits), TownList.hits(towns.find(s.text), s.q), s.q.limit)
 
     /**
      * The offline answer is there. False = a newer run came meanwhile (dropped). Rows that fit only a part of the text

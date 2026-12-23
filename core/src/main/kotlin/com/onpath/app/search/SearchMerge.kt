@@ -13,6 +13,10 @@ object SearchMerge {
         return (listOfNotNull(b.name) + b.alt).any { SearchText.normalize(it) in an }
     }
 
+    /** The two sides (or bays) of one bus stop: both stops, the same name, less than 100 m apart. */
+    fun sameStop(a: Place, b: Place): Boolean = a.kind == "bus" && b.kind == "bus" && a.name != null && b.name != null &&
+        SearchText.normalize(a.name) == SearchText.normalize(b.name) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M
+
     /**
      * One town from two sources: a common name, both a settlement ([SearchKinds.SETTLEMENTS]), at most [SAME_TOWN_M] apart
      * (each source has its own centre). A station, a stop or a province is never the town.

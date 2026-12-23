@@ -85,7 +85,8 @@ class TownFirstSearchTest {
                 """{"type":"Feature","geometry":{"type":"Point","coordinates":[${6.93 + i * 0.01},${51.16 + k * 0.01}]},"properties":{"id":"$kind-$n","kind":"$kind","name":"$n"}}"""
             } }.plus(listOf("Hilden", "Bozen").mapIndexed { i, n -> // the station named after the town, next to the searcher
                 """{"type":"Feature","geometry":{"type":"Point","coordinates":[${6.94 + i * 0.001},51.17]},"properties":{"id":"hbf-$n","kind":"train","name":"$n Bahnhof"}}"""
-            }).joinToString(",") + "]}")
+            } + """{"type":"Feature","geometry":{"type":"Point","coordinates":[6.9302,51.17]},"properties":{"id":"bus-Meran-2","kind":"bus","name":"Meran"}}""") // the stop's other side
+                .joinToString(",") + "]}")
         val list = TownList.read(File("src/main/assets/search/${TownList.FILE}").readBytes())
         val server = nominatim()
         // the search's state belongs to one thread, as the app's main thread
@@ -122,6 +123,7 @@ class TownFirstSearchTest {
                     }
                     if ("o:R47046" in ids) wrong += "the province as a town – $case"
                     if (s.ui.results.map { it.place.kind }.let { "train" !in it || "bus" !in it }) wrong += "station and stop gone – $case"
+                    if (query == "Meran" && s.ui.results.count { it.place.name == "Meran" && it.place.kind == "bus" } != 1) wrong += "the stop's two sides are not one row – $case"
                 }
             }
             // the owner's park before the municipality of its name
