@@ -1,0 +1,413 @@
+id	state	nearest
+w1	street-only	Bahnhofstraße 22c
+w2	there	Prof.-Dr.-Vogel-Straße 6
+w3	there	Dresdner Straße 212
+w4	there	Marktstraße 66
+w5	there	Agnes-Miegel-Platz 3
+w6	there	Marktstraße 1
+w7	there	Marktstraße 67
+w8	there	Hauptstraße 38
+w9	there	Schillerstraße 5
+w10	there	Balthasar-Neumann-Straße 14
+w11	there	Hauptstraße 57
+w12	there	Holzstraße 2
+w13	there	Salzstraße 28
+w14	there	Große Klausstraße 5
+w15	there	Marktplatz 1
+w16	there	Hauptstraße 7
+w17	missing	
+w18	there	Marktstraße 1
+w19	there	Hauptstraße 35
+w20	there	Hauptplatz 30
+w21	there	Mariatroster Straße 204
+w22	there	Freimarktstraße 4
+w23	there	Hauptstraße 22
+w24	there	Milserstraße 201
+w25	there	Glor-Berg 19
+w26	there	Neuhof 49
+w27	missing	
+w28	there	Markt 24
+w29	there	Hauptplatz 4
+w30	there	Rathausstraße 8
+w31	there	Naßfeld 14
+w32	there	Am Schöckl 73
+w33	there	Neuer Platz 1
+w34	there	Obere Landstraße 19
+w35	there	Hauptplatz 18
+w36	there	Stadtplatz 43
+w37	there	Unterbrüglingen 6
+w38	there	Grünhorn 2
+w39	there	Bäderstrasse 34
+w40	there	Hauptgasse 1
+w41	there	Klosterspitzstrasse 9
+w42	there	Appenzeller Sämtis 3
+w43	there	Hauptgasse 16
+w44	there	Potersalp 1
+w45	there	Marktgasse 11
+w46	there	Hauptstrasse 15
+w47	there	Rathausgasse 1
+w48	there	Kolinplatz 11
+w49	there	Hintergasse 49
+w50	there	Grosse Kirchgasse 1
+w51	there	Tobelmühlestrasse 1
+w52	missing	
+w53	there	Via Johannes Badrutt 11
+w54	there	Burgdorfstrasse 85
+w55	there	Piazza della Signoria 1
+w56	street-only	Via Funivia 49
+w57	there	Via Alessandro Manzoni 7
+w58	there	Corso Giuseppe Garibaldi 225
+w59	there	Piazza Francesco Crispi 2
+w60	missing	
+w61	missing	
+w62	there	Via Porsenna 93
+w63	there	Via Carbonara 112
+w64	missing	
+w65	missing	
+w66	missing	
+w67	there	Via dei Tornabuoni 3
+w68	there	Viale Alessandro Bicchierai 82
+w69	street-only	Via Roma 77
+w70	there	Piazza della Repubblica 17
+w71	missing	
+w72	there	Via Margaritone 10
+w73	there	Avenue du Musée des Troupes de Marine 167
+w74	missing	
+w75	missing	
+w76	there	Rue de l'Ouest 91
+w77	missing	
+w78	missing	
+w79	there	Rue Nationale 16
+w80	there	Avenue du Maréchal de Lattre de Tassigny 58
+w81	missing	
+w82	missing	
+w83	street-only	Rue Madeleine Michelis 26
+w84	street-only	Avenue Jean Jaurès 32
+w85	there	Rue du Professeur Raymond Garcin 33
+w86	there	Rue des Trente 3
+w87	missing	
+w88	street-only	Route de Haguenau 20
+w89	missing	
+w90	missing	
+w91	there	Oudevaartsgat 8
+w92	there	Roode Steen 1
+w93	there	Stationsstraat 2
+w94	there	Oude Prinsweg 21
+w95	there	Blijmarkt 20
+w96	there	Maarten van Rossumplein 4
+w97	there	IJpromenade 1
+w98	there	Oude Rijksweg 1
+w99	there	Nieuwezijds Voorburgwal 67
+w100	there	Leidsekade 97
+w101	there	Middenweg 185
+w102	there	Provincialeweg 102
+w103	there	Slotermeerlaan 133
+w104	there	Pettemerstraat 12A
+w105	there	Hagen 24
+w106	street-only	Prinsessegracht 23
+w107	there	Kalverstraat 236
+w108	there	Arsenaalplein 1
+w109	street-only	Moerkantsebaan 63/1
+w110	there	Blinde-Ezelstraat 2
+w111	there	Place Cardinal Mercier 1
+w112	there	Moeresteenweg 141
+w113	there	Rue des Francs 5
+w114	there	Otegemstraat 100
+w115	missing	
+w116	there	Kapitteldreef 45
+w117	street-only	Vindictivelaan 35
+w118	there	Place du Bailliage 16
+w119	missing	
+w120	there	Rue Albert 1er 66
+w121	street-only	Drongengoedweg 10
+w122	there	Jan van Steffeswertplein 1
+w123	there	Begijnenstraat 28
+w124	there	Graethempoort 3B
+w125	there	Dorpsstraat 105
+w126	there	Rue Royale 160
+w127	missing	
+w128	there	Franziskanerstraße 9
+w129	there	Rynek 1
+w130	there	Zamkowa 1
+w131	there	Rynek 28
+w132	there	Myśliwska 22
+w133	there	Rynek 2
+w134	there	Grzybowska 63
+w135	street-only	Aleja 3 Maja 57A
+w136	there	Królowej Jadwigi 23
+w137	there	Piotrkowska 282
+w138	there	Rynek 1
+w139	there	Hutnicza 1
+w140	there	Marszałka Józefa Piłsudskiego 98
+w141	there	Bukowa 19A
+w142	missing	
+w143	there	Stary Dwór 4
+w144	there	Plac Niepodległości 6
+w145	street-only	A. Dvořáka 818/23
+w146	there	Podlevín 115
+w147	there	náměstí Svobody 45
+w148	there	Masarykovo náměstí 13
+w149	there	Krkonošská 27
+w150	there	Radkov 35
+w151	there	Starý Pelhřimov 45
+w152	there	Prostřední Bečva 158
+w153	street-only	Železný Brod 255
+w154	there	Skálova 71
+w155	street-only	nám. Krále Jiřího z Poděbrad 478/33
+w156	there	Husova 213
+w157	there	Muchova 267
+w158	there	Mírové nám. 163
+w159	there	Horní Albeřice 13
+w160	there	Kostelní Myslová 36
+w161	street-only	Křížkovského 900/45
+w162	there	Lukov 9
+w163	there	Lokvica 35
+w164	there	Rusjanov trg 7
+w165	there	Gregorčičeva ulica 10
+w166	there	Istrska cesta 67
+w167	there	Breginj 103
+w168	there	Borovška cesta 63
+w169	missing	
+w170	there	Prešernova ulica 7
+w171	there	Koroška cesta 12
+w172	missing	
+w173	there	Rådhuspladsen 2
+w174	there	Odensevej 2A
+w175	there	Selsøvej 30
+w176	there	Hammerichsgade 1
+w177	there	Moesgård Allé 15
+w178	there	Hans Mules Gade 5
+w179	there	Vesterhavsgade 21
+w180	there	Skelbækgade 3A
+w181	there	Strandpromenaden 7
+w182	there	Raadhustorvet 1K
+w183	there	Hunderupgade 2
+w184	there	Søndergade 48
+w185	there	Nørrebrogade 51
+w186	there	Storegade 14
+w187	there	Helgolandsgade 3
+w188	there	Kragelundvej 6A
+w189	there	C.F. Møllers Allé 2
+w190	there	Hvide Hus Vej 3
+w191	missing	
+w192	there	Avenida de la Gaviota 3
+w193	there	Gran Vía Alfonso X El Sabio 1c
+w194	street-only	Calle La Ferrería 20
+w195	there	Carrer Marquès de la Romana 1
+w196	there	Calle Chapitel 1
+w197	there	Calle Mayor 48
+w198	there	avinguda de Cas Saboners 24
+w199	street-only	Avenida Vereda de Chapatales 21
+w200	there	Gran Vía 43
+w201	there	Camí de les Meravelles 7
+w202	there	Carrer d’Alacant 10
+w203	there	Calle Gonzalo Jiménez de Quesada 2
+w204	there	Paseo de la Castellana 62
+w205	there	Paseo del General Martínez Campos 37
+w206	street-only	Carrer ses Margalides 27
+w207	missing	
+w208	there	Avinguda del Mar 20
+w209	there	Rua Teixeira Lopes 114
+w210	there	Rua do Comércio 136
+w211	street-only	Praça do Comércio 3
+w212	there	R. do Bonjardim 567
+w213	there	Rua das Maravilhas 74
+w214	there	Avenida Central 61
+w215	missing	
+w216	street-only	Avenida 5 de Outubro 10
+w217	street-only	Alameda das Fontaínhas s/n
+w218	street-only	Rua das Janelas Verdes 128
+w219	there	Rua do Casino da Ponte 1
+w220	there	Alameda de Basílio Teles 29
+w221	there	Rua Rosa Araújo 16
+w222	there	Rua Castilho 64
+w223	missing	
+w224	there	Great Western Road 42
+w225	there	Lancaster Road 60
+w226	there	High Street 44
+w227	there	North Street 12
+w228	there	Mount Ephraim 59
+w229	there	Strand 216
+w230	street-only	Manchester Road 62
+w231	there	Kingsland Road 136
+w232	street-only	High Street 9
+w233	there	Downing Street 20
+w234	there	Canongate 163
+w235	street-only	Main Street 24-26
+w236	street-only	High Street 98
+w237	street-only	Main Street 43
+w238	there	Broadway 12
+w239	street-only	High Street 29-31
+w240	there	Bank Street 12
+w2099	missing	
+w2100	there	Gänsbauer 2 m
+w2101	there	Rice On! 42 m
+w2102	missing	
+w2103	there	Atlantik 14 m
+w2104	there	Oskar 6 m
+w2105	there	Sixenbräu-Stüble 113 m
+w2106	there	Elements / Deli 17 m
+w2107	missing	
+w2108	there	Maranello 10 m
+w2109	there	Marktstraße 14
+w2110	there	Maximilianstraße 28d
+w2111	street-only	Breite Straße 5
+w2112	there	Hans-Böckler-Straße 34
+w2113	there	Kaiserstraße 47
+w2114	there	Wiesweg 93
+w2115	there	Interspar 5 m
+w2116	there	Stadtbräu Josef 1 m
+w2117	there	Derbl 6 m
+w2118	there	Hotel Hubertushof 8 m
+w2119	there	Nana's Kitchen 9 m
+w2120	there	La Crusca 3 m
+w2121	there	Mariandl Café & Mehr 5 m
+w2122	there	Paolo & Andrea 9 m
+w2123	there	Pizzeria Verona Due 3 m
+w2124	there	Victoria 6 m
+w2125	there	Cuschina Menono 5 m
+w2126	there	Aline One 52 m
+w2127	there	Eiger 5 m
+w2128	there	Ferme des Brandt 9 m
+w2129	there	Brötlibar 2 m
+w2130	there	Engi 35 m
+w2131	there	Café Populaire 6 m
+w2132	missing	
+w2133	there	Turrahus 6 m
+w2134	there	Kirchhofplatz 7
+w2135	there	Dorfstrasse 17
+w2136	there	Oberdorfstrasse 7
+w2137	there	Rue du Bourg 1
+w2138	there	Route des Zirès 14
+w2139	there	Via Dimlej 1
+w2140	there	Fratelli La Cozza 23 m
+w2141	missing	
+w2142	there	Siora Rosa 7 m
+w2143	there	Terrazza Palestro 37 m
+w2144	there	Ristorante Parizzi 5 m
+w2145	there	Punto Pizza da Maury 7 m
+w2146	there	La vera umbria 99 m
+w2147	there	Don Vincenzo 15 m
+w2148	there	Al Prato 2 m
+w2149	there	Trattoria Belvedere 9 m
+w2150	missing	
+w2151	street-only	Via Dronero 2
+w2152	street-only	Vico del Theutra 14
+w2153	missing	
+w2154	street-only	Lungomare degli Eroi 7
+w2155	there	Piazza della Libertà 15
+w2156	there	Le Club Café - Grand Place Lille 220 m
+w2157	there	McDonald's 24 m
+w2158	there	Pizza Capri 9 m
+w2159	there	La Table de Michèle 8 m
+w2160	there	Au Brasseur 9 m
+w2161	there	Mamounia 1 m
+w2162	there	't Spul 1 m
+w2163	there	Gebroeders Niemeijer 4 m
+w2164	there	Eetcafé de Preuverij 2 m
+w2165	there	iWok & go 6 m
+w2166	missing	
+w2167	there	Típico Zarzo 6 m
+w2168	there	Huis Bloemendal 6 m
+w2169	missing	
+w2170	missing	
+w2171	missing	
+w2172	there	Herenstraat 33
+w2173	there	Bongerd 18
+w2174	street-only	Grote Markt 9b
+w2175	there	Marktplein 2
+w2176	there	Havenplein 1
+w2177	there	Rosstraat 23
+w2178	missing	
+w2179	there	Infirmerie 9 m
+w2180	there	Grill Room 109 m
+w2181	there	De vernieuwing 63 m
+w2182	missing	
+w2183	there	Frietvosje 9 m
+w2184	missing	
+w2185	there	Bartholomeus 8 m
+w2186	missing	
+w2187	there	Restaurant De Griek 33 m
+w2188	there	Route Merveilleuse 82
+w2189	missing	
+w2190	street-only	Raubrandplein 8C
+w2191	there	Rue des Capucins 6
+w2192	there	Kerkstraat 3
+w2193	there	Hütte 79
+w2194	there	Czerwone Sombrero 3 m
+w2195	there	Swojski Smak 6 m
+w2196	unbuilt	
+w2197	missing	
+w2198	there	Jadłodajnia Zamojska 152 m
+w2199	there	Kraków China Palace 9 m
+w2200	there	Pyzy Flaki Gorące 5 m
+w2201	missing	
+w2202	missing	
+w2203	there	Pod Malwami 5 m
+w2204	there	Cienista 6a
+w2205	there	Zmrzli 114 m
+w2206	missing	
+w2207	there	Hotel Štumpovka 5 m
+w2208	there	Skalní mlýn 44 m
+w2209	there	Nordbeans Dok 11 m
+w2210	there	Restaurace Severka 1 m
+w2211	missing	
+w2212	there	Hostinec U Praotce Čecha 21 m
+w2213	there	Goethe’s beer house 6 m
+w2214	there	Gostilna Jelkin Hram 1 m
+w2215	there	Chada tajska kuhinja & bar 4 m
+w2216	there	Numero Uno Rajh 0 m
+w2217	there	Bistro na meji 0 m
+w2218	there	Na Vas’ Pizzerija 0 m
+w2219	there	Divino Momento Caffe 0 m
+w2220	there	Gostilna Pri planincu 119 m
+w2221	missing	
+w2222	there	Rupa 4 m
+w2223	there	Ekspres gril 12 m
+w2224	there	Predoslje 22
+w2225	there	Gosposka ulica 30
+w2226	there	Vilfanova ulica 10
+w2227	missing	
+w2228	missing	
+w2229	there	El Mirador Del Castell 14 m
+w2230	there	London Bike Studio 53 m
+w2231	there	Zur Eule 6 m
+w2232	missing	
+w2233	there	Kokoschka-Haus 46 m
+w2234	there	Rathauskeller 13 m
+w2235	there	Rosegger-Museum 7 m
+w2236	missing	
+w2237	missing	
+w2238	there	Sensler Museum 2 m
+w2239	there	Hilton Garden Inn Zurich Limmattal 41 m
+w2240	missing	
+w2241	there	Posta Design Hotel 1 m
+w2242	there	Ostello del Bigallo 6 m
+w2243	missing	
+w2244	there	Chalet-refuge Les Trois Fours 29 m
+w2245	missing	
+w2246	there	Grand Hôtel du Midi 4 m
+w2247	there	Refuge de Bellachat 1 m
+w2248	missing	
+w2249	there	Portugees-Israelitische Gemeente 17 m
+w2250	there	Stedelijk Museum Kampen 11 m
+w2251	there	Gerard Meeusenmuseum 51 m
+w2252	there	Biercentrum De Lambiek 0 m
+w2253	there	Teseum 3 m
+w2254	there	Grevenbroekmuseum 103 m
+w2255	missing	
+w2256	missing	
+w2257	missing	
+w2258	missing	
+w2259	missing	
+w2260	there	U Heligonky 12 m
+w2261	missing	
+w2262	there	Hotel Labuť 4 m
+w2263	missing	
+w2264	missing	
+w2265	there	Museo de Colecciones ICO 4 m
+w2266	there	Hotel Praktik Garden 8 m
+w2267	there	Hotel Soho Boutique Casa Don Fernando 4 m
+w2268	there	King's Head Hotel 9 m
+w2269	there	Royal Hotel 21 m
+w2270	missing	

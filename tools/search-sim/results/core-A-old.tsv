@@ -1,0 +1,240 @@
+id	group	query	wanted	rank	dist1_m	town	cells	bytes	not_built	ms1	ms2	note	top3
+c1	adresse	Dünenstraße 47, Heringsdorf	Hotel Ahlbecker Hof	0	382835	Ehringsdorf/DE	1	944446	0	55.3	1334.4		Paul-Schneider-Straße 47 · Westvorstadt (address 382835 m) | Ernst-Thälmann-Straße 47 · Nordvorstadt (address 381470 m) | Rießnerstraße 47 · Weimar Nord (address 381131 m)
+c2	adresse	Universitätsplatz 2, 18055 Rostock	Zoologische Sammlung Rostock	0	441	Rostock/DE	1	1628124	0	0.6	27.8		Rostock (place 441 m)
+c3	adresse	Rudlfing 37, 85417 Marzling	Naturfreundehaus Hangenham	0	-1	-	0	0	0	7.4	0.0		
+c4	adresse	Bad Gleichenberg 34	Brunnenhaus Bad Gleichenberg	0	5722891	Bād/IN	1	0	1	0.3	109.6		Bād (place 5722891 m)
+c5	adresse	Tauplitzalm 41 Steirersee, 8982 Tauplitzalm, Austria	Trawenghütte	0	-1	-	0	0	0	12.1	0.0		
+c6	adresse	Hauptplatz 7, Lienz	Liebburg	1	34	Lienz/AT	1	458439	0	0.2	10.3		Hauptplatz 7 · Lienz (address 34 m) | Hauptplatz · Lienz (street 16 m)
+c7	adresse	Obere Helchen 1, 9050 Appenzell	Alpgebäude Oberhelchen	0	3528	Appenzell/CH	1	2985782	0	0.3	40.6		Appenzell (place 3528 m)
+c8	adresse	Bosmattweg 1, Kriens	Militärmuseum Luzern	0	632	Kriens/CH	1	1474902	0	0.2	23.0		Kriens (place 632 m)
+c9	adresse	Grand-Rue 1, 2710 Tavannes	Rathaus	0	495864	Gent/BE	1	5390912	0	31.7	975.2		Elise Grandprezstraat 1 · Oude Bareel (address 495864 m) | Parkbos · Sint-Denijs-Westrem (street 494342 m) | Elise Grandprezstraat · Oude Bareel (street 495930 m)
+c10	adresse	Strada Comunale di Luogomano, 89, 59025 Cantagallo PO	Cascina di Vespaio	0	3833615	Pô/BF	1	0	1	0.6	110.4		Pô (place 3833615 m) | Cantagallo (place 9038213 m)
+c11	adresse	Via Gaetano Donizetti, 22, 10126 Torino (TO)	Hotel Eden	1	5	Turin/IT	1	4655629	0	0.9	114.8		Via Gaetano Donizetti 22 · San Salvario (address 5 m) | Via Gaetano Donizetti · San Salvario (street 35 m)
+c12	adresse	piazza Cardinale delle Lanze, 1 - San Benigno Canavese	abbazia di Fruttuaria	1	27	San Benigno Canavese/IT	1	866991	0	0.7	23.4		Piazza Cardinale delle Lanze · San Benigno Canavese (street 27 m)
+c13	adresse	12 rue République, 30000 Nîmes	Le Grand Hôtel Dieu by SOWELL COLLECTION	0	527	Nîmes/FR	1	1067529	0	0.5	26.7		Nîmes (place 527 m)
+c14	adresse	14, place Charles-Lepère, Auxerre	hostellerie de la Grappe	1	58	Auxerre/FR	1	1096725	0	0.4	13.4		Place Charles Lepère · Auxerre (street 58 m)
+c15	adresse	3 impasse des Consuls, 34300 Agde	SOWELL HÔTELS Les Jardins du Cap	0	4107	Agde/FR	1	717261	0	0.4	16.2		Agde (place 4107 m) | Dej (place 1644957 m)
+c16	adresse	Valkenburgerstraat 90, 1011 LZ Amsterdam	Motel One Amsterdam-Waterlooplein	1	29	Amsterdam/NL	1	19440320	0	0.3	76.1		Valkenburgerstraat 90 · Valkenburg (address 29 m) | Valkenburgerstraat · Valkenburg (street 136 m)
+c17	adresse	Zeestraat 35, Den Haag	Hilton The Hague	1	33	Den Haag/NL	1	15496508	0	0.3	69.1		Zeestraat 35 · Willemspark (address 33 m) | Zeestraat · Willemspark (street 165 m)
+c18	adresse	Grote Markt 29, Veurne	Landshuis	1	3	Veurne/BE	1	1298375	0	0.3	16.2		Grote Markt 29 · Veurne (address 3 m) | Grote Markt · Veurne (street 78 m)
+c19	adresse	Koolmijnlaan 201, Beringen	Mijnmuseum Beringen	0	2367	Beringen/BE	1	3005596	0	0.2	26.9		Beringen (place 2367 m)
+c20	adresse	Agrykola 9, Śródmieście	Szkoła Podchorążych w Warszawie	0	2062	Śródmieście/PL	1	8314587	0	0.5	118.3		Śródmieście (place 2062 m)
+c21	adresse	aleja Kompozytorów Polskich 1, Lublin	Hampton by Hilton Lublin	0	744	Lublin/PL	1	2581200	0	0.6	35.2		Aleja Kompozytorów Polskich · Czechów Południowy (street 744 m)
+c22	adresse	Břetislavova 74, Chrudim	Muzeum loutkářských kultur	1	3	Chrudim/CZ	1	1735847	0	0.2	24.0		Břetislavova 74 · Chrudim I (address 3 m) | Břetislavova · Chrudim I (street 17 m)
+c23	adresse	Příseka 18	Muzeum autíček	0	8813309	Prieska/ZA	1	0	1	7.7	144.0		Prieska (place 8813309 m)
+c24	adresse	Karl-Liebknecht-Straße 9, 10178 Berlin	Museum der Illusionen	0	19137	Berlin/DE	1	9938144	0	0.5	154.5		Karl-Liebknecht-Straße 9 · Neuenhagen bei Berlin (address 19137 m) | Karl-Liebknecht-Straße · Dahlwitz-Hoppegarten (street 19169 m)
+c25	adresse	Banffyjev trg 1, 9220 Lendava-Lendva	Galerija-Muzej Lendava	1	14	Lendava/SI	1	536844	0	0.5	14.2		Banffyjev trg / Bánffy tér 1 · Unter-Limbach (address 14 m) | Banffyjev trg / Bánffy tér · Unter-Limbach (street 64 m)
+c26	adresse	Købmagergade 20, 4700 Næstved	Hotel Kirstine	1	5	Næstved/DK	1	970985	0	0.2	10.9		Købmagergade 20 · Nästved (address 5 m) | Købmagergade · Nästved (street 92 m)
+c27	adresse	Søndergade 1B, 9300 Sæby	Sæby Museum	1	9	Sæby/DK	1	744666	0	1.4	54.3		Søndergade 1B · Sæby (address 9 m) | Søndergade · Sæby (street 138 m)
+c28	adresse	Via Ventura Rodríguez, 17, Madrid	Museo Cerralbo	0	1300	Madrid/ES	1	8994536	0	0.2	136.6		Madrid (place 1300 m) | Madrid (place 8025386 m) | Rodriguez (place 11657779 m)
+c29	adresse	Carrer del Mestre Domingo Hernández, 42 46894 Genovés (València)	Museo de la Pilota	0	54642	Valencia/ES	1	3930908	0	0.9	49.7		Valencia (place 54642 m) | Valencia (place 7362028 m) | Valencia (place 9666373 m)
+c30	adresse	Av. de Rodrigues de Freitas 340, Porto	Arts Hotel Porto, Tapestry Collection by Hilton	0	615	Porto/PT	1	5919544	0	0.2	93.7		Porto (place 615 m) | Porto (place 6085836 m)
+c31	adresse	R. da Junqueira 65, Lisboa	Hyatt Regency Lisbon	0	4336	Lissabon/PT	1	8606594	0	0.4	116.5		Lissabon (place 4336 m)
+c32	adresse	2 Castle Street, Glasgow G4 0RH	St Mungo Museum of Religious Life and Art	0	1382	Glasgow/GB	1	3339733	0	0.4	43.1		Glasgow (place 1382 m) | Glasgow (place 5374585 m) | Glasgow (place 6197914 m)
+c33	adresse	94 Church Street, Tewkesbury, GL20 5RT	The Royal Hop Pole	1	94	Tewkesbury/GB	1	1221918	0	0.2	18.7		Tewkesbury (place 94 m) | Street (place 104448 m)
+c34	adresse-ohne-ort	Hauptstraße 24	Rathaus, ehemaliges Fürstbischöfliches Oberamtsgebäude	0	-1	-	0	0	0	7.4	0.0		
+c35	adresse-tippfehler	Ameriakring 9, 27580 Bremerhaven	Museum der 50er Jahre	0	4430	Bremerhaven/DE	1	1000522	0	0.3	21.8		Bremerhaven (place 4430 m)
+c36	adresse-ohne-ort	Laaer Straße 10	Sogen. Schloss, ehem. Rathaus	0	746478	Laer/DE	1	1357144	0	9.9	932.3		Wilhelmstraße 10 · Epe (address 746478 m) | Borgwardstraße 10 · Eßseite (address 746121 m) | Steinfurter Straße 10 · Epe (address 746582 m)
+c37	adresse-tippfehler	Waclherbauer 2, Hollenstein an der Ybbs	Rathaus/Gemeindeamt	0	-1	-	0	0	0	27.3	0.0		
+c38	adresse-ohne-ort	Via Principale 6a	Hotel Bregaglia	0	-1	-	0	0	0	11.8	0.1		
+c39	adresse-tippfehler	Hermetschloostrsse 73, Zürich	Radgenossenschaft der Landstrasse	1	12	Zürich/CH	1	8856239	0	0.2	64.0		Hermetschloostrasse 73 · Altstetten (address 12 m) | Hermetschloostrasse · Altstetten (street 103 m)
+c40	adresse-ohne-ort	Piazza Duca d'Aosta 9	Albergo Gallia Excelsior	0	65344	Piazza/IT	1	1427309	0	0.2	19.2		Piazza Duca d'Aosta · Barzizza (street 65344 m)
+c41	adresse-tippfehler	Via Montalbano, 174, Lamporecciho	Villa di Papiano	0	5421	Lamporecchio/IT	1	1103178	0	23.6	953.0		Via Lamporecchio · La Colonna (street 5421 m) | Via Lamporecchiana · Mastromarco (street 4179 m)
+c42	adresse-ohne-ort	12, rue Fontaine-Neuve	muséum d'histoire naturelle de Perpignan	0	355985	Fontaine/FR	1	3697971	0	0.4	48.3		Rue Neuve · Fontaine (street 355985 m)
+c43	adresse-tippfehler	1 PL CHARLES DE GAULLE, BP 193, 67504 HAGUEANU CEDEX	hôtel de ville de Haguenau	0	292	Haguenau/FR	1	781973	0	27.4	11.5		Haguenau (place 292 m) | Galle (place 8219278 m)
+c44	adresse-ohne-ort	Loiola Auzoa, 1	Ekoetxea Azpeitia	0	-1	-	0	0	0	11.4	0.0		
+c45	adresse-tippfehler	Seretas kalea, 2, Berbiinzana	Museo y Yacimiento Arqueológico Las Eretas	0	763898	Kolea/DZ	1	0	1	11.1	113.0		Kolea (place 763898 m) | Kalbā (place 5598033 m) | Kālna (place 8304132 m)
+c46	adresse-ohne-ort	Prinsengracht 112	Amsterdam Tulip Museum	0	-1	-	0	0	0	5.9	0.0		
+c47	adresse-tippfehler	Rijkwseg 2, Eemnes	Van der Valk Hotel Hilversum - de Witte Bergen	0	-1	-	0	0	0	11.4	0.0		
+c48	adresse-ohne-ort	27 St Georges Quay, Lancaster, LA1 1RD	Wagon And Horses Public House	1	2	Lancaster/GB	1	758016	0	0.9	8.4		St George's Quay 27 · The Quayside (address 2 m) | St George's Quay · The Quayside (street 22 m)
+c49	adresse-tippfehler	74 High Street, Colcehster CO1 1UE	The Minories	0	266133	Street/GB	1	329523	0	0.3	11.5		High Street 74 · Street (address 266133 m) | High Street · Street (street 266183 m) | Highfield Road · Street (street 266591 m)
+c50	nicht-gebaut	Drottning Christinas väg 1E, SE-752 37	Uppsala konstmuseum	0	8208068	Sé/MO	1	0	1	0.2	205.3		Sé (place 8208068 m) | Sé (place 6079910 m)
+c51	nicht-gebaut	Underslös, 457 91 Tanumshede	Tanums Hällristningsmuseum	0	-1	-	0	0	0	10.9	0.0		
+c52	nicht-gebaut	Lovisenbergveien 45, 3770 Kragerø	Berg-Kragerø museum	0	2518	Kragerø/NO	1	0	1	0.2	0.1		Kragerø (place 2518 m)
+c53	nicht-gebaut	Maihaugvegen 1, 2609 Lillehammer	Eingangsgebäude des Freilichtmuseums Maihaugen	0	726	Lillehammer/NO	1	0	1	0.1	0.1		Lillehammer (place 726 m)
+c54	nicht-gebaut	Leof. Andrea Siggrou 234, Kallithea 176 72	Hilton Garden Inn Athens Syggrou Avenue	0	859	Kallithea/GR	1	0	1	0.1	0.0		Kallithea (place 859 m)
+c55	nicht-gebaut	Profiti Ilia 127, Chania 731 33	Hotel Akrotiri	0	2292	Chania/GR	1	0	1	0.1	0.0		Chania (place 2292 m)
+c56	nicht-gebaut	Ulica sv. Ćirila i Metoda 5, 10000 Zagreb	Stara gradska vijećnica u Zagrebu	0	430	Zagreb/HR	1	0	1	0.1	0.6		Zagreb (place 430 m)
+c57	nicht-gebaut	2 Sv. Ćirila i Metoda, Zagreb	Muzej prekinutih veza	0	366	Zagreb/HR	1	0	1	0.1	0.0		Zagreb (place 366 m)
+c58	nicht-gebaut	Str. Popa Șapcă 3, municipiul Bacău	Vivariul din Bacău	0	216	Bacău/RO	1	0	1	0.1	0.0		Bacău (place 216 m)
+c59	nicht-gebaut	Str. Enea Nicu 31, municipiul Bacău	Casa memorială „Nicu Enea”	0	674	Bacău/RO	1	0	1	0.1	0.0		Bacău (place 674 m)
+c60	dorf-500-5000	Krummesse	Krummesse	0	-1	-	0	0	0	2.9	0.0		
+c61	dorf-500-5000	Dimbach	Dimbach	0	471863	Rimbach/DE	0	0	0	3.1	0.2		Rimbach (place 471863 m)
+c62	dorf-500-5000	Vuiteboeuf	Vuiteboeuf	0	-1	-	0	0	0	3.5	0.0		
+c63	dorf-500-5000	Gesico	Gesico	0	2517613	Jericho/PS	0	0	0	3.3	0.1		Jericho (place 2517613 m)
+c64	dorf-500-5000	Landévant	Landévant	0	-1	-	0	0	0	2.9	0.0		
+c65	dorf-500-5000	Achttienhoven	Achttienhoven	0	-1	-	0	0	0	2.2	0.0		
+c66	dorf-500-5000	Wellin	Wellin	0	383884	Welling/GB	0	0	0	11.6	0.1		Welling (place 383884 m) | Wellen (place 85932 m) | Hellín (place 1394785 m)
+c67	dorf-500-5000	Sieroty	Sieroty	0	-1	-	0	0	0	5.0	0.0		
+c68	dorf-500-5000	Zdíkov	Zdíkov	0	-1	-	0	0	0	3.9	0.0		
+c69	dorf-500-5000	Šempeter pri Gorici	Šempeter pri Gorici	1	260	Sempeter pri Gorici/SI	0	0	0	0.2	0.0		Sempeter pri Gorici (place 260 m)
+c70	dorf-500-5000	Stjær	Stjær	0	-1	-	0	0	0	3.9	0.0		
+c71	dorf-500-5000	Higueruela	Higueruela	0	-1	-	0	0	0	3.0	0.2		
+c72	dorf-500-5000	Aldeia dos Fernandes	Aldeia dos Fernandes	0	701788	Aldaia/ES	1	3930908	0	10.4	11.6		Pollos Asados Hnos. Fernández Ruíz (fast_food 701788 m) | Pollos Asados Hnos. Fernandez Ruiz (fast_food 700808 m)
+c73	dorf-500-5000	Great Hallingbury	Great Hallingbury	0	-1	-	0	0	0	8.5	0.0		
+c74	ort-unter-500	Hornsegen	Hornsegen	0	-1	-	0	0	0	2.1	0.0		
+c75	ort-unter-500	Sulztal an der Weinstraße	Sulztal an der Weinstraße	0	-1	-	0	0	0	12.7	0.0		
+c76	ort-unter-500	Illighausen	Illighausen	0	-1	-	0	0	0	1.4	0.0		
+c77	ort-unter-500	Castel Vittorio	Castel Vittorio	0	995223	Castel/GG	1	0	1	0.1	0.1		Castel (place 995223 m)
+c78	ort-unter-500	Berc	Berc	0	-1	-	0	0	0	0.0	0.1		
+c79	ort-unter-500	Bath	Bath	0	455840	Bath/GB	0	0	0	0.0	0.2		Bath (place 455840 m) | Bath (place 5366809 m) | Bath (place 5952980 m)
+c80	ort-unter-500	Chaumont	Chaumont	0	204797	Chaumont/FR	0	0	0	0.0	0.2		Chaumont (place 204797 m)
+c81	ort-unter-500	Dzierzązna	Dzierzązna	0	-1	-	0	0	0	1.9	0.0		
+c82	ort-unter-500	Sedlec	Sedlec	0	-1	-	0	0	0	1.9	0.0		
+c83	ort-unter-500	Sveti Peter	Sveti Peter	0	880159	Peer/BE	1	2751121	0	3.8	884.9		Peter Nagelmaekersstraat · Eksel (street 880159 m) | Peter Benoitlaan · Vlakveld (street 859495 m) | Peterseliestraat · Zuiderwijk Zwartberg (street 863073 m)
+c84	ort-unter-500	Lintrup	Lintrup	0	-1	-	0	0	0	2.6	0.0		
+c85	ort-unter-500	Santa Ana de Pusa	Santa Ana de Pusa	0	9343686	Santa Ana/US	1	0	1	0.1	113.1		Santa Ana (place 9343686 m) | Santa Ana (place 8583408 m) | Santa Ana (place 11711163 m)
+c86	ort-unter-500	Fazenda	Fazenda	0	-1	-	0	0	0	2.9	0.1		
+c87	ort-unter-500	Little Canada	Little Canada	0	6258935	Little Canada/US	0	0	0	0.1	0.0		Little Canada (place 6258935 m)
+c88	huette	Schron turystyczny na Jawornicy	Schron turystyczny na Jawornicy	0	-1	-	0	0	0	7.7	0.0		
+c89	huette	Schronisko na Rozdrożu Izerskim	Schronisko na Rozdrożu Izerskim	0	-1	-	0	0	0	5.7	0.0		
+c90	huette	Almagmach Unterkunftshaus	Almagmach Unterkunftshaus	0	-1	-	0	0	0	1.8	0.0		
+c91	huette	rifugio Capanna 2000	rifugio Capanna 2000	0	-1	-	0	0	0	3.6	0.0		
+c92	huette	refuge de Turia	refuge de Turia	0	83285	Turin/IT	1	4655629	0	6.2	14.9		Turin (place 83285 m) | Thorenburg (place 1307048 m) | Tura (place 7517823 m)
+c93	huette	Klostermannova chata	Klostermannova chata	0	6483840	Tschita/RU	1	0	1	7.0	193.8		Tschita (place 6483840 m) | Chita (place 9127540 m) | Chatrā (place 6667127 m)
+c94	huette	Wittichbaude	Wittichbaude	0	-1	-	0	0	0	2.1	0.0		
+c95	huette	Planinski dom na Brnici	Planinski dom na Brnici	0	402939	Crnići/BA	1	0	1	9.5	241.3		Crnići (place 402939 m) | Domna (place 6604861 m)
+c96	gipfel	Monte San Vigilio	Monte San Vigilio	0	3998256	San/ML	1	0	1	0.1	248.6		San (place 3998256 m) | San (place 4358400 m)
+c97	gipfel	Piz Bial	Piz Bial	0	-1	-	0	0	0	2.8	0.0		
+c98	gipfel	Grifflenberg	Grifflenberg	0	-1	-	0	0	0	1.7	0.0		
+c99	gipfel	monte Bullaccia	monte Bullaccia	0	852304	Monts/FR	1	505823	0	4.5	860.4		Rue Montet · Montet (street 852304 m) | Rue de Montet · Montet (street 852442 m) | Impasse de Montet · Le Ruau (street 842709 m)
+c100	gipfel	Entenberg (Ringgau)	Entenberg (Ringgau)	0	-1	-	0	0	0	6.0	0.0		
+c101	gipfel	mont Monnet	mont Monnet	0	-1	-	0	0	0	2.6	0.0		
+c102	gipfel	Corbera	Corbera	0	692507	Corvera/ES	0	0	0	1.3	0.0		Corvera (place 692507 m)
+c103	gipfel	pic des Redouneilles	pic des Redouneilles	0	1819025	Dej/RO	1	0	1	0.1	0.1		Dej (place 1819025 m)
+c104	see	Blejsko jezero	Blejsko jezero	0	-1	-	0	0	0	3.2	0.0		
+c105	see	Großeichsener See	Großeichsener See	0	-1	-	0	0	0	2.3	0.0		
+c106	see	Mönichsee	Mönichsee	0	-1	-	0	0	0	2.1	0.0		
+c107	see	Gradiško jezero	Gradiško jezero	0	227707	Gradiska/BA	1	0	1	4.5	113.7		Gradiska (place 227707 m) | Gradsko (place 771169 m)
+c108	see	lago Sompunt	lago Sompunt	0	-1	-	0	0	0	8.0	0.1		
+c109	see	Jezioro Mokre	Jezioro Mokre	0	8510629	Moore/US	1	0	1	9.8	234.6		Moore (place 8510629 m)
+c110	park	parco nazionale della Val Grande	parco nazionale della Val Grande	0	1103347	Brande/DK	1	247086	0	23.1	870.1		Brande (place 1103347 m) | Delmas (place 7833893 m) | Arco (place 187999 m)
+c111	park	parco nazionale dell'Isola di Pantelleria	parco nazionale dell'Isola di Pantelleria	1	6087	Pantelleria/IT	1	102793	0	0.1	5.7		Via Stufe di Khazzèn · Pantelleria (street 6087 m) | Discesa Sant'Anna · Pantelleria (street 5709 m) | Via Nica di Grazia · Grazia (street 4248 m)
+c112	park	parco nazionale dell'Appennino Tosco-Emiliano	parco nazionale dell'Appennino Tosco-Emiliano	0	2187283	Tosno/RU	1	0	1	12.9	136.7		Tosno (place 2187283 m) | Arco (place 184964 m) | Pasco (place 8783892 m)
+c113	park	parco nazionale del Vesuvio	parco nazionale del Vesuvio	0	635134	Arco/IT	1	1186178	0	25.7	1220.3		Arco (place 635134 m) | Pasco (place 9295071 m) | Marco (place 7369029 m)
+c114	park	Parque Nacional de Timanfaya	Parque Nacional de Timanfaya	0	1480041	Darque/PT	1	236918	0	12.4	3.0		Percurso EBIO do Parque Ecológico Urbano de Viana do Castelo · Meadela (street 1480041 m)
+c115	restaurant	Galeriecafé Ambiente, Zittau	Galeriecafé Ambiente	1	13	Zittau/DE	1	1579348	0	0.1	10.2		Zittau, Dr.-Brinitzer-Straße · Zittau (street 13 m) | Zittauer Straße · Hirschfelde (street 7746 m)
+c116	restaurant	Stäffele Restaurant, Stuttgart	Stäffele Restaurant	1	6	Stuttgart/DE	1	7358989	0	0.1	37.5		Das Stuttgarter Stäffele (restaurant 6 m) | Ratze-Stäffele · Stuttgart-Ost (street 3674 m)
+c117	restaurant	Zum Alten Rentamt, Fürth	Zum Alten Rentamt	1	0	Fürth/DE	1	5341680	0	0.1	52.4		Zum Alten Rentamt (restaurant 0 m)
+c118	restaurant	Wiener Würstl, Vienna	Wiener Würstl	1	3	Wien/AT	1	7749340	0	0.1	70.8		Wiener Würstl (fast_food 3 m) | Wiener Würstelstand (fast_food 625 m) | Wiener Würstelstand (fast_food 724 m)
+c119	restaurant	Pizzeria Uno, Bregenz	Pizzeria Uno	0	2628	Bregenz/AT	1	3756269	0	0.1	29.7		Landhaus Bregenz · Bregenz (street 2628 m) | Hafen Bregenz · Bregenz (street 3063 m) | ehemalige Bregenzerwaldbahn · Bregenz (street 1965 m)
+c120	restaurant	Gösser Bräu, Graz	Gösser Bräu	1	0	Graz/AT	1	2442347	0	0.1	22.6		Gösser Bräu (restaurant 0 m)
+c121	restaurant	La Cuccagna, Geneva	La Cuccagna	0	6079	Genf/CH	1	3946871	0	0.1	56.6		Rue de la Saint-Martin · Saint-Julien-en-Genevois (street 6079 m) | Avenue de la Gare · Saint-Julien-en-Genevois (street 6384 m) | Place de la Libération · Saint-Julien-en-Genevois (street 6560 m)
+c122	restaurant	Restaurant de la Gare, Lucens	Restaurant de la Gare	0	408883	Gare/FR	1	17724194	0	0.1	248.4		Gare (place 408883 m)
+c123	restaurant	Commi-Halle, Zurich	Commi-Halle	0	1640	Zürich/CH	1	8856239	0	0.2	4.4		Hallenstrasse · Hottingen (street 1640 m) | Hallerweg · Albisrieden (street 4581 m)
+c124	restaurant	Matusel, Bologna	Matusel	0	2477	Bologna/IT	1	3922355	0	0.1	31.7		Via Cristoforo da Bologna · Arcoveggio (street 2477 m) | Via Vitale da Bologna · Filanda (street 4864 m) | Tangenziale di Bologna · Croce Coperta (street 3267 m)
+c125	restaurant	Pizzeria Brandi, Naples	Pizzeria Brandi	0	3189	Neapel/IT	1	2869727	0	0.1	31.9		Via Brindisi · Vicaria (street 3189 m) | Via San Lorenzo da Brindisi · Avvocata (street 1891 m) | Via Maria Cristina Brando · Casavatore (street 7672 m)
+c126	restaurant	Restaurant Vögele, Bolzano	Restaurant Vögele	0	586	Bozen/IT	1	1883441	0	0.1	18.0		Bozner Wassermauer · Altstadt (street 586 m) | Bozner-Boden-Weg · Bozner Boden (street 896 m) | Bozner-Boden-Straße · Bozner Boden (street 987 m)
+c127	restaurant	Chez Faty, Bordeaux	Chez Faty	0	3489	Bordeaux/FR	1	2676092	0	0.1	47.4		Route de Bordeaux · Vieux Lormont (street 3489 m) | Piste Cyclable Bordeaux · Campillau (street 5208 m) | Girondins de Bordeaux · Le Haillan (street 7863 m)
+c128	restaurant	L'Auberge du Fruit Défendu, Rueil-Malmaison	L'Auberge du Fruit Défendu	0	2716	Rueil-Malmaison/FR	1	17724194	0	0.1	27.7		Rueil-Malmaison (place 2716 m)
+c129	restaurant	La Belle époque, La Tremblade	La Belle époque	0	993432	Melle/DE	1	1430842	0	13.3	790.5		Melle (place 993432 m) | Celle (place 1113692 m) | Melle (place 686640 m)
+c130	restaurant	Mr. Jacks, Nijmegen	Mr. Jacks	1	5	Nimwegen/NL	1	7896838	0	0.1	15.5		Mr. Jack's (restaurant 5 m)
+c131	restaurant	Kwalitaria De Halte, Schiermonnikoog	Kwalitaria De Halte	0	466097	Halle (Saale)/DE	1	1777488	0	7.5	12.1		An der Halleschen Straße · Wiedemar (street 466097 m)
+c132	restaurant	Grand Café Zeezicht, Terschelling	Grand Café Zeezicht	0	281470	Gent/BE	1	5390912	0	10.0	3.2		Parkbos · Sint-Denijs-Westrem (street 281470 m) | Elise Grandprezstraat · Oude Bareel (street 271578 m)
+c133	restaurant	Restaurant Henri, Mons	Restaurant Henri	0	826	Mons/BE	1	3606803	0	0.1	16.0		Rue Henri Glépin · Bergen (street 826 m) | Rue Henri Dunant · Nimy (street 1887 m) | Rue Henri Deruelles · Faubourg du Parc (street 2461 m)
+c134	restaurant	Taratata, Hasselt	Taratata	0	6066	Hasselt/BE	1	2994703	0	0.1	17.2		Hasseltweg · Bokrijk (street 6066 m) | Hasseltse Dreef · Blekkenberg (street 4673 m) | Hasseltsesteenweg · Kortessem (street 7792 m)
+c135	restaurant	Ristorante Marina, Ostend	Ristorante Marina	3	839	Ostende/BE	1	1628216	0	0.1	6.9		Marina (restaurant 839 m) | Pizzeria Zia Maria (restaurant 2312 m) | El Mariachi (restaurant 186 m)
+c136	restaurant	Bistro Pi'Stacja, Sosnowiec	Bistro Pi'Stacja	0	1883	Sosnowiec/PL	1	3738184	0	0.1	25.8		Sosnowiecka · Osiedle Morawa (street 1883 m) | Sosnowiecka · Piasek (street 2138 m)
+c137	restaurant	Bar Górski, Zakopane	Bar Górski	1	7	Zakopane/PL	1	926537	0	0.1	9.2		Bar Górski (restaurant 7 m)
+c138	restaurant	Villa Calvados, Bydgoszcz	Villa Calvados	0	549	Bydgoszcz/PL	1	1566856	0	0.1	12.1		Obrońców Bydgoszczy · Innenstadt (street 549 m) | Nabrzeże Towarzystwa Miłośników Miasta Bydgoszczy · Bromberg (street 905 m) | Bartłomieja z Bydgoszczy · Przylesie (street 8290 m)
+c139	restaurant	U Zavesenyho Kafe, Prague	U Zavesenyho Kafe	0	14078	Prag/CZ	1	5143519	0	0.2	46.1		Prager Ring · Schwarze Brücke (street 14078 m)
+c140	restaurant	Svatovaclavsky Pivovar, Olomouc	Svatovaclavsky Pivovar	0	1604	Olomouc/CZ	1	1635120	0	0.1	11.5		U pivovaru · Powel (street 1604 m)
+c141	restaurant	Restaurace Bílý beránek, Kadaň	Restaurace Bílý beránek	0	975	Kaaden/CZ	1	671192	0	0.1	4.6		Kadaň · Kaaden (address 975 m) | Kadaňská Jeseň · Gösen (address 1256 m) | Zásada u Kadaně · Sosau (address 2777 m)
+c142	restaurant	Gostilna Portal, Ljubljana	Gostilna Portal	0	3277	Ljubljana/SI	1	1728596	0	0.1	11.0		Ljubljana (place 3277 m)
+c143	restaurant	Korobač, Kamnik	Korobač	0	2100	Kamnik/SI	1	1540160	0	0.1	8.6		Vrhpolje pri Kamniku · Vrhpolje pri Kamniku (street 2100 m) | Vodice nad Kamnikom · Vodice nad Kamnikom (street 4189 m) | Hrib pri Kamniku · Hrib pri Kamniku (street 4376 m)
+c144	restaurant	Pri Kovaču, Srednja Dobrava	Pri Kovaču	0	30765	Dobrova/SI	1	609126	0	11.9	4.7		Dobrova (place 30765 m) | Dobrada (place 9811545 m) | Kovači (place 373634 m)
+c145	restaurant	Plant Food, Aarhus	Plant Food	1	6	Århus/DK	1	793307	0	0.1	5.8		Plant Food (fast_food 6 m) | Plan B Vinbar (restaurant 520 m)
+c146	restaurant	Area of Sant Miquel (Roní), Alt Pirineu Natural Park	Area of Sant Miquel (Roní)	0	3218172	Of/TR	1	0	1	0.1	110.9		Of (place 3218172 m)
+c147	restaurant	Restaurante Green Postas, Vitoria-Gasteiz	Restaurante Green Postas	1	125	Vitoria/ES	1	1155150	0	0.1	7.7		Posta pasabidea · Vitoria-Gasteiz (street 125 m) | Posta kalea · Babesgabetuak (street 72 m)
+c148	restaurant	Restaurant abbas, Nador	Restaurant abbas	0	1585	Nador/MA	1	0	1	0.1	239.8		Nador (place 1585 m)
+c149	restaurant	Ma Cuisine Bistrot, London	Ma Cuisine Bistrot	0	14079	London/GB	1	18322686	0	0.1	137.5		London Bridge · Borough Market (street 14079 m) | London Bridge Street · Borough Market (street 14026 m) | London Bridge Walk · Borough Market (street 14139 m)
+c150	restaurant	Old Cannon Brewery, Bury St Edmunds	Old Cannon Brewery	1	9	Bury St Edmunds/GB	1	642947	0	0.2	10.2		The Old Cannon Brewery (bar 9 m)
+c151	restaurant	Harry Gow Bakery, Culloden	Harry Gow Bakery	0	678919	Barry/GB	1	2286725	0	34.7	948.3		Barry (place 678919 m) | Baker (place 7011470 m)
+c152	pflichtfall	Restaurant Olive in Hilden	Restaurant Olive	1	73	Hilden/DE	1	7293972	0	0.1	119.8		Hilden (place 73 m)
+c153	pflichtfall	Olive Hilden	Restaurant Olive	0	3538	Hilden/DE	1	7293972	0	0.1	4.9		Hildener Straße · Benrath (street 3538 m) | Hildener Straße · Richrath (street 3705 m) | Hildener Straße · Diepenbruch (street 4083 m)
+c154	pflichtfall	Restaurant Olive Hilden	Restaurant Olive	0	3538	Hilden/DE	1	7293972	0	0.1	5.3		Hildener Straße · Benrath (street 3538 m) | Hildener Straße · Richrath (street 3705 m) | Hildener Straße · Diepenbruch (street 4083 m)
+c155	poi-mit-ort	Hotel Dom, St. Gallen	Hotel Dom	1	3	St. Gallen/CH	1	2985782	0	0.1	4.5		Hotel Dom (hotel 3 m)
+c156	poi-mit-ort	Witte Theater, Velsen	Witte Theater	0	219751	Witten/DE	1	8595499	0	10.7	1320.3		Witten (place 219751 m) | Velen (place 174349 m) | Velden (place 158545 m)
+c157	poi-mit-ort	Districtshuis van Deurne, Antwerpen	Districtshuis van Deurne	0	4167	Antwerpen/BE	1	5603656	0	0.1	16.0		Antwerpen (place 4167 m) | Deurne (place 504 m) | Van (place 3328402 m)
+c158	stadt	Hamburg	Hamburg	1	54	Hamburg/DE	0	0	0	0.1	0.0		Hamburg (place 54 m) | Hamburg (place 6261874 m)
+c159	stadt	Wien	Wien	1	87	Wien/AT	0	0	0	0.0	0.0		Wien (place 87 m)
+c160	stadt	Lyon	Lyon	1	1213	Lyon/FR	0	0	0	0.0	0.0		Lyon (place 1213 m)
+c161	stadt	Porto	Porto	1	165	Porto/PT	0	0	0	0.0	0.0		Porto (place 165 m) | Porto (place 6085811 m)
+c162	stadt	Krakau	Krakau	1	76	Krakau/PL	0	0	0	0.0	0.0		Krakau (place 76 m)
+c163	stadt	Göteborg	Göteborg	1	802	Göteborg/SE	0	0	0	0.0	0.0		Göteborg (place 802 m)
+c164	stadt	Edinburgh	Edinburgh	1	389	Edinburgh/GB	0	0	0	0.0	0.0		Edinburgh (place 389 m)
+c165	stadt	Garmisch-Partenkirchen	Garmisch-Partenkirchen	1	728	Garmisch-Partenkirchen/DE	0	0	0	0.0	0.0		Garmisch-Partenkirchen (place 728 m)
+c166	stadt	Bruneck	Bruneck	1	275	Bruneck/IT	0	0	0	0.0	0.0		Bruneck (place 275 m)
+c167	stadt	Zermatt	Zermatt	1	402	Zermatt/CH	0	0	0	0.0	0.0		Zermatt (place 402 m)
+c168	stadt	Boston	Boston	1	52	Boston/US	0	0	0	0.0	0.0		Boston (place 52 m) | Boston (place 5221410 m) | Boston (place 630071 m)
+c169	stadt	Kapstadt	Kapstadt	1	690	Kapstadt/ZA	0	0	0	0.0	0.0		Kapstadt (place 690 m)
+c170	stadt	Queenstown	Queenstown (Neuseeland)	2	10630182	Queenstown/ZA	0	0	0	0.0	0.0		Queenstown (place 10630182 m) | Queenstown (place 230 m)
+c171	stadt	Kathmandu	Kathmandu	1	1686	Kathmandu/NP	0	0	0	0.0	0.0		Kathmandu (place 1686 m)
+c172	andere-sprache	Meran	Meran	1	452	Meran/IT	0	0	0	0.0	0.0		Meran (place 452 m)
+c173	andere-sprache	Merano	Meran	1	452	Meran/IT	0	0	0	0.0	0.0		Meran (place 452 m)
+c174	andere-sprache	Bozen	Bozen	1	1569	Bozen/IT	0	0	0	0.0	0.0		Bozen (place 1569 m)
+c175	andere-sprache	Bolzano	Bozen	1	1569	Bozen/IT	0	0	0	0.0	0.0		Bozen (place 1569 m)
+c176	andere-sprache	Mailand	Mailand	1	327	Mailand/IT	0	0	0	0.0	0.0		Mailand (place 327 m)
+c177	andere-sprache	Milano	Mailand	1	327	Mailand/IT	0	0	0	0.0	0.0		Mailand (place 327 m)
+c178	andere-sprache	Genève	Genf	1	378	Genf/CH	0	0	0	0.0	0.0		Genf (place 378 m)
+c179	andere-sprache	Geneva	Genf	1	378	Genf/CH	0	0	0	0.0	0.0		Genf (place 378 m) | Geneva (place 7091588 m) | Geneva (place 6284109 m)
+c180	andere-sprache	Praha	Prag	1	73	Prag/CZ	0	0	0	0.0	0.0		Prag (place 73 m)
+c181	andere-sprache	Warszawa	Warschau	1	2076	Warschau/PL	0	0	0	0.0	0.0		Warschau (place 2076 m)
+c182	andere-sprache	Liège	Lüttich	1	969	Lüttich/BE	0	0	0	0.0	0.0		Lüttich (place 969 m)
+c183	andere-sprache	Lüttich	Lüttich	1	969	Lüttich/BE	0	0	0	0.0	0.0		Lüttich (place 969 m)
+c184	andere-sprache	København	Kopenhagen	1	800	Kopenhagen/DK	0	0	0	0.0	0.0		Kopenhagen (place 800 m)
+c185	andere-sprache	Brixen	Brixen	1	169	Brixen/IT	0	0	0	0.0	0.0		Brixen (place 169 m)
+c186	andere-sprache	Bressanone	Brixen	1	169	Brixen/IT	0	0	0	0.0	0.0		Brixen (place 169 m)
+c187	andere-sprache	Sterzing	Sterzing	1	500	Sterzing/IT	0	0	0	0.0	0.0		Sterzing (place 500 m)
+c188	andere-sprache	Vipiteno	Sterzing	1	500	Sterzing/IT	0	0	0	0.0	0.0		Sterzing (place 500 m)
+c189	andere-sprache	St. Ulrich in Gröden	St. Ulrich in Gröden	0	820656	Roden/NL	1	4825794	0	7.8	1004.8		Roden (place 820656 m) | Grudki (place 1122590 m)
+c190	andere-sprache	Ortisei	St. Ulrich in Gröden	0	-1	-	0	0	0	2.0	0.0		
+c191	umlaut	Zürich	Zürich	1	786	Zürich/CH	0	0	0	0.0	0.0		Zürich (place 786 m)
+c192	umlaut	Zurich	Zürich	1	786	Zürich/CH	0	0	0	0.0	0.0		Zürich (place 786 m)
+c193	umlaut	Zuerich	Zürich	1	786	Zürich/CH	0	0	0	1.5	0.0		Zürich (place 786 m)
+c194	umlaut	Koeln	Köln	1	1236	Köln/DE	0	0	0	0.9	0.0		Köln (place 1236 m)
+c195	umlaut	Koln	Köln	1	1236	Köln/DE	0	0	0	0.0	0.0		Köln (place 1236 m)
+c196	umlaut	Muenchen	München	1	305	München/DE	0	0	0	1.0	0.0		München (place 305 m)
+c197	umlaut	Fuessen	Füssen	1	505	Füssen/DE	0	0	0	1.0	0.0		Füssen (place 505 m)
+c198	umlaut	Malaga	Málaga	1	0	Málaga/ES	0	0	0	0.0	0.0		Málaga (place 0 m) | Málaga (place 7634339 m)
+c199	umlaut	Lodz	Łódź	1	2389	Łódź/PL	0	0	0	0.0	0.0		Łódź (place 2389 m)
+c200	umlaut	Aarhus	Aarhus	1	1149	Århus/DK	0	0	0	0.0	0.0		Århus (place 1149 m)
+c201	umlaut	Århus	Aarhus	1	1149	Århus/DK	0	0	0	0.0	0.0		Århus (place 1149 m)
+c202	ort-tippfehler	Oberstorf	Oberstdorf	1	303	Oberstdorf/DE	0	0	0	0.9	0.0		Oberstdorf (place 303 m)
+c203	ort-tippfehler	Berchtesgarden	Berchtesgaden	1	176	Berchtesgaden/DE	0	0	0	0.5	0.0		Berchtesgaden (place 176 m)
+c204	ort-tippfehler	Insbruck	Innsbruck	1	499	Innsbruck/AT	0	0	0	1.0	0.0		Innsbruck (place 499 m)
+c205	ort-tippfehler	Garmich-Partenkirchen	Garmisch-Partenkirchen	1	728	Garmisch-Partenkirchen/DE	0	0	0	1.9	0.0		Garmisch-Partenkirchen (place 728 m)
+c206	ort-tippfehler	Chamonnix	Chamonix-Mont-Blanc	1	198	Chamonix/FR	0	0	0	0.9	0.0		Chamonix (place 198 m)
+c207	ort-tippfehler	Nürnbreg	Nürnberg	1	179	Nürnberg/DE	0	0	0	1.0	0.0		Nürnberg (place 179 m)
+c208	ort-tippfehler	Salzbrug	Salzburg	1	804	Salzburg/AT	0	0	0	1.0	0.0		Salzburg (place 804 m)
+c209	ort-tippfehler	Zermat	Zermatt	1	402	Zermatt/CH	0	0	0	0.9	0.0		Zermatt (place 402 m)
+c210	ort-tippfehler	Grenobel	Grenoble	1	1256	Grenoble/FR	0	0	0	1.0	0.0		Grenoble (place 1256 m)
+c211	ort-tippfehler	Barzelona	Barcelona	1	1380	Barcelona/ES	0	0	0	0.9	0.0		Barcelona (place 1380 m) | Barcelona (place 7339521 m)
+c212	mehrdeutig	Neustadt an der Weinstraße	Neustadt an der Weinstraße	1	797	Neustadt an der Weinstraße/DE	0	0	0	0.0	0.0		Neustadt an der Weinstraße (place 797 m)
+c213	mehrdeutig	Neustadt Weinstraße	Neustadt an der Weinstraße	0	-1	-	0	0	0	1.9	0.0		
+c214	mehrdeutig	Frankfurt	Frankfurt am Main	0	7081821	Frankfort/US	0	0	0	0.9	0.0		Frankfort (place 7081821 m) | Frankfort (place 8824840 m) | Frankfort (place 7007065 m)
+c215	mehrdeutig	Frankfurt Oder	Frankfurt (Oder)	1	549	Frankfurt (Oder)/DE	0	0	0	0.0	0.0		Frankfurt (Oder) (place 549 m)
+c216	mehrdeutig	Freiburg	Freiburg im Breisgau	1	205	Freiburg im Breisgau/DE	0	0	0	0.0	0.0		Freiburg im Breisgau (place 205 m) | Freiburg (place 142685 m)
+c217	mehrdeutig	Rothenburg	Rothenburg ob der Tauber	0	403379	Rothenburg/DE	0	0	0	0.0	0.0		Rothenburg (place 403379 m)
+c218	mehrdeutig	Santiago de Compostela	Santiago de Compostela	1	1064	Santiago de Compostela/ES	0	0	0	0.0	0.0		Santiago de Compostela (place 1064 m)
+c219	mehrdeutig	Valencia	Valencia	1	562	Valencia/ES	0	0	0	0.0	0.0		Valencia (place 562 m) | Valencia (place 7376150 m) | Valencia (place 9635041 m)
+c220	mehrdeutig	St. Johann in Tirol	St. Johann in Tirol	1	505	St. Johann in Tirol/AT	0	0	0	0.0	0.0		St. Johann in Tirol (place 505 m)
+c221	mehrdeutig	Halle	Halle (Saale)	1	629	Halle (Saale)/DE	0	0	0	0.0	0.0		Halle (Saale) (place 629 m) | Halle (place 546122 m) | Halle (place 256456 m)
+c222	huette	Rotwandhaus	Rotwandhaus	0	-1	-	0	0	0	0.6	0.0		
+c223	huette	Höllentalangerhütte	Höllentalangerhütte	0	-1	-	0	0	0	0.4	0.0		
+c224	huette	Meraner Hütte	Meraner Hütte	0	689283	Putte/BE	1	3604607	0	2.3	10.4		De Hutten · Berlaar (street 689283 m) | Huttestraat · Berlaar (street 689329 m)
+c225	huette	Knorrhütte	Knorrhütte	0	-1	-	0	0	0	1.5	0.0		
+c226	huette	Rifugio Lagazuoi	Rifugio Lagazuoi	0	-1	-	0	0	0	2.6	0.0		
+c227	gipfel	Zugspitze	Zugspitze	0	-1	-	0	0	0	0.8	0.0		
+c228	gipfel	Watzmann	Watzmann	0	-1	-	0	0	0	1.2	0.0		
+c229	gipfel	Ortler	Ortler	0	-1	-	0	0	0	1.2	0.0		
+c230	gipfel	Triglav	Triglav	0	-1	-	0	0	0	1.8	0.0		
+c231	gipfel	Ben Nevis	Ben Nevis	0	4978606	Ben/IR	1	0	1	0.0	109.5		Ben (place 4978606 m)
+c232	gipfel	Feldberg Schwarzwald	Feldberg (Berg im Schwarzwald)	0	375227	Felsberg/DE	1	1116926	0	3.8	932.9		Felsberger Straße · Lohre (street 375227 m) | Felsberger Straße · Niedervorschütz (street 377710 m) | Felsberger Straße · Niedermöllrich (street 373796 m)
+c233	see	Königssee	Königssee	0	371600	Königsee/DE	0	0	0	1.9	0.0		Königsee (place 371600 m)
+c234	see	Lago di Braies	Pragser Wildsee	0	670929	Braives/BE	1	1798424	0	4.3	980.7		Braives (place 670929 m) | Brades (place 7469151 m)
+c235	see	Eibsee	Eibsee	0	-1	-	0	0	0	2.3	0.0		
+c236	see	Lac d'Annecy	Lac d’Annecy	0	1182641	Lach/AL	1	0	1	0.1	0.1		Lach (place 1182641 m)
+c237	park	Nationalpark Berchtesgaden	Nationalpark Berchtesgaden	1	8260	Berchtesgaden/DE	1	818196	0	0.0	6.2		Haus der Berge  - Nationalparkzentrum Berchtesgaden (museum 8260 m) | Berchtesgadener Tunnel · Berchtesgaden (street 8963 m) | Berchtesgadener Straße · Stanggaß (street 9212 m)
+c238	park	Nationalpark Eifel	Nationalpark Eifel	0	-1	-	0	0	0	4.6	0.0		
+c239	park	Parc national des Écrins	Nationalpark Écrins	0	1380275	Dej/RO	1	0	1	0.0	0.1		Dej (place 1380275 m)
