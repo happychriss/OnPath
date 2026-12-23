@@ -69,6 +69,8 @@ data class SearchUi(
     val shownFor: String? = null,
     /** The [key] whose offline answer is there ([SearchState.offlineDone]); another key = the offline search still runs. */
     val offlineFor: String? = null,
+    /** Map rows that fit only a part of the text ([SearchHit.part]), kept back while the online search has not answered. */
+    val held: List<SearchHit> = emptyList(),
 ) {
     val active: Boolean get() = query.isNotBlank() || category != null
 
@@ -161,6 +163,8 @@ abstract class SearchState(
     companion object {
         /** How long the online provider waits after the last keystroke before it is asked (ms). */
         const val DEBOUNCE_MS = 350L
+        /** How long after the keystroke a map row that fits only a part of the text waits for the online answer at most (ms). */
+        const val PART_WAIT_MS = 2_000L
     }
 
     var ui by mutableStateOf(SearchUi())
@@ -246,14 +250,14 @@ abstract class SearchState(
         val ctx = context()
         if (!u.active) {
             ui = u.copy(hits = emptyList(), online = emptyList(), onlineState = OnlineState.IDLE, hasRoute = ctx.route != null,
-                shown = null, shownFor = null, offlineFor = null)
+                shown = null, shownFor = null, offlineFor = null, held = emptyList())
             return null
         }
         val text = u.query.trim()
         val useOnline = hasOnline && text.length >= 3
         // the online search counts from the keystroke on (its 350 ms wait too): the spinner never drops between the two
         // answers, and the online state of the text before never ends this one's ([SearchUi.searching])
-        ui = u.copy(onlineState = if (useOnline) OnlineState.LOADING else OnlineState.IDLE)
+        ui = u.copy(onlineState = if (useOnline) OnlineState.LOADING else OnlineState.IDLE, held = emptyList())
         return Search(gen, keyOf(u), u.query, SearchQuery(u.query, u.category, ctx.refLat, ctx.refLon, ctx.route), text,
             useOnline, u.category?.kinds,
             // online rows on screen (an earlier text) that still match this one stay in its list: typing on never loses them
@@ -282,13 +286,26 @@ abstract class SearchState(
         if (s.kinds != null && "place" !in s.kinds) hits
         else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)
 
-    /** The offline answer is there. False = a newer run came meanwhile (dropped). */
-    fun offlineDone(s: Search, hits: List<SearchHit>, carried: List<SearchHit>): Boolean {
+    /**
+     * The offline answer is there. False = a newer run came meanwhile (dropped). Rows that fit only a part of the text
+     * ([SearchHit.part]) are kept back while the online search runs ([online] false = no network, nothing to wait for), so
+     * the full match that comes online stands above them without any row moving („Restaurant Olive Hilden“ below a street
+     * „s.Oliver“ near Meran; captain 2026-12-24). The driver calls [releaseHeld] after [PART_WAIT_MS].
+     */
+    fun offlineDone(s: Search, hits: List<SearchHit>, carried: List<SearchHit>, online: Boolean = true): Boolean {
         if (s.gen != generation) return false
         val cur = ui
-        ui = cur.copy(hits = hits, online = carried, hasRoute = s.ctx.route != null,
-            shown = shownList(cur, s.key, SearchRanking.mix(hits, carried), s.text), shownFor = s.key, offlineFor = s.key)
+        val onScreen = if (cur.shownFor == s.key) cur.shown.orEmpty().map { it.place.id }.toSet() else emptySet()
+        val held = if (s.useOnline && online && cur.onlineState == OnlineState.LOADING) hits.filter { it.part && it.place.id !in onScreen } else emptyList()
+        ui = cur.copy(hits = hits, online = carried, hasRoute = s.ctx.route != null, held = held,
+            shown = shownList(cur, s.key, SearchRanking.mix(hits - held.toSet(), carried), s.text), shownFor = s.key, offlineFor = s.key)
         return true
+    }
+
+    /** The rows kept back ([SearchUi.held]) go below the list: the online search failed or takes too long. */
+    fun releaseHeld(s: Search) {
+        if (s.gen != generation || ui.held.isEmpty()) return
+        ui = ui.copy(shown = ui.results + ui.held, held = emptyList())
     }
 
     /** The online wait is over: shows "loading". False = a newer run came meanwhile (stop). */
@@ -317,7 +334,7 @@ abstract class SearchState(
     fun onlineDone(s: Search, answer: OnlineAnswer?) {
         if (s.gen != generation) return
         // no answer: the rows on screen stay (also online ones kept from the text before)
-        if (answer == null) { ui = ui.copy(onlineState = OnlineState.FAILED); return }
+        if (answer == null) { releaseHeld(s); ui = ui.copy(onlineState = OnlineState.FAILED); return }
         onlineCentre = answer.lat to answer.lon
         val cur = ui
         val before = if (cur.shownFor == s.key) cur.hits else emptyList()
@@ -331,6 +348,6 @@ abstract class SearchState(
             h.copy(people = before.firstOrNull { SearchMerge.fromTownList(it.place) && SearchMerge.sameTown(it.place, h.place) }?.people ?: 0)
         }
         ui = cur.copy(hits = if (cur.shownFor == s.key) offline else cur.hits, online = all, onlineState = OnlineState.DONE,
-            shown = shownList(cur, s.key, SearchRanking.mix(offline, all), s.text), shownFor = s.key)
+            shown = shownList(cur, s.key, SearchRanking.mix(offline - cur.held.toSet(), all), s.text) + cur.held, shownFor = s.key, held = emptyList())
     }
 }

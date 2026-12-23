@@ -73,6 +73,10 @@ class SearchSession(
     private val fallback: SearchProvider? = null,
     /** The world's towns; read once, off the main thread. */
     private val towns: () -> TownList = { TownList.EMPTY },
+    /** The phone has a network; without one no row waits for the online answer. */
+    private val networkUp: () -> Boolean = { true },
+    /** The clock of the wait for the online answer ([SearchState.PART_WAIT_MS]); replaced in tests. */
+    private val wait: suspend (Long) -> Unit = { delay(it) },
     context: () -> SearchContext,
 ) : SearchState(AppPorts(store), online != null, context) {
     @Volatile private var addresses: AddressIndex? = null
@@ -113,6 +117,7 @@ class SearchSession(
     private val areas: SearchAreas get() = areasFor(cacheDir, openIndex)
     private var offlineJob: Job? = null
     private var onlineJob: Job? = null
+    private var partJob: Job? = null
 
     // the submitted search and the one whose online answer failed (by run generation), under [submitLock]: whichever
     // comes second (the search key, the failure) asks the [fallback]
@@ -254,9 +259,10 @@ class SearchSession(
 
     override fun run() {
         val s = begin()
-        offlineJob?.cancel(); onlineJob?.cancel()
+        offlineJob?.cancel(); onlineJob?.cancel(); partJob?.cancel()
         if (s == null) return
         offlineJob = scope.launch {
+            var net = true
             val (hits, carried) = try {
                 val idx = ensureIndex()
                 withContext(Dispatchers.IO) {
@@ -266,6 +272,7 @@ class SearchSession(
                     val hits = withTowns(s, idx.search(s.q, addr), towns())
                     val keep = offlineKeep(s)
                     val carried = if (keep.isEmpty()) emptyList() else carried(s, hits, keep, ensureAddresses().townsNamed(SearchText.tokens(s.text)))
+                    net = !s.useOnline || hits.none { it.part } || networkUp()
                     hits to carried
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
@@ -273,16 +280,18 @@ class SearchSession(
                 Problems.warn("search", "Offline search failed; shown without offline results", e)
                 emptyList<SearchHit>() to emptyList()
             }
-            offlineDone(s, hits, carried)
+            offlineDone(s, hits, carried, net)
         }
         lastRun = s
         if (!s.useOnline) { onlineOff(); return }
+        partJob = scope.launch { wait(PART_WAIT_MS); offlineJob?.join(); releaseHeld(s) }
         onlineJob = scope.launch {
             delay(DEBOUNCE_MS)
             if (!onlineLoading(s)) return@launch
             val res = ask(s, online!!, "Online search failed (offline or server unreachable)")
             if (!current(s)) return@launch
             offlineJob?.join()
+            if (res == null) releaseHeld(s)
             if (res == null && fallback != null) {
                 val now = synchronized(submitLock) { failedGen = s.gen; submittedGen == s.gen }
                 if (now) { onlineDone(s, ask(s, fallback, "Stand-in online search failed too").takeIf { current(s) }); return@launch }

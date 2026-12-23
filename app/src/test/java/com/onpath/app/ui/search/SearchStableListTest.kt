@@ -8,6 +8,7 @@ import com.onpath.app.search.SearchStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -98,6 +99,61 @@ class SearchStableListTest {
         Thread.sleep(50)
     }
 
+    /**
+     * The map's street that fits only „Laurin…“ waits for the online answer and stands below the restaurant; it waits at most
+     * [SearchState.PART_WAIT_MS] (the test's clock), and not at all without a network or when the service fails. A street that
+     * fits every word never waits.
+     */
+    private fun aPartlyFittingStreetWaits(scope: CoroutineScope) {
+        val data = tmp.newFolder("streets")
+        File(javaClass.getResource("/search/addresses-fixture.sqlite")!!.toURI()).copyTo(File(data, com.onpath.app.search.AddressIndex.FILE))
+        val main = java.util.concurrent.Executors.newSingleThreadExecutor()
+        fun open(answer: () -> List<Place>, net: Boolean, clock: CountDownLatch) = SearchSession(CoroutineScope(scope.coroutineContext + main.asCoroutineDispatcher()), data,
+            tmp.newFolder(), SearchStore(object : android.content.ContextWrapper(null) {
+                override fun getSharedPreferences(name: String?, mode: Int): android.content.SharedPreferences? = null
+            }), object : SearchProvider {
+                override val attribution = "test"
+                override fun search(query: String, lat: Double, lon: Double, limit: Int) = answer()
+            }, openAddresses = { com.onpath.app.search.JdbcAddressDb(it) }, areaPlan = { AreaPlan.of(data) }, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
+            networkUp = { net }, wait = { ms -> assertEquals(SearchState.PART_WAIT_MS, ms); kotlinx.coroutines.runInterruptible(Dispatchers.IO) { clock.await() } },
+            context = { SearchContext(46.67, 11.16, null) })
+        val restaurant = listOf(Place("o:N1", "Restaurant Laurin", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden", source = Place.Source.ONLINE, cc = "DE", town = "Hilden"))
+        val text = "Restaurant Laurin Hilden"
+        fun SearchSession.type(q: String) = main.submit { onQuery(q) }.get()
+        fun SearchSession.ids() = ui.results.map { it.place.id.substringBefore(':') }
+        val never = CountDownLatch(1)
+        try {
+            // online answers within the wait: nothing shown before it, then the restaurant, the street below
+            val answer = CountDownLatch(1)
+            open({ answer.await(); restaurant }, true, never).let { s ->
+                s.type(text)
+                waitFor("the street kept back") { s.ui.held.isNotEmpty() }
+                assertTrue("only the spinner meanwhile", s.ui.results.isEmpty() && s.ui.searching && s.ui.nothingFound == null)
+                answer.countDown()
+                waitFor("online") { s.ui.onlineState == OnlineState.DONE }
+                assertEquals("o", s.ids().first()); assertTrue("the street below: ${s.ids()}", "a" in s.ids().drop(1))
+            }
+            // later than the wait: the street shows, the restaurant goes below it (no row moves)
+            val late = CountDownLatch(1); val clock = CountDownLatch(1)
+            open({ late.await(); restaurant }, true, clock).let { s ->
+                s.type(text)
+                waitFor("the street kept back") { s.ui.held.isNotEmpty() }
+                clock.countDown()
+                waitFor("the street after the wait") { "a" in s.ids() }
+                assertTrue("still searching", s.ui.searching)
+                late.countDown()
+                waitFor("online") { s.ui.onlineState == OnlineState.DONE }
+                assertEquals("a", s.ids().first()); assertEquals("o", s.ids().last())
+            }
+            // the service fails / no network / every word fits: no wait
+            open({ throw java.io.IOException("down") }, true, never).let { s -> s.type(text); waitFor("the street once the service failed") { "a" in s.ids() && s.ui.onlineDown } }
+            val held = CountDownLatch(1)
+            open({ held.await(); restaurant }, false, never).let { s -> s.type(text); waitFor("the street at once without a network") { "a" in s.ids() } }
+            open({ held.await(); restaurant }, true, never).let { s -> s.type("Laurinstraße 5 Meran"); waitFor("a full match at once") { "a" in s.ids() }; assertTrue(s.ui.held.isEmpty()) }
+            held.countDown()
+        } finally { never.countDown(); main.shutdown() }
+    }
+
     @Test fun typingOnKeepsTheRestaurantOnTop() {
         val data = tmp.newFolder("data")
         pois(data, "Restaurant Olive", "Oliver Schilder", "Olivenhain Wilde")
@@ -118,6 +174,7 @@ class SearchStableListTest {
             // the exact name + town match is on top, from the first list for this text to the last
             assertEquals("Restaurant Olive", lists.first().first())
             assertEquals("Restaurant Olive", lists.last().first())
+            aPartlyFittingStreetWaits(scope)
         } finally { scope.cancel() }
     }
 
