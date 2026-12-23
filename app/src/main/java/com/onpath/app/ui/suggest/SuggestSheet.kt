@@ -114,14 +114,14 @@ fun hoursText(h: Double): String =
 fun kmText(km: Double): String =
     if (km <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_km, km.roundToInt().toString())
 
-/** Ascent text of the wish: „etwa 400 m“, at the bottom „egal“. */
+/** Ascent text of the wish: „etwa 400 m“, „egal“, below it „möglichst eben“ (owner 2026-12-20). */
 fun ascentText(up: Double): String =
-    if (up <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, up.roundToInt().toString())
+    if (up < 0.0) Txt.s(Res.string.suggest_ui_ascent_flat) else if (up == 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, up.roundToInt().toString())
 
 /** The wish in one line for the panel's head: „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“ – the time or the length; „egal“ says nothing. */
 fun wishSummary(w: SuggestWish): String =
     listOfNotNull(w.activity.label, if (w.activity == Activity.HIKE) "T${w.sac}" else null, if (w.km > 0.0) kmText(w.km) else if (w.hours > 0.0) hoursText(w.hours) else null,
-        if (w.ascent > 0.0) "↑ " + ascentText(w.ascent) else null)
+        if (w.ascent != 0.0) "↑ " + ascentText(w.ascent) else null)
         .joinToString(" · ") { it.replace(' ', '\u00A0') } // breaks only between the parts
 
 private fun zielText(z: String): String = Txt.s(when (z) {
@@ -173,14 +173,14 @@ internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChang
             FieldHead(str(Res.string.suggest_ui_time), null)
             Stepper(hoursText(wish.hours), "sgTime",
                 less = str(Res.string.suggest_ui_time_less), more = str(Res.string.suggest_ui_time_more),
-                canLess = wish.hours > 0.0, canMore = wish.hours < SuggestAbout.H_MAX, edge = edge,
+                canLess = wish.stepHours(-1) != wish, canMore = wish.stepHours(+1) != wish, edge = edge,
             ) { dir -> onChange(wishNow.value.stepHours(dir)) }
         }
         Column {
             FieldHead(str(Res.string.suggest_ui_length), null)
             Stepper(kmText(wish.km), "sgKm",
                 less = str(Res.string.suggest_ui_length_less), more = str(Res.string.suggest_ui_length_more),
-                canLess = wish.km > 0.0, canMore = wish.km < SuggestAbout.kmMax(wish.activity), edge = edge,
+                canLess = wish.stepKm(-1) != wish, canMore = wish.stepKm(+1) != wish, edge = edge,
             ) { dir -> onChange(wishNow.value.stepKm(dir)) }
             if (sizeMissing) SizeMissing()
         }
@@ -188,7 +188,7 @@ internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChang
             FieldHead(str(Res.string.suggest_ui_ascent), null)
             Stepper(ascentText(wish.ascent), "sgUp",
                 less = str(Res.string.suggest_ui_up_less), more = str(Res.string.suggest_ui_up_more),
-                canLess = wish.ascent > 0.0, canMore = wish.ascent < SuggestAbout.UP_MAX,
+                canLess = wish.stepAscent(-1) != wish, canMore = wish.stepAscent(+1) != wish,
             ) { dir -> onChange(wishNow.value.stepAscent(dir)) }
         }
         Column {

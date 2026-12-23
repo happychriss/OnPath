@@ -4,6 +4,7 @@
     <string name="suggest_note_start_moved">Der Startpunkt lag auf einem Weg ohne Anschluss – die Runden beginnen %1$s m weiter am nächsten Weg.</string>
     <string name="suggest_note_steep">Unter %1$s Höhenmetern gibt es von hier in dieser Zeit keine Runde – gezeigt sind die flachsten (ab etwa %2$s m).</string>
     <string name="suggest_note_steep_length">Unter %1$s Höhenmetern gibt es von hier in dieser Länge keine Runde – gezeigt sind die flachsten (ab etwa %2$s m).</string>
+    <string name="suggest_note_flat">Die flachsten Runden ab hier. Ganz eben ist die Gegend nicht.</string>
     <string name="suggest_note_none">Von hier ließ sich keine passende Runde finden.</string>
     <string name="suggest_note_less_ascent">So viele Höhenmeter sind in dieser Zeit von hier aus nicht zu finden – die Vorschläge haben weniger.</string>
     <string name="suggest_note_less_ascent_length">So viele Höhenmeter sind in dieser Länge von hier aus nicht zu finden – die Vorschläge haben weniger.</string>
@@ -124,6 +125,7 @@
     <string name="suggest_ui_length_more">Mehr Kilometer</string>
     <string name="suggest_ui_up_less">Weniger Höhenmeter</string>
     <string name="suggest_ui_up_more">Mehr Höhenmeter</string>
+    <string name="suggest_ui_ascent_flat">möglichst eben</string>
     <string name="suggest_ui_ascent_any">egal</string>
     <string name="suggest_ui_size_missing">Länge oder Zeit festlegen</string>
     <string name="suggest_ui_change">Wunsch ändern</string>

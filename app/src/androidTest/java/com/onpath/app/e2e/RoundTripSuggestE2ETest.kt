@@ -22,6 +22,8 @@ import com.onpath.strings.suggest_ui_more_mark
 import com.onpath.strings.suggest_ui_size_missing
 import com.onpath.strings.suggest_ui_take
 import com.onpath.strings.suggest_ui_time_less
+import com.onpath.strings.suggest_ui_up_less
+import com.onpath.strings.suggest_ui_ascent_flat
 import com.onpath.strings.suggest_ui_time_more
 import com.onpath.strings.suggest_ui_up_more
 import org.jetbrains.compose.resources.StringResource
@@ -72,6 +74,9 @@ class RoundTripSuggestE2ETest : E2EBase() {
         assertNotNull("OK without both: the hint", findFresh(By.text(Txt.s(Res.string.suggest_ui_size_missing)), 5_000))
         assertTrue("the sheet stays, no search", read { it.suggest.wishOpen } && asks.isEmpty())
         shot("suggest-wish-missing")
+        // field bug (Chriss 2026-12-20): − on the „egal“ time did nothing – it is one step below the usual, etwa 1,5 h
+        tapDesc(Res.string.suggest_ui_time_less)
+        waitUntil("− on „egal“ = etwa 1,5 h", 3_000) { read { it.suggest.wish!!.hours } == 1.5 }
         // the first + = the usual length; the time's first + = etwa 2 h and the length is „egal“ again
         tapDesc(Res.string.suggest_ui_length_more)
         waitUntil("etwa 8 km, the hint gone", 3_000) { read { it.suggest.wish!!.km == 8.0 && !it.suggest.sizeMissing } }
@@ -84,6 +89,10 @@ class RoundTripSuggestE2ETest : E2EBase() {
         waitUntil("− = 7,5 h", 3_000) { read { it.suggest.wish!!.hours } == 7.5 }
         tapDesc(Res.string.suggest_ui_time_more)
         waitUntil("the first tap on + after the hold counts: 8 h", 3_000) { read { it.suggest.wish!!.hours } == SuggestAbout.H_MAX }
+        // the flat value below „egal“ (owner 2026-12-20), then holding + counts up from there
+        tapDesc(Res.string.suggest_ui_up_less)
+        waitUntil("− on the „egal“ ascent = FLAT", 3_000) { read { it.suggest.wish!!.ascent } == SuggestAbout.FLAT }
+        assertNotNull("the flat text shown", findFresh(By.text(Txt.s(Res.string.suggest_ui_ascent_flat)), 3_000))
         holdDesc(Res.string.suggest_ui_up_more, 300) // about 1.5 s
         waitUntil("holding counts on: several 50-m steps", 3_000) { read { it.suggest.wish!!.ascent } >= 3 * 50 }
         shot("suggest-wish-set")

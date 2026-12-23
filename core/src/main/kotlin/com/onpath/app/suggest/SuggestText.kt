@@ -185,5 +185,7 @@ object SuggestText {
     fun noteStartMoved(metres: Int) = Txt.s(Res.string.suggest_note_start_moved, metres.toString())
     fun noteSteep(upTo: Int, least: Int, byKm: Boolean) = Txt.s(if (byKm) Res.string.suggest_note_steep_length else Res.string.suggest_note_steep, upTo.toString(), least.toString())
     fun noteNone() = Txt.s(Res.string.suggest_note_none)
+    /** „möglichst eben“ and nothing that flat in reach (owner 2026-12-20): the flattest are shown. */
+    fun noteFlat() = Txt.s(Res.string.suggest_note_flat)
     fun noteLessAscent(byKm: Boolean) = Txt.s(if (byKm) Res.string.suggest_note_less_ascent_length else Res.string.suggest_note_less_ascent)
 }

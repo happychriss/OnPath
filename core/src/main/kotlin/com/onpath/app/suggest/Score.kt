@@ -97,6 +97,16 @@ object Score {
         return SuggestGeo.pyRound(changes / maxOf(1.0, total / 1000.0), 2)
     }
 
+    /**
+     * The Form's ascent part: under the wished ascent it falls gently; for „möglichst eben“ (owner 2026-12-20) the
+     * flatter ranks higher all the way down to flat.
+     */
+    fun heightPart(ch: Character, up: Double): Double {
+        fun clamp(x: Double) = x.coerceIn(0.0, 1.0)
+        return if (ch.wish.flat) 1.0 - 0.7 * clamp(up / maxOf(ch.upCap, 1.0))
+        else 1.0 - 0.7 * clamp((ch.up[0] - up) / maxOf(ch.up[0], 1.0))
+    }
+
     private fun finish(P: Place, S: SuggestSettings, c: Candidate, ax4: DoubleArray, seen: List<Sight>) {
         val ch = P.ch; val K = S["form"]
         fun clamp(x: Double) = x.coerceIn(0.0, 1.0)
@@ -104,7 +114,7 @@ object Score {
         val parts = LinkedHashMap<String, Double>()
         val sized = if (ch.byKm) LAENGE else ZEIT
         parts[sized] = 1.0 - clamp(maxOf((lo - h) / (K["short_zero"].d * lo), (h - hi) / (K["long_zero"].d * hi)))
-        parts[HOEHE] = 1.0 - 0.7 * clamp((ch.up[0] - c.up) / maxOf(ch.up[0], 1.0))
+        parts[HOEHE] = heightPart(ch, c.up)
         parts[DOPPELT] = 1.0 - clamp(c.doubledM / c.m / K["doubled_zero"].d)
         parts[KREUZT] = Math.pow(K["cross"].d, c.cross.toDouble())
         val ax = DoubleArray(5)

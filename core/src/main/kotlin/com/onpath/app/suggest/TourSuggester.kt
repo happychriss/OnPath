@@ -92,7 +92,7 @@ object TourSuggester {
         for ((i, c) in all.withIndex()) c.id = i + 1
         val form = S["form"]
         fun inTime(c: Candidate) = (1 - form["short_zero"].d) * ch.range[0] <= ch.sizeOf(c) && ch.sizeOf(c) <= (1 + form["long_zero"].d) * ch.range[1]
-        var shown = Score.choose(P, S, cands + others.filter { it.show && inTime(it) && it.up <= ch.upCap })
+        var shown = Score.choose(P, S, cands + others.filter { it.show && inTime(it) && ch.fits(it) })
         var steep: List<Candidate> = emptyList()
         if (shown.isEmpty()) {  // nothing stays below the wished ascent: the flattest few, each with a clear hint
             val over = P.steep + others.filter { it.show && inTime(it) }
@@ -103,7 +103,8 @@ object TourSuggester {
                 Score.judge(P, S, steep, sights)
                 for ((i, c) in steep.withIndex()) c.id = all.size + i + 1
                 shown = Score.choose(P, S, over.filter { it.up <= form["steep_share"].d * least }).take(form["steep_cards"].i)
-                notes.add(SuggestText.noteSteep(ch.up[1].toInt(), SuggestGeo.pyRound(least, -1).toInt(), ch.byKm))
+                notes.add(if (ch.wish.flat) SuggestText.noteFlat()
+                    else SuggestText.noteSteep(ch.up[1].toInt(), SuggestGeo.pyRound(least, -1).toInt(), ch.byKm))
             }
         }
         val every = all + steep

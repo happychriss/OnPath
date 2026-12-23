@@ -60,7 +60,7 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
                 seen.add(key!!)
                 if (m.cross <= maxCross && (1 - shortZero) * hLo <= ch.sizeOf(m) && ch.sizeOf(m) <= (1 + longZero) * hHi) {
                     m.origin = origin; m.aim = aim
-                    if (m.up <= ch.upCap) out.add(m) else P.steep.add(m)
+                    if (ch.fits(m)) out.add(m) else P.steep.add(m)
                 }
             }
             return m
@@ -363,6 +363,34 @@ class Generate(private val P: Place, private val S: SuggestSettings) {
                 seen[nodes[i]] = i
             }
             return Candidate(edges, nodes, total, up, ch.time(total, up), at[stem], maxOf(0.0, doubled - minOf(at[stem], free)), cross)
+                .also { if (ch.gradeWindowM > 0.0) it.steepest = steepestGrade(at, DoubleArray(nodes.size) { i ->
+                    Place.height(net, nodes[i]).let { e -> if (e < -1000) Double.NaN else e } }, ch.gradeWindowM) }
+        }
+
+        /**
+         * The steepest stretch along a way, up or down, as a share: for each point with a known height the first point
+         * at least [windowM] further on (the whole way when it is shorter) – a jump in coarse height data is spread over
+         * the window. [at] = metres from the start, [ele] = heights (NaN = unknown).
+         */
+        fun steepestGrade(at: DoubleArray, ele: DoubleArray, windowM: Double): Double {
+            var most = 0.0
+            var j = 0
+            val n = at.size
+            for (i in 0 until n) {
+                if (ele[i].isNaN()) continue
+                if (j < i) j = i
+                while (j < n - 1 && at[j] - at[i] < windowM) j++
+                // the first known height at or past the window
+                var k = j
+                while (k < n && ele[k].isNaN()) k++
+                if (k >= n || k == i) continue
+                val d = at[k] - at[i]
+                if (d <= 0.0) continue
+                val g = Math.abs(ele[k] - ele[i]) / maxOf(d, minOf(windowM, at[n - 1] - at[i]))
+                if (g > most) most = g
+                if (at[n - 1] - at[i] < windowM) break // the rest is shorter than the window: measured once
+            }
+            return most
         }
 
         /** Could link [e] reach into the box (BRouter positions, a micro-degree of slack each side)? false = surely not. */
