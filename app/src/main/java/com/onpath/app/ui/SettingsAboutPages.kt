@@ -81,7 +81,7 @@ internal fun CreditsSection() {
 internal fun CreditLine(text: String, link: String?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     if (link == null) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    else Text("$text ↗", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green,
+    else Text("$text\u00A0↗", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green,
         modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { OnPathLinks.open(context, link) }
             .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
 }
