@@ -77,6 +77,29 @@ granted, the first map, the first goal, a route, start, save, the tour under "My
 without network. One picture per screen for the owner (`NewcomerE2ETest`). The owner's own round on the phone starts
 with: uninstall, install, the first five minutes as a beginner.
 
+## On the road: only the phone and the cloud (no donald, no HP)
+
+The owner reports a bug by voice; a cloud thread fixes it and it reaches the closed test without a computer of his.
+
+| Step | How | Who |
+| --- | --- | --- |
+| report | a sentence and a screenshot in the chat; for more: Settings → Diagnostics → Export, share the zip into the chat | owner |
+| fix + tests | branch from the cloud. No Android SDK there: `unit.yml` by dispatch on the branch (`scope` full) stands in for `gate.sh`; E2E: `tools/ci/e2e_github.sh`; planner: `web.yml` by dispatch. Read a red run in the job log (artifacts are not reachable from the cloud) | cloud thread |
+| a changed screen | `screenshots.yml` by dispatch on the branch records the changed pictures and commits them to it; pull, look, show them in the chat | cloud thread |
+| onto `main` | the captain's go, the train | merge thread |
+| try it on the phone | `prerelease.yml` by dispatch → `test-<hash>`; „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
+| release | the owner's word, then the push of version + notes (`release.yml`) | merge thread |
+| planner to production | `web.yml` by dispatch: deploy + environment production → his approval | cloud, owner approves |
+| Play | `play.yml` by dispatch: `upload` with dry run off, after the release run (needs his word, not `PLAY_UPLOAD_MODE`) → internal → his approval → closed test | cloud, owner approves |
+
+- **The approval:** in Chrome with „Desktop site“, not in the GitHub app. The run's link → „Review deployments“ → tick
+  `production` → „Approve and deploy“. Rehearsal that changes nothing: `play.yml`, `promote`, dry run on, a version that is
+  already on the closed test. Second way for Play: Play Console in Chrome, internal test → promote the release to the closed
+  test. A session never approves.
+- **Runs that wait until donald is back:** the chain, the device check on the Pixel 7, map builds in bulk, the website
+  pictures. A release without them says so in the message that asks for his word. A new area is still built on demand.
+- A run that waits for an approval holds the queue of `play.yml`: cancel a rehearsal nobody will approve.
+
 ## Limits of the Play way
 
 - "To everyone" is reviewed by Google, and a new personal developer account needs 12 testers for 14 days in the closed
