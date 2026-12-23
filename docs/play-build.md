@@ -39,8 +39,8 @@ support (slow) – back up the two files somewhere that is not this disk.
 ## Automatic upload (`play.yml`, off until set up)
 `.github/workflows/play.yml` runs after a green Release run on main that published a new version for its commit:
 it builds the play bundle on GitHub with the upload key (environment `play-internal`), runs `play_bundle.sh`'s checks,
-uploads it to the **internal test**, then waits for the owner's approval (job `approval` in the
-environment `production`; `closed` stops when the run has no recorded approval of the owner) and puts the same versionCode on the closed test (repository variable
+uploads it to the **internal test**, then waits for the owner's approval (environment `play-closed`, required
+reviewer, approve in the browser, not the GitHub app; without a recorded approval the job stops) and puts the same versionCode on the closed test (repository variable
 `PLAY_CLOSED_TRACK`). Repository variable `PLAY_UPLOAD_MODE`: unset/`off` = nothing on a release, `dry-run` = up to
 Play's validate, then the edit is deleted, `live` = upload and release. By hand: Actions → Google Play → Run workflow
 (`check` lists the tracks, `upload`, `promote`; dry run on by default). Secrets and the owner's setup steps: the header

@@ -90,12 +90,12 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
 | try it on the phone | `prerelease.yml` by dispatch → `test-<hash>`; „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
 | release | the owner's word, then the push of version + notes (`release.yml`) | merge thread |
 | planner to production | `web.yml` by dispatch: deploy + environment production → his approval | cloud, owner approves |
-| Play | `play.yml` by dispatch: `upload` with dry run off, after the release run (needs his word, not `PLAY_UPLOAD_MODE`) → internal → his approval → closed test | cloud, owner approves |
+| Play | `play.yml` by dispatch: `upload` with dry run off, after the release run (needs his word; only once a rehearsal has shown that `play-closed` waits for him) → internal → his approval → closed test | cloud, owner approves |
 
 - **The approval:** in Chrome with „Desktop site“, not in the GitHub app. The run's link → „Review deployments“ → tick
-  `production` → „Approve and deploy“. Rehearsal that changes nothing: `play.yml`, `promote`, dry run on, a version that is
-  already on the closed test. Second way for Play: Play Console in Chrome, internal test → promote the release to the closed
-  test. A session never approves.
+  the environment (`production` or `play-closed`) → „Approve and deploy“. Rehearsal that changes nothing: `play.yml`, `promote`, dry run on, a version that is
+  already on the closed test. Second way for Play: the Play Console in the browser – promote the internal
+  release, or closed test → create a release → add from library. A session never approves.
 - **Runs that wait until donald is back:** the chain, the device check on the Pixel 7, map builds in bulk, the website
   pictures. A release without them says so in the message that asks for his word. A new area is still built on demand.
 - A run that waits for an approval holds the queue of `play.yml`: cancel a rehearsal nobody will approve.

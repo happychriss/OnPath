@@ -1,5 +1,5 @@
 # Google Play: after a release, builds the Play bundle from the released commit, uploads it to the INTERNAL test, then
-# waits for the owner's approval (GitHub environment "production") before it puts the same version on the closed test.
+# waits for the owner's approval (GitHub environment "play-closed") before it puts the same version on the closed test.
 # docs/play-build.md "Automatic upload"; owner's setup steps: onpath.private auftraege/play-upload-automatisch.md.
 #
 # Trigger: the Release workflow (release.yml, unchanged) finished green on main – only when it published a new release
@@ -12,7 +12,7 @@
 # Secrets (environment secrets, never repository secrets; both environments limited to the branch main):
 #   play-internal: PLAY_UPLOAD_KEYSTORE_B64, PLAY_UPLOAD_KEYSTORE_PASSWORD, PLAY_UPLOAD_KEY_ALIAS, PLAY_UPLOAD_KEY_PASSWORD,
 #                  ONPATH_MAP_KEY_PRODUCTION, PLAY_SERVICE_ACCOUNT_JSON
-#   play-closed: PLAY_SERVICE_ACCOUNT_JSON – the approval itself is the job "approval" (environment production)
+#   play-closed (required reviewer: the owner): PLAY_SERVICE_ACCOUNT_JSON
 #   repository variable PLAY_CLOSED_TRACK = the closed test's track id as `play_publish.py check` lists it.
 # Upload key on the runner: written only after every third-party setup step, in $RUNNER_TEMP, removed at the job's end.
 # The Play API calls are tools/release/play_publish.py (standard library + openssl) – no third-party action sees a secret.
@@ -215,43 +215,30 @@ jobs:
           python3 tools/release/play_publish.py upload --aab "dist/onpath-$VERSION.aab" --track internal \
             --version-code "$CODE" --name "$VERSION" $([ "$DRY" = true ] && echo --dry-run)
 
-  # The owner's approval: this job waits in the GitHub environment "production" (required reviewer: the owner – the same
-  # approval as the production planner). After a live upload it starts by itself (a dry run leaves nothing on internal, so
-  # no approval is asked); "promote" by hand starts here for a version already on the internal test – with the dry-run box
-  # on, that is the harmless rehearsal of the approval. It uses no secret and does nothing.
-  approval:
+  # Waits for the owner's approval (environment play-closed, required reviewer) – approve in the desktop browser.
+  # After a live upload it starts by itself (a dry run leaves nothing on internal, so no approval is asked); "promote" by hand starts here for a version already on the internal test.
+  closed:
     needs: [plan, internal]
     if: >-
       !cancelled() && needs.plan.outputs.run == 'true' &&
       ((needs.internal.result == 'success' && needs.plan.outputs.dry != 'true') ||
        (needs.plan.outputs.action == 'promote' && needs.internal.result == 'skipped'))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Approved by the owner
-        env:
-          VERSION: ${{ needs.plan.outputs.version }}
-          DRY: ${{ needs.plan.outputs.dry }}
-        run: echo "### Closed test – OnPath $VERSION approved$([ "$DRY" = true ] && echo ' (rehearsal, nothing changes on Play)')" >> "$GITHUB_STEP_SUMMARY"
-
-  closed:
-    needs: [plan, approval]
-    if: ${{ !cancelled() && needs.approval.result == 'success' }}
-    runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: play-closed
     permissions:
       contents: read
       actions: read # the run's approvals
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # An environment without its reviewer lets a job through unasked (play-closed did, run 51460819805): the recorded
-      # approval of this very run is what counts, not the setting.
+      # An environment without its reviewer lets a job through unasked (run 51460819805): the approval recorded for this
+      # very run is what counts, not the setting.
       - name: The owner's approval is on record for this run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           WHO=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
-            --jq '[.[] | select(.state == "approved" and any(.environments[]; .name == "production")) | .user.login] | join(",")')
+            --jq '[.[] | select(.state == "approved" and any(.environments[]; .name == "play-closed")) | .user.login] | join(",")')
           case ",$WHO," in
             *",$GITHUB_REPOSITORY_OWNER,"*) echo "approved by $WHO" ;;
             *) echo "::error::no approval by $GITHUB_REPOSITORY_OWNER on record for this run – nothing goes to the closed test"; exit 1 ;;
