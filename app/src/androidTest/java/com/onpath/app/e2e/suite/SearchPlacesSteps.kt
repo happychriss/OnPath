@@ -68,12 +68,16 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     private fun townWithTheServiceDown(name: String, lat: Double, lon: Double) {
         type(name)
         onTop("„$name“ on top while the service is down", name, lat, lon, TOWN_M) { it.place.sub in SearchKinds.SETTLEMENTS }
-        assertNotNull("the line that the online search is down", h.findFresh(By.text(Txt.s(Res.string.search_online_down)), 5_000))
         h.shot("search-$name-1-down")
+        // the line and the row stand under the hits: with a map loaded a person scrolls down to them
+        scrollTo(Txt.s(Res.string.search_online_again), down = true)
+        assertNotNull("the line that the online search is down", h.findFresh(By.text(Txt.s(Res.string.search_online_down)), 5_000))
+        h.shot("search-$name-1b-row")
         h.clickText(Txt.s(Res.string.search_online_again))
         h.waitUntil("the stand-in's answer for „$name“", 20_000, onTimeout = { seen() }) {
             h.read { vm -> vm.search.ui.let { !it.searching && !it.onlineDown && it.online.isNotEmpty() } }
         }
+        scrollTo(h.read { it.search.ui.results.first() }.place.title(), down = false)
         onTop("„$name“ on top after the stand-in answered", name, lat, lon, TOWN_M) { it.place.sub in SearchKinds.SETTLEMENTS }
         h.shot("search-$name-2-answered")
     }
@@ -90,6 +94,17 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         assertNotNull("the search page's field", field)
         field!!.text = text
         h.waitUntil("the search for „$text“ ended", 30_000, onTimeout = { seen() }) { h.read { vm -> vm.search.ui.let { it.query == text && !it.searching } } }
+    }
+
+    /** Short swipes over the hits until [text] stands on the screen ([down]) / until the list no longer moves up. */
+    private fun scrollTo(text: String, down: Boolean) {
+        val w = h.device.displayWidth; val y = h.device.displayHeight
+        val (from, to) = if (down) (y * 0.50).toInt() to (y * 0.26).toInt() else (y * 0.26).toInt() to (y * 0.50).toInt()
+        repeat(MAX_SWIPES) {
+            if (down && h.findFresh(By.text(text), 300) != null) return
+            h.device.swipe(w / 2, from, w / 2, to, 12)
+        }
+        if (down) assertNotNull("„$text“ under the hits", h.findFresh(By.text(text), 2_000))
     }
 
     /** The first row is [name] within [withinM] of the place, of the right kind – and the person sees it. */
@@ -134,5 +149,7 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     private companion object {
         /** A town's row lies at most this far from its centre (captain 2026-12-23). */
         const val TOWN_M = 2_000.0
+        /** Enough for the longest list the search shows. */
+        const val MAX_SWIPES = 20
     }
 }

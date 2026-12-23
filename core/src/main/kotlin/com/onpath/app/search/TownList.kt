@@ -13,6 +13,7 @@ import kotlin.math.ln
  *
  * The unpacked file stays as bytes (~3 MB) and is read through per search: a name is compared letter by letter in
  * [SearchText.normalize]'s form and left at the first letter that differs, so nothing is built for the other 64 000 towns.
+ * [data] is empty or ends with a line end ([read]): every loop below stops there, whatever a damaged file holds.
  */
 class TownList private constructor(private val data: ByteArray) {
     class Town(val place: Place, val population: Int, val exact: Boolean)
@@ -33,11 +34,12 @@ class TownList private constructor(private val data: ByteArray) {
             while (field < 5) {
                 val m = match(q, end)
                 if (m > best) best = m
-                while (data[end] != TAB && data[end] != BAR) end++
+                while (data[end] != TAB && data[end] != BAR && data[end] != NEWLINE) end++
+                if (data[end] == NEWLINE) break
                 if (data[end] == TAB) field++
                 end++
             }
-            while (end < data.size && data[end] != NEWLINE) end++
+            while (data[end] != NEWLINE) end++
             if (best != NONE) town(String(data, at, end - at, Charsets.UTF_8), best == EXACT, lang)?.let { out += it }
             at = end + 1
         }
@@ -51,14 +53,27 @@ class TownList private constructor(private val data: ByteArray) {
         var space = false
         while (true) {
             val b = data[i].toInt()
-            if (b == TAB.toInt() || b == BAR.toInt()) return if (n == q.length) EXACT else NONE
-            val cp: Int
-            when {
-                b >= 0 -> { cp = b; i += 1 }
-                b and 0xE0 == 0xC0 -> { cp = (b and 0x1F shl 6) or (data[i + 1].toInt() and 0x3F); i += 2 }
-                b and 0xF0 == 0xE0 -> { cp = (b and 0x0F shl 12) or (data[i + 1].toInt() and 0x3F shl 6) or (data[i + 2].toInt() and 0x3F); i += 3 }
-                else -> return NONE // expected: no town name we search for has a letter beyond the basic plane
+            if (b == TAB.toInt() || b == BAR.toInt() || b == NEWLINE.toInt()) return if (n == q.length) EXACT else NONE
+            if (b >= 0) { // most letters: no text is built for them
+                i++
+                val c = ascii[b]
+                if (c == ' ') { space = n > 0; continue }
+                if (c == DROPPED) continue
+                if (n == q.length) return PREFIX
+                if (space) { if (q[n] != ' ') return NONE; n++; space = false }
+                if (n == q.length) return PREFIX
+                if (q[n] != c) return NONE
+                n++
+                continue
             }
+            val more = when { b and 0xE0 == 0xC0 -> 1; b and 0xF0 == 0xE0 -> 2; else -> return NONE } // expected: no town name we search for has a letter beyond the basic plane
+            var cp = b and (0x3F shr more)
+            for (k in 1..more) {
+                val c = data[i + k].toInt()
+                if (c and 0xC0 != 0x80) return NONE // a damaged letter; also keeps the read inside the line
+                cp = (cp shl 6) or (c and 0x3F)
+            }
+            i += more + 1
             val f = fold(cp)
             if (f == " ") { space = n > 0; continue }
             if (f.isEmpty()) continue
@@ -105,7 +120,10 @@ class TownList private constructor(private val data: ByteArray) {
 
         /** Reads the packed file; unreadable = [EMPTY], the search goes on without it. */
         fun read(packed: ByteArray): TownList = try {
-            TownList(GZIPInputStream(ByteArrayInputStream(packed)).use { it.readBytes() })
+            val all = GZIPInputStream(ByteArrayInputStream(packed)).use { it.readBytes() }
+            val end = all.lastIndexOf(NEWLINE) + 1
+            if (end < all.size || end == 0) Problems.warn("search", "Town list cut off; searched with its first $end of ${all.size} bytes")
+            TownList(if (end == all.size) all else all.copyOf(end))
         } catch (e: Exception) {
             Problems.warn("search", "Town list unreadable; searched without it", e); EMPTY
         }
@@ -119,20 +137,25 @@ class TownList private constructor(private val data: ByteArray) {
             val n = SearchText.normalize(c.toString())
             (if (n.isNotEmpty()) n else if (c in APOSTROPHES || Character.getType(c) in MARKS) "" else " ").also { folds[cp] = it }
         }
+        private const val DROPPED = '\u0000'
+        private val ascii by lazy { CharArray(128) { fold(it).firstOrNull() ?: DROPPED } }
         private val MARKS = setOf(Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(), Character.ENCLOSING_MARK.toInt())
 
         /**
-         * [towns] on the offline score scale. Of several towns of one name the larger one leads: ten times the people
-         * count as much as a tenth of the way.
+         * [towns] on the offline score scale. Of the towns named like the text the near ones and the largest come along
+         * ([SearchRanking.goalsFirst] orders them); of those starting with it the best scored: ten times the people count as
+         * much as a tenth of the way.
          */
         fun hits(towns: List<Town>, q: SearchQuery): List<SearchHit> {
             val all = towns.map { t ->
                 val d = Geo.distance(q.refLat, q.refLon, t.place.lat, t.place.lon)
                 val size = 10.0 * ln(maxOf(t.population, TOWN_PEOPLE).toDouble() / TOWN_PEOPLE)
                 val text = if (t.exact) 135.0 + OnlineRanking.EXACT_PLACE_BONUS else 85.0
-                SearchHit(t.place, text + SearchKinds.boost("place", t.place.sub) + size - SearchRanking.distancePenalty(d), if (t.exact) 3 else 2, d, false)
+                SearchHit(t.place, text + SearchKinds.boost("place", t.place.sub) + size - SearchRanking.distancePenalty(d), if (t.exact) 3 else 2, d, false, t.population)
             }.sortedWith(SearchRanking.ORDER)
-            return all.filter { it.tier == 3 }.take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)
+            val exact = all.filter { it.tier == 3 }
+            val nearest = exact.minByOrNull { it.distanceM }
+            return (listOfNotNull(nearest) + exact.sortedByDescending { it.people }).distinct().take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)
         }
     }
 }

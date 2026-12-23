@@ -230,7 +230,7 @@ abstract class SearchState(
     /** [next] as the list on screen: for the text already shown, rows on screen stay and new ones go below. */
     protected fun shownList(cur: SearchUi, key: String, next: List<SearchHit>, query: String? = null): List<SearchHit> {
         val shown = cur.shown
-        return SearchRanking.goalsFirst(if (shown != null && cur.shownFor == key) SearchRanking.keepShown(shown, next, query) else next, query)
+        return SearchRanking.goalsFirst(if (shown != null && cur.shownFor == key) SearchRanking.keepShown(shown, next) else next, query)
     }
 
     // ---------------- a run, as stages ----------------
@@ -327,7 +327,9 @@ abstract class SearchState(
         val extras = SearchMerge.onlineExtras(offline.map { it.place } + cur.online.map { it.place }, answered)
             .filter { s.kinds == null || it.kind in s.kinds }
         // scored like the offline hits, so both rank in one list
-        val all = cur.online + SearchRanking.onlineHits(extras, s.q, answer.towns, answer.lat, answer.lon)
+        val all = cur.online + SearchRanking.onlineHits(extras, s.q, answer.towns, answer.lat, answer.lon).map { h ->
+            h.copy(people = before.firstOrNull { SearchMerge.fromTownList(it.place) && SearchMerge.sameTown(it.place, h.place) }?.people ?: 0)
+        }
         ui = cur.copy(hits = if (cur.shownFor == s.key) offline else cur.hits, online = all, onlineState = OnlineState.DONE,
             shown = shownList(cur, s.key, SearchRanking.mix(offline, all), s.text), shownFor = s.key)
     }
