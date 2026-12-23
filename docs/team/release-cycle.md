@@ -98,6 +98,11 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
   release, or closed test → create a release → add from library. A session never approves.
 - **Runs that wait until donald is back:** the chain, the device check on the Pixel 7, map builds in bulk, the website
   pictures. A release without them says so in the message that asks for his word. A new area is still built on demand.
+- **A test build on the phone:** „Interne Updates“ is under Settings → Diagnostics → „Developer tools“ (opened by a tap),
+  about a screen down. Tell the owner „update now“ only when the release text of `test-<hash>` carries the `base:` line:
+  `prerelease.yml` writes it by itself after the green emulator probe; before that the app says „Du hast die neueste
+  Version“. An app installed after the build was published is not offered it. The version number does not tell two
+  test builds apart.
 - **The Play upload fails:** the testers keep their version. The run keeps the signed bundle for 3 days (artifact
   `play-bundle`): the owner downloads it in the browser, unzips it and uploads it in the Play Console; or he uses the fix
   in „OnPath Test“ until he is back.
