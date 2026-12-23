@@ -16,7 +16,11 @@ import kotlin.math.ln
  * [data] is empty or ends with a line end ([read]): every loop below stops there, whatever a damaged file holds.
  */
 class TownList private constructor(private val data: ByteArray) {
-    class Town(val place: Place, val population: Int, val exact: Boolean)
+    /** A town found. Its [place] is built only when asked for: „san“ finds 1 700 towns, the list shows at most eight. */
+    class Town internal constructor(val lat: Double, val lon: Double, val population: Int, val exact: Boolean, build: (Town) -> Place) {
+        val place: Place by lazy(LazyThreadSafetyMode.NONE) { build(this) }
+        val sub: String get() = if (population >= CITY_PEOPLE) "city" else if (population >= TOWN_PEOPLE) "town" else "village"
+    }
 
     val isEmpty: Boolean get() = data.isEmpty()
 
@@ -39,8 +43,9 @@ class TownList private constructor(private val data: ByteArray) {
                 if (data[end] == TAB) field++
                 end++
             }
+            val numbers = end
             while (data[end] != NEWLINE) end++
-            if (best != NONE) town(String(data, at, end - at, Charsets.UTF_8), best == EXACT, lang)?.let { out += it }
+            if (best != NONE && field == 5) town(at, numbers, end, best == EXACT, lang)?.let { out += it }
             at = end + 1
         }
         return out
@@ -83,17 +88,44 @@ class TownList private constructor(private val data: ByteArray) {
         }
     }
 
-    private fun town(line: String, exact: Boolean, lang: String): Town? {
-        val f = line.split('\t')
-        if (f.size < 9) return null
-        val lat = f[5].toDoubleOrNull() ?: return null
-        val lon = f[6].toDoubleOrNull() ?: return null
-        val people = f[8].toIntOrNull() ?: 0
-        val shown = when (lang) { "de" -> f[1]; "en" -> f[2]; "it" -> f[3]; else -> "" }.ifEmpty { f[0] }
-        val alt = (f.subList(0, 4) + f[4].split('|')).filter { it.isNotEmpty() && it != shown }.distinct()
-        val sub = if (people >= CITY_PEOPLE) "city" else if (people >= TOWN_PEOPLE) "town" else "village"
-        return Town(Place("$ID${f[7]}:${f[5]},${f[6]}", shown, "place", lat, lon, sub = sub, address = countryName(f[7], lang),
-            source = Place.Source.MAP, alt = alt, cc = f[7]), people, exact)
+    /** The town of the line [start] until [end], its fields after the names from [numbers] on: lat, lon, country, people. Null = damaged. */
+    private fun town(start: Int, numbers: Int, end: Int, exact: Boolean, lang: String): Town? {
+        val lonAt = after(numbers, end); val ccAt = after(lonAt, end); val peopleAt = after(ccAt, end)
+        val lat = number(numbers, lonAt - 1); val lon = number(lonAt, ccAt - 1); val people = number(peopleAt, end)
+        if (peopleAt >= end || lat.isNaN() || lon.isNaN() || people.isNaN()) return null
+        return Town(lat, lon, people.toInt(), exact) { t ->
+            val f = String(data, start, end - start, Charsets.UTF_8).split('\t')
+            val shown = when (lang) { "de" -> f[1]; "en" -> f[2]; "it" -> f[3]; else -> "" }.ifEmpty { f[0] }
+            val alt = (f.subList(0, 4) + f[4].split('|')).filter { it.isNotEmpty() && it != shown }.distinct()
+            Place("$ID${f[7]}:${f[5]},${f[6]}", shown, "place", lat, lon, sub = t.sub, address = countryName(f[7], lang),
+                source = Place.Source.MAP, alt = alt, cc = f[7])
+        }
+    }
+
+    /** Behind the next tab from [i] on, at most [end]. */
+    private fun after(i: Int, end: Int): Int {
+        var k = i
+        while (k < end && data[k] != TAB) k++
+        return minOf(k + 1, end)
+    }
+
+    /** The number written from [from] until [to] („-51.123“, „2318895“); NaN = none. */
+    private fun number(from: Int, to: Int): Double {
+        var i = from
+        val minus = i < to && data[i] == '-'.code.toByte()
+        if (minus) i++
+        if (i >= to) return Double.NaN
+        var digits = 0L
+        var scale = 0.0
+        while (i < to) {
+            val c = data[i++].toInt()
+            if (c == '.'.code && scale == 0.0) { scale = 1.0; continue }
+            if (c < '0'.code || c > '9'.code) return Double.NaN
+            digits = digits * 10 + (c - '0'.code)
+            scale *= 10
+        }
+        val v = if (scale > 1.0) digits / scale else digits.toDouble()
+        return if (minus) -v else v
     }
 
     private fun countryName(cc: String, lang: String): String =
@@ -147,15 +179,17 @@ class TownList private constructor(private val data: ByteArray) {
          * much as a tenth of the way.
          */
         fun hits(towns: List<Town>, q: SearchQuery): List<SearchHit> {
+            class Scored(val town: Town, val score: Double, val distanceM: Double)
             val all = towns.map { t ->
-                val d = Geo.distance(q.refLat, q.refLon, t.place.lat, t.place.lon)
+                val d = Geo.distance(q.refLat, q.refLon, t.lat, t.lon)
                 val size = 10.0 * ln(maxOf(t.population, TOWN_PEOPLE).toDouble() / TOWN_PEOPLE)
                 val text = if (t.exact) 135.0 + OnlineRanking.EXACT_PLACE_BONUS else 85.0
-                SearchHit(t.place, text + SearchKinds.boost("place", t.place.sub) + size - SearchRanking.distancePenalty(d), if (t.exact) 3 else 2, d, false, t.population)
-            }.sortedWith(SearchRanking.ORDER)
-            val exact = all.filter { it.tier == 3 }
+                Scored(t, text + SearchKinds.boost("place", t.sub) + size - SearchRanking.distancePenalty(d), d)
+            }.sortedByDescending { it.score }
+            val exact = all.filter { it.town.exact }
             val nearest = exact.minByOrNull { it.distanceM }
-            return (listOfNotNull(nearest) + exact.sortedByDescending { it.people }).distinct().take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)
+            return (listOfNotNull(nearest) + exact.sortedByDescending { it.town.population }).distinct().take(MAX_EXACT).plus(all.filter { !it.town.exact }.take(MAX_PREFIX))
+                .map { SearchHit(it.town.place, it.score, if (it.town.exact) 3 else 2, it.distanceM, false, it.town.population) }
         }
     }
 }

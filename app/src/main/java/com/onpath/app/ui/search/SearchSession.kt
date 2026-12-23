@@ -139,7 +139,7 @@ class SearchSession(
         scope.launch {
             val idx = ensureIndex(force = true)
             // the word index into memory now (once per process), so the first keystroke answers at once
-            withContext(Dispatchers.IO) { idx.warmUp(); towns() }
+            withContext(Dispatchers.IO) { idx.warmUp(); towns().find("warm up") }
             if (ui.active) run()
         }
     }
