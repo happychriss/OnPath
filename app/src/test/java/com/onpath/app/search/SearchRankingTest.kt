@@ -141,6 +141,9 @@ class SearchRankingTest {
         val shown = listOf(exactShop, bakery, pars)
         val next = shown + listOf(street, city)
         assertEquals(listOf("o:R71525", "n:1", "n:2", "n:3", "o:W1"), SearchRanking.keepShown(shown, next, "paris").map { it.place.id })
+        // a far town before the station and the stop of its name next door, whatever the scores; a shop keeps its place
+        val station = hit(Place("t:1", "Paris", "train", 51.17, 6.93)); val stop = hit(Place("b:1", "Paris Bahnhof", "bus", 51.17, 6.93))
+        assertEquals(listOf("n:1", "o:R71525", "t:1", "b:1"), SearchRanking.goalsFirst(listOf(station, exactShop, stop, city), "Paris").map { it.place.id })
         // without the query (an offline answer for the same text) nothing moves
         assertEquals(listOf("n:1", "n:2", "n:3", "o:W1", "o:R71525"), SearchRanking.keepShown(shown, next).map { it.place.id })
         // a shop online named exactly like the query does not jump

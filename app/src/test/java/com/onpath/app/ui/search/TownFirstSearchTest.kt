@@ -83,7 +83,9 @@ class TownFirstSearchTest {
         File(data, OfflineIndex.POIS).writeText("""{"type":"FeatureCollection","features":[""" +
             listOf("Meran", "Merano", "Bozen").flatMapIndexed { i, n -> listOf("train", "bus").mapIndexed { k, kind ->
                 """{"type":"Feature","geometry":{"type":"Point","coordinates":[${6.93 + i * 0.01},${51.16 + k * 0.01}]},"properties":{"id":"$kind-$n","kind":"$kind","name":"$n"}}"""
-            } }.joinToString(",") + "]}")
+            } }.plus(listOf("Hilden", "Bozen").mapIndexed { i, n -> // the station named after the town, next to the searcher
+                """{"type":"Feature","geometry":{"type":"Point","coordinates":[${6.94 + i * 0.001},51.17]},"properties":{"id":"hbf-$n","kind":"train","name":"$n Bahnhof"}}"""
+            }).joinToString(",") + "]}")
         val list = TownList.read(File("src/main/assets/search/${TownList.FILE}").readBytes())
         val server = nominatim()
         // the search's state belongs to one thread, as the app's main thread
@@ -130,13 +132,14 @@ class TownFirstSearchTest {
             }
             // both services down: the towns come from the list, in the app's language, under them the line and the row
             val s = session(closedPort(), list)
-            for ((query, cc) in listOf("Meran" to "IT", "Merano" to "IT", "Bozen" to "IT", "Bolzano" to "IT", "Rom" to "IT", "Köln" to "DE", "Perth" to "AU")) {
+            for ((query, cc) in listOf("Meran" to "IT", "Merano" to "IT", "Bozen" to "IT", "Bolzano" to "IT", "Hilden" to "DE", "Rom" to "IT", "Köln" to "DE", "Perth" to "AU")) {
                 s.type(query)
                 waitFor("Photon failed for $query") { s.ui.query == query && s.ui.onlineDown }
                 s.ask()
                 waitFor("the stand-in failed for $query") { s.ui.onlineDown }
                 val first = s.ui.results.firstOrNull()?.place
                 if (first?.kind != "place" || first.cc != cc) wrong += "both down, $query: ${s.rows()}"
+                if (query in setOf("Hilden", "Bozen") && s.ui.results.none { it.place.id == "hbf-$query" }) wrong += "„$query Bahnhof“ gone: ${s.rows()}"
             }
             assertTrue(s.ui.onlineDown)
         } finally { scope.cancel(); main.close(); server.close() }

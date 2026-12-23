@@ -230,7 +230,7 @@ abstract class SearchState(
     /** [next] as the list on screen: for the text already shown, rows on screen stay and new ones go below. */
     protected fun shownList(cur: SearchUi, key: String, next: List<SearchHit>, query: String? = null): List<SearchHit> {
         val shown = cur.shown
-        return SearchRanking.parksBeforeAreas(if (shown != null && cur.shownFor == key) SearchRanking.keepShown(shown, next, query) else next, query)
+        return SearchRanking.goalsFirst(if (shown != null && cur.shownFor == key) SearchRanking.keepShown(shown, next, query) else next, query)
     }
 
     // ---------------- a run, as stages ----------------

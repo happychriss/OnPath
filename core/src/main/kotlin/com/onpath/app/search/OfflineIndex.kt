@@ -417,10 +417,24 @@ object SearchRanking {
     }
 
     /**
+     * What a typed name means goes first, whatever the scores: a town named exactly like the query before every station and
+     * stop (captain 2026-12-23), and [parksBeforeAreas].
+     */
+    fun goalsFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
+        val q = SearchText.normalize(query)
+        val town = list.indexOfFirst { isExactTown(it.place, q) }
+        val stops = list.take(maxOf(town, 0)).filter { it.place.kind in STOPS }
+        val towns = if (stops.isEmpty()) list else list.take(town).filter { it !in stops } + list[town] + stops + list.drop(town + 1)
+        return parksBeforeAreas(towns, query)
+    }
+
+    private val STOPS = setOf("train", "bus")
+
+    /**
      * A park named with all words of the query goes before a municipality named like it („Torres del Paine“; captain
      * 2026-12-23): a municipality is an area, the park is the goal. A city, town or village keeps its lead over a park.
      */
-    fun parksBeforeAreas(list: List<SearchHit>, query: String?): List<SearchHit> {
+    private fun parksBeforeAreas(list: List<SearchHit>, query: String?): List<SearchHit> {
         val words = SearchText.tokens(query)
         val at = list.indexOfFirst { it.place.kind == "place" && it.place.sub == "municipality" && isExactTown(it.place, words.joinToString(" ")) }
         if (at < 0) return list
@@ -433,12 +447,15 @@ object SearchRanking {
 
     /**
      * The offline [hits] with the [towns] of the [TownList]: a town the map has too is one row – the map's, with the list's
-     * other names.
+     * other names and at least the list's score (the exact name, the size of the town).
      */
     fun withTowns(hits: List<SearchHit>, towns: List<SearchHit>, limit: Int): List<SearchHit> {
         if (towns.isEmpty()) return hits
         val list = towns.map { it.place }
-        val map = hits.map { h -> SearchMerge.withListNames(h.place, list).let { if (it == h.place) h else h.copy(place = it) } }
+        val map = hits.map { h ->
+            val t = towns.firstOrNull { SearchMerge.sameTown(it.place, h.place) } ?: return@map h
+            h.copy(place = SearchMerge.withListNames(h.place, list), score = maxOf(h.score, t.score), tier = maxOf(h.tier, t.tier))
+        }
         return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)
     }
 
