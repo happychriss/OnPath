@@ -3999,7 +3999,9 @@ function aboutLinks(): [string, string][] {
 function credits() {
   const d = document.createElement('dialog');
   d.className = 'share';
-  const li = (k: string) => `<li>${esc(t(k))}</li>`;
+  // the pages the map data's licences ask to link to (the app's MAP_CREDITS, state MapCredits.kt)
+  const links: Record<string, string> = { settings_credit_osm: 'https://www.openstreetmap.org/copyright', settings_credit_omt: 'https://openmaptiles.org/' };
+  const li = (k: string) => links[k] ? `<li><a href="${links[k]}" target="_blank" rel="noopener">${esc(t(k))}</a></li>` : `<li>${esc(t(k))}</li>`;
   d.innerHTML = `<h2>${esc(t('web_about_title'))}</h2>
     <p class="muted">${esc(t('web_about_text'))}</p>
     <b>${esc(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>

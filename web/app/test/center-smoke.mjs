@@ -107,6 +107,9 @@ for (const [W, H] of SIZES) {
   // About (credits) and the keyboard shortcuts
   await P.evaluate(() => document.getElementById('credits').click());
   await opened('dialog[open]:has(#closeCredits)', null, 'about');
+  // the pages the map data's licences ask to link to (the app: MapCreditsTest)
+  for (const href of ['https://www.openstreetmap.org/copyright', 'https://openmaptiles.org/'])
+    if (!(await P.isVisible(`dialog[open] ul.credits a[href="${href}"]`))) errors.push(`${size} about: no link to ${href}`);
   await P.click('#closeCredits');
   await P.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true })));
   await opened('dialog.keys[open]', null, 'keys');
