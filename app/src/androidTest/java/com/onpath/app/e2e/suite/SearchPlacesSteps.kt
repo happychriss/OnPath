@@ -72,9 +72,11 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         type(name)
         onTop("„$name“ on top while the service is down", name, lat, lon, TOWN_M) { it.place.sub in SearchKinds.SETTLEMENTS }
         h.shot("search-$name-1-down")
-        // the line and the row stand under the hits: with a map loaded a person scrolls down to them
-        scrollTo(Txt.s(Res.string.search_online_again), down = true)
-        assertNotNull("the line that the online search is down", h.findFresh(By.text(Txt.s(Res.string.search_online_down)), 5_000))
+        // the row stands fixed under the list: seen without scrolling, also with a loaded map's long list
+        assertNotNull("„search online again“ without scrolling", h.findFresh(By.text(Txt.s(Res.string.search_online_again)), 5_000))
+        // the line is the list's last entry: the end of the list can be reached, the row stays
+        scrollTo(Txt.s(Res.string.search_online_down), down = true)
+        assertNotNull("the row stays while scrolling", h.findFresh(By.text(Txt.s(Res.string.search_online_again)), 2_000))
         h.shot("search-$name-1b-row")
         h.clickText(Txt.s(Res.string.search_online_again))
         h.waitUntil("the stand-in's answer for „$name“", 20_000, onTimeout = { seen() }) {
