@@ -376,7 +376,7 @@ dialog.longroute .col button.plain { border: none; color: var(--plan); }
 .pointshead .textbtn { white-space: nowrap; }
 .offmap { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .offmap .textbtn { padding: 4px 6px; }
-.credits { padding-left: 18px; margin: 6px 0; } .credits li { margin: 2px 0; color: var(--muted); }
+.credits { padding-left: 18px; margin: 6px 0; } .credits li { margin: 2px 0; color: var(--muted); } .credits a { color: var(--green-fg); }
 .acts { display: flex; flex-direction: column; gap: 2px; }
 .acts button { display: flex; gap: 16px; align-items: center; border: none; background: none; text-align: left; padding: 8px 12px; border-radius: 12px; color: var(--muted); }
 .acts button b { color: var(--fg); font-weight: 400; font-size: 16px; }
