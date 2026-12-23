@@ -9,10 +9,11 @@ continues while you edit, and navigation carries on from where you are.
 **[Website & guides](https://onpath.earth/) · [Plan in your browser](https://plan.onpath.earth/) ·
 [Join the Android beta](https://onpath.earth/try/)**
 
-No OnPath account · No ads · No analytics · German and English · Apache-2.0
+Android 8 or newer · No OnPath account · No ads · No analytics · German and English · Apache-2.0
 
-> **Closed beta on Google Play – anyone can join.** Two steps on the [test page](https://onpath.earth/try/) get you in:
-> join the test group, then confirm and install OnPath from Google Play.
+> **Closed beta on Google Play – anyone with an Android phone can join.** Two steps on the [test page](https://onpath.earth/try/)
+> get you in: join the test group, then confirm and install OnPath from Google Play. There is no iPhone app;
+> the browser planner works on any computer.
 > Start with a short, familiar route. For long or remote outings, use OnPath alongside an established navigation tool.
 
 ## Plan, check, go
