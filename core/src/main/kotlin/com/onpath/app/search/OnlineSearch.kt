@@ -112,7 +112,8 @@ class PhotonProvider(
             return out.filter { it.kind != "park" || ++n <= PARKS_LIMIT }
         }
 
-        private fun named(p: Place, words: List<String>): Boolean {
+        /** Every one of [words] begins a word of [p]'s names. */
+        fun named(p: Place, words: List<String>): Boolean {
             val nameWords = (listOfNotNull(p.name) + p.alt).flatMap { SearchText.tokens(it) }
             return words.isNotEmpty() && words.all { w -> nameWords.any { it.startsWith(w) } }
         }

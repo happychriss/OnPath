@@ -1,5 +1,6 @@
 package com.onpath.app.ui.search
 
+import com.onpath.app.data.Geo
 import com.onpath.app.search.AreaPlan
 import com.onpath.app.search.NominatimGate
 import com.onpath.app.search.NominatimProvider
@@ -34,10 +35,20 @@ import java.util.concurrent.Executors
 class TownFirstSearchTest {
     @get:Rule val tmp = TemporaryFolder()
 
+    /** BUILT after NationalParkSearchTest's case, not recorded: the municipality before the park of that name. */
+    private val torresDelPaine = """[{"osm_type":"relation","osm_id":9000002,"lat":"-51.1","lon":"-72.7","category":"boundary",
+        "type":"administrative","addresstype":"municipality","name":"Torres del Paine"},
+        {"osm_type":"relation","osm_id":9000001,"lat":"-50.95","lon":"-73.0","category":"boundary","type":"national_park",
+        "addresstype":"national_park","name":"Parque Nacional Torres del Paine"}]"""
+
+    /** The town centres (Pfarrplatz in Meran, Waltherplatz in Bozen): a pick must land in the town, not in the middle of its area. */
+    private val centres = mapOf("o:R47283" to (46.6715 to 11.1625), "o:R47207" to (46.4983 to 11.3548))
+
     /** Set: the recorded answers with „town“ / „city“ REBUILT as „municipality“ (how Nominatim names many in AT, CH, IT) – not recorded. */
     @Volatile private var asMunicipality = false
 
     private fun answer(q: String): ByteArray {
+        if (q == "Torres del Paine") return torresDelPaine.toByteArray()
         val recorded = javaClass.classLoader!!.getResourceAsStream("nominatim/${q.lowercase()}-hilden.json")!!.readBytes().toString(Charsets.UTF_8)
         if (!asMunicipality) return recorded.toByteArray()
         return recorded.replace(Regex("\"addresstype\":\\s*\"(town|city)\""), "\"addresstype\":\"municipality\"").also { check(it != recorded) }.toByteArray()
@@ -103,9 +114,19 @@ class TownFirstSearchTest {
                     val case = "$query, $way, ${if (towns.isEmpty) "no list" else "with the list"}${if (rebuilt) ", municipality" else ""}: ${s.rows()}"
                     if (if (first) ids.firstOrNull() != town else town !in ids) wrong += "town not first – $case"
                     if (ids.count { it == town || it.startsWith(TownList.ID) && query != "Merano" } != 1) wrong += "the town not exactly once – $case"
+                    s.ui.results.first { it.place.id == town }.place.let { p ->
+                        val m = Geo.distance(p.lat, p.lon, centres.getValue(town).first, centres.getValue(town).second)
+                        if (m > 2000) wrong += "${m.toInt()} m from the town's centre – $case"
+                    }
                     if ("o:R47046" in ids) wrong += "the province as a town – $case"
                     if (s.ui.results.map { it.place.kind }.let { "train" !in it || "bus" !in it }) wrong += "station and stop gone – $case"
                 }
+            }
+            // the owner's park before the municipality of its name
+            session(server.localPort, list).let { s ->
+                s.type("Torres del Paine"); s.ask()
+                waitFor("the stand-in answered Torres del Paine") { s.ui.onlineState == OnlineState.DONE }
+                if (s.ui.results.map { it.place.id } != listOf("o:R9000001", "o:R9000002")) wrong += "the park not first: ${s.rows()}"
             }
             // both services down: the towns come from the list, in the app's language, under them the line and the row
             val s = session(closedPort(), list)

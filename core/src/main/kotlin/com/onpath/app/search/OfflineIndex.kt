@@ -416,6 +416,18 @@ object SearchRanking {
         return lead + exact + kept.drop(lead.size) + added.filter { it !in exact }
     }
 
+    /**
+     * A park named with all words of the query goes before a municipality named like it („Torres del Paine“; captain
+     * 2026-12-23): a municipality is an area, the park is the goal. A city, town or village keeps its lead over a park.
+     */
+    fun parksBeforeAreas(list: List<SearchHit>, query: String?): List<SearchHit> {
+        val words = SearchText.tokens(query)
+        val at = list.indexOfFirst { it.place.kind == "place" && it.place.sub == "municipality" && isExactTown(it.place, words.joinToString(" ")) }
+        if (at < 0) return list
+        val parks = list.drop(at).filter { it.place.kind == "park" && PhotonProvider.named(it.place, words) }
+        return if (parks.isEmpty()) list else list.take(at) + parks + list.drop(at).filter { it !in parks }
+    }
+
     private fun isExactTown(p: Place, q: String): Boolean =
         SearchMerge.isTown(p) && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == q }
 
