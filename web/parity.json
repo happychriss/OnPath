@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "ad33234e61ac3ee9f24adc428f0bdb7bd572c209"
+      "blob": "3caf040da9637136d89697898b152325a26dd01c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "ad33234e61ac3ee9f24adc428f0bdb7bd572c209"
+      "blob": "3caf040da9637136d89697898b152325a26dd01c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -3945,7 +3945,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "ad33234e61ac3ee9f24adc428f0bdb7bd572c209",
+      "blob": "3caf040da9637136d89697898b152325a26dd01c",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",

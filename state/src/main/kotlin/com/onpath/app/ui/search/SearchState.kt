@@ -100,7 +100,7 @@ data class SearchUi(
 
     /**
      * The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet
-     * gerade nicht – gezeigt werden nur Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
+     * gerade nicht – gezeigt werden Städte und Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
      * (captain: Photon was down and the list silently held only the map's rows). The planner shows the same.
      */
     val onlineDown: Boolean get() = active && !searching && !indexing && onlineState == OnlineState.FAILED
