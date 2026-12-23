@@ -29,6 +29,7 @@ object SuggestShots {
     private val line = doubleArrayOf(6.9395, 51.168, 6.95, 51.17, 6.9395, 51.168)
 
     fun wish() = SuggestWish.of(at, Activity.HIKE, 2).copy(hours = 2.5, ascent = 400.0, ziel = setOf("wasser"))
+    fun flat() = SuggestWish.of(at, Activity.HIKE, 2).copy(ascent = com.onpath.app.suggest.SuggestAbout.FLAT)
     /** A length instead of a time: the activity's usual one, as the first + gives it. */
     fun length(activity: Activity = Activity.HIKE) = SuggestWish.of(at, activity, 2).copy(ascent = 150.0).stepKm(+1)
     /** The sheet as it opens: all „egal“. */
@@ -133,6 +134,8 @@ abstract class SuggestScreenshotTest {
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, showSystemUi = false)
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
+    /** „möglichst eben“ below „egal“ on the ascent, − resting there (owner 2026-12-20); time and length „egal“, their − open. */
+    @Test fun wishSheetFlat() = SuggestShots.dialog(paparazzi, SuggestShots.flat())
     @Test fun waiting() = SuggestShots.panel(paparazzi, SuggestPhase.WAIT)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
     @Test fun failed() = SuggestShots.panel(paparazzi, SuggestPhase.FAILED)
@@ -156,6 +159,7 @@ class SuggestLargeFontGermanTest {
     @After fun back() = Locale.setDefault(before)
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
+    @Test fun wishSheetFlat() = SuggestShots.dialog(paparazzi, SuggestShots.flat())
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)
 }
 
