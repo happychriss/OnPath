@@ -17,8 +17,8 @@ interface AddressDb : Closeable {
     fun rows(sql: String, vararg args: String): List<Array<Any?>>
 }
 
-/** One address hit before distance ranking: [text] 0..~1.35, [tier] as in [SearchHit]. */
-data class AddressHit(val place: Place, val text: Double, val tier: Int)
+/** One address hit before distance ranking: [text] 0..~1.35, [tier] and [part] as in [SearchHit]. */
+data class AddressHit(val place: Place, val text: Double, val tier: Int, val part: Boolean = false)
 
 /**
  * Offline address search over `addresses.sqlite` (built by tools/extract_addresses.py; schema in that script).
@@ -120,12 +120,13 @@ class AddressFile(private val db: AddressDb, val key: String) : Closeable {
             score = score / words.size + (if (q.postcode != null && q.postcode == s.pc) 0.1 else 0.0)
             val joined = byStreet.joinToString(" ")
             val exactName = norms.any { it.replace(" ", "") == joined.replace(" ", "") }
+            val part = matched.size < words.size
             var tier = when { exactName -> 3; byStreet.all { it in sWords } -> 2; else -> 1 }
-            if (matched.size < words.size || fuzzy.isNotEmpty()) tier = 1
+            if (part || fuzzy.isNotEmpty()) tier = 1
             val house = q.number?.let { n -> houseOf(s.id, n) }
-            if (house != null) out += AddressHit(place(s, house.first, house.second, house.third), score + 0.05, tier)
+            if (house != null) out += AddressHit(place(s, house.first, house.second, house.third), score + 0.05, tier, part)
             out += AddressHit(place(s, null, s.lat, s.lon), score - if (q.number != null) 0.1 else 0.0,
-                if (q.number != null && house == null) tier else minOf(tier, 2))
+                if (q.number != null && house == null) tier else minOf(tier, 2), part)
             if (out.size >= max) return out
         }
         return out

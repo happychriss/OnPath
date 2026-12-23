@@ -8,10 +8,8 @@ import com.onpath.app.net.Http
 import com.onpath.app.net.HttpDriver
 import com.onpath.app.net.HttpRequest
 import com.onpath.app.net.HttpResponse
-import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
 import com.onpath.app.search.SearchKinds
-import com.onpath.app.search.SearchText
 import com.onpath.app.ui.search.OnlineState
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
@@ -90,11 +88,8 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
 
     private fun restaurant(query: String, name: String, lat: Double, lon: Double) {
         type(query)
-        // rows on the screen never move (owner), so a street of the map that fits only a part of the words may stand above
-        // (run 20261224-000138: „s.Oliver · Schlaneid“); one that fits them all may not
-        val words = SearchText.tokens(query)
-        fun fitsAll(p: Place) = (listOfNotNull(p.name, p.town, p.address) + p.alt).flatMap { SearchText.tokens(it) }.let { have -> words.all { w -> have.any { it.startsWith(w) } } }
-        onTop("„$name“ on top for „$query“", name, lat, lon, 50.0, skip = { !fitsAll(it.place) }) { it.place.kind == "restaurant" }
+        // also above the map's street „s.Oliver · Schlaneid“, which fits only a part of the words (run 20261224-000138)
+        onTop("„$name“ on top for „$query“", name, lat, lon, 50.0) { it.place.kind == "restaurant" }
         h.shot("search-olive")
     }
 
@@ -118,8 +113,8 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     }
 
     /** The first row is [name] within [withinM] of the place, of the right kind – and the person sees it. */
-    private fun onTop(what: String, name: String, lat: Double, lon: Double, withinM: Double, skip: (SearchHit) -> Boolean = { false }, kind: (SearchHit) -> Boolean) {
-        val top = h.read { it.search.ui.results.firstOrNull { r -> !skip(r) } }
+    private fun onTop(what: String, name: String, lat: Double, lon: Double, withinM: Double, kind: (SearchHit) -> Boolean) {
+        val top = h.read { it.search.ui.results.firstOrNull() }
         val ok = top != null && kind(top) && (listOfNotNull(top.place.name) + top.place.alt).any { it.equals(name, ignoreCase = true) } &&
             Geo.distance(top.place.lat, top.place.lon, lat, lon) <= withinM
         if (!ok) h.shot("fail-search")
