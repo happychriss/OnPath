@@ -1,0 +1,240 @@
+# id	group	query	lat	lon	tolerance_m	wanted	source (truth; never OpenStreetMap)
+c1	adresse	Dünenstraße 47, Heringsdorf	53.94255	14.18862	100	Hotel Ahlbecker Hof	wikidata:Q110863882
+c2	adresse	Universitätsplatz 2, 18055 Rostock	54.087448	12.133785	100	Zoologische Sammlung Rostock	wikidata:Q220214
+c3	adresse	Rudlfing 37, 85417 Marzling	48.40854	11.82563	100	Naturfreundehaus Hangenham	wikidata:Q116191806
+c4	adresse	Bad Gleichenberg 34	46.875449	15.912419	100	Brunnenhaus Bad Gleichenberg	wikidata:Q23065740
+c5	adresse	Tauplitzalm 41 Steirersee, 8982 Tauplitzalm, Austria	47.59894	14.02179	100	Trawenghütte	wikidata:Q127471061
+c6	adresse	Hauptplatz 7, Lienz	46.8294	12.7686	100	Liebburg	wikidata:Q1823698
+c7	adresse	Obere Helchen 1, 9050 Appenzell	47.303728	9.386089	100	Alpgebäude Oberhelchen	wikidata:Q137163228
+c8	adresse	Bosmattweg 1, Kriens	47.025877	8.288616	100	Militärmuseum Luzern	wikidata:Q27481660
+c9	adresse	Grand-Rue 1, 2710 Tavannes	47.220191	7.198808	100	Rathaus	wikidata:Q29675409
+c10	adresse	Strada Comunale di Luogomano, 89, 59025 Cantagallo PO	43.9940022	11.07109	100	Cascina di Vespaio	wikidata:Q66761907
+c11	adresse	Via Gaetano Donizetti, 22, 10126 Torino (TO)	45.049751	7.677944	100	Hotel Eden	wikidata:Q141108021
+c12	adresse	piazza Cardinale delle Lanze, 1 - San Benigno Canavese	45.222466	7.782073	100	abbazia di Fruttuaria	wikidata:Q333923
+c13	adresse	12 rue République, 30000 Nîmes	43.832276	4.3574798	100	Le Grand Hôtel Dieu by SOWELL COLLECTION	wikidata:Q140563356
+c14	adresse	14, place Charles-Lepère, Auxerre	47.795197	3.568997	100	hostellerie de la Grappe	wikidata:Q22966012
+c15	adresse	3 impasse des Consuls, 34300 Agde	43.293679256	3.520830866	100	SOWELL HÔTELS Les Jardins du Cap	wikidata:Q140563259
+c16	adresse	Valkenburgerstraat 90, 1011 LZ Amsterdam	52.36998	4.90738	100	Motel One Amsterdam-Waterlooplein	wikidata:Q111875723
+c17	adresse	Zeestraat 35, Den Haag	52.08413	4.30413	100	Hilton The Hague	wikidata:Q2899830
+c18	adresse	Grote Markt 29, Veurne	51.072764	2.661444	100	Landshuis	wikidata:Q60469236
+c19	adresse	Koolmijnlaan 201, Beringen	51.071111	5.221667	100	Mijnmuseum Beringen	wikidata:Q1976643
+c20	adresse	Agrykola 9, Śródmieście	52.215694	21.037083	100	Szkoła Podchorążych w Warszawie	wikidata:Q9351568
+c21	adresse	aleja Kompozytorów Polskich 1, Lublin	51.254386	22.552829	100	Hampton by Hilton Lublin	wikidata:Q138720526
+c22	adresse	Břetislavova 74, Chrudim	49.950496388	15.795117777	100	Muzeum loutkářských kultur	wikidata:Q22121512
+c23	adresse	Příseka 18	49.3389828	15.6468658	100	Muzeum autíček	wikidata:Q23762211
+c24	adresse	Karl-Liebknecht-Straße 9, 10178 Berlin	52.52136	13.40649	100	Museum der Illusionen	wikidata:Q93142123
+c25	adresse	Banffyjev trg 1, 9220 Lendava-Lendva	46.566933333	16.452758333	100	Galerija-Muzej Lendava	wikidata:Q31004205
+c26	adresse	Købmagergade 20, 4700 Næstved	55.22878	11.75915	100	Hotel Kirstine	wikidata:Q111873483
+c27	adresse	Søndergade 1B, 9300 Sæby	57.33537	10.52105	100	Sæby Museum	wikidata:Q100348791
+c28	adresse	Via Ventura Rodríguez, 17, Madrid	40.423684	-3.714577	100	Museo Cerralbo	wikidata:Q976019
+c29	adresse	Carrer del Mestre Domingo Hernández, 42 46894 Genovés (València)	38.9875042	-0.4694537	100	Museo de la Pilota	wikidata:Q29044472
+c30	adresse	Av. de Rodrigues de Freitas 340, Porto	41.145446	-8.604487	100	Arts Hotel Porto, Tapestry Collection by Hilton	wikidata:Q130975527
+c31	adresse	R. da Junqueira 65, Lisboa	38.698545432	-9.186717827	100	Hyatt Regency Lisbon	wikidata:Q136304723
+c32	adresse	2 Castle Street, Glasgow G4 0RH	55.8625	-4.236305555	100	St Mungo Museum of Religious Life and Art	wikidata:Q7594905
+c33	adresse	94 Church Street, Tewkesbury, GL20 5RT	51.992	-2.15862	100	The Royal Hop Pole	wikidata:Q28404714
+c34	adresse-ohne-ort	Hauptstraße 24	49.03518	11.47421	100	Rathaus, ehemaliges Fürstbischöfliches Oberamtsgebäude	wikidata:Q20191819
+c35	adresse-tippfehler	Ameriakring 9, 27580 Bremerhaven	53.5907	8.54988	100	Museum der 50er Jahre	wikidata:Q1954527
+c36	adresse-ohne-ort	Laaer Straße 10	48.70704	16.07775	100	Sogen. Schloss, ehem. Rathaus	wikidata:Q37805189
+c37	adresse-tippfehler	Waclherbauer 2, Hollenstein an der Ybbs	47.80365	14.77184	100	Rathaus/Gemeindeamt	wikidata:Q37941020
+c38	adresse-ohne-ort	Via Principale 6a	46.3381	9.55634	100	Hotel Bregaglia	wikidata:Q1630838
+c39	adresse-tippfehler	Hermetschloostrsse 73, Zürich	47.3941765	8.4745541	100	Radgenossenschaft der Landstrasse	wikidata:Q27490285
+c40	adresse-ohne-ort	Piazza Duca d'Aosta 9	45.485776	9.201723	100	Albergo Gallia Excelsior	wikidata:Q112142693
+c41	adresse-tippfehler	Via Montalbano, 174, Lamporecciho	43.826432	10.925633	100	Villa di Papiano	wikidata:Q24939837
+c42	adresse-ohne-ort	12, rue Fontaine-Neuve	42.6974	2.8997	100	muséum d'histoire naturelle de Perpignan	wikidata:Q22954320
+c43	adresse-tippfehler	1 PL CHARLES DE GAULLE, BP 193, 67504 HAGUEANU CEDEX	48.81725	7.78749	100	hôtel de ville de Haguenau	wikidata:Q115597579
+c44	adresse-ohne-ort	Loiola Auzoa, 1	43.175549	-2.277249	100	Ekoetxea Azpeitia	wikidata:Q125881738
+c45	adresse-tippfehler	Seretas kalea, 2, Berbiinzana	42.527093777	-1.830840163	100	Museo y Yacimiento Arqueológico Las Eretas	wikidata:Q113462246
+c46	adresse-ohne-ort	Prinsengracht 112	52.376111	4.883889	100	Amsterdam Tulip Museum	wikidata:Q2020907
+c47	adresse-tippfehler	Rijkwseg 2, Eemnes	52.23572	5.23149	100	Van der Valk Hotel Hilversum - de Witte Bergen	wikidata:Q79101452
+c48	adresse-ohne-ort	27 St Georges Quay, Lancaster, LA1 1RD	54.053987	-2.806074	100	Wagon And Horses Public House	wikidata:Q26577372
+c49	adresse-tippfehler	74 High Street, Colcehster CO1 1UE	51.88973	0.90511	100	The Minories	wikidata:Q15979563
+c50	nicht-gebaut	Drottning Christinas väg 1E, SE-752 37	59.85277778	17.63472222	100	Uppsala konstmuseum	wikidata:Q10710245
+c51	nicht-gebaut	Underslös, 457 91 Tanumshede	58.734763888	11.403644444	100	Tanums Hällristningsmuseum	wikidata:Q1824289
+c52	nicht-gebaut	Lovisenbergveien 45, 3770 Kragerø	58.8855	9.385	100	Berg-Kragerø museum	wikidata:Q11960617
+c53	nicht-gebaut	Maihaugvegen 1, 2609 Lillehammer	61.1119	10.4779	100	Eingangsgebäude des Freilichtmuseums Maihaugen	wikidata:Q118601750
+c54	nicht-gebaut	Leof. Andrea Siggrou 234, Kallithea 176 72	37.951658	23.70957	100	Hilton Garden Inn Athens Syggrou Avenue	wikidata:Q134442970
+c55	nicht-gebaut	Profiti Ilia 127, Chania 731 33	35.519864	24.051861	100	Hotel Akrotiri	wikidata:Q101578984
+c56	nicht-gebaut	Ulica sv. Ćirila i Metoda 5, 10000 Zagreb	45.8157652	15.9730629	100	Stara gradska vijećnica u Zagrebu	wikidata:Q3511227
+c57	nicht-gebaut	2 Sv. Ćirila i Metoda, Zagreb	45.81516667	15.97358333	100	Muzej prekinutih veza	wikidata:Q1954595
+c58	nicht-gebaut	Str. Popa Șapcă 3, municipiul Bacău	46.568895	26.913405	100	Vivariul din Bacău	wikidata:Q18549182
+c59	nicht-gebaut	Str. Enea Nicu 31, municipiul Bacău	46.572893	26.91609	100	Casa memorială „Nicu Enea”	wikidata:Q12723577
+c60	dorf-500-5000	Krummesse	53.779722222	10.642777777	2000	Krummesse	wikidata:Q629376
+c61	dorf-500-5000	Dimbach	48.308333333	14.910277777	2000	Dimbach	wikidata:Q684899
+c62	dorf-500-5000	Vuiteboeuf	46.808066666	6.549165	2000	Vuiteboeuf	wikidata:Q70498
+c63	dorf-500-5000	Gesico	39.6155736	9.1074514	2000	Gesico	wikidata:Q283985
+c64	dorf-500-5000	Landévant	47.764722222	-3.121666666	2000	Landévant	wikidata:Q71573
+c65	dorf-500-5000	Achttienhoven	52.146666666	4.856944444	2000	Achttienhoven	wikidata:Q2041982
+c66	dorf-500-5000	Wellin	50.081666666	5.113333333	2000	Wellin	wikidata:Q713911
+c67	dorf-500-5000	Sieroty	50.476111111	18.608333333	2000	Sieroty	wikidata:Q239625
+c68	dorf-500-5000	Zdíkov	49.084660574	13.697392845	2000	Zdíkov	wikidata:Q169283
+c69	dorf-500-5000	Šempeter pri Gorici	45.928333	13.637778	2000	Šempeter pri Gorici	wikidata:Q15853
+c70	dorf-500-5000	Stjær	56.1172	9.9536	2000	Stjær	wikidata:Q1996304
+c71	dorf-500-5000	Higueruela	38.9644007	-1.4443789	2000	Higueruela	wikidata:Q1615193
+c72	dorf-500-5000	Aldeia dos Fernandes	37.566666666	-8.166666666	2000	Aldeia dos Fernandes	wikidata:Q1003035
+c73	dorf-500-5000	Great Hallingbury	51.855277777	0.194444444	2000	Great Hallingbury	wikidata:Q126573
+c74	ort-unter-500	Hornsegen	49.430555555	10.782777777	2000	Hornsegen	wikidata:Q517926
+c75	ort-unter-500	Sulztal an der Weinstraße	46.678333333	15.554722222	2000	Sulztal an der Weinstraße	wikidata:Q687610
+c76	ort-unter-500	Illighausen	47.60416667	9.20805556	2000	Illighausen	wikidata:Q5999183
+c77	ort-unter-500	Castel Vittorio	43.927855555	7.674263888	2000	Castel Vittorio	wikidata:Q268314
+c78	ort-unter-500	Berc	44.85861	3.20583	2000	Berc	wikidata:Q23013220
+c79	ort-unter-500	Bath	51.4031	4.2094	2000	Bath	wikidata:Q2014445
+c80	ort-unter-500	Chaumont	49.91966	5.67129	2000	Chaumont	wikidata:Q20572772
+c81	ort-unter-500	Dzierzązna	52.5333	19.6333	2000	Dzierzązna	wikidata:Q957184
+c82	ort-unter-500	Sedlec	49.167611754	16.134684543	2000	Sedlec	wikidata:Q246190
+c83	ort-unter-500	Sveti Peter	45.46654726	13.683153548	2000	Sveti Peter	wikidata:Q565215
+c84	ort-unter-500	Lintrup	55.4094	8.9728	2000	Lintrup	wikidata:Q2321696
+c85	ort-unter-500	Santa Ana de Pusa	39.763611111	-4.715833333	2000	Santa Ana de Pusa	wikidata:Q580997
+c86	ort-unter-500	Fazenda	39.388888888	-31.166388888	2000	Fazenda	wikidata:Q1997825
+c87	ort-unter-500	Little Canada	53.54	-1.184	2000	Little Canada	wikidata:Q6649426
+c88	huette	Schron turystyczny na Jawornicy	49.798333	19.346111	300	Schron turystyczny na Jawornicy	wikidata:Q56340375
+c89	huette	Schronisko na Rozdrożu Izerskim	50.865825	15.44756	300	Schronisko na Rozdrożu Izerskim	wikidata:Q24944393
+c90	huette	Almagmach Unterkunftshaus	47.5337	10.17812	300	Almagmach Unterkunftshaus	wikidata:Q56378196
+c91	huette	rifugio Capanna 2000	45.926288888	9.805011111	300	rifugio Capanna 2000	wikidata:Q3935430
+c92	huette	refuge de Turia	45.553385	6.873431	300	refuge de Turia	wikidata:Q3423183
+c93	huette	Klostermannova chata	49.02445	13.50104	300	Klostermannova chata	wikidata:Q37821807
+c94	huette	Wittichbaude	50.699068	13.71814	300	Wittichbaude	wikidata:Q24636741
+c95	huette	Planinski dom na Brnici	46.220998	15.199271	300	Planinski dom na Brnici	wikidata:Q105755519
+c96	gipfel	Monte San Vigilio	46.647361111	11.100277777	300	Monte San Vigilio	wikidata:Q1269569
+c97	gipfel	Piz Bial	46.558944444	9.756222222	300	Piz Bial	wikidata:Q7199813
+c98	gipfel	Grifflenberg	51.245	7.15139	300	Grifflenberg	wikidata:Q1546618
+c99	gipfel	monte Bullaccia	46.563965	11.615896	300	monte Bullaccia	wikidata:Q2117539
+c100	gipfel	Entenberg (Ringgau)	51.0454	10.1847	300	Entenberg (Ringgau)	wikidata:Q1344510
+c101	gipfel	mont Monnet	45.4831	4.70889	300	mont Monnet	wikidata:Q3321956
+c102	gipfel	Corbera	42.28730556	2.44565	300	Corbera	wikidata:Q11915606
+c103	gipfel	pic des Redouneilles	42.6886	1.54694	300	pic des Redouneilles	wikidata:Q3382417
+c104	see	Blejsko jezero	46.364444444	14.094722222	1500	Blejsko jezero	wikidata:Q648902
+c105	see	Großeichsener See	53.7492	11.2611	1500	Großeichsener See	wikidata:Q1548529
+c106	see	Mönichsee	47.768447	13.453566	1500	Mönichsee	wikidata:Q21866183
+c107	see	Gradiško jezero	46.158888888	14.709444444	1500	Gradiško jezero	wikidata:Q1394710
+c108	see	lago Sompunt	46.596368	11.89403057	1500	lago Sompunt	wikidata:Q16570964
+c109	see	Jezioro Mokre	53.6847	21.3864	1500	Jezioro Mokre	wikidata:Q6980780
+c110	park	parco nazionale della Val Grande	46.029167	8.459444	15000	parco nazionale della Val Grande	wikidata:Q358729
+c111	park	parco nazionale dell'Isola di Pantelleria	36.790833333	11.993888888	15000	parco nazionale dell'Isola di Pantelleria	wikidata:Q26736078
+c112	park	parco nazionale dell'Appennino Tosco-Emiliano	44.31833333	10.24055556	15000	parco nazionale dell'Appennino Tosco-Emiliano	wikidata:Q1761032
+c113	park	parco nazionale del Vesuvio	40.817	14.427	15000	parco nazionale del Vesuvio	wikidata:Q635414
+c114	park	Parque Nacional de Timanfaya	29.0141	-13.78	15000	Parque Nacional de Timanfaya	wikidata:Q1480521
+c115	restaurant	Galeriecafé Ambiente, Zittau	50.89614	14.80002	300	Galeriecafé Ambiente	enwikivoyage:Zittau
+c116	restaurant	Stäffele Restaurant, Stuttgart	48.771316	9.166813	300	Stäffele Restaurant	enwikivoyage:Stuttgart
+c117	restaurant	Zum Alten Rentamt, Fürth	49.4795469	10.9876635	300	Zum Alten Rentamt	enwikivoyage:Fürth
+c118	restaurant	Wiener Würstl, Vienna	48.2078934	16.3712081	300	Wiener Würstl	enwikivoyage:Vienna/Innere Stadt
+c119	restaurant	Pizzeria Uno, Bregenz	47.494355	9.71093	300	Pizzeria Uno	enwikivoyage:Bregenz
+c120	restaurant	Gösser Bräu, Graz	47.0669485	15.43779	300	Gösser Bräu	enwikivoyage:Graz
+c121	restaurant	La Cuccagna, Geneva	46.18534	6.14115	300	La Cuccagna	enwikivoyage:Geneva
+c122	restaurant	Restaurant de la Gare, Lucens	46.70771	6.84159	300	Restaurant de la Gare	enwikivoyage:Lucens
+c123	restaurant	Commi-Halle, Zurich	47.377719	8.543867	300	Commi-Halle	enwikivoyage:Zurich
+c124	restaurant	Matusel, Bologna	44.49806	11.35203	300	Matusel	enwikivoyage:Bologna
+c125	restaurant	Pizzeria Brandi, Naples	40.83671	14.24676	300	Pizzeria Brandi	enwikivoyage:Naples
+c126	restaurant	Restaurant Vögele, Bolzano	46.4990685	11.3524269	300	Restaurant Vögele	enwikivoyage:Bolzano
+c127	restaurant	Chez Faty, Bordeaux	44.8623	-0.5671	300	Chez Faty	enwikivoyage:Bordeaux
+c128	restaurant	L'Auberge du Fruit Défendu, Rueil-Malmaison	48.872656	2.153455	300	L'Auberge du Fruit Défendu	enwikivoyage:Rueil-Malmaison
+c129	restaurant	La Belle époque, La Tremblade	45.768313	-1.138862	300	La Belle époque	enwikivoyage:La Tremblade
+c130	restaurant	Mr. Jacks, Nijmegen	51.8460525	5.8708737	300	Mr. Jacks	enwikivoyage:Nijmegen
+c131	restaurant	Kwalitaria De Halte, Schiermonnikoog	53.47781	6.16083	300	Kwalitaria De Halte	enwikivoyage:Schiermonnikoog
+c132	restaurant	Grand Café Zeezicht, Terschelling	53.36008	5.21681	300	Grand Café Zeezicht	enwikivoyage:Terschelling
+c133	restaurant	Restaurant Henri, Mons	50.4537684	3.9540629	300	Restaurant Henri	enwikivoyage:Mons
+c134	restaurant	Taratata, Hasselt	50.934662	5.338413	300	Taratata	enwikivoyage:Hasselt
+c135	restaurant	Ristorante Marina, Ostend	51.234868	2.920129	300	Ristorante Marina	enwikivoyage:Ostend
+c136	restaurant	Bistro Pi'Stacja, Sosnowiec	50.2756	19.1311	300	Bistro Pi'Stacja	enwikivoyage:Sosnowiec
+c137	restaurant	Bar Górski, Zakopane	49.2936332	19.9554238	300	Bar Górski	enwikivoyage:Zakopane
+c138	restaurant	Villa Calvados, Bydgoszcz	53.12644	18.00696	300	Villa Calvados	enwikivoyage:Bydgoszcz
+c139	restaurant	U Zavesenyho Kafe, Prague	50.088442	14.395629	300	U Zavesenyho Kafe	enwikivoyage:Prague/Castle and Lesser Town
+c140	restaurant	Svatovaclavsky Pivovar, Olomouc	49.59592	17.25849	300	Svatovaclavsky Pivovar	enwikivoyage:Olomouc
+c141	restaurant	Restaurace Bílý beránek, Kadaň	50.3774784	13.2686097	300	Restaurace Bílý beránek	enwikivoyage:Kadaň
+c142	restaurant	Gostilna Portal, Ljubljana	46.0558	14.5469	300	Gostilna Portal	enwikivoyage:Ljubljana
+c143	restaurant	Korobač, Kamnik	46.2216411	14.6060689	300	Korobač	enwikivoyage:Kamnik
+c144	restaurant	Pri Kovaču, Srednja Dobrava	46.28946667	14.20222222	300	Pri Kovaču	enwikivoyage:Srednja Dobrava
+c145	restaurant	Plant Food, Aarhus	56.158752	10.210508	300	Plant Food	enwikivoyage:Aarhus
+c146	restaurant	Area of Sant Miquel (Roní), Alt Pirineu Natural Park	42.441893	1.207488	300	Area of Sant Miquel (Roní)	enwikivoyage:Alt Pirineu Natural Park
+c147	restaurant	Restaurante Green Postas, Vitoria-Gasteiz	42.8457966	-2.6698732	300	Restaurante Green Postas	enwikivoyage:Vitoria-Gasteiz
+c148	restaurant	Restaurant abbas, Nador	35.18073	-2.92616	300	Restaurant abbas	enwikivoyage:Nador
+c149	restaurant	Ma Cuisine Bistrot, London	51.4776	-0.2859	300	Ma Cuisine Bistrot	enwikivoyage:London/Richmond-Kew
+c150	restaurant	Old Cannon Brewery, Bury St Edmunds	52.24954	0.71475	300	Old Cannon Brewery	enwikivoyage:Bury St Edmunds
+c151	restaurant	Harry Gow Bakery, Culloden	57.485267	-4.144314	300	Harry Gow Bakery	enwikivoyage:Culloden
+c152	pflichtfall	Restaurant Olive in Hilden	51.16814	6.93203	300	Restaurant Olive	NRW Liegenschaftskataster: Mittelstrasse 70, Hilden
+c153	pflichtfall	Olive Hilden	51.16814	6.93203	300	Restaurant Olive	NRW Liegenschaftskataster: Mittelstrasse 70, Hilden
+c154	pflichtfall	Restaurant Olive Hilden	51.16814	6.93203	300	Restaurant Olive	NRW Liegenschaftskataster: Mittelstrasse 70, Hilden
+c155	poi-mit-ort	Hotel Dom, St. Gallen	47.4228	9.37511	300	Hotel Dom	wikidata:Q57236748
+c156	poi-mit-ort	Witte Theater, Velsen	52.4631426	4.6052336	300	Witte Theater	wikidata:Q38240227
+c157	poi-mit-ort	Districtshuis van Deurne, Antwerpen	51.218661	4.459795	300	Districtshuis van Deurne	wikidata:Q33100610
+c158	stadt	Hamburg	53.550556	9.993333	5000	Hamburg	dewiki:Hamburg
+c159	stadt	Wien	48.20833333	16.37305556	5000	Wien	dewiki:Wien
+c160	stadt	Lyon	45.75888889	4.84138889	5000	Lyon	dewiki:Lyon
+c161	stadt	Porto	41.14944444	-8.61055556	5000	Porto	dewiki:Porto
+c162	stadt	Krakau	50.06166667	19.93722222	5000	Krakau	dewiki:Krakau
+c163	stadt	Göteborg	57.70611111	11.95361111	5000	Göteborg	dewiki:Göteborg
+c164	stadt	Edinburgh	55.95027778	-3.19055556	5000	Edinburgh	dewiki:Edinburgh
+c165	stadt	Garmisch-Partenkirchen	47.49388889	11.10527778	5000	Garmisch-Partenkirchen	dewiki:Garmisch-Partenkirchen
+c166	stadt	Bruneck	46.79674	11.935465	5000	Bruneck	dewiki:Bruneck
+c167	stadt	Zermatt	46.023604	7.748607	5000	Zermatt	dewiki:Zermatt
+c168	stadt	Boston	42.35777778	-71.05944444	5000	Boston	dewiki:Boston
+c169	stadt	Kapstadt	-33.922667	18.416689	5000	Kapstadt	dewiki:Kapstadt
+c170	stadt	Queenstown	-45.03138889	168.66083333	5000	Queenstown (Neuseeland)	dewiki:Queenstown (Neuseeland)
+c171	stadt	Kathmandu	27.716667	85.316667	5000	Kathmandu	dewiki:Kathmandu
+c172	andere-sprache	Meran	46.67189	11.16172	3000	Meran	dewiki:Meran
+c173	andere-sprache	Merano	46.67189	11.16172	3000	Meran	dewiki:Meran
+c174	andere-sprache	Bozen	46.49926	11.35661	3000	Bozen	dewiki:Bozen
+c175	andere-sprache	Bolzano	46.49926	11.35661	3000	Bozen	dewiki:Bozen
+c176	andere-sprache	Mailand	45.4625	9.18638889	3000	Mailand	dewiki:Mailand
+c177	andere-sprache	Milano	45.4625	9.18638889	3000	Mailand	dewiki:Mailand
+c178	andere-sprache	Genève	46.200013	6.149985	3000	Genf	dewiki:Genf
+c179	andere-sprache	Geneva	46.200013	6.149985	3000	Genf	dewiki:Genf
+c180	andere-sprache	Praha	50.08861111	14.42138889	3000	Prag	dewiki:Prag
+c181	andere-sprache	Warszawa	52.21666667	21.03333333	3000	Warschau	dewiki:Warschau
+c182	andere-sprache	Liège	50.6425	5.57	3000	Lüttich	dewiki:Lüttich
+c183	andere-sprache	Lüttich	50.6425	5.57	3000	Lüttich	dewiki:Lüttich
+c184	andere-sprache	København	55.67570611	12.578745	3000	Kopenhagen	dewiki:Kopenhagen
+c185	andere-sprache	Brixen	46.71644	11.65672	3000	Brixen	dewiki:Brixen
+c186	andere-sprache	Bressanone	46.71644	11.65672	3000	Brixen	dewiki:Brixen
+c187	andere-sprache	Sterzing	46.897321	11.431832	3000	Sterzing	dewiki:Sterzing
+c188	andere-sprache	Vipiteno	46.897321	11.431832	3000	Sterzing	dewiki:Sterzing
+c189	andere-sprache	St. Ulrich in Gröden	46.57444444	11.67166667	3000	St. Ulrich in Gröden	dewiki:St. Ulrich in Gröden
+c190	andere-sprache	Ortisei	46.57444444	11.67166667	3000	St. Ulrich in Gröden	dewiki:St. Ulrich in Gröden
+c191	umlaut	Zürich	47.37174	8.54226	3000	Zürich	dewiki:Zürich
+c192	umlaut	Zurich	47.37174	8.54226	3000	Zürich	dewiki:Zürich
+c193	umlaut	Zuerich	47.37174	8.54226	3000	Zürich	dewiki:Zürich
+c194	umlaut	Koeln	50.94257242	6.958976	3000	Köln	dewiki:Köln
+c195	umlaut	Koln	50.94257242	6.958976	3000	Köln	dewiki:Köln
+c196	umlaut	Muenchen	48.13972222	11.57444444	3000	München	dewiki:München
+c197	umlaut	Fuessen	47.56666667	10.7	3000	Füssen	dewiki:Füssen
+c198	umlaut	Malaga	36.72	-4.42	3000	Málaga	dewiki:Málaga
+c199	umlaut	Lodz	51.75	19.46666667	3000	Łódź	dewiki:Łódź
+c200	umlaut	Aarhus	56.14972222	10.22416667	3000	Aarhus	dewiki:Aarhus
+c201	umlaut	Århus	56.14972222	10.22416667	3000	Aarhus	dewiki:Aarhus
+c202	ort-tippfehler	Oberstorf	47.40972222	10.27916667	3000	Oberstdorf	dewiki:Oberstdorf
+c203	ort-tippfehler	Berchtesgarden	47.63138889	13.00416667	3000	Berchtesgaden	dewiki:Berchtesgaden
+c204	ort-tippfehler	Insbruck	47.26722222	11.39277778	3000	Innsbruck	dewiki:Innsbruck
+c205	ort-tippfehler	Garmich-Partenkirchen	47.49388889	11.10527778	3000	Garmisch-Partenkirchen	dewiki:Garmisch-Partenkirchen
+c206	ort-tippfehler	Chamonnix	45.92222222	6.86888889	3000	Chamonix-Mont-Blanc	dewiki:Chamonix-Mont-Blanc
+c207	ort-tippfehler	Nürnbreg	49.45555556	11.07861111	3000	Nürnberg	dewiki:Nürnberg
+c208	ort-tippfehler	Salzbrug	47.8	13.03333333	3000	Salzburg	dewiki:Salzburg
+c209	ort-tippfehler	Zermat	46.023604	7.748607	3000	Zermatt	dewiki:Zermatt
+c210	ort-tippfehler	Grenobel	45.18694444	5.72638889	3000	Grenoble	dewiki:Grenoble
+c211	ort-tippfehler	Barzelona	41.4	2.16666667	3000	Barcelona	dewiki:Barcelona
+c212	mehrdeutig	Neustadt an der Weinstraße	49.35	8.15	3000	Neustadt an der Weinstraße	dewiki:Neustadt an der Weinstraße
+c213	mehrdeutig	Neustadt Weinstraße	49.35	8.15	3000	Neustadt an der Weinstraße	dewiki:Neustadt an der Weinstraße
+c214	mehrdeutig	Frankfurt	50.11055556	8.68222222	3000	Frankfurt am Main	dewiki:Frankfurt am Main
+c215	mehrdeutig	Frankfurt Oder	52.34208333	14.55166667	3000	Frankfurt (Oder)	dewiki:Frankfurt (Oder)
+c216	mehrdeutig	Freiburg	47.994828	7.849881	3000	Freiburg im Breisgau	dewiki:Freiburg im Breisgau
+c217	mehrdeutig	Rothenburg	49.3775	10.17888889	3000	Rothenburg ob der Tauber	dewiki:Rothenburg ob der Tauber
+c218	mehrdeutig	Santiago de Compostela	42.88333333	-8.53333333	3000	Santiago de Compostela	dewiki:Santiago de Compostela
+c219	mehrdeutig	Valencia	39.47666667	-0.37444444	3000	Valencia	dewiki:Valencia
+c220	mehrdeutig	St. Johann in Tirol	47.52277778	12.42972222	3000	St. Johann in Tirol	dewiki:St. Johann in Tirol
+c221	mehrdeutig	Halle	51.48277778	11.97	3000	Halle (Saale)	dewiki:Halle (Saale)
+c222	huette	Rotwandhaus	47.64611111	11.93472222	300	Rotwandhaus	dewiki:Rotwandhaus
+c223	huette	Höllentalangerhütte	47.43805556	11.02472222	300	Höllentalangerhütte	dewiki:Höllentalangerhütte
+c224	huette	Meraner Hütte	46.683283	11.281933	300	Meraner Hütte	dewiki:Meraner Hütte
+c225	huette	Knorrhütte	47.40972222	11.0125	300	Knorrhütte	dewiki:Knorrhütte
+c226	huette	Rifugio Lagazuoi	46.52769	12.00806	300	Rifugio Lagazuoi	dewiki:Rifugio Lagazuoi
+c227	gipfel	Zugspitze	47.42122	10.9863	300	Zugspitze	dewiki:Zugspitze
+c228	gipfel	Watzmann	47.5545	12.9221	300	Watzmann	dewiki:Watzmann
+c229	gipfel	Ortler	46.509073	10.54481	300	Ortler	dewiki:Ortler
+c230	gipfel	Triglav	46.37821944	13.83666667	300	Triglav	dewiki:Triglav
+c231	gipfel	Ben Nevis	56.79685	-5.003546	300	Ben Nevis	dewiki:Ben Nevis
+c232	gipfel	Feldberg Schwarzwald	47.87361111	8.00388889	300	Feldberg (Berg im Schwarzwald)	dewiki:Feldberg (Berg im Schwarzwald)
+c233	see	Königssee	47.55388889	12.97777778	3000	Königssee	dewiki:Königssee
+c234	see	Lago di Braies	46.69472222	12.08444444	3000	Pragser Wildsee	dewiki:Pragser Wildsee
+c235	see	Eibsee	47.45777778	10.97305556	3000	Eibsee	dewiki:Eibsee
+c236	see	Lac d'Annecy	45.85805556	6.17333333	3000	Lac d’Annecy	dewiki:Lac d’Annecy
+c237	park	Nationalpark Berchtesgaden	47.55277778	12.97583333	15000	Nationalpark Berchtesgaden	dewiki:Nationalpark Berchtesgaden
+c238	park	Nationalpark Eifel	50.61666667	6.43333333	15000	Nationalpark Eifel	dewiki:Nationalpark Eifel
+c239	park	Parc national des Écrins	44.85586883	6.26358033	15000	Nationalpark Écrins	dewiki:Nationalpark Écrins
