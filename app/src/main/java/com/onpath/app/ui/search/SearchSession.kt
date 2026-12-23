@@ -26,6 +26,7 @@ import com.onpath.app.search.SearchStore
 import com.onpath.app.search.SharedPlaceFinder
 import com.onpath.app.search.SharedPlaceLookup
 import com.onpath.app.search.SharedTown
+import com.onpath.app.search.TownList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,6 +71,8 @@ class SearchSession(
      * ([submit]), never while typing.
      */
     private val fallback: SearchProvider? = null,
+    /** The world's towns; read once, off the main thread. */
+    private val towns: () -> TownList = { TownList.EMPTY },
     context: () -> SearchContext,
 ) : SearchState(AppPorts(store), online != null, context) {
     @Volatile private var addresses: AddressIndex? = null
@@ -136,7 +139,7 @@ class SearchSession(
         scope.launch {
             val idx = ensureIndex(force = true)
             // the word index into memory now (once per process), so the first keystroke answers at once
-            withContext(Dispatchers.IO) { idx.warmUp() }
+            withContext(Dispatchers.IO) { idx.warmUp(); towns().find("warm up") }
             if (ui.active) run()
         }
     }
@@ -260,7 +263,7 @@ class SearchSession(
                     // a newer keystroke cancels this job: the address files not searched yet are skipped
                     val addr = if (s.wantsAddresses) ensureAddresses().search(AddressQuery.parse(s.query)) { !isActive } else emptyList()
                     ensureActive()
-                    val hits = idx.search(s.q, addr)
+                    val hits = withTowns(s, idx.search(s.q, addr), towns())
                     val keep = offlineKeep(s)
                     val carried = if (keep.isEmpty()) emptyList() else carried(s, hits, keep, ensureAddresses().townsNamed(SearchText.tokens(s.text)))
                     hits to carried
@@ -281,7 +284,7 @@ class SearchSession(
             if (!current(s)) return@launch
             offlineJob?.join()
             if (res == null && fallback != null) {
-                val now = synchronized(submitLock) { (submittedGen == s.gen).also { if (!it) failedGen = s.gen } }
+                val now = synchronized(submitLock) { failedGen = s.gen; submittedGen == s.gen }
                 if (now) { onlineDone(s, ask(s, fallback, "Stand-in online search failed too").takeIf { current(s) }); return@launch }
             }
             onlineDone(s, res)
@@ -289,14 +292,15 @@ class SearchSession(
     }
 
     /**
-     * The keyboard's search key (owner): when the online search did not answer this text (or does not), the
+     * The keyboard's search key (owner) or the row „Weiter online suchen“ ([SearchUi.onlineDown]): when the online search did not answer this text (or does not), the
      * stand-in ([fallback], Nominatim) is asked once – never while typing (its policy: one request a second).
      */
     fun submit() {
         val s = lastRun ?: return
         if (fallback == null || !s.useOnline || !current(s)) return
         val failed = synchronized(submitLock) { submittedGen = s.gen; failedGen == s.gen }
-        if (!failed) return // still asking (or answered): the online job asks the stand-in if it fails
+        // still asking (or answered): the online job asks the stand-in if it fails; the stand-in already on its way: once is enough
+        if (!failed || ui.onlineState == OnlineState.LOADING) return
         onlineJob = scope.launch {
             if (!onlineLoading(s)) return@launch
             val res = ask(s, fallback, "Stand-in online search failed too")

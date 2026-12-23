@@ -9,10 +9,10 @@
 // a row is picked like a search hit (keptplaces.ts, the lists from the engine's WebKept = the app's SavedPlaces.start).
 import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
-import type { EngineClient } from './engine/client';
+import { ONLINE_TIMEOUT_MS, type EngineClient } from './engine/client';
 import type { Hit } from './engine/types';
 import { icon, type IconName } from './icons';
-import { t } from './i18n';
+import { lang, t } from './i18n';
 import { NO_PADDING, offsetTo, pointTarget } from './cardanchor';
 import { holdMenu, placeRowGroup, type MenuItem } from './menus';
 import { problem } from './diag';
@@ -52,6 +52,10 @@ export function placeItems(rows: PinRows, remove: MenuItem | null, adds: (m: Men
 /** The empty search's lists (the engine's keptStart – SavedPlaces.start): each row's subtitle is its grey part. */
 interface StartLists { home: Hit | null; favourites: (Hit & { starred?: boolean })[]; more: number; recent: Hit[] }
 
+/** A town of the town list says its country: the engine has no country names (TeaVM), so its code is written out here. */
+const addressLine = (h: Hit): string => (h.id.startsWith('g:') && /^[A-Z]{2}$/.test(h.address ?? '')
+  ? new Intl.DisplayNames([lang], { type: 'region' }).of(h.address!) : h.address) ?? '';
+
 export interface SearchHost {
   map: maplibregl.Map;
   engine: EngineClient;
@@ -89,8 +93,8 @@ const phone = () => matchMedia('(max-width: 700px)').matches;
 /** A category's sign (the app's SearchScreen Category.sign). */
 const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', FOOD: 'restaurant', WATER: 'waterDrop', TRANSIT: 'train', PARKING: 'localParking', SLEEP: 'hotel' };
 
-/** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner 2026-12-06). */
-const ONLINE_TIMEOUT_MS = 6000;
+/** The first search waits this long for the town list; a later one comes with the next answer. */
+const TOWNS_WAIT_MS = 1500;
 const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
 /**
@@ -155,15 +159,20 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   });
 
   /** [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
-  const render = (hits: Hit[], note: string, nothing?: string) => {
+  let shownNote: string | null = null, shownNothing: string | undefined, shownAgain = false;
+  /** [again]: the row „Weiter online suchen“ under the note (the app's SearchAgainRow): the online search did not answer. */
+  const render = (hits: Hit[], note: string, nothing?: string, again = false) => {
+    shownNote = note; shownNothing = nothing; shownAgain = again;
     results.hidden = false; results.removeAttribute('aria-busy');
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
-        ${h.address ? `<span class="muted small">${esc(h.address)}</span>` : ''}</span>
+        ${h.address ? `<span class="muted small">${esc(addressLine(h))}</span>` : ''}</span>
       </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
-      (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
+      (note ? `<div class="muted small pad">${esc(note)}</div>` : '') +
+      (again ? `<button class="textbtn searchagain">${icon('search', 20)}${esc(t('search_online_again'))}</button>` : '');
+    results.querySelector<HTMLButtonElement>('.searchagain')?.addEventListener('click', (e) => { e.stopPropagation(); void submit(); });
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();
   };
@@ -243,8 +252,19 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     if (!results.hidden) results.setAttribute('aria-busy', 'true');
     const c = host.map.getCenter();
     await host.engine.searchAreas(await host.areas());
-    const offline = await host.engine.search(text, c.lat, c.lng, host.route(), category);
+    const towns = await Promise.race([host.engine.loadTowns(), new Promise<boolean>((ok) => setTimeout(() => ok(false), TOWNS_WAIT_MS))]);
     if (my !== gen) return;
+    let offline = await host.engine.search(text, c.lat, c.lng, host.route(), category);
+    if (my !== gen) return;
+    // the town list came after its wait: the same text again, its towns join the rows on screen
+    if (!towns) void host.engine.loadTowns().then(async (ok) => {
+      if (!ok || my !== gen) return;
+      const again = await host.engine.search(text, c.lat, c.lng, host.route(), category);
+      if (my !== gen) return;
+      offline = again;
+      if (failed?.my === my) failed.offline = again;
+      if (shownNote != null) render(again, shownNote, shownNothing, shownAgain);
+    });
     const online = text.trim().length >= 3;
     if (!online) spin(false);
     render(offline, '');
@@ -254,7 +274,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       try {
         // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
         const answer = await Promise.race([host.engine.searchOnlineFetch(text, c.lat, c.lng, category),
-          new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
+          // each request has its own 6 s; one second more for reading what did come
+          new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS + 1000))]);
         // a newer search (a chip clicked, a key typed) came meanwhile: this answer must not reach the engine's list
         // (owner's bug 2026-11-19 – the app cancels it, SearchSession.run)
         if (my !== gen) return;
@@ -264,8 +285,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       // Photon did not answer a submitted search (Enter): the stand-in is asked now (the app's SearchSession.run);
       // not submitted yet: Enter asks it later ([submit])
       down ||= mixed == null; // an error answer (HTTP 5xx) is no answer either
-      if (down && submitted === my) { mixed = await standIn(my, text, c); if (my !== gen) return; }
-      else if (down) failed = { my, text, c, offline };
+      if (down) failed = { my, text, c, offline };
+      if (down && submitted === my) { mixed = await askStandIn(my, text, c); if (my !== gen) return; }
       spin(false);
       end(offline, mixed);
     }, DEBOUNCE_MS);
@@ -278,7 +299,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
    */
   const end = (offline: Hit[], mixed: Hit[] | null) => {
     const list = mixed ?? offline;
-    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
+    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined, mixed == null);
   };
 
   // the submitted search (Enter) and the one Photon did not answer: whichever comes second asks the stand-in once
@@ -292,15 +313,22 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       return my === gen ? answer : null;
     } catch { return null; } // expected: the stand-in is down too – the line stays
   };
-  /** Enter in the field: a submitted search – never while typing (Nominatim's policy). */
+  /** [standIn] once at a time: Enter and „Weiter online suchen“ both lead here. */
+  let asking = false;
+  const askStandIn = async (my: number, text: string, c: { lat: number; lng: number }) => {
+    asking = true;
+    try { return await standIn(my, text, c); } finally { asking = false; }
+  };
+  /** Enter in the field or „Weiter online suchen“: a submitted search – never while typing (Nominatim's policy). */
   const submit = async () => {
     if (q.value.trim().length < 3) return;
     submitted = gen;
     const f = failed;
     if (!f || f.my !== gen) return; // Photon still asking (or answered): the timer asks the stand-in if it fails
-    failed = null;
+    if (asking) return;
     spin(true);
-    const mixed = await standIn(f.my, f.text, f.c);
+    results.querySelector('.searchagain')?.remove();
+    const mixed = await askStandIn(f.my, f.text, f.c);
     if (f.my !== gen) return;
     spin(false);
     end(f.offline, mixed);

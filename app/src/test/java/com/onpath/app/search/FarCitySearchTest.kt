@@ -35,6 +35,10 @@ class FarCitySearchTest {
         val m = PhotonProvider.mergePlaces("New York", listOf(city, mills, shop("9", "Paris", 48.8, 2.3, "place")),
             listOf(bistro, city.copy(id = "o:N99"), yorker))
         assertEquals(listOf("New York", "New York Mills", "New York Bistro", "New Yorker"), m.map { it.name })
+        // one of the two requests is enough; without the normal one and without a place the service did not answer
+        assertEquals(listOf(city), PhotonProvider.merged("New York", null, listOf(city), emptyList()))
+        assertEquals(listOf(bistro), PhotonProvider.merged("New York", listOf(bistro), null, emptyList()))
+        assertEquals(null, PhotonProvider.merged("New York", null, emptyList(), emptyList()))
     }
 
     @Test fun theCityIsFirstAfterRanking() {
@@ -44,7 +48,17 @@ class FarCitySearchTest {
         val q = SearchQuery("New York", null, 46.67, 11.16, null)
         val hits = SearchRanking.mix(emptyList(), SearchRanking.onlineHits(ranked, q))
         assertEquals(city, hits.first().place)
+
+        // Owner's Pixel 2026-11-27: „Paris“ searched from Hilden showed the hairdresser „Paris“ in Düsseldorf first – the list's
+        // scoring had no exact-place bonus. Photon's real answers (normal + places request) from Hilden.
+        val paris = PhotonProvider.mergePlaces("Paris", photon("paris-hilden-places"), photon("paris-hilden"))
+        val from = SearchQuery("Paris", null, 51.169, 6.93, null)
+        val shown = SearchRanking.mix(emptyList(), SearchRanking.onlineHits(OnlineRanking.rank(paris, 51.169, 6.93, "DE", emptySet(), "Paris").take(10), from))
+        assertEquals("Paris FR", shown.first().place.let { "${it.name} ${it.cc?.uppercase()}" })
     }
+
+    private fun photon(n: String) =
+        PhotonParser.parse(javaClass.classLoader!!.getResourceAsStream("photon/$n.json")!!.readBytes().toString(Charsets.UTF_8))
 
     @Test fun nearbyShopStillWinsWithoutAnExactPlace() {
         val ranked = OnlineRanking.rank(listOf(mills, bistro), 46.67, 11.16, "IT", emptySet(), "New York")

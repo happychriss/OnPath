@@ -34,7 +34,8 @@ interface HttpDriver {
  * The one place the small, non-class-1 requests of :core go out by (search, short-link following). The default driver is
  * [JvmHttp] (HttpURLConnection: the phone, the unit tests); a target without it (iOS) sets its own. The sync, live sharing and
  * map download (class 1) keep HttpURLConnection for now (SharedCoreRuleTest.jvmCallsInCore). Tests keep their own
- * parameter hooks (`fetch`, a base URL on a local server) – nothing swaps [driver] globally.
+ * parameter hooks (`fetch`, a base URL on a local server); only the full suite's search step swaps [driver] (SearchPlacesSteps),
+ * as nothing may reach the search services from there.
  */
 object Http : HttpDriver {
     @Volatile var driver: HttpDriver = JvmHttp

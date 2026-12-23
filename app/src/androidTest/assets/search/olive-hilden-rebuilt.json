@@ -1,0 +1,2 @@
+{"type":"FeatureCollection","_note":"REBUILT, not recorded: Photon's answer format with the place of the Olive case (2026-11-28; name, position and address as in SearchRankingTest). osm_id is made up.",
+"features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[6.9395,51.1655]},"properties":{"osm_type":"N","osm_id":1,"osm_key":"amenity","osm_value":"restaurant","type":"house","name":"Restaurant Olive","street":"Mittelstraße","housenumber":"1","postcode":"40721","city":"Hilden","state":"Nordrhein-Westfalen","country":"Deutschland","countrycode":"DE"}}]}
