@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "2ca6f57db7e2d6c2629c589fef0b9319dbcd36d4"
+      "blob": "a586f908dda7775f7e0bccfe2006bb2557e8ef85"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "454e5f8d7724899cbe3ea3c84534c095e3c72f15"
+      "blob": "28a275ca2aafa12d9d5080c31b770732892c61b6"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -377,7 +377,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "82ba740d22efb742982e36023e0d4f902c17c956"
+      "blob": "64a6471bf0ad2905a1cc42b0a4186d1f1b7aea75"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "2ca6f57db7e2d6c2629c589fef0b9319dbcd36d4"
+      "blob": "a586f908dda7775f7e0bccfe2006bb2557e8ef85"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -3945,12 +3945,14 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "2ca6f57db7e2d6c2629c589fef0b9319dbcd36d4",
+      "blob": "a586f908dda7775f7e0bccfe2006bb2557e8ef85",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
         "const val DEBOUNCE_MS = 350L",
-        "else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)"
+        "const val PART_WAIT_MS = 2_000L",
+        "else SearchRanking.withTowns(hits, TownList.hits(towns.find(s.text), s.q), s.q.limit)",
+        "* „s.Oliver“ near Meran; captain 2026-12-24). The driver calls [releaseHeld] after [PART_WAIT_MS]."
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
