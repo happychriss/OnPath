@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
@@ -26,6 +27,14 @@ data class LongLegNames(val ask: LongAsk, val from: String?, val to: String?, va
  */
 object LongLegShown {
     var leg by androidx.compose.runtime.mutableStateOf<LongLegNames?>(null)
+}
+
+/** The open long-route question on the Plan map and what its buttons do. */
+@Composable
+internal fun LongRouteQuestion(vm: AppViewModel) {
+    val seconds = vm.planRun.longRouteAsk ?: return
+    LongRouteDialog(seconds, vm.planRoute.activity, onPlan = { vm.answerLongRoute(true) }, onCancel = { vm.answerLongRoute(false) },
+        onStartThere = { LongLegShown.leg = null; vm.planEdit.startAtFarPoint(it) })
 }
 
 /**
