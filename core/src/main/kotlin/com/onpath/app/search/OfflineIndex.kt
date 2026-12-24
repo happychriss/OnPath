@@ -26,9 +26,10 @@ data class SearchQuery(
 /**
  * One ranked result. [tier]: 3 = whole name equals the query, 2 = name/words start with it, 1 = other match.
  * [score]: text match, kind boost, minus distance (higher = better); see [SearchRanking.ORDER].
- * [people]: how many live there, for a town the [TownList] knows; else 0.
+ * [people]: how many live there, for a town the [TownList] knows; else 0. [part]: only some of the typed words fit (a street
+ * for „Restaurant Olive Hilden“ by „Olive“ alone); it waits for the online search ([com.onpath.app.ui.search.SearchState]).
  */
-data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0)
+data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0, val part: Boolean = false)
 
 /**
  * In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names
@@ -318,7 +319,7 @@ object SearchRanking {
     /** An offline address hit as a [SearchHit] (same score scale as names: text, kind boost, distance). */
     fun addressHit(a: AddressHit, q: SearchQuery): SearchHit {
         val d = Geo.distance(q.refLat, q.refLon, a.place.lat, a.place.lon)
-        return SearchHit(a.place, 100.0 * a.text + SearchKinds.boost(a.place.kind, a.place.sub) - distancePenalty(d), a.tier, d, false)
+        return SearchHit(a.place, 100.0 * a.text + SearchKinds.boost(a.place.kind, a.place.sub) - distancePenalty(d), a.tier, d, false, part = a.part)
     }
 
     fun rank(entries: List<OfflineIndex.Entry>, q: SearchQuery, addresses: List<AddressHit> = emptyList()): List<SearchHit> {
@@ -444,6 +445,19 @@ object SearchRanking {
 
     /** One of [p]'s names is the (normalized) query [q]. */
     private fun isNamed(p: Place, q: String): Boolean = (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == q }
+
+    /**
+     * The map's rows with each bus stop once, the nearest ([SearchMerge.sameStop]; OpenStreetMap has a point per side of the
+     * road: „Meran, Brunnenplatz“ stood three times). Only stops: two shops or huts of one name side by side stay two.
+     */
+    fun stopsOnce(hits: List<SearchHit>): List<SearchHit> {
+        val out = ArrayList<SearchHit>()
+        for (h in hits) {
+            val at = if (h.place.kind == "bus") out.indexOfFirst { SearchMerge.sameStop(it.place, h.place) } else -1
+            if (at < 0) out += h else if (h.distanceM < out[at].distanceM) out[at] = h
+        }
+        return out
+    }
 
     /**
      * The offline [hits] with the [towns] of the [TownList]: a town the map has too is one row – the map's, with the list's

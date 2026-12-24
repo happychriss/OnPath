@@ -59,12 +59,16 @@ class SearchScreenshotTest {
         }
     }
 
-    @Test fun searchEmptyOffline() = paparazzi.snapshot {
-        OnPathTheme {
-            SearchScreen(SearchUi(query = "Spar Algund", category = SearchKinds.Category.TRANSIT, onlineState = OnlineState.FAILED).answered(),
-                SearchActions(), autoFocus = false)
-        }
+    /** The online search did not answer: „search online again“ stands fixed under the list – empty, and with more hits than fit. */
+    @Test fun searchEmptyOffline() {
+        fun show(ui: SearchUi, name: String? = null) = paparazzi.snapshot(name) { OnPathTheme { SearchScreen(ui.answered(), SearchActions(), autoFocus = false) } }
+        show(SearchUi(query = "Spar Algund", category = SearchKinds.Category.TRANSIT, onlineState = OnlineState.FAILED))
+        show(longList, "longlist")
     }
+
+    private val longList = SearchUi(query = "meran", onlineState = OnlineState.FAILED,
+        hits = listOf(hit(Place("m1", "Meran", "place", 46.67, 11.16, sub = "town", source = Place.Source.MAP), 6100.0)) +
+            (1..19).map { hit(Place("n$it", "Meraner Straße $it", "address", 46.6, 11.2, address = "39011 Lana", source = Place.Source.MAP), 6100.0 + it * 200) })
 
 
     /** Nothing kept yet (owner 2026-11-27): no explaining text, only the fixed „Google Maps ↗“ row at the bottom. */

@@ -22,7 +22,8 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
   const down = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE', deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   const asked = { nominatim: 0, towns: 0 };
   down.on('request', (r) => { if (r.url().includes('/search/towns.bin')) asked.towns++; });
-  await down.route('https://photon.komoot.io/**', (r) => r.abort('connectionrefused'));
+  let slow = 0; // ms until Photon's failure
+  await down.route('https://photon.komoot.io/**', async (r) => { if (slow) await new Promise((ok) => setTimeout(ok, slow)); await r.abort('connectionrefused').catch(() => {}); });
   await down.route('https://nominatim.openstreetmap.org/**', (r) => { asked.nominatim++;
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: recorded(new URL(r.request().url()).searchParams.get('q')) }); });
   const p = await down.newPage();
@@ -30,7 +31,7 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   check(asked.towns === 0, 'the page starts without the town list');
   const rows = () => p.evaluate(() => [...document.querySelectorAll('#results .hit')].map((h) => h.innerText.replace(/\s+/g, ' ')));
-  const picture = async (n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `planner-search-${n}.png`), clip: { x: 0, y: 0, width: 640, height: 520 } }); };
+  const picture = async (n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `planner-search-${n}.png`), clip: { x: 0, y: 0, width: 640, height: Math.min(520, p.viewportSize().height) } }); };
   // the stand-in names every town in the page's language: „Merano“ is answered as „Meran“
   for (const [query, shown, way] of [['Meran', 'Meran', 'click'], ['Merano', 'Meran', 'Enter'], ['Bozen', 'Bozen', 'click']]) {
     const before = asked.nominatim;
@@ -47,6 +48,29 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
       `${query}, ${way}: the stand-in's town first and once (${JSON.stringify(after.slice(0, 4))})`);
     check(asked.nominatim === before + 1 && !(await p.$('.searchagain')), `${query}: one request, the row „search online again“ gone`);
     await picture(`${query}-2-answered`);
+  }
+  // more hits than fit: the row comes fixed at the list's lower edge, seen without scrolling; no hit moves; the last hit scrolls free of it
+  {
+    slow = 2000;
+    await p.setViewportSize({ width: 1280, height: 480 }); // a low window: the list is longer than its box, whatever the map adds
+    await p.fill('#q', ''); await p.fill('#q', 'Neustadt');
+    await p.waitForFunction(() => /Neustadt/.test(document.querySelector('#results .hit')?.textContent ?? ''), null, { timeout: 20_000 });
+    await p.evaluate(() => { document.getElementById('results').scrollTop = 40; });
+    const look = () => p.evaluate(() => {
+      const box = document.getElementById('results'), r = (e) => e?.getBoundingClientRect(), row = r(box.querySelector('.searchagain')), hits = [...box.querySelectorAll('.hit')].map(r);
+      return { top: box.scrollTop, more: box.scrollHeight - box.clientHeight, hits: hits.map((h) => Math.round(h.top)), last: hits.at(-1)?.bottom, row: row && { top: row.top, bottom: row.bottom }, end: r(box).bottom };
+    });
+    const before = await look();
+    check(!before.row, 'Neustadt: Photon still asked, no row yet');
+    await p.waitForSelector('.searchagain', { timeout: 20_000 });
+    const after = await look();
+    check(after.more > 40 && Math.abs(after.row.bottom - after.end) <= 1, `a long list: the row at its lower edge without scrolling (${JSON.stringify(after)})`);
+    check(JSON.stringify(after.hits) === JSON.stringify(before.hits), `the row's coming moves no hit (${before.hits} → ${after.hits})`);
+    await picture('Neustadt-row');
+    await p.evaluate(() => { document.getElementById('results').scrollTop = 9999; });
+    const end = await look();
+    check(end.last <= end.row.top && Math.abs(end.row.bottom - end.end) <= 1, `scrolled to the end: the last hit stands free above the row (${JSON.stringify(end)})`);
+    slow = 0; await p.setViewportSize({ width: 1280, height: 800 });
   }
   check(asked.towns === 1, `the town list fetched once (${asked.towns})`);
   await down.close();

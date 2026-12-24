@@ -160,7 +160,9 @@ object WebSearch {
         // the offline stage (the app's SearchSession on its thread): the index ranked, online rows of the text before that
         // still match carried over; offline house numbers are not in the planner yet (no address files: no towns named)
         val hits = State.withTowns(run, SearchRanking.rank(entries, run.q), towns)
-        State.offlineDone(run, hits, State.carried(run, hits, State.offlineKeep(run), emptyList()))
+        // online = false: without house numbers every map row fits all the words, so none has to wait for the online answer
+        // (SearchHit.part comes from the address search only – the app's PART_WAIT_MS has nothing to do here)
+        State.offlineDone(run, hits, State.carried(run, hits, State.offlineKeep(run), emptyList()), online = false)
         return json(State.ui.results)
     }
 

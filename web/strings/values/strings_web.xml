@@ -98,7 +98,7 @@
 
     <!-- search -->
     <string name="web_search_type">Type a name or address.</string>
-    <string name="web_search_online_credit">Online results © OpenStreetMap (Photon)</string>
+    <string name="web_search_online_credit">Online results © OpenStreetMap</string>
 
     <!-- GPX import -->
     <string name="web_gpx_importing">Importing %1$s…</string>
