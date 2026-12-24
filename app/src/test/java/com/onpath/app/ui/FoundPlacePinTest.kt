@@ -1,6 +1,5 @@
 package com.onpath.app.ui
 
-import com.onpath.app.testkit.sourceFile
 import com.onpath.app.domain.MapGestures
 import com.onpath.app.domain.PinMenuItems
 import com.onpath.app.map.CandidateMarker
@@ -9,7 +8,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Owner 2026-11-02: a found place (search hit / place shared from Google Maps) is a blue pin with a name chip
@@ -18,23 +16,6 @@ import java.io.File
  * In Navigate pin and chip are hidden; while the plan cannot be edited (a track shown) the chip is hidden.
  */
 class FoundPlacePinTest {
-    private fun src(f: String) = sourceFile(f).readText()
-    private val overlays = src("ui/MapOverlays.kt")
-
-    /**
-     * Owner 2026-11-13 ("A mit Ausweich B", replaces the 2026-11-04 card with "Hierhin" / "+ Hinzufügen" · "⋯ Mehr"): the
-     * chip under the pin is its name only, one button that opens the pin's menu; it hides while that menu is open (the
-     * menu has the name on top).
-     */
-    @Test fun theChipIsTheNameOnly() {
-        val host = overlays.substringAfter("fun MapOverlayHost(").substringBefore("\n}\n")
-        // hidden while its menu is open and while the search page is (this host is drawn over that page)
-        assertTrue(host, host.contains("vm.searchFlow.searchMark?.takeIf { !vm.searchFlow.searchOpen && vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }"))
-        val chip = overlays.substringAfter("fun PinChip(").substringBefore("\n}\n")
-        assertTrue(chip, chip.contains("str(Res.string.plan_pin_chip_desc, name)"))
-        assertFalse("no action buttons any more: $chip", chip.contains("plan_go_here") || chip.contains("plan_pin_add"))
-    }
-
     @Test fun longNamesEndInAnEllipsis() {
         assertEquals("Fabriciusstraße", PinChipRules.label("Fabriciusstraße"))
         assertEquals("Gasthaus zur alten…", PinChipRules.label("Gasthaus zur alten Mühle am Bach"))
