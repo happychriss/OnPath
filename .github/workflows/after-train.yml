@@ -1,0 +1,64 @@
+# After a train – every train that landed on main becomes a test build and goes to the TEST planner by itself (owner
+# 2026-12-24, docs/team/release-cycle.md step 1), whoever landed it (cloud or donald).
+#
+# It starts nothing of its own: it dispatches the two workflows a person would start by hand, with the full hash –
+#   prerelease.yml    the pre-release test-<hash>; it checks the green unit run again and adds the `base:` line after the
+#                     emulator probe; a running build is never cancelled;
+#   planner-ship.yml  the build the green Web planner run checked, to the test planner. Never production.
+# When: a push run of "Unit tests" or "Web planner" on main ended green, main's commit is a train merge ("train: …") and
+# every one of the two that ran for the push is green in full on exactly this commit. The later one acts, so each train
+# ships once. A red run ships nothing; once it is green after a re-run, that end starts this again. Pushes of docs/team
+# and releases are no train. No secrets, no environment here; `actions: write` is only for the two dispatches.
+name: After a train
+
+on:
+  workflow_run:
+    workflows: ["Unit tests", "Web planner"]
+    types: [completed]
+    branches: [main]
+
+run-name: After a train ${{ github.event.workflow_run.head_sha }}
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  ship:
+    if: >-
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_commit.message, 'train: ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+      - name: Both checks green on this commit → test build + test planner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          ME: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          REPO="$GITHUB_REPOSITORY"; . tools/ci/ran.sh
+          say() { echo "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          # the push runs of both workflows on this commit: "id status conclusion" (none = the train touches nothing it checks)
+          LAST=""
+          for WF in unit.yml web.yml; do
+            RUN=$(gh api "repos/$REPO/actions/workflows/$WF/runs?head_sha=$SHA&branch=main&event=push&per_page=1" \
+              --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion)"')
+            [ -n "$RUN" ] || { say "$WF: nothing to check in this train"; continue; }
+            read -r ID STATUS RESULT <<< "$RUN"
+            [ "$STATUS" = completed ] || { say "$WF is still running – its end ships ${SHA:0:9}"; exit 0; }
+            [ "$RESULT" = success ] || { say "$WF is $RESULT on ${SHA:0:9} – nothing ships"; exit 0; }
+            # green alone is not enough: a push run that skipped points to the train's full run
+            [ -n "$(full_green_runs "$WF" "$SHA")" ] || { say "$WF has no full green run on ${SHA:0:9} – nothing ships"; exit 0; }
+            END=$(gh api "repos/$REPO/actions/runs/$ID/jobs?per_page=100" --jq '[.jobs[].completed_at // empty] | max')
+            LAST=$(printf '%s\n%s' "$LAST" "$END $ID" | sort | tail -n 1)
+          done
+          [ "${LAST##* }" = "$ME" ] || { say "run ${LAST##* } ended later and ships ${SHA:0:9}"; exit 0; }
+          for WF in prerelease.yml planner-ship.yml; do
+            gh api -X POST "repos/$REPO/actions/workflows/$WF/dispatches" -f ref=main -f "inputs[commit]=$SHA"
+            say "$WF started for $SHA"
+          done
