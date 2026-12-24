@@ -254,3 +254,4 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **(optional) Gradle shared remote build cache** (e.g. a GCS bucket) for donald + CI + cloud sessions.
 - **(low prio) Online place search depends on…** → [detail](items/2026-10-30-low-prio-online-place-search-depends-on.md)
 - Tune the difficulty thresholds (Easy / Moderate / Difficult) with real tours.
+- **Planner: a click on the route while the days are worked out again chooses no day** (`openDayAt`, multiday.ts; short, nothing lost – found with noway-smoke, 2026-12-24).
