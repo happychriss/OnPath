@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "feda0e6f63b91dc6018cf02de9ad597db4a51fd0"
+      "blob": "872b46e45df6538fab30b99943d964212710e023"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4479,7 +4479,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "feda0e6f63b91dc6018cf02de9ad597db4a51fd0",
+      "blob": "872b46e45df6538fab30b99943d964212710e023",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
