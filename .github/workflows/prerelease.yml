@@ -100,6 +100,7 @@ jobs:
         run: |
           KEY="${APP_KEYS##*,}"; KEY="$(echo "$KEY" | tr -d '[:space:]')"
           if [ -n "$KEY" ]; then echo "::add-mask::$KEY"; else echo "::error::ONPATH_APP_KEYS is empty – this APK could not download maps"; exit 1; fi
+          mkdir -p app/src/debug/assets && echo "$SHA" > app/src/debug/assets/build.txt # the app names its test build (BuildName.kt)
           ONPATH_MAP_KEY_TEST="$KEY" ./gradlew --no-daemon assembleDebug -PappVersion="$VERSION"
           mkdir -p dist && cp app/build/outputs/apk/debug/app-debug.apk "dist/onpath-$SHORT-debug.apk"
           (cd dist && sha256sum ./*.apk > SHA256SUMS && cat SHA256SUMS)
@@ -133,7 +134,7 @@ jobs:
           NOTE: ${{ inputs.note }}
         run: |
           {
-            echo "Internal test build of main $SHORT for the owner's end-to-end test. Not a release – please do not install; the next release follows."
+            echo "Test build $SHORT for „OnPath Test“ – for the owner and developers who try a change before the next release. Testers on Google Play do not need it."
             echo
             echo "Offered to phones with „Internal updates“ once the emulator probe is green."
             echo

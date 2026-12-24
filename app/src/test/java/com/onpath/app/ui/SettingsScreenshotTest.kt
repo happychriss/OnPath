@@ -56,7 +56,7 @@ class SettingsScreenshotTest {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
             listOf(DataFiles.Check("base.pmtiles", true, "Base map"), DataFiles.Check("pois.geojson", false, "Points of interest")),
-            "/storage/emulated/0/Android/data/com.onpath.app/files/onpath", "0.10.0 (build 1000)", {},
+            "/storage/emulated/0/Android/data/com.onpath.app/files/onpath", "0.10.0 (build 1000) · test-b3b00d6d8", {},
             page = page,
             initiallyExpanded = setOf(PoiGroup.FOOD),
             update = AppViewModel.UpdateState.UpToDate,
