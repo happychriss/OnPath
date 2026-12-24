@@ -13,8 +13,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [hp] (donald 2026-12-14, fix/largest-font-sheet): parity reason (1) app only – Android's font size; the planner writes the heights above its profile. Nothing to do.
 - → [hp] (donald 2026-12-13, fix/overview-route-only): parity reason (1) other side has it – „ganze Route zeigen“ never framed the position in the planner. Nothing to do.
 - → [hp] (donald 2026-12-13, feat/sync-on-tour-state): parity reason (1) app only – sync during a tour while „Meine Touren“ is open; the planner records no tours.
-- → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point still wins (core MapGestures.decide onPosition, app MapHost.onPositionDot 24 dp, planner position.ts onDot 24 px finger / 12 px mouse → engine gesture). Device check on the pre-release: donald.
-- → [donald] (cloud 2026-12-13, claude/project-thread-raci47, Chriss „ja“): parity reason (4) the planner now does what the app does – a plan from the phone gets its line and numbers in Meine Touren without being opened (the app routes synced plans itself); the planner only on routing data already in the page, a far one keeps the kind's sign (the app's DOTTED look stays planner-open). Recorded tracks too: line and numbers (km · ↑ · time) from the track itself, wherever it is; its map picture only where the page has the data already. Nothing to do on the phone.
+- → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point… → [detail](items/2026-12-13-cloud-to-laptop-donald-parity-reason-4.md)
+- → [donald] (cloud 2026-12-13, claude/project-thread-raci47, Chriss „ja“): parity reason (4) the planner now does what the app does – a plan from the phone gets its line and numbers in Meine Touren without being opened… → [detail](items/2026-12-13-cloud-to-donald-parity-reason-4.md)
 - → [hp] (donald 2026-12-13, feat/pair-qr-scanner, Chriss „ein Weg für alle Handys“): parity reason (1) app only – „Kamera öffnen“ in the pairing window opens OnPath's own QR scanner (`ui/scan/`); the planner only shows the code, nothing to do there.
 - → [donald] (cloud 2026-12-12, chore/public-repo-cleanup): parity reason (1) other side has it – the planner's About dialog now links „Lizenzen“ to the licence texts of MapLibre GL JS, PMTiles and qrcode-generator (`web/app/src/licences/third-party.txt`); the app already shows its Licences page (A-020). Nothing to do.
 - → [hp] (cloud 2026-12-10, fix/search-national-parks, Chriss 22:02): parity reason (3) shared code – the online search keeps OSM national parks / protected areas (kind „park“, label „Park“), drops only other boundaries (PhotonParser.skipped, also Nominatim); the planner gets it through WebSearch as is. Live check „Torres del Paine“ against Photon on HP.
@@ -51,7 +51,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest SuggestAbout/Character/Generate/Score/TourSuggester/SuggestText, settings.json (both), SuggestSheet.kt, suggest.ts, strings_suggest – since 2026-12-20
-- [donald] **The voice loads without holding the main thread** (captain 2026-12-14), fix/voice-off-main: Speaker.kt, SpeechEngine.kt (new), SentenceWatch.kt, VoiceSetup.kt, SpeakerOffMainTest; parity: app only (the planner does not speak) → [detail](items/2026-12-04-main-thread-the-two-left.md)
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
@@ -71,8 +70,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Next
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
-- [ ] **[hp] Planner: round-trip drag like the app** – a round trip with stops before its loop moves the loop's start and end together, as the app does (PlanPoints.movesWith); main.ts does it only for i === 0 (captain 2026-12-12, feat/drag-plan-point).
-- [ ] **[donald] pre-bash.sh stamp in an own clone** – tools/hooks/pre-bash.sh reads the gate stamp of the wrong folder in an own clone (donald 2026-12-12).
+- [ ] **[hp] Planner: round-trip drag like the app** → [detail](items/2026-12-12-planner-round-trip-drag-like-the-app.md)
+- [ ] **[donald] pre-bash.sh stamp in an own clone** → [detail](items/2026-12-12-pre-bash-sh-stamp-in-an-own-clone.md)
 - [ ] **[hp] search-spinner-smoke is red locally and…** → [detail](items/2026-12-11-search-spinner-smoke-is-red-locally-and.md)
 - [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
 - [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
@@ -222,30 +221,30 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- **two-stage place search** (Chriss 2026-12-23, simulation branch claude/project-thread-6vew7n d4e544a4a, tool only): 412 unseen queries, addresses 33→76 %, restaurants 34→70 %, 11 % of restaurants first hit in the wrong area. Next: town list from 500 people (3.4 MB, villages 65 %), hits beyond an area's edge, wrong area for restaurants, then stage 2 tested with new queries.
-- **offline address search may miss „Calle X“** (simulation 2026-12-24, seen in code only): AddressSearch reads at most 5,000 rows per word (WORD_ROWS); areas with more streets for one word can come up empty. First a test that shows it, then the fix. Report ortssuche-ergebnis-2026-12-24.md (simulation thread).
-- **search small leftovers** (0.18.24 night): outage sentence „gezeigt werden …“ also shows when nothing at all was found; two-letter towns („Au“) not from the town list (from 3 letters); planner on a phone browser with the keyboard open may hide „Weiter online suchen“ (unchecked); a partial map hit shown before a late (>2 s) online answer stays above it.
-- **screenshots.yml (PR 74)**: record only the picture tests, else the recording reports false reds (CellStateReadsTest, ModeSwitchTest, SheetSmoothnessTest in run 51461577765).
-- **planner: first search of a session can lift the town later** (review 0.18.24): towns.bin (~1.2 MB) arrives after the 1.5 s wait → search runs again, goalsFirst lifts the exact town over rows already shown (web/app/src/search.ts:255-267). Load the list when the search field gets focus.
-- **old installs leftovers** (review 0.18.24, clean/old-installs): files/search-places-v1.tsv and the „offroute“ notification channel are no longer removed.
+- **two-stage place search** → [detail](items/2026-12-23-two-stage-place-search.md)
+- **offline address search may miss „Calle X“** → [detail](items/2026-12-24-offline-address-search-may-miss-calle-x.md)
+- **search small leftovers** → [detail](items/2026-12-24-search-small-leftovers.md)
+- **screenshots.yml (PR 74)** → [detail](items/2026-12-24-screenshots-yml-pr-74.md)
+- **planner: first search of a session can lift the town…** → [detail](items/2026-12-24-planner-first-search-of-a-session-can-li.md)
+- **old installs leftovers** → [detail](items/2026-12-24-old-installs-leftovers.md)
 - **country name of a town-list place**: app Locale.getDisplayCountry vs planner Intl.DisplayNames can differ slightly.
-- **FIRST for the next release: typos in the town list** (Chriss 2026-12-23 „Näherungsschreibweise“; acceptance 0.18.24 S3): „Meraan“ and „Bozn“ do not find Meran/Bozen (TownList.find knows only equal/prefix; SearchText's one-typo rule starts at 5 letters). Test against the simulation's questions (wrong places on top, search time) before building.
-- **ChainE2ETest openMyRoutes** (0.18.24 acceptance, red step „ride“, evidence ~/onpath-cells-work/night-0.18.24/chain/red-ride on donald): StaleObjectException at ChainE2ETest.kt:370 right after saving – wait for a quiet UI instead of holding an old button.
+- **FIRST for the next release: typos in the town list** → [detail](items/2026-12-23-first-for-the-next-release-typos-in-the.md)
+- **ChainE2ETest openMyRoutes** → [detail](items/2026-12-24-chaine2etest-openmyroutes.md)
 - **planner: town list missing when the network drops while the page loads** – fetch it again when the network is back.
 - **first search after the app start ~4 s** on the Pixel 7 (map index ~2.1 s + word list ~2.0 s, 71 areas).
 - flow 4 enters the same name twice („Suite München–Venedig“) – test only.
-- **opening a tour sets the user's own T level** (RoutesOpenState.kt:147 → RoutesGoSlice.setSac → rememberSac; old, also 0.18.23): new plans then start at the opened tour's level. Intended? If not, keep the own level and let only planSac follow the tour.
-- **NewcomerE2ETest red on slow CI emulators** (nightly 51535697648, also 15./16.12.): the expected „A direction waited 3000 ms for the speech engine“ WARN (Speaker.watchPending, c8f295ac2) fails the no-WARN rule; decide warn vs info, and log the vibration so the E2E sees it. Nothing loosened.
-- **OverviewSwipeE2ETest :79 again** (51535697648): suspect OverviewMaker.kt:90–95 clears with the old tour list and deletes a new tour's picture → drawn again. Add evidence to the flaky list row.
+- **opening a tour sets the user's own T level** → [detail](items/2026-12-24-opening-a-tour-sets-the-user-s-own-t-lev.md)
+- **NewcomerE2ETest red on slow CI emulators** → [detail](items/2026-12-24-newcomere2etest-red-on-slow-ci-emulators.md)
+- **OverviewSwipeE2ETest :79 again** → [detail](items/2026-12-24-overviewswipee2etest-79-again.md)
 - **E2E: „skipped“ shows as green** (emulator/first-map skipped on 17./19./22./23.12.) – show skipped as skipped.
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
-- [ ] **[donald] A net for `AppSyncedRoutingHost.tourChanged`** – the only backup/sync hook still guarded by a text pin (SyncWiringTest); a flow step needs a router stub under Robolectric (captain 2026-12-15)
+- [ ] **[donald] A net for…** → [detail](items/2026-12-15-a-net-for-appsyncedroutinghost-tourchang.md)
 - [ ] **[hp] Planner: activity.ts OWN fallback names have no direct test** since WebActivityNamesTest went (W-3) (captain 2026-12-15)
-- [ ] **[hp] Planner: keep the detour worker warm** – an edit during a detour check starts a fresh worker, 3 s locally, up to 11 s under load (captain 2026-12-15)
+- [ ] **[hp] Planner: keep the detour worker warm** → [detail](items/2026-12-15-planner-keep-the-detour-worker-warm.md)
 - [ ] **CI: robolectric nativeruntime download fails often in unit.yml** (4× on 2026-12-15) – cache it (workflow PR) (captain 2026-12-15)
-- [ ] **A2 tour store port, A3 BRouter module, A4 one multiplatform JSON library, A7 TourRunner** – each a class-1 rebuild with its own plan; not part of the 2026-12-15 cleanup (captain 2026-12-15)
-- [ ] **[hp] Planner: areas.ts tells „no network“ by its text** – an area's offline state is recognised by `message === maps_err_no_connection` (heldBy, the background sign, the strip); an own field in the state (e.g. `net: false`) would not hang on a wording (captain 2026-12-14)
-- [ ] **[hp] Planner: Save grey for a few seconds after a reload under load** – after a reload the page knows the saved route only once `restoreDraft` gets the engine's encode (`draftsRestored`); until then Save stands „empty“ (safe, never a duplicate), on a busy machine 5–10 s (gpx smoke, train 2026-12-14 run 49273030428). Shorter: read the draft's saved state before the plan is routed, or compare without the engine (captain 2026-12-14)
+- [ ] **A2 tour store port, A3 BRouter module, A4 one…** → [detail](items/2026-12-15-a2-tour-store-port-a3-brouter-module-a4.md)
+- [ ] **[hp] Planner: areas.ts tells „no network“ by…** → [detail](items/2026-12-14-planner-areas-ts-tells-no-network-by-its.md)
+- [ ] **[hp] Planner: Save grey for a few seconds after…** → [detail](items/2026-12-14-planner-save-grey-for-a-few-seconds-afte.md)
 - [ ] **After go-live, the open list** (app pictures, suite, Play, map loading; captain 2026-12-12) → [detail](items/2026-12-12-after-go-live.md)
 - **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
 - **Plain words: „Routing-Daten“ → „Karte und Wege“, explain the SAC scale, tidy error texts (owner 2026-11-26: later; colours, dark mode, English diagnostics stay for now)…** → [detail](items/2026-11-26-plain-words-cleanup.md)
