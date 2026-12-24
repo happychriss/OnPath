@@ -302,7 +302,6 @@
     <string name="web_far_title_named">%1$s ist ca. %2$s km weit weg</string>
     <string name="web_far_title_unnamed">Dein Punkt ist ca. %1$s km weit weg</string>
     <string name="web_far_calc">Berechnung %1$s.</string>
-    <string name="web_far_start">Von hier starten</string>
     <string name="web_far_calculate">Route berechnen</string>
     <string name="web_route_off_map">Deine Route liegt außerhalb der Karte</string>
     <string name="web_one_point">1 Punkt · %1$s</string>

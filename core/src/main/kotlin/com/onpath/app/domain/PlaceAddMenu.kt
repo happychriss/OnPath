@@ -11,7 +11,8 @@ import com.onpath.app.routing.GeoPoint
  * action reads „Als …“.
  * - No point yet: „Als Start“ · „Als Ziel“ (↳ Start: dein Standort) – during a tour only „Als Ziel“ (the tour already
  *   runs from here).
- * - One point (or no route ahead): „Als Ziel“ (one entry).
+ * - One point (or no route ahead): „Als Ziel“ (one entry); a place too far from it to route ([tooFar]): „Als Start“ – a
+ *   new plan begins there, Undo brings the old one back. Never during a tour.
  * - Two or more: „Als Stopp“ (the best place on the route ahead, the goal stays) and „Als Ziel“ (the route goes on there,
  *   the old goal stays as the last stop while planning; during a tour it replaces the old goal – owner
  *   [keepsOldGoal]; Undo brings the plan before back). On a tour or a round trip both, the likelier one ([zone]) tinted.
@@ -200,8 +201,17 @@ object PlaceAddMenu {
     fun planningPlaceMenu(lineDp: Double?, d: Detours, snapDp: Double = LINE_SNAP_DP): Menu =
         planningRows(planningHold(lineDp, d, snapDp), d)
 
-    fun menu(points: Int, touring: Boolean, zone: Zone?): Menu = when {
+    /**
+     * The plan is one point and the place [p] lies beyond what one leg can be routed ([capKm] straight km: the phone's
+     * [com.onpath.app.routing.RouteCost.CAPACITY_KM], the planner's browser limit) – the same comparison that would
+     * refuse the leg ([com.onpath.app.routing.RouteCost.decide]), so the menu never offers a destination that cannot be reached.
+     */
+    fun tooFar(points: List<GeoPoint>, p: GeoPoint, capKm: Double): Boolean =
+        points.size == 1 && Geo.distance(points[0], p) / 1000.0 > capKm
+
+    fun menu(points: Int, touring: Boolean, zone: Zone?, tooFar: Boolean = false): Menu = when {
         points <= 0 -> Menu(if (touring) listOf(Item.GO_HERE) else listOf(Item.START_HERE, Item.GO_HERE))
+        points == 1 && tooFar && !touring -> Menu(listOf(Item.START_HERE))
         points == 1 || zone == null -> Menu(listOf(Item.SET_DESTINATION))
         zone == Zone.STOP || zone == Zone.STOP_FIRST -> Menu(listOf(Item.ADD_STOP, Item.NEW_DESTINATION))
         else -> Menu(listOf(Item.NEW_DESTINATION, Item.ADD_STOP))

@@ -121,21 +121,24 @@ function farPoint(a: Ask, points: LatLon[], before: Before, names: (string | und
 /**
  * „München ist ca. 600 km weit weg“ (owner 2026-11-27 variant C): [Von hier starten] = a new plan from this point (the old one
  * comes back with ↶) · [Route berechnen] = route and wait (the wait window's „läuft seit … · etwa …“, no second question);
- * too far for the browser's memory: only [Von hier starten]. A FRAGE with two verb buttons, the likelier (the user added the point)
- * primary; it stays until a button is clicked (Escape / outside change nothing).
+ * too far for the browser's memory: [Abbrechen] = the point is taken away again, the plan is as before (Escape too) · [Von
+ * hier starten] – the app's LongRouteDialog, same words, same places. A FRAGE, the likelier button primary; it stays until
+ * it is answered (a click outside changes nothing; Escape neither while the route can be calculated).
  */
 function farQuestion(far: Far): Promise<LongAnswer> {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'share longroute far';
     const plan = far.beyond ? '' : `<button class="primary" id="lrPlan">${esc(t('web_far_calculate'))}</button>`;
+    const cancel = far.beyond ? `<button id="lrCancel">${esc(t('common_cancel'))}</button>` : '';
     d.innerHTML = `<h2>${esc(far.title)}</h2><p>${esc(far.text)}</p>
-      <div class="row"><button id="lrFresh"${far.beyond ? ' class="primary"' : ''}>${esc(t('web_far_start'))}</button>${plan}</div>`;
+      <div class="row">${cancel}<button id="lrFresh"${far.beyond ? ' class="primary"' : ''}>${esc(t('plan_far_start'))}</button>${plan}</div>`;
     document.body.append(d);
     const done = (v: LongAnswer) => { d.close(); d.remove(); resolve(v); };
     d.querySelector<HTMLButtonElement>('#lrFresh')!.onclick = () => done({ fresh: far.point });
     d.querySelector<HTMLButtonElement>('#lrPlan')?.addEventListener('click', () => done('plan'));
-    d.addEventListener('cancel', (e) => e.preventDefault());
+    d.querySelector<HTMLButtonElement>('#lrCancel')?.addEventListener('click', () => done('cancel'));
+    d.addEventListener('cancel', (e) => { e.preventDefault(); if (far.beyond) done('cancel'); });
     d.showModal();
   });
 }

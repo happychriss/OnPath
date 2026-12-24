@@ -14,8 +14,18 @@ class WebPlaceMenuTest {
     @Test fun emptyPlanOffersStartHereAndGoHere() =
         assertTrue(Engine.placeMenu("", 46.67, 11.16, false).startsWith("{\"main\":[\"START_HERE\",\"GO_HERE\"]"))
 
-    @Test fun onePointSetsTheDestination() =
-        assertTrue(Engine.placeMenu("46.67,11.16", 46.68, 11.20, false).startsWith("{\"main\":[\"SET_DESTINATION\"]"))
+    /** One point: the destination – beyond what the browser routes (1500 km straight, Safari 340) a new start instead. */
+    @Test fun onePointSetsTheDestinationAsFarAsTheBrowserRoutes() {
+        fun rows(lat: Double, lon: Double) = Engine.placeMenu("51.1693,6.9353", lat, lon, false).substringBefore("]")
+        val before = Engine.routeMemoryMb
+        try {
+            Engine.routeMemoryMb = Engine.BROWSER_MEMORY_MB
+            assertEquals("{\"main\":[\"SET_DESTINATION\"", rows(48.1374, 11.5755)) // München, 475 km
+            assertEquals("{\"main\":[\"START_HERE\"", rows(-34.6037, -58.3816)) // Buenos Aires
+            Engine.routeMemoryMb = 290 // Safari
+            assertEquals("{\"main\":[\"START_HERE\"", rows(48.1374, 11.5755))
+        } finally { Engine.routeMemoryMb = before }
+    }
 
     // owner 2026-11-17 („wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu werden“): a
     // place on the line offers only „Als Stopp“ (PlaceAddMenu.planningPlaceMenu) – nothing under „⋯ Mehr“

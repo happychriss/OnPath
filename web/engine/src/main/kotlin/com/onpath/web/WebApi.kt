@@ -1154,7 +1154,7 @@ object Engine {
     /**
      * An add from a menu or the place card, decided by the app's PlaceAddState on the plan [points] shown now: [op] =
      * "holdStop" / "holdGoal" (the hold menu's „Als Stopp“ / „Als Ziel“ – holdAsStop / holdAsNewDestination), "poiStop" /
-     * "poiGoal" (a held place's rows – addPoiAsStop / poiAsNewDestination), "SMART" / "START" / "DESTINATION" (the place
+     * "poiGoal" / "poiStart" (a held place's rows – addPoiAsStop / poiAsNewDestination / poiAsNewStart), ""SMART" / "START" / "DESTINATION" (the place
      * card – addPlace). `{"points":"…"}` = the plan to commit (one Undo step), `{"pointMenu":i}` = the place is point i
      * already (its menu opens instead), `{"points":null}` = nothing changed.
      */
@@ -1168,6 +1168,7 @@ object Engine {
                 if (op == "holdStop") q.add.holdAsStop() else q.add.holdAsNewDestination()
             }
             "poiStop" -> q.add.addPoiAsStop(WebPlaceAdd.poi(lat, lon, title, kind))
+            "poiStart" -> q.add.poiAsNewStart(WebPlaceAdd.poi(lat, lon, title, kind))
             "poiGoal" -> q.add.poiAsNewDestination(WebPlaceAdd.poi(lat, lon, title, kind))
             else -> q.add.addPlace(WebPlaceAdd.place(lat, lon, title, kind), WebPlaceAdd.role(op))
         }

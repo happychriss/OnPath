@@ -5,7 +5,9 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.ui.AppViewModel
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.common_cancel
 import com.onpath.strings.plan_add_as_stop
+import com.onpath.strings.plan_far_start
 import com.onpath.strings.plan_make_destination
 import com.onpath.strings.plan_start_here
 import org.junit.Assert.assertEquals
@@ -205,6 +207,29 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
         waitUntil("the start on the POI") { waypointCount() == 1 }
         val p = read { it.plan.points.first() }
         assertTrue("the start is the POI ($p)", dist(p.lat, p.lon, POI_LAT, POI_LON) < 5.0)
+        // the plan is one point too far away to route (Hilden): the same hold offers „Als Start“ – a new plan here, ↶ brings Hilden back
+        val far = com.onpath.app.routing.GeoPoint(51.1693, 6.9353)
+        scenario.onActivity { vm(it).planEdit.set(listOf(far)) }
+        waitUntil("the plan in Hilden") { read { it.plan.points.toList() } == listOf(far) }
+        hold(symbol.first, symbol.second)
+        waitFor("the POI menu with the plan far away") { read { it.placeMenus.poiMenu?.id } == POI_ID }
+        assertNull("no „Als Ziel“ too far to route", device.findObject(By.text(Txt.s(Res.string.plan_make_destination))))
+        shot("menu-too-far")
+        clickText(Txt.s(Res.string.plan_start_here))
+        waitUntil("a new plan on the POI") { read { it.plan.points.singleOrNull() }?.let { dist(it.lat, it.lon, POI_LAT, POI_LON) < 5.0 } == true }
+        scenario.onActivity { vm(it).planEdit.undoStep() }
+        waitUntil("Undo: Hilden") { read { it.plan.points.toList() } == listOf(far) }
+        // the window for a point too far away: „Abbrechen“ takes it back, „Von hier starten“ begins the plan there
+        val here = com.onpath.app.routing.GeoPoint(POI_LAT, POI_LON)
+        scenario.onActivity { vm(it).placeAdd.addPoint(here) }
+        assertNotNull("the window offers the start there", findFresh(By.text(Txt.s(Res.string.plan_far_start)), 10_000))
+        shot("window-too-far")
+        clickText(Txt.s(Res.string.common_cancel))
+        waitUntil("Abbrechen: the plan as before") { read { it.plan.points.toList() } == listOf(far) && read { it.planRun.longRouteAsk } == null }
+        scenario.onActivity { vm(it).placeAdd.addPoint(here) }
+        assertNotNull("the window again", findFresh(By.text(Txt.s(Res.string.plan_far_start)), 10_000))
+        clickText(Txt.s(Res.string.plan_far_start))
+        waitUntil("the plan starts there") { read { it.plan.points.toList() } == listOf(here) && read { it.planRun.longRouteAsk } == null }
     }
 
     /**

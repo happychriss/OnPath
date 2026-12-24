@@ -190,6 +190,7 @@
     <string name="plan_location_off">Location off</string>
     <string name="plan_searching_gps">Looking for GPS…</string>
     <string name="plan_start_here">Set as start</string>
+    <string name="plan_far_start">Start from here</string>
     <string name="plan_go_here">Set as destination</string>
     <string name="plan_from_my_position">Start: your location</string>
     <string name="plan_open_google_maps">Google Maps</string>

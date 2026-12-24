@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.onpath.app.debug.Problems
@@ -14,8 +15,11 @@ import com.onpath.app.ui.plan.PlanEditSlice
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.plan.PlanRunSlice
 
-/** The open long-leg question's leg ([LongAsk]) with the names of its ends (null = unnamed). */
-data class LongLegNames(val ask: LongAsk, val from: String?, val to: String?)
+/**
+ * The open long-leg question's leg ([LongAsk]) with the names of its ends (null = unnamed). [farPoint] = the new point that
+ * is too far to route ([com.onpath.app.ui.plan.PlanEditState.farNewPoint]): the window offers „Von hier starten“ beside „Abbrechen“.
+ */
+data class LongLegNames(val ask: LongAsk, val from: String?, val to: String?, val farPoint: GeoPoint? = null)
 
 /**
  * The leg of the long-leg question now open – set by AppViewModel when it is asked (main thread), read by
@@ -23,6 +27,14 @@ data class LongLegNames(val ask: LongAsk, val from: String?, val to: String?)
  */
 object LongLegShown {
     var leg by androidx.compose.runtime.mutableStateOf<LongLegNames?>(null)
+}
+
+/** The open long-route question on the Plan map and what its buttons do. */
+@Composable
+internal fun LongRouteQuestion(vm: AppViewModel) {
+    val seconds = vm.planRun.longRouteAsk ?: return
+    LongRouteDialog(seconds, vm.planRoute.activity, onPlan = { vm.answerLongRoute(true) }, onCancel = { vm.answerLongRoute(false) },
+        onStartThere = { LongLegShown.leg = null; vm.planEdit.startAtFarPoint(it) })
 }
 
 /**
@@ -40,13 +52,13 @@ internal object LongLegs {
     }
 
     /** The question for [ask] is open: its leg's names from the Points list [rows] of a plan of [points] points, for the dialog. */
-    fun asked(ask: LongAsk, rows: List<PlanPointRow>, points: Int) {
+    fun asked(ask: LongAsk, rows: List<PlanPointRow>, points: Int, farPoint: GeoPoint?) {
         val names = rows.associate { it.planIndex to it.name.takeIf { n -> n.isNotBlank() } }
         // a round trip's closing point is no row: its name is the start's
         fun name(i: Int) = names[i] ?: if (i == points - 1) names[0] else null
         // leg -1 with its km: the whole route (a long route opened unrouted, LongRule.askWhole) – „Ganze Route, 2936 km am Stück.“
         LongLegShown.leg = when {
-            ask.leg >= 0 -> LongLegNames(ask, name(ask.leg), name(ask.leg + 1))
+            ask.leg >= 0 -> LongLegNames(ask, name(ask.leg), name(ask.leg + 1), farPoint)
             ask.km > 0.0 -> LongLegNames(ask, null, null)
             else -> null
         }

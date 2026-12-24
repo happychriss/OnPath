@@ -55,12 +55,13 @@ abstract class PlaceMenusGalleryTest(fontScale: Float = 1f) {
     /**
      * Hold on a POI in Plan (owner 2026-11-15, variant A; 2026-11-17). In doubt (both about equal), inserting the cheaper:
      * „Insert“ first and tinted, „New destination“ plain under it. Past the goal, appending clearly shorter: only „New
-     * destination“.
+     * destination“. Too far from the plan's one point to route: only „Als Start“ (Chriss 2026-12-24).
      */
     @Test fun poiMenuAndClearGoal() = paparazzi.snapshot {
         Gallery {
             cell("poiMenu") { PlaceAdd(*inDoubt.toTypedArray()) }
             cell("poiMenuClearGoal") { PlaceAdd(PlaceAddMenu.Item.NEW_DESTINATION) }
+            cell("poiMenuTooFar") { PlaceAdd(PlaceAddMenu.Item.START_HERE) }
         }
     }
 

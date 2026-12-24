@@ -318,7 +318,6 @@
     <string name="web_far_title_named">%1$s is about %2$s km away</string>
     <string name="web_far_title_unnamed">Your point is about %1$s km away</string>
     <string name="web_far_calc">Calculating takes %1$s.</string>
-    <string name="web_far_start">Start from here</string>
     <string name="web_far_calculate">Calculate route</string>
     <string name="web_route_off_map">Your route is outside the map</string>
     <string name="web_one_point">1 point · %1$s</string>

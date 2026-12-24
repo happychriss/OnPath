@@ -76,6 +76,7 @@ class WebPlaceAdd(points: List<GeoPoint>, route: PlannedRoute?, private val acti
         override fun touring() = false
         override fun activity(): Activity = activity ?: Activity.HIKE
         override fun sac() = sac
+        override fun capKm() = com.onpath.app.routing.RouteCost.capKm(Engine.routeMemoryMb) // BROWSER_CAP_KM, Safari 340
         override fun route(): PlannedRoute? = route
         override fun wayThereFrom(): GeoPoint? = null
         override fun routeIndexOf(place: Place): Int? = indexOfSpot(place.lat, place.lon).takeIf { it >= 0 }

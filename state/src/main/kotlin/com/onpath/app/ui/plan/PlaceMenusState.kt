@@ -38,6 +38,8 @@ interface PlaceMenusPorts {
     fun touring(): Boolean
     fun activity(): Activity
     fun sac(): Int
+    /** The longest leg this device routes, straight km (the phone's or the browser's limit). */
+    fun capKm(): Double
     /** The route the plan shows (its line, its length and time), null = none. */
     fun route(): PlannedRoute?
     /** The position while a tour is led to this plan and never reached it (a new point on the way becomes the start), else null. */
@@ -105,7 +107,7 @@ open class PlaceMenusState(
             val d = PlaceAddMenu.detours(waypoints.toList(), p)!!
             return PlaceAddMenu.planningPlaceMenu(placeAdd.lineDpOf(p, poiMenuRows?.lineSnapM ?: 30.0), d)
         }
-        return PlaceAddMenu.menu(waypoints.size, touring, placeAdd.zoneFor(p))
+        return PlaceAddMenu.menu(waypoints.size, touring, placeAdd.zoneFor(p), PlaceAddMenu.tooFar(waypoints, p, host.capKm()))
     }
 
     val mapOverlayOpen: Boolean get() =

@@ -426,6 +426,8 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             addLabel: String = str(Res.string.search_card_set_destination),
             /** [addLabel] adds a stop ([com.onpath.app.search.AddPreview.Add.stop]): the stop's icon, else the flag. */
             addIsStop: Boolean = false,
+            /** „Als Start“: the first point, or a new plan at a place too far to route ([PlaceAddMenu.tooFar]). */
+            onStart: () -> Unit = onAdd,
             /** The found place's pin: its menu ends with "Nadel entfernen" (owner); null = a map POI. */
             onRemovePin: (() -> Unit)? = null,
             menu: PlaceAddMenu.Menu? = null, onAddStop: () -> Unit = {}, onNewDestination: () -> Unit = {},
@@ -472,7 +474,7 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             if (PinMenuItems.lineBefore(rows, i)) GroupLine()
             val first = tintFirst && i == 0
             when (r) {
-            PinMenuItems.Row.START_HERE -> HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_here), strong = first, onClick = onAdd)
+            PinMenuItems.Row.START_HERE -> HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_here), strong = first, onClick = onStart)
             PinMenuItems.Row.ROUND_TRIP -> HoldMenuItem(Icons.Outlined.Loop, str(Res.string.suggest_ui_from_here), onClick = { onRoundTrip?.invoke() })
             PinMenuItems.Row.GO_HERE -> GoHereRow(fromMeBlocked, onFromMe, strong = first)
             PinMenuItems.Row.ADD -> HoldMenuItem(if (addIsStop) Icons.Outlined.AddLocationAlt else Icons.Outlined.Flag,
