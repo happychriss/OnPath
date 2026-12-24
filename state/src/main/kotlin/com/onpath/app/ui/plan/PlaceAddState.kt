@@ -221,7 +221,7 @@ open class PlaceAddState(
      * Place menu → „Als Start“ of a place too far from the plan's one point to route ([PlaceAddMenu.tooFar]): a new plan
      * begins there; one Undo step brings the old one back.
      */
-    fun poiAsNewStart(poi: Poi) = addPoiWith(poi, "as the start of a new plan") { p -> planEdit.set(listOf(p)) }
+    fun poiAsNewStart(poi: Poi) = addPoiWith(poi, "as the start of a new plan") { p -> planEdit.startNew(p) }
 
     /** „Als Stopp“ of a place or a held spot: the stop-only insertion on the route ahead (the goal stays). */
     private fun insertAsStop(p: GeoPoint, lineSnapM: Double) {

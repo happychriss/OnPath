@@ -218,14 +218,45 @@ class MultiDayRandomStepsFlowTest {
 
     /**
      * Was RED (fixed 2026-12-06: the plan emptied has no link) – donald's smoke on fb13da244 (2026-12-06): plan A (start S, goal X) saved; „Neu planen“; plan B with the same start S
-     * and another goal Y, saved under a new name. A must stay as it was (name, points, line, numbers), B a second route. Today
-     * B overwrites A: RouteRules.linkedToSaved – one shared point keeps the link to the saved route (since 2026-10-23).
+     * and another goal Y, saved under a new name. A must stay as it was (name, points, line, numbers), B a second route. Then
+     * B overwrote A: RouteRules.linkedToSaved – one shared point keeps the link to the saved route (since 2026-10-23).
+     * The same with every point deleted in the Points list instead.
      */
-    @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterNeuPlanen() = newPlanSameStart { it.planEdit.clearPlan() }
+    @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterThePlanWasEmptied() {
+        newPlan(sS, sY) { it.planEdit.clearPlan() }
+        newPlan(sS, sY) { p -> while (p.plan.points.isNotEmpty()) { p.planEdit.deletePointFromList(p.plan.points.lastIndex); settle(routing = true) } }
+    }
 
-    /** Was RED – the same with every point deleted in the Points list instead of „Neu planen“. */
-    @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterEveryPointWasDeleted() =
-        newPlanSameStart { p -> while (p.plan.points.isNotEmpty()) { p.planEdit.deletePointFromList(p.plan.points.lastIndex); settle(routing = true) } }
+    /**
+     * Captain 2026-12-24: a saved plan is open and a new one begins at a place too far to route – the menu's „Als Start“ or the
+     * window's „Von hier starten“: Save stores a tour of its own, the saved one stays as it was – also when the new plan
+     * comes back over the saved start (was RED: it overwrote the saved plan). ↶ of that step is the saved plan again.
+     */
+    @Test fun aNewPlanFarAwayIsSavedAsANewRouteAndUndoIsTheSavedOneAgain() {
+        val far = GeoPoint(48.10, 11.50) // ~320 km from S
+        val menu = { p: Phone -> p.planEdit.startNew(far) }
+        val window = { p: Phone ->
+            p.weighsLegs = true
+            p.planEdit.change { add(far) }; settle(routing = true)
+            assertEquals("the window for the point too far away", far, p.planEdit.farNewPoint(p.planRun.routeRun.longAskLeg))
+            p.planEdit.startAtFarPoint(far)
+            p.weighsLegs = false
+        }
+        for (start in listOf(menu, window)) {
+            newPlan(GeoPoint(48.15, 11.55), start = start)
+            newPlan(sS, sY, start = start)
+            val (p, a) = savedPlanA()
+            start(p); settle(routing = true)
+            assertEquals(listOf(far), p.plan.points.toList())
+            assertEquals("a new plan has no saved name", null, p.plan.savedName)
+            p.planEdit.undoStep(); settle(routing = true)
+            assertEquals("Undo: plan A, its name and link", listOf(sS, sX), p.plan.points.toList())
+            assertEquals("Plan A", p.plan.savedName); assertEquals(a.id, p.plan.savedId)
+            p.planEdit.redoStep(); settle(routing = true)
+            p.planEdit.change { add(sS) }; settle(routing = true)
+            assertEquals("Redo: the new plan again, never A", -1L, p.plan.savedId)
+        }
+    }
 
     /**
      * Was RED (fixed 2026-12-06: an Undo that empties the plan cuts the link too) – the long run on main 27808810a (seed 399 of 500, cut to 5 steps): a plan saved („Mein Tag 3“), Undo back to no point,
@@ -281,20 +312,21 @@ class MultiDayRandomStepsFlowTest {
         return p to a
     }
 
-    private fun newPlanSameStart(empty: (Phone) -> Unit) {
+    /** Plan A saved, a new plan begun by [start], [then] added, saved as „Plan B“: A as it was, B a second route. */
+    private fun newPlan(vararg then: GeoPoint, start: (Phone) -> Unit) {
         val (p, a) = savedPlanA()
         val before = geplantRow(a)
         val aLine = line(a.id)
-        empty(p); settle(routing = true)
-        p.planEdit.change { add(sS) }; settle(routing = true)
-        p.planEdit.change { add(sY) }; settle(routing = true)
+        start(p); settle(routing = true)
+        val points = p.plan.points.toList() + then
+        for (q in then) { p.planEdit.change { add(q) }; settle(routing = true) }
         saveAs(p, "Plan B")
         val now = db.getTour(a.id) ?: fail("plan A is gone from the database (deleted: ${db.listDeleted().any { it.id == a.id }})")
         assertEquals("plan A unchanged (name, points, numbers)", before, geplantRow(now))
         assertEquals("plan A's line unchanged", aLine, line(a.id))
         val b = db.listTours().filter { it.kind == TourKind.PLANNED && !it.draft && it.name == "Plan B" }
         assertEquals("plan B a second route: ${geplant().values}", 1, b.size)
-        assertEquals(listOf(sS, sY), b.single().waypoints.map { GeoPoint(it.lat, it.lon) })
+        assertEquals(points, b.single().waypoints.map { GeoPoint(it.lat, it.lon) })
     }
 
     /** The long run, off in the gate (see the class comment). */
@@ -360,6 +392,9 @@ class MultiDayRandomStepsFlowTest {
 
     private inner class Phone {
         val client = FakeRecordingClient()
+        /** The phone's rule weighs the legs (a leg beyond its capacity is asked about); off: the made-up plans are routed at once. */
+        var weighsLegs = false
+        private val phoneRule = com.onpath.app.routing.PhoneLongRule({ 8.0 }, lowEnd = true)
         val routingEx = ManualExecutor("routing")
         val defaultEx = ManualExecutor("default")
         val ioEx = ManualExecutor("io")
@@ -554,7 +589,7 @@ class MultiDayRandomStepsFlowTest {
                 override fun loadDeferredMaps(before: List<GeoPoint>) = Unit
                 override fun recalc() { this@Phone.recalc.recalc() }
                 override fun cancelRun(why: NotRouted) { planEdit.cancelRun(why) }
-            })
+            }, RouteRun(longRule = { points, activity -> (if (weighsLegs) phoneRule else RouteRun().longRule).ask(points, activity) }))
             planEdit = PlanEditSlice(plan, planRun, planRoute.runCauses, object : PlanEditHost {
                 override fun cancelHoldMeasure(why: String) = Unit
                 override fun stopFollowingWhenMapTurns() = Unit

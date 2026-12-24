@@ -144,12 +144,14 @@ open class PlanEditState(
      * One undoable change of the planned points. No vibration here: the plan vibrates only at the moment of a map hold
      * (PlanHaptics, owner), never after an edit.
      */
-    fun change(block: MutableList<GeoPoint>.() -> Unit) {
+    fun change(block: MutableList<GeoPoint>.() -> Unit) = edited(false, block)
+
+    private fun edited(newPlan: Boolean, block: MutableList<GeoPoint>.() -> Unit) {
         host.cancelHoldMeasure("plan changed")
         pinTaken = null // a newer edit: only the add itself can bring its pin back (the add sets it after this)
         // editing on a map that keeps turning is confusing: stop following, the map stays at its angle (owner)
         host.stopFollowingWhenMapTurns()
-        val before = plan.edit(block)
+        val before = plan.edit(newPlan, block)
         addedAlone = waypoints.filter { it !in before }.singleOrNull()?.takeIf { waypoints.size == before.size + 1 }
         if (WholeRoute.firstRoute(before.size, waypoints.size)) planRun.routeEvent(RouteRun.Event.FitNext)
         host.setRoutingSpot(RoutingSpot.of(before, waypoints))
@@ -221,6 +223,12 @@ open class PlanEditState(
 
     /** The plan becomes [list] in one undoable step ([change]). */
     fun set(list: List<GeoPoint>) = change { clear(); addAll(list) }
+
+    /**
+     * A new plan begins at [p], far from the one on the map („Als Start“ too far to route, „Von hier starten“): one
+     * undoable step ([change]), and no longer the saved route: Save never overwrites that one.
+     */
+    fun startNew(p: GeoPoint) = edited(newPlan = true) { clear(); add(p) }
 
     /** Plan point [index] deleted (map menu, search card): a round trip stays closed, as in the Points list. */
     fun removePoint(index: Int) {
@@ -439,7 +447,7 @@ open class PlanEditState(
         Problems.trace("plan", "Too far to route: a new plan starts at the far point")
         planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(false, waypoints.toList())))
         host.removePin("the plan starts there")
-        set(listOf(p))
+        startNew(p)
     }
 
     /**

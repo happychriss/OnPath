@@ -114,10 +114,13 @@ class PlanDocument(
         private set
 
     /** One undoable change: records the step, applies [block], stores the points; returns the points before it. */
-    fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = session.edit(block).also { before ->
+    fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = edit(false, block)
+
+    /** [edit]; [newPlan]: a new plan takes the place of the one before in this step – no longer that saved route, as after an emptied plan ([linked]). */
+    fun edit(newPlan: Boolean, block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = session.edit(block).also { before ->
         edits++
         history(); stored()
-        if (points.isEmpty() && before.isNotEmpty()) cutLink(before)
+        if ((newPlan || points.isEmpty()) && before.isNotEmpty()) cutLink(before)
     }
 
     /** The plan Undo brings back (taken off the undo stack, not applied yet – [replace]); null = nothing to undo. */
@@ -128,12 +131,14 @@ class PlanDocument(
 
     /**
      * An Undo / Redo to [next]: one that empties the plan cuts the link as an edit does (long run seed 399: Undo back to no point,
-     * a new plan with the same start overwrote the saved one); one that brings back exactly the plan the cut took restores it.
+     * a new plan with the same start overwrote the saved one); one that brings back exactly the plan the cut took restores it, and
+     * the Redo of a cut cuts again.
      */
     private fun stepped(next: List<GeoPoint>?) {
         if (next == null) return
-        if (next.isEmpty() && points.isNotEmpty()) cutLink(points.toList())
-        else if (cut && points.isEmpty() && next == cutBefore) markCut(false)
+        val now = points.toList()
+        if (cut && now == cutAfter && next == cutBefore) markCut(false)
+        else if (now.isNotEmpty() && (next.isEmpty() || now == cutBefore && next == cutAfter)) cutLink(now, next)
     }
 
     /** Puts [list] in place of the points without an Undo step (Undo / Redo, rules that rewrite the same step). */
@@ -162,7 +167,11 @@ class PlanDocument(
      * Undo / Redo show the snapped points too ([moves] old → new). [runProfile] = the profile of the run that snapped: detour points
      * of another profile (in a step, in the multi-day tour) lose the moved points, here as in [moveSnapped]; null = untouched.
      */
-    fun snappedHistory(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) { session.snapped(moves, runProfile); onSnapped?.invoke(moves, runProfile) }
+    fun snappedHistory(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) {
+        session.snapped(moves, runProfile)
+        cutBefore = cutBefore?.map { moves[it] ?: it }; cutAfter = cutAfter.map { moves[it] ?: it } // the cut's step is found by its points
+        onSnapped?.invoke(moves, runProfile)
+    }
 
     /** Multi-day tours (ui/plan/MultiDaySlice): the night marks are kept by value and follow a snap ([snappedHistory]). */
     var onSnapped: ((Map<GeoPoint, GeoPoint>, AnchorProfile?) -> Unit)? = null
@@ -272,19 +281,20 @@ class PlanDocument(
      * saved name, Save asks for a new name; Undo back to the old points restores the link. A plan emptied (Neu planen, Leeren,
      * its last point deleted) has no link at all ([cutLink]): a new plan that shares a point with the saved one – the same start
      * – is a new plan, never that route (donald's smoke on fb13da244: Save overwrote the saved plan; captain,
-     * option 1). Only Undo of that step brings the link back.
+     * option 1). The same for a new plan begun far away in one step ([edit] newPlan). Only Undo of that step brings the link back.
      */
     val linked: Boolean get() = !cut && RouteRules.linkedToSaved(points, savedPoints)
 
-    /** The step that emptied the plan cut the link; [before] = the plan before that step: Undo of it brings the link back. */
+    /** The step that cut the link: the plan before it – Undo of that step brings the link back – and after it (empty, or a new plan's start). */
     private var cutBefore: List<GeoPoint>? = null
+    private var cutAfter: List<GeoPoint> = emptyList()
     /** The link is cut ([cutLink]): the link itself (name, id, points) is kept for that Undo. */
     private var cut by mutableStateOf(store.linkCut)
 
-    private fun cutLink(before: List<GeoPoint>) {
+    private fun cutLink(before: List<GeoPoint>, after: List<GeoPoint> = points.toList()) {
         if (savedPoints == null || cut) return
-        cutBefore = before; markCut(true)
-        Problems.trace("plan", "Plan emptied: no longer the saved route \"${linkName ?: "?"}\" (Undo brings the link back)")
+        cutBefore = before; cutAfter = after; markCut(true)
+        Problems.trace("plan", "${if (after.isEmpty()) "Plan emptied" else "New plan"}: no longer the saved route \"${linkName ?: "?"}\" (Undo brings the link back)")
     }
     private fun markCut(v: Boolean) { cut = v; store.linkCut = v; onLinked?.invoke(savedId) }
 
