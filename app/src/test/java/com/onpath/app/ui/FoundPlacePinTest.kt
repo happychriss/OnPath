@@ -28,7 +28,8 @@ class FoundPlacePinTest {
      */
     @Test fun theChipIsTheNameOnly() {
         val host = overlays.substringAfter("fun MapOverlayHost(").substringBefore("\n}\n")
-        assertTrue(host, host.contains("vm.searchFlow.searchMark?.takeIf { vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }"))
+        // hidden while its menu is open and while the search page is (this host is drawn over that page)
+        assertTrue(host, host.contains("vm.searchFlow.searchMark?.takeIf { !vm.searchFlow.searchOpen && vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }"))
         val chip = overlays.substringAfter("fun PinChip(").substringBefore("\n}\n")
         assertTrue(chip, chip.contains("str(Res.string.plan_pin_chip_desc, name)"))
         assertFalse("no action buttons any more: $chip", chip.contains("plan_go_here") || chip.contains("plan_pin_add"))
