@@ -43,15 +43,17 @@ jobs:
           set -euo pipefail
           REPO="$GITHUB_REPOSITORY"; . tools/ci/ran.sh
           say() { echo "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
-          # the push runs of both workflows on this commit: "id status" (none = the train touches nothing it checks)
+          # the push runs of both workflows on this commit: "id status conclusion" (none = the train touches nothing it checks)
           LAST=""
           for WF in unit.yml web.yml; do
             RUN=$(gh api "repos/$REPO/actions/workflows/$WF/runs?head_sha=$SHA&branch=main&event=push&per_page=1" \
-              --jq '.workflow_runs[0] // empty | "\(.id) \(.status)"')
+              --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion)"')
             [ -n "$RUN" ] || { say "$WF: nothing to check in this train"; continue; }
-            read -r ID STATUS <<< "$RUN"
+            read -r ID STATUS RESULT <<< "$RUN"
             [ "$STATUS" = completed ] || { say "$WF is still running – its end ships ${SHA:0:9}"; exit 0; }
-            [ -n "$(full_green_runs "$WF" "$SHA")" ] || { say "$WF is not green on ${SHA:0:9} – nothing ships"; exit 0; }
+            [ "$RESULT" = success ] || { say "$WF is $RESULT on ${SHA:0:9} – nothing ships"; exit 0; }
+            # green alone is not enough: a push run that skipped points to the train's full run
+            [ -n "$(full_green_runs "$WF" "$SHA")" ] || { say "$WF has no full green run on ${SHA:0:9} – nothing ships"; exit 0; }
             END=$(gh api "repos/$REPO/actions/runs/$ID/jobs?per_page=100" --jq '[.jobs[].completed_at // empty] | max')
             LAST=$(printf '%s\n%s' "$LAST" "$END $ID" | sort | tail -n 1)
           done
