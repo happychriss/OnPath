@@ -5,7 +5,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HELD = ["app/build.gradle.kts", "docs/release-notes/0.19.0.md", ".github/workflows/release.yml",
-        ".github/workflows/planner-ship.yml", ".github/workflows/prerelease.yml", ".github/actions/setup/action.yml"]
+        ".github/workflows/planner-ship.yml", ".github/workflows/prerelease.yml", ".github/workflows/after-train.yml",
+        ".github/actions/setup/action.yml"]
 
 
 class TrainGuardTest(unittest.TestCase):

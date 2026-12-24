@@ -14,7 +14,8 @@ The whole go-live picture (two apps, which server): [`go-live.md`](go-live.md). 
 ## How a change goes out (owner 2026-12-24 – the only way)
 
 1. **Test app.** A branch lands on `main` in a train after the captain's go (merge thread). Each green train gives a
-   `test-<hash>` pre-release (full hash) and the same hash on the **test** planner; `main` rolls out the test map
+   `test-<hash>` pre-release (full hash) and the same hash on the **test** planner by itself (`after-train.yml`, once unit
+   and web are green on `main`); `main` rolls out the test map
    server by itself (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`). The owner taps Update in „OnPath Test“
    (Developer tools → „Interne Updates“; Android asks for one tap on Install). The same from the cloud and from donald:
    everything runs in GitHub.
