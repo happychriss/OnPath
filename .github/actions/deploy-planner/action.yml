@@ -120,17 +120,14 @@ runs:
         printf '%s' "$MAP_KEY" | npx --yes wrangler@4.141.0 secret put MAP_KEY --env "$ENV_NAME" >/dev/null
         echo "MAP_KEY set on the planner host ($ENV_NAME)"
 
-    # Live check after the deploy (web-planner.md §9, owner step 6 – optional): only when the Cloudflare Access service
-    # token exists (repository secrets CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET, policy "Service Auth" on the
-    # planner app). Reads the page, the engine, the overview, routing data and the map-area proxy – nothing is changed.
-    - name: Live smoke test of the deployed planner (needs the Access service token)
+    # Live check after every deploy (web-planner.md §9): reads the page, the engine, the overview, routing data and the
+    # map-area proxy – nothing is changed. The planner answers without a sign-in; if Cloudflare Access stands in front of
+    # it, the check is red until the service token exists (repository secrets CF_ACCESS_CLIENT_ID /
+    # CF_ACCESS_CLIENT_SECRET, policy "Service Auth" on the planner app).
+    - name: Live smoke test of the deployed planner
       shell: bash
       env:
         CF_ACCESS_CLIENT_ID: ${{ inputs.access-id }}
         CF_ACCESS_CLIENT_SECRET: ${{ inputs.access-secret }}
         HOST: ${{ inputs.host }}
-      run: |
-        if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
-          echo "::notice::no Access service token (CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET) – live smoke test skipped"; exit 0
-        fi
-        node web/host/live-smoke.mjs "https://$HOST/"
+      run: node web/host/live-smoke.mjs "https://$HOST/"
