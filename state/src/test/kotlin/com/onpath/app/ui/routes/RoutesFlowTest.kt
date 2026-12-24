@@ -248,6 +248,17 @@ class RoutesFlowTest : RoutesFlowBase() {
         val app = App()
         app.slice.openTour(planned("Alm", activity = "BIKE_TREKKING", sac = 2)); app.settle()
         assertTrue("the plan is a bike plan now, so the saved line is a stand-in", app.log.any { it.startsWith("main: standIn 3 BIKE_TREKKING") })
+        // a T2 hike opened by someone whose own level is T3 (Pixel 7, 2026-12-24: after a restart it was routed again as T3)
+        app.prefs.sac = 3; app.slice.openTour(planned("Bozen – Meran", activity = "HIKE", sac = 2)); app.settle()
+        fun restarted() = app.newPlanRoute()
+        assertEquals("the restarted app routes the tour at its own level", Activity.HIKE to 2, restarted().let { it.activity to it.sac })
+        assertEquals("the same line belongs to it", app.planRoute.profile(), restarted().profile())
+        assertEquals("the user's own level stays theirs", 3, app.prefs.sac)
+        // no plan on the map: the next start has the user's own level again, and so has a plan drawn then – also after one more start
+        app.planStore.points = emptyList()
+        assertEquals(3, restarted().sac)
+        app.planStore.points = listOf(a, b)
+        assertEquals(3, restarted().sac)
     }
 
     @Test fun aRouteWithoutAKnownActivityHasNoStoredLineForThePlansActivity() {
