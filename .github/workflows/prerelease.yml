@@ -134,7 +134,7 @@ jobs:
           NOTE: ${{ inputs.note }}
         run: |
           {
-            echo "Internal test build of main $SHORT for the owner's end-to-end test. Not a release – please do not install; the next release follows."
+            echo "Test build $SHORT for „OnPath Test“ – for the owner and developers who try a change before the next release. Testers on Google Play do not need it."
             echo
             echo "Offered to phones with „Internal updates“ once the emulator probe is green."
             echo
