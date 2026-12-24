@@ -17,7 +17,7 @@ import com.onpath.app.ui.plan.PlanRunSlice
 
 /**
  * The open long-leg question's leg ([LongAsk]) with the names of its ends (null = unnamed). [farPoint] = the new point that
- * is too far to route ([com.onpath.app.ui.plan.PlanEditState.farNewPoint]): the window offers „Von hier starten“ beside „Abbrechen“.
+ * is far away ([com.onpath.app.ui.plan.PlanEditState.farNewPoint]): the window offers „Von hier starten“ beside „Abbrechen“.
  */
 data class LongLegNames(val ask: LongAsk, val from: String?, val to: String?, val farPoint: GeoPoint? = null)
 
@@ -65,8 +65,9 @@ internal object LongLegs {
     }
 
     /**
-     * The answer: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ → the points stay without a route (the
-     * not-routed line's „Berechnen“ asks again; owner: no „Zwischenziel setzen“ – nobody knows where it belongs) – during a tour ([touring]) the change that made it so long is
+     * The answer: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ → a new far point is taken back, the plan is as
+     * before (Chriss 2026-12-24); long for another reason, the points stay without a route (the not-routed line's „Berechnen“
+     * asks again; owner: no „Zwischenziel setzen“ – nobody knows where it belongs) – during a tour ([touring]) the change that made it so long is
      * taken back instead, so the tour keeps its line. True = the camera goes to the plan ([LongRouteCancelCamera]).
      */
     fun answer(yes: Boolean, planRun: PlanRunSlice, planEdit: PlanEditSlice, points: List<GeoPoint>, touring: Boolean,
@@ -74,14 +75,15 @@ internal object LongLegs {
         // „Zu weit für das Handy“ → OK (owner): the far point is not set – the change is taken back, its pin goes
         // too („ich komme ja eh nicht hin“), the map goes back to the plan / the position
         val beyond = planRun.routeRun.longAskLeg?.beyond == true
+        val newPoint = planEdit.farNewPoint(planRun.routeRun.longAskLeg) != null
         LongLegShown.leg = null
         val effects = planRun.routeEvent(RouteRun.Event.LongAnswer(yes, points))
         if (yes) { planRun.perform(effects); return false }
         // points kept unrouted: their maps load with the next edit that can be routed, or "Plan anyway"
         if (planRun.longRouteDeferred != null) Problems.trace("cells", "Long plan not routed: nothing was loaded for it yet")
-        if (touring || beyond) planRun.perform(effects) // [PlanEditState.cancelRun]
+        if (touring || beyond || newPoint) planRun.perform(effects) // [PlanEditState.cancelRun]
         if (beyond) removePin("too far for the phone")
-        else planEdit.keepUnrouted(NotRouted.LONG)
+        else if (!newPoint) planEdit.keepUnrouted(NotRouted.LONG)
         return true
     }
 }

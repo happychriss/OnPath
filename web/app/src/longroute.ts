@@ -65,7 +65,7 @@ export function setNotRouted(line: string, button: string) { notRoutedTexts = { 
 
 /** The plan before a point edit: its points and their names (for "far from your route"). */
 export interface Before { points: LatLon[]; names: (string | undefined)[] }
-/** 'plan' = route now; 'cancel' = the user cancelled; `{ fresh }` = start a new route with only this point. */
+/** 'plan' = route now; 'cancel' = the change is taken back; `{ fresh }` = start a new route with only this point. */
 export type LongAnswer = 'plan' | 'cancel' | { fresh: LatLon };
 
 /**
@@ -98,7 +98,7 @@ interface Far { point: LatLon; title: string; text: string; beyond: boolean }
 /**
  * The one new point of a point edit when the browser's long-leg question (RouteCost, [a]) is about a leg that ends or
  * starts at it: one question „München ist ca. 600 km weit weg“ / „Berechnung etwa 3–6 Minuten.“ with [Von hier starten]
- * [Route berechnen] in place of the long-leg question (owner 2026-11-27 variant C – never two questions in a row). The km
+ * [Route berechnen] and [Abbrechen] in place of the long-leg question (owner 2026-11-27 variant C – never two questions in a row). The km
  * = straight to the nearest point the plan had. Null otherwise (an edit of existing points, a plan long for other reasons):
  * the long-leg question as it is.
  */
@@ -119,26 +119,25 @@ function farPoint(a: Ask, points: LatLon[], before: Before, names: (string | und
 }
 
 /**
- * „München ist ca. 600 km weit weg“ (owner 2026-11-27 variant C): [Von hier starten] = a new plan from this point (the old one
- * comes back with ↶) · [Route berechnen] = route and wait (the wait window's „läuft seit … · etwa …“, no second question);
- * too far for the browser's memory: [Abbrechen] = the point is taken away again, the plan is as before (Escape too) · [Von
- * hier starten] – the app's LongRouteDialog, same words, same places. A FRAGE, the likelier button primary; it stays until
- * it is answered (a click outside changes nothing; Escape neither while the route can be calculated).
+ * „München ist ca. 600 km weit weg“ (owner 2026-11-27 variant C, Chriss 2026-12-24): [Abbrechen] = the point is taken away
+ * again, the plan is as before (Escape too) · [Von hier starten] = a new plan from this point (the old one comes back with
+ * ↶) · [Route berechnen] = route and wait (the wait window's „läuft seit … · etwa …“, no second question; not offered when
+ * too far for the browser's memory) – the app's LongRouteDialog, same places. A FRAGE, the likelier button primary; it
+ * stays until it is answered (a click outside changes nothing).
  */
 function farQuestion(far: Far): Promise<LongAnswer> {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'share longroute far';
     const plan = far.beyond ? '' : `<button class="primary" id="lrPlan">${esc(t('web_far_calculate'))}</button>`;
-    const cancel = far.beyond ? `<button id="lrCancel">${esc(t('common_cancel'))}</button>` : '';
     d.innerHTML = `<h2>${esc(far.title)}</h2><p>${esc(far.text)}</p>
-      <div class="row">${cancel}<button id="lrFresh"${far.beyond ? ' class="primary"' : ''}>${esc(t('plan_far_start'))}</button>${plan}</div>`;
+      <div class="row"><button id="lrCancel">${esc(t('common_cancel'))}</button><button id="lrFresh"${far.beyond ? ' class="primary"' : ''}>${esc(t('plan_far_start'))}</button>${plan}</div>`;
     document.body.append(d);
     const done = (v: LongAnswer) => { d.close(); d.remove(); resolve(v); };
     d.querySelector<HTMLButtonElement>('#lrFresh')!.onclick = () => done({ fresh: far.point });
     d.querySelector<HTMLButtonElement>('#lrPlan')?.addEventListener('click', () => done('plan'));
-    d.querySelector<HTMLButtonElement>('#lrCancel')?.addEventListener('click', () => done('cancel'));
-    d.addEventListener('cancel', (e) => { e.preventDefault(); if (far.beyond) done('cancel'); });
+    d.querySelector<HTMLButtonElement>('#lrCancel')!.onclick = () => done('cancel');
+    d.addEventListener('cancel', (e) => { e.preventDefault(); done('cancel'); });
     d.showModal();
   });
 }

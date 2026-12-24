@@ -911,7 +911,7 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   setPoints(points, meta);
   if (dropNumbers) render();
   // a multi-day tour: night marks follow their points, a dragged night stays one (R6 – the engine's PlanDays.afterEdit)
-  state.tour = wantTour !== undefined ? wantTour : tourBefore ? await followTour(pointsBefore, metaBefore, tourBefore, points) : null;
+  state.tour = wantTour !== undefined ? wantTour : tourBefore && !newPlan ? await followTour(pointsBefore, metaBefore, tourBefore, points) : null;
   await changed();
   await recorded;
 }
@@ -1775,7 +1775,7 @@ async function placeRows(hit: Hit, info: { title: string; sub: string; color: st
     ({ ...(await row0(item)), key: item === 'SET_DESTINATION' ? 'ADD' : item, strong: item === strong });
   const row0 = async (item: string): Promise<MenuItem> => {
     if (item === 'START_HERE') return { icon: 'tripOrigin', label: t('plan_start_here'), act: () => { fromPin();
-      // a plan is there: the place is too far from its one point to route (PlaceAddMenu.tooFar) – a new plan begins there
+      // a plan is there: the place is too far from its last point to route (PlaceAddMenu.tooFar) – a new plan begins there
       void (state.points.length ? placeAddAs(hit, 'poiStart') : addPlace(hit, 'START', pin)); } };
     if (item === 'GO_HERE') return goHereItem(() => { fromPin(); void fromMe(p, { pinned: true, name: info.title, kind: hit.kind, code: hit.code }); });
     if (item === 'ADD_STOP') return { icon: 'addLocation', label: t('plan_add_as_stop'), act: () => { fromPin(); void placeAddAs(hit, 'poiStop'); } };
@@ -1792,7 +1792,7 @@ async function placeRows(hit: Hit, info: { title: string; sub: string; color: st
   const main = await Promise.all(pm.main.map(row));
   // a multi-day tour: „Als Übernachtung“ (owner 2026-11-26 22:56, replacing „Hotel für diese Tour“ and its „Welche
   // Nacht?“ box): the place goes in where a stop fits and becomes a night – a lodging with its hotel at once
-  if (multiDay?.isTour && pm.main.length && state.points.length >= 2)
+  if (multiDay?.isTour && pm.main.some((m) => m !== 'START_HERE') && state.points.length >= 2)
     main.push({ icon: 'moon', label: t('days_overnight_here'), key: 'OVERNIGHT', act: () => { fromPin(); void multiDay?.placeNight(hit, pm.stop); } });
   // „Rundtour ab hier“ only while the plan is empty (owner 2026-11-18: only when setting the very first point); placeItems
   // puts it last in the route group (PinMenuItems.of)
@@ -2281,14 +2281,9 @@ async function changed() {
   if (head.what === 'ASK') {
     const answer = await longRouteOk(engine, head, state.points, state.activity, before, stale, state.meta.map((m) => m?.name));
     if (stale()) return;
-    // like the app's long-leg answer (owner 2026-11-28): „Abbrechen“ keeps the points without a route; „OK“ to a leg beyond
-    // the browser's memory takes the change back (the point is not set) and the map goes back to the plan
-    if (answer === 'cancel') {
-      if (!head.beyond) runCause = 'other';
-      await cancelLongRoute('LONG');
-      if (head.beyond) cancelLongRouteCamera();
-      return;
-    }
+    // like the app's long-leg answer: „Abbrechen“ of a new far point (Chriss 2026-12-24) and „OK“ to a leg beyond the
+    // browser's memory take the change back (the point is not set) and the map goes back to the plan
+    if (answer === 'cancel') { await cancelLongRoute('LONG'); backToPlanCamera('very long plan cancelled'); return; }
     if (answer !== 'plan') { await startFresh(answer.fresh); return; }
     head = await runHead(engine, state.points, state.activity, state.sac, multiDay, sharedPlan().pinned, namesText()); // „Warten“: not asked again
     if (stale()) return;
@@ -2389,7 +2384,7 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
     await refuseTooLong({ title: t('nav_too_long_title'), text: t('nav_too_long_text'), cancel: t('common_ok') });
     if (id !== state.latest) return;
     await cancelLongRoute('LONG');
-    cancelLongRouteCamera();
+    backToPlanCamera('too much routing data');
     return;
   }
   if (!r.ok && !r.cancelled) {
@@ -3166,15 +3161,15 @@ function fitRoute() {
 let fitInstant = false;
 function fitRouteNow() { fitInstant = true; try { fitRoute(); } finally { fitInstant = false; } }
 /**
- * After Cancel at the very-long-route question (the app's answerLongRoute(false), owner 2026-11-13): the map goes back
- * to the plan from before – the whole plan, or its one point at the one-place zoom; no point: it stays
- * (the app's LongRouteCancelCamera.after, run as it is – slices.ts). Only this Cancel moves the map, not Stop or the slow
+ * After Cancel at the very-long-route question and in the found place's menu (the app's backToPlan, owner 2026-11-13 /
+ * Chriss 2026-12-24): the map goes back to the plan from before – the whole plan, or its one point at the one-place zoom; no point: it stays
+ * (the app's LongRouteCancelCamera.after, run as it is – slices.ts). Only these move the map, not Stop or the slow
  * plan's Cancel. Without the slices' instance the map stays (reported there).
  */
-function cancelLongRouteCamera() {
+function backToPlanCamera(what: string) {
   const line = state.plan?.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon)) ?? [];
   const fit = slice<LatLon[] | null>('cancelCamera', enc(state.points), enc(line));
-  console.info(`[map] very long plan cancelled: camera → ${fit ? `fit (${fit.length} points)` : 'stays'}`);
+  console.info(`[map] ${what}: camera → ${fit ? `fit (${fit.length} points)` : 'stays'}`);
   if (!fit) return;
   const b = new maplibregl.LngLatBounds();
   fit.forEach(([la, lo]) => b.extend([lo, la]));
@@ -3326,6 +3321,7 @@ placeCard = setupSearch({
   },
   menuRoom, // the free map for the found place's pin and its menu (menuRoom above)
   cardShown: (open) => document.body.classList.toggle('card-open', open),
+  cancelled: () => backToPlanCamera('found place cancelled'),
   placeShown: (lat, lon) => areas?.wantPoint(lat, lon, 'searched'), // T2
 }, $('searchbox'), $('placecard'));
 

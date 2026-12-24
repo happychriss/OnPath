@@ -386,9 +386,9 @@ fun RouteBackDialog(onYes: () -> Unit, onNo: () -> Unit) {
  * Before a long run (owner, [com.onpath.app.routing.RouteCost]): the longest leg's search on this phone,
  * honest as a range – „Lange Strecke: etwa 3–6 Minuten“, „Hilden → München, 475 km am Stück.“, buttons „Abbrechen“
  * ([onCancel]: the points stay without a route) · „Berechnen“ ([onPlan]) – no „Zwischenziel setzen“ (owner).
- * A leg beyond the phone's capacity ([seconds] infinite): no „Berechnen“. The one new point is too far ([LongLegNames.farPoint]):
- * „Abbrechen“ (the point is taken back) · „Von hier starten“ ([onStartThere]: a new plan there), as in the planner; else
- * only OK, which takes the change back.
+ * One new point is what is far ([LongLegNames.farPoint]): „Abbrechen“ (the point is taken back) · „Von hier starten“
+ * ([onStartThere]: a new plan there) · „Berechnen“, in the planner's order (Chriss 2026-12-24). A leg beyond the phone's
+ * capacity ([seconds] infinite): no „Berechnen“; without a new point only OK, which takes the change back.
  * Without a [leg] (a plan beyond a day, the old rule): the day question as before. Stays until a button is tapped: an
  * outside tap or Back must not undo anything.
  */
@@ -403,12 +403,13 @@ fun LongRouteDialog(seconds: Double, activity: Activity, onPlan: () -> Unit, onC
             title = { Text(RouteCost.askTitle(shown.ask, phone = true)) },
             text = { DialogText(RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)) },
             confirmButton = {
-                if (shown.farPoint != null) TextButton(onClick = { onStartThere(shown.farPoint) }) { Text(str(Res.string.plan_far_start)) }
-                else if (shown.ask.beyond) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }
-                else TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) }
+                if (!shown.ask.beyond) TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) }
+                else if (shown.farPoint == null) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }
+                else TextButton(onClick = { onStartThere(shown.farPoint) }) { Text(str(Res.string.plan_far_start)) }
             },
             dismissButton = if (shown.ask.beyond && shown.farPoint == null) null else ({
                 TextButton(onClick = onCancel) { Text(str(Res.string.common_cancel)) }
+                if (!shown.ask.beyond && shown.farPoint != null) TextButton(onClick = { onStartThere(shown.farPoint) }) { Text(str(Res.string.plan_far_start)) }
             }),
             properties = LongRouteDialogRules.properties,
         )

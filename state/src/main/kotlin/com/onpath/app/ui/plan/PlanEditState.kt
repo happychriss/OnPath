@@ -430,21 +430,22 @@ open class PlanEditState(
     }
 
     /**
-     * The new point that made the leg of [ask] too long to route: the one point the last edit added, at an end of that leg.
-     * The window then offers „Von hier starten“ ([startAtFarPoint]), as the planner's (longroute.ts farPoint). Null: another
-     * reason, a leg that can be routed, or a tour (it never gets a new plan by one tap).
+     * The new point that made the leg of [ask] long or too long to route: the one point the last edit added, at an end of
+     * that leg. The window then offers „Von hier starten“ ([startAtFarPoint]) and its „Abbrechen“ takes the point back
+     * (Chriss 2026-12-24), as the planner's (longroute.ts farPoint). Null: another reason, or a tour (it never gets a new
+     * plan by one tap).
      */
     fun farNewPoint(ask: LongAsk?): GeoPoint? {
-        if (ask == null || !ask.beyond || host.touring()) return null
+        if (ask == null || host.touring()) return null
         return addedAlone?.takeIf { it == waypoints.getOrNull(ask.leg) || it == waypoints.getOrNull(ask.leg + 1) }
     }
 
     /**
-     * „Von hier starten“ in the window for a point too far to route: the edit that added [p] is taken back (as
+     * „Von hier starten“ in the window for a new point far away: the edit that added [p] is taken back (as
      * „Abbrechen“ does), then a new plan begins at [p] – one Undo step brings the plan before back.
      */
     fun startAtFarPoint(p: GeoPoint) {
-        Problems.trace("plan", "Too far to route: a new plan starts at the far point")
+        Problems.trace("plan", "Far from the plan: a new plan starts at the far point")
         planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(false, waypoints.toList())))
         host.removePin("the plan starts there")
         startNew(p)

@@ -45,7 +45,7 @@ export const cardPan = (headY: number, tipY: number, cardTop: number, top: numbe
 /**
  * The app's PinMenuItems.of: the rows of a held place's menu in their order – the same for a hold and for a picked
  * search result. [main] = the add entries (the engine's placeMenu – PlaceAddMenu; "ADD" or "SET_DESTINATION" for the one
- * add row), [pin] = the found place's pin (the menu ends with "Remove pin"), [keep] = the place can be kept („☆ Merken“,
+ * add row), [pin] = the found place's pin (the menu ends with „Abbrechen“), [keep] = the place can be kept („☆ Merken“,
  * „⌂ Als Zuhause festlegen“ after the route rows). Without the instance: the add rows alone.
  */
 export function pinRows(main: string[], pin: boolean, keep = false, fromMe = true): PinRow[] {

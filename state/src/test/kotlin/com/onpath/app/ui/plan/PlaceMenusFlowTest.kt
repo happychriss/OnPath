@@ -593,7 +593,7 @@ class PlaceMenusFlowTest {
         assertNull(open.menus.poiMenu)
         assertEquals(listOf(PlaceAddMenu.Item.NEW_DESTINATION), open.menus.placeMenu(cafe).main)
         assertEquals("POI menu closed: tap elsewhere", open.trace().last())
-        // the found place's pin and the card's picked place stay: only "Nadel entfernen" / adding / a new search take them
+        // the found place's pin and the card's picked place stay: only „Abbrechen“ / adding / a new search take them
         assertEquals("Pin", open.mark?.name)
         open.picked = place("photon:5", "Pin", "cafe", beside)
         open.menus.closeMapOverlays("again")
@@ -719,10 +719,10 @@ class PlaceMenusFlowTest {
         app.menus.openPinMenu()
         assertEquals(pin.toPoi(), app.menus.poiMenu)
         assertEquals("Pin chip tapped: menu of \"Fabriciusstraße\"", app.trace().first())
-        app.menus.removePin("Nadel entfernen")
+        app.menus.removePin("Abbrechen")
         assertNull(app.mark)
         assertNull(app.picked)
-        assertEquals("Pin removed: Nadel entfernen", app.trace().last())
+        assertEquals("Pin removed: Abbrechen", app.trace().last())
         assertEquals(listOf("searchMark=null", "searchPlace=null"), app.log.filter { it.startsWith("search") })
         // no pin: nothing said, the picked place stays (it is the card's, not the pin's)
         val before = app.trace().size

@@ -856,10 +856,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun answerLongRoute(plan: Boolean) {
         if (!LongLegs.answer(plan, planRun, planEdit, this.plan.points.toList(), touring = recState.value != null, placeMenus::removePin)) return
-        // the map shows the plan (owner 2026-11-13 / 2026-11-27): the whole plan, during a tour my position
+        backToPlan("Very long plan cancelled")
+    }
+
+    /** „Abbrechen“ in the found place's menu (Chriss 2026-12-24): the pin goes, the plan stays as it is and the map goes back to it. */
+    fun cancelFoundPlace() {
+        placeMenus.closeMapOverlays("cancelled")
+        placeMenus.removePin("its menu: Cancel")
+        backToPlan("Found place cancelled")
+    }
+
+    /** The map shows the plan again after [what] (owner 2026-11-13 / 2026-11-27): the whole plan, during a tour my position. */
+    private fun backToPlan(what: String) {
         val target = LongRouteCancelCamera.after(this.plan.points.toList(), route?.points, touring = recState.value != null,
             hasPosition = tracker.location.value != null)
-        Problems.trace("map", "Very long plan cancelled: camera → ${target::class.simpleName}" +
+        Problems.trace("map", "$what: camera → ${target::class.simpleName}" +
             ((target as? LongRouteCancelCamera.Target.Fit)?.let { " (${it.points.size} points)" } ?: ""))
         when (target) {
             LongRouteCancelCamera.Target.Me -> map.locate()

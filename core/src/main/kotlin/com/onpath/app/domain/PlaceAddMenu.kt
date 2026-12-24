@@ -11,13 +11,14 @@ import com.onpath.app.routing.GeoPoint
  * action reads „Als …“.
  * - No point yet: „Als Start“ · „Als Ziel“ (↳ Start: dein Standort) – during a tour only „Als Ziel“ (the tour already
  *   runs from here).
- * - One point (or no route ahead): „Als Ziel“ (one entry); a place too far from it to route ([tooFar]): „Als Start“ – a
- *   new plan begins there, Undo brings the old one back. Never during a tour.
+ * - One point (or no route ahead): „Als Ziel“ (one entry).
  * - Two or more: „Als Stopp“ (the best place on the route ahead, the goal stays) and „Als Ziel“ (the route goes on there,
  *   the old goal stays as the last stop while planning; during a tour it replaces the old goal – owner
  *   [keepsOldGoal]; Undo brings the plan before back). On a tour or a round trip both, the likelier one ([zone]) tinted.
  *   While PLANNING (owner): only the matching row in a clear case, both in between – the rule of a hold on the
  *   empty map ([planningRows]). One line each, only the label – where it goes shows on the map; no stop numbers.
+ * - A place too far from the plan's last point to route ([tooFar], Chriss 2026-12-24): „Als Start“ in place of „Als Ziel“
+ *   ([withinReach]) – a new plan begins there, Undo brings the old one back. Never during a tour.
  *
  * [Menu.main] keeps the decision's order (the likelier first, [Menu.emphasised]) and the menu shows it as it is
  * (owner night: the likeliest on top, tinted).
@@ -202,16 +203,30 @@ object PlaceAddMenu {
         planningRows(planningHold(lineDp, d, snapDp), d)
 
     /**
-     * The plan is one point and the place [p] lies beyond what one leg can be routed ([capKm] straight km: the phone's
-     * [com.onpath.app.routing.RouteCost.CAPACITY_KM], the planner's browser limit) – the same comparison that would
-     * refuse the leg ([com.onpath.app.routing.RouteCost.decide]), so the menu never offers a destination that cannot be reached.
+     * The place [p] lies beyond what one leg can be routed ([capKm] straight km: the phone's
+     * [com.onpath.app.routing.RouteCost.CAPACITY_KM], the planner's browser limit) from the plan's LAST point – not the
+     * nearest one: „Als Ziel“ appends there. The same comparison that would refuse the leg
+     * ([com.onpath.app.routing.RouteCost.decide]), so the menu never offers a destination that cannot be reached.
      */
     fun tooFar(points: List<GeoPoint>, p: GeoPoint, capKm: Double): Boolean =
-        points.size == 1 && Geo.distance(points[0], p) / 1000.0 > capKm
+        points.isNotEmpty() && beyond(points.last(), p, capKm)
 
-    fun menu(points: Int, touring: Boolean, zone: Zone?, tooFar: Boolean = false): Menu = when {
+    private fun beyond(a: GeoPoint, b: GeoPoint, capKm: Double) = Geo.distance(a, b) / 1000.0 > capKm
+
+    /**
+     * [menu] of a place [p] while planning, with what can be routed: [tooFar] → „Als Start“ in place of „Als Ziel“; „Als
+     * Stopp“ stays only when both legs of its best place can be routed (a place beside the way of a long plan).
+     */
+    fun withinReach(menu: Menu, points: List<GeoPoint>, p: GeoPoint, capKm: Double): Menu {
+        if (!tooFar(points, p, capKm)) return menu
+        val leg = points.zipWithNext().minByOrNull { (a, b) -> Geo.distance(a, p) + Geo.distance(p, b) - Geo.distance(a, b) }
+        val stop = leg != null && !beyond(leg.first, p, capKm) && !beyond(p, leg.second, capKm)
+        val rows = menu.main.mapNotNull { if (it == Item.ADD_STOP) it.takeIf { stop } else Item.START_HERE }
+        return Menu(rows.ifEmpty { listOf(Item.START_HERE) })
+    }
+
+    fun menu(points: Int, touring: Boolean, zone: Zone?): Menu = when {
         points <= 0 -> Menu(if (touring) listOf(Item.GO_HERE) else listOf(Item.START_HERE, Item.GO_HERE))
-        points == 1 && tooFar && !touring -> Menu(listOf(Item.START_HERE))
         points == 1 || zone == null -> Menu(listOf(Item.SET_DESTINATION))
         zone == Zone.STOP || zone == Zone.STOP_FIRST -> Menu(listOf(Item.ADD_STOP, Item.NEW_DESTINATION))
         else -> Menu(listOf(Item.NEW_DESTINATION, Item.ADD_STOP))

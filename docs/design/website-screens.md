@@ -111,7 +111,7 @@ again, never the whole set.
 | --- | --- | --- | --- | --- | --- |
 | F01 | `F01-handy-planen-waehrend-tour` | after holding Planen: plan with the light blue band, recording on | – | `planTourRunning` `planTourRolledUp` | `ui/PlanPanel.kt` (during a tour) |
 | F02 | `F02-handy-suche-einkehr-offline` | search for the inn, ✈, results from the phone | suche · unterwegs-aendern, orte | `searchResults` `searchEmptyOffline` | `ui/search/SearchScreen.kt` |
-| F03 | `F03-handy-pin-karte-einkehr` | the inn found during the tour: the place menu „Als Ziel“ (tinted) · „Als Stopp“ · Merken · Google Maps · Nadel entfernen | ort (help), ort-google-maps (home) · home, unterwegs-aendern, orte | `foundPlacePin` `placeCard` `candidateDe` `candidateEn` | `ui/MapOverlays.kt`, `map/CandidateMarker.kt` |
+| F03 | `F03-handy-pin-karte-einkehr` | the inn found during the tour: the place menu „Als Ziel“ (tinted) · „Als Stopp“ · Merken · Google Maps · Abbrechen | ort (help), ort-google-maps (home) · home, unterwegs-aendern, orte | `foundPlacePin` `placeCard` `candidateDe` `candidateEn` | `ui/MapOverlays.kt`, `map/CandidateMarker.kt` |
 | F04 | `F04-handy-neue-route-mit-einkehr` | the new route with the inn as stop, ✈, recording on | neue-route · unterwegs-aendern, offline, store S2 | `planTourNewPlan` | `ui/PlanPanel.kt` |
 | F05 | `F05-handy-weiter-gehts` | "Weiter geht's" – back in Navigate, new arrival | zurueck · unterwegs-aendern | `navigateNewPlan` | `ui/NavigateScreen.kt` |
 

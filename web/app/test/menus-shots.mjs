@@ -83,7 +83,7 @@ async function menus(vp, tag) {
   await page.waitForSelector('.holdpopup .pointmenu');
   await shot(page, menusDir, `${tag}-3-stop-in-plan`);
   await page.keyboard.press('Escape');
-  // 4 · the found place's pin with a plan: Als Stopp / Als Ziel | Merken · Google | Nadel entfernen
+  // 4 · the found place's pin with a plan: Als Stopp / Als Ziel | Merken · Google | Abbrechen
   await page.fill('#q', ''); await page.fill('#q', 'Vellau');
   await page.waitForFunction(() => window.__searched === 'Vellau' && document.querySelector('#results .hit'), null, { timeout: 60_000 }).catch(() => {});
   await page.click('#results .hit');

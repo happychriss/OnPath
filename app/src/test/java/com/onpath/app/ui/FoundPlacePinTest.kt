@@ -11,8 +11,8 @@ import org.junit.Test
 
 /**
  * Owner 2026-11-02: a found place (search hit / place shared from Google Maps) is a blue pin with a name chip
- * "Fabriciusstraße ›" under it. The chip opens the pin's menu, the menu ends with "Nadel entfernen"; the pin goes only
- * when the place is added, with a new search, "Neu planen" or "Nadel entfernen" – a tap elsewhere closes only the menu.
+ * "Fabriciusstraße ›" under it. The chip opens the pin's menu, the menu ends with „Abbrechen“; the pin goes only
+ * when the place is added, with a new search, "Neu planen" or „Abbrechen“ – a tap elsewhere closes only the menu.
  * In Navigate pin and chip are hidden; while the plan cannot be edited (a track shown) the chip is hidden.
  */
 class FoundPlacePinTest {
