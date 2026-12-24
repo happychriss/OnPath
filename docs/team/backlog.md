@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-24, fix/search-card-stays, Chriss): parity reason (1) other side has it – the found place's name chip no longer lies on the open search page; in the planner the results list and the sheet lie over the chip already (read in the code, not tried in the browser). Nothing to do.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
 - → [hp] (donald 2026-12-14, fix/largest-font-sheet): parity reason (1) app only – Android's font size; the planner writes the heights above its profile. Nothing to do.
 - → [hp] (donald 2026-12-13, fix/overview-route-only): parity reason (1) other side has it – „ganze Route zeigen“ never framed the position in the planner. Nothing to do.
@@ -65,7 +66,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
 - [cloud] **Meine Touren: pictures + numbers for the phone's plans** (Chriss 2026-12-13, thread „Vorschaubilder für Handy-Touren im Planer“), branch `claude/project-thread-raci47`: web/app/src plans.ts, main.ts (quietLine), engine/client.ts + worker.ts + types.ts, web/engine WebApi.kt (planIdle); test quiet-smoke.mjs (web.yml group robust) – since 2026-12-13
-- [donald] **a shown search hit's card stays when the search opens again** (Chriss 2026-12-24, test of 0.18.24: „Restaurant Olive“ shown, nothing chosen, search tapped again → its card still there), own donald thread: reproduce with a picture, cause, fix on a branch, planner parity; next test build – since 2026-12-24
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
