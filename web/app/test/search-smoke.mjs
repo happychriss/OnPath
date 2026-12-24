@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { segmentsDir, cellStoreDir, start, finish, t } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, finish } from './harness.mjs';
 import { waitUntil } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -190,7 +190,7 @@ const pinMenuOpen = () => page.waitForSelector('.holdpopup.pinmenu .pointmenu, #
 const pickFirst = async (q) => { await searchFor(q); await page.click('#results .hit'); await pinMenuOpen(); await page.waitForTimeout(400); };
 const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
 await pickFirst('Vellau');
-const CANCEL = t('common_cancel');
+const CANCEL = await page.evaluate(() => window.__t('common_cancel'));
 let rows = await menuRows();
 console.log('empty plan, menu:', rows.join(' · '));
 check(rows.join('|') === `Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|${CANCEL}`, `empty plan: the pin's menu opens by itself with the hold's rows + Cancel, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { waitUntil } from './waittrue.mjs';
 import { gotoLink } from './replaceask.mjs';
-import { segmentsDir, start, finish, t } from './harness.mjs';
+import { segmentsDir, start, finish } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = segmentsDir(process.argv[2]);
@@ -311,9 +311,9 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   // its chip opens the same menu again; „Abbrechen“ takes menu, pin and chip away
   await page.click('.pinchip');
   await page.waitForSelector(MENU, { timeout: 20_000 }).catch(() => {});
-  const rows = await rowsNow();
-  check(rows.includes('Google Maps') && rows.includes(t('common_cancel')), `${P} the chip opens the pin's menu again (${rows.join(' · ')})`);
-  await page.locator(`:is(${MENU}) button`).filter({ hasText: t('common_cancel') }).click();
+  const rows = await rowsNow(), cancel = await page.evaluate(() => window.__t('common_cancel'));
+  check(rows.includes('Google Maps') && rows.includes(cancel), `${P} the chip opens the pin's menu again (${rows.join(' · ')})`);
+  await page.locator(`:is(${MENU}) button`).filter({ hasText: cancel }).click();
   check(await page.locator(MENU).count() === 0 && await page.locator('.candidate').count() === 0 && await page.locator('.pinchip').count() === 0, `${P} Cancel: menu, pin and chip gone`);
   // the menu's first row adds the place where it fits (the app's PlaceAddMenu), menu, pin and preview line go; the step
   // is kept and the new route is fitted once it is there (the app's WholeRoute.fitAfterPlace, add-on 2)
