@@ -51,13 +51,17 @@ try {
 
   // the chosen day: its highlight never draws the straight piece as a solid route
   // (no table now: the day is chosen on the map, at the middle of the leg without a way)
+  // the „silent try“ above cleared the days and they are worked out again: a click before they are there chooses nothing
+  await waitUntil(() => p.evaluate(() => !!window.__days.lastView));
   await p.evaluate(([a, b]) => window.__days.openDayAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [PTS[0], PTS[1]]);
-  await p.waitForTimeout(500);
-  const range = await p.evaluate((start) => { const src = window.__map.getSource('profile-range'); const d = src?.serialize?.().data ?? src?._data;
+  const readRange = () => p.evaluate((start) => { const src = window.__map.getSource('profile-range'); const d = src?.serialize?.().data ?? src?._data;
     const g = (typeof d === 'object' && d?.geometry) || {};
     const c = g.type === 'MultiLineString' ? g.coordinates.flat() : (g.coordinates || []);
-    return { n: c.length, start: c.some(([lo, la]) => Math.abs(la - start[0]) < 0.02 && Math.abs(lo - start[1]) < 0.02) }; }, PTS[0]);
-  check(range.n > 0, `the chosen day is marked on the map (${range.n} points)`);
+    return { n: c.length, start: c.some(([lo, la]) => Math.abs(la - start[0]) < 0.02 && Math.abs(lo - start[1]) < 0.02),
+      days: window.__days.lastView?.rows.length ?? 0, profile: !!document.querySelector('.profplot') }; }, PTS[0]);
+  await waitUntil(async () => (await readRange()).n > 0);
+  const range = await readRange();
+  check(range.n > 0, `the chosen day is marked on the map (${range.n} points; days worked out: ${range.days}, elevation profile there: ${range.profile})`);
   check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);
   // the same points as a plain plan (no tour): the summary counts no straight line either – no length, climb or time
   const plain = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way plain' }), PTS);
