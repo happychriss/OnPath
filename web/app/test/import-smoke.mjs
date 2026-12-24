@@ -519,14 +519,23 @@ check(!(await page.$('#trackUnder')) && await page.evaluate(() => window.__map.g
 check(!(await page.$('#eyeMenu')), '✕: no menu left at the eye');
 // Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
 await page.evaluate(() => window.__sync.setDraft(null));
-// the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
+// The box is open only while the engine works on the track: a run done before the smoke looks (a loaded machine, slow mode
+// 2026-12-24) leaves nothing to press. So the engine's run starts as ever, but its answer is held until Cancel was pressed.
+await page.evaluate(() => {
+  const e = window.__engine, run = e.planFromTrack;
+  const held = window.__heldTrack = { asked: false, answered: false, release: null };
+  const pressed = new Promise((res) => { held.release = () => { e.planFromTrack = run; res(); }; });
+  e.planFromTrack = async (...a) => {
+    held.asked = true;
+    try { return await run.apply(e, a); } finally { held.answered = true; await pressed; }
+  };
+});
 await replacing(page, () => page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
   fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8')));
-// Cancel must be pressed while the box is open, so no wait for drawing in between: the moment it shows, the page checks
-// that its Cancel is visible and nothing covers it (the element at its centre), then presses it – its own FAIL otherwise
+// the page checks that the box's Cancel is visible and nothing covers it (the element at its centre), then presses it
 const cancelAt = await page.waitForFunction(() => {
   const b = document.querySelector('dialog.trackbusy[open] #cancelTrackPlan');
-  if (!b) return null;
+  if (!b || !window.__heldTrack.asked) return null;
   const q = b.getBoundingClientRect(), st = getComputedStyle(b);
   const visible = q.width > 0 && q.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !b.disabled;
   const top = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);
@@ -535,7 +544,12 @@ const cancelAt = await page.waitForFunction(() => {
   return { visible, free };
 }, null, { timeout: 60_000, polling: 20 }).then((h) => h.jsonValue()).catch(() => null);
 const boxSeen = !!cancelAt;
-check(!!cancelAt?.visible && !!cancelAt?.free, `the busy box shows, its Cancel visible and not covered (${JSON.stringify(cancelAt)})`);
+// what the page was at, for a red line
+const importState = await page.evaluate(() => ({ asked: window.__heldTrack.asked, answered: window.__heldTrack.answered,
+  dialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.className), track: !!document.getElementById('trackUnder'),
+  panel: !!document.getElementById('trackPanel'), planning: document.body.dataset.planning ?? '', status: document.getElementById('status').textContent }));
+await page.evaluate(() => window.__heldTrack.release());
+check(!!cancelAt?.visible && !!cancelAt?.free, `the busy box shows, its Cancel visible and not covered (${JSON.stringify(cancelAt)}${boxSeen ? '' : ', the page: ' + JSON.stringify(importState)})`);
 await page.evaluate(() => window.__cancelImport);
 await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
 const cx = await page.evaluate(() => ({ panel: !!document.querySelector('#trackPanel #planFromTrack'), box: !!document.querySelector('dialog.trackbusy[open]'), bar: !!document.getElementById('trackUnder') }));
