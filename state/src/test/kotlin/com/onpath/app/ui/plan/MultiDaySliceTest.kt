@@ -142,15 +142,17 @@ class MultiDaySliceTest {
         override var savedPoints: List<GeoPoint>? = null
     }
 
-    private class MemoryRoutePrefs : PlanRoutePrefs {
+    private class MemoryRoutePrefs(private val plan: PlanStore) : PlanRoutePrefs {
         override var activity: Activity = Activity.BIKE_TOURING
         override var sac: Int = 2
+        override var planSac: Int? = null
+        override val hasPlan: Boolean get() = plan.points.isNotEmpty()
     }
 
     /** What survives a "restart": the preferences, the plan's store, the tables. */
     private val prefs = MemoryMultiDayPrefs()
     private val planStore = MemoryPlanStore()
-    private val routePrefs = MemoryRoutePrefs()
+    private val routePrefs = MemoryRoutePrefs(planStore)
 
     // ---------------------------------------------------------------- the three lanes
 
@@ -441,7 +443,7 @@ class MultiDaySliceTest {
             t.waypoints.forEach { w -> w.name?.let { names[GeoPoint(w.lat, w.lon)] = it } }
             routes.show(routes.load())
             plan.arriving(p, com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac)) // as the view model's openTour does
-            planRoute.planTrails = t.trails // as the view model's openTour does
+            planRoute.sac = t.sac; planRoute.planTrails = t.trails // as the view model's openTour does
             plan.replace(p); plan.pin(t.pinned.map { p[it] }); plan.setSaved(t.name, t.id, p)
             multiDay.opened(t, p)
         }
@@ -521,6 +523,16 @@ class MultiDaySliceTest {
         assertTrue(again.multiDay.flow.following); assertEquals("CD", again.planIds())
         assertEquals(2, again.multiDay.flow.day!!.part.first)
         assertTrue("a followed day opens no day sheet at the start", again.shown.isEmpty())
+        // a T2 hike opened by someone whose own level is T3: still T2 after a restart, nothing „geändert“ (Pixel 7, 2026-12-24)
+        val hike = db.insertTour(TourKind.PLANNED, "Zu Fuß", Activity.HIKE.name, 2, segments = db.loadSegments(tourId), waypoints = db.getTour(tourId)!!.waypoints,
+            distance = 90_000.0, uuid = "u4", days = MultiDay(3))
+        routePrefs.activity = Activity.HIKE; routePrefs.sac = 3
+        val walker = App(); walker.rideDay(hike)
+        assertNull("opened: the trip's own level", walker.multiDay.leaveReason())
+        val back = App()
+        assertTrue(back.multiDay.flow.following); assertEquals("after the restart too", 2, back.planRoute.sac)
+        assertNull("nothing was changed", back.multiDay.leaveReason()); assertNull(back.multiDay.dayHeadUi()!!.leaveNote)
+        assertEquals("opening a trip leaves the user's own level alone", 3, routePrefs.sac)
     }
 
     @Test fun aDayThatCannotBeWorkedOutGivesNothingAndAnotherPlanMeanwhileIsNotFollowed() {
