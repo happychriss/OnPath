@@ -11,15 +11,24 @@ The whole go-live picture (two apps, which server): [`go-live.md`](go-live.md). 
 | closed test | the testers' Play app, on the production servers |
 | public | not yet |
 
-## How a change goes out
+## How a change goes out (owner 2026-12-24 – the only way)
 
-1. A branch goes to `main` after the captain read it (merge thread). `main` rolls out the **test** map server by itself
-   (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`); the test planner gets the green `main` hash the captain names.
-2. The owner tests in „OnPath Test“.
-3. The captain shows him the list and the release notes and asks one last time.
-4. His word "release": the push with `app/build.gradle.kts` / `docs/release-notes/**` **is** the release (GitHub:
-   „OnPath Test“). The Play bundle of the same commit goes to Play's internal test and, after his approval, to the
-   closed test: `.github/workflows/play.yml` builds and uploads it after the release run (`docs/play-build.md`). The production planner and the production map server move only on his word.
+1. **Test app.** A branch lands on `main` in a train after the captain's go (merge thread). Each green train gives a
+   `test-<hash>` pre-release (full hash) and the same hash on the **test** planner by itself (`after-train.yml`, once unit
+   and web are green on `main`); `main` rolls out the test map
+   server by itself (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`). The owner taps Update in „OnPath Test“
+   (Developer tools → „Interne Updates“; Android asks for one tap on Install). The same from the cloud and from donald:
+   everything runs in GitHub.
+2. **„Bereit für den internen Test“** (the owner's word): the release branch (version + notes) is pushed to `main` –
+   that push **is** the release; `play.yml` uploads the bundle of the same commit to Play's internal test, and the
+   production planner ships the same hash (his approval in the environment `production`). He checks on the Pixel 7
+   (internal tester).
+3. **„Freigabe für die geschlossene Gruppe“** (the owner's word): the `promote` run of `play.yml`; it waits until he
+   approves it on GitHub (environment `play-closed`, required reviewer). Then it is in the closed test.
+
+Before the production planner ships, the captain checks whether a sync or code format changed (`core/…/wire`,
+`sync`, plan / pair / track codes). The formats only grow (an older reader skips new fields); if one changed otherwise,
+the planner waits for step 3 so the closed group's older app keeps working.
 
 A bug fix takes the same way, only narrower: a test that shows the bug, the fix, the runs, his word.
 

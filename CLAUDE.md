@@ -56,6 +56,8 @@ devices, servers, lists or other „how“ (those go to `docs/team/`). Every new
 ## Standing approvals (owner 2026-12-07; the auto-mode permission check reads this file too)
 Done without asking the owner, on the hash the captain names:
 - Planner ship of a green main hash to the TEST planner (map smokes as `docs/team/testing.md` asks).
+- `after-train.yml` ships each green train on `main` to the TEST planner and makes its test build by itself, without a
+  named hash (owner 2026-12-24); never production.
 - Test build: a pre-release `test-<hash>` from a green main hash the captain read.
 - `tools/ci/train.sh land`: fast-forward `main` to a train after the captain's go, CI green.
 - The captain pushes changes only under `docs/team/` straight to `main`, in a gap between trains (never code, never
