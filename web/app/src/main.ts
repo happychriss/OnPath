@@ -856,12 +856,14 @@ let freshHistory = false;
 let nextAnchors: string | null = null;
 /** The next commit is a plan from elsewhere (a GPX, a track, a suggestion): one undo step, without the old plan's anchors. */
 let nextPlain = false;
+/** The next [commit] begins a new plan at a far place: the old route's name and link stay with its Undo step. */
+let nextNewPlan = false;
 async function commit(points: LatLon[], meta?: Meta[]) {
   // a change that takes the plan past the points a tour holds (PlanCode.MAX_POINTS) is not taken – such a plan could be
   // neither saved nor kept nor shared (captain 2026-12-10, W12; Chriss 2026-12-08 „Speichern muss immer sauber gehen“):
   // the plan stays as it was, the line says why. „An die Route anhängen“ is the usual way there, a click another.
   if (!freshHistory && points.length > (planMax || 1000) && points.length > state.points.length) {
-    nextCause = null; nextPlain = false; nextAnchors = null; nextTour = undefined;
+    nextCause = null; nextPlain = false; nextAnchors = null; nextTour = undefined; nextNewPlan = false;
     status(t('web_plan_points_not_taken', planMax || 1000), 'error');
     console.info(`[Problems] TRACE plan: a change to ${points.length} points not taken (at most ${planMax || 1000})`);
     return;
@@ -890,7 +892,9 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   const tourBefore = state.tour, pointsBefore = state.points, metaBefore = state.meta;
   if (fresh) { tourUndo.length = 0; tourRedo.length = 0; } else { tourUndo.push(tourBefore); if (tourUndo.length > 100) tourUndo.shift(); tourRedo.length = 0; }
   // the plan emptied: no longer the saved route (SavedLink) – kept beside the step for its Undo
-  const cut = !points.length && pointsBefore.length && state.savedId ? savedLinkNow() : null;
+  // the same for a new plan begun at a far place: Save must not overwrite the old route
+  const newPlan = nextNewPlan; nextNewPlan = false;
+  const cut = (!points.length && pointsBefore.length && state.savedId) || (newPlan && (state.savedId || state.title)) ? savedLinkNow() : null;
   if (cut) { state.title = null; forgetSaved(); }
   if (fresh) { linkUndo.length = 0; linkRedo.length = 0; } else { linkUndo.push(cut); if (linkUndo.length > 100) linkUndo.shift(); linkRedo.length = 0; }
   const wantTour = nextTour; nextTour = undefined;
@@ -1619,6 +1623,7 @@ async function placeEdit(op: string, at: LatLon, lineSnapM: number, m: Meta, tit
   const was = new Map(state.points.map((q, i) => [key(q), state.meta[i]] as const));
   const after = dec(r.points).map((q): LatLon => (key(q) === key(at) && !was.has(key(at)) ? at : q));
   const meta = after.map((q): Meta => was.get(key(q)) ?? (key(q) === key(at) ? m : { ...(known.get(key(q)) ?? { pinned: false }) }));
+  if (op === 'poiStart') nextNewPlan = true;
   return { planned: commit(after, meta) };
 }
 
@@ -1769,7 +1774,9 @@ async function placeRows(hit: Hit, info: { title: string; sub: string; color: st
   const row = async (item: string): Promise<MenuItem> =>
     ({ ...(await row0(item)), key: item === 'SET_DESTINATION' ? 'ADD' : item, strong: item === strong });
   const row0 = async (item: string): Promise<MenuItem> => {
-    if (item === 'START_HERE') return { icon: 'tripOrigin', label: t('plan_start_here'), act: () => { fromPin(); void addPlace(hit, 'START', pin); } };
+    if (item === 'START_HERE') return { icon: 'tripOrigin', label: t('plan_start_here'), act: () => { fromPin();
+      // a plan is there: the place is too far from its one point to route (PlaceAddMenu.tooFar) – a new plan begins there
+      void (state.points.length ? placeAddAs(hit, 'poiStart') : addPlace(hit, 'START', pin)); } };
     if (item === 'GO_HERE') return goHereItem(() => { fromPin(); void fromMe(p, { pinned: true, name: info.title, kind: hit.kind, code: hit.code }); });
     if (item === 'ADD_STOP') return { icon: 'addLocation', label: t('plan_add_as_stop'), act: () => { fromPin(); void placeAddAs(hit, 'poiStop'); } };
     if (item === 'NEW_DESTINATION') return { icon: 'flag', label: t('plan_make_destination'), act: () => { fromPin(); void placeAddAs(hit, 'poiGoal'); } };
@@ -1840,9 +1847,10 @@ async function keepRows(code: string | undefined): Promise<MenuItem[]> {
 /**
  * Place menu → „Als Stopp“ (poiStop: the app's addPoiAsStop – the best place on the route, never behind the goal) or „Als
  * Ziel“ (poiGoal: poiAsNewDestination – while planning the old goal stays as the last stop, owner 2026-11-14), pinned with
- * its name. One Undo brings the plan before back.
+ * its name; „Als Start“ of a place too far to route (poiStart: poiAsNewStart – a new plan there). One Undo brings the plan
+ * before back.
  */
-async function placeAddAs(h: Hit, op: 'poiStop' | 'poiGoal') {
+async function placeAddAs(h: Hit, op: 'poiStop' | 'poiGoal' | 'poiStart') {
   const p: LatLon = [Number(h.lat.toFixed(6)), Number(h.lon.toFixed(6))];
   await queueEdit(() => placeEdit(op, p, 30, { pinned: true, name: h.title, kind: h.kind, code: h.code }, h.title ?? '', h.kind ?? ''));
 }

@@ -134,6 +134,8 @@ class PlaceMenusFlowTest {
         lateinit var menus: PlaceMenusSlice
         lateinit var kept: KeptPlacesSlice
 
+        /** Edits are weighed by the phone's rule: a leg beyond its capacity is asked about ([PhoneLongRule]). */
+        var beyondPhone = false
         var planMode = true
         var touring = false
         var activity = Activity.HIKE
@@ -205,7 +207,11 @@ class PlaceMenusFlowTest {
             override fun loadMapsForNewPoints(before: List<GeoPoint>) = Unit
             override fun keepAsDraft(why: String) = Unit
             override fun routeLine(): List<GeoPoint>? = routeLine
-            override fun recalc() = Unit
+            override fun recalc() {
+                if (!beyondPhone) return
+                causes.start()
+                run.perform(run.routeEvent(RouteRun.Event.Recalc(plan.points.toList(), activity, planMode = true, newPlan = false)))
+            }
             override fun restoreActivity(c: PlanStatus.Cause.ActivityChange) = Unit
             override fun planChanged() = Unit
             override fun myPosition(): GeoPoint? = position
@@ -229,6 +235,7 @@ class PlaceMenusFlowTest {
 
         val menusHost = object : PlaceMenusHost {
             override fun planMode() = planMode
+            override fun capKm() = com.onpath.app.routing.RouteCost.CAPACITY_KM
             override fun touring() = touring
             override fun activity() = activity
             override fun sac() = sac
@@ -277,7 +284,7 @@ class PlaceMenusFlowTest {
                 override fun loadDeferredMaps(before: List<GeoPoint>) = Unit
                 override fun recalc() = Unit
                 override fun cancelRun(why: NotRouted) { edit.cancelRun(why) }
-            })
+            }, RouteRun(longRule = com.onpath.app.routing.PhoneLongRule({ 8.0 }, { _, _, _ -> false }, lowEnd = true), askSlow = false))
             edit = PlanEditSlice(plan, run, causes, editHost, CoroutineScope(Job() + main), main)
             add = PlaceAddSlice(plan, edit, run, addHost, router, worker.asCoroutineDispatcher(), CoroutineScope(Job() + main))
             menus = PlaceMenusSlice(plan, run, add, menusHost, router, io.asCoroutineDispatcher(), CoroutineScope(Job() + main))
@@ -328,6 +335,53 @@ class PlaceMenusFlowTest {
             "Hold menu closed: POI menu opened (nothing added)",
         ), app.trace().drop(traced))
         assertEquals(listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(hut).main)
+    }
+
+    /** Chriss 2026-12-24: one point in the plan and a place too far to route → „Als Start“ begins a new plan there, ↶ brings the old one back. */
+    @Test fun aPlaceTooFarToRouteStartsANewPlanThereAndUndoBringsTheOldOneBack() {
+        val hilden = GeoPoint(51.1693, 6.9353)
+        val paris = Poi("n3", "place", "Paris", 48.8566, 2.3522) // 410 km: beyond the phone
+        val koeln = Poi("n4", "place", "Köln", 50.9375, 6.9603)
+        val app = App(listOf(hilden))
+        app.menus.openPoiMenu(koeln)
+        assertEquals("near enough: the destination", listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(koeln).main)
+        app.menus.openPoiMenu(paris)
+        assertEquals(listOf(PlaceAddMenu.Item.START_HERE), app.menus.placeMenu(paris).main)
+        app.add.poiAsNewStart(paris)
+        assertEquals(listOf(GeoPoint(paris.lat, paris.lon)), app.store.points)
+        assertNull("the menu is closed", app.menus.poiMenu)
+        app.edit.undoStep()
+        assertEquals(listOf(hilden), app.store.points)
+        // a tour runs from here: never a new plan by one tap
+        app.touring = true
+        assertEquals(listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(paris).main)
+    }
+
+    /** The window for a point too far to route: „Abbrechen“ takes it back, „Von hier starten“ begins the plan there. */
+    @Test fun theTooFarWindowTakesThePointBackOrStartsThere() {
+        val hilden = GeoPoint(51.1693, 6.9353); val koeln = GeoPoint(50.9375, 6.9603); val wien = GeoPoint(48.2082, 16.3738)
+        fun asked(vararg plan: GeoPoint) = App(plan.toList()).also { app ->
+            app.beyondPhone = true
+            app.edit.change { add(wien) }
+            assertEquals("the new point is what is too far", wien, app.edit.farNewPoint(app.run.routeRun.longAskLeg))
+        }
+        val cancelled = asked(hilden)
+        cancelled.run.perform(cancelled.run.routeEvent(RouteRun.Event.LongAnswer(false, cancelled.plan.points.toList())))
+        assertEquals(listOf(hilden), cancelled.store.points)
+        for (plan in listOf(listOf(hilden), listOf(hilden, koeln))) {
+            val there = asked(*plan.toTypedArray())
+            there.edit.startAtFarPoint(wien)
+            assertEquals(listOf(wien), there.store.points)
+            assertNull(there.run.longRouteAsk)
+            there.edit.undoStep()
+            assertEquals("Undo: the plan before the far point", plan, there.store.points)
+        }
+        // during a tour, or when no single new point is the reason: only the way back
+        val tour = asked(hilden); tour.touring = true
+        assertNull(tour.edit.farNewPoint(tour.run.routeRun.longAskLeg))
+        val moved = App(listOf(hilden, koeln)); moved.beyondPhone = true
+        moved.edit.change { set(1, wien) }
+        assertNull(moved.edit.farNewPoint(moved.run.routeRun.longAskLeg))
     }
 
     @Test fun aPlaceBesideThePlanHasItsRowsDecidedOnThePathsBeforeTheMenuOpensAndNothingJumps() {

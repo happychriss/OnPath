@@ -841,6 +841,13 @@
     "confidence": "sicher",
     "max": 24
   },
+  "plan_far_start": {
+    "area": "Plan (long route question)",
+    "context": "Button of the window for a new point too far to route (app and planner): a new plan begins at that point. Beside common_cancel, which takes the point away again.",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
   "plan_go_here": {
     "area": "Map (Plan)",
     "context": "Menu row on an empty plan: route from my position to this spot (the line under it: plan_from_my_position or why it is off). Owner's words 2026-11-26 (docs/team/items/2026-11-26-context-menus-wording.md): Start · Stopp · Ziel, every route action „Als …“.",

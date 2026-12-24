@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-24, fix/far-place-as-start, Chriss „ja, für mobile und für plan“): parity reasons (3) shared code + (4) planner changed the same – one point in the plan and a place too far to route: the menu says „Als Start“ (a new plan there, ↶ brings the old one back; PlaceAddMenu.tooFar, app 300 km, planner its browser limit); the window for a point too far away has [Abbrechen] [Von hier starten] on both sides. Nothing to do.
 - → [hp] (donald 2026-12-24, fix/search-card-stays, Chriss): parity reason (1) other side has it – the found place's name chip no longer lies on the open search page; in the planner the results list and the sheet lie over the chip already (read in the code, not tried in the browser). Nothing to do.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
 - → [hp] (donald 2026-12-14, fix/largest-font-sheet): parity reason (1) app only – Android's font size; the planner writes the heights above its profile. Nothing to do.

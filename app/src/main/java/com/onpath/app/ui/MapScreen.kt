@@ -311,7 +311,8 @@ fun MapScreen(
         sac = vm.planRoute.sac, onSac = vm.planRoute::selectSac,
     )
     if (vm.planEdit.routeBackAsk && rec != null) RouteBackDialog(onYes = { vm.tourEdits.answerRouteBack(true) }, onNo = { vm.tourEdits.answerRouteBack(false) })
-    vm.planRun.longRouteAsk?.let { s -> LongRouteDialog(s, vm.planRoute.activity, onPlan = { vm.answerLongRoute(true) }, onCancel = { vm.answerLongRoute(false) }) }
+    vm.planRun.longRouteAsk?.let { s -> LongRouteDialog(s, vm.planRoute.activity, onPlan = { vm.answerLongRoute(true) }, onCancel = { vm.answerLongRoute(false) },
+        onStartThere = { LongLegShown.leg = null; vm.planEdit.startAtFarPoint(it) }) }
     when (val ask = vm.tour.endAsk) {
         EndAsk.Plain -> EndTourDialog(onSave = { vm.tourEnd.endTour() }, onDelete = { vm.tourEnd.endTourAndDelete() },
             onDismiss = { vm.tour.dismissEndAsk() }, activity = vm.planRoute.activity, stats = rec?.let { EndStats(it.distanceM, it.elapsedS, it.ascentM) })

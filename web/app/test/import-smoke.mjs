@@ -25,9 +25,14 @@ const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Mera
 const { server, url, browser, check, fails, errors } = await start({ segments });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
 await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('onpath.activity', 'BIKE_TOURING'); sessionStorage.setItem('seeded', '1'); } });
-// Photon (online search) answers "Hilden" with one town – no network in the test
-await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [
-  { type: 'Feature', geometry: { type: 'Point', coordinates: [6.9353, 51.1693] }, properties: { name: 'Hilden', osm_key: 'place', osm_value: 'town', type: 'city', country: 'Deutschland', state: 'Nordrhein-Westfalen' } }] }) }));
+// Photon (online search) answers with the one town asked for – no network in the test
+const TOWNS = { Hilden: [6.9353, 51.1693], 'Buenos Aires': [-58.3816, -34.6037], 'München': [11.5755, 48.1374] };
+await ctx.route('https://photon.komoot.io/**', (r) => {
+  const asked = new URL(r.request().url()).searchParams.get('q') ?? '';
+  const name = Object.keys(TOWNS).find((n) => asked.startsWith(n)) ?? 'Hilden';
+  return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [
+    { type: 'Feature', geometry: { type: 'Point', coordinates: TOWNS[name] }, properties: { name, osm_key: 'place', osm_value: 'town', type: 'city' } }] }) });
+});
 const page = await ctx.newPage();
 watchErrors(page, errors);
 let rd5Requests = 0;
@@ -118,10 +123,11 @@ const toHilden = async () => {
 };
 // a pick opens the pin's hold menu by itself (app 6714ad6f): [row] = the row's text (or several, clicked one after the other)
 let hildenRows = [];
-const hildenAs = async (row) => {
-  await page.fill('#q', 'Hilden');
-  await page.waitForSelector('#results .hit:has-text("Hilden")', { timeout: 30_000 });
-  await page.click('#results .hit:has-text("Hilden")');
+const hildenAs = (row) => placeAs('Hilden', row);
+const placeAs = async (town, row) => {
+  await page.fill('#q', town);
+  await page.waitForSelector(`#results .hit:has-text("${town}")`, { timeout: 30_000 });
+  await page.click(`#results .hit:has-text("${town}")`);
   const menu = '.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu';
   await page.waitForSelector(menu, { timeout: 30_000 });
   // the rows as shown, the tinted (likelier) one marked „*“
@@ -195,6 +201,49 @@ if (await page.$('dialog.longroute #lrPlan')) {
   await page.click('#lrFresh');
   await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
   check(!(await page.$('dialog.longroute')) && await pins() === 1, 'too far: Set as start – only the new point');
+}
+// (c2) Chriss 2026-12-24: a point in San Francisco, „Buenos Aires“ searched – too far to route, so its menu says „Als Start“
+// (never „Als Ziel“): tapped, a new plan begins there; ↶ brings San Francisco back
+{
+  const word = (k) => page.evaluate((key) => window.__t(key), k);
+  const [asStart, asGoal] = [await word('plan_start_here'), await word('plan_make_destination')];
+  const onlyPoint = async (name) => await pins() === 1 && (await summaryText()).includes(name) && !(await page.$('dialog.longroute'));
+  const onePoint = (at, name) => page.evaluate(([q, n]) => window.__engine.encode({ points: [q], activity: 'BIKE_TOURING', sac: 2, pinned: [0], names: { 0: n }, title: null }), [at, name]);
+  await gotoLink(page, url + 'index.html#p=' + await onePoint([37.7749, -122.4194], 'San Francisco'));
+  await waitUntil(() => onlyPoint('San Francisco'));
+  await placeAs('Buenos Aires', []);
+  const shots = path.join(here, '../../engine/build');
+  await page.waitForTimeout(700); await page.screenshot({ path: path.join(shots, 'far-place-menu.png') }).catch(() => {}); // stays off: a picture
+  check(hildenRows.includes(asStart) && !hildenRows.includes(asGoal), `San Francisco → Buenos Aires: the menu starts there, no destination (${hildenRows.join(' · ')})`);
+  await page.locator(':is(.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu) button').first().click();
+  await waitUntil(() => onlyPoint('Buenos Aires'));
+  check(await onlyPoint('Buenos Aires'), `a new plan at Buenos Aires, no question (${await summaryText()})`);
+  if (await page.$('#lrFresh')) await page.click('#lrFresh');
+  await page.click('#undo');
+  await waitUntil(() => onlyPoint('San Francisco'));
+  check(await onlyPoint('San Francisco'), `↶: San Francisco is back (${await summaryText()})`);
+  // near enough to route (Hilden → München, 475 km): the destination, as before
+  await gotoLink(page, url + 'index.html#p=' + await onePoint([51.1693, 6.9353], 'Hilden'));
+  await waitUntil(() => onlyPoint('Hilden'));
+  await placeAs('München', []);
+  check(hildenRows.includes(asGoal) && !hildenRows.includes(asStart), `Hilden → München: the destination (${hildenRows.join(' · ')})`);
+  await page.keyboard.press('Escape');
+  // a click on the map too far to route: Cancel – and Escape – take the point away again, the plan is as it was
+  for (const how of ['Escape', 'Cancel']) {
+    await page.evaluate(() => window.__map.jumpTo({ center: [-58.4, -34.6], zoom: 8 }));
+    await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
+    await clickAt(-58.4, -34.6);
+    await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
+    if (how === 'Escape') {
+      const buttons = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.textContent.trim()));
+      check(buttons.join() === [await word('common_cancel'), await word('plan_far_start')].join(), `too far: Cancel, then the start there (${buttons.join(' · ')})`);
+      await page.screenshot({ path: path.join(shots, 'far-place-window.png') }).catch(() => {});
+      await page.keyboard.press('Escape');
+    } else await page.click('#lrCancel', { timeout: 5_000 }).catch(() => {});
+    await waitUntil(() => onlyPoint('Hilden'));
+    check(await onlyPoint('Hilden'), `${how}: the far point is gone, the plan as before (${await pins()} points, ${await summaryText()})`);
+    if (await page.$('#lrFresh')) { await page.click('#lrFresh'); await waitUntil(async () => !(await page.$('dialog.longroute'))); await page.click('#undo'); await waitUntil(() => onlyPoint('Hilden')); }
+  }
 }
 // (d) + New in the plan bar (owner 2026-11-06: the one way – the plan row has no ✕ any more): the unsaved plan asks
 // „Save plan?“ (Chriss 2026-12-10, the planner only) – Discard: the plan goes into the recycle bin; undo brings it back.

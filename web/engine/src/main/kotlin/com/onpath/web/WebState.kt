@@ -373,7 +373,8 @@ object WebRules {
     fun pinMenuRows(main: String, pin: Boolean, keep: Boolean, fromMe: Boolean = true): String {
         val n = names(main)
         val menu = addMenu(n)
-        val emptyPlan = menu.main.any { it == PlaceAddMenu.Item.START_HERE || it == PlaceAddMenu.Item.GO_HERE }
+        // „Als Start“ alone = a place too far from the plan's one point (PlaceAddMenu.tooFar), no empty plan
+        val emptyPlan = PlaceAddMenu.Item.GO_HERE in menu.main
         return PinMenuItems.of(emptyPlan, startHere = "START_HERE" in n, menu = menu, pin = pin, keep = keep, roundTrip = "ROUND_TRIP_HERE" in n,
             fromMe = fromMe, overnight = "OVERNIGHT" in n)
             .joinToString(",", "[", "]") { "\"${if (it == PinMenuItems.Row.ROUND_TRIP) "ROUND_TRIP_HERE" else it.name}\"" }

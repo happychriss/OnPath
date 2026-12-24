@@ -13,5 +13,5 @@ class AppPlanRunHost(private val vm: AppViewModel) : PlanRunHost {
     override fun loadDeferredMaps(before: List<GeoPoint>) = vm.cellsForNewPoints(before, vm.plan.points)
     override fun recalc() = vm.recalc()
     override fun cancelRun(why: NotRouted) = vm.planEdit.cancelRun(why)
-    override fun longAsked(ask: com.onpath.app.routing.LongAsk) = LongLegs.asked(ask, vm.planPointRows(), vm.plan.points.size)
+    override fun longAsked(ask: com.onpath.app.routing.LongAsk) = LongLegs.asked(ask, vm.planPointRows(), vm.plan.points.size, vm.planEdit.farNewPoint(ask))
 }

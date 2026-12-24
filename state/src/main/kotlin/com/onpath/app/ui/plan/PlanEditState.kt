@@ -17,6 +17,7 @@ import com.onpath.app.domain.plan.RunCause
 import com.onpath.app.navigation.TourSplit
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.LongAsk
 import com.onpath.app.routing.PlanEdits
 import com.onpath.app.routing.PlanPointRow
 import com.onpath.app.routing.PlanPoints
@@ -130,6 +131,9 @@ open class PlanEditState(
     /** The found place the last edit added ([TakenPin]): a Cancel that undoes that edit shows its pin again. */
     var pinTaken: TakenPin? = null
 
+    /** The point the last edit added, when that is all it did; null after any other edit or Undo / Redo ([farNewPoint]). */
+    private var addedAlone: GeoPoint? = null
+
     /** Nearest place / hut / peak for route points without a name of their own (offline index, RouteNamer.label). */
     var nearbyNames by mutableStateOf<Map<GeoPoint, String>>(emptyMap())
         private set
@@ -146,6 +150,7 @@ open class PlanEditState(
         // editing on a map that keeps turning is confusing: stop following, the map stays at its angle (owner)
         host.stopFollowingWhenMapTurns()
         val before = plan.edit(block)
+        addedAlone = waypoints.filter { it !in before }.singleOrNull()?.takeIf { waypoints.size == before.size + 1 }
         if (WholeRoute.firstRoute(before.size, waypoints.size)) planRun.routeEvent(RouteRun.Event.FitNext)
         host.setRoutingSpot(RoutingSpot.of(before, waypoints))
         host.loadMapsForNewPoints(before)
@@ -337,6 +342,7 @@ open class PlanEditState(
     private fun step(prev: List<GeoPoint>?, what: String) {
         if (prev == null) { Problems.trace("plan", "$what: nothing to ${what.lowercase()}"); return }
         Problems.trace("plan", "$what: plan ${waypoints.size} → ${prev.size} points")
+        addedAlone = null
         pinTaken = null // the user's own Undo / Redo: a later Cancel does not bring a pin back
         val before = waypoints.toList()
         host.setRoutingSpot(RoutingSpot.of(before, prev))
@@ -413,6 +419,27 @@ open class PlanEditState(
             host.searchMark = p
             Problems.trace("plan", "Cancel took back the add of \"${p.title()}\": its pin is shown again")
         }
+    }
+
+    /**
+     * The new point that made the leg of [ask] too long to route: the one point the last edit added, at an end of that leg.
+     * The window then offers „Von hier starten“ ([startAtFarPoint]), as the planner's (longroute.ts farPoint). Null: another
+     * reason, a leg that can be routed, or a tour (it never gets a new plan by one tap).
+     */
+    fun farNewPoint(ask: LongAsk?): GeoPoint? {
+        if (ask == null || !ask.beyond || host.touring()) return null
+        return addedAlone?.takeIf { it == waypoints.getOrNull(ask.leg) || it == waypoints.getOrNull(ask.leg + 1) }
+    }
+
+    /**
+     * „Von hier starten“ in the window for a point too far to route: the edit that added [p] is taken back (as
+     * „Abbrechen“ does), then a new plan begins at [p] – one Undo step brings the plan before back.
+     */
+    fun startAtFarPoint(p: GeoPoint) {
+        Problems.trace("plan", "Too far to route: a new plan starts at the far point")
+        planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(false, waypoints.toList())))
+        host.removePin("the plan starts there")
+        set(listOf(p))
     }
 
     /**
