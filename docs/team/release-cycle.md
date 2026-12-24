@@ -80,6 +80,7 @@ with: uninstall, install, the first five minutes as a beginner.
 ## On the road: only the phone and the cloud (no donald, no HP)
 
 The owner reports a bug by voice; a cloud thread fixes it and it reaches the closed test without a computer of his.
+Order (owner 2026-12-24): „OnPath Test“ → internal test → closed test, each step on his own word.
 
 | Step | How | Who |
 | --- | --- | --- |
@@ -90,7 +91,8 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
 | try it on the phone | `prerelease.yml` by dispatch (the full 40-character hash, or empty for `main`) → `test-<hash>`; „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
 | release | the owner's word, then the push of version + notes (`release.yml`) | merge thread |
 | planner to production | `web.yml` by dispatch: deploy + environment production → his approval | cloud, owner approves |
-| Play | `play.yml` by dispatch: `upload` with dry run off, after the release run (needs his word; only once a rehearsal has shown that `play-closed` waits for him) → internal → his approval → closed test | cloud, owner approves |
+| internal test | the owner says „bereit für den internen Test“: that is his word for the release push and for `play.yml` by dispatch, `upload`, dry run off, as soon as the GitHub release exists. Then cancel that run where it waits at `play-closed` and run `check`: it lists what is on which track. He tries it on the Pixel 7 | cloud |
+| closed test | the owner says „Freigabe für die geschlossene Gruppe“: `play.yml` by dispatch, `promote`, dry run off → waits → his approval | cloud, owner approves |
 
 - **The approval:** in Chrome with „Desktop site“, not in the GitHub app. The run's link → „Review deployments“ → tick
   the environment (`production` or `play-closed`) → „Approve and deploy“. Rehearsal that changes nothing: `play.yml`, `promote`, dry run on, a version that is
@@ -106,7 +108,9 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
 - **The Play upload fails:** the testers keep their version. The run keeps the signed bundle for 3 days (artifact
   `play-bundle`): the owner downloads it in the browser, unzips it and uploads it in the Play Console; or he uses the fix
   in „OnPath Test“ until he is back.
-- A run that waits for an approval holds the queue of `play.yml`: cancel a rehearsal nobody will approve.
+- A run that waits for an approval holds the queue of `play.yml`, `check` too: cancel one nobody will approve now.
+- **Right before a real upload** read the thread's new messages once more: a commit to Play cannot be taken back, and its
+  version number is used up (a fix needs the next one).
 
 ## Limits of the Play way
 
