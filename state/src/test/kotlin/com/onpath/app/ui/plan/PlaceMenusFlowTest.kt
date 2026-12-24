@@ -338,7 +338,7 @@ class PlaceMenusFlowTest {
     }
 
     /** Chriss 2026-12-24: one point in the plan and a place too far to route → „Als Start“ begins a new plan there, ↶ brings the old one back. */
-    @Test fun aPlaceTooFarToRouteStartsANewPlanThereAndUndoBringsTheOldOneBack() {
+    @Test fun aPlaceTooFarToRouteStartsANewPlanThereByTheMenuOrTheWindowAndUndoBringsTheOldOneBack() {
         val hilden = GeoPoint(51.1693, 6.9353)
         val paris = Poi("n3", "place", "Paris", 48.8566, 2.3522) // 410 km: beyond the phone
         val koeln = Poi("n4", "place", "Köln", 50.9375, 6.9603)
@@ -355,11 +355,12 @@ class PlaceMenusFlowTest {
         // a tour runs from here: never a new plan by one tap
         app.touring = true
         assertEquals(listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(paris).main)
+        theTooFarWindow(hilden, GeoPoint(koeln.lat, koeln.lon))
     }
 
-    /** The window for a point too far to route: „Abbrechen“ takes it back, „Von hier starten“ begins the plan there. */
-    @Test fun theTooFarWindowTakesThePointBackOrStartsThere() {
-        val hilden = GeoPoint(51.1693, 6.9353); val koeln = GeoPoint(50.9375, 6.9603); val wien = GeoPoint(48.2082, 16.3738)
+    /** The window for a point too far to route (a hold on the empty map): „Abbrechen“ takes it back, „Von hier starten“ begins the plan there. */
+    private fun theTooFarWindow(hilden: GeoPoint, koeln: GeoPoint) {
+        val wien = GeoPoint(48.2082, 16.3738)
         fun asked(vararg plan: GeoPoint) = App(plan.toList()).also { app ->
             app.beyondPhone = true
             app.edit.change { add(wien) }
