@@ -102,7 +102,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Planner: the map jerks 22 px when an existing pin's…** → [detail](items/2026-12-05-planner-the-map-jerks-22-px-when-an-exis.md)
 - **Day window keeps the old build note** → [detail](items/2026-12-05-day-window-keeps-the-old-build-note.md)
 - **Planner: "straight line for now" under a finished…** → [detail](items/2026-12-05-planner-straight-line-for-now-under-a-fi.md)
-- **noway-smoke flickers (05.12.)** → [detail](items/2026-12-05-noway-smoke-flickers-05-12.md)
 - **Pace of a browser trip on the phone** → [detail](items/2026-12-05-pace-of-a-browser-trip-on-the-phone.md)
 - **sync-smoke on main (donald's build)…** → [detail](items/2026-12-05-sync-smoke-on-main-donald-s-build-save-w.md)
 - **S10 check 05.12.…** → [detail](items/2026-12-05-s10-check-05-12-donald-test-build-of-mai.md)
