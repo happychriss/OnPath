@@ -99,7 +99,7 @@ The owner reports a bug by voice; a cloud thread fixes it and it reaches the clo
 - **Runs that wait until donald is back:** the chain, the device check on the Pixel 7, map builds in bulk, the website
   pictures. A release without them says so in the message that asks for his word. A new area is still built on demand.
 - **A test build on the phone:** „Interne Updates“ is under Settings → Diagnostics → „Developer tools“ (opened by a tap),
-  about a screen down. Tell the owner „update now“ only when the release text of `test-<hash>` carries the `base:` line:
+  about a screen down. Android asks once to trust „OnPath Test“ as a source, before its first update. Tell the owner „update now“ only when the release text of `test-<hash>` carries the `base:` line:
   `prerelease.yml` writes it by itself after the green emulator probe; before that the app says „Du hast die neueste
   Version“. An app installed after the build was published is not offered it. The version number does not tell two
   test builds apart.
