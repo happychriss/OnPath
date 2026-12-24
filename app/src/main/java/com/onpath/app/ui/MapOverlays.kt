@@ -129,7 +129,8 @@ fun MapOverlayHost(
     // the found place's name chip "Name ›" under its pin (owner; the name only – the menu
     // itself opens with the pick): only where the plan can be edited – this host draws nothing in Navigate or while a
     // track is shown (the pin itself stays there, MapScreen hides it in Navigate); hidden while the pin's menu is open
-    vm.searchFlow.searchMark?.takeIf { vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }?.let { m ->
+    // and while the search page covers the map (this host is drawn over that page) – back with „Cancel“, nothing changed
+    vm.searchFlow.searchMark?.takeIf { !vm.searchFlow.searchOpen && vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }?.let { m ->
         cameraTick() // re-read the projection on every camera move
         c.toScreen(GeoPoint(m.lat, m.lon))?.let { s ->
             PinChipAt(Offset(s.x, s.y), topPx, bottomPx) { PinChip(m.title(), onClick = vm.placeMenus::openPinMenu) }

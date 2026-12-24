@@ -6,11 +6,15 @@ import androidx.test.uiautomator.By
 import com.onpath.app.search.Place
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.common_cancel
 import com.onpath.strings.place_favourite_add
 import com.onpath.strings.place_favourite_on
 import com.onpath.strings.place_home_set
+import com.onpath.strings.plan_pin_chip_desc
+import com.onpath.strings.plan_hint_first_point_question
 import com.onpath.strings.search_favourites
 import com.onpath.strings.search_home
+import com.onpath.strings.search_placeholder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -51,6 +55,40 @@ class KeptPlacesE2ETest : E2EBase() {
             read { vm -> vm.search.ui.favourites.map { it.place.id } })
         assertEquals("no home in the app", null, read { vm -> vm.search.ui.home })
         shot("kept-search")
+    }
+
+    /**
+     * Field bug (Chriss 2026-12-24, „Restaurant Olive“): a found place looked at, nothing chosen, the search tapped again –
+     * the pin's name chip lay on the search page and took its taps (seen with the keyboard closed: open, it hides a chip
+     * this low). The search covers the map with all its signs; „Cancel“ brings the map back as it was, the found place with
+     * its chip included.
+     */
+    @Test fun theFoundPlacesChipIsNotOnTheSearchPage() {
+        launch()
+        val olive = Place("olive-1", "Restaurant Olive", "restaurant", MERAN_LAT + 0.002, MERAN_LON)
+        val chip = By.desc(Txt.s(Res.string.plan_pin_chip_desc, "Restaurant Olive"))
+        scenario.onActivity { vm(it).searchFlow.pickSearchResult(olive) }
+        waitUntil("the picked place's menu", 20_000) { read { it.placeMenus.poiMenu } != null }
+        pause(1_000, "the menu rests where the map put it")
+        shot("chip-1-menu")
+        device.pressBack() // nothing chosen
+        assertNotNull("the menu closed, the place keeps its chip", findFresh(chip, 5_000))
+        shot("chip-2-map")
+
+        clickText(Txt.s(Res.string.plan_hint_first_point_question))
+        assertNotNull("the search page", findFresh(By.text(Txt.s(Res.string.search_placeholder)), 10_000))
+        pause(1_000, "the search page has faded in")
+        shot("chip-3-search")
+        device.pressBack() // closes the keyboard only
+        pause(1_000, "the keyboard is down")
+        shot("chip-3b-search-no-keyboard")
+        assertTrue("the search page is still open", read { it.searchFlow.searchOpen })
+        assertTrue("no chip of the old place on the search page", goneFresh(chip, 2_000))
+
+        clickText(Txt.s(Res.string.common_cancel))
+        assertNotNull("Cancel changes nothing: the found place is still there", findFresh(chip, 5_000))
+        assertEquals("olive-1", read { it.searchFlow.searchMark?.id })
+        shot("chip-4-back")
     }
 
     private fun <T> read(f: (com.onpath.app.ui.AppViewModel) -> T): T {
