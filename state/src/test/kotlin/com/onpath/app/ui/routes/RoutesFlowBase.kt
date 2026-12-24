@@ -92,7 +92,10 @@ abstract class RoutesFlowBase {
         override var savedPoints: List<GeoPoint>? = null
     }
 
-    protected class MemoryPrefs(override var activity: Activity = Activity.HIKE, override var sac: Int = 2) : PlanRoutePrefs
+    protected class MemoryPrefs(private val plan: PlanStore, override var activity: Activity = Activity.HIKE, override var sac: Int = 2) : PlanRoutePrefs {
+        override var planSac: Int? = null
+        override val hasPlan: Boolean get() = plan.points.isNotEmpty()
+    }
 
     protected class FakeRouter(val legs: File) : RouterPort {
         val engine = FakeRoutingEngine()
@@ -167,7 +170,7 @@ abstract class RoutesFlowBase {
 
         // the edges
         val planStore = MemoryPlanStore()
-        val prefs = MemoryPrefs()
+        val prefs = MemoryPrefs(planStore)
         val router = FakeRouter(File(tmp.root, "legs")).also { r -> r.onRoute = { log += "$where: router call" } }
         val plansOf = HashMap<Long, List<GpxWaypoint>>()
         /** Every row written under Zuletzt, in order. */
@@ -299,7 +302,9 @@ abstract class RoutesFlowBase {
             override fun pause(pause: Boolean) {}
             override fun stop() {}
         })
-        val planRoute: PlanRouteSlice = PlanRouteSlice(prefs, router, object : TimesStore {
+        val planRoute: PlanRouteSlice = newPlanRoute()
+        /** The slice as an app start makes it from [prefs] and [planStore]. */
+        fun newPlanRoute(): PlanRouteSlice = PlanRouteSlice(prefs, router, object : TimesStore {
             override fun loadSegments(id: Long) = db.loadSegments(id)
             override fun planGroups(id: Long, distanceM: Double): DoubleArray? = null
             override fun putPlanGroups(id: Long, distanceM: Double, groups: DoubleArray) {}
