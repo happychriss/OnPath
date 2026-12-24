@@ -97,7 +97,7 @@ Order (owner 2026-12-24): „OnPath Test“ → internal test → closed test, e
 | fix + tests | branch from the cloud. No Android SDK there: `unit.yml` by dispatch on the branch (`scope` full) stands in for `gate.sh`; E2E: `tools/ci/e2e_github.sh`; planner: `web.yml` by dispatch. Read a red run in the job log (artifacts are not reachable from the cloud) | cloud thread |
 | a changed screen | `screenshots.yml` by dispatch on the branch records the changed pictures and commits them to it; pull, look, show them in the chat | cloud thread |
 | onto `main` | the captain's go, the train | merge thread |
-| try it on the phone | `prerelease.yml` by dispatch (the full 40-character hash, or empty for `main`) → `test-<hash>`; „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
+| try it on the phone | after the train `test-<hash>` and the test planner come by themselves (`after-train.yml`); by hand: `prerelease.yml` with the full 40-character hash. „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
 | release | the owner's word, then the push of version + notes (`release.yml`) | merge thread |
 | planner to production | `web.yml` by dispatch: deploy + environment production → his approval | cloud, owner approves |
 | internal test | the owner says „bereit für den internen Test“: that is his word for the release push and for `play.yml` by dispatch, `upload`, dry run off, as soon as the GitHub release exists. Then cancel that run where it waits at `play-closed` and run `check`: it lists what is on which track. He tries it on the Pixel 7 | cloud |
@@ -112,8 +112,8 @@ Order (owner 2026-12-24): „OnPath Test“ → internal test → closed test, e
 - **A test build on the phone:** „Interne Updates“ is under Settings → Diagnostics → „Developer tools“ (opened by a tap),
   about a screen down. Android asks once to trust „OnPath Test“ as a source, before its first update. Tell the owner „update now“ only when the release text of `test-<hash>` carries the `base:` line:
   `prerelease.yml` writes it by itself after the green emulator probe; before that the app says „Du hast die neueste
-  Version“. An app installed after the build was published is not offered it. The version number does not tell two
-  test builds apart.
+  Version“. An app installed after the build was published is not offered it. „Über OnPath“ and the
+  diagnostics' first line name the running test build (`test-<hash>`).
 - **The Play upload fails:** the testers keep their version. The run keeps the signed bundle for 3 days (artifact
   `play-bundle`): the owner downloads it in the browser, unzips it and uploads it in the Play Console; or he uses the fix
   in „OnPath Test“ until he is back.
