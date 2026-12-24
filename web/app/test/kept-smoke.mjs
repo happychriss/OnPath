@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { waitUntil } from './waittrue.mjs';
-import { segmentsDir, cellStoreDir, start, watchErrors } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, watchErrors, t } from './harness.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = segmentsDir(process.argv[2]);
@@ -93,7 +93,7 @@ const emptySearch = async (page) => {
 
   const vellau = await pickFirst(page, 'Vellau');
   let rows = await menuRows(page);
-  check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|Remove pin',
+  check(rows.join('|') === `Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|${t('common_cancel')}`,
     `found place's menu: the kept-place row after the route rows, before Google (${rows.join(' · ')})`);
   check(!rows.includes('Set as home') && !rows.includes('Remove home'), 'Zuhause off: no „Set as home“ in the found place\'s menu');
   check(await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((d) =>

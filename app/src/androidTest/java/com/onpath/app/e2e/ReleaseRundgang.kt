@@ -34,6 +34,7 @@ import com.onpath.app.ui.AppViewModel
 import com.onpath.app.domain.RoutesTab
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.common_cancel
 import com.onpath.strings.common_delete
 import com.onpath.strings.routes_overview_follow
 import com.onpath.strings.routes_act_chip_desc
@@ -48,7 +49,6 @@ import com.onpath.strings.nav_mid_lead
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_pin_chip_desc
-import com.onpath.strings.plan_remove_pin
 import com.onpath.strings.nav_route_back
 import com.onpath.strings.nav_route_back_title
 import com.onpath.strings.plan_start_here
@@ -395,7 +395,7 @@ class ReleaseRundgang : E2EBase() {
         scenario.onActivity { vm(it).searchFlow.pickSearchResult(hit) }
         waitUntil("the pick's pin", 10_000) { read { it.searchFlow.searchMark } != null }
         waitUntil("the pin's menu opens by itself", 30_000) { read { vm -> vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) == true } }
-        assertNotNull("its menu ends with \"Remove pin\"", findFresh(By.text(Txt.s(Res.string.plan_remove_pin)), 5_000))
+        assertNotNull("its menu ends with „Abbrechen“", findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000))
         shot("3-picked-menu-open")
     }
 
@@ -433,9 +433,9 @@ class ReleaseRundgang : E2EBase() {
         waitUntil("a) its menu opens there", 30_000) { read { it.placeMenus.poiMenu }?.let { Geo.distance(GeoPoint(it.lat, it.lon), PIN) < 30 } == true }
         shot("2-shared-with-coordinate")
         // c) the pin + name chip (owner 2026-11-02): closing the menu keeps the pin; its chip opens the menu again;
-        // "Nadel entfernen" removes it
+        // „Abbrechen“ removes it, the plan stays and the map goes back to it (Chriss 2026-12-24)
         val name = read { it.searchFlow.searchMark }!!.title()
-        assertNotNull("\"Remove pin\" in the pin's menu", findFresh(By.text(Txt.s(Res.string.plan_remove_pin)), 5_000))
+        assertNotNull("„Abbrechen“ in the pin's menu", findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000))
         scenario.onActivity { vm(it).placeMenus.closeMapOverlays("rundgang: tap elsewhere") }
         waitUntil("c) the menu closed", 5_000) { read { it.placeMenus.poiMenu } == null }
         assertNotNull("c) the pin stays when its menu closes", read { it.searchFlow.searchMark })
@@ -446,8 +446,17 @@ class ReleaseRundgang : E2EBase() {
         shot("3-pin-and-chip")
         chip!!.click()
         waitUntil("c) the chip opens the pin's menu", 5_000) { read { it.placeMenus.poiMenu } != null }
-        clickText(Txt.s(Res.string.plan_remove_pin))
-        waitUntil("c) \"Remove pin\" removes it", 5_000) { read { it.searchFlow.searchMark } == null && read { it.placeMenus.poiMenu } == null }
+        val planned = GeoPoint(PIN.lat + 0.05, PIN.lon) // ~5.5 km away: the map is not there yet
+        scenario.onActivity { vm(it).planEdit.set(listOf(planned)) }
+        waitUntil("c) its menu with a plan of one point", 5_000) { read { it.plan.points.toList() } == listOf(planned) }
+        clickText(Txt.s(Res.string.common_cancel))
+        waitUntil("c) „Abbrechen“ removes it", 5_000) { read { it.searchFlow.searchMark } == null && read { it.placeMenus.poiMenu } == null }
+        assertEquals("c) the plan is as it was", listOf(planned), read { it.plan.points.toList() })
+        var centre: GeoPoint? = null
+        waitUntil("c) the map is back at the plan", 15_000, { "$centre" }) {
+            onMap { m -> centre = m.cameraPosition.target?.let { GeoPoint(it.latitude, it.longitude) } }
+            centre?.let { Geo.distance(it, planned) < 1_000 } == true
+        }
         shot("4-pin-removed")
     }
 

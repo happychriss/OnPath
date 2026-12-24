@@ -23,18 +23,23 @@ const segments = segmentsDir(process.argv[2]);
 const fixture = (n) => path.join(here, 'fixtures', n);
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const { server, url, browser, check, fails, errors } = await start({ segments });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
-await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('onpath.activity', 'BIKE_TOURING'); sessionStorage.setItem('seeded', '1'); } });
 // Photon (online search) answers with the one town asked for – no network in the test
 const TOWNS = { Hilden: [6.9353, 51.1693], 'Buenos Aires': [-58.3816, -34.6037], 'München': [11.5755, 48.1374] };
-await ctx.route('https://photon.komoot.io/**', (r) => {
-  const asked = new URL(r.request().url()).searchParams.get('q') ?? '';
-  const name = Object.keys(TOWNS).find((n) => asked.startsWith(n)) ?? 'Hilden';
-  return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [
-    { type: 'Feature', geometry: { type: 'Point', coordinates: TOWNS[name] }, properties: { name, osm_key: 'place', osm_value: 'town', type: 'city' } }] }) });
-});
-const page = await ctx.newPage();
-watchErrors(page, errors);
+/** A page of its own browser storage (its tours, its drafts). */
+const newPage = async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('onpath.activity', 'BIKE_TOURING'); sessionStorage.setItem('seeded', '1'); } });
+  await ctx.route('https://photon.komoot.io/**', (r) => {
+    const asked = new URL(r.request().url()).searchParams.get('q') ?? '';
+    const name = Object.keys(TOWNS).find((n) => asked.startsWith(n)) ?? 'Hilden';
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ type: 'FeatureCollection', features: [
+      { type: 'Feature', geometry: { type: 'Point', coordinates: TOWNS[name] }, properties: { name, osm_key: 'place', osm_value: 'town', type: 'city' } }] }) });
+  });
+  const p = await ctx.newPage();
+  watchErrors(p, errors);
+  return p;
+};
+let page = await newPage();
 let rd5Requests = 0;
 page.on('request', (r) => { if (/\/segments\//.test(r.url()) && !/E10_N45/.test(r.url())) rd5Requests++; }); // the start view's own prefetch (E10_N45) does not count
 const pins = () => page.evaluate(() => document.querySelectorAll('.pin').length);
@@ -101,11 +106,11 @@ await clickAt(11.16, 52.05);
 await page.waitForSelector('dialog.longroute, .holdaddpopup button', { timeout: 30_000 });
 if (await page.locator('.holdaddpopup').count()) await page.click('.holdaddpopup button:first-of-type');
 // one new point far from a short plan: the far question (owner 2026-11-27 variant C) instead of the long-leg question –
-// „… is about N km away“ · [Start from here] [Calculate route]; „Start from here“ + ↶ brings the short route back
+// „… is about N km away“ · [Cancel] [Start from here] [Calculate route] (Chriss 2026-12-24); „Start from here“ + ↶ brings the short route back
 await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
 { const t = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ').trim();
   const ids = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.id));
-  check(/is about \d+ km away/.test(t) && !/Add a stop|Wait/.test(t) && ids[0] === 'lrFresh' && !ids.includes('lrCancel'),
+  check(/is about \d+ km away/.test(t) && !/Add a stop|Wait/.test(t) && ids[0] === 'lrCancel' && ids[1] === 'lrFresh',
     `a far clicked point: one question, no second one ("${t}", ${ids.join(' · ')})`); }
 await page.click('#lrFresh');
 await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
@@ -163,16 +168,26 @@ check((await page.textContent('#offmap')).includes('Your route is outside the ma
 await page.click('#showPlan');
 await page.waitForFunction(() => window.__map.getBounds().contains([11.1302, 46.6773]) && !window.__map.isMoving(), null, { timeout: 15_000 }).catch(() => {});
 check(await page.evaluate(() => window.__map.getBounds().contains([11.1302, 46.6773])) && !(await page.isVisible('#offmap')), 'Show: the plan in view, the line gone');
-// (variant C, owner 2026-11-27: no Cancel in the far question – „Set as start“ is undone with ↶, checked below)
+// Cancel and Escape take the new point back, the plan and the map as before (Chriss 2026-12-24)
+for (const how of ['Escape', 'Cancel']) {
+  await toHilden();
+  await hildenAs('Set as destination');
+  await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
+  if (how === 'Escape') await page.keyboard.press('Escape'); else await page.click('#lrCancel', { timeout: 5_000 }).catch(() => {});
+  const back = async () => !(await page.$('dialog.longroute')) && await pins() === 1 && (await summaryText()).includes('1 point · Algund')
+    && await page.evaluate(() => window.__map.getBounds().contains([11.1302, 46.6773]));
+  await waitUntil(back);
+  check(await back(), `${how} in the far question: the new point is gone, the map back at the plan (${await pins()} points)`);
+}
 await toHilden();
 await hildenAs('Set as destination');
 await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
 const farText = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ').trim();
 const order = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.id));
 // one question (owner 2026-11-27 variant C): „Hilden is about 700 km away“ · „Calculating takes about …“ (or too far for
-// the browser's memory: only „Set as start“) – [Set as start] [Calculate route], never a second question after it
+// the browser's memory: only „Set as start“) – [Cancel] [Set as start] [Calculate route], never a second question after it
 check(/is about \d+ km away/.test(farText) && (/Calculating takes about /.test(farText) || /Pick a closer destination\. Then keep planning from there\./.test(farText)) &&
-  (order.join() === 'lrFresh,lrPlan' || order.join() === 'lrFresh') && !/very long|Wait|Add a stop/.test(farText), `a single far point: "${farText}" (${order.join(' · ')})`);
+  (order.join() === 'lrCancel,lrFresh,lrPlan' || order.join() === 'lrCancel,lrFresh') && !/very long|Wait|Add a stop/.test(farText), `a single far point: "${farText}" (${order.join(' · ')})`);
 await page.locator('dialog.longroute').screenshot({ path: path.join(here, '../../engine/build/far-from-route.png') }).catch(() => {});
 await page.click('#lrFresh');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1, null, { timeout: 10_000 }).catch(() => {});
@@ -222,6 +237,42 @@ if (await page.$('dialog.longroute #lrPlan')) {
   await page.click('#undo');
   await waitUntil(() => onlyPoint('San Francisco'));
   check(await onlyPoint('San Francisco'), `↶: San Francisco is back (${await summaryText()})`);
+  // a saved tour of several points, the same far place: „Als Start“ too – Save makes a tour of its own, the saved one stays
+  // as it was; ↶ is the saved tour with its name again (Chriss 2026-12-24)
+  // (a page of its own: the tours saved here stay out of the lists checked below)
+  const main = page; page = await newPage();
+  await page.goto(url + 'index.html#p=' + CODE);
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  await waitUntil(async () => await pins() === 2); await planned().catch(() => {});
+  const tours = () => page.evaluate(async () => (await window.__sync.list()).filter((p) => p.kind === 'plan' && !p.deleted).map((p) => ({ id: p.id, title: p.title, plan: p.plan })));
+  const link = () => page.evaluate(() => ({ id: window.__state.savedId, title: window.__state.savedTitle, points: window.__state.points.length }));
+  const saveAs = async (name) => {
+    await page.click('#menuSavePlan');
+    await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 30_000 });
+    await page.fill('#saveTitle', name); await page.click('#saveOk');
+    await waitUntil(async () => (await link()).title === name);
+  };
+  await saveAs('Waalweg');
+  const first = await link(), kept = await tours();
+  await placeAs('Buenos Aires', []);
+  check(hildenRows.includes(asStart) && !hildenRows.includes(asGoal), `a saved tour → Buenos Aires: the menu starts there, no destination (${hildenRows.join(' · ')})`);
+  await page.locator(':is(.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu) button').first().click();
+  await waitUntil(() => onlyPoint('Buenos Aires'));
+  check(await onlyPoint('Buenos Aires') && (await link()).id == null, `a new plan at Buenos Aires, apart from the saved tour (${JSON.stringify(await link())})`);
+  await page.click('#undo');
+  await waitUntil(async () => (await link()).id === first.id);
+  check(JSON.stringify(await link()) === JSON.stringify(first), `↶: the saved tour with its name (${JSON.stringify(await link())})`);
+  await page.click('#redo');
+  await waitUntil(() => onlyPoint('Buenos Aires'));
+  await page.evaluate(() => window.__map.jumpTo({ center: [-58.4, -34.62], zoom: 12 }));
+  await clickAt(-58.4, -34.63);
+  await waitUntil(async () => await pins() === 2 || !!(await page.$('.holdaddpopup button')));
+  await waitUntil(async () => await page.getAttribute('#menuSavePlan', 'data-state') === 'dark');
+  await saveAs('Tango');
+  const now = await tours();
+  check(now.length === kept.length + 1 && kept.every((k) => now.some((n) => JSON.stringify(n) === JSON.stringify(k))),
+    `Save: a tour of its own, the saved one unchanged (${now.map((n) => n.title).join(' · ')})`);
+  await page.context().close(); page = main;
   // near enough to route (Hilden → München, 475 km): the destination, as before
   await gotoLink(page, url + 'index.html#p=' + await onePoint([51.1693, 6.9353], 'Hilden'));
   await waitUntil(() => onlyPoint('Hilden'));

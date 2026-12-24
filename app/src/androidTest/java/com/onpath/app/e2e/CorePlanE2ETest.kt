@@ -24,6 +24,8 @@ import com.onpath.strings.routes_overview_plan
 import com.onpath.strings.routes_overview_enlarge
 import com.onpath.strings.routes_overview_loading
 import com.onpath.strings.common_cancel
+import com.onpath.strings.plan_calculate
+import com.onpath.strings.plan_far_start
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_reach_level
 import org.maplibre.android.geometry.LatLng
@@ -100,20 +102,27 @@ class CorePlanE2ETest : E2EBase() {
         scenario.onActivity { mark = vm(it).searchFlow.searchMark }
         assertTrue("the pin stays after a style reload", mark == near)
 
-        // a place ~165 km north on foot (asked even at the range's low end): adding it asks first (owner 2026-11-27: „Abbrechen“ / „Berechnen“); Cancel keeps the
-        // point in the plan without a route – the not-routed line's „Calculate“ asks again
+        // a place ~165 km north on foot (asked even at the range's low end): adding it asks first; „Abbrechen“ takes the new
+        // point back (Chriss 2026-12-24), the plan is as before and the place is its pin again
+        val before = plannedPoints()
         val far = com.onpath.app.search.Place("e2e:far", "Far place", "place", MERAN_LAT + 1.5, MERAN_LON, sub = "town")
         scenario.onActivity { vm(it).searchFlow.searchMark = far; vm(it).placeAdd.addPoiPoint(far.toPoi()) }
         waitUntil("the long-leg question") { var a: Double? = null; scenario.onActivity { a = vm(it).planRun.longRouteAsk }; a != null }
         scenario.onActivity { mark = vm(it).searchFlow.searchMark }
         assertTrue("the pin went into the plan", mark == null)
-        scenario.onActivity { vm(it).answerLongRoute(false) }
+        for (word in listOf(Res.string.plan_far_start, Res.string.plan_calculate))
+            assertNotNull("the window offers ${Txt.s(word)}", device.wait(Until.findObject(By.text(Txt.s(word))), 5_000))
+        clickText(Txt.s(Res.string.common_cancel))
         waitUntil("the question closed") { var a: Double? = 0.0; scenario.onActivity { a = vm(it).planRun.longRouteAsk }; a == null }
-        assertEquals("the far place stays in the plan", 3, waypointCount())
-        var why: com.onpath.app.domain.NotRouted? = null; var routing = true
-        scenario.onActivity { why = vm(it).planRun.notRouted; routing = vm(it).planRun.routing }
-        assertEquals(com.onpath.app.domain.NotRouted.LONG, why)
-        assertTrue("no routing request runs", !routing)
+        assertEquals("the plan as before", before, plannedPoints())
+        scenario.onActivity { mark = vm(it).searchFlow.searchMark }
+        assertEquals("the place is its pin again", far.id, mark?.id)
+    }
+
+    private fun plannedPoints(): List<com.onpath.app.routing.GeoPoint> {
+        var p = emptyList<com.onpath.app.routing.GeoPoint>()
+        scenario.onActivity { p = vm(it).plan.points.toList() }
+        return p
     }
 
     /**

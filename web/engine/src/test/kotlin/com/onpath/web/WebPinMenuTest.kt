@@ -34,6 +34,7 @@ class WebPinMenuTest {
         assertEquals("[\"START_HERE\",\"GO_HERE\",\"GOOGLE\",\"REMOVE_PIN\"]", WebRules.pinMenuRows("START_HERE,GO_HERE", true, false, false))
         // „Als Start“ alone: a place too far from the plan's one point – no „Als Ziel“ beside it
         assertEquals("[\"START_HERE\",\"GOOGLE\",\"REMOVE_PIN\"]", WebRules.pinMenuRows("START_HERE", true, false))
+        assertEquals("[\"ADD_STOP\",\"START_HERE\",\"GOOGLE\",\"REMOVE_PIN\"]", WebRules.pinMenuRows("ADD_STOP,START_HERE", true, false))
         assertEquals("[\"ADD\",\"GOOGLE\",\"REMOVE_PIN\"]", WebRules.pinMenuRows("SET_DESTINATION", true, false))
         assertEquals("[\"ADD\",\"GOOGLE\",\"REMOVE_PIN\"]", WebRules.pinMenuRows("ADD", true, false))
         assertEquals("[\"ADD_STOP\",\"NEW_DESTINATION\",\"GOOGLE\",\"REMOVE_PIN\"]", WebRules.pinMenuRows("ADD_STOP,NEW_DESTINATION", true, false))

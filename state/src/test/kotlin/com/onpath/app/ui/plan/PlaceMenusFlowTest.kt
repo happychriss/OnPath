@@ -358,6 +358,52 @@ class PlaceMenusFlowTest {
         theTooFarWindow(hilden, GeoPoint(koeln.lat, koeln.lon))
     }
 
+    /**
+     * Chriss 2026-12-24 „So machen“: a saved tour of several points and a place too far from its last one – „Als Start“ in place
+     * of „Als Ziel“, a plan of its own; ↶ is the saved tour with its name again. A stop near the way stays a stop.
+     */
+    @Test fun aPlaceTooFarFromAPlanOfSeveralPointsStartsANewPlanAndUndoBringsTheSavedTourBack() {
+        val hilden = GeoPoint(51.1693, 6.9353); val koeln = GeoPoint(50.9375, 6.9603)
+        val paris = Poi("n3", "place", "Paris", 48.8566, 2.3522) // 410 km: beyond the phone
+        val start = listOf(PlaceAddMenu.Item.START_HERE)
+        for (tour in listOf(listOf(hilden, koeln), listOf(hilden, koeln, hilden))) { // there, and a round trip
+            val app = App(tour)
+            app.plan.setSaved("Rhein", 7L, tour)
+            app.menus.openPoiMenu(paris)
+            assertEquals("open at once, nothing to measure", paris, app.menus.poiMenu)
+            assertEquals("the router is not asked", 0, app.worker.size)
+            assertEquals(start, app.menus.placeMenu(paris).main)
+            app.add.poiAsNewStart(paris)
+            assertEquals(listOf(GeoPoint(paris.lat, paris.lon)), app.store.points)
+            assertEquals("Save makes a tour of its own", -1L, app.plan.savedId)
+            assertNull(app.plan.savedName)
+            app.edit.undoStep()
+            assertEquals(tour, app.store.points)
+            assertEquals("Rhein", app.plan.savedName); assertEquals(7L, app.plan.savedId)
+            // a tour runs: never a new plan by one tap
+            app.touring = true
+            assertFalse(PlaceAddMenu.Item.START_HERE in app.menus.placeMenu(paris).main)
+        }
+        // the last point is far, the way begins next door: the stop there can be routed
+        val south = App(listOf(hilden, koeln, GeoPoint(50.1109, 8.6821), GeoPoint(48.7758, 9.1829))) // … Frankfurt, Stuttgart
+        val duesseldorf = Poi("n5", "place", "Düsseldorf", 51.2277, 6.7735)
+        south.menus.openPoiMenu(duesseldorf); south.measure()
+        assertEquals(listOf(PlaceAddMenu.Item.ADD_STOP), south.menus.placeMenu(duesseldorf).main)
+    }
+
+    /** A new point far away that can be routed: its window offers the start there too, and „Abbrechen“ takes the point back. */
+    @Test fun theWindowForAFarPointThatCanBeRoutedKnowsTheNewPoint() {
+        val hilden = GeoPoint(51.1693, 6.9353); val koeln = GeoPoint(50.9375, 6.9603)
+        val stuttgart = GeoPoint(48.7758, 9.1829) // ~290 km from Köln: long, within the phone's reach
+        val app = App(listOf(hilden, koeln)); app.beyondPhone = true
+        app.edit.change { add(stuttgart) }
+        val ask = app.run.routeRun.longAskLeg
+        assertEquals("asked, not refused", false, ask?.beyond)
+        assertEquals(stuttgart, app.edit.farNewPoint(ask))
+        app.run.perform(app.run.routeEvent(RouteRun.Event.LongAnswer(false, app.plan.points.toList())))
+        assertEquals(listOf(hilden, koeln), app.store.points)
+    }
+
     /** The window for a point too far to route (a hold on the empty map): „Abbrechen“ takes it back, „Von hier starten“ begins the plan there. */
     private fun theTooFarWindow(hilden: GeoPoint, koeln: GeoPoint) {
         val wien = GeoPoint(48.2082, 16.3738)

@@ -9,7 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { segmentsDir, cellStoreDir, start, finish } from './harness.mjs';
+import { segmentsDir, cellStoreDir, start, finish, t } from './harness.mjs';
+import { waitUntil } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = segmentsDir(process.argv[2]);
@@ -181,7 +182,7 @@ if (process.env.ONLINE !== '1') {
 }
 
 // pick → the pin and, once the map is there, the pin's own hold menu opens by itself (app 6714ad6f, owner 2026-11-13
-// "A mit Ausweich B"): the very rows a hold gives, in the same order (PinMenuItems), "Remove pin" last;
+// "A mit Ausweich B"): the very rows a hold gives, in the same order (PinMenuItems), „Abbrechen“ last (Chriss 2026-12-24);
 // above the pin when it fits, else under it, else the same rows as a card at the bottom. No "Set as start" card any more.
 const menuRows = () => page.$$eval('.holdpopup.pinmenu .pointmenu button, #placecard.pinmenucard .pointmenu button',
   (b) => b.map((x) => x.querySelector('.txt > span')?.textContent?.trim() ?? ''));
@@ -189,9 +190,10 @@ const pinMenuOpen = () => page.waitForSelector('.holdpopup.pinmenu .pointmenu, #
 const pickFirst = async (q) => { await searchFor(q); await page.click('#results .hit'); await pinMenuOpen(); await page.waitForTimeout(400); };
 const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
 await pickFirst('Vellau');
+const CANCEL = t('common_cancel');
 let rows = await menuRows();
 console.log('empty plan, menu:', rows.join(' · '));
-check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|Remove pin', `empty plan: the pin's menu opens by itself with the hold's rows + Remove pin, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
+check(rows.join('|') === `Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|${CANCEL}`, `empty plan: the pin's menu opens by itself with the hold's rows + Cancel, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
 check(await page.locator('#placecard #cadd, #placecard #cstart, .pinchip .pinadd').count() === 0, 'no old place card / "Hierhin" button');
 const pinBox = await box('.candidate'), menuBox = await box('.holdpopup.pinmenu');
 check(!!menuBox && menuBox.y + menuBox.h <= pinBox.y + 2, `wide map: the menu above the pin (menu bottom ${menuBox && Math.round(menuBox.y + menuBox.h)}, pin top ${Math.round(pinBox.y)})`);
@@ -201,7 +203,7 @@ await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1,
 check(await page.locator('.candidate').count() === 0 && await page.locator('.holdpopup.pinmenu').count() === 0, 'Set as start: the place is the start, pin and menu gone');
 await pickFirst('Ifinger');
 rows = await menuRows();
-check(rows.join('|') === 'Set as destination|Add to favorites|Google Maps|Remove pin', `only a start: "Set as destination", Google, Remove pin (${rows.join(' · ')})`);
+check(rows.join('|') === `Set as destination|Add to favorites|Google Maps|${CANCEL}`, `only a start: "Set as destination", Google, Cancel (${rows.join(' · ')})`);
 await page.waitForTimeout(800); // stays off: the results list stays closed – the online search would have answered by now (owner 2026-10-28: the list came back)
 check(await page.isHidden('#results'), 'the results list stays closed while the menu is shown');
 // a click elsewhere closes the menu; the pin and its chip "Name ›" stay, the chip opens the same menu again
@@ -222,7 +224,7 @@ check(/Vellau/.test(pts) && /Ifinger/.test(pts), 'found places are named stops i
 check((await page.evaluate(() => location.hash)).length > 10, 'plan with pinned, named places in the link');
 check(/Vellau/.test(pts.split(/Ifinger/)[0] ?? ''), 'the second place became the destination (after the start)');
 // a start and a destination: a third place gets „Einfügen“ / „Neues Ziel“ (the app's PlaceAddMenu, owner 2026-11-15 /
-// 2026-11-17: the matching one, one line each, nothing under „⋯ Mehr“), then Google, Remove pin last
+// 2026-11-17: the matching one, one line each, nothing under „⋯ Mehr“), then Google, Cancel last
 const strongRows = (sel) => page.$$eval(sel, (b) => b.filter((x) => x.classList.contains('strong')).map((x) => x.querySelector('.txt > span')?.textContent?.trim() ?? ''));
 const oneLine = (sel) => page.$$eval(sel, (b) => b.every((x) => x.querySelectorAll('.txt > span').length === 1));
 const PIN_BUTTONS = '.holdpopup.pinmenu .pointmenu button, #placecard.pinmenucard .pointmenu button';
@@ -233,8 +235,8 @@ console.log('third place:', rows.join(' · '), '– tinted:', await strongRows(P
 // both only when near equal (the likelier first and tinted)
 const addRows = rows.slice(0, rows.indexOf('Add to favorites'));
 check(['Set as stop', 'Set as destination', 'Set as stop|Set as destination', 'Set as destination|Set as stop'].includes(addRows.join('|'))
-  && rows.slice(addRows.length).join('|') === 'Add to favorites|Google Maps|Remove pin',
-  `two points: the matching add row ("Set as stop" / "Set as destination", both when near equal, the likelier first), Google, Remove pin last, no More (${rows.join(' · ')})`);
+  && rows.slice(addRows.length).join('|') === `Add to favorites|Google Maps|${CANCEL}`,
+  `two points: the matching add row ("Set as stop" / "Set as destination", both when near equal, the likelier first), Google, Cancel last, no More (${rows.join(' · ')})`);
 check((await strongRows(PIN_BUTTONS)).join('|') === (addRows.length === 2 ? addRows[0] : '') && await oneLine(PIN_BUTTONS),
   `one add row untinted, two: the likelier first and the only one tinted; every row one line (${(await strongRows(PIN_BUTTONS)).join()})`);
 check(!rows.some((r) => /Add as a stop|Make it the destination|Add as new destination|^More$/.test(r)), 'none of the old words');
@@ -256,8 +258,14 @@ check(await page.isVisible('#placecard.pinmenucard') && await page.locator('.hol
   `low map: the same rows as a card at the bottom (${cardRows.join(' · ')})`);
 const overlap = cardBox && pinB && pinB.x < cardBox.x + cardBox.w && pinB.x + pinB.w > cardBox.x && pinB.y < cardBox.y + cardBox.h && pinB.y + pinB.h > cardBox.y;
 check(!!cardBox && !!pinB && !overlap && pinB.y >= 0 && pinB.y + pinB.h <= 430, 'the pin stays visible, never under the card');
-await page.click('#placecard.pinmenucard button:has-text("Remove pin")');
-check(await page.isHidden('#placecard') && await page.locator('.candidate').count() === 0, 'Remove pin: card, pin and chip gone');
+// Cancel: the pin goes, the plan stays as it is and the map goes back to it
+const planLink = () => page.evaluate(() => location.hash);
+const planBefore = await planLink();
+await page.click(`#placecard.pinmenucard button:has-text("${CANCEL}")`);
+check(await page.isHidden('#placecard') && await page.locator('.candidate').count() === 0, 'Cancel: card, pin and chip gone');
+const planInView = () => page.evaluate(() => !window.__map.isMoving() && window.__state.points.every(([la, lo]) => window.__map.getBounds().contains([lo, la])));
+await waitUntil(planInView);
+check(await planInView() && await planLink() === planBefore, 'Cancel: the plan as it was, the whole of it on the map again');
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.waitForTimeout(500);
 // Save proposes a name like the app (RouteNamer: the places the stops came from)
