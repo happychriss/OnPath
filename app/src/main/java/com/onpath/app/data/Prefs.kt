@@ -106,6 +106,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = StoredSettings.planTrails(store)
         set(v) = StoredSettings.setPlanTrails(store, v)
 
+    /** The T level the open plan was routed with; null = none written (a plan from before: [sac] counts). */
+    var planSac: Int?
+        get() = StoredSettings.planSac(store)
+        set(v) = StoredSettings.setPlanSac(store, v)
+
     /** Writes that may lag (camera, last seen): background, coalesced, never waited for in onStop ([LazyPrefs]). */
     private val later = LazyPrefs.of(sp)
 
