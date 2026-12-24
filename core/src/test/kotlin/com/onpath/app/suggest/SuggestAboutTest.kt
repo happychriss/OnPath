@@ -63,16 +63,34 @@ class SuggestAboutTest {
         assertEquals(SuggestAbout.UP_MAX, SuggestAbout.stepAscent(SuggestAbout.UP_MAX, +1), 1e-9)
     }
 
-    /** „egal“ is every scale's bottom (owner 2026-12-13): below the least value, − rests there. */
-    @Test fun egalIsTheBottomOfEveryScale() {
-        assertEquals(0.0, SuggestAbout.stepHours(SuggestAbout.H_MIN, -1), 0.0)
-        assertEquals(0.0, SuggestAbout.stepHours(0.0, -1), 0.0)
-        for (a in Activity.entries) {
-            assertEquals(0.0, SuggestAbout.stepKm(SuggestAbout.kmMin(a), -1, a), 0.0)
-            assertEquals(0.0, SuggestAbout.stepKm(0.0, -1, a), 0.0)
-        }
+    /**
+     * At the least time or length − rests (no way round: „egal“ → − → 1,5 h … ½ h → − → „egal“ → − … would turn in a
+     * circle while held); the other one set makes it „egal“. The ascent's − from 50 m is „egal“, then „möglichst eben“.
+     */
+    @Test fun atTheLeastValueMinusRests() {
+        assertEquals(SuggestAbout.H_MIN, SuggestAbout.stepHours(SuggestAbout.H_MIN, -1), 0.0)
+        for (a in Activity.entries) assertEquals(SuggestAbout.kmMin(a), SuggestAbout.stepKm(SuggestAbout.kmMin(a), -1, a), 0.0)
         assertEquals(0.0, SuggestAbout.stepAscent(50.0, -1), 0.0)
-        assertEquals(0.0, SuggestAbout.stepAscent(0.0, -1), 0.0)
+        assertEquals(50.0, SuggestAbout.stepAscent(100.0, -1), 0.0)
+    }
+
+    /**
+     * − on „egal“ (owner 2026-12-20: „müsste 1,5 Stunden anzeigen“): one step below what is usual – 1,5 h; on foot 7 km,
+     * the bikes 30 km, the mountain bikes 20 km.
+     */
+    @Test fun minusOnEgalIsOneStepBelowTheUsual() {
+        assertEquals(1.5, SuggestAbout.stepHours(0.0, -1), 0.0)
+        assertEquals(7.0, SuggestAbout.stepKm(0.0, -1, Activity.HIKE), 0.0)
+        for (a in listOf(Activity.BIKE_TOURING, Activity.EBIKE, Activity.BIKE_TREKKING)) assertEquals(a.name, 30.0, SuggestAbout.stepKm(0.0, -1, a), 0.0)
+        for (a in listOf(Activity.MTB, Activity.EMTB)) assertEquals(a.name, 20.0, SuggestAbout.stepKm(0.0, -1, a), 0.0)
+    }
+
+    /** „möglichst eben“ (owner 2026-12-20, card „Minus ab egal“): − on „egal“ goes there, + from there back to „egal“. */
+    @Test fun flatIsBelowEgalOnTheAscent() {
+        assertEquals(SuggestAbout.FLAT, SuggestAbout.stepAscent(0.0, -1), 0.0)
+        assertEquals("the bottom: − rests", SuggestAbout.FLAT, SuggestAbout.stepAscent(SuggestAbout.FLAT, -1), 0.0)
+        assertEquals("one step back", 0.0, SuggestAbout.stepAscent(SuggestAbout.FLAT, +1), 0.0)
+        assertEquals(50.0, SuggestAbout.stepAscent(0.0, +1), 0.0)
     }
 
     /** The first + on „egal“ jumps to what is usual: 2 h, on foot 8 km (owner 2026-12-13); about 2 h at each bike's pace. */
@@ -128,6 +146,19 @@ class SuggestAboutTest {
     @Test fun egalAscentIsNoFilter() {
         assertNull(ask(2.0, 0.0, 0.0).ascent)
         assertEquals(Double.POSITIVE_INFINITY, Character(ask(2.0, 0.0, 0.0).wish(settings), settings).upCap, 0.0)
+    }
+
+    /** „möglichst eben“: at most flat_m_per_km (settings.json) of the longest wished way, the flattest first (Score). */
+    @Test fun flatIsAHardLimitByTheLength() {
+        val a = ask(0.0, 8.0, SuggestAbout.FLAT)
+        assertTrue(a.flat); assertNull(a.ascent)
+        val ch = Character(a.wish(settings), settings)
+        val perKm = settings["form"]["flat_m_per_km"].d
+        assertEquals("8 km ± 2 → at most 10 km × $perKm m", SuggestGeo.pyRound(10.0 * perKm, -1), ch.upCap, 0.0)
+        assertEquals(0.0, ch.up[0], 0.0)
+        val byTime = Character(ask(2.0, 0.0, SuggestAbout.FLAT).wish(settings), settings)
+        assertEquals(SuggestGeo.pyRound(byTime.maxM / 1000.0 * perKm, -1), byTime.upCap, 0.0)
+        assertFalse("not „egal“", ask(2.0, 0.0, SuggestAbout.FLAT).wish(settings).anyUp)
     }
 
     @Test fun neitherTimeNorLengthIsNoQuestion() {

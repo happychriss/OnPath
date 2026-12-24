@@ -37,18 +37,21 @@ class PhotonProvider(
 
     /**
      * Two requests (owner: a far city like "New York" must not be lost behind nearby shops – the location bias wins
-     * over it): [requests] – the normal one, and one for places only, merged with [mergePlaces]. The places
-     * request failing never costs the normal results.
+     * over it): [requests] – the normal one, and one for places only, merged with [mergePlaces]. One of the two
+     * is enough ([merged]); only without both the service counts as not answering.
      */
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
         val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)
         // the places and parks requests run beside the normal one; either failing never costs the normal results
         fun side(u: String, what: String) = java.util.concurrent.CompletableFuture.supplyAsync {
-            try { get(u) } catch (e: Exception) { Problems.info("search", "Online search for $what failed; shown without it", e); emptyList() }
+            try { get(u) } catch (e: Exception) { Problems.info("search", "Online search for $what failed; shown without it", e); null }
         }
         val places = side(placesUrl, "places"); val parks = side(parksUrl, "parks")
-        val main = get(mainUrl)
-        return mergeParks(query, mergePlaces(query, places.join(), main), parks.join())
+        var failure: Exception? = null
+        val main = try { get(mainUrl) } catch (e: Exception) {
+            Problems.info("search", "The normal online search failed; shown with the places only, if they came", e); failure = e; null
+        }
+        return merged(query, main, places.join(), parks.join().orEmpty()) ?: throw failure!!
     }
 
     private fun get(u: String): List<Place> {
@@ -59,6 +62,15 @@ class PhotonProvider(
 
     companion object {
         const val BASE_URL = "https://photon.komoot.io/api/"
+
+        /**
+         * The three answers as one list (null = that request failed). Null = the service did not answer: the normal request
+         * failed and the places one brought nothing – „nothing found“ would be a guess then. Pure.
+         */
+        fun merged(query: String, main: List<Place>?, places: List<Place>?, parks: List<Place>): List<Place>? =
+            if (main == null && places.isNullOrEmpty()) null
+            else mergeParks(query, mergePlaces(query, places.orEmpty(), main.orEmpty()), parks)
+
         /** Rows asked of the normal request (the app's SearchSession, the web planner). */
         const val LIMIT = 10
 
@@ -100,7 +112,8 @@ class PhotonProvider(
             return out.filter { it.kind != "park" || ++n <= PARKS_LIMIT }
         }
 
-        private fun named(p: Place, words: List<String>): Boolean {
+        /** Every one of [words] begins a word of [p]'s names. */
+        fun named(p: Place, words: List<String>): Boolean {
             val nameWords = (listOfNotNull(p.name) + p.alt).flatMap { SearchText.tokens(it) }
             return words.isNotEmpty() && words.all { w -> nameWords.any { it.startsWith(w) } }
         }
@@ -286,10 +299,10 @@ object PhotonParser {
         return parts.filter { it != name }.distinct().joinToString(", ").ifEmpty { country?.takeIf { it != name } }
     }
 
-    /** Same normalised name within 100 m, or pieces of one street (same name and town): keep the first. */
+    /** Same normalised name within 100 m, one town ([SearchMerge.sameTown]), or pieces of one street (same name and town): keep the first. */
     fun dedupe(list: List<Place>): List<Place> {
         val out = ArrayList<Place>()
-        for (p in list) if (out.none { SearchMerge.samePlace(it, p) || sameStreet(it, p) }) out += p
+        for (p in list) if (out.none { SearchMerge.samePlace(it, p) || SearchMerge.sameTown(it, p) || sameStreet(it, p) }) out += p
         return out
     }
 

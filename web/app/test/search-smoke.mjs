@@ -2,6 +2,9 @@
 // a pick opens the found place's pin with its hold menu (the app's 6714ad6f – above the pin, else a card at the bottom) and
 // adding a found place as a named, pinned stop.
 // Online (Photon) only when ONLINE=1 (CI has network; the result is checked loosely).
+// First the story of 2026-12-23 (Chriss, „Meran“ from Hilden): Photon refuses, the town still comes first – from the town
+// list, then from the stand-in (its recorded answers) on „Search online again“ or Enter. No request leaves the machine.
+// SHOTS=<dir> keeps its pictures.
 // Usage: node test/search-smoke.mjs [segmentsDir] [mapStoreDir] [screenshot.png]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +17,64 @@ const dataDir = cellStoreDir(process.argv[3]);
 const shot = process.argv[4] ?? path.join(here, '../../engine/build/search.png');
 const proxy = process.env.ONLINE === '1' && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
 const { server, url, browser, check, fails, errors } = await start({ segments, dataDir, launchOptions: { proxy } });
+{
+  const recorded = (q) => fs.readFileSync(path.join(here, `../../../app/src/test/resources/nominatim/${q.toLowerCase()}-hilden.json`), 'utf8');
+  const down = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE', deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
+  const asked = { nominatim: 0, towns: 0 };
+  down.on('request', (r) => { if (r.url().includes('/search/towns.bin')) asked.towns++; });
+  let slow = 0; // ms until Photon's failure
+  await down.route('https://photon.komoot.io/**', async (r) => { if (slow) await new Promise((ok) => setTimeout(ok, slow)); await r.abort('connectionrefused').catch(() => {}); });
+  await down.route('https://nominatim.openstreetmap.org/**', (r) => { asked.nominatim++;
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: recorded(new URL(r.request().url()).searchParams.get('q')) }); });
+  const p = await down.newPage();
+  await p.goto(url + 'index.html?at=6.93,51.16,12.5', { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  check(asked.towns === 0, 'the page starts without the town list');
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('#results .hit')].map((h) => h.innerText.replace(/\s+/g, ' ')));
+  const picture = async (n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, `planner-search-${n}.png`), clip: { x: 0, y: 0, width: 640, height: Math.min(520, p.viewportSize().height) } }); };
+  // the stand-in names every town in the page's language: „Merano“ is answered as „Meran“
+  for (const [query, shown, way] of [['Meran', 'Meran', 'click'], ['Merano', 'Meran', 'Enter'], ['Bozen', 'Bozen', 'click']]) {
+    const before = asked.nominatim;
+    await p.fill('#q', ''); await p.fill('#q', query);
+    await p.waitForSelector('.searchagain', { timeout: 20_000 });
+    const list = await rows();
+    check(list[0]?.startsWith(`● ${shown} `) && /Italien/.test(list[0]) && !/online/.test(list[0]), `Photon down, ${query}: the town first, from the town list („${list[0]}“)`);
+    check(asked.nominatim === before, `${query}: typing never asks the stand-in`);
+    await picture(`${query}-1-down`);
+    if (way === 'click') await p.click('.searchagain'); else await p.press('#q', 'Enter');
+    await p.waitForFunction(() => /online/.test(document.querySelector('#results .hit')?.textContent ?? ''), null, { timeout: 20_000 }).catch(() => {});
+    const after = await rows();
+    check(after[0]?.startsWith(`● ${shown} `) && /online/.test(after[0]) && after.filter((r) => r.startsWith(`● ${shown} `)).length === 1,
+      `${query}, ${way}: the stand-in's town first and once (${JSON.stringify(after.slice(0, 4))})`);
+    check(asked.nominatim === before + 1 && !(await p.$('.searchagain')), `${query}: one request, the row „search online again“ gone`);
+    await picture(`${query}-2-answered`);
+  }
+  // more hits than fit: the row comes fixed at the list's lower edge, seen without scrolling; no hit moves; the last hit scrolls free of it
+  {
+    slow = 2000;
+    await p.setViewportSize({ width: 1280, height: 480 }); // a low window: the list is longer than its box, whatever the map adds
+    await p.fill('#q', ''); await p.fill('#q', 'Neustadt');
+    await p.waitForFunction(() => /Neustadt/.test(document.querySelector('#results .hit')?.textContent ?? ''), null, { timeout: 20_000 });
+    await p.evaluate(() => { document.getElementById('results').scrollTop = 40; });
+    const look = () => p.evaluate(() => {
+      const box = document.getElementById('results'), r = (e) => e?.getBoundingClientRect(), row = r(box.querySelector('.searchagain')), hits = [...box.querySelectorAll('.hit')].map(r);
+      return { top: box.scrollTop, more: box.scrollHeight - box.clientHeight, hits: hits.map((h) => Math.round(h.top)), last: hits.at(-1)?.bottom, row: row && { top: row.top, bottom: row.bottom }, end: r(box).bottom };
+    });
+    const before = await look();
+    check(!before.row, 'Neustadt: Photon still asked, no row yet');
+    await p.waitForSelector('.searchagain', { timeout: 20_000 });
+    const after = await look();
+    check(after.more > 40 && Math.abs(after.row.bottom - after.end) <= 1, `a long list: the row at its lower edge without scrolling (${JSON.stringify(after)})`);
+    check(JSON.stringify(after.hits) === JSON.stringify(before.hits), `the row's coming moves no hit (${before.hits} → ${after.hits})`);
+    await picture('Neustadt-row');
+    await p.evaluate(() => { document.getElementById('results').scrollTop = 9999; });
+    const end = await look();
+    check(end.last <= end.row.top && Math.abs(end.row.bottom - end.end) <= 1, `scrolled to the end: the last hit stands free above the row (${JSON.stringify(end)})`);
+    slow = 0; await p.setViewportSize({ width: 1280, height: 800 });
+  }
+  check(asked.towns === 1, `the town list fetched once (${asked.towns})`);
+  await down.close();
+}
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
 // offline: Photon answers only „München“ – its real answer of 2026-11-19 (the city, stations, pubs, hospitals,
 // streets: fixtures/photon-muenchen.json), a little late, so the chip „Orte“ is clicked while it is on its way

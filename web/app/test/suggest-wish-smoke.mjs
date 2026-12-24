@@ -32,7 +32,8 @@ const WORDS = Object.fromEntries(['de', 'en'].map((l) => [l, {
   h2: word(l, 'suggest_ui_about_hours', '2'), h25: word(l, 'suggest_ui_about_hours', dec(l, 2.5)), h15: word(l, 'suggest_ui_about_hours', dec(l, 1.5)),
   h8: word(l, 'suggest_ui_about_hours', '8'), h75: word(l, 'suggest_ui_about_hours', dec(l, 7.5)),
   km8: word(l, 'suggest_ui_about_km', '8'), km9: word(l, 'suggest_ui_about_km', '9'), km35: word(l, 'suggest_ui_about_km', '35'),
-  km40: word(l, 'suggest_ui_about_km', '40'), up50: word(l, 'suggest_ui_about_ascent', '50'),
+  km40: word(l, 'suggest_ui_about_km', '40'), up50: word(l, 'suggest_ui_about_ascent', '50'), km7: word(l, 'suggest_ui_about_km', '7'),
+  flat: word(l, 'suggest_ui_ascent_flat'),
   less: [word(l, 'suggest_ui_time_less'), word(l, 'suggest_ui_length_less'), word(l, 'suggest_ui_up_less')],
   more: [word(l, 'suggest_ui_time_more'), word(l, 'suggest_ui_length_more'), word(l, 'suggest_ui_up_more')],
 }]));
@@ -88,8 +89,9 @@ try {
     check(look.sizes.length === 6 && look.sizes.every(([w, h]) => w === 48 && h === 48), `${lang}: six 48 px buttons (${look.sizes.map((s) => s.join('×')).join(', ')})`);
     check(JSON.stringify(look.labels) === JSON.stringify([W.less[0], W.more[0], W.less[1], W.more[1], W.less[2], W.more[2]]), `${lang}: the buttons say what they do (${look.labels.join(' · ')})`);
     const all = async () => [await val(page, 'sgTime'), await val(page, 'sgKm'), await val(page, 'sgUp')];
-    check(JSON.stringify(await all()) === JSON.stringify([W.egal, W.egal, W.egal]) && await btn(page, 'sgTime', -1).isDisabled()
-      && await btn(page, 'sgKm', -1).isDisabled() && await btn(page, 'sgUp', -1).isDisabled(), `${lang}: all three start „${W.egal}“, − rests there (${(await all()).join(' / ')})`);
+    // all three start „egal“; − works there too (owner 2026-12-20: „müsste 1,5 Stunden anzeigen“)
+    check(JSON.stringify(await all()) === JSON.stringify([W.egal, W.egal, W.egal]) && !(await btn(page, 'sgTime', -1).isDisabled())
+      && !(await btn(page, 'sgKm', -1).isDisabled()) && !(await btn(page, 'sgUp', -1).isDisabled()), `${lang}: all three start „${W.egal}“, − works there (${(await all()).join(' / ')})`);
 
     // OK with neither a time nor a length: both rows red, the hint under them, no search
     await page.click('#sgOk');
@@ -101,7 +103,13 @@ try {
     check(await page.evaluate(() => window.__searches) === 0 && !!(await page.$('#suggestPanel #sgOk')), `${lang}: … and no search, the wish stays`);
     if (shots) await page.locator('#suggestPanel').screenshot({ path: path.join(shots, `wish-${lang}-missing.png`) });
 
-    // the first + on the time: „etwa 2 h“, the red goes; a tap is one step
+    // the first − on „egal“: one step below what is usual – 1,5 h, on foot 7 km (the time „egal“ again)
+    await btn(page, 'sgTime', -1).click();
+    check(await reads(page, 'sgTime', W.h15), `${lang}: the first − on the time = ${W.h15} (${await val(page, 'sgTime')})`);
+    await btn(page, 'sgKm', -1).click();
+    check(await reads(page, 'sgKm', W.km7) && await val(page, 'sgTime') === W.egal, `${lang}: the first − on the length = ${W.km7}, the time „${W.egal}“`);
+
+    // the first + on the time: „etwa 2 h“ (the length „egal“), the red stays gone; a tap is one step
     await btn(page, 'sgTime', 1).click();
     check(await reads(page, 'sgTime', W.h2), `${lang}: the first + on the time = ${W.h2}`);
     check(await page.evaluate(() => document.getElementById('sgMissing').hidden && !document.querySelector('#suggestPanel .sgstep.missing')), `${lang}: a time set – the red and the hint go`);
@@ -152,10 +160,15 @@ try {
     check(await reads(page, 'sgTime', W.h8), `${lang}: and + again = ${W.h8}`);
     for (let i = 0; i < 20 && await val(page, 'sgTime') !== W.h15; i++) await btn(page, 'sgTime', -1).click();
 
-    // the ascent down to „egal“: − rests there
+    // the ascent down: „egal“, then „möglichst eben“ – the bottom, − rests there; + goes back to „egal“ (owner 2026-12-20)
     for (let i = 0; i < 40 && await val(page, 'sgUp') !== W.egal; i++) await btn(page, 'sgUp', -1).click();
-    check(await val(page, 'sgUp') === W.egal && await btn(page, 'sgUp', -1).isDisabled() && !(await btn(page, 'sgUp', 1).isDisabled()),
-      `${lang}: the ascent's bottom is „${W.egal}“, − rests there`);
+    check(await val(page, 'sgUp') === W.egal, `${lang}: − on the ascent comes down to „${W.egal}“`);
+    await btn(page, 'sgUp', -1).click();
+    check(await reads(page, 'sgUp', W.flat) && await btn(page, 'sgUp', -1).isDisabled() && !(await btn(page, 'sgUp', 1).isDisabled()),
+      `${lang}: below „${W.egal}“ „${W.flat}“, the bottom – − rests there`);
+    if (shots && lang === 'de') await page.locator('#suggestPanel').screenshot({ path: path.join(shots, 'wish-de-flat.png') });
+    await btn(page, 'sgUp', 1).click();
+    check(await reads(page, 'sgUp', W.egal), `${lang}: + from „${W.flat}“ = „${W.egal}“`);
     await btn(page, 'sgUp', 1).click();
     check(await reads(page, 'sgUp', W.up50), `${lang}: the ascent's first + = ${W.up50}`);
     if (shots && lang === 'de') await page.locator('#suggestPanel').screenshot({ path: path.join(shots, 'wish-de-1280.png') });
@@ -169,6 +182,14 @@ try {
     await page.click('#sgChange');
     await page.waitForSelector('#suggestPanel #sgOk');
     check(JSON.stringify(await all()) === JSON.stringify([W.h15, W.egal, W.up50]), `${lang}: „change wish“ keeps ${(await all()).join(' / ')}`);
+    // „möglichst eben“ goes to the engine as the ascent -1 (SuggestAbout.FLAT: relative to the way, no steep stretch)
+    await btn(page, 'sgUp', -1).click();
+    await btn(page, 'sgUp', -1).click();
+    check(await reads(page, 'sgUp', W.flat), `${lang}: 50 m → − → „${W.egal}“ → − → „${W.flat}“`);
+    await page.evaluate(() => { window.__sentWish = null; });
+    await page.click('#sgOk');
+    await waitTrue(page, () => !!window.__sentWish, null, 10_000, 50).catch(() => {}); // expected: checked on the next line
+    check((await page.evaluate(() => window.__sentWish))?.ascent === -1, `${lang}: OK sends „${W.flat}“ as ascent -1`);
     check(errors.length === 0, `${lang}: no page errors (${errors.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }

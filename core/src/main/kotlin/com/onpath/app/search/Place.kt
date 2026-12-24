@@ -102,6 +102,12 @@ object SearchKinds {
         "locality" to Res.string.search_place_locality,
     )
 
+    /**
+     * The settlements ([Place.sub] of kind "place") that lead when named like the query and are one place with their
+     * namesake close by ([SearchMerge.sameTown]).
+     */
+    val SETTLEMENTS = setOf("city", "town", "village", "municipality")
+
     /** Colour of a kind's icon (ARGB). */
     fun argb(kind: String): Long = when (kind) {
         "peak", "saddle" -> PEAK
@@ -159,7 +165,7 @@ object SearchKinds {
     fun boost(kind: String, sub: String?): Double = when (kind) {
         "hut", "peak" -> 12.0
         "bivouac", "viewpoint", "train", "lift" -> 8.0
-        "place" -> when (sub) { "city", "town" -> 14.0; "village" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
+        "place" -> when (sub) { "city", "town" -> 14.0; "village", "municipality" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
         "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel" -> 4.0
         "guest_house" -> 3.0

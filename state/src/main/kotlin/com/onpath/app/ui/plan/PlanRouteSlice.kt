@@ -79,6 +79,12 @@ interface PlanRoutePrefs {
     var planTrails: Int?
         get() = null
         set(_) {}
+    /** The T level the open plan was routed with ([sac] is the user's own choice, for new plans); null = not known. */
+    var planSac: Int?
+        get() = null
+        set(_) {}
+    /** A plan with points is stored: the next start brings it back. */
+    val hasPlan: Boolean get() = false
 }
 
 /** What [PlanRouteSlice] reads of / asks from the rest of the app (main thread). */
@@ -150,9 +156,15 @@ class PlanRouteSlice(
 ) {
     // ---------------- activity ----------------
 
-    // Every app start begins with the last chosen activity and hiking level (owner; fresh install Hike T2).
+    // Every app start begins with the last chosen activity and hiking level (owner; fresh install Hike T2) – except a plan
+    // that comes back: it keeps the level it was routed with (Chriss' rule "no surprise": an opened T2 tour was routed
+    // again as T3 after a restart). Opening a tour never changes the user's own level.
     var activity by mutableStateOf(prefs.activity)
-    var sac by mutableStateOf(prefs.sac)
+    private var sacNow by mutableStateOf((if (prefs.hasPlan) prefs.planSac else null) ?: prefs.sac)
+    var sac: Int
+        get() = sacNow
+        set(v) { sacNow = v; prefs.planSac = v }
+    init { if (prefs.planSac != sacNow) prefs.planSac = sacNow } // a start without a plan: the level of an earlier one goes
 
     /**
      * „Markierten Wegen folgen“ of the open plan ([com.onpath.app.routing.MarkedTrails]; owner: it belongs to the plan,

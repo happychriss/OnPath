@@ -71,9 +71,21 @@ internal fun CreditsSection() {
     Section(str(Res.string.settings_about_credits)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(str(Res.string.settings_about_credits), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            MAP_CREDITS.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            // the licence of the search's town list asks for a link (CC BY 4.0)
+            CreditLine(str(Res.string.settings_credit_geonames), OnPathLinks.GEONAMES)
+            MAP_CREDITS.forEach { CreditLine(it.text, it.link) }
         }
     }
+}
+
+/** One credit: plain grey text, or with a [link] green with ↗, a tap opens the page (the licence asks for the link). */
+@Composable
+internal fun CreditLine(text: String, link: String?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (link == null) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    else Text("$text\u00A0↗", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green,
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { OnPathLinks.open(context, link) }
+            .heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically))
 }
 
 /**

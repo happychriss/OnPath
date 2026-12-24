@@ -3999,12 +3999,15 @@ function aboutLinks(): [string, string][] {
 function credits() {
   const d = document.createElement('dialog');
   d.className = 'share';
-  const li = (k: string) => `<li>${esc(t(k))}</li>`;
+  // the pages the map data's licences ask to link to (the app's MAP_CREDITS, state MapCredits.kt)
+  const links: Record<string, string> = { settings_credit_osm: 'https://www.openstreetmap.org/copyright', settings_credit_omt: 'https://openmaptiles.org/' };
+  const li = (k: string) => links[k] ? `<li><a href="${links[k]}" target="_blank" rel="noopener">${esc(t(k))}</a></li>` : `<li>${esc(t(k))}</li>`;
   d.innerHTML = `<h2>${esc(t('web_about_title'))}</h2>
     <p class="muted">${esc(t('web_about_text'))}</p>
     <b>${esc(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>
     <b>${esc(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
       'settings_credit_ne', 'settings_credit_brouter', 'web_credit_photon', 'settings_credit_icons', 'web_credit_maplibre'].map(li).join('')}
+      <li><a href="https://www.geonames.org" target="_blank" rel="noopener">${esc(t('settings_credit_geonames'))}</a></li>
       <li>${esc(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
     ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${esc(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
     <b>${esc(t('settings_links'))}</b><ul class="credits aboutlinks">${aboutLinks().map(([k, href]) =>

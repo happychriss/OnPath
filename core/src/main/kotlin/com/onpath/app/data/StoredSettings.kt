@@ -46,6 +46,7 @@ object SettingKeys {
     const val DEFAULT_SAC = "defaultSac"
     const val SAC = "sac"
     const val PLAN_TRAILS = "planTrails"
+    const val PLAN_SAC = "planSac"
 }
 
 /** Reads and writes [AppSettings] (and the last activity / difficulty) in a [KeyValueStore]; no Android in it. */
@@ -80,6 +81,11 @@ object StoredSettings {
 
     fun setPlanTrails(sp: KeyValueStore, v: Int?) =
         sp.edit().apply { if (v == null) remove(SettingKeys.PLAN_TRAILS) else putInt(SettingKeys.PLAN_TRAILS, v) }.apply()
+
+    fun planSac(sp: KeyValueStore): Int? = intPref(sp, SettingKeys.PLAN_SAC)?.takeIf { it in 1..5 }
+
+    fun setPlanSac(sp: KeyValueStore, v: Int?) =
+        sp.edit().apply { if (v == null) remove(SettingKeys.PLAN_SAC) else putInt(SettingKeys.PLAN_SAC, v) }.apply()
 
     private fun intPref(sp: KeyValueStore, key: String): Int? = try { if (sp.contains(key)) sp.getInt(key, 0) else null } catch (e: Exception) {
         Problems.warn("settings", "Setting $key unreadable, using the default", e); null

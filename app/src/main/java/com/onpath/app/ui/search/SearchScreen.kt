@@ -140,6 +140,12 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
                 if (ui.indexing) item { Preparing() }
                 if (!ui.active) recentSection(ui, actions) else resultSections(ui, actions)
             }
+            // the online search did not answer: its row stands fixed under the list, seen without scrolling (captain
+            // 2026-12-24); the list gets shorter at its lower end, so no hit moves and the last one can still be scrolled to
+            if (ui.active && ui.onlineDown) {
+                HorizontalDivider(color = OnPathColors.Line)
+                SearchAgainRow(actions.onSubmit)
+            }
             // one fixed row above the keyboard, whatever the hits (owner): „Google Maps ↗“ with the query
             HorizontalDivider(color = OnPathColors.Line)
             GoogleMapsRow { actions.onGoogle(ui.query.trim()) }
@@ -379,6 +385,20 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
             Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
         }
+    }
+}
+
+/** „Weiter online suchen“, fixed under the list while the online search is not answering: asks the stand-in, only on this tap. */
+@Composable
+private fun SearchAgainRow(onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Search, contentDescription = null, tint = OnPathColors.Green)
+        Spacer(Modifier.width(16.dp))
+        Text(str(Res.string.search_online_again), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            color = OnPathColors.Green)
     }
 }
 

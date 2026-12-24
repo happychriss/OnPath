@@ -102,12 +102,15 @@ export const kmStart = (a: Activity) => isHike(a) ? 8 : a === 'MTB' || a === 'EM
 export const kmStep = (a: Activity) => isHike(a) ? 1 : 5;
 export const kmMin = (a: Activity) => isHike(a) ? 2 : 5;
 export const kmMax = (a: Activity) => isHike(a) ? 30 : 120;
-/** One tap on a scale with „egal“ (0) at the bottom: the first + jumps to [start], − below [least] is „egal“ (SuggestAbout.step). */
+/** One tap on a scale that starts at „egal“ (0): the first + jumps to [start], the first − one step below it, at [least] − rests (SuggestAbout.step). */
 const step = (v: number, dir: number, start: number, by: number, least: number, most: number) =>
-  v <= 0 ? (dir > 0 ? start : 0) : v + dir * by < least ? 0 : Math.min(most, v + dir * by);
+  v <= 0 ? (dir > 0 ? start : Math.max(least, start - by)) : v + dir * by < least ? least : Math.min(most, v + dir * by);
+/** The ascent's „möglichst eben“ (SuggestAbout.FLAT): − on „egal“ goes here, + back to „egal“; the engine limits the rest. */
+export const FLAT = -1;
 export const stepHours = (v: number, dir: number) => step(v, dir, HOURS_START, H_STEP, H_MIN, H_MAX);
 export const stepKm = (v: number, dir: number, a: Activity) => step(v, dir, kmStart(a), kmStep(a), kmMin(a), kmMax(a));
-export const stepAscent = (v: number, dir: number) => step(v, dir, UP_STEP, UP_STEP, UP_STEP, UP_MAX);
+export const stepAscent = (v: number, dir: number) =>
+  v < 0 ? (dir > 0 ? 0 : FLAT) : v === 0 ? (dir > 0 ? UP_STEP : FLAT) : v + dir * UP_STEP < UP_STEP ? 0 : Math.min(UP_MAX, v + dir * UP_STEP);
 /** The wished length when the activity changes: kept on the same scale (bike → MTB), else what is usual there (SuggestAbout.kmFor). */
 export const kmFor = (km: number, from: Activity, to: Activity) => km <= 0 || isHike(from) === isHike(to) ? km : kmStart(to);
 /** Enough for a search: a time or a length (SuggestAbout.valid – owner: „Länge oder Zeit festlegen“). */
@@ -223,7 +226,7 @@ export function setupSuggest(host: SuggestHost) {
   };
   const hoursText = (h: number) => h <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_hours', hText(h));
   const kmText = (km: number) => km <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_km', String(Math.round(km)));
-  const upText = (up: number) => up <= 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', up);
+  const upText = (up: number) => up < 0 ? t('suggest_ui_ascent_flat') : up === 0 ? t('suggest_ui_ascent_any') : t('suggest_ui_about_ascent', up);
 
   /** One value with − / + (owner 2026-12-13, variant A, 48 px buttons): a tap steps once, holding steps on. */
   const stepper = (id: string, less: string, more: string) =>
@@ -318,7 +321,7 @@ export function setupSuggest(host: SuggestHost) {
 
   /** „Wandern · T2 · etwa 2 h · ↑ etwa 400 m“ – the time or the length; „egal“ says nothing (the app's wishSummary). */
   const summary = () => wish ? [activityLabel(wish.activity, wish.sac), wish.km > 0 ? kmText(wish.km) : wish.h > 0 ? hoursText(wish.h) : null,
-    wish.up > 0 ? '↑ ' + upText(wish.up) : null].filter((x) => x != null).join(' · ') : '';
+    wish.up !== 0 ? '↑ ' + upText(wish.up) : null].filter((x) => x != null).join(' · ') : '';
 
   async function find() {
     if (!wish) return;

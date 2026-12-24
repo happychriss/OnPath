@@ -7,13 +7,13 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.BaseMapPlaces
 import com.onpath.app.search.OfflineIndex
-import com.onpath.app.search.PhotonParser
-import com.onpath.app.search.PhotonProvider
+import com.onpath.app.search.OnlineServices
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
 import com.onpath.app.search.SearchKinds
 import com.onpath.app.search.SavedPlaces
 import com.onpath.app.search.SearchRanking
+import com.onpath.app.search.TownList
 import com.onpath.app.ui.search.Search
 import com.onpath.app.ui.search.SearchContext
 import com.onpath.app.ui.search.SearchPorts
@@ -32,6 +32,10 @@ import org.teavm.jso.JSExport
 object WebSearch {
     private val areas = LinkedHashMap<String, List<OfflineIndex.Entry>>()
     private var entries: List<OfflineIndex.Entry> = emptyList()
+
+    /** The world's towns: the page fetches the file with the first search ([setTowns]). */
+    private var towns = TownList.EMPTY
+    fun setTowns(packed: ByteArray) { towns = TownList.read(packed) }
 
     /** Where the user is and what is planned for the run being started (the page passes them with each search). */
     private var ctx = SearchContext(0.0, 0.0, null)
@@ -155,14 +159,16 @@ object WebSearch {
         if (run == null) return "[]"
         // the offline stage (the app's SearchSession on its thread): the index ranked, online rows of the text before that
         // still match carried over; offline house numbers are not in the planner yet (no address files: no towns named)
-        val hits = SearchRanking.rank(entries, run.q)
-        State.offlineDone(run, hits, State.carried(run, hits, State.offlineKeep(run), emptyList()))
+        val hits = State.withTowns(run, SearchRanking.rank(entries, run.q), towns)
+        // online = false: without house numbers every map row fits all the words, so none has to wait for the online answer
+        // (SearchHit.part comes from the address search only – the app's PART_WAIT_MS has nothing to do here)
+        State.offlineDone(run, hits, State.carried(run, hits, State.offlineKeep(run), emptyList()), online = false)
         return json(State.ui.results)
     }
 
     /**
      * Online answer for the last query: Photon's GeoJSON → places → the app's re-ranking ([SearchState.onlineAnswer]),
-     * added below the rows on screen ([SearchState.onlineDone], keepShown). Returns the list.
+     * added below the rows on screen ([SearchState.onlineDone], keepShown). Returns the list; "" = the service did not answer.
      */
     fun online(text: String, photonJson: String, category: String = "", placesJson: String = "", parksJson: String = ""): String {
         // a late answer for another text or chip (asked before a chip click, back after it – owner's bug 2026-11-19:
@@ -171,15 +177,10 @@ object WebSearch {
             ?: return json(State.ui.results)
         if (!State.onlineLoading(run)) return json(State.ui.results)
         val (lat, lon) = State.searchCentre(run, emptyList())
-        // the app's PhotonProvider.search: the places-only answer first where its name starts with the query (a far city like
-        // „Berlin“ is not lost behind nearby „Berliner Straße“ – owner 2026-11-27), then the normal one
-        val main = PhotonParser.parse(photonJson)
-        val places = if (placesJson.isBlank()) emptyList() else runCatching { PhotonParser.parse(placesJson) }.getOrElse { e ->
-            Problems.info("search", "Online search for places not read; shown without it", e); emptyList() }
-        // the parks-only answer (captain 2026-12-11, „Yosemite“): may be missing or unreadable – the rest as before
-        val parks = if (parksJson.isBlank()) emptyList() else runCatching { PhotonParser.parse(parksJson) }.getOrElse { e ->
-            Problems.info("search", "Online search for parks not read; shown without it", e); emptyList() }
-        State.onlineDone(run, State.onlineAnswer(run, PhotonProvider.mergeParks(text, PhotonProvider.mergePlaces(text, places, main), parks), lat, lon, null, emptyList()))
+        // the shared reading of the main service's answers: "" = that request failed, one of the first two is enough
+        val found = OnlineServices.mainAnswer(text, listOf(photonJson, placesJson, parksJson))
+        State.onlineDone(run, found?.let { State.onlineAnswer(run, it, lat, lon, null, emptyList()) })
+        if (found == null) return ""
         return json(State.ui.results)
     }
 
@@ -192,7 +193,7 @@ object WebSearch {
             ?: return json(State.ui.results)
         if (!State.onlineLoading(run)) return json(State.ui.results)
         val (lat, lon) = State.searchCentre(run, emptyList())
-        State.onlineDone(run, State.onlineAnswer(run, com.onpath.app.search.NominatimParser.parse(json), lat, lon, null, emptyList()))
+        State.onlineDone(run, State.onlineAnswer(run, OnlineServices.standInAnswer(json), lat, lon, null, emptyList()))
         return json(State.ui.results)
     }
 
@@ -245,14 +246,16 @@ object WebSearch {
     WebSearch.search(text, lat, lon, route, category)
 /** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
 @JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
-    com.onpath.app.search.PhotonProvider.requests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+    OnlineServices.mainRequests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
 @JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
     WebSearch.online(text, photonJson, category, placesJson, parksJson)
 /** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
 @JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
-    com.onpath.app.search.NominatimProvider.urlOf(com.onpath.app.search.NominatimProvider.BASE_URL, text, lat, lon)
+    OnlineServices.standInRequest(text, lat, lon)
 /** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
 @JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()
+/** The town list's packed file (towns.bin), fetched by the page with the first search. */
+@JSExport fun searchTowns(data: ByteArray) = WebSearch.setTowns(data)
 @JSExport fun searchReset() = WebSearch.reset()

@@ -128,7 +128,7 @@ class SearchRankingTest {
 
     /**
      * Owner 2026-11-27 („Paris“ from Hilden: the city at row 23, under fuzzy offline rows): an online town named exactly
-     * like the query goes up when it arrives – after shown rows whose name IS the query, before the fuzzy ones; any other
+     * like the query goes up when it arrives – since 2026-12-23 (Chriss, „Meran“) also over a shop or station of that name; any other
      * online row still goes below (the rule above).
      */
     @Test fun anExactOnlineCityGoesAboveFuzzyRowsOnScreen() {
@@ -140,12 +140,15 @@ class SearchRankingTest {
         val street = hit(Place("o:W1", "Pariser Straße", "street", 51.2, 6.9, source = Place.Source.ONLINE))
         val shown = listOf(exactShop, bakery, pars)
         val next = shown + listOf(street, city)
-        assertEquals(listOf("n:1", "o:R71525", "n:2", "n:3", "o:W1"), SearchRanking.keepShown(shown, next, "paris").map { it.place.id })
+        assertEquals(listOf("o:R71525", "n:1", "n:2", "n:3", "o:W1"), SearchRanking.goalsFirst(SearchRanking.keepShown(shown, next), "paris").map { it.place.id })
+        // a far town before the station and the stop of its name next door, whatever the scores
+        val station = hit(Place("t:1", "Paris", "train", 51.17, 6.93)); val stop = hit(Place("b:1", "Paris Bahnhof", "bus", 51.17, 6.93))
+        assertEquals(listOf("o:R71525", "t:1", "n:1", "b:1"), SearchRanking.goalsFirst(listOf(station, exactShop, stop, city), "Paris").map { it.place.id })
         // without the query (an offline answer for the same text) nothing moves
         assertEquals(listOf("n:1", "n:2", "n:3", "o:W1", "o:R71525"), SearchRanking.keepShown(shown, next).map { it.place.id })
         // a shop online named exactly like the query does not jump
         val shopOnline = hit(Place("o:N9", "Paris", "cafe", 51.2, 6.8, source = Place.Source.ONLINE))
-        assertEquals(listOf("n:1", "n:2", "n:3", "o:N9"), SearchRanking.keepShown(shown, shown + shopOnline, "Paris").map { it.place.id })
+        assertEquals(listOf("n:1", "n:2", "n:3", "o:N9"), SearchRanking.goalsFirst(SearchRanking.keepShown(shown, shown + shopOnline), "Paris").map { it.place.id })
     }
 
     @Test fun onlineRowsStillMatchingTheLongerText() {
@@ -178,6 +181,12 @@ class SearchRankingTest {
         val a = index.search(SearchQuery("hochganghaus", null, 46.71, 11.06)).first()
         val b = index.search(SearchQuery("hochganghaus", null, 47.5, 12.0)).first()
         assertTrue(a.score > b.score)
+        // the sides of one bus stop: one row, the nearest; another stop, another kind or 100 m away stays
+        val stops = listOf(place("Meran, Brunnenplatz", "bus", 46.6735, 11.16), place("Meran, Brunnenplatz", "bus", 46.6733, 11.16), place("Meran, Brunnenplatz", "bus", 46.6737, 11.16),
+            place("Meran, Angerweg", "bus", 46.6733, 11.16), place("Meran, Brunnenplatz", "train", 46.6733, 11.16), place("Meran, Brunnenplatz", "bus", 46.6760, 11.16),
+            place(null, "bus", 46.6733, 11.16), place(null, "bus", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6734, 11.16))
+        val once = SearchRanking.stopsOnce(stops.map { SearchHit(it, 0.0, 2, com.onpath.app.data.Geo.distance(centre.first, centre.second, it.lat, it.lon), false) })
+        assertEquals(stops.drop(1).filter { it !== stops[2] }.map { it.kind + it.lat }, once.map { it.place.kind + it.place.lat })
     }
 
     @Test fun loadsRealRegionFastWhenAvailable() {

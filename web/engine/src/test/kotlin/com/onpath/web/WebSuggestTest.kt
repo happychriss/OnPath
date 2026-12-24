@@ -8,7 +8,9 @@ import com.onpath.app.suggest.SuggestPills
 import com.onpath.app.routing.Activity
 import com.onpath.app.suggest.SuggestSettings
 import com.onpath.app.suggest.Wish
+import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.suggest_note_flat
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,7 +41,7 @@ class WebSuggestTest {
      */
     @Test fun thePlannersScalesAreTheSharedOnes() {
         val ts = repo.resolve("web/app/src/suggest.ts").readText()
-        fun num(name: String): Double = Regex("""\b$name = ([0-9.]+)""").find(ts)?.groupValues?.get(1)?.toDouble()
+        fun num(name: String): Double = Regex("""\b$name = (-?[0-9.]+)""").find(ts)?.groupValues?.get(1)?.toDouble()
             ?: throw AssertionError("suggest.ts has no $name")
         assertEquals(SuggestAbout.H_MIN, num("H_MIN"), 0.0)
         assertEquals(SuggestAbout.H_MAX, num("H_MAX"), 0.0)
@@ -47,6 +49,7 @@ class WebSuggestTest {
         assertEquals(SuggestAbout.HOURS_START, num("HOURS_START"), 0.0)
         assertEquals(SuggestAbout.UP_MAX, num("UP_MAX"), 0.0)
         assertEquals(SuggestAbout.UP_STEP, num("UP_STEP"), 0.0)
+        assertEquals("FLAT", SuggestAbout.FLAT, num("FLAT"), 0.0)
         // kmStart = (a: Activity) => isHike(a) ? 8 : a === 'MTB' || a === 'EMTB' ? 25 : 35 – the others: isHike(a) ? foot : wheels
         val start = Regex("""kmStart = \(a: Activity\) => isHike\(a\) \? ([0-9.]+) : a === 'MTB' \|\| a === 'EMTB' \? ([0-9.]+) : ([0-9.]+);""")
             .find(ts)?.groupValues?.drop(1)?.map { it.toDouble() } ?: throw AssertionError("suggest.ts: kmStart not in its known form")
@@ -171,5 +174,33 @@ class WebSuggestTest {
             val p = m.groupValues[1]
             assertTrue(p, Regex("\"c\":\"g").findAll(p).count() <= 2 && Regex("\"c\":\"y").findAll(p).count() <= 2)
         }
+    }
+
+    /**
+     * „möglichst eben“ on real data (owner 2026-12-20; Hilden – the Neandertal's slopes nearby): every card stays within
+     * the flat limits (≤ flat_m_per_km of the longest wished way), or the run says that nothing that flat was found and
+     * shows the flattest. The flat-land run (Niederrhein) is a manual check with that region's files.
+     */
+    @Test fun aFlatWishOnRealData() {
+        RoutedEngine.need("E5_N50.rd5")
+        assumeTrue("no Hilden suggest files in $cells", File(cells, "10-531-341/suggest.bin").isFile)
+        withSettings()
+        Txt.setLanguage("de")
+        RoutedEngine.link(root, "E5_N50.rd5")
+        for (d in cells.listFiles()!!.filter { it.name.startsWith("10-") }) {
+            File(root, "suggest/${d.name}").mkdirs()
+            Files.createSymbolicLink(File(root, "suggest/${d.name}/suggest.bin").toPath(), File(d, "suggest.bin").toPath())
+        }
+        val flat = """{"lat":51.168,"lon":6.9395,"activity":"HIKE","sac":2,"hours":0,"km":8,"ascent":-1,"ziel":[]}"""
+        val json = WebSuggest.call("run", flat)
+        assertFalse(json, json.startsWith("{\"error\""))
+        val S = SuggestSettings.parse(File(root, WebSuggest.SETTINGS).readText())
+        val cap = Character(WebSuggest.parseWish(S, flat).wish, S).upCap
+        // a card's ascent is a number; the run's range "ascent":[…] is not
+        val all = Regex("\"ascent\":(\\d+)").findAll(json).map { it.groupValues[1].toInt() }.toList()
+        assertTrue(json.take(400), all.isNotEmpty())
+        assertTrue("every card ≤ $cap m, or the note that nothing is that flat: $all\n${json.take(600)}",
+            all.all { it <= cap } || json.contains(Txt.s(Res.string.suggest_note_flat)))
+        println("flat wish at Hilden, 8 km: cap $cap m, cards ↑ $all")
     }
 }

@@ -1,0 +1,6 @@
+# The source files of app/src/main/assets/search/towns.bin – written by tools/build_towns.py
+# GeoNames, CC BY 4.0
+https://download.geonames.org/export/dump/cities5000.zip 2026-12-23 sha256:9ad008195502d6df890e8246c0c286b632684a7c031ee32230bfbae30c37e70c
+https://download.geonames.org/export/dump/alternateNamesV2.zip 2026-12-23 sha256:4db28e39cda7f111b1b95448a7c63b8c4cfec880e114536eca166c3281c0628f
+https://download.geonames.org/export/dump/countryInfo.txt 2026-12-23 sha256:79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04
+towns.bin 64804 towns sha256:786f09e40bda3d233931b8b7a148bcdc713fa23a058e1d3ceb2bbbb983398ed7

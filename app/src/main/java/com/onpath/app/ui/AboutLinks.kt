@@ -48,6 +48,8 @@ import com.onpath.strings.*
 object OnPathLinks {
     const val MAIL = "info@onpath.earth"
     const val SOURCE = "https://github.com/happychriss/OnPath"
+    /** The source of the search's town list ([com.onpath.app.search.TownList]). */
+    const val GEONAMES = "https://www.geonames.org"
     private const val SITE = "https://onpath.earth"
 
     private fun de(lang: String) = lang == "de"
