@@ -66,8 +66,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
 - [cloud] **Meine Touren: pictures + numbers for the phone's plans** (Chriss 2026-12-13, thread „Vorschaubilder für Handy-Touren im Planer“), branch `claude/project-thread-raci47`: web/app/src plans.ts, main.ts (quietLine), engine/client.ts + worker.ts + types.ts, web/engine WebApi.kt (planIdle); test quiet-smoke.mjs (web.yml group robust) – since 2026-12-13
-- [donald] **place search: towns first** (Chriss 2026-12-23: „Meran“/„Bozen“ show everything but the town), thread „Ortssuche: Städte zuerst (donald)“: cause + proposal first, then the captain's go; next collected version – since 2026-12-23
-- [donald] **full credits link OSM copyright + OpenMapTiles** (Chriss 2026-12-21), branch fix/credit-links: app MapCredits + planner credits(), parity rule 4; next collected version – since 2026-12-21
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
@@ -223,6 +221,22 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- **two-stage place search** (Chriss 2026-12-23, simulation branch claude/project-thread-6vew7n d4e544a4a, tool only): 412 unseen queries, addresses 33→76 %, restaurants 34→70 %, 11 % of restaurants first hit in the wrong area. Next: town list from 500 people (3.4 MB, villages 65 %), hits beyond an area's edge, wrong area for restaurants, then stage 2 tested with new queries.
+- **offline address search may miss „Calle X“** (simulation 2026-12-24, seen in code only): AddressSearch reads at most 5,000 rows per word (WORD_ROWS); areas with more streets for one word can come up empty. First a test that shows it, then the fix. Report ortssuche-ergebnis-2026-12-24.md (simulation thread).
+- **search small leftovers** (0.18.24 night): outage sentence „gezeigt werden …“ also shows when nothing at all was found; two-letter towns („Au“) not from the town list (from 3 letters); planner on a phone browser with the keyboard open may hide „Weiter online suchen“ (unchecked); a partial map hit shown before a late (>2 s) online answer stays above it.
+- **screenshots.yml (PR 74)**: record only the picture tests, else the recording reports false reds (CellStateReadsTest, ModeSwitchTest, SheetSmoothnessTest in run 51461577765).
+- **planner: first search of a session can lift the town later** (review 0.18.24): towns.bin (~1.2 MB) arrives after the 1.5 s wait → search runs again, goalsFirst lifts the exact town over rows already shown (web/app/src/search.ts:255-267). Load the list when the search field gets focus.
+- **old installs leftovers** (review 0.18.24, clean/old-installs): files/search-places-v1.tsv and the „offroute“ notification channel are no longer removed.
+- **country name of a town-list place**: app Locale.getDisplayCountry vs planner Intl.DisplayNames can differ slightly.
+- **FIRST for the next release: typos in the town list** (Chriss 2026-12-23 „Näherungsschreibweise“; acceptance 0.18.24 S3): „Meraan“ and „Bozn“ do not find Meran/Bozen (TownList.find knows only equal/prefix; SearchText's one-typo rule starts at 5 letters). Test against the simulation's questions (wrong places on top, search time) before building.
+- **ChainE2ETest openMyRoutes** (0.18.24 acceptance, red step „ride“, evidence ~/onpath-cells-work/night-0.18.24/chain/red-ride on donald): StaleObjectException at ChainE2ETest.kt:370 right after saving – wait for a quiet UI instead of holding an old button.
+- **planner: town list missing when the network drops while the page loads** – fetch it again when the network is back.
+- **first search after the app start ~4 s** on the Pixel 7 (map index ~2.1 s + word list ~2.0 s, 71 areas).
+- flow 4 enters the same name twice („Suite München–Venedig“) – test only.
+- **opening a tour sets the user's own T level** (RoutesOpenState.kt:147 → RoutesGoSlice.setSac → rememberSac; old, also 0.18.23): new plans then start at the opened tour's level. Intended? If not, keep the own level and let only planSac follow the tour.
+- **NewcomerE2ETest red on slow CI emulators** (nightly 51535697648, also 15./16.12.): the expected „A direction waited 3000 ms for the speech engine“ WARN (Speaker.watchPending, c8f295ac2) fails the no-WARN rule; decide warn vs info, and log the vibration so the E2E sees it. Nothing loosened.
+- **OverviewSwipeE2ETest :79 again** (51535697648): suspect OverviewMaker.kt:90–95 clears with the old tour list and deletes a new tour's picture → drawn again. Add evidence to the flaky list row.
+- **E2E: „skipped“ shows as green** (emulator/first-map skipped on 17./19./22./23.12.) – show skipped as skipped.
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
 - [ ] **[donald] A net for `AppSyncedRoutingHost.tourChanged`** – the only backup/sync hook still guarded by a text pin (SyncWiringTest); a flow step needs a router stub under Robolectric (captain 2026-12-15)
 - [ ] **[hp] Planner: activity.ts OWN fallback names have no direct test** since WebActivityNamesTest went (W-3) (captain 2026-12-15)
