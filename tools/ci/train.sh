@@ -42,7 +42,7 @@ dispatch() { # workflow ref [-f inputs[...]=... …]
 
 # Files a train never carries: the version line and the release notes (a push of them IS the release), and the workflows
 # that ship (release, planner ship, pre-release) with the actions they use. Those need the owner's own word.
-HELD='^(app/build\.gradle\.kts|docs/release-notes/.*|\.github/workflows/(release|planner-ship|prerelease)\.yml|\.github/actions/.*)$'
+HELD='^(app/build\.gradle\.kts|docs/release-notes/.*|\.github/workflows/(release|planner-ship|prerelease|after-train)\.yml|\.github/actions/.*)$'
 held_back() { # BASE HEAD → exit 1 with the files when the train touches one
   local hit
   hit=$(git diff --name-only "$1" "$2" | grep -E "$HELD" || true)
@@ -168,7 +168,7 @@ case "$cmd" in
     [ $rc -eq 0 ] || { echo "the card is not all green – nothing lands" >&2; exit 1; }
     [ $retried = 0 ] || echo "  note: a known flaky test ran once more and was green – counted in the flaky item"
     git push origin "$HEAD:refs/heads/main"   # a fast-forward; git refuses anything else
-    echo "main = ${HEAD:0:9} (fast-forward). Ship it with Planner ship / Test build – with the approval the rules ask for (planner deploy: the owner's word or his standing go)."
+    echo "main = ${HEAD:0:9} (fast-forward). The test build and the test planner follow by themselves once unit and web are green (after-train.yml)."
     [ -z "$warn" ] || echo "  note: $warn"
     if [ "$unit" = gate ] || [ "${web%%:*}" = groups ]; then
       echo "  the train ran a partial check: main's full runs follow"

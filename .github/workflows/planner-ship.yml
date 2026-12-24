@@ -6,7 +6,7 @@
 # commit (tools/ci/green_run.sh: the commit's own run, or an older one when nothing web.yml checks changed since) and
 # deploys that run's web-build artifact to the TEST planner with the same action web.yml uses. Only commits on main;
 # no green run → nothing is deployed (run web.yml first). Production is never deployed from here (web.yml by hand).
-# Who may start it is unchanged: a planner deploy needs the owner's word (docs/team/owner-preferences.md).
+# Started by after-train.yml for each green train (owner 2026-12-24), or by hand under CLAUDE.md „Standing approvals“.
 name: Planner ship
 
 on:
