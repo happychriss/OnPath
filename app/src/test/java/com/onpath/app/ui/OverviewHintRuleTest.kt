@@ -48,8 +48,12 @@ class OverviewHintRuleTest {
 
     // "Detailkarte laden" asks for the map centre (owner 2026-11-06)
     @Test fun loadAsksForTheCentreOfTheVisibleBox() {
-        val c = OverviewHintRule.centre(listOf(51.0, 6.0, 52.0, 7.0, 1.0))!!
+        val box = listOf(51.0, 6.0, 52.0, 7.0, 1.0)
+        val c = OverviewHintRule.centre(box)!!
         assertEquals(51.5, c.lat, 1e-9); assertEquals(6.5, c.lon, 1e-9)
+        val here = CellId.at(c)!!; val east = CellId(here.x + 1, here.y); val far = CellId(here.x + 3, here.y)
+        assertEquals(c, OverviewHintRule.target(box, setOf(here, east)))
+        assertEquals("the centre has its map: the tap loads the nearest area without one", east, OverviewHintRule.target(box, setOf(far, east))?.let { CellId.at(it) })
     }
 
     @Test fun noVisibleBoxNoLoad() {
@@ -80,7 +84,7 @@ class OverviewHintRuleTest {
     /** Chriss 2026-11-29 „2b“: a tap on the pill loads at once, the size stands in the loading window – no question. */
     @Test fun aTapOnThePillLoadsWithoutAQuestion() {
         val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(screen.contains("OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) }"))
+        assertTrue(screen.contains("OverviewPill(onLoad = { OverviewHintRule.target(cam.hintKey, viewMissing)?.let(vm.mapData::loadArea) }"))
         val flow = java.io.File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         assertTrue(flow.substringAfter("fun loadArea(").substringBefore("\n    }").contains("CellWhy.TAPPED"))
         assertTrue("a tap on the map still asks", flow.substringAfter("fun mapTapped(").substringBefore("\n    }").contains("loadAsk = LoadAsk("))
@@ -99,8 +103,12 @@ class OverviewHintRuleTest {
         assertTrue(OverviewHintRule.coming(missing, mapOf(cell to CellState.Downloading(1, 10), other to CellState.Queued(2, 60))))
         assertTrue("a busy server: still on its way",
             OverviewHintRule.coming(missing, mapOf(cell to CellState.Offline("busy", serverSide = true), other to CellState.Requested)))
-        assertFalse("one area nobody asked for: the offer is real", OverviewHintRule.coming(missing, mapOf(cell to CellState.Downloading(1, 10))))
-        assertFalse("failed: the offer comes back", OverviewHintRule.coming(missing, mapOf(cell to CellState.Failed("x"), other to CellState.Requested)))
+        // Chriss 2026-12-25: the pill flashed up beside the turning sign – a neighbour at the edge of the view was not asked for
+        for (s in listOf(CellState.Requested, CellState.Queued(2, 60), CellState.Building("base", 0.4, 60), CellState.Downloading(1, 10), CellState.Installing))
+            assertTrue("$s: the view's map is loading", OverviewHintRule.coming(missing, mapOf(cell to s)))
+        assertFalse("one waits for Wi-Fi, nobody asked for the other: the offer is real", OverviewHintRule.coming(missing, mapOf(cell to CellState.WaitingForWifi(1))))
+        assertFalse("nothing loads: the offer is real", OverviewHintRule.coming(missing, emptyMap()))
+        assertFalse("failed: the offer comes back", OverviewHintRule.coming(missing, mapOf(cell to CellState.Failed("x"))))
         assertFalse("nothing missing: nothing to say", OverviewHintRule.coming(emptySet(), emptyMap()))
     }
 }

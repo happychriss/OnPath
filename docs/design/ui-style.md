@@ -117,7 +117,9 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     Anhalten · Planen in the card. A tap on the status card opens and closes the elevation profile; its activity
     icon opens the activity change (F-NAV-15).
 39. "Overview map only" is a pill top centre that covers nothing; its second line loads the detailed map for the map
-    centre and says how much it is ("Load detailed map (under 60 MB)", the exact size once known).
+    centre – where that is there already, the nearest area in view without one – and says how much it is ("Load detailed
+    map (under 60 MB)", the exact size once known). It shows only while the user has something to do: never while an
+    area in view loads, a route is calculated or the app asks the server for the map here (`OverviewHintRule.coming`).
 
 **My routes pictures**
 40. Every route in My routes has a map picture, made in the background, never while navigating or recording.
