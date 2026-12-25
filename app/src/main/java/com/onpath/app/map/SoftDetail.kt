@@ -47,6 +47,7 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     private fun unwatch() { watch?.let { map.removeOnCameraMoveListener(it) }; watch = null }
 
     private fun hide() {
+        if (off) return
         if (away.isNotEmpty() || !style.isFullyLoaded) return
         guarded("not left out of the flight") {
             val layers = style.layers
@@ -154,9 +155,10 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
         else -> null
     }
 
-    private companion object {
+    companion object {
+        @Volatile var off = false
         /** Above every zoom of the map (18). */
-        const val NEVER = 24f
+        private const val NEVER = 24f
         const val PICTURE_MS = 500L
         /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
         const val LITTLE_MB = 128
