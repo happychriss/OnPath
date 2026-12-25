@@ -392,7 +392,7 @@ class LiveLaneTest {
         val n = box.pushes.size
         snapshots.clear()
         lane(points)
-        until("the new lane uploads") { box.pushes.size > n }
+        until("the new lane uploads and shows the link") { box.pushes.size > n && snapshots.lastOrNull()?.link != null }
         assertEquals(link, snapshots.last().link)
         assertEquals("the box was claimed once", 1, box.claims.get())
     }
