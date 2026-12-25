@@ -373,7 +373,7 @@ class MapDataFlow(
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
-    /** Loads missing routing data tiles from brouter.de (mobile data too unless "Maps only on Wi-Fi"). */
+    /** Loads missing routing data tiles from our server (mobile data too unless "Maps only on Wi-Fi"). */
     val routingData: com.onpath.app.data.RoutingDataLoader by lazy {
         com.onpath.app.data.AppRouting.listen(routingListener)
         com.onpath.app.data.AppRouting.get(app)
@@ -953,7 +953,7 @@ class MapDataFlow(
         }
     }
     /**
-     * Settings → Diagnostics → "Download routing data": the 1° parts at the map centre from brouter.de (normally they
+     * Settings → Diagnostics → "Download routing data": the 1° parts at the map centre from our server (normally they
      * come by themselves with the map – owner: no separate "routing data" for the user).
      */
     fun downloadRoutingData() {
