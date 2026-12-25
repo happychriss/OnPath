@@ -259,7 +259,7 @@ fun MapScreen(
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
                         top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize))
             }
-            PlanNoteHost(vm, if (firstCard != null || overviewOnly) pillPx else 0, sheetPx)
+            PlanNoteHost(vm, if (if (firstCard != null) !vm.mapData.loadWindowShown else overviewOnly) pillPx else 0, sheetPx)
         }
 
         // Plan ⇄ Navigate: the control layers slide / fade (≈250 ms, ModeSwitch); the map above is not touched.
