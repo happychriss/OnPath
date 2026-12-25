@@ -67,6 +67,7 @@ async function open(vp, phone) {
   const ctx = await browser.newContext({ viewport: vp, isMobile: phone, hasTouch: phone });
   await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ body: JSON.stringify(/hilden/i.test(r.request().url()) ? far : photon), contentType: 'application/json' }));
   const page = await ctx.newPage();
+  page.on('console', (m) => console.log('CON', m.text().slice(0, 300)));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
   await gotoLink(page, url + 'index.html#p=' + CODE);
@@ -223,7 +224,9 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     await page.fill('#q', q);
     await page.waitForSelector('#results .hit', { timeout: 30_000 });
     await page.click('#results .hit');
-    await page.waitForSelector(MENU, { timeout: 30_000 });
+    const t0 = Date.now(), snap = (w) => page.evaluate((w) => ({ w, moving: window.__map.isMoving(), c: window.__map.getCenter(), z: window.__map.getZoom(), q: document.getElementById('q').value, res: document.getElementById('results').hidden, hits: [...document.querySelectorAll('#results .hit')].map((e) => e.className + e.innerText), cand: document.querySelectorAll('.candidate').length, chip: document.querySelector('.pinchip')?.textContent, dialogs: [...document.querySelectorAll('dialog')].map((d) => d.className), notice: document.getElementById('notice')?.textContent }), w).then((x) => console.log('DIAG', q, Date.now() - t0, JSON.stringify(x)));
+    for (let i = 0; i < 4; i++) { await snap(i); await page.waitForTimeout(400); }
+    await page.waitForSelector(MENU, { timeout: 30_000 }).catch(async (e) => { await snap('timeout'); throw e; });
     await settle(page);
   };
   const menuGeom = () => page.evaluate(() => {
