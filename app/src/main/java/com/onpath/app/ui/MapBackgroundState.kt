@@ -9,7 +9,10 @@ import com.onpath.app.cells.CellState
 import com.onpath.app.cells.MapCells
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.OfflineReady
 import com.onpath.app.domain.StepShares
+import com.onpath.app.routing.Activity
+import com.onpath.app.routing.GeoPoint
 
 /** The areas the user sent to the background (F-PLAN-33), and their progress window. Main thread. */
 class MapBackgroundState(
@@ -31,13 +34,14 @@ class MapBackgroundState(
     private val waits = MapWaits(shares, learn = {})
     private var focus = emptySet<CellId>()
     private val counted get() = BackgroundAction.counted
+    private val signAmount = SignAmount(cellsOf, routingData)
 
     fun hide(ids: Collection<CellId>) { areas = areas + ids; counted.ask(areas) }
     /** The hidden window's run goes on in the sign's window. */
     fun takeOver(window: MapWaits) = window.handOver(waits, KEY)
     /** Nothing loads any more: the next window measures its own run. */
     fun rest() {
-        waits.drop(); focus = emptySet()
+        waits.drop(); focus = emptySet(); signAmount.rest()
         counted.background(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routing = false)
     }
     fun clear() { areas = emptySet(); counted.ask(areas); open = false }
@@ -47,6 +51,11 @@ class MapBackgroundState(
     fun modeChanged() { open = false }
     /** The user touched the map: the grey „Karte geladen“ goes. */
     fun touched(now: Long) { if (areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }
+
+    /** How much the sign says ([SignAmount]): of the route [line], or – [loads] null – of all that loads for the user. Off the main thread. */
+    fun amount(loads: OfflineReady.Loads?, line: List<GeoPoint>?, activity: Activity?): String? = signAmount.text(loads, line, activity) {
+        counted.background(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routingData().loading)
+    }
 
     /** The sign's window ([MapBackgroundWindow]): everything that loads for the user now – never an installed area's newer version; null = all there. */
     fun windowUi(states: Map<CellId, CellState>, now: Long): MapLoadUi? {

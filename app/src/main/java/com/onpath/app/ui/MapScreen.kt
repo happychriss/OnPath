@@ -164,7 +164,7 @@ fun MapScreen(
                 onUndo = if (MapControlsEnabled.undo(ctl)) vm.planEdit::undoStep else null,
                 onRedo = if (MapControlsEnabled.redo(ctl)) vm.planEdit::redoStep else null)
     }
-    // Navigate: scale, © and the controls above the bottom card. Plan: scale + credit top right ([MapCreditTop], owner,
+    // Navigate: scale, © and the controls above the bottom card. Plan: scale + credit at the top ([MapCreditTop], owner,
     // layout 2), the controls at one fixed place (PlanControlsLayer)
     val footer = @Composable { mode: AppMode ->
         MapFooter(cam.scale, fabsLift = if (mode == AppMode.NAVIGATE) NAV_FABS_LIFT else 0.dp, onCredits = { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, demo = demoOn, credits = mode == AppMode.NAVIGATE, above = navOfflineSign(vm, mode)) {
@@ -225,8 +225,8 @@ fun MapScreen(
             },
             navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
         )
-        // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
-        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
+        // Plan: the credit top left, scale and sign top right; the boxes, the recording pill and the download chip start below it
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, start = 12.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
         // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
         val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
             (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
@@ -235,13 +235,13 @@ fun MapScreen(
         // detailed map – OverviewHintRule); persistent while true, no flash while panning (NoFlash)
         val generation by vm.cells.generation.collectAsState()
         // the view key is followed here, not read by the screen: a pan changes it many times a second (smooth map)
-        var viewMissing by remember { mutableStateOf(emptySet<com.onpath.app.cells.CellId>()) } // OverviewHintRule.coming
+        var viewMissing by remember { mutableStateOf(emptySet<com.onpath.app.cells.CellId>()) }; var viewAmount by remember { mutableStateOf<LoadAmount?>(null) } // OverviewHintRule.coming, the pill's size
         val overviewView by produceState(false, generation) {
             snapshotFlow { cam.hintKey }.collectLatest { k ->
                 val m = if (k == null) null else withContext(Dispatchers.IO) { vm.mapData.overviewOnly(k[0], k[1], k[2], k[3]) }
                 viewMissing = m.orEmpty()
                 vm.mapData.viewWithoutDetail = m != null // a route computed while the view has no detailed map is waited for (modal)
-                value = m != null && k!![4] > 0
+                value = m != null && k!![4] > 0; viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.centre(k)) }
             }
         }
         val viewComing by rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }
@@ -264,7 +264,7 @@ fun MapScreen(
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
-                    top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp))
+                    top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp), viewAmount)
         }
         // Plan's only GPS words: a short neutral note after the user's own tap (owner, PlanGps)
         vm.map.planGpsNote?.takeIf { vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen }?.let { note ->

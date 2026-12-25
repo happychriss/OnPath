@@ -39,6 +39,17 @@ data class LoadAmount(
         }
     }
 
+    /** The sign's amount beside its words, while it loads: „8 von 23 MB“; the whole not known yet: „8 MB“ of it are here; null = nothing to say yet. */
+    val signText: String? get() {
+        val gotMb = (got.coerceAtLeast(0) / MB).toInt()
+        return when {
+            exact && known <= 0 -> null
+            exact -> Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, known) / MB).toInt(), up(known))
+            gotMb > 0 -> Txt.s(Res.string.maps_bytes, gotMb)
+            else -> null
+        }
+    }
+
     companion object {
         private const val MB = 1_048_576L
         private fun up(bytes: Long): Int = ((bytes + MB - 1) / MB).toInt()
@@ -50,6 +61,9 @@ data class LoadAmount(
         private val NEW_AREAS_MB = intArrayOf(0, 60, 85, 110, 130)
         private const val FURTHER_AREA_MB = 30
         fun newAreasMb(n: Int): Int = NEW_AREAS_MB[n.coerceIn(0, 4)] + (n - 4).coerceAtLeast(0) * FURTHER_AREA_MB
+
+        /** No map area with its region package is larger. */
+        val AREA_MAX_BYTES = NEW_AREAS_MB[1] * MB
 
         /** No region package is larger (the largest measured: 3.5 MB). */
         const val PACKAGE_MAX_BYTES = 4L * MB

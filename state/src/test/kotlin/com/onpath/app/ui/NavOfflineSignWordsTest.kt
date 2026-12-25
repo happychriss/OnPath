@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import com.onpath.app.domain.OfflineReady
+import com.onpath.strings.*
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,10 +21,10 @@ class NavOfflineSignWordsTest {
     private fun word(route: OfflineReady.State) =
         MapBackground.label(route, null, trip = false, notice = false)?.text ?: OfflineReady.pillWord(route)
 
-    @Test fun loadingIsOrangeWithItsWord() {
+    @Test fun loadingIsGreenWithItsWord() {
         val l = MapBackground.label(OfflineReady.State.LOADING, null, trip = false, notice = false)!!
-        assertEquals("Offline: lädt …", l.text)
-        assertEquals(MapBackground.Look.ORANGE, l.look)
+        assertEquals(Txt.s(Res.string.maps_sign_route) + " …", l.text)
+        assertEquals(MapBackground.Look.GREEN, l.look)
     }
 
     @Test fun readyAndIncompleteAreTheRoutesOwnSign() {

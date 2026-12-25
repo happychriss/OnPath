@@ -404,10 +404,10 @@ class WebWaitTest {
     }
 
     @Test fun aMapInTheBackgroundShowsTheAppsSign() {
-        // the app's MapBackground (F-PLAN-33): orange and turning while it loads, green 10 s once seen loading, then grey
+        // the app's MapBackground (F-PLAN-33): green and turning while it loads, still for 10 s once seen loading, then grey
         WebBgSign.reset()
         val loading = WebBgSign.label("building\nready", false, 1_000.0).split('\t')
-        assertEquals(listOf("ORANGE", "true", "true"), loading.drop(1))
+        assertEquals(listOf("GREEN", "true", "true"), loading.drop(1))
         assertEquals("GREEN", WebBgSign.label("ready\nready", false, 2_000.0).split('\t')[1])
         assertEquals("GREY", WebBgSign.label("ready\nready", false, 12_001.0).split('\t')[1])
         // no network / the server / failed: orange, a tap opens the window – unless the map's notice says it already

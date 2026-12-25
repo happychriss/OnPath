@@ -49,12 +49,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
-      "what": "gpsColor; scale + short credit; UndoPill (undo / redo own pill, only while possible)",
+      "what": "gpsColor; scale + short credit (no pill, dark with a light edge – style.css .credit); UndoPill (undo / redo own pill, only while possible)",
       "web": [
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "323e5f9d69643213cbdf1b4f7d6ad12749464870"
+      "blob": "1da0c7290d966e29793d60e3c8135c9a870650ff"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "2159b072667ca2bced1d7f97e88ba88380cd7f20"
+      "blob": "f6ffa5369dc24518894a570af8c67a46af99c464"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
+      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "d87a5c2ca41eb87d46637253f5fe7a8396a5bf9e"
+      "blob": "f61860a38210d245c78f1ac720a97ffb3790a268"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",

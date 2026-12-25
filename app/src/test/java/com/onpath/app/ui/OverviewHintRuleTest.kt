@@ -60,7 +60,7 @@ class OverviewHintRuleTest {
     // the pill covers nothing: beside the loading sign (at 12 dp), the same gap right, so it stays in the middle
     @Test fun pillSitsBesideTheLoadingSign() {
         assertTrue(OverviewPillPlace.SIDE_DP >= OverviewPillPlace.EDGE_DP + OverviewPillPlace.SIGN_DP)
-        assertEquals(OverviewPillPlace.HEIGHT_DP, 48)
+        assertTrue("a full tap target", OverviewPillPlace.HEIGHT_DP >= 48)
     }
 
     /** Chriss 2026-11-29: „oben, mittig fester Platz“ – the sign that starts and stops moved the pill up and down. */

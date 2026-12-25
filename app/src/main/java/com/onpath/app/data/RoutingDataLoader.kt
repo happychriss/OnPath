@@ -167,6 +167,17 @@ class RoutingDataLoader(
         return com.onpath.app.ui.LoadAmount(s.sumOf { it ?: 0L }, unknownRest = s.count { it == null } * RoutingTiles.MAX_BYTES)
     }
 
+    /** [name] as one load of its own (the sign's sum, [com.onpath.app.ui.SignAmount]); null = missing and not loading now. */
+    fun load(name: String): com.onpath.app.ui.BesideLoad? {
+        val here = exists(name)
+        return synchronized(lock) {
+            val size = knownSize(name)
+            if (here) com.onpath.app.ui.BesideLoad(name, size ?: 0L, size, 0L, done = true)
+            else if (phase != Phase.LOADING || name !in wanted) null
+            else com.onpath.app.ui.BesideLoad(name, partSize(name).coerceAtMost(size ?: Long.MAX_VALUE), size, RoutingTiles.MAX_BYTES)
+        }
+    }
+
     /** Background: real sizes of the wanted keys from the server's index (one small request per 5° file). */
     private fun readSizes() {
         val unknown = synchronized(lock) { wanted.filter { it !in sizes } }

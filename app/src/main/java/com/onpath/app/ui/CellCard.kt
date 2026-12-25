@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import com.onpath.strings.*
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -33,26 +35,29 @@ class CellCardCallbacks(
 /**
  * "Nur Übersichtskarte · Detailkarte laden" (owner, Pixel review: a white bar "… die Karte gedrückt
  * halten" did not fit the style and covered the activity button): a paper pill, top centre at a fixed place
- * ([OverviewPillPlace]) – Walnuss text, the blue action. The whole pill is the button (48 dp target); it loads the map
+ * ([OverviewPillPlace]) – Walnuss text, under it the blue action with how much it is ([amount], owner 2026-12-25). The whole pill is the button (48 dp target); it loads the map
  * centre's area at once ([onLoad]; owner, 2b). Persistent while the view is overview only.
  */
 @Composable
-fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier) {
+fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
     val text = str(Res.string.maps_overview_only)
-    val action = str(Res.string.maps_overview_load)
+    val action = amount?.text?.let { str(Res.string.maps_overview_load_size, it) } ?: str(Res.string.maps_overview_load)
     Surface(onClick = onLoad, shape = OnPathShapes.Pill,
         color = OnPathColors.Paper,
         modifier = modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, OnPathShapes.Pill)) {
-        // no map sign: text + action fit on one line at normal font on a 390 dp phone (both lines wrap at large font)
-        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut,
-                modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(8.dp))
-            Text(action, style = MaterialTheme.typography.labelLarge, color = OnPathColors.ActionEdit)
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut, textAlign = TextAlign.Center)
+            Text(action, style = MaterialTheme.typography.labelMedium, color = OnPathColors.ActionEdit, textAlign = TextAlign.Center)
         }
     }
+}
+
+/** How much [MapDataFlow.loadArea] would load at [at] – the pill's amount; null = nothing to load there, or it cannot tell. Off the main thread. */
+internal fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? = try {
+    at?.let { p -> cellTriggers.preview(p).takeIf { it.isNotEmpty() }?.let { MapBeside.amountFor(p, it, cells, routingData) } }
+} catch (e: Exception) {
+    com.onpath.app.debug.Problems.warn("cells", "Size of the detailed map here unknown; the hint offers it without", e); null
 }
 
 /**

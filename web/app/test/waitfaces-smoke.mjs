@@ -12,6 +12,10 @@ const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
 const { server, url, browser, check, fails } = await start({ segments });
 
+/** The app's word for [key] (the engine says it, the page's own texts do not hold it). */
+const mapsWord = (lang, key) => fs.readFileSync(new URL(`../../../strings/src/commonMain/composeResources/values${lang === 'de' ? '-de' : ''}/strings_maps.xml`, import.meta.url), 'utf8')
+  .match(new RegExp(`name="${key}">([^<]*)<`))[1];
+
 /** Samples the signs every 50 ms: ms since the wait began, the pill's words, the box (#waitwin) shown, the old signs. */
 const sampler = () => {
   window.__faces = [];
@@ -104,8 +108,8 @@ try {
     check(s.filter((x) => x.ms < 950).every((x) => !x.pill && !x.box), `${lang}: paused – up to 1 s nothing`);
     check(s.every((x) => !x.pill), `${lang}: paused – no pill`);
     check(pBox >= 950 && pBox <= 1_500, `${lang}: paused – the box at 1 s (at ${pBox} ms)`);
-    // 5. a map sent to the background („Im Hintergrund laden“): the app's MapBackground sign top right on the map – orange
-    // and turning while it loads, green „Karte geladen“ once there, nothing over the search card or a note (Chriss 2026-12-02,
+    // 5. a map sent to the background („Im Hintergrund laden“): the app's MapBackground sign top right on the map – green
+    // and turning while it loads, then with a ✓ „Karte geladen“ once there, nothing over the search card or a note (Chriss 2026-12-02,
     // captain 2026-12-04); a note that says it already: no sign; a tap while it loads brings the window back
     await p.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});
     const sign = () => p.evaluate(() => { const e = document.getElementById('bgsign'); if (!e) return null; const r = e.getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();
@@ -114,7 +118,7 @@ try {
       return { text: e.textContent, cls: e.className, turning: !!e.querySelector('.sp'), right: Math.round(m.right - r.right), top: Math.round(r.top - m.top), hit, n: document.querySelectorAll('.bgsign').length }; });
     await p.evaluate(() => window.__areas.onBackground('building\nready', false));
     let g = await sign();
-    check(!!g && g.text === (lang === 'de' ? 'Karte lädt …' : 'Map loading …') && /orange/.test(g.cls) && g.turning, `${lang}: background map – „Karte lädt …“, orange, turning (${JSON.stringify(g)})`);
+    check(!!g && g.text === `${mapsWord(lang, 'maps_sign_loading')} …` && /green/.test(g.cls) && g.turning, `${lang}: background map – its loading words, green, turning (${JSON.stringify(g)})`);
     check(!!g && g.right >= 0 && g.right <= 16 && !g.hit && g.n === 1, `${lang}: the sign stands top right on the map, over nothing, only one (${JSON.stringify(g)})`);
     if (shots) await p.screenshot({ path: path.join(shots, `bgsign-${lang}.png`) });
     await p.evaluate(() => window.__areas.onBackground('ready\nready', false));

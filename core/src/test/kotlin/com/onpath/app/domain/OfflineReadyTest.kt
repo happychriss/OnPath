@@ -4,6 +4,7 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.data.Geo
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.Rd5Parts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -77,6 +78,23 @@ class OfflineReadyTest {
         assertEquals("Not all maps for this route are loaded yet.", OfflineReady.explain(r))
         val ways = OfflineReady.of(line, here, listOf("p"), { false }, emptySet())!!
         assertTrue("only ways missing: today's words", OfflineReady.explain(ways) != OfflineReady.explain(r))
+    }
+
+    /** Owner 2026-12-25: the sign says apart whether the route itself still loads or only what lies beside it – map and ways. */
+    @Test fun whatLoadsIsTheRouteOrOnlyItsMargin() {
+        val beside = CellId(cellA.x + 1, cellA.y)
+        val wayAt = OfflineReady.partsAt(line).single()
+        val wayBeside = Rd5Parts.forPoint(GeoPoint(a.lat, a.lon + 1.0), 0.0).single().key
+        fun loads(map: Map<CellId, OfflineReady.Cell>, waysMissing: Set<String>, waysLoading: Set<String> = waysMissing) =
+            OfflineReady.of(line, map, listOf(wayAt, wayBeside), { it !in waysMissing }, waysLoading)!!.loads
+        val margin = here + (beside to OfflineReady.Cell.LOADING)
+        assertEquals("the map at the line", OfflineReady.Loads.ROUTE, loads(margin + (cellA to OfflineReady.Cell.LOADING), emptySet()))
+        assertEquals("only the ways at the line", OfflineReady.Loads.ROUTE, loads(margin, setOf(wayAt)))
+        assertEquals("only the map beside it", OfflineReady.Loads.MARGIN, loads(margin, emptySet()))
+        assertEquals("only the ways beside it", OfflineReady.Loads.MARGIN, loads(here, setOf(wayBeside)))
+        assertEquals("the line's ways wait, the margin loads", OfflineReady.Loads.MARGIN, loads(margin, setOf(wayAt), waysLoading = emptySet()))
+        assertNull("all there", loads(here, emptySet()))
+        assertNull("missing, but nothing loads", loads(here + (beside to OfflineReady.Cell.MISSING), setOf(wayAt), waysLoading = emptySet()))
     }
 
     /** A corridor cut off at its largest size is never „all there“ (captain 2026-11-29 22:20). */
