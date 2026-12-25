@@ -96,6 +96,8 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     { maps: (req) => handleMaps(req, {}) });
   await page.click('#locate');
   await page.waitForFunction(() => window.__map.getZoom() >= 14.9 && Math.abs(window.__map.getCenter().lat - 48.137) < 0.01, null, { timeout: 20_000 });
+  // 165 km from the start: a far flight (F-MAP-14) – the package's relief comes back at its end, under a picture that fades
+  await page.waitForFunction(() => !document.querySelector('.flightpicture') && window.__map.getStyle().layers.every((l) => (l.minzoom ?? 0) < 24), null, { timeout: 20_000 });
   await idle(page);
   check(await waitStrip(page, 'not available on the web yet', 15_000), 'no key on the host: the strip says the detailed map is not available on the web yet (nothing hangs)');
   if (overview) {
