@@ -7,6 +7,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.ui.AppUpdates
 import com.onpath.app.ui.AppViewModel.UpdateState
 import com.onpath.app.ui.NoticeKind
+import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -31,6 +32,7 @@ import kotlin.concurrent.thread
  * The in-app update leaves a trail in events.log (backlog item 2026-12-06, point 1): one line per step – asked during a
  * tour / put off, permission screen opened and back, download started / done with the sha, installer opened, back from
  * the installer without installing, stopped. A field report then shows where an update stopped.
+ * And the check itself while GitHub is in trouble: one more try, then its own sentence.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
@@ -44,27 +46,35 @@ class UpdateTrailTest {
     private val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
     private val apk = ByteArray(2_000) { (it * 7).toByte() }
     private val sha = MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }
+    /** What the server answers next: a status, or [SILENT] = the request hangs. Empty = 200 with the APK. */
+    private val answers = java.util.concurrent.ConcurrentLinkedQueue<Int>()
+    private val held = java.util.concurrent.ConcurrentLinkedQueue<java.net.Socket>()
+    private val latest = """{"tag_name":"v99.0.0","assets":[{"name":"onpath.apk","browser_download_url":"https://x/onpath.apk","size":1}]}"""
     private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
 
     init {
         thread(isDaemon = true) {
             while (!socket.isClosed) {
                 val s = try { socket.accept() } catch (_: Exception) { break } // expected: closed at the end of the test
+                val code = answers.poll()
+                if (code == SILENT) { held += s; continue }
                 s.use { c ->
                     val r = c.getInputStream().bufferedReader()
                     while (true) { val l = r.readLine() ?: break; if (l.isEmpty()) break }
+                    val body = when (code) { null -> apk; 200 -> latest.toByteArray(); else -> ByteArray(0) }
                     c.getOutputStream().apply {
-                        write("HTTP/1.1 200 OK\r\nContent-Length: ${apk.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(apk); flush()
+                        write("HTTP/1.1 ${code ?: 200} X\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray()); write(body); flush()
                     }
                 }
             }
         }
     }
 
-    @After fun stop() { scope.cancel(); socket.close() }
+    @After fun stop() { scope.cancel(); socket.close(); held.forEach { it.close() } }
 
     private fun updates(rel: AppUpdater.Release) = AppUpdates(app, scope, Prefs(app), recording = { touring },
-        say = { _: String, _: NoticeKind -> }, unsay = {}, canInstall = { allowed }).also { it.update = UpdateState.Available(rel) }
+        say = { _: String, _: NoticeKind -> }, unsay = {}, canInstall = { allowed },
+        api = AppUpdater.Api("http://127.0.0.1:${socket.localPort}", retryPauseMs = 1, readTimeoutMs = 300)).also { it.update = UpdateState.Available(rel) }
 
     private fun trail(since: Long) = Problems.events().filter { it.area == "update" && it.time >= since }.map { it.message }.reversed()
 
@@ -115,6 +125,24 @@ class UpdateTrailTest {
         ), trail(t0))
     }
 
+    /** Field bug 2026-12-25: GitHub answered 504 for minutes and the app told the user to check the internet connection. */
+    @Test fun theCheckTriesABusyServerOnceMoreAndNamesIt() {
+        val u = updates(AppUpdater.Release("9.9.9", "", "https://invalid.invalid/x.apk", 1, ""))
+        fun check(vararg server: Int): UpdateState {
+            answers += server.toList()
+            u.check(manual = true)
+            waitFor("check done, now ${u.update}") { u.update != UpdateState.Checking }
+            assertTrue("every answer asked for, left: $answers", answers.isEmpty())
+            return u.update
+        }
+        val busy = UpdateState.Failed(Txt.s(Res.string.msg_update_server_busy))
+        assertEquals("busy twice", busy, check(504, 504))
+        assertEquals("no answer in time, twice", busy, check(SILENT, SILENT))
+        assertEquals("busy once", "99.0.0", (check(504, 200) as? UpdateState.Available)?.release?.version)
+        socket.close()
+        assertEquals("no connection at all", UpdateState.Failed(Txt.s(Res.string.msg_update_check_failed)), check())
+    }
+
     @Test fun aFailedDownloadSaysStopped() {
         val t0 = System.currentTimeMillis()
         val u = updates(AppUpdater.Release("9.9.9", "", "http://127.0.0.1:1/none.apk", 10, ""))
@@ -124,3 +152,6 @@ class UpdateTrailTest {
         assertTrue("the error is in Problems too", Problems.snapshot().any { it.area == "update" && "current version kept" in it.message })
     }
 }
+
+/** The server takes the request and never answers. */
+private const val SILENT = 0
