@@ -10,6 +10,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PinMenuSurveyE2ETest : E2EBase() {
     private fun sh(c: String) = device.executeShellCommand(c)
+    private fun read(f: (com.onpath.app.ui.AppViewModel) -> String): String { var v = ""; scenario.onActivity { v = f(vm(it)) }; return v }
     @Test fun film() {
         for (s in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) sh("settings put global $s 1")
         launch()
