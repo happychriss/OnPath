@@ -11,6 +11,7 @@ import com.onpath.app.data.AtomicFiles
 import com.onpath.app.debug.Problems
 import com.onpath.app.net.HttpDownload
 import com.onpath.app.net.UserAgent
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -80,12 +81,17 @@ object AppUpdater {
     /** The GitHub API as the update check asks it; the tests point it at a local server with short times. */
     data class Api(val base: String = "https://api.github.com", val retryPauseMs: Long = 3_000L, val readTimeoutMs: Int = 20_000)
 
-    /** The update server is the likely trouble, not the phone's connection: GitHub said 5xx or did not answer in time. */
+    /** The update server is the likely trouble, not the phone's connection: GitHub said 5xx, did not answer in time or sent something unreadable. */
     class ServerBusy(what: String, cause: Exception? = null) : java.io.IOException(what, cause)
 
     /** Latest release from GitHub, or null if there is none with an APK. Throws on network errors, [ServerBusy] included. */
     fun fetchLatest(repo: String, api: Api = Api()): Release? =
-        getJson(api, "/repos/$repo/releases/latest")?.let { parseRelease(it) } // 404: no release published yet
+        getJson(api, "/repos/$repo/releases/latest")?.let { // null = 404: no release published yet
+            try { parseRelease(it) } catch (e: JSONException) {
+                Problems.warn("update", "Update check: the latest release was not readable", e)
+                throw ServerBusy("GitHub's latest release was not readable", e)
+            }
+        }
 
     /** The newest releases (pre-releases too) as JSON text, for Developer tools → Internal updates ([UpdateChoice]). Throws on network errors. */
     fun fetchList(repo: String, api: Api = Api()): String =
