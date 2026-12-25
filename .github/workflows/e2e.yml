@@ -307,7 +307,7 @@ jobs:
                   for x in c.findall('failure'): print('DIAG', c.get('classname'), c.get('name'), x.text[:6000])
           PY
           sed 's/^/DIAGLOG /' e2e-out/first-map.txt | cut -c1-6000 | tail -40 || true
-          grep -hE "Own area first|Joined [0-9]|Requested [0-9]|Download (start|finished)|Routing download|leg\(s\) wait|Loading window" e2e-out/logcat.txt | sed 's/^/DIAGCELL /' | cut -c1-300 | tail -60 || true
+          grep -h " OnPath  *: " e2e-out/logcat.txt | sed 's/^/DIAGCELL /' | cut -c1-260 | tail -170 || true
       - name: The first-map tests ran and were not skipped
         run: |
           python3 - <<'PY'
