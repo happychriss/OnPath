@@ -43,7 +43,8 @@ peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
-build_peaks(out, [out + "/AT.tsv"])
+open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t51.19\\t7.01\\t\\t0\\ntrain\\ts2\\tHilden Hauptbahnhof\\t\\t51.169\\t6.934\\t\\t0\\n")
+build_peaks(out, [out + "/AT.tsv", out + "/DE.stations.tsv"])
 houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
 piece = "90\\t0\\t0".encode()
@@ -78,9 +79,13 @@ test("a street at the far edge of a large town is found, also with a word nobody
   assert.deepEqual((await ask("Qqqstraße 3, Weitstadt", new Map(), far)).rows.map((r) => r.name), ["Weitstadt"]);
 });
 
+test("a station is the one of the town in the query, also with a mistake in the word station", async () => {
+  for (const q of ["Hauptbahnhof Hilden", "Hilden Hbf", "Hautpbahnhof Hilden"]) assert.deepEqual((await ask(q, new Map(), { lat: 51.19, lon: 7.02 })).rows.filter((r) => r.kind === "train").map((r) => r.name), ["Hilden Hauptbahnhof"], q);
+});
+
 test("exact rows stand alone, but a far more important town stays beside names that only begin like the query", async () => {
   assert.deepEqual((await ask("Bozn")).rows.map((r) => r.name), ["Bozen / Bolzano", "Bozna"]);
-  assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan"]);
+  assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan", "Haan Hauptbahnhof"]);
   assert.equal((await ask("Hildn")).rows[0].name, "Hilden");
 });
 

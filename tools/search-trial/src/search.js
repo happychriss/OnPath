@@ -193,14 +193,14 @@ export async function search(text, near, reader, regionOf) {
   for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
   const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
   if (peaks) for (const [i, h] of hits(peaks, words, last)) {
-    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length;
+    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length, station = peaks.kindOf(i) === "train";
     let mask = h.mask, near2 = 0;
     if ((mask & full) !== full) {
       if (words.every((w, b) => !(mask & 1 << b) || KIND.has(w) || COMMON.has(w))) continue;
       // "Zugspitze Grainau": the rest of the words is a town close by
-      const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < PEAK_KM);
+      const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < (station ? MARGIN_KM : PEAK_KM));
       if (!s) continue;
-      mask |= s.mask; near2 = 1;
+      mask |= s.mask; near2 = station ? -1 : 1; // "Hauptbahnhof Düsseldorf" is not the one of the next town
     }
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
