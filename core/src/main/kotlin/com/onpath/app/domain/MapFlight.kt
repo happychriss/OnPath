@@ -18,10 +18,10 @@ import kotlin.math.tan
  */
 object MapFlight {
     /** The longest flight (ms), and on a phone whose map stutters ([com.onpath.app.map.ReliefAuto.stutters]). */
-    const val MAX_MS = 2_500
+    const val MAX_MS = 3_500
     const val MAX_SLOW_MS = 1_200
-    /** Time per unit of the arc: a bit over two seconds for some thousand kilometres. */
-    private const val MS_PER_UNIT = 230.0
+    /** Time per unit of the arc: a bit over three seconds for some thousand kilometres. */
+    private const val MS_PER_UNIT = 330.0
     /** MapLibre's default curve. */
     private const val RHO = 1.42
     /** MapLibre's world at zoom 0 (dp / CSS px). */

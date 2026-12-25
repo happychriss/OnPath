@@ -89,12 +89,12 @@ for (const tap of ['first', 'second']) {
   check(!!farDom && near(await qCentre(), [18.4861, -69.9312]) && await Q.evaluate(() => document.getElementById('locate').classList.contains('on')),
     `plan in Hilden, me in Santo Domingo ("${farDom}"): the ${tap} tap shows me and follows (${(await qCentre()).map((v) => v.toFixed(2))})`);
 }
-// The way there is an arc: out, across, in, over two seconds (the app's MapFlight); a finger on the way ends it and following.
+// The way there is an arc: out, across, in, some three seconds (the app's MapFlight); a finger on the way ends it and following.
 await Q.evaluate(() => { const m = window.__map; m.jumpTo({ center: [6.93, 51.17], zoom: 14 }); window.__low = 99; window.__t0 = performance.now(); window.__ms = 0;
   m.on('move', () => { window.__low = Math.min(window.__low, m.getZoom()); }); m.once('moveend', () => { window.__ms = performance.now() - window.__t0; }); });
 await qLocate(); await Q.waitForFunction(() => window.__ms > 0, null, { timeout: 10_000 });
 const flight = await Q.evaluate(() => ({ low: window.__low, ms: Math.round(window.__ms) }));
-check(flight.low < 6 && flight.ms > 1_800 && near(await qCentre(), [18.4861, -69.9312]), `locate from far flies in an arc (lowest zoom ${flight.low.toFixed(1)}, ${flight.ms} ms)`);
+check(flight.low < 6 && flight.ms > 2_500 && near(await qCentre(), [18.4861, -69.9312]), `locate from far flies in an arc (lowest zoom ${flight.low.toFixed(1)}, ${flight.ms} ms)`);
 await Q.evaluate(() => window.__map.jumpTo({ center: [6.93, 51.17], zoom: 14 }));
 await qLocate(); await Q.waitForTimeout(400);
 const free = await Q.evaluate(() => { for (let y = 100; y < 800; y += 20) for (let x = 60; x < 350; x += 20) if (document.elementFromPoint(x, y)?.classList.contains('maplibregl-canvas')) return [x, y]; return null; });

@@ -4562,9 +4562,9 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": {
-      "blob": "07641e097b9e13fac85d48b1386054827b364e94",
+      "blob": "b4b7355b46a49a2af80e9dbe3d9fd86aaec90294",
       "perf": [
-        "const val MAX_MS = 2_500",
+        "const val MAX_MS = 3_500",
         "const val MAX_SLOW_MS = 1_200",
         "return (s * MS_PER_UNIT).roundToInt().coerceIn(base, maxOf(base, if (slow) MAX_SLOW_MS else MAX_MS))"
       ]
