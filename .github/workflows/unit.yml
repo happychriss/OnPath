@@ -40,4 +40,4 @@ jobs:
           HUNT_FORK: ${{ matrix.fork }}
         run: |
           for i in $(seq 1 ${{ matrix.load }}); do (while :; do :; done) & done
-          timeout 1000 ./gradlew --no-daemon --continue -I hunt.init.gradle :app:testDebugUnitTest --tests '*.Hunt??Test'
+          timeout 1000 ./gradlew --no-daemon --continue -I hunt.init.gradle -Ponpath.coreTests=explicit :app:testDebugUnitTest --tests '*.ui.Hunt*'
