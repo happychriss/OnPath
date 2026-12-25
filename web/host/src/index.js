@@ -2,8 +2,8 @@
 // needs no CORS and no app key. The planner is public (Cloudflare Access is off since web-planner.md); the
 // workers.dev and preview addresses stay off (wrangler.toml), so the custom domain is the one address.
 //   /data/<key>       map cells straight from the maps R2 bucket – the same files and code as the app's /v1/files
-//   /segments/<rd5>   BRouter's rd5 files from brouter.de, passed through with Range (brouter.de sends no CORS
-//                     header, so the browser cannot read it directly; the app downloads from there too)
+//   /segments/<rd5>   BRouter's rd5 files for the page and the app, from our own copy in R2 (src/segments.js); brouter.de
+//                     only ever sees this server
 //   /sync/v1/…        the plan sync mailbox (src/sync.js, docs/design/web-sync.md) – encrypted blobs only; the
 //                     mailbox token guards it (no login – the phone app has none)
 //   /maps/v1/cells/… map areas on demand: request + status passed to the doorman with the app key added here
@@ -11,12 +11,13 @@
 //   /.well-known/assetlinks.json  Android App Links: plan links (#p=) and pairing links (#pair=) open OnPath (A-016)
 //   everything else   the built page (web/app/dist, static assets)
 // Before the login goes (A-011, web-planner.md): per-IP limits for /data/ (DATA_RATE) and /segments/
-// (SEGMENTS_RATE) – generous for planning, against mass downloads; and search engines are kept out until launch
-// (X-Robots-Tag on every answer + the page's meta robots) – one switch: INDEXING = "on" in wrangler.toml [vars].
+// (SEGMENTS_RATE, and a count per day in src/segments.js) – generous for planning, against mass downloads; and search
+// engines are kept out until launch (X-Robots-Tag on every answer + the page's meta robots) – one switch: INDEXING = "on" in wrangler.toml [vars].
 import { serveFile } from "../../../tools/cloud/worker/src/api.js";
 import { handleSync, purgeIdle } from "./sync.js";
 import { handleMaps, purgeQuota, ipHash } from "./maps.js";
 import { handleLive, purgeLive } from "./live.js";
+import { handleSegments, keepWanted } from "./segments.js";
 
 // Android App Links (A-016): the apps' signing certificates (public – not secrets). The test key
 // (keystore/onpath-test.keystore) is 21:F8…; „OnPath Test“ (com.onpath.app.test) is signed with it. The Play app-signing
@@ -30,9 +31,6 @@ export const ASSET_LINKS = JSON.stringify([
   app("com.onpath.app", [TEST_KEY, "D9:16:09:F5:65:60:CC:F9:3A:D5:A2:9B:97:41:8E:49:6E:35:DC:67:86:63:C1:80:56:16:52:D6:10:2A:D8:C3"]),
   app("com.onpath.app.test", [TEST_KEY]),
 ]);
-
-const RD5 = /^\/segments\/([EW]\d{1,3}_[NS]\d{1,2}\.rd5)$/;
-const UPSTREAM = "https://brouter.de/brouter/segments4/";
 
 /** The simple security headers on every answer of the worker (/data, /sync, /live/v1, /maps, /segments, version.json).
  *  The pages and static files get them – plus the Content-Security-Policy – from web/app/public/_headers (assets bypass
@@ -88,21 +86,7 @@ async function route(request, env, fetchImpl) {
   if (p.startsWith("/live/v1/")) return handleLive(request, env); // the live tracking box (src/live.js); /live/ itself is a page
   if (p.startsWith("/maps/")) return handleMaps(request, env, fetchImpl);
   if (p.startsWith("/data/")) return serveFile({ BUCKET: env.MAPS }, request, decodeURIComponent(p.slice(6)));
-  if (p.startsWith("/segments/")) {
-    const m = RD5.exec(p);
-    if (!m) return new Response("not found", { status: 404 });
-    const headers = new Headers({ "user-agent": "OnPath-web-planner (+https://github.com/happychriss/OnPath)" });
-    const range = request.headers.get("range");
-    if (range) headers.set("range", range);
-    const r = await fetchImpl(UPSTREAM + m[1], { method: request.method, headers, cf: { cacheEverything: true, cacheTtl: 86400 } });
-    const out = new Headers();
-    for (const h of ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"]) {
-      const v = r.headers.get(h);
-      if (v) out.set(h, v);
-    }
-    out.set("cache-control", "public, max-age=86400");
-    return new Response(r.body, { status: r.status, headers: out });
-  }
+  if (p.startsWith("/segments/")) return handleSegments(request, env, fetchImpl);
   if (p === "/near") return near(request);
   if (p.startsWith("/overview/") && request.method === "GET" && request.headers.get("range")) return overviewRange(request, env);
   if (p === "/version.json") {
@@ -177,5 +161,5 @@ async function overviewRange(request, env) {
 
 export default {
   fetch: (request, env) => handle(request, env),
-  scheduled: (_event, env, ctx) => ctx.waitUntil(Promise.all([purgeIdle(env), purgeQuota(env), purgeLive(env)])),
+  scheduled: (_event, env, ctx) => ctx.waitUntil(Promise.all([purgeIdle(env), purgeQuota(env), purgeLive(env), keepWanted(env)])),
 };

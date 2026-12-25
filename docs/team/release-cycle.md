@@ -30,6 +30,13 @@ planner (step 1), and the release and the production planner (step 2). Neither s
 3. **„Freigabe für die geschlossene Gruppe“** (the owner's word): the `promote` run of `play.yml`; it waits until he
    approves it on GitHub (environment `play-closed`, required reviewer). Then it is in the closed test.
 
+**Release condition – routing data through our server:** the app loads rd5 files only from `https://<planner host>/segments/`
+and has no other address. An app with that address reaches testers (Play internal test included) only when the
+**production** planner runs a build with `web/host/src/segments.js`; an older one lets 30 requests a minute per IP through
+and a long trip's download stops. Step 2 therefore ships the production planner first, then the bundle. Check:
+`node web/host/live-smoke.mjs https://plan.onpath.earth/` is green after that ship. In the same release, with the owner's
+word: the website's privacy notice says the same as the app, then the Play data safety form.
+
 Before the production planner ships, the captain checks whether a sync or code format changed (`core/…/wire`,
 `sync`, plan / pair / track codes). The formats only grow (an older reader skips new fields); if one changed otherwise,
 that change is not released until the older app can read it (the release waits; app and planner stay together).

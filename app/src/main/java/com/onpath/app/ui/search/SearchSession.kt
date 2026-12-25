@@ -13,6 +13,7 @@ import com.onpath.app.search.AndroidAddressDb
 import com.onpath.app.search.AndroidSearchDb
 import com.onpath.app.search.PlaceIndex
 import com.onpath.app.search.SearchDb
+import com.onpath.app.search.OnlineNote
 import com.onpath.app.search.OnlineRanking
 import com.onpath.app.search.SearchText
 import com.onpath.app.search.Place
@@ -77,8 +78,10 @@ class SearchSession(
     private val networkUp: () -> Boolean = { true },
     /** The clock of the wait for the online answer ([SearchState.PART_WAIT_MS]); replaced in tests. */
     private val wait: suspend (Long) -> Unit = { delay(it) },
+    /** Until it is read, neither [online] nor [fallback] is asked, also not for a shared place; null = no note (tests). */
+    onlineNote: OnlineNote? = null,
     context: () -> SearchContext,
-) : SearchState(AppPorts(store), online != null, context) {
+) : SearchState(AppPorts(store, onlineNote), online != null, context) {
     @Volatile private var addresses: AddressIndex? = null
 
     // the view model's scope ends with it: the address files close then ([close])
@@ -99,13 +102,15 @@ class SearchSession(
     }
 
     /** The app's side of [SearchPorts]: the store, and the index the session holds (volatile: read off the main thread). */
-    private class AppPorts(private val store: SearchStore) : SearchPorts {
+    private class AppPorts(private val store: SearchStore, private val note: OnlineNote?) : SearchPorts {
         @Volatile var index: PlaceIndex? = null
         override fun saved(): SavedPlaces = store.saved()
         override fun recent(): List<Place> = store.recent()
         override fun addRecent(p: Place) { store.addRecent(p) }
         override fun clearRecent() { store.clearRecent() }
         override fun indexedPlace(id: String): Place? = index?.place(id)
+        override fun onlineNoteRead(): Boolean = note?.read() ?: true
+        override fun setOnlineNoteRead() { note?.setRead() }
     }
 
     private var index: PlaceIndex?
@@ -133,7 +138,7 @@ class SearchSession(
     fun onOpen() {
         val ctx = context()
         allFavourites = false
-        ui = startLists(ui.copy(query = "", category = null, hasRoute = ctx.route != null, unstarred = emptyList()), ctx)
+        ui = startLists(ui.copy(query = "", category = null, hasRoute = ctx.route != null, unstarred = emptyList(), onlineNote = onlineNoteOpen), ctx)
         run() // clears the old results and stops a search still on its way
         // the address files opened now (one per map cell, each reads its towns), not on the first letter
         scope.launch(Dispatchers.IO) {
@@ -219,7 +224,9 @@ class SearchSession(
         val idx = try { ensureIndex() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Problems.warn("search", "Place index unavailable; shared place searched online only", e); null
         }
-        val provider = online
+        // not before the note is read: the box "Place not clear" then leads to the search, where it stands
+        val held = onlineNoteOpen
+        val provider = online.takeUnless { held }
         val finder = object : SharedPlaceFinder {
             override fun offline(text: String): List<Place> = try {
                 val q = SearchQuery(text, null, ctx.refLat, ctx.refLon, null, limit = 20) // room for the namesake in the shared town behind nearer ones
@@ -254,7 +261,7 @@ class SearchSession(
                 Problems.info("search", "The phone's address service failed for a shared place", e); emptyList()
             }
         }
-        return withContext(Dispatchers.IO) { SharedPlaceLookup(finder).find(name, address, query) }
+        return withContext(Dispatchers.IO) { SharedPlaceLookup(finder, onlineHeld = held).find(name, address, query) }
     }
 
     override fun run() {

@@ -205,6 +205,9 @@ class SharedPlaceLookupTest {
     @Test fun nothingAnywhereIsNotFound() {
         assertEquals(SharedPlaceLookup.Result.NotFound, SharedPlaceLookup(Fake()).find("Olive", "Mittelstraße 25, 40721 Hilden", null))
         assertEquals(SharedPlaceLookup.Result.NotFound, SharedPlaceLookup(Fake()).find(null, null, null))
+        // the online search was not asked yet: the search is offered, not „not found“
+        assertEquals(SharedPlaceLookup.Result.Unsure("Olive Hilden"),
+            SharedPlaceLookup(Fake(), onlineHeld = true).find("Olive", "Mittelstraße 25, 40721 Hilden", null))
     }
 
     @Test fun areaFromGoogleAddresses() {

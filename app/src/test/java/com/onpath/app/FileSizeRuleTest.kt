@@ -56,7 +56,7 @@ class FileSizeRuleTest {
             "com/onpath/app/map/MapController.kt" to 1_089,
             "com/onpath/app/ui/Screens.kt" to 939,
             "com/onpath/app/ui/MapDataFlow.kt" to 971,
-            "com/onpath/app/ui/MapScreen.kt" to 846,
+            "com/onpath/app/ui/MapScreen.kt" to 829,
             "com/onpath/app/MainActivity.kt" to 900,
         )
     }

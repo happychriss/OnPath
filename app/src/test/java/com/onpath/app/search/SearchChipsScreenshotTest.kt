@@ -26,12 +26,18 @@ abstract class SearchChipsScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale, screenWidth = widthPx, screenHeight = 1400), showSystemUi = false)
 
-    @Test fun chips() = paparazzi.snapshot {
-        OnPathTheme {
+    /** The chips, and the note before the first online search (its own picture) – never cut either. */
+    @Test fun chips() {
+        paparazzi.snapshot("note") {
+            OnPathTheme { SearchScreen(SearchUi(onlineNote = true), SearchActions(), autoFocus = false) }
+        }
+        paparazzi.snapshot {
+          OnPathTheme {
             SearchScreen(SearchUi(query = "", category = SearchKinds.Category.FOOD, hits = listOf(
                 SearchHit(Place("n1", "Restaurant Olive", "restaurant", 51.1655, 6.9395), 90.0, 1, 600.0, false),
                 SearchHit(Place("n2", "Meraner Hütte", "hut", 46.732, 11.091, ele = 1960), 80.0, 1, 2400.0, false),
             )).answered(), SearchActions(), autoFocus = false)
+          }
         }
     }
 }

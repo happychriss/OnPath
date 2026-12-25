@@ -1,5 +1,6 @@
 # OnPath web planner host – docs/design/web-planner.md Deployed by .github/workflows/web.yml (with an app release, or by hand).
-# No secrets here. The maps bucket is only read (map cells), never written.
+# No secrets here. In the maps bucket the map cells are only read; the host writes only its copy of the routing data
+# (segments/…, src/segments.js).
 name = "onpath-planner"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
@@ -44,7 +45,8 @@ namespace_id = "7301"
 simple = { limit = 300, period = 60 } # owner 2026-11-12: pairing pushes every plan one by one (~110 each side) – 120 locked the home IP out
 
 # daily: delete mailboxes idle for 12 months and old map-area counters; hourly: live tours 12 h after their end
-# (docs/design/live-tracking.md – every firing runs all three clean-ups, they are cheap deletes)
+# (docs/design/live-tracking.md – every firing runs all three clean-ups, they are cheap deletes) and copy the routing data
+# asked for since the last run from brouter.de into R2 (src/segments.js; an hourly cron may run 15 minutes)
 [env.test.triggers]
 crons = ["17 3 * * *", "47 * * * *"]
 
@@ -73,7 +75,7 @@ namespace_id = "7303"
 simple = { limit = 120, period = 60 }
 
 # Before the login goes (A-011, docs/design/web-planner.md): per-IP limits for the map files (/data/) and the routing
-# data (/segments/: a plan needs a few 2–10 MB parts) – generous for planning, against mass downloads. /data/: a map view
+# data (/segments/: one request per 1° part, a long trip on the phone needs dozens) – generous for planning, against mass downloads. /data/: a map view
 # is ~100 tile ranges, but a fly to a search result or the position on a fast desktop passes many zooms and cells (4
 # files each), Chrome on Windows reads every range uncached (pmtiles), and a household shares one IP – 600 per minute
 # is the likely cause of the owner report 2026-10-30 (Hilden: streets missing); 2400 is still 40 ranges a second.
@@ -85,7 +87,7 @@ simple = { limit = 2400, period = 60 }
 [[env.test.ratelimits]]
 name = "SEGMENTS_RATE"
 namespace_id = "7305"
-simple = { limit = 30, period = 60 }
+simple = { limit = 300, period = 60 }
 
 [env.test.vars]
 # Search engines: "off" = X-Robots-Tag noindex on every answer + the page's meta robots (until launch);
@@ -107,6 +109,8 @@ MAPS_QUOTA_GLOBAL_DAY = "200"
 SYNC_NEW_PER_IP_DAY = "50"
 # New live tours (boxes) per IP per day (src/live.js, same daily salted hash). Code default 10; the test site allows more.
 LIVE_NEW_PER_IP_DAY = "30"
+# Routing data requests (/segments/) per IP per day (src/segments.js, same daily salted hash) – apart from the map areas
+SEGMENTS_PER_IP_DAY = "3000"
 
 # ------------------------------------------------------------------------------------------------ production
 # plan.onpath.earth (captain 2026-12-12: the Play test moves to production – the production map server and its bucket, the
@@ -171,7 +175,7 @@ simple = { limit = 2400, period = 60 }
 [[env.production.ratelimits]]
 name = "SEGMENTS_RATE"
 namespace_id = "7325"
-simple = { limit = 30, period = 60 }
+simple = { limit = 300, period = 60 }
 
 [env.production.vars]
 # "off" until the launch day (owner 2026-12-05) – "on" is the one switch for search engines (see env.test)
@@ -187,3 +191,4 @@ MAPS_QUOTA_GLOBAL_DAY = "200"
 # production: decide at launch (test value for now)
 SYNC_NEW_PER_IP_DAY = "50"
 LIVE_NEW_PER_IP_DAY = "30"
+SEGMENTS_PER_IP_DAY = "3000" # as test

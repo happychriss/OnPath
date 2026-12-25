@@ -885,13 +885,13 @@
   },
   "settings_privacy_act_routing": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): loading route data (brouter.de); tap opens the details",
+    "context": "Row title (an activity): loading route data (our server); tap opens the details",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_routing_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – loading route data (brouter.de)",
+    "context": "Row's second line: what leaves the phone, to whom – loading route data (our server)",
     "priority": 2,
     "confidence": "sicher"
   },
