@@ -85,9 +85,9 @@ if [ "$DRY" = 0 ]; then
   rm -f "${TMPDIR:-/tmp}/gate-uitext.$$"
 fi
 if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
-  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard test_ui_text_in_tests, bash -n tools/ci/*.sh"
+  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard test_ship_needed test_ui_text_in_tests, bash -n tools/ci/*.sh"
   if [ "$DRY" = 0 ]; then
-    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard test_ui_text_in_tests) || rc=1
+    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard test_ship_needed test_ui_text_in_tests) || rc=1
     for s in tools/ci/*.sh; do bash -n "$s" || rc=1; done
   fi
 fi

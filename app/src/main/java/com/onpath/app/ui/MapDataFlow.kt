@@ -721,7 +721,7 @@ class MapDataFlow(
             // owner (e.g. in a car): opening the app loads the map for here silently only when the server
             // has it ready (seconds) or it is the phone's first; when it must be built first (minutes) the question box asks.
             safeCells("position") {
-                val want = cellTriggers.preview(p)
+                val want = cellTriggers.preview(p, com.onpath.app.cells.CellWhy.HERE)
                 val own = want.firstOrNull()
                 if (own == null) { hereAsk = null; return@safeCells }
                 if (!cells.downloadsAvailable || own in hereDeclined) return@safeCells
