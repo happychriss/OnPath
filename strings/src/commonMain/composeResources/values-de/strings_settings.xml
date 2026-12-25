@@ -165,9 +165,9 @@
     <string name="settings_privacy_yours">Nur wenn du es auslöst</string>
     <string name="settings_privacy_more">Außerdem</string>
     <string name="settings_privacy_act_maps">Karten laden</string>
-    <string name="settings_privacy_act_maps_sum">Das Kartengebiet (etwa 30 × 40 km) an unseren Kartenserver</string>
+    <string name="settings_privacy_act_maps_sum">Nur die Nummern der Kartengebiete deiner Gegend an unseren Kartenserver, nie dein genauer Standort</string>
     <string name="settings_privacy_act_routing">Routendaten laden</string>
-    <string name="settings_privacy_act_routing_sum">Das Routing-Gebiet (etwa 80 × 110 km) an brouter.de</string>
+    <string name="settings_privacy_act_routing_sum">Nur das Teilstück der Routendaten für deine Region an brouter.de</string>
     <string name="settings_privacy_act_update">Einmal am Tag nach Updates schauen</string>
     <string name="settings_privacy_act_update_sum">Eine Versionsanfrage an GitHub</string>
     <string name="settings_privacy_act_search">Online suchen</string>
@@ -183,7 +183,7 @@
     <string name="settings_privacy_act_diag">Diagnose teilen</string>
     <string name="settings_privacy_act_diag_sum">An wen du sie schickst</string>
     <string name="settings_privacy_intro">Kein Konto, keine Werbung, keine Analyse. Deine Touren bleiben auf deinem Handy.</string>
-    <string name="settings_privacy_det_maps">Das Gebiet zeigt die Gegend, nicht deinen genauen Standort. Der Kartenserver läuft bei Cloudflare. Für seine Begrenzungen behält er die IP-Adresse nur als täglich wechselnde Prüfsumme, höchstens zwei Tage.\nWann: sobald Karten für einen Punkt, deinen Standort oder eine Route fehlen, um nach neueren Karten zu schauen und für Tourenvorschläge (die Vorschläge selbst rechnet dein Handy).</string>
+    <string name="settings_privacy_det_maps">Auf einer Tour lässt sich aus den geladenen Gebieten dein Weg grob ablesen. Der Kartenserver läuft bei Cloudflare. Für seine Begrenzungen behält er die IP-Adresse nur als täglich wechselnde Prüfsumme, höchstens zwei Tage.\nWann: sobald Karten für einen Punkt, deinen Standort oder eine Route fehlen, um nach neueren Karten zu schauen und für Tourenvorschläge (die Vorschläge selbst rechnet dein Handy).</string>
     <string name="settings_privacy_det_routing">brouter.de ist der Server des freien Routenplaners BRouter, nicht unser eigener.\nWann: zusammen mit den Karten, wenn Routendaten für die Gegend fehlen, und um nach neueren Routendaten zu schauen.</string>
     <string name="settings_privacy_det_update">Keine Tourdaten, keine Kennung von dir oder deinem Handy.\nAußerdem, wenn du auf „Nach Updates suchen“ tippst, und der Download, wenn du ein Update installierst.</string>
     <string name="settings_privacy_det_search">Photon wird von komoot in Deutschland betrieben. Der Suchtext kann selbst eine Adresse sein. Das Runden macht die Position ungenauer, aber nicht anonym.\nAntwortet Photon nicht, geht eine abgeschickte Suche mit denselben Angaben an Nominatim (OpenStreetMap Foundation) – nie schon während der Eingabe.</string>
