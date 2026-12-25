@@ -98,7 +98,9 @@ class MapWaitCountTest {
         assertEquals("the area alone, its package within", under(60), tick(building, null, CellState.Requested, null).window.count)
         assertEquals("a part's size not read yet: the largest there is", under(80), tick(building, null, CellState.Requested, routing(0, 10 * mb, unsized = 1)).window.count)
         assertEquals("read from the index", under(70), tick(building, null, CellState.Requested, routing(0, 8 * mb)).window.count)
-        assertEquals("bytes came, the sum is open", Txt.s(Res.string.maps_bytes_got, 8), tick(building, null, CellState.Ready("v"), routing(6 * mb, 8 * mb)).window.count)
+        val open = tick(building, null, CellState.Ready("v"), routing(6 * mb, 8 * mb)).window.count!!
+        assertEquals("bytes came, the sum is open", Txt.s(Res.string.maps_bytes_got, 8, 70), open)
+        assertTrue("the whole stays there: $open", under(70) in open) // field 2026-12-25 Valparaíso: only „4 MB geladen“
         assertEquals("built: area 13 + package 2 + routing 8, what came counts on", of(10, 23), tick(CellState.Queued(0, 1), 13 * mb, CellState.Ready("v"), null).window.count)
         assertEquals(of(16, 23), tick(CellState.Downloading(6 * mb, 13 * mb), 13 * mb, CellState.Ready("v"), null).window.count)
         assertEquals(of(23, 23), tick(CellState.Installing, 13 * mb, CellState.Ready("v"), null).window.count)

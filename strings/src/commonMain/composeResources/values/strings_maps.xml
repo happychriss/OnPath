@@ -143,7 +143,7 @@
     <string name="maps_bytes_count">%1$d of %2$d MB</string>
     <string name="maps_bytes">%1$d MB</string>
     <string name="maps_bytes_under">under %1$d MB</string>
-    <string name="maps_bytes_got">%1$d MB downloaded</string>
+    <string name="maps_bytes_got">%1$d MB downloaded, under %2$d MB in total</string>
     <string name="maps_bg_chip_click">Show background downloads</string>
     <string name="maps_bg_dialog_title">Loading in the background</string>
     <string name="maps_bg_newer_ready">Newer map ready in about %1$d min.</string>

@@ -1135,10 +1135,10 @@
   },
   "maps_bytes_got": {
     "area": "Map loading",
-    "context": "Downloaded so far while the whole size is not known yet. %1$d = MB",
+    "context": "Downloaded so far while the whole size is not known yet, and the most it can be. %1$d = MB here, %2$d = MB at most (owner 2026-12-25)",
     "priority": 1,
     "confidence": "sicher",
-    "max": 22
+    "max": 48
   },
   "maps_sign_loading": {
     "area": "Map (Plan, Navigate)",
