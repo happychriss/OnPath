@@ -3,34 +3,30 @@ package com.onpath.app.update
 import com.onpath.app.debug.Problems
 import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
 
 /**
- * Which release the updater offers – the one decision for the automatic (24 h) and the manual check
- * (Developer tools → „Interne Updates“, captain). Pure: the two GitHub reads come in as functions, so the
- * JVM tests drive every case without a network.
+ * Which release the updater offers – the one decision for the automatic (24 h) and the manual check. Pure: the two
+ * GitHub reads come in as functions, so the JVM tests drive every case without a network.
  *
- * - Switch OFF: exactly the old path – `/releases/latest`, offered iff [AppVersions.isNewer]; its errors go up as before.
- * - Switch ON: `/releases?per_page=10`, the newest entry by `published_at` that is no draft and has an APK asset:
- *   - tag `v…`: offered iff newer by the normal compare;
- *   - tag `test-…`: offered only if (a) published later than the running APK's install time + [INSTALL_GRACE_MS],
- *     (c) its text carries `base: <versionName> (<versionCode>)`
- *     with a versionCode ≥ the app's own;
- *   - nothing offered from the list (unfit test build, list error, unreadable answer, no entry): the OFF path
- *     still runs, so an unfit test build never hides a real release;
- *   - the list not read and no newer release: the list's error goes up – a newer test build may exist, so the answer is
- *     never "up to date".
- * Known limit (docs/team/release-cycle.md): (a) compares times, not commits.
+ * - A release with „Interne Updates“ (Developer tools, captain) OFF: `/releases/latest`, offered iff [AppVersions.isNewer].
+ * - A release with the switch ON, and a test build always (Chriss): the release list. The app finds its own tag in it; every entry
+ *   published after that one is newer, whenever the app was installed. The newest that fits is offered, one that does
+ *   not fit is passed over:
+ *   - tag `v…`: newer by the normal compare;
+ *   - tag `test-…`: its text carries `base: <versionName> (<versionCode>)` (the emulator probe is green) with a
+ *     versionCode ≥ the app's own.
+ *   The own tag is not in the list (deleted, too old): the newest that fits.
+ * - Nothing offered from the list: `/releases/latest` is still compared. The list not read, empty or with an unreadable
+ *   entry and no newer release: the error goes up – a newer test build may exist, so the answer is never "up to date".
  */
 object UpdateChoice {
-    /** The running app: its version, its versionCode and when its APK was installed (null = unknown). */
+    /** The running app; [testTag] = its own tag in a test build („test-b3b00d6d8“, debug/BuildName), null in a release. */
     data class Running(
         val versionName: String,
         val versionCode: Int,
-        val installedAtMs: Long?,
+        val testTag: String?,
     )
-
-    /** Time after the install in which a test build counts as "the same build" (CI publishes a few seconds to a minute after the APK). */
-    const val INSTALL_GRACE_MS = 2 * 60 * 1000L
 
     const val TEST_PREFIX = "test-"
 
@@ -38,7 +34,7 @@ object UpdateChoice {
 
     /**
      * The release to offer, or null. [fetchLatest] = `/releases/latest` (null = none with an APK; throws on network
-     * errors – the caller reports those as today), [fetchList] = the JSON text of `/releases?per_page=10`. Null = up to
+     * errors – the caller reports those as today), [fetchList] = the JSON text of the release list. Null = up to
      * date; throws when that is not known.
      */
     fun choose(
@@ -48,11 +44,11 @@ object UpdateChoice {
         fetchList: () -> String,
     ): AppUpdater.Release? {
         var listError: Exception? = null
-        if (internal) {
+        if (internal || running.testTag != null) {
             val fromList = try {
                 fromList(fetchList(), running)
             } catch (e: Exception) {
-                Problems.warn("update", "Internal updates: release list not read; checking the latest release instead", e)
+                Problems.warn("update", "Test builds: release list not read; checking the latest release instead", e)
                 listError = if (e is JSONException) AppUpdater.ServerBusy("GitHub's release list was not readable", e) else e
                 null
             }
@@ -63,42 +59,47 @@ object UpdateChoice {
         return null
     }
 
-    /** The OFF path's compare (unchanged): the latest release iff its version is newer. */
+    /** The latest release iff its version is newer. */
     fun latestIfNewer(latest: AppUpdater.Release?, running: Running): AppUpdater.Release? =
         latest?.takeIf { AppVersions.isNewer(it.version, running.versionName) }
 
-    /** The list rule (switch ON); null = nothing offered from the list. Throws on JSON that is no release list. */
+    /**
+     * The list rule; null = nothing offered from the list. The order is `published_at` – GitHub sorts the list by the
+     * commit's day and then by name. Throws [JSONException] when the list does not tell whether there is something newer.
+     */
     fun fromList(json: String, running: Running): AppUpdater.Release? {
         val arr = JSONArray(json)
-        var best: Pair<Long, org.json.JSONObject>? = null
+        var unreadable = arr.length() == 0
+        val entries = ArrayList<Pair<Long, JSONObject>>()
         for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            if (o.optBoolean("draft")) continue
-            if (AppUpdater.parseRelease(o) == null) continue // no APK asset
-            val at = publishedMs(o.optString("published_at")) ?: continue
-            if (best == null || at > best.first) best = at to o
+            val o = arr.optJSONObject(i)
+            if (o?.optBoolean("draft") == true) continue
+            val at = publishedMs(o?.optString("published_at"))
+            if (o == null || at == null) { unreadable = true; continue }
+            entries += at to o
         }
-        val (at, o) = best ?: return null
-        val tag = o.optString("tag_name")
-        val rel = AppUpdater.parseRelease(o) ?: return null
-        return when {
-            tag.startsWith("v") -> rel.takeIf { AppVersions.isNewer(it.version, running.versionName) }
-            tag.startsWith(TEST_PREFIX) -> rel.takeIf { testFits(tag, at, o.optString("body"), running) }
-            else -> null
+        val ownTag = running.testTag ?: "v${running.versionName}"
+        val ownAt = entries.firstOrNull { (_, o) -> o.optString("tag_name") == ownTag }?.first
+        for ((at, o) in entries.sortedByDescending { it.first }) {
+            if (ownAt != null && at <= ownAt) break
+            val tag = o.optString("tag_name")
+            if (tag == ownTag) continue
+            val rel = AppUpdater.parseRelease(o) ?: continue // no APK asset
+            if (when {
+                    tag.startsWith("v") -> AppVersions.isNewer(rel.version, running.versionName)
+                    tag.startsWith(TEST_PREFIX) -> testFits(tag, o.optString("body"), running)
+                    else -> false
+                }) return rel
         }
+        if (unreadable) throw JSONException("release list empty or with an unreadable entry")
+        return null
     }
 
-    /**
-     * Rules (a) and (c) for a `test-…` release published at [publishedAtMs] with the release text [body]. No tag is
-     * remembered at the tap: an update stopped in Android's dialogs (Play Protect, Cancel) is offered again, and after a
-     * real install (a) alone keeps the same build from coming back (captain, Pixel 7 test-725c9f7c2).
-     */
-    fun testFits(tag: String, publishedAtMs: Long, body: String, running: Running): Boolean {
-        val installed = running.installedAtMs ?: return false
-        if (publishedAtMs <= installed + INSTALL_GRACE_MS) return false        // (a) not after this APK
-        val base = baseVersionCode(body)                                       // (c) never older than the app
+    /** A `test-…` release with the text [body]: probed (the `base:` line) and never older than the app. */
+    private fun testFits(tag: String, body: String, running: Running): Boolean {
+        val base = baseVersionCode(body)
         if (base == null) {
-            Problems.warn("update", "Internal updates: $tag has no readable 'base: <versionName> (<versionCode>)' line; not offered")
+            Problems.warn("update", "Test builds: $tag has no readable 'base: <versionName> (<versionCode>)' line; not offered")
             return false
         }
         return base >= running.versionCode
@@ -107,10 +108,10 @@ object UpdateChoice {
     /** The versionCode of the `base: 0.18.19 (77)` line, or null when there is none. */
     fun baseVersionCode(body: String): Int? = BASE_LINE.find(body)?.groupValues?.get(2)?.toIntOrNull()
 
-    /** GitHub's `published_at` (":00Z") in ms; null when missing or unreadable. */
+    /** GitHub's `published_at` in ms; null when missing or unreadable. */
     fun publishedMs(s: String?): Long? =
         if (s.isNullOrBlank() || s == "null") null
         else try { java.time.Instant.parse(s).toEpochMilli() } catch (e: java.time.format.DateTimeParseException) {
-            Problems.warn("update", "Internal updates: release date '$s' not readable; entry skipped", e); null
+            Problems.warn("update", "Test builds: release date '$s' not readable; entry skipped", e); null
         }
 }
