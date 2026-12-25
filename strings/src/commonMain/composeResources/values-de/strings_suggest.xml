@@ -110,7 +110,7 @@
     <string name="suggest_ui_time">Zeit</string>
     <string name="suggest_ui_length">Länge</string>
     <string name="suggest_ui_ascent">Höhenmeter</string>
-    <string name="suggest_ui_ziel">Ziel</string>
+    <string name="suggest_ui_prefs">Vorlieben</string>
     <string name="suggest_ziel_gipfel">Gipfel</string>
     <string name="suggest_ziel_wasser">Wasser</string>
     <string name="suggest_ziel_aussicht">Aussicht</string>
