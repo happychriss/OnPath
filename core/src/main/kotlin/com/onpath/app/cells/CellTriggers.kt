@@ -51,7 +51,8 @@ enum class CellWhy {
 /**
  * Cells one trigger asked for: [own] (the point's / position's cell, null for a corridor) first in [cells]. [cells] are
  * what the card / loading window is about; [margin] = route-corridor cells asked for quietly beside a route that has the
- * detailed map (they show only in the background-download chip, never as "No detailed map").
+ * detailed map, or the areas beyond [CellTriggers.NEAR_M] the phone's first map brings along ([CellTriggers.close]) – they show only in the
+ * background-download chip, never as "No detailed map", and nobody waits for them.
  */
 data class CellJob(val cells: List<CellId>, val own: CellId?, val why: CellWhy, val margin: List<CellId> = emptyList())
 
@@ -96,32 +97,42 @@ class CellTriggers(
         cells.missing(candidates).filter { !cells.hasDetailedMap(it.center) }
 
     /**
+     * The cells asked for at [p]: its own and the close neighbours; for the phone's first map ([why] = HERE, nothing there yet)
+     * those of [CellId.nearBox] – the request then tells no more than a box of about 5 × 5 km (owner, the first start's promise).
+     */
+    private fun around(p: GeoPoint, why: CellWhy): List<CellId> =
+        if (why == CellWhy.HERE && cells.noMapYet()) CellId.nearBox(p, NEAR_M) else cells.cellsAround(p, NEAR_M)
+
+    /**
      * T1: a point was set (hold → Start here / Go here, a stop added, a point moved) – or T3 ([why] = HERE): the app
      * opened in Plan at a position. Nothing when the point already has the detailed map. Own cell with the own-point
-     * rule (mobile data without asking), close neighbours within [NEAR_M] as NEAR.
+     * rule (mobile data without asking), the neighbours ([around]) as NEAR – one request in their fixed order. The job is
+     * about those within [NEAR_M] ([close]); the others only blur the first place for the server: [CellJob.margin], nobody waits.
      */
     fun pointSet(p: GeoPoint, why: CellWhy = CellWhy.PLANNED): CellJob? {
         if (cells.hasDetailedMap(p)) return null
-        val around = cells.cellsAround(p, NEAR_M)
+        val around = around(p, why)
         val own = around.firstOrNull() ?: return null
         val want = needed(around)
         if (want.isEmpty()) return null
-        if (!cells.downloadsAvailable) return CellJob(want, own, why)
+        if (!cells.downloadsAvailable) return CellJob(close(p, want), own, why)
         val added = ArrayList<CellId>()
         if (own in want) added += cells.request(listOf(own), CellReason.POINT)
         val near = want.filter { it != own }
         if (near.isNotEmpty()) added += cells.request(near, CellReason.NEAR, ownPoint = false)
-        return if (added.isEmpty()) null else CellJob(added.sortedBy { if (it == own) 0 else 1 }, own.takeIf { it in added }, why)
+        if (added.isEmpty()) return null
+        val waited = close(p, added)
+        return CellJob(waited, own.takeIf { it in added }, why, margin = added - waited.toSet())
     }
 
     /**
      * What a tap at [p] would load (the question "Load the map for this area?" first – never a silent download from a
-     * tap): nothing where the detailed map is or everything is asked for already; else the point's cell and its close
-     * neighbours without detailed map. Asks the server nothing.
+     * tap): nothing where the detailed map is or everything is asked for already; else the point's cell and its
+     * neighbours without detailed map, as [pointSet] requests them for the same [why]. Asks the server nothing.
      */
-    fun preview(p: GeoPoint): List<CellId> {
+    fun preview(p: GeoPoint, why: CellWhy = CellWhy.TAPPED): List<CellId> {
         if (cells.hasDetailedMap(p)) return emptyList()
-        return needed(cells.cellsAround(p, NEAR_M))
+        return needed(around(p, why))
     }
 
     /**
@@ -289,7 +300,10 @@ class CellTriggers(
          * A point / near request for [c] still belongs to one of [points] (planned points, the search mark, the
          * position): [c] is among the cells T1 / T3 would ask for there.
          */
-        fun nearAny(c: CellId, points: List<GeoPoint>): Boolean = points.any { c in CellId.near(it, NEAR_M) }
+        fun nearAny(c: CellId, points: List<GeoPoint>): Boolean = points.any { c in CellId.near(it, NEAR_M) || c in CellId.nearBox(it, NEAR_M) }
+
+        /** Of [cells] (asked for at [p]): the point's own and those within [NEAR_M] – what the user waits for there. */
+        fun close(p: GeoPoint, cells: List<CellId>): List<CellId> = cells.filter { CellId.distanceToCell(p, it) <= NEAR_M }
 
         const val NEAR_M = 5_000.0
         /** Corridor cells this close to the route line are "under the route" (card / loading window), the rest margin. */

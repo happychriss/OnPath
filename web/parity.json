@@ -122,7 +122,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
+      "blob": "45a3650cf92a9562c3a21eab9dacc2e38a3ba171"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -265,12 +265,12 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
-      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011)",
+      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011) · 2026-12-25 fix/cell-near-5km (reason 1, app only): the phone's first map asks for CellId.nearBox; every other trigger as before",
       "web": [
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4"
+      "blob": "5846654bdc2dc1d14db7882b64b908cf35b4a958"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -589,7 +589,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
+      "blob": "45a3650cf92a9562c3a21eab9dacc2e38a3ba171"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt",
@@ -805,7 +805,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c",
+      "blob": "45a3650cf92a9562c3a21eab9dacc2e38a3ba171",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
@@ -822,7 +822,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4",
+      "blob": "5846654bdc2dc1d14db7882b64b908cf35b4a958",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",

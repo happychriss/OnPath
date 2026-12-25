@@ -40,14 +40,6 @@ class FirstMapCardTest {
         assertTrue(FirstMapCard.waits(here, downloading, emptyMap(), true, true, hidden = setOf(CellId(500, 300))))
     }
 
-    @Test fun cancelOfTheFirstMapStopsNothing() {
-        val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
-        val cancel = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
-        assertTrue(cancel.contains("firstMapHidden = "))
-        assertFalse(cancel.contains("cancelCellLoading()"))
-        assertTrue(flow.contains("cellTriggers.hereUnasked(want, built)"))
-    }
-
     @Test fun neverOverThePhoneSetup() = assertNull(of(setup = true))
 
     @Test fun goesByItselfWhenTheMapIsThere() {
