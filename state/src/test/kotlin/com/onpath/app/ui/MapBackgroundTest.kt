@@ -5,6 +5,7 @@ import com.onpath.app.cells.CellState
 import com.onpath.app.domain.OfflineReady
 import com.onpath.app.ui.MapBackground.Look
 import com.onpath.app.ui.MapBackground.Sign
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -59,7 +60,7 @@ class MapBackgroundTest {
         fun route(held: Sign?) = MapBackground.label(OfflineReady.State.LOADING, null, trip = false, notice = false, held = held)!!
         assertEquals(listOf("Karte wartet auf Server", false, true, Look.ORANGE), route(Sign.SERVER).let { listOf(it.text, it.turning, it.opens, it.look) })
         assertEquals("Karte wartet auf Netz", route(Sign.OFFLINE).text)
-        assertEquals("Offline: lädt …", route(null).text)
+        assertEquals(says(Res.string.maps_sign_route), route(null).text)
     }
 
     @Test fun doneOnlyWhenAllIsThere_andDroppedAreasAreNoLonger() {
@@ -69,15 +70,21 @@ class MapBackgroundTest {
         assertNull(sign(areas = emptySet()))
     }
 
-    private fun label(route: OfflineReady.State? = null, s: Sign? = null, trip: Boolean = false, notice: Boolean = false) =
-        MapBackground.label(route, s, trip, notice)
+    private fun label(route: OfflineReady.State? = null, s: Sign? = null, trip: Boolean = false, notice: Boolean = false,
+                      loads: OfflineReady.Loads? = null, amount: String? = null) =
+        MapBackground.label(route, s, trip, notice, loads = loads, amount = amount)
+    private fun says(word: org.jetbrains.compose.resources.StringResource, amount: String? = null) = Txt.s(word) + if (amount == null) " …" else " · $amount"
 
-    /** Orange while a map loads, with and without a route; grey when it is there; never two. */
+    /** Green while a map loads, with and without a route, and says what and how much (owner 2026-12-25); grey when it is there; never two. */
     @Test fun oneSign() {
-        assertEquals(Look.ORANGE, label(s = Sign.LOADING)!!.look)
-        assertEquals(Look.ORANGE, label(OfflineReady.State.LOADING)!!.look)
-        assertEquals(OfflineReady.pillWord(OfflineReady.State.LOADING), label(OfflineReady.State.LOADING, Sign.LOADING)!!.text)
-        assertEquals("the route is there, another map still loads", Look.ORANGE, label(OfflineReady.State.READY, Sign.LOADING)!!.look)
+        assertEquals(says(Res.string.maps_sign_loading) to Look.GREEN, label(s = Sign.LOADING)!!.let { it.text to it.look })
+        val size = LoadAmount(23L * 1_048_576, 8L * 1_048_576).signText
+        assertEquals(Txt.s(Res.string.maps_bytes_count, 8, 23), size)
+        assertEquals("the whole is not known yet: what is here", Txt.s(Res.string.maps_bytes, 4), LoadAmount(0, 4L * 1_048_576, unknownAreas = 1).signText)
+        assertEquals(says(Res.string.maps_sign_route, size) to Look.GREEN,
+            label(OfflineReady.State.LOADING, Sign.LOADING, loads = OfflineReady.Loads.ROUTE, amount = size)!!.let { it.text to it.look })
+        assertEquals(says(Res.string.maps_sign_around, size), label(OfflineReady.State.LOADING, loads = OfflineReady.Loads.MARGIN, amount = size)!!.text)
+        assertEquals("the route is there, another map still loads", says(Res.string.maps_sign_loading), label(OfflineReady.State.READY, Sign.LOADING)!!.text)
         assertNull("the route's own grey label", label(OfflineReady.State.READY, Sign.DONE))
         assertNull("the trip's label stands there", label(OfflineReady.State.READY, Sign.LOADING, trip = true))
         assertEquals(Look.GREY, label(s = Sign.DONE)!!.look)
@@ -87,13 +94,13 @@ class MapBackgroundTest {
     /**
      * Field 2026-12-06 17:50 (Pixel, 673 km route „Offline: unvollständig“, 4 areas sent to the background, 3 of them still
      * built): the tap only toggled the route's line „… mit Netz wird sie geladen“ – nothing said that maps were loading.
-     * Captain's rule: while something loads, the pill says „Offline: lädt …“ and a tap opens the loading window; when
+     * Captain's rule: while something loads, the sign says what and a tap opens the loading window; when
      * nothing loads any more the route's own „Offline: unvollständig“ comes back.
      */
     @Test fun incompleteRouteWhileMapsLoad_thePillSaysLoadingAndOpensTheWindow() {
-        val l = label(OfflineReady.State.MISSING, Sign.LOADING)
-        assertEquals(OfflineReady.pillWord(OfflineReady.State.LOADING), l?.text)
-        assertEquals(Look.ORANGE, l!!.look)
+        val l = label(OfflineReady.State.MISSING, Sign.LOADING, loads = OfflineReady.Loads.MARGIN)
+        assertEquals(says(Res.string.maps_sign_around), l?.text)
+        assertEquals(Look.GREEN, l!!.look)
         assertTrue("a tap opens the loading window", l.opens)
         assertTrue(l.turning)
         assertNull("nothing loads: the route's own label says the worse", label(OfflineReady.State.MISSING, Sign.DONE))
@@ -140,7 +147,7 @@ class MapBackgroundTest {
         assertEquals(Look.GREEN, at(OfflineReady.State.READY, null, true)!!.look)
         assertEquals(OfflineReady.pillWord(OfflineReady.State.READY), at(OfflineReady.State.READY, null, true)!!.text)
         assertNull("then the route's own grey label", at(OfflineReady.State.READY, null, false))
-        assertEquals("loading again wins", Look.ORANGE, at(OfflineReady.State.READY, Sign.LOADING, true)!!.look)
+        assertTrue("loading again wins", at(OfflineReady.State.READY, Sign.LOADING, true)!!.turning)
         assertNull("nothing to be done with", at(null, null, true))
         assertNull(at(OfflineReady.State.MISSING, Sign.DONE, true))
     }

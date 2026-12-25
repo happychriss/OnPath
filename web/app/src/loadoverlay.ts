@@ -142,6 +142,16 @@ export class LoadOverlay {
     this.jobs.set(id, { done: Math.min(Math.max(done, old?.total === total ? old.done : 0), total), total, kind, opens });
     this.update();
   }
+  /**
+   * How much the routing data is, „8 von 23 MB“ (owner 2026-12-25: every download says its size; the app's LoadAmount) – the one
+   * download of the page whose bytes are known; map tiles come by the view, never as a whole area.
+   */
+  private size(): string {
+    const j = this.jobs.get('route');
+    if (!j || j.total <= 0 || j.done >= j.total) return '';
+    const all = Math.ceil(j.total / 1_048_576);
+    return j.done > 0 ? t('maps_bytes_count', Math.floor(j.done / 1_048_576), all) : t('maps_bytes', all);
+  }
   /** The page opens with a plan link (#p=): until its route run starts ([plan]) the window is that run's. */
   linkOpening() { this.linkWait = true; this.update(); }
   /** The link brings no route run (unreadable, one point, the plan already shown): an early Cancel has nothing left to stop. */
@@ -497,7 +507,7 @@ export class LoadOverlay {
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = '<div class="wwhead"><span class="wwsign"></span><span class="wwtitle"></span></div><div class="wwnote" hidden></div>'
         + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="wwleft"></span></div>'
-        + '<ul class="wwsteps"></ul><div class="wwfoot"><span class="wwline"></span><button type="button" class="wwcancel"></button></div>';
+        + '<ul class="wwsteps"></ul><div class="wwsize"></div><div class="wwfoot"><span class="wwline"></span><button type="button" class="wwcancel"></button></div>';
       el.querySelector<HTMLButtonElement>('.wwcancel')!.onclick = () => this.cancel();
       document.body.append(el);
     }
@@ -538,6 +548,7 @@ export class LoadOverlay {
       li.querySelector('.mark')!.textContent = r.state === 'done' ? '✓' : '';
       li.querySelector('.lab')!.textContent = r.label;
     });
+    el.querySelector('.wwsize')!.textContent = this.size();
     el.querySelector('.wwline')!.textContent = u.line ?? '';
     // the time left at the bar's right end, on the bar's line (Chriss 2026-12-06, Fassung C): the window's only running number
     el.querySelector('.wwleft')!.textContent = u.barLabel ?? '';

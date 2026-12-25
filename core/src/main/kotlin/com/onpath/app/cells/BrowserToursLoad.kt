@@ -85,7 +85,8 @@ object BrowserToursLoad {
      * What the row shows; [lowStorage] = it waits for free space (rule 4), [waitsWifi] = it waits for Wi-Fi under „nur WLAN“
      * ([Wait.WIFI_SETTING]) – the row and its box say why.
      */
-    data class TourMaps(val offline: Offline, val lowStorage: Boolean = false, val waitsWifi: Boolean = false)
+    data class TourMaps(val offline: Offline, val lowStorage: Boolean = false, val waitsWifi: Boolean = false,
+                        /** About how much the missing maps are; 0 = not known. */ val bytes: Long = 0)
 
     /**
      * The state of a corridor of [areas] areas of which [notOnPhone] are not on the phone and [notAsked] of those not asked

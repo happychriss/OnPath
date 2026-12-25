@@ -387,7 +387,7 @@ class MapLoadFlowTest {
     }
 
     @Test fun noModalOverThePhoneSetup() {
-        val ui = MapLoadUi(MapLoadUi.Kind.LOADING, 40, 12, regions = 2, bytes = 18L * 1_048_576)
+        val ui = MapLoadUi(MapLoadUi.Kind.LOADING, 40, 12, regions = 2, amount = LoadAmount(18L * 1_048_576))
         assertNull(MapLoadWait.shown(ui, setupOpen = true))
         assertEquals(ui, MapLoadWait.shown(ui, setupOpen = false))
         assertNull(MapLoadWait.shown(null, setupOpen = false))
