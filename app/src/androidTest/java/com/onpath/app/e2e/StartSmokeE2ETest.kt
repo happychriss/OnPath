@@ -59,6 +59,6 @@ class StartSmokeE2ETest : E2EBase() {
 
     @Test fun opensEmpty() {
         launch()
-        assertEquals("scratch: red on purpose", 99, waypointCount())
+        assertEquals(0, waypointCount())
     }
 }
