@@ -855,8 +855,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- shared places (another app → OnPath): [SearchFlow] ----------------
 
     fun answerLongRoute(plan: Boolean) {
-        if (!LongLegs.answer(plan, planRun, planEdit, this.plan.points.toList(), touring = recState.value != null, placeMenus::removePin)) return
-        backToPlan("Very long plan cancelled")
+        planEdit.answerLong(plan); LongLegShown.leg = null
+        if (!plan) backToPlan("Very long plan cancelled")
     }
 
     /** The activity and T level from before the cancelled change; the route is planned for them again (no undo step). */
