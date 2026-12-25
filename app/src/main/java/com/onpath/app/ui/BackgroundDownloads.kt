@@ -47,12 +47,12 @@ data class BackgroundDownloadUi(
     /** Map areas of the action counted: done (left it) and all seen – the sign's ring, the details' line (no percent, VISION). */
     val areasDone: Int = 0,
     val areasTotal: Int = 0,
-    /** How much all of it is – the same sum as the notification's ([BackgroundAction.amount]). */
-    val amount: LoadAmount? = null,
     /** What loads, by name ("around Bad Waldsee", "along your route to …"), most important first. */
     val groups: List<LoadGroup> = emptyList(),
     /** One line per load of the action with where it stands – the finished ones too ("fertig"). */
     val rows: List<BesideRow> = emptyList(),
+    /** How much all of it is – the same sum as the notification's ([BackgroundAction.amount]). */
+    val amount: LoadAmount? = null,
 ) {
     /** The details' notes: when a newer map is ready (owner: no "The maps you have stay"). */
     val notes: List<String> get() = listOfNotNull(
