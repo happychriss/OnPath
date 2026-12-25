@@ -48,8 +48,8 @@ const state = (p) => p.evaluate(() => ({
   console.log(`   (the spinner stopped ${Date.now() - t0} ms after the first look)`);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
-  // the map's own „nothing found“, then the line that the online search is not answering (captain 2026-12-09) and its row
-  check(after.text.endsWith(`${ON_MAP} ${DOWN} ${AGAIN}`), `6 s without an answer, nothing on the map: „nothing found“ of the map, the line, the row („${after.text.slice(-190)}“)`);
+  // no hit: the row „search online again“ leads the list, then the map's own „nothing found“ and the line that the online search is not answering
+  check(after.text.endsWith(`${AGAIN} ${ON_MAP} ${DOWN}`), `6 s without an answer, nothing on the map: the row on top, „nothing found“ of the map, the line („${after.text.slice(-190)}“)`);
   await ctx.close();
 }
 // 2. Photon answers at once with nothing: the spinner goes, one sentence for both searches (owner 2026-12-06 10:20)

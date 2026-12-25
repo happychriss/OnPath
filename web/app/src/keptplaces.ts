@@ -23,7 +23,7 @@ export type KeptOp = 'keep' | 'unkeep' | 'setHome' | 'clearHome';
 export interface KeptRules {
   apply(k: KeptPlaces, op: KeptOp, code: PlaceCode): Promise<KeptPlaces>;
   state(k: KeptPlaces, code: PlaceCode): Promise<{ favourite: boolean; home: boolean }>;
-  addRecent(recent: PlaceCode[], code: PlaceCode): Promise<PlaceCode[]>;
+  addRecent(recent: PlaceCode[], code: PlaceCode, text: string): Promise<PlaceCode[]>;
 }
 
 /** What the page sees of the kept places – the sync goes behind this. */
@@ -62,7 +62,8 @@ export interface KeptSync {
 /** „Zuletzt gesucht“ (the app's SearchStore.recent – not in the app's backup, never synced). */
 export interface SearchRecent {
   list(): PlaceCode[];
-  add(code: PlaceCode): Promise<void>;
+  /** [text] = what was typed when the place was picked; it finds the place again (only in this browser). */
+  add(code: PlaceCode, text: string): Promise<void>;
   clear(): void;
 }
 
@@ -178,8 +179,8 @@ export function searchRecent(rules: KeptRules): SearchRecent {
   let chain: Promise<void> = Promise.resolve();
   return {
     list: () => recent,
-    add: (code) => (chain = chain.then(async () => {
-      recent = await rules.addRecent(recent, code);
+    add: (code, text) => (chain = chain.then(async () => {
+      recent = await rules.addRecent(recent, code, text);
       write(RECENT_KEY, recent);
     }).catch((e) => problem('search', 'Zuletzt gesucht: not added', e))),
     clear: () => { recent = []; write(RECENT_KEY, recent); },

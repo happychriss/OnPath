@@ -276,7 +276,7 @@ class SearchSession(
                     // a newer keystroke cancels this job: the address files not searched yet are skipped
                     val addr = if (s.wantsAddresses) ensureAddresses().search(AddressQuery.parse(s.query)) { !isActive } else emptyList()
                     ensureActive()
-                    val hits = withTowns(s, idx.search(s.q, addr), towns())
+                    val hits = localHits(s, idx.search(s.q, addr), towns())
                     val keep = offlineKeep(s)
                     val carried = if (keep.isEmpty()) emptyList() else carried(s, hits, keep, ensureAddresses().townsNamed(SearchText.tokens(s.text)))
                     net = !s.useOnline || hits.none { it.part } || networkUp()
@@ -295,7 +295,13 @@ class SearchSession(
         onlineJob = scope.launch {
             delay(DEBOUNCE_MS)
             if (!onlineLoading(s)) return@launch
-            val res = ask(s, online!!, "Online search failed (offline or server unreachable)")
+            val asked = System.nanoTime()
+            var res = ask(s, online!!, "Online search failed (offline or server unreachable)")
+            // failed at once (a refused or broken connection): once more after a moment, by itself – a submitted search asks the stand-in
+            if (res == null && System.nanoTime() - asked < QUICK_FAIL_MS * 1_000_000 && !submitted(s) && withContext(Dispatchers.IO) { networkUp() }) {
+                delay(RETRY_MS)
+                if (current(s) && !submitted(s)) res = ask(s, online, "Online search failed again", again = true)
+            }
             if (!current(s)) return@launch
             offlineJob?.join()
             if (res == null) releaseHeld(s)
@@ -307,13 +313,21 @@ class SearchSession(
         }
     }
 
+    /** A text put in at once ([SearchState.pasted]): searched and submitted. */
+    fun onPaste(q: String) { onQuery(q); submit() }
+
+    private fun submitted(s: Search) = synchronized(submitLock) { submittedGen == s.gen }
+
     /**
-     * The keyboard's search key (owner) or the row „Weiter online suchen“ ([SearchUi.onlineDown]): when the online search did not answer this text (or does not), the
+     * The keyboard's search key (owner), the row „Weiter online suchen“ ([SearchUi.onlineDown]) or a pasted text: the list is
+     * ranked afresh once ([rankAfresh]), and when the online search did not answer this text (or does not), the
      * stand-in ([fallback], Nominatim) is asked once – never while typing (its policy: one request a second).
      */
     fun submit() {
         val s = lastRun ?: return
-        if (fallback == null || !s.useOnline || !current(s)) return
+        if (!current(s)) return
+        rankAfresh(s)
+        if (fallback == null || !s.useOnline) return
         val failed = synchronized(submitLock) { submittedGen = s.gen; failedGen == s.gen }
         // still asking (or answered): the online job asks the stand-in if it fails; the stand-in already on its way: once is enough
         if (!failed || ui.onlineState == OnlineState.LOADING) return
@@ -324,15 +338,15 @@ class SearchSession(
         }
     }
 
-    /** One online provider for [s], ranked; null when it failed (logged as [what]). */
-    private suspend fun ask(s: Search, provider: SearchProvider, what: String): OnlineAnswer? = withContext(Dispatchers.IO) {
+    /** One online provider for [s], ranked; null when it failed (logged as [what]). [again]: its main request alone. */
+    private suspend fun ask(s: Search, provider: SearchProvider, what: String, again: Boolean = false): OnlineAnswer? = withContext(Dispatchers.IO) {
         // A town named in the query ("via Roma 3 Bolzano") centres the search there; the user's country
         // (from the nearest offline town) ranks first.
         val addr = ensureAddresses()
         val named = addr.townsNamed(SearchText.tokens(s.text))
         val (bLat, bLon) = searchCentre(s, named)
         try {
-            val r = provider.search(s.text, bLat, bLon, 20)
+            val r = if (again) provider.searchAgain(s.text, bLat, bLon, 20) else provider.search(s.text, bLat, bLon, 20)
             onlineAnswer(s, r, bLat, bLon, addr.countryNear(s.ctx.refLat, s.ctx.refLon), named)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Problems.info("search", what, e); null

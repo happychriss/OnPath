@@ -19,7 +19,10 @@ const shot = process.argv[4] ?? path.join(here, '../../engine/build/search.png')
 const proxy = process.env.ONLINE === '1' && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
 const { server, url, browser, check, fails, errors } = await start({ segments, dataDir, launchOptions: { proxy } });
 {
-  const recorded = (q) => fs.readFileSync(path.join(here, `../../../app/src/test/resources/nominatim/${q.toLowerCase()}-hilden.json`), 'utf8');
+  // the airport of Sal (Chriss 2026-12-25), as the stand-in answers it
+  const airport = JSON.stringify([{ osm_type: 'way', osm_id: 400064318, category: 'aeroway', type: 'aerodrome', addresstype: 'aeroway', lat: '16.7414', lon: '-22.9494', name: 'Aeroporto Internacional Amílcar Cabral',
+    address: { road: 'Rua 5 de Março', town: 'Espargos', postcode: '4110', country: 'Cabo Verde', country_code: 'cv' }, namedetails: { name: 'Aeroporto Internacional Amílcar Cabral' } }]);
+  const recorded = (q) => q.startsWith('Aeroporto') ? airport : fs.readFileSync(path.join(here, `../../../app/src/test/resources/nominatim/${q.toLowerCase()}-hilden.json`), 'utf8');
   const down = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE', deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   const asked = { nominatim: 0, towns: 0 };
   down.on('request', (r) => { if (r.url().includes('/search/towns.bin')) asked.towns++; });
@@ -74,6 +77,27 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
     slow = 0; await p.setViewportSize({ width: 1280, height: 800 });
   }
   check(asked.towns === 1, `the town list fetched once (${asked.towns})`);
+  // a pasted address is a submitted search: the stand-in answers without a click, every word (the country too) fits; once
+  // picked, the place is found while typing, without any service – and not after „Löschen“ (Chriss 2026-12-25)
+  {
+    const before = asked.nominatim, title = 'Aeroporto Internacional Amílcar Cabral', FOUND = '#results .hit:not(.compact)';
+    await p.dispatchEvent('#q', 'paste'); await p.fill('#q', `${title}, Espargos 4110, Kap Verde`);
+    await p.waitForSelector(`${FOUND}:has-text("${title}")`, { timeout: 20_000 }).catch(() => {});
+    check((await rows())[0]?.includes(title) && asked.nominatim === before + 1 && !(await p.$('.searchagain')), `pasted: found with one request, no click (${(await rows())[0]})`);
+    await p.click(FOUND);
+    await p.waitForFunction(() => /Aeroporto/.test(localStorage.getItem('onpath.searchRecent') ?? ''), null, { timeout: 20_000 });
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+    await p.fill('#q', 'amilc');
+    await p.waitForSelector(FOUND, { timeout: 20_000 }).catch(() => {});
+    const again = await rows();
+    check(again[0]?.includes(title) && !/online/.test(again[0]) && asked.nominatim === before + 1, `picked once: found again while typing (${again[0]})`);
+    await picture('picked-again');
+    await p.fill('#q', ''); await p.click('#results .clearrecent');
+    await p.fill('#q', 'amilcar cabral'); // („amilc“ alone is one letter from the map's „Milchbar“)
+    await p.waitForSelector('.searchagain.first', { timeout: 20_000 }).catch(() => {});
+    check(await p.$('.searchagain.first') && (await rows()).length === 0, `cleared: not found any more, „search online again“ on top (${JSON.stringify(await rows())})`);
+  }
   await down.close();
 }
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });

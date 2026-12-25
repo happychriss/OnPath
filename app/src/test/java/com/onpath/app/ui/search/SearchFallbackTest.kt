@@ -159,12 +159,12 @@ class SearchFallbackTest {
         waitFor("the typed text goes online") { s.ui.onlineState == OnlineState.FAILED }
         s.submit()
         waitFor("the stand-in may be asked") { s.ui.onlineState == OnlineState.DONE }
-        assertEquals(listOf(1, 1), listOf(photon.asked.get(), nominatim.asked.get()))
+        assertEquals("Photon with its one second try, the stand-in once", listOf(2, 1), listOf(photon.asked.get(), nominatim.asked.get()))
 
         val later = start()
         later.onOpen()
         assertFalse("once only", later.ui.onlineNote)
         later.onQuery("Perth")
-        waitFor("online at once") { photon.asked.get() == 2 }
+        waitFor("online at once") { photon.asked.get() == 3 }
     }
 }

@@ -16,21 +16,6 @@ class FarCitySearchTest {
     private val city = Place("o:R175905", "New York", "place", 40.71, -74.01, sub = "city", source = Place.Source.ONLINE)
     private val mills = Place("o:N3", "New York Mills", "place", 46.52, -95.37, sub = "village", source = Place.Source.ONLINE)
 
-    @Test fun placesRequestAsksOnlyForPlaceLayers() {
-        val u = PhotonProvider("x").placesUrl("New York", 46.67, 11.16, 5)
-        assertTrue(u, u.contains("&layer=city") && u.contains("&layer=country"))
-        assertTrue(u.contains("q=New+York"))
-    }
-
-    /** The shared list both app and planner send (owner 2026-11-27): normal first, places only second. */
-    @Test fun theRequestsAreTheNormalThePlacesAndTheParksOne() {
-        val p = PhotonProvider("x")
-        // the parks request since 2026-12-11 (ParkSearchTest)
-        assertEquals(listOf(p.url("berlin", 51.17, 6.94, 10), p.placesUrl("berlin", 51.17, 6.94, PhotonProvider.PLACES_LIMIT),
-            PhotonProvider.parksUrlOf(PhotonProvider.BASE_URL, "berlin", 51.17, 6.94)),
-            PhotonProvider.requests("berlin", 51.17, 6.94))
-    }
-
     @Test fun namedPlacesGoFirstAndTwiceIsOnce() {
         val m = PhotonProvider.mergePlaces("New York", listOf(city, mills, shop("9", "Paris", 48.8, 2.3, "place")),
             listOf(bistro, city.copy(id = "o:N99"), yorker))

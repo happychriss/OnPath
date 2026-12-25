@@ -20,6 +20,9 @@ interface SearchProvider {
 
     /** Blocking; call off the main thread. Throws on network errors (callers stay silent). */
     fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>
+
+    /** The same search once more after it failed at once: the main request alone. */
+    fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)
 }
 
 /** Photon geocoder by Komoot (OpenStreetMap data): https://photon.komoot.io */
@@ -53,6 +56,8 @@ class PhotonProvider(
         }
         return merged(query, main, places.join(), parks.join().orEmpty()) ?: throw failure!!
     }
+
+    override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, lat, lon, limit, baseUrl)[0])
 
     private fun get(u: String): List<Place> {
         val r = Http.request(HttpRequest(u, headers = mapOf("User-Agent" to userAgent, "Accept" to "application/json"), timeoutMs = timeoutMs))

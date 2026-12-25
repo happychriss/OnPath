@@ -89,11 +89,18 @@ object WebKept {
     /** A favourite row's ★ tapped on the page ([on] = kept again) – the app's SearchState.favouriteTapped. */
     fun starTapped(code: String, on: Boolean) { decode(code)?.let { WebSearch.favouriteTapped(it, on) } }
 
-    /** The app's SearchLines.addRecent on the page's lines: [code] first, the same place not twice, at most 20. */
-    fun addRecent(recent: String, code: String): String {
-        val p = decode(code) ?: return recent
-        return SearchLines.addRecent(places(recent), p).joinToString("\n") { encode(it) }
+    /**
+     * The app's SearchLines.addRecent on the page's lines: [code] first, the same place not twice, at most 20. [text] = what
+     * was typed when it was picked; with the place's other names and country it finds the place again – these lines stay in
+     * this browser (SearchLines.encodeRecent), a kept place's line never has them.
+     */
+    fun addRecent(recent: String, code: String, text: String = ""): String {
+        val p = WebSearch.shownPlace(code) ?: decode(code) ?: return recent
+        return SearchLines.addRecent(places(recent), p.copy(searched = text.trim().ifEmpty { null })).joinToString("\n") { SearchLines.encodeRecent(it) }
     }
+
+    /** The page's kept places for the next search ([WebSearch.keep]). */
+    fun forSearch(home: String, favourites: String, recent: String) = WebSearch.keep(saved(home, favourites), places(recent))
 
     /**
      * The empty search (the app's SearchState.startLists + SearchScreen.recentSection): Zuhause, the favourites (five
@@ -139,4 +146,5 @@ object WebKept {
 @JSExport fun keptStart(home: String, favourites: String, recent: String, all: Boolean, lat: Double, lon: Double, fresh: Boolean): String =
     WebKept.start(home, favourites, recent, all, lat, lon, fresh)
 @JSExport fun keptStarTapped(code: String, on: Boolean): String { WebKept.starTapped(code, on); return "" }
-@JSExport fun recentAdd(recent: String, code: String): String = WebKept.addRecent(recent, code)
+@JSExport fun recentAdd(recent: String, code: String, text: String): String = WebKept.addRecent(recent, code, text)
+@JSExport fun keptForSearch(home: String, favourites: String, recent: String): String { WebKept.forSearch(home, favourites, recent); return "" }

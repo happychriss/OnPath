@@ -1812,7 +1812,7 @@ const lines = (k: KeptPlaces) => [k.home ?? '', k.favourites.join('\n')] as cons
 const keptRules: KeptRules = {
   apply: async (k, op, code) => JSON.parse(await engine.call('keptApply', ...lines(k), op, code)) as KeptPlaces,
   state: async (k, code) => JSON.parse(await engine.call('keptState', ...lines(k), code)) as { favourite: boolean; home: boolean },
-  addRecent: async (recent, code) => (await engine.call('recentAdd', recent.join('\n'), code)).split('\n').filter((l) => l),
+  addRecent: async (recent, code, text) => (await engine.call('recentAdd', recent.join('\n'), code, text)).split('\n').filter((l) => l),
 };
 const kept = keptStore(keptRules);
 sync.keptPlaces(kept); // synced with the paired phone (web-sync.md); not paired: this browser only
@@ -3322,7 +3322,10 @@ placeCard = setupSearch({
   menuRoom, // the free map for the found place's pin and its menu (menuRoom above)
   cardShown: (open) => document.body.classList.toggle('card-open', open),
   closeMapMenu: closeMenu,
-  placeShown: (lat, lon) => areas?.wantPoint(lat, lon, 'searched'), // T2
+  placeShown: (lat, lon) => {
+    lastPieceAt = performance.now(); // a found place asked to see: a route still coming does not take the map away from it
+    areas?.wantPoint(lat, lon, 'searched'); // T2
+  },
 }, $('searchbox'), $('placecard'));
 
 /**

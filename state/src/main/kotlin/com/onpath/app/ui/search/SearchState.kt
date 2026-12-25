@@ -107,6 +107,9 @@ data class SearchUi(
      */
     val onlineDown: Boolean get() = active && !searching && !indexing && onlineState == OnlineState.FAILED
 
+    /** „Weiter online suchen“ stands above the rows: the online search is down and no row fits every typed word. */
+    val askOnlineFirst: Boolean get() = onlineDown && results.all { it.part }
+
     /** The row's ★ is filled: [p] was not tapped off in this open search. */
     fun starred(p: Place): Boolean = unstarred.none { SavedPlaces.same(it, p) }
 }
@@ -170,6 +173,19 @@ abstract class SearchState(
         const val DEBOUNCE_MS = 350L
         /** How long after the keystroke a map row that fits only a part of the text waits for the online answer at most (ms). */
         const val PART_WAIT_MS = 2_000L
+        /** The online search failed at once ([QUICK_FAIL_MS] at most): its main request goes out once more after this (ms). */
+        const val RETRY_MS = 1_000L
+        const val QUICK_FAIL_MS = 2_000L
+
+        /**
+         * The change from [before] to [after] put several words in at once: pasted (or dictated), not typed – such a text is
+         * a submitted search. A keyboard's word completion puts in one word at a time.
+         */
+        fun pasted(before: String, after: String): Boolean {
+            val head = before.commonPrefixWith(after)
+            val tail = before.drop(head.length).commonSuffixWith(after.drop(head.length))
+            return after.substring(head.length, after.length - tail.length).trim().contains(Regex("\\s"))
+        }
     }
 
     var ui by mutableStateOf(SearchUi())
@@ -177,6 +193,9 @@ abstract class SearchState(
 
     /** The number of the latest run; an answer for an older one is dropped. */
     protected var generation = 0
+
+    /** The run whose list is ranked afresh once, when its online answer comes ([rankAfresh]). */
+    private var freshGen = -1
 
     protected var allFavourites = false
 
@@ -192,7 +211,8 @@ abstract class SearchState(
 
     fun clear() { ui = ui.copy(query = "", hits = emptyList(), online = emptyList(), onlineState = OnlineState.IDLE, offlineFor = null); run() }
 
-    fun remember(p: Place) { ports.addRecent(p) }
+    /** [p] goes to the top of „Zuletzt gesucht“; [text] = what was typed when it was picked, it finds the place again. */
+    fun remember(p: Place, text: String = "") { ports.addRecent(p.copy(searched = text.trim().ifEmpty { null })) }
 
     fun clearRecent() { ports.clearRecent(); ui = ui.copy(recent = emptyList()) }
 
@@ -296,10 +316,29 @@ abstract class SearchState(
         return SearchRanking.onlineHits(SearchMerge.onlineExtras(hits.map { it.place }, keep), s.q, queryTowns, cLat, cLon)
     }
 
-    /** Offline stage: [hits], each bus stop once, with the world's towns named like the text ([TownList]). */
-    fun withTowns(s: Search, hits: List<SearchHit>, towns: TownList): List<SearchHit> =
-        if (s.kinds != null && "place" !in s.kinds) SearchRanking.stopsOnce(hits)
-        else SearchRanking.withTowns(SearchRanking.stopsOnce(hits), TownList.hits(towns.find(s.text), s.q), s.q.limit)
+    /**
+     * Offline stage: everything the device knows for the text – the index's [hits], each bus stop once, the world's towns
+     * named like it ([TownList]), and the places picked before and the favourites ([SearchRanking.withKept]).
+     */
+    fun localHits(s: Search, hits: List<SearchHit>, towns: TownList): List<SearchHit> {
+        val once = SearchRanking.stopsOnce(hits)
+        val all = if (s.kinds != null && "place" !in s.kinds) once
+            else SearchRanking.withTowns(once, TownList.hits(towns.find(s.text), s.q), s.q.limit)
+        val saved = ports.saved()
+        return SearchRanking.withKept(all, ports.recent() + listOfNotNull(saved.home) + saved.favourites, s.q)
+    }
+
+    /**
+     * The search was submitted (the search key, „Weiter online suchen“, a pasted text): its list is ranked afresh ONCE, by
+     * [SearchRanking.ORDER] alone – now when the online answer is there already, else when it comes. Typing never does this
+     * ([SearchRanking.keepShown]).
+     */
+    fun rankAfresh(s: Search) {
+        if (s.gen != generation) return
+        val cur = ui
+        if (cur.onlineState != OnlineState.DONE) { freshGen = s.gen; return }
+        if (cur.shownFor == s.key) ui = cur.copy(shown = SearchRanking.goalsFirst(SearchRanking.mix(cur.hits, cur.online), s.text), held = emptyList())
+    }
 
     /**
      * The offline answer is there. False = a newer run came meanwhile (dropped). Rows that fit only a part of the text
@@ -342,12 +381,15 @@ abstract class SearchState(
     /** Online stage: the provider's [results] ranked (the user's country [userCc] first), the best 10. */
     fun onlineAnswer(s: Search, results: List<Place>, lat: Double, lon: Double, userCc: String?, named: List<AddressFile.Town>): OnlineAnswer {
         val towns = OnlineRanking.queryTowns(s.text, named)
-        return OnlineAnswer(OnlineRanking.rank(results, lat, lon, userCc, towns, s.text).take(10), towns, lat, lon)
+        // of a long answer the full matches stay
+        return OnlineAnswer(OnlineRanking.rank(results, lat, lon, userCc, towns, s.text).sortedBy { !SearchRanking.fullMatch(it, s.text) }.take(10), towns, lat, lon)
     }
 
     /** The online answer (null = none: offline or the server unreachable) is there; the driver checked [current] and waited for the offline part. */
     fun onlineDone(s: Search, answer: OnlineAnswer?) {
         if (s.gen != generation) return
+        val fresh = freshGen == s.gen
+        freshGen = -1
         // no answer: the rows on screen stay (also online ones kept from the text before)
         if (answer == null) { releaseHeld(s); ui = ui.copy(onlineState = OnlineState.FAILED); return }
         onlineCentre = answer.lat to answer.lon
@@ -363,6 +405,7 @@ abstract class SearchState(
             h.copy(people = before.firstOrNull { SearchMerge.fromTownList(it.place) && SearchMerge.sameTown(it.place, h.place) }?.people ?: 0)
         }
         ui = cur.copy(hits = if (cur.shownFor == s.key) offline else cur.hits, online = all, onlineState = OnlineState.DONE,
-            shown = shownList(cur, s.key, SearchRanking.mix(offline - cur.held.toSet(), all), s.text) + cur.held, shownFor = s.key, held = emptyList())
+            shown = if (fresh) SearchRanking.goalsFirst(SearchRanking.mix(offline, all), s.text)
+                else shownList(cur, s.key, SearchRanking.mix(offline - cur.held.toSet(), all), s.text) + cur.held, shownFor = s.key, held = emptyList())
     }
 }

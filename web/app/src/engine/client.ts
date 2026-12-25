@@ -308,15 +308,17 @@ export class EngineClient {
   /**
    * The online search (the app's PhotonProvider.search): the shared code's requests fetched here, each with the app's 6 s,
    * then read, merged and ranked in the engine (OnlineServices). The normal or the places-only answer is enough.
-   * null = the service did not answer.
+   * null = the service did not answer. [again]: once more after it failed at once – the normal request alone (the app's
+   * searchAgain). [submitted] is asked when the answer is there: true = the list is ranked afresh once with it.
    */
-  async searchOnlineFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
-    const urls = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
+  async searchOnlineFetch(text: string, lat: number, lon: number, category = '', submitted = () => false, again = false): Promise<Hit[] | null> {
+    const urls = (JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[]).slice(0, again ? 1 : undefined);
     const failed: string[] = [];
     const bodies = await Promise.all(urls.map((u, i) => fetch(u, { signal: AbortSignal.timeout(ONLINE_TIMEOUT_MS) })
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .catch((e) => { failed.push(`${['normal', 'places', 'parks'][i]}: ${e instanceof Error ? e.message : e}`); return ''; })));
     if (failed.length) problem('search', `Online search: ${failed.length} of ${urls.length} requests failed; shown without them`, new Error(failed.join(' · ')));
+    if (submitted()) await this.call('searchSubmitted', text, category);
     return this.searchOnline(text, bodies[0], category, bodies[1], bodies[2]);
   }
 
@@ -338,6 +340,7 @@ export class EngineClient {
       nominatimKept.set(url, body);
       if (nominatimKept.size > NOMINATIM_KEEP_MAX) nominatimKept.delete(nominatimKept.keys().next().value!);
     }
+    await this.call('searchSubmitted', text, category); // asked for a submitted search only: its list is ranked afresh once
     const out = await this.call('searchNominatim', text, body.text, category);
     return out ? JSON.parse(out) : null;
   }
