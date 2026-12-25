@@ -104,9 +104,9 @@ jobs:
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
         run: |
-          ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*PrivacyByAction*' --tests '*GermanScreenshotTest' --tests '*SettingsScreenshotTest'
+          ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*ScreenshotTest' --tests '*ScreenshotGermanTest' --tests '*LargeFontTest' --tests '*FirstMapWhy*' --tests '*BuildWait*' --tests '*ServerWait*' --tests '*DayWindow*' --tests '*GermanTest'
           git status --porcelain app/src/test/snapshots | sed 's/^/CHANGED /'
-          git ls-files -m -o app/src/test/snapshots | grep -E 'FirstMapWhy|rivacy' | while read -r f; do echo "PNGBEGIN $f"; base64 -w 3000 "$f"; echo PNGEND; done
+          git ls-files -m -o app/src/test/snapshots | grep -E 'png$' | grep -v planRecalculating | while read -r f; do echo "PNGBEGIN $f"; base64 -w 3000 "$f"; echo PNGEND; done
       # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
       # production key's value does not matter here, only that a Play task runs at all.
       - name: The Play variant
