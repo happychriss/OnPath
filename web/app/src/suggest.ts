@@ -1,6 +1,6 @@
 // Round-trip suggestions in the planner (docs/design/tour-suggestions.md "Stage 3 – the ready brief"): „Rundtour von
 // hier“ under „Hier starten“ → the wish (sketch 5 B: activity as plain labels, time and ascent as one value each with
-// − / + (owner 2026-12-13, variant A; the app's wish sheet the same), Ziel chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
+// − / + (owner 2026-12-13, variant A; the app's wish sheet the same), Vorlieben chips, Abbrechen · OK) → a wait card → the cards (sketch 4 A + the pills of sketch 7: badge, km · h · ↑,
 // the text line, at most 2 green + 2 yellow pills) → „Im Plan öffnen“ = a normal plan (the planner's plan-from-track path,
 // round trip). On the map only the chosen card's loop (owner 2026-11-17). The cards (sketch 8, owner 2026-11-18 „Ja, so
 // bauen“): side by side in one row along the map's bottom edge, the side panel stays the plan; on a phone a low strip
@@ -250,7 +250,7 @@ export function setupSuggest(host: SuggestHost) {
       <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_length'))}</span>${stepper('sgKm', t('suggest_ui_length_less'), t('suggest_ui_length_more'))}</div>
       <div class="sgmissing" id="sgMissing" role="status" aria-live="polite" hidden>⚠ ${esc(t('suggest_ui_size_missing'))}</div>
       <div class="sgrow"><span class="sglbl">${esc(t('suggest_ui_ascent'))}</span>${stepper('sgUp', t('suggest_ui_up_less'), t('suggest_ui_up_more'))}</div>
-      <div class="sgrow top"><span class="sglbl">${esc(t('suggest_ui_ziel'))}</span><span class="sgchips">${ZIEL.map((z) =>
+      <div class="sgrow top"><span class="sglbl">${esc(t('suggest_ui_prefs'))}</span><span class="sgchips">${ZIEL.map((z) =>
         `<button type="button" class="sgz${w.ziel.has(z) ? ' on' : ''}" data-z="${z}" aria-pressed="${w.ziel.has(z)}">${esc(t(ZIEL_TEXT[z]))}</button>`).join('')}</span></div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button>
         <button type="button" class="sgok" id="sgOk">${esc(t('common_ok'))}</button></div>`);
