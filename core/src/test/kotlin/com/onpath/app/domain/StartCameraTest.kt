@@ -8,16 +8,16 @@ class StartCameraTest {
     private fun d(ms: Long, known: Boolean = true, plan: Boolean = true, moved: Boolean = false, age: Long? = null, hasPlan: Boolean = false) =
         StartCamera.decide(ms, known, plan, moved, age, hasPlan)
 
-    @Test fun freshFixCentresAtOnce() = assertEquals(Step.CENTRE, d(300, age = 2))
-    @Test fun oldLastKnownWaitsForAFreshFixFirst() {
+    @Test fun aFreshFixCentresAtOnceAndAnOldOneWaitsForIt() {
+        assertEquals(Step.CENTRE, d(300, age = 2))
         assertEquals(Step.WAIT, d(1_000, age = 3_600))
         assertEquals(Step.CENTRE, d(StartCamera.FRESH_WAIT_MS, age = 3_600))
     }
-    @Test fun noPositionKeepsWaiting() {
+    @Test fun noPositionKeepsWaitingAndALateFirstFixStillCentres() {
         assertEquals(Step.WAIT, d(10_000))
         assertEquals(Step.WAIT, d(10 * StartCamera.ANY_WAIT_MS)) // permission / cold GPS can take long
+        assertEquals(Step.CENTRE, d(20_000, age = 1))
     }
-    @Test fun lateFirstFixStillCentres() = assertEquals(Step.CENTRE, d(20_000, age = 1))
     @Test fun userPannedNeverJumps() = assertEquals(Step.GIVE_UP, d(500, moved = true, age = 1))
     @Test fun navigateOrTourRunningDoesNothing() = assertEquals(Step.GIVE_UP, d(500, plan = false, age = 1))
     @Test fun waitsUntilTheStartModeIsKnown() = assertEquals(Step.WAIT, d(500, known = false, plan = false, age = 1))

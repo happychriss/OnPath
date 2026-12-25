@@ -701,11 +701,11 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
             val on = com.onpath.app.navigation.SnapToRoute.position(vm.settingsSlice.settings.positionOnRoute && vm.tourSession.mode == AppMode.NAVIGATE,
                 snapLine, n?.shownAlongM, n?.offM, n?.prompt)
             c.updateLocation(StillDotFeed.shown(loc, on, rec)) // lying still: on the last track point (StillDot)
-            vm.map.checkFreeLook(loc.latitude, loc.longitude)
+            vm.map.onFix(loc.latitude, loc.longitude)
         }
     }
-    // App start / back to the app in Plan: centre on the position (first fix, else last known), unless the user
-    // moved the map (StartCamera; restarted by vm.onAppStart).
+    LaunchedEffect(c) { vm.map.mapLoaded() } // FarView: the place's detailed map may be in this style – before the camera mode below
+    // App start / back in Plan: centre on the position (first fix, else last known), unless the user moved the map (StartCamera, vm.onAppStart)
     LaunchedEffect(c, vm.map.startCameraGen) {
         val t0 = android.os.SystemClock.elapsedRealtime()
         while (!vm.map.startCameraDone) {
@@ -721,7 +721,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
             when (step) {
                 StartCamera.Step.WAIT -> delay(250)
                 StartCamera.Step.SHOW_PLAN -> { vm.map.showPlanWhole(PlanCamera.Moment.APP_START); vm.map.startCameraDone = true }
-                StartCamera.Step.CENTRE -> { loc?.let { c.centreOn(it.latitude, it.longitude) }; vm.map.startCameraDone = true }
+                StartCamera.Step.CENTRE -> { loc?.let { c.centreOn(it.latitude, it.longitude) { at, normal -> vm.map.zoomFor(at, normal) } }; vm.map.startCameraDone = true }
                 StartCamera.Step.GIVE_UP -> vm.map.startCameraDone = true
             }
         }
@@ -730,9 +730,9 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     // (navStartZoom is no key: it is set with the mode / by locate (with recentreTick) and cleared below – a second run right away would cancel the
     // zoom transition just started; field A-019)
     LaunchedEffect(c, vm.map.followMe, vm.tourSession.mode, vm.map.headingUp, vm.map.recentreTick) {
-        val startZoom = vm.tourSession.navStartZoom.takeIf { vm.tourSession.mode == AppMode.NAVIGATE && vm.map.followMe }
+        val startZoom = (if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom else vm.map.planFollowZoom()).takeIf { vm.map.followMe }
         val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.map.headingUp, startZoom) { vm.map.onMapGesture() }
-        if (startZoom != null && zoomed) vm.tourSession.navStartZoom = null
+        if (startZoom != null && zoomed) { if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom = null else vm.map.followZoomTaken() }
     }
     LaunchedEffect(c, vm.map.northTick) { if (vm.map.northTick > 0) c.northUp() }
     LaunchedEffect(c, vm.navTurn) { c.setTurnArrow(vm.navTurn) }
@@ -741,9 +741,9 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         vm.events.clear()
         pending.forEach { e ->
             when (e) {
-                is UiEvent.Fit -> c.fitTo(e.points, fitPadding())
+                is UiEvent.Fit -> { vm.map.farEnds(); c.fitTo(e.points, fitPadding()) }
                 is UiEvent.CenterOn -> c.flyTo(e.point, e.zoom, fitPadding())
-                is UiEvent.PanTo -> c.panTo(e.point)
+                is UiEvent.PanTo -> { vm.map.farEnds(); c.panTo(e.point) }
                 is UiEvent.Share -> runCatching { context.startActivity(e.intent) }
                     .onFailure { Problems.warn("ui", "Share screen could not be opened (no app?)", it) }
             }

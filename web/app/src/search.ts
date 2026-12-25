@@ -16,6 +16,7 @@ import { lang, t } from './i18n';
 import { NO_PADDING, offsetTo, pointTarget } from './cardanchor';
 import { holdMenu, placeRowGroup, type MenuItem } from './menus';
 import { problem } from './diag';
+import { flightMs } from './slices';
 import { starHtml } from './routefilter';
 import type { KeptStore, SearchRecent } from './keptplaces';
 import { HOME_ROW_SHOWN, shownMenuRows } from './pinmenu';
@@ -72,6 +73,8 @@ export interface SearchHost {
   cardShown?(open: boolean): void;
   /** A result is shown on the map (the app's trigger T2: its map area is asked for – areas.ts). */
   placeShown?(lat: number, lon: number): void;
+  /** The map's own menu (a click on the map, a route point) closes: one menu at a time (the app's closeMapOverlays). */
+  closeMapMenu(): void;
   /** „Abbrechen“ in the found place's menu: its pin is gone, the map goes back to the plan. */
   cancelled(): void;
   /** The free map between the top bar and the plan sheet (phone) / the map's bottom (wide), map pixels: where the found
@@ -382,9 +385,9 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const ext = h.extent;
     if (ext && ext.every(Number.isFinite) && ext[2] > ext[0] && ext[3] > ext[1]) {
       const cam = map.cameraForBounds([[ext[0], ext[1]], [ext[2], ext[3]]], { padding: host.fitPadding(), maxZoom: 14 });
-      if (cam?.zoom != null) map.flyTo({ center: cam.center, zoom: cam.zoom, padding: NO_PADDING });
-      else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
-    } else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
+      if (cam?.zoom != null) map.flyTo({ center: cam.center, zoom: cam.zoom, padding: NO_PADDING, duration: flightMs(map, cam.center ?? [h.lon, h.lat], cam.zoom, 700) });
+      else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING, duration: flightMs(map, [h.lon, h.lat], Math.max(map.getZoom(), 14), 700) });
+    } else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING, duration: flightMs(map, [h.lon, h.lat], Math.max(map.getZoom(), 14), 700) });
     if (map.isMoving()) map.once('moveend', arrived); else arrived();
   };
 
@@ -394,11 +397,12 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   let menuAt: Hit | null = null;
   /** The pin's menu: its rows from the page, placed once per opened menu (pinmenu.ts – the app's PinMenuPlace). */
   const openPinMenu = async (h: Hit) => {
-    closeMenu(false);
+    closeMenu(false); host.closeMapMenu();
     const my = ++menuGen;
     let rows: PinRows;
     try { rows = await host.pinMenu(h); } catch (e) { console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
     if (my !== menuGen || chipHit !== h) return; // closed, another pick or the pin removed meanwhile
+    host.closeMapMenu(); // one opened while the rows were asked for
     showMenu(h, rows, null);
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
@@ -432,6 +436,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const addr = h.address ? `<span class="muted small addr">${esc(h.address)}</span>` : '';
     card.replaceChildren(holdMenu(rows.head.replace(/<\/span>$/, addr + '</span>'), items, close));
     card.classList.add('pinmenucard');
+    card.style.maxHeight = `${Math.max(120, c.clientHeight - top - 24)}px`; // a low window: it scrolls, never under the top bar
     const was = !card.hidden;
     card.hidden = false;
     if (!was) host.cardShown?.(true);
@@ -473,7 +478,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     popup?.remove(); popup = null; menuAt = null;
     chip?.getElement().style.removeProperty('display');
     const was = !card.hidden;
-    card.hidden = true; card.replaceChildren(); card.classList.remove('pinmenucard');
+    card.hidden = true; card.replaceChildren(); card.classList.remove('pinmenucard'); card.style.maxHeight = '';
     if (was) host.cardShown?.(false);
     if (shown && clear) queueMicrotask(chipClear); // after the row's act: an add takes the pin away, nothing to move
   };
@@ -498,7 +503,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
 
   q.addEventListener('input', () => { run(); });
   // the chips and the kept places to start from; opened again (the list was closed): five favourites again
-  q.addEventListener('focus', () => { if (!q.value.trim() && !category) { if (results.hidden) { allFavourites = false; opening = true; } run(); } });
+  q.addEventListener('focus', () => { host.closeMapMenu(); if (!q.value.trim() && !category) { if (results.hidden) { allFavourites = false; opening = true; } run(); } });
   // a place kept or let go (also in another tab) while the empty search shows: its lists follow
   host.kept.onChange(() => { if (!results.hidden && !q.value.trim() && !category) void renderStart(++gen); });
   q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } else if (e.key === 'Enter') void submit(); });

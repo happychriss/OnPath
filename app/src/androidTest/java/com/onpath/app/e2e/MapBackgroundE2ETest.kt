@@ -99,8 +99,13 @@ class MapBackgroundE2ETest : E2EBase() {
         val moscow = GeoPoint(55.7520, 37.6175)
         val area = CellId.at(moscow)!!
         fun areaState(): CellState { var s: CellState = CellState.None; scenario.onActivity { s = vm(it).cells.state(area) }; return s }
-        scenario.onActivity { vm(it).mapData.placeSearched(moscow, "Moskau") }
+        scenario.onActivity { vm(it).searchFlow.flyToPlace(com.onpath.app.search.Place("e2e:moscow", "Moskau", "place", moscow.lat, moscow.lon, sub = "city")) }
         val button = device.wait(Until.findObject(By.text(Txt.s(Res.string.maps_to_background))), 20_000)
+        // no detailed map there: the place from farther away, with coast and place names (FarView)
+        var zoom = 0.0
+        waitUntil("the found place from farther away", 5_000, { "zoom $zoom" }) {
+            onMap { m -> zoom = m.cameraPosition.zoom }; kotlin.math.abs(zoom - com.onpath.app.domain.FarView.ZOOM) < 0.05
+        }
         shot("window")
         assertNotNull("the wait window with its button – ${areaState()} ${state()}", button)
         button.click()

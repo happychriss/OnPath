@@ -16,7 +16,7 @@ import com.onpath.app.debug.Problems
 import java.io.FilterInputStream
 import java.util.concurrent.ConcurrentHashMap
 
-/** brouter.de as seen by [Rd5PartStore]: a file read by byte ranges. */
+/** The server as seen by [Rd5PartStore]: a file read by byte ranges. */
 interface Rd5Remote {
     /** Remote file: total [length], [etag] / [lastModified] (0 = unknown) and its first 200 bytes. */
     class Head(val length: Long, val etag: String?, val lastModified: Long, val index: ByteArray)
@@ -46,7 +46,7 @@ internal fun readUpTo(inp: InputStream, n: Int): ByteArray {
     return if (got == n) b else b.copyOf(got)
 }
 
-/** [Rd5Remote] over HTTPS (plain HttpURLConnection, like [SegmentDownloader]). brouter.de answers ranges (nginx). */
+/** [Rd5Remote] over HTTPS (plain HttpURLConnection, like [SegmentDownloader]). */
 class HttpRd5Remote(private val baseUrl: String = SegmentDownloader.BASE_URL) : Rd5Remote {
     private fun conn(tile: String, range: String, etag: String?) =
         (URL(baseUrl + tile).openConnection() as HttpURLConnection).apply {
@@ -60,7 +60,7 @@ class HttpRd5Remote(private val baseUrl: String = SegmentDownloader.BASE_URL) : 
         val c = conn(tile, "0-${Rd5Parts.INDEX_BYTES - 1}", null)
         try {
             val code = c.responseCode
-            if (code == 404) throw IOException("brouter.de has no routing data $tile (404).")
+            if (code == 404) throw IOException("The server has no routing data $tile (404).")
             if (code != 206) throw IOException("Server answered $code for the index of $tile (range not supported?).")
             val total = c.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
                 ?: throw IOException("Server sent no file size for $tile.")
@@ -90,7 +90,7 @@ class HttpRd5Remote(private val baseUrl: String = SegmentDownloader.BASE_URL) : 
 
 /**
  * BRouter routing data on the phone by 1° part (owner, docs/design/map-data-size.md): fetches only the
- * needed 1° × 1° parts of a 5° rd5 from brouter.de (HTTP range, ~5–19 MB each instead of ~200 MB) and keeps one local
+ * needed 1° × 1° parts of a 5° rd5 from our server (HTTP range, ~5–19 MB each instead of ~200 MB) and keeps one local
  * rd5 per tile holding the parts we have (others empty). Next to it `<tile>.parts.json`: parts fetched, remote
  * ETag / Last-Modified / length, remote index + tail (sizes of missing parts known offline), fetch time.
  *

@@ -38,6 +38,7 @@ class PlayVariantTest {
         assertEquals("com.onpath.app", BuildConfig.APPLICATION_ID)
         assertEquals("OnPath", BuildConfig.BACKUP_FOLDER)
         assertEquals("plan.onpath.earth", BuildConfig.PLANNER_HOST)
+        assertEquals("https://plan.onpath.earth/segments/", com.onpath.app.data.SegmentDownloader.BASE_URL)
         assertEquals("production", BuildConfig.MAP_SERVER_ENV)
     }
 }

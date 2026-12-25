@@ -13,17 +13,16 @@ import java.net.URL
 import kotlin.math.floor
 
 /**
- * Downloads BRouter routing data (5°×5° tiles, e.g. E10_N45.rd5) straight from brouter.de on the phone.
+ * Downloads BRouter routing data (5°×5° tiles, e.g. E10_N45.rd5) from our own server, never from brouter.de: the server
+ * keeps brouter.de's files (web/host/src/segments.js, the planner reads the same ones), so brouter.de learns nothing about
+ * the phone. There is no other address to fall back to: with the server down the phone keeps and uses what it has.
  * Written to a temp file and renamed when complete; an interrupted download resumes where it stopped.
  */
 object SegmentDownloader {
 
-    const val BASE_URL = "https://brouter.de/brouter/segments4/"
+    val BASE_URL: String get() = "https://${BuildConfig.PLANNER_HOST}/segments/"
 
-    /**
-     * Who asks brouter.de (a volunteer's server; owner, onpath.private#5 A): the app and version
-     * plus our site, so its operator can reach us when OnPath's traffic is a problem. Every brouter.de request sends it.
-     */
+    /** Who asks (the app and version plus our site): every routing data request sends it. */
     val USER_AGENT: String get() = UserAgent.of(BuildConfig.VERSION_NAME)
 
     /** Tile name for a position: 5° steps, west/south as W/S. Bozen (46.5, 11.35) → "E10_N45". */
@@ -33,16 +32,16 @@ object SegmentDownloader {
      * Downloads [name] into [segmentsDir]. [onProgress] gets (bytesDone, bytesTotal or -1).
      * Throws an exception with a plain message on failure; the partial file is kept for resuming. [cancelled] is asked
      * between blocks: true stops with [Cancelled] (partial file kept). The size is checked against Content-Length
-     * (brouter.de publishes no checksums); the file appears under its name only when complete (atomic rename).
+     * (there are no checksums); the file appears under its name only when complete (atomic rename).
      */
     fun download(name: String, segmentsDir: File, onProgress: (Long, Long) -> Unit = { _, _ -> },
-                 cancelled: () -> Boolean = { false }) {
+                 cancelled: () -> Boolean = { false }, baseUrl: String = BASE_URL) {
         segmentsDir.mkdirs()
         val dest = File(segmentsDir, name)
         val part = File(segmentsDir, ".$name.part")
-        // the one resumable download (net/HttpDownload); brouter.de publishes no checksums – size only
+        // the one resumable download (net/HttpDownload); there are no checksums – size only
         try {
-            HttpDownload.resume(BASE_URL + name, part,
+            HttpDownload.resume(baseUrl + name, part,
                 open = { u -> (u.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 20_000; readTimeout = 30_000
                     setRequestProperty("User-Agent", USER_AGENT)
@@ -68,13 +67,13 @@ object SegmentDownloader {
     class Cancelled : Exception("Routing data download stopped.")
 
     /**
-     * Newer routing data: asks brouter.de for the date of [name] and downloads it again when that is newer than the
+     * Newer routing data: asks the server for the date of [name] and downloads it again when that is newer than the
      * file on the phone (the old file stays usable until the new one is complete). A half download of an older
      * version is dropped first. Returns true when a newer file was installed. Throws with a plain message on failure.
      */
-    fun refreshIfNewer(name: String, segmentsDir: File): Boolean {
+    fun refreshIfNewer(name: String, segmentsDir: File, baseUrl: String = BASE_URL): Boolean {
         val dest = File(segmentsDir, name)
-        val conn = (URL(BASE_URL + name).openConnection() as HttpURLConnection).apply {
+        val conn = (URL(baseUrl + name).openConnection() as HttpURLConnection).apply {
             requestMethod = "HEAD"; connectTimeout = 20_000; readTimeout = 30_000
             setRequestProperty("User-Agent", USER_AGENT)
         }
@@ -85,7 +84,7 @@ object SegmentDownloader {
         if (!RoutingDataCheck.isNewer(serverDate, dest.takeIf { it.isFile }?.lastModified())) return false
         val part = File(segmentsDir, ".$name.part")
         if (part.exists() && part.lastModified() < serverDate) part.delete() // part of an older version
-        download(name, segmentsDir)
+        download(name, segmentsDir, baseUrl = baseUrl)
         return true
     }
 }
