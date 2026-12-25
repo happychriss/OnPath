@@ -1,13 +1,12 @@
-# Search trial (tools/search-trial/README.md): builds the small search index and puts the trial's worker beside the test
-# servers, only by hand. "remove" takes the worker and its files away again. Never touches the planner, the doorman, the map
-# files or production; the files go under search-trial/ in the test map bucket.
+# Search trial (tools/search-trial/README.md): builds the small search index and puts the trial's worker online with a bucket
+# of its own, only by hand. "remove" deletes both again. Touches no planner, no map server, no map files and no production.
 name: Search trial
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = build the index and put the worker online · remove = delete the worker and its files"
+        description: "deploy = build the index and put the worker online · remove = delete the worker and its bucket"
         type: choice
         options: [deploy, remove]
         default: deploy
@@ -60,7 +59,7 @@ jobs:
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      BUCKET: onpath-maps-test
+      BUCKET: onpath-search-trial
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -71,19 +70,23 @@ jobs:
         with:
           name: search-trial-index
           path: index
-      - name: Index into the test bucket, worker online
+      - name: Own bucket with the index, worker online
         if: inputs.action == 'deploy'
         run: |
           set -euo pipefail
+          if ! out=$(npx --yes "$WRANGLER" r2 bucket create "$BUCKET" --jurisdiction eu 2>&1); then
+            echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
+          fi
           (cd index && find . -type f | sed 's|^\./||') | while read -r f; do
-            npx --yes "$WRANGLER" r2 object put "$BUCKET/search-trial/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null
+            npx --yes "$WRANGLER" r2 object put "$BUCKET/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null
           done
           cd tools/search-trial && npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Take worker and files away
+      - name: Delete worker and bucket
         if: inputs.action == 'remove'
         run: |
           set -euo pipefail
+          (cd tools/search-trial && npx --yes "$WRANGLER" delete --force)
           files="towns.bin.gz"
           for c in $CELLS; do n=${c#*/}; n=${n/\//-}; files="$files cells/$n.bin.gz cells/$n.houses"; done
-          for f in $files; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/search-trial/$f" --remote --jurisdiction eu; done
-          cd tools/search-trial && npx --yes "$WRANGLER" delete --force
+          for f in $files; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
+          npx --yes "$WRANGLER" r2 bucket delete "$BUCKET" --jurisdiction eu

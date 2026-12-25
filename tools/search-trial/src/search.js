@@ -38,7 +38,7 @@ function hits(names, words, last) {
     }
     for (const [i, cost] of best) {
       const f = found.get(i);
-      if (f) { f.mask |= 1 << bit; f.cost += cost; f.typos += cost >= 1 ? 1 : 0; f.begun ||= cost === 0.5; } else found.set(i, { mask: 1 << bit, cost, typos: cost >= 1 ? 1 : 0, begun: cost === 0.5 });
+      if (f) { f.mask |= 1 << bit; f.cost += cost; f.typos += cost && cost !== 0.5 ? 1 : 0; f.begun ||= cost === 0.5; } else found.set(i, { mask: 1 << bit, cost, typos: cost && cost !== 0.5 ? 1 : 0, begun: cost === 0.5 });
     }
   });
   return found;

@@ -11,11 +11,16 @@ a row: towns (only after a start), areas, house numbers.
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen).
 
-**Run it.** Tests: `node --test`. Online: Actions → Search trial → deploy (later: remove). Then, from Germany,
-`python3 tools/search-trial/measure.py https://onpath-search-trial.<account>.workers.dev`.
+**Run it.** Tests: `node --test`. Online: Actions → Search trial → deploy. That makes a bucket and a worker of its own,
+both named `onpath-search-trial`; remove deletes both again. To measure, open the worker's address on a phone in Germany and
+leave it open for about a minute: it asks fixed questions, sends no position, stores nothing, and shows a result to copy.
+
+**Reading the result.** "Netz" is an empty request, "Speicher" the waits for R2, "Rest" everything else, mostly computing. A
+Worker's clock stands still while it computes, so "Rest" is worked out from outside; the exact CPU time is in Cloudflare's
+dashboard. "Alles neu gelesen" clears the worker's memory first, as after a start.
 
 **It passes when**, in Germany, 9 of 10 answers take under 1 s when everything is read again and under 0.5 s warm, with
-under 50 ms of computing per question (Cloudflare's dashboard, CPU time).
+under 50 ms of computing per question.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Areas: the published map
 cells, © OpenStreetMap contributors. Index files are never committed. Queries are neither stored nor logged.

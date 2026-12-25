@@ -7,13 +7,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Reader, search } from "../src/search.js";
 import worker from "../src/index.js";
+import { measure, report } from "../src/page.js";
 
 const HERE = new URL("..", import.meta.url).pathname, NEAR = { lat: 51.17, lon: 6.93 };
 let dir, log;
 const store = {
   async get(key, o) {
     log.push(key);
-    const f = join(dir, key.replace("search-trial/", ""));
+    const f = join(dir, key);
     if (!existsSync(f)) return null;
     let b = readFileSync(f);
     if (o?.range) b = b.subarray(o.range.offset, o.range.offset + o.range.length);
@@ -79,5 +80,21 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   const said = t.mock.method(console, "error", () => {});
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
   assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
+  assert.match(await (await get("/", store)).text(), /Suche messen/);
+  assert.equal((await get("/ping", store)).status, 200);
   assert.equal((await get("/other", store)).status, 404);
+});
+
+test("the page's measurement splits network and storage, and counts failures instead of stopping", async () => {
+  let n = 0;
+  const ask = async (path) => {
+    if (++n === 2) throw new Error("offline");
+    if (path === "ping") return { ms: 40, body: {} };
+    const cold = path.includes("cold");
+    return { ms: cold ? 1200 : 100, body: { trial: { colo: "DUS", fresh: n === 1, steps: cold ? [{ ms: 600 }, { ms: 400 }] : [] } } };
+  };
+  const r = await measure(ask, async () => {}, () => {});
+  assert.deepEqual([r.net, r.failed, r.count, r.fresh, r.place], [40, 1, 47, 1, "DUS"]);
+  assert.deepEqual(r.cold, { half: 1200, most: 1200, storage: 1000, rest: 160 });
+  assert.match(report(r), /Alles neu gelesen: Ziel verfehlt[^]*Orte schon im Speicher: Ziel erreicht/);
 });

@@ -16,6 +16,9 @@ export const queryWords = (s) => tokens(s).map((t) => t.replace(SHORT, "$1strass
 /** Typing mistakes allowed for a word of this length. */
 export const allowed = (n) => (n < 4 ? 0 : n < 8 ? 1 : 2);
 
+/** A left-out letter ("Bozn") weighs less than a wrong, extra or swapped one. */
+const LEFT_OUT = 0.6;
+
 export class Names {
   constructor(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -41,8 +44,8 @@ export class Names {
   areaOf(i) { return this.head.areas[this.area[i]]; }
 
   /**
-   * Every word that matches [q]: word number → cost (0 the word itself, 0.5 q begins the word, 1 or 2 typing mistakes; a swap
-   * of two letters is one). One pass over all words, no index lookups. [prefix]: q may be the beginning of a word; [strict]:
+   * Every word that matches [q]: word number → cost (0 the word itself, 0.5 q begins the word, above that typing mistakes:
+   * one each, a swap of two letters is one, LEFT_OUT for a left-out letter). One pass over all words, no index lookups. [prefix]: q may be the beginning of a word; [strict]:
    * no typing mistakes.
    */
   match(q, prefix, strict = false) {
@@ -59,7 +62,7 @@ export class Names {
         if (same === n && (g.length === n || prefix)) out.set(g.first + w, g.length === n ? 0 : 0.5);
         else if (max && g.length <= n + max && n - same + g.length - same > 0) {
           const d = distance(code, W, o, g.length, same, max);
-          if (d <= max) out.set(g.first + w, d);
+          if (d <= max) out.set(g.first + w, d === g.length - n ? d * LEFT_OUT : d); // as many mistakes as letters missing: all left out
         }
       }
     }
