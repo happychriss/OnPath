@@ -10,11 +10,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { load: 0, fork: 1 }
-          - { load: 4, fork: 1 }
-          - { load: 12, fork: 1 }
-          - { load: 4, fork: 0 }
-          - { load: 12, fork: 0 }
+          - { load: 12, fork: 0, what: Hunt }
+          - { load: 4, fork: 0, what: Hunt }
+          - { load: 12, fork: 0, what: Calm }
+          - { load: 4, fork: 0, what: Calm }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
@@ -40,4 +39,4 @@ jobs:
           HUNT_FORK: ${{ matrix.fork }}
         run: |
           for i in $(seq 1 ${{ matrix.load }}); do (while :; do :; done) & done
-          timeout 1000 ./gradlew --no-daemon --continue -I hunt.init.gradle -Ponpath.coreTests=explicit :app:testDebugUnitTest --tests '*.ui.Hunt*'
+          timeout 1000 ./gradlew --no-daemon --continue -I hunt.init.gradle -Ponpath.coreTests=explicit :app:testDebugUnitTest --tests '*.ui.${{ matrix.what }}*'

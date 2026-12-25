@@ -3,6 +3,7 @@ package com.onpath.app.ui
 import android.app.Application
 import android.net.Uri
 import android.os.Looper
+import androidx.lifecycle.viewModelScope
 import com.onpath.app.backup.Backups
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
@@ -52,8 +53,21 @@ open class BackupSyncHooksThroughViewModelTest {
         }
     }
 
-    private fun dump(): String = "\nTHREADS " + Thread.getAllStackTraces().filter { (t, st) -> st.any { "onpath" in it.className } || "backup" in t.name || "sync" in t.name || "Dispatcher" in t.name }
-        .entries.joinToString("\n") { (t, st) -> "[" + t.name + " " + t.state + "] " + st.take(14).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber } }
+    private var huntVm: AppViewModel? = null
+    /** Rejections and errors no coroutine reports. */
+    private val uncaught = java.util.Collections.synchronizedList(ArrayList<String>())
+    private fun field(o: Any, n: String): Any? = generateSequence<Class<*>>(o.javaClass) { it.superclass }.firstNotNullOf { c -> c.declaredFields.firstOrNull { it.name == n } }.apply { isAccessible = true }.get(o)
+    private fun dump(): String = buildString {
+        val q = Looper.getMainLooper().queue
+        append("\nMAIN mode=" + org.robolectric.shadows.ShadowLooper.looperMode() + " idle=" + shadowOf(Looper.getMainLooper()).isIdle)
+        append(" queue=" + runCatching { generateSequence(field(q, "mMessages")) { field(it, "next") }.take(20).joinToString(" | ") }.getOrElse { it.toString() })
+        append("\nSCHEDULED " + runCatching { shadowOf(Looper.getMainLooper()).scheduler.size() }.getOrElse { it.toString() })
+        append("\nJOBS ")
+        fun tree(j: kotlinx.coroutines.Job, d: Int) { append("\n" + "  ".repeat(d) + j); if (d < 4) j.children.forEach { tree(it, d + 1) } }
+        huntVm?.let { v -> tree((v.viewModelScope.coroutineContext[kotlinx.coroutines.Job])!!, 1) }
+        append("\nTOURS " + runCatching { huntVm?.db?.listTours()?.map { it.name } }.getOrElse { it.toString() } + " progress=" + huntVm?.restoreProgress + " error=" + huntVm?.errorCard)
+        append("\nUNCAUGHT " + uncaught.toList())
+    }
 
     private fun waitFor(what: String, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + 20_000
@@ -72,7 +86,7 @@ open class BackupSyncHooksThroughViewModelTest {
         com.onpath.app.plansync.PlanSync::class.java.getDeclaredField("asked").apply { isAccessible = true }.getInt(vm.sync)
 
     /** The view model, its start pass over: what asks for a pass afterwards is the hook under test. */
-    private fun viewModel(): AppViewModel = AppViewModel(app).also { vm -> waitFor("the start pass over") { !vm.sync.busy() } }
+    private fun viewModel(): AppViewModel = AppViewModel(app).also { vm -> huntVm = vm; Thread.setDefaultUncaughtExceptionHandler { t, e -> uncaught += t.name + " " + e.stackTraceToString().take(1500) }; waitFor("the start pass over") { !vm.sync.busy() } }
 
     @Test fun aKeptPlaceANewTourAndABrowserPassReachBackupAndSync() {
         val vm = viewModel()
