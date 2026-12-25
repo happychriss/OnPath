@@ -71,3 +71,11 @@ class SetupScreenshotGermanTest : SetupScreenshotTest() {
 class SetupScreenshotLargeFontTest : SetupScreenshotTest() {
     @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 2.0f))
 }
+
+class SetupScreenshotEnglishTest : SetupScreenshotTest() {
+    @Before fun english() = Locale.setDefault(Locale.US)
+}
+
+class SetupScreenshotSmallEnglishTest : SetupScreenshotTest() {
+    @get:Rule override val paparazzi = Paparazzi(deviceConfig = DeviceConfig.NEXUS_4)
+}
