@@ -195,6 +195,13 @@ let rows = await menuRows();
 console.log('empty plan, menu:', rows.join(' · '));
 check(rows.join('|') === `Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|${CANCEL}`, `empty plan: the pin's menu opens by itself with the hold's rows + Cancel, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
 check(await page.locator('#placecard #cadd, #placecard #cstart, .pinchip .pinadd').count() === 0, 'no old place card / "Hierhin" button');
+// one menu at a time (Chriss 2026-12-25): a click-menu left open when a place is looked for goes, as on the phone
+await page.keyboard.press('Escape');
+{ const m = await page.locator('#map').boundingBox(); await page.mouse.click(m.x + m.width - 120, m.y + m.height - 160); }
+await page.waitForSelector('.holdpopup:not(.pinmenu)', { timeout: 30_000 });
+await page.click('.pinchip');
+await pinMenuOpen();
+check(await page.locator('.holdpopup').count() === 1, 'the chip opens the place\'s menu in place of the map\'s, never beside it');
 const pinBox = await box('.candidate'), menuBox = await box('.holdpopup.pinmenu');
 check(!!menuBox && menuBox.y + menuBox.h <= pinBox.y + 2, `wide map: the menu above the pin (menu bottom ${menuBox && Math.round(menuBox.y + menuBox.h)}, pin top ${Math.round(pinBox.y)})`);
 check(await page.locator('.pinchip').isHidden(), 'the name chip hides while the menu is open (the menu has the name on top)');
