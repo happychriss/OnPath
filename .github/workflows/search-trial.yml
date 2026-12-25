@@ -85,7 +85,10 @@ jobs:
         if: inputs.action == 'remove'
         run: |
           set -euo pipefail
-          (cd tools/search-trial && npx --yes "$WRANGLER" delete --force)
+          # not "wrangler delete": it also lists KV namespaces, which this key may not read. Gone already (10007) is fine.
+          out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/onpath-search-trial")
+          jq -e '.success or any(.errors[]?; .code == 10007)' <<<"$out" > /dev/null || { jq -c .errors <<<"$out"; exit 1; }
           files="towns.bin.gz"
           for c in $CELLS; do n=${c#*/}; n=${n/\//-}; files="$files cells/$n.bin.gz cells/$n.houses"; done
           for f in $files; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
