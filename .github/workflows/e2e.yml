@@ -30,11 +30,7 @@ jobs:
                   print("CASE", tc.get("classname"), tc.get("name"), tc.get("time"), "RED " + x[0][:6000] if x else "ok")
           pics = sorted(glob.glob("**/*.png", recursive=True))
           for f in pics: print("PIC", f, os.path.getsize(f))
-          for f in [p for p in pics if "neuanfang" in p]:
-              print("PNGBEGIN " + f); b = base64.b64encode(open(f, "rb").read()).decode()
-              for i in range(0, len(b), 3000): print(b[i:i + 3000])
-              print("PNGEND")
           PY
           find . -name '*logcat*' | head
           f=$(find . -name 'logcat.txt' | head -1)
-          [ -n "$f" ] && grep -hE ' OnPath *: |NewcomerE2E|TestRunner|bad_alloc|lmkd|FATAL|AndroidRuntime|Mbgl.* [EW] |ANR in' "$f" | cut -c1-600 | tail -1500 || true
+          sed -n '/19:14:4[7-9]/,/19:15:01/p' "$f" | grep -iE 'tts|speech|TextToSpeech|am_|Start proc|ActivityManager|Choreographer|voice|perf' | cut -c1-330 | head -200
