@@ -373,7 +373,10 @@ fun MapHost(
             var downLatLng: LatLng? = null
             @Suppress("ClickableViewAccessibility")
             mapView.setOnTouchListener { _, ev ->
-                if (ev.actionMasked == MotionEvent.ACTION_DOWN) { vm.map.onMapTouch(); holdPill.hide() }
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                    vm.map.onMapTouch(); holdPill.hide()
+                    if (myCtrl[0]?.stopFlight() == true) vm.searchFlow.mapMovedByHand() // the place's menu does not open on the way
+                }
                 // a held plan point has the press: it moves with the finger, the map gets nothing of it (PointDrag)
                 if (ev.actionMasked != MotionEvent.ACTION_DOWN && pointPress.owns) {
                     hold.track(ev, slopPx = touchSlopPx)

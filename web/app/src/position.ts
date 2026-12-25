@@ -2,6 +2,7 @@
 // permission on the first use; nothing is sent anywhere.
 import * as maplibregl from 'maplibre-gl';
 import { t } from './i18n';
+import { flightMs } from './slices';
 
 /** The app's GpsStatus names (recording/LocationTracker.kt), plus UNKNOWN = not asked yet. */
 export type GpsState = 'UNKNOWN' | 'NO_PERMISSION' | 'OFF' | 'SEARCHING' | 'WEAK' | 'GOOD';
@@ -33,8 +34,25 @@ export class Position {
   locate() {
     this.following = true;
     this.start();
-    if (this.fix) this.map.easeTo({ center: [this.fix[1], this.fix[0]], zoom: Math.max(this.map.getZoom(), 15) }, { keepFollow: true });
+    if (this.fix) this.toMe();
     this.onChange();
+  }
+
+  /** The map flies to my position; a fix on the way does not start the flight again, it is followed after it ([late]). */
+  private flying = false;
+  private late = false;
+
+  /** The map to my position: the arc of a found place's flight, its time by the way (the app's MapFlight). */
+  private toMe() {
+    const center: [number, number] = [this.fix![1], this.fix![0]], zoom = Math.max(this.map.getZoom(), 15);
+    this.map.flyTo({ center, zoom, duration: flightMs(this.map, center, zoom, 500) }, { keepFollow: true });
+    if (!this.map.isMoving()) return; // reduced motion: there at once
+    this.flying = true;
+    this.map.once('moveend', () => {
+      this.flying = false;
+      // after the event: a finger that ended the flight has ended following by then
+      setTimeout(() => { if (this.late && this.following && !this.flying) this.toMe(); this.late = false; });
+    });
   }
 
   /** The position once (for "Go here"): the last fix, or the next one within 20 s; null when there is none. */
@@ -67,7 +85,7 @@ export class Position {
       this.fix = [p.coords.latitude, p.coords.longitude];
       this.status = p.coords.accuracy <= 50 ? 'GOOD' : 'WEAK';
       this.draw();
-      if (this.following) this.map.easeTo({ center: [this.fix[1], this.fix[0]], zoom: Math.max(this.map.getZoom(), 15) }, { keepFollow: true });
+      if (this.following) { if (this.flying) this.late = true; else this.toMe(); }
       this.waiters.splice(0).forEach((w) => w(this.fix));
       this.onChange();
     }, (err) => {

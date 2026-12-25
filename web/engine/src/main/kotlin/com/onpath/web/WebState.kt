@@ -293,6 +293,10 @@ object WebRules {
         }
     }
 
+    /** [MapFlight.ms]: how long the map flies to a place ([view] = the map's larger side in px; animations off: MapLibre GL JS sees to it). */
+    fun flightMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, base: Int): String =
+        com.onpath.app.domain.MapFlight.ms(com.onpath.app.routing.GeoPoint(lat, lon), zoom, com.onpath.app.routing.GeoPoint(toLat, toLon), toZoom, view, base).toString()
+
     /** [WholeRoute.SETTLE_MS]: the wait after a route arrived before the first route is fitted (the sheet settles). */
     fun settleMs(): String = WholeRoute.SETTLE_MS.toString()
 
@@ -407,6 +411,8 @@ object WebStateApi {
     @JvmStatic @JSExport fun saveCancel() = WebState.saveCancel()
     @JvmStatic @JSExport fun saveConfirm(input: String, savedId: Double): String = WebState.saveConfirm(input, savedId)
     @JvmStatic @JSExport fun cancelCamera(points: String, routeLine: String): String = WebRules.cancelCamera(points, routeLine)
+    @JvmStatic @JSExport fun flightMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, base: Int): String =
+        WebRules.flightMs(lat, lon, zoom, toLat, toLon, toZoom, view, base)
     @JvmStatic @JSExport fun wholeRouteSettleMs(): String = WebRules.settleMs()
     @JvmStatic @JSExport fun wholeRouteFitsFirst(touchedSince: Boolean, sameLine: Boolean): String = WebRules.fitsFirstRoute(touchedSince, sameLine)
     @JvmStatic @JSExport fun routesSearch(names: String, query: String): String = WebRoutesOrder.search(names, query)
