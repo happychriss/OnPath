@@ -327,14 +327,7 @@ class MapDataFlow(
             " → shares ${progressMemory.shares.encode()}")
     })
     /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Abbrechen hides it ([firstMapHidden]). */
-    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>())
-    /** The phone's very first map is waited for, its reason ([com.onpath.app.ui.progress.FirstMapWhy]) not read yet: its areas (kept while the first of them are joined); „Weiter“ ends it. */
-    private var firstMapWhy = emptySet<com.onpath.app.cells.CellId>()
-    private fun firstMapWhy(job: com.onpath.app.cells.CellJob?): Boolean {
-        if (job?.why != com.onpath.app.cells.CellWhy.HERE) return false
-        if (cells.noMapYet() && !com.onpath.app.data.Prefs(app).firstMapWhySeen) firstMapWhy = job.cells.toSet()
-        return job.cells.any { it in firstMapWhy }
-    }
+    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); private val firstMapWhy = FirstMapReason({ cells.noMapYet() }, com.onpath.app.data.Prefs(app))
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
     /**
@@ -352,7 +345,7 @@ class MapDataFlow(
     fun mapLoadUi(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>, now: Long): MapLoadUi? {
         if (mode != AppMode.PLAN) { firstMapWait = false; BackgroundAction.counted.window(emptySet()); leaveRoute(emptySet()); return mapWaits.tick(null, now) { null } }
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
-        val job = cellJob; val why = firstMapWhy(job)
+        val job = cellJob; val why = firstMapWhy.of(job)
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
             FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden, why)
         firstMapWait = first
@@ -515,9 +508,8 @@ class MapDataFlow(
      */
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
-        if (firstMapWait && firstMapWhy.isNotEmpty()) { firstMapWhy = emptySet(); com.onpath.app.data.Prefs(app).firstMapWhySeen = true }
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        if (firstMapWait) firstMapWhy.closed(); background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 

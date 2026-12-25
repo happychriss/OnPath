@@ -78,6 +78,23 @@ object FirstMapCard {
     }
 }
 
+/**
+ * Whether the wait window of the first map also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only for the
+ * phone's very first map ([noMapYet]) and until „Weiter“ closed it once ([closed], kept in [prefs]). Main thread.
+ */
+class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com.onpath.app.data.Prefs) {
+    /** The first map's areas – kept while the first of them are joined already. */
+    private var areas = emptySet<CellId>()
+
+    fun of(job: CellJob?): Boolean {
+        if (job?.why != CellWhy.HERE) return false
+        if (noMapYet() && !prefs.firstMapWhySeen) areas = job.cells.toSet()
+        return job.cells.any { it in areas }
+    }
+
+    fun closed() { if (areas.isNotEmpty()) { areas = emptySet(); prefs.firstMapWhySeen = true } }
+}
+
 /** At this font scale and above the card may be wider (no map controls beside it then). */
 const val FIRST_MAP_CARD_LARGE_FONT = 1.5f
 
