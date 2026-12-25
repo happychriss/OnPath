@@ -27,7 +27,7 @@ import java.io.File
 /**
  * CLASS 1 (backup, sync): the real view model with its real adapters, real backup and real sync worker (Robolectric, the
  * media store is the shadow's). A kept place, a deleted tour, a restore and a GPX import must each reach the BACKUP (a file
- * is written / the last-backup time set) and the SYNC (a pass is asked for: [com.onpath.app.plansync.PlanSync.busy]), and a
+ * is written / the last-backup time set) and the SYNC (a pass is asked for: [asked]), and a
  * restore / a browser pass must drop the cache of the kept places. Before this test each of these hooks was pinned as source
  * text only (a cut hook = a place or tour silently neither backed up nor synced; breaking them turned no functional test red).
  */
@@ -61,20 +61,28 @@ class BackupSyncHooksThroughViewModelTest {
         }
     }
 
+    /**
+     * How many passes the sync was asked for. It only grows, so a poll cannot miss a hook. `busy()` can be missed: unpaired, it is
+     * true for only 1.5 s (`PlanSync.CHANGE_DELAY_MS`), and a stalled test thread looks again after it is over.
+     */
+    private fun asked(vm: AppViewModel): Int =
+        com.onpath.app.plansync.PlanSync::class.java.getDeclaredField("asked").apply { isAccessible = true }.getInt(vm.sync)
+
     /** The view model, its start pass over: what asks for a pass afterwards is the hook under test. */
     private fun viewModel(): AppViewModel = AppViewModel(app).also { vm -> waitFor("the start pass over") { !vm.sync.busy() } }
 
     @Test fun aKeptPlaceANewTourAndABrowserPassReachBackupAndSync() {
         val vm = viewModel()
         // keeping a place: the places file is backed up, the browser is told
+        var before = asked(vm)
         vm.keptPlaces.setFavourite(hut, true)
-        assertTrue("keeping a place asks the sync for a pass", vm.sync.busy())
+        assertTrue("keeping a place asks the sync for a pass", asked(vm) > before)
         waitFor("the places file is backed up") { backup.getString("placesHandle", null) != null && !backup.getBoolean("placesDirty", true) }
-        // removing it: told again (the sync is idle again first)
-        waitFor("the sync idle") { !vm.sync.busy() }
+        // removing it: told again
         backup.edit().remove("placesHandle").apply()
+        before = asked(vm)
         vm.keptPlaces.setFavourite(hut, false)
-        assertTrue("removing a place asks the sync for a pass", vm.sync.busy())
+        assertTrue("removing a place asks the sync for a pass", asked(vm) > before)
         waitFor("the places file is backed up again") { backup.getString("placesHandle", null) != null }
         // a pass that brought Zuhause / favourites from the browser: the cache of the kept places is read again
         vm.keptPlaces.isFavourite(hut)
@@ -89,9 +97,10 @@ class BackupSyncHooksThroughViewModelTest {
         val t = vm.db.getTour(id)!!
         vm.sync.files.marks.arrived(t.uuid) // a route that came from the browser and was not opened
         assertNull("nothing backed up yet", backup.getString("lastMs", null)?.takeIf { it != "0" })
+        val before = asked(vm)
         vm.routesFlow.deleteTour(t)
         waitFor("the tour's backup") { backup.getLong("lastMs", 0L) > 0L }
-        waitFor("the sync asked") { vm.sync.busy() }
+        waitFor("the sync asked") { asked(vm) > before }
         assertTrue("its 'new from the browser' mark is forgotten", vm.sync.files.marks.state.value.isEmpty())
     }
 
@@ -101,25 +110,26 @@ class BackupSyncHooksThroughViewModelTest {
         assertNotNull("the places are read", vm.keptPlaces.savedPlaces)
         // a restore that fails (not a folder tree: Backups.restore throws, the result is null): today the progress is gone, the cache
         // is dropped all the same, the browser is NOT told, and the user gets the error box (Settings is not open: on the map)
+        var before = asked(vm)
         vm.importExport.restoreFrom(Uri.parse("content://nothing/not-a-tree"))
         waitFor("the failed restore over") { vm.restoreProgress == null && vm.notices.errorCard != null }
         assertNull("a failed restore drops the cache of the kept places too", vm.keptPlaces.savedPlaces)
-        assertTrue("a failed restore tells the sync nothing", !vm.sync.busy())
+        assertTrue("a failed restore tells the sync nothing", asked(vm) == before)
         vm.notices.errorCard = null
         vm.keptPlaces.isFavourite(hut)
         assertNotNull("the places are read again", vm.keptPlaces.savedPlaces)
         // a restore (an empty folder is a result too): the places are read again, the browser is told
         vm.importExport.restoreFrom(Uri.parse("content://nothing/tree/empty"))
-        waitFor("the restore told the sync") { vm.sync.busy() }
+        waitFor("the restore told the sync") { asked(vm) > before }
         assertNull("a restore drops the cache of the kept places", vm.keptPlaces.savedPlaces)
-        waitFor("the sync idle") { !vm.sync.busy() }
         // a GPX import: backed up and told
         val gpx = File(app.cacheDir, "in.gpx").apply {
             writeText("<?xml version=\"1.0\"?><gpx version=\"1.1\" creator=\"t\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>G</name><trkseg>" +
                 "<trkpt lat=\"46.67\" lon=\"11.17\"><ele>400</ele></trkpt><trkpt lat=\"46.68\" lon=\"11.18\"><ele>410</ele></trkpt></trkseg></trk></gpx>")
         }
+        before = asked(vm)
         vm.importExport.importGpx(Uri.fromFile(gpx))
-        waitFor("the import told the sync") { vm.sync.busy() }
+        waitFor("the import told the sync") { asked(vm) > before }
         waitFor("the imported tour's backup") { backup.getLong("lastMs", 0L) > 0L }
         assertTrue("the track is in My routes", vm.db.listTours().any { it.name == "G" })
     }
