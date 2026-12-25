@@ -66,33 +66,10 @@ object FirstMapCard {
         return Ui.Loading
     }
 
-    /**
-     * The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's
-     * caller's); [why]: the phone's very first map, its window also says offline that the map comes with the network.
-     */
+    /** The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's caller's). */
     fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean,
-              hidden: Set<CellId> = emptySet(), why: Boolean = false): Boolean {
-        if (hidden.containsAll(job.cells)) return false
-        val ui = of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available)
-        return ui == Ui.Loading || why && ui == Ui.Offline
-    }
-}
-
-/**
- * Whether the wait window of the first map also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only for the
- * phone's very first map ([noMapYet]) and until „Weiter“ closed it once ([closed], kept in [prefs]). Main thread.
- */
-class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com.onpath.app.data.Prefs) {
-    /** The first map's areas – kept while the first of them are joined already. */
-    private var areas = emptySet<CellId>()
-
-    fun of(job: CellJob?): Boolean {
-        if (job?.why != CellWhy.HERE) return false
-        if (noMapYet() && !prefs.firstMapWhySeen) areas = job.cells.toSet()
-        return job.cells.any { it in areas }
-    }
-
-    fun closed() { if (areas.isNotEmpty()) { areas = emptySet(); prefs.firstMapWhySeen = true } }
+              hidden: Set<CellId> = emptySet()): Boolean =
+        !hidden.containsAll(job.cells) && of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available) == Ui.Loading
 }
 
 /** At this font scale and above the card may be wider (no map controls beside it then). */

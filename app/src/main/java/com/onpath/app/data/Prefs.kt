@@ -268,11 +268,6 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = StoredState.setupWelcomeSeen(store)
         set(v) = StoredState.setSetupWelcomeSeen(store, v)
 
-    /** The first map's window with its reason ([com.onpath.app.ui.progress.FirstMapWhy]) was closed – it is shown once. */
-    var firstMapWhySeen: Boolean
-        get() = StoredState.firstMapWhySeen(store)
-        set(v) = StoredState.setFirstMapWhySeen(store, v)
-
     /** How often each system dialog was shown (location, notifications) – after a denial Android may stop showing it. */
     fun asks(what: String): Int = StoredState.asks(store, what)
     fun countAsk(what: String) = StoredState.countAsk(store, what)

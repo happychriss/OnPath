@@ -9,11 +9,10 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the planner has no such step. The build notice `maps_build_new_few` (new words) is shared, reason (3). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/cell-near-5km, Chriss): parity reason (1) app only – the phone's first map (after the location step) asks for its areas so that the request tells no more than about 5 × 5 km; the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
-- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.
+- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain. Also: the full FlowNewPhoneE2ETest (search note step, feat/search-location-note; only its step ran on GitHub) and the far map flight measured on the Pixel 7.
 - → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/suggest-preferences-label, Chriss): parity reason (4) planner changed the same – round-trip wish: the chip row Gipfel · Wasser · … is headed „Vorlieben“ / „Preferences“ (was „Ziel“ / „Goal“), key suggest_ui_prefs; „Ziel“ as a route's end stays.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
@@ -214,6 +213,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
 
 ## Waiting for the owner
+- **Privacy page before the next release** (captain 2026-12-25): the owner approves the whole Settings → Privacy page (DE + EN) and the matching website notice explicitly; no release without it. Proposal: https://claude.ai/artifact/WZosVaxQrg7E71r3APKLgf
 - (captain 2026-12-24) Delete the probe branches → [detail](items/2026-12-24-captain-2026-12-24-delete-the-probe-bran.md)
 - **[donald] Words when an update does not install** – `msg_update_download_failed` says „Download … fehlgeschlagen – prüfe die Internetverbindung“ also when the file was damaged or Android's installer did not open → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)

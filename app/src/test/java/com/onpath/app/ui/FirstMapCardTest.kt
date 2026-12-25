@@ -32,8 +32,6 @@ class FirstMapCardTest {
         assertTrue(FirstMapCard.waits(here, downloading, emptyMap(), viewWithoutDetail = true, available = true))
         assertFalse("offline: the card, no window",
             FirstMapCard.waits(here, mapOf(own to CellState.Offline("x"), east to CellState.Offline("x")), emptyMap(), true, true))
-        assertTrue("the phone's very first map: the window says offline too why and when it comes",
-            FirstMapCard.waits(here, mapOf(own to CellState.Offline("x"), east to CellState.Offline("x")), emptyMap(), true, true, why = true))
     }
 
     /** Abbrechen hides the window, the loading goes on in the background (Chriss 2026-11-29 22:10); another place = the window again. */
@@ -85,7 +83,7 @@ class FirstMapCardTest {
      */
     @Test fun wiring() {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
-        assertTrue(flow.contains("FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden, why)"))
+        assertTrue(flow.contains("FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden)"))
         assertTrue(flow.contains("cellJob?.cells.orEmpty(); firstMapWait = false"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue(map.contains("FirstMapCardView(firstCard"))

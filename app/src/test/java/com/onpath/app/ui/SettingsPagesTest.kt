@@ -507,8 +507,7 @@ class SettingsPagesTest {
 
     /**
      * The short onboarding texts the owner approved on 2026-11-08: battery names only "Unrestricted", notifications no
-     * longer mention a full storage, "vibration not felt" points to the button under it. A text that leads to its step
-     * („ändere bitte diese Einstellung:“, 2026-12-25) stands only on the step's page, never in the row beside a ✓ or ⚠.
+     * longer mention a full storage, "vibration not felt" points to the button under it, location starts with the dot.
      */
     @Test fun approvedShortTextsInBothLanguages() {
         fun texts() {
@@ -516,20 +515,19 @@ class SettingsPagesTest {
             assertFalse(bat, bat.contains("Optimi"))
             val notif = Txt.s(Res.string.setup_notif_why)
             assertFalse(notif, notif.contains("Speicher") || notif.contains("storage"))
-            val limited = phone.copy(backgroundRestricted = true)
-            assertTrue(checkWhy(CheckId.BATTERY, limited).endsWith(":"))
-            CheckId.entries.forEach { id -> listOf(phone, limited).forEach { assertFalse(checkWhy(id, it, row = true).endsWith(":")) } }
             assertTrue(Txt.s(Res.string.setup_vib_not_felt).contains(Txt.s(Res.string.setup_vib_sound_settings)))
         }
         texts()
         assertTrue(Txt.s(Res.string.setup_bat_do).contains("Unrestricted"))
-        // owner-chosen words (2026-11-08 evening): the welcome has no "or later"
+        // owner-chosen words (2026-11-08 evening): the location step names Android's choice; the welcome has no "or later"
+        assertEquals("On the next screen: choose “Precise” and “While using the app”.", Txt.s(Res.string.setup_loc_do))
         assertFalse(Txt.s(Res.string.setup_welcome_text).contains("later"))
         val old = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
             texts()
             assertTrue(Txt.s(Res.string.setup_bat_do).contains("„Uneingeschränkt“"))
+            assertEquals("Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen.", Txt.s(Res.string.setup_loc_do))
             // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays
             assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.", Txt.s(Res.string.setup_welcome_text))
         } finally { Locale.setDefault(old) }

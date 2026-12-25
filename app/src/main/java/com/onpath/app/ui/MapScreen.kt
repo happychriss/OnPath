@@ -251,7 +251,7 @@ fun MapScreen(
         val firstCardTarget by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
         val firstCard = rememberNoFlash(firstCardTarget?.takeIf { !vm.searchFlow.searchOpen && !sharedLookup },
             remember { NoFlash<FirstMapCard.Ui>(stepKey = { it::class }) })
-        if (firstCard != null && !vm.mapData.loadWindowShown) { // the first start's window says it itself
+        if (firstCard != null) {
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             FirstMapCardView(firstCard, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
                 top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,

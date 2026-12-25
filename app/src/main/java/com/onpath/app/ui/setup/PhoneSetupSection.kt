@@ -100,7 +100,7 @@ private fun Row(c: Check, phone: PhoneState, onFix: (CheckId) -> Unit, onTestVib
             Text(state, style = MaterialTheme.typography.bodyMedium, color = if (c.ok) MaterialTheme.colorScheme.onSurfaceVariant else tint)
             if (c.taken == Taken.BY_PHONE) Text(str(Res.string.setup_taken_phone), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(checkWhy(c.id, phone, row = true), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(checkWhy(c.id, phone), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         when {
             c.id == CheckId.VIBRATION && phone.hasVibrator ->
