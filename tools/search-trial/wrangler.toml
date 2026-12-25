@@ -1,0 +1,24 @@
+# The search trial's worker (README.md) – temporary, with a bucket of its own; both are deleted after the measurement.
+# Shares nothing with the map servers or the planner; no secrets.
+name = "onpath-search-trial"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+keep_names = false # the page carries two functions of the worker as text
+
+# queries are never logged: only the worker's own lines, no request logs
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[[r2_buckets]]
+binding = "INDEX"
+bucket_name = "onpath-search-trial"
+jurisdiction = "eu"
+
+# for everyone together: the trial cannot run up costs
+[[ratelimits]]
+name = "RATE"
+namespace_id = "7331"
+simple = { limit = 300, period = 60 }
