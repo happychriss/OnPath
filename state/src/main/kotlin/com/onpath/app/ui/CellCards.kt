@@ -228,6 +228,15 @@ object OverviewHintRule {
     fun centre(box: List<Double>?): GeoPoint? =
         if (box == null || box.size < 4) null else GeoPoint((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
 
+    /**
+     * Where "Detailkarte laden" loads: the [centre], or – the map is there already – the nearest area of the view without
+     * one ([missing]), so that the tap always does something.
+     */
+    fun target(box: List<Double>?, missing: Set<CellId>): GeoPoint? {
+        val p = centre(box) ?: return null
+        return if (missing.isEmpty() || CellId.at(p) in missing) p else missing.minBy { CellId.distanceToCell(p, it) }.center
+    }
+
     /** [detailed]: per sample point whether the detailed map covers it. */
     fun show(zoom: Double, detailed: List<Boolean>): Boolean =
         zoom >= MIN_ZOOM && detailed.isNotEmpty() && detailed.count { !it } >= MIN_SHARE * detailed.size
@@ -242,18 +251,17 @@ object OverviewHintRule {
     }
 
     /**
-     * Every area of the view without detailed map ([missing]) is already on its way – asked, prepared, loading, joining,
-     * or waiting for the network / Wi-Fi / a busy server: "Detailkarte laden" would offer what already happens, so the
-     * pill stays away; the loading sign / the wait window say it (owner, one notice at a time). An area not
-     * asked for or failed brings the pill back.
+     * The view's map comes by itself, so the pill stays away; the loading sign / the wait window say it (owner, one notice at
+     * a time): an area of the view without detailed map ([missing]) is asked for, prepared, loading or joining – also when a
+     * neighbour at the edge was not asked for (owner 2026-12-25: the pill flashed up beside the turning sign) –, or every one
+     * of them waits for the network / Wi-Fi / a busy server or is just there. Nothing of the view loads and an area was not
+     * asked for or failed: the user has something to do, the pill shows.
      */
-    fun coming(missing: Set<CellId>, states: Map<CellId, CellState>): Boolean =
-        missing.isNotEmpty() && missing.all { c ->
-            when (states[c]) {
-                null, CellState.None, is CellState.Failed, is CellState.Ready -> false
-                else -> true
-            }
-        }
+    fun coming(missing: Set<CellId>, states: Map<CellId, CellState>): Boolean {
+        val now = missing.map { states[it] ?: CellState.None }
+        return now.any { it == CellState.Requested || it is CellState.Queued || it is CellState.Building || it is CellState.Downloading || it == CellState.Installing } ||
+            now.isNotEmpty() && now.none { it == CellState.None || it is CellState.Failed }
+    }
 }
 
 /**

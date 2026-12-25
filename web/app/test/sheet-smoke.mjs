@@ -249,7 +249,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     await page.evaluate(() => window.__map.panBy([-140, 70], { duration: 0 })); await settle(page);
     const g2 = await menuGeom();
     check(!!g2.popup && Math.abs(g2.popup.x - g.popup.x - 140) < 3 && Math.abs(g2.popup.y - g.popup.y + 70) < 3, `${P} the menu followed the point during the pan`);
-    // a map click beside the menu closes it and adds nothing; the pin and its chip stay; Escape closes it too
+    // a map click beside the menu closes it and adds nothing; the pin and its chip stay; Escape is Cancel: the pin goes too
     const pins = await page.locator('.pin').count();
     await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(vp.width - 120, Math.round(vp.height * 0.35)); // the map, not the profile along the bottom
     await page.waitForTimeout(400); // stays off: the menu stays closed, nothing added
@@ -257,7 +257,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
       `${P} a map click beside the menu closes it (nothing added, pin and chip stay)`);
     await pick('Ifinger');
     await page.keyboard.press('Escape');
-    check(await page.locator(MENU).count() === 0, `${P} Escape closes the menu`);
+    check(await page.locator(MENU).count() === 0 && await page.locator('.candidate').count() === 0, `${P} Escape closes the menu, the pin goes`);
     // a far result after a move that left a padding behind (spot / gap "show"): in the free room, its menu at it
     await page.evaluate(() => window.__map.easeTo({ padding: { top: 90, bottom: 50, left: 446, right: 90 }, duration: 0 }));
     await pick('hilden warrington-platz');
@@ -289,7 +289,17 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   await pick('Ifinger');
   check(await page.locator('.pinchip').isHidden(), `${P} the name chip hides while the menu is open`);
   await page.screenshot({ path: path.join(shots, `${name}-card.png`) });
-  await page.keyboard.press('Escape');
+  // a click on the free map – no marker, control or POI there – closes the menu only
+  const free = await page.evaluate(() => {
+    const m = window.__map, c = m.getCanvas(), r = c.getBoundingClientRect(), layers = m.getStyle().layers.filter((l) => l.id.startsWith('poi-')).map((l) => l.id);
+    for (let y = 40; y < r.height; y += 20) for (let x = 40; x < r.width - 40; x += 20) {
+      const clear = [[0, 0], [-30, 0], [30, 0], [0, -30], [0, 30]].every(([dx, dy]) => document.elementFromPoint(r.x + x + dx, r.y + y + dy) === c);
+      if (clear && !m.queryRenderedFeatures([[x - 30, y - 30], [x + 30, y + 30]], { layers }).length) return { x: r.x + x, y: r.y + y };
+    }
+    return null;
+  });
+  check(!!free, `${P} a free spot on the map beside the menu`);
+  if (free) await page.mouse.click(free.x, free.y);
   // the chip shows again where it can be clicked: not under the footer (credits), the sheet or anything else – the
   // element at its centre is the chip itself (CI 2026-11-16: on a phone the taller menu with Merken / Zuhause pushed
   // the pin down to the credits)
@@ -301,7 +311,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { shown: true, own: !!at && c.contains(at), at: at ? `${at.tagName}#${at.id}.${at.className}` : null, y: Math.round(r.top) };
   });
-  check(onTop.own, `${P} after Escape the name chip is on top at its centre, not under the credits / sheet (${JSON.stringify(onTop)})`);
+  check(onTop.own, `${P} after a click beside the menu the name chip is on top at its centre, not under the credits / sheet (${JSON.stringify(onTop)})`);
   const joinCount = () => page.evaluate(() => window.__map.getSource('candidate-join')?.serialize().data.features.length ?? 0);
   const cand = await page.evaluate(() => ({ pin: !!document.querySelector('.candidate svg path[fill="#1E3FAE"]'), chip: document.querySelector('.pinchip b')?.textContent,
     chipBelow: document.querySelector('.pinchip').getBoundingClientRect().y >= document.querySelector('.candidate').getBoundingClientRect().bottom - 6,

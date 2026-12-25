@@ -61,11 +61,23 @@ internal object LongLegs {
     }
 }
 
-/** „Abbrechen“ in the found place's menu (Chriss 2026-12-24): the pin goes, the plan stays as it is and the map goes back to it. */
+/**
+ * „Abbrechen“ and Back in the menu of a found or shared place (Chriss 2026-12-25): the pin goes, the plan and the map stay
+ * as they are – also no later zoom to the place once its detailed map is there. During a tour the map goes back to my position.
+ */
 internal fun AppViewModel.cancelFoundPlace() {
     placeMenus.closeMapOverlays("cancelled")
     placeMenus.removePin("its menu: Cancel")
-    backToPlan("Found place cancelled")
+    if (recState.value != null && tracker.location.value != null) { backToPlan("Found place cancelled"); return }
+    if (!map.followMe) map.farEnds()
+    Problems.trace("map", "Found place cancelled: the map stays")
+}
+
+/** Back in Plan with a map menu, a place card or a track open: a found place's menu as its „Abbrechen“, the others just close. */
+internal fun AppViewModel.backInPlan() = when {
+    placeMenus.poiMenu?.let(searchFlow::isCandidate) == true -> cancelFoundPlace()
+    placeMenus.mapOverlayOpen -> placeMenus.closeMapOverlays()
+    else -> routesFlow.closeShown()
 }
 
 /** The map shows the plan again after [what] (owner 2026-11-13 / 2026-11-27): the whole plan, during a tour my position. */

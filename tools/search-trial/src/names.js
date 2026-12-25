@@ -1,11 +1,12 @@
 // One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
 
 const dec = new TextDecoder();
-const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array };
+const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array };
 
-/** Lower case, no accents, words apart – as SearchText.normalize in the app. */
+/** Lower case, no accents, words apart – as SearchText.normalize in the app, and the letters of Iceland, Croatia, Turkey and France. */
 export function tokens(s) {
   return s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
+    .replaceAll("ð", "d").replaceAll("đ", "d").replaceAll("þ", "th").replaceAll("œ", "oe").replaceAll("ı", "i")
     .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
@@ -18,6 +19,10 @@ export const allowed = (n) => (n < 4 ? 0 : n < 8 ? 1 : 2);
 
 /** A left-out letter ("Bozn") weighs less than a wrong, extra or swapped one. */
 const LEFT_OUT = 0.6;
+
+/** Which letters a word has, one bit each (a digit shares bit 26) – as letters_of in build_index.py. */
+const lettersOf = (code) => code.reduce((m, c) => m | 1 << (c >= 97 ? c - 97 : 26), 0);
+const over = (m, max) => { let n = 0; for (; m; m &= m - 1) if (++n > max) return true; return false; };
 
 export class Names {
   constructor(buffer) {
@@ -51,7 +56,7 @@ export class Names {
   match(q, prefix, strict = false) {
     const out = new Map();
     if (!/^[a-z0-9]{1,31}$/.test(q)) return out;
-    const n = q.length, max = strict || /\d/.test(q) ? 0 : allowed(n), code = Uint8Array.from(q, (c) => c.charCodeAt(0)), W = this.words;
+    const n = q.length, max = strict || /\d/.test(q) ? 0 : allowed(n), code = Uint8Array.from(q, (c) => c.charCodeAt(0)), W = this.words, L = this.letters, have = lettersOf(code);
     for (const g of this.groups) {
       if (g.length < n - max) continue;
       if (g.length > n + max && !prefix) break;
@@ -60,7 +65,8 @@ export class Names {
         const least = Math.min(n, g.length);
         while (same < least && W[o + same] === code[same]) same++;
         if (same === n && (g.length === n || prefix)) out.set(g.first + w, g.length === n ? 0 : 0.5);
-        else if (max && g.length <= n + max && n - same + g.length - same > 0) {
+        else if (max && g.length <= n + max && n - same + g.length - same > 0
+          && !over(have & ~L[g.first + w], max) && !over(L[g.first + w] & ~have, max)) { // a mistake changes at most one letter each way
           const d = distance(code, W, o, g.length, same, max);
           if (d <= max) out.set(g.first + w, d === g.length - n ? d * LEFT_OUT : d); // as many mistakes as letters missing: all left out
         }

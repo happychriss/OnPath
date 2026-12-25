@@ -80,7 +80,10 @@ class MapBackgroundTest {
         assertEquals(says(Res.string.maps_sign_loading) to Look.GREEN, label(s = Sign.LOADING)!!.let { it.text to it.look })
         val size = LoadAmount(23L * 1_048_576, 8L * 1_048_576).signText
         assertEquals(Txt.s(Res.string.maps_bytes_count, 8, 23), size)
-        assertEquals("the whole is not known yet: what is here", Txt.s(Res.string.maps_bytes, 4), LoadAmount(0, 4L * 1_048_576, unknownAreas = 1).signText)
+        assertEquals("the whole is not known yet: its most, never only what is here", Txt.s(Res.string.maps_bytes_under, 60), LoadAmount(0, 4L * 1_048_576, unknownAreas = 1).signText)
+        assertEquals("nothing here yet either", Txt.s(Res.string.maps_bytes_under, 60), LoadAmount(0, unknownAreas = 1).signText)
+        val building = listOf("a", "b").map { BesideLoad(it, 0L, null, 0L, area = true) } + BesideLoad("p", 2L * 1_048_576, 3L * 1_048_576, 0L, pack = true)
+        assertEquals("two new areas: the same most as in the window", Txt.s(Res.string.maps_bytes_under, 85), BesideSum().next(building).signText)
         assertEquals(says(Res.string.maps_sign_route, size) to Look.GREEN,
             label(OfflineReady.State.LOADING, Sign.LOADING, loads = OfflineReady.Loads.ROUTE, amount = size)!!.let { it.text to it.look })
         assertEquals(says(Res.string.maps_sign_around, size), label(OfflineReady.State.LOADING, loads = OfflineReady.Loads.MARGIN, amount = size)!!.text)

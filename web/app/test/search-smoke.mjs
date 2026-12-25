@@ -220,8 +220,12 @@ console.log('empty plan, menu:', rows.join(' · '));
 check(rows.join('|') === `Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|${CANCEL}`, `empty plan: the pin's menu opens by itself with the hold's rows + Cancel, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
 check(await page.locator('#placecard #cadd, #placecard #cstart, .pinchip .pinadd').count() === 0, 'no old place card / "Hierhin" button');
 // one menu at a time (Chriss 2026-12-25): a click-menu left open when a place is looked for goes, as on the phone
-await page.keyboard.press('Escape');
-{ const m = await page.locator('#map').boundingBox(); await page.mouse.click(m.x + m.width - 120, m.y + m.height - 160); }
+{
+  const m = await page.locator('#map').boundingBox(), beside = () => page.mouse.click(m.x + m.width - 120, m.y + m.height - 160);
+  await beside(); // closes the place's menu, its pin and chip stay
+  await page.waitForTimeout(500); // two clicks, no double click
+  if (await page.locator('.holdpopup').count() === 0) await beside(); // the map's own menu
+}
 await page.waitForSelector('.holdpopup:not(.pinmenu)', { timeout: 30_000 });
 await page.click('.pinchip');
 await pinMenuOpen();
@@ -272,7 +276,7 @@ check((await strongRows(PIN_BUTTONS)).join('|') === (addRows.length === 2 ? addR
   `one add row untinted, two: the likelier first and the only one tinted; every row one line (${(await strongRows(PIN_BUTTONS)).join()})`);
 check(!rows.some((r) => /Add as a stop|Make it the destination|Add as new destination|^More$/.test(r)), 'none of the old words');
 await page.keyboard.press('Escape');
-check(await page.locator('.holdpopup.pinmenu').count() === 0 && await page.isVisible('.candidate'), 'Escape closes the menu, the pin stays');
+check(await page.locator('.holdpopup.pinmenu').count() === 0 && await page.locator('.candidate').count() === 0, 'Escape is Cancel: menu and pin gone');
 // software GL (SwiftShader) can lag the page by many seconds on a busy machine; the screenshot waits for it within its
 // own 30 s – the map's frames drawn so far are finished first (a 1-pixel read waits for them)
 await page.evaluate(() => { const gl = window.__map.getCanvas().getContext('webgl2'); gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); });
@@ -289,14 +293,18 @@ check(await page.isVisible('#placecard.pinmenucard') && await page.locator('.hol
   `low map: the same rows as a card at the bottom (${cardRows.join(' · ')})`);
 const overlap = cardBox && pinB && pinB.x < cardBox.x + cardBox.w && pinB.x + pinB.w > cardBox.x && pinB.y < cardBox.y + cardBox.h && pinB.y + pinB.h > cardBox.y;
 check(!!cardBox && !!pinB && !overlap && pinB.y >= 0 && pinB.y + pinB.h <= 430, 'the pin stays visible, never under the card');
-// Cancel: the pin goes, the plan stays as it is and the map goes back to it
+// Cancel: the pin goes, the plan and the map stay as they are; „Show whole route“ brings the plan back
 const planLink = () => page.evaluate(() => location.hash);
-const planBefore = await planLink();
+const view = () => page.evaluate(() => { const c = window.__map.getCenter(); return [c.lng, c.lat, window.__map.getZoom()].map((n) => n.toFixed(5)).join(); });
+const planInView = () => page.evaluate(() => !window.__map.isMoving() && window.__state.points.every(([la, lo]) => window.__map.getBounds().contains([lo, la])));
+await waitUntil(() => page.evaluate(() => !window.__map.isMoving()));
+const planBefore = await planLink(), viewBefore = await view();
 await page.click(`#placecard.pinmenucard button:has-text("${CANCEL}")`);
 check(await page.isHidden('#placecard') && await page.locator('.candidate').count() === 0, 'Cancel: card, pin and chip gone');
-const planInView = () => page.evaluate(() => !window.__map.isMoving() && window.__state.points.every(([la, lo]) => window.__map.getBounds().contains([lo, la])));
+await page.waitForTimeout(1500); // stays off: no move of the map
+check(await view() === viewBefore && await planLink() === planBefore, `Cancel: the plan as it was, the map where it was (${viewBefore} → ${await view()})`);
+await page.click('#fitRoute');
 await waitUntil(planInView);
-check(await planInView() && await planLink() === planBefore, 'Cancel: the plan as it was, the whole of it on the map again');
 await page.setViewportSize({ width: 1280, height: 800 });
 await page.waitForTimeout(500);
 // Save proposes a name like the app (RouteNamer: the places the stops came from)

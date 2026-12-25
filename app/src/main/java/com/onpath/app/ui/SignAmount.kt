@@ -67,8 +67,8 @@ class SignAmount(private val cellsOf: () -> MapCells, private val routingOf: () 
         return when (OfflineReady.cell(s, here)) {
             OfflineReady.Cell.HERE -> BesideLoad(c.id, all ?: 0L, all, 0L, done = true)
             OfflineReady.Cell.MISSING -> null
-            OfflineReady.Cell.LOADING -> BesideLoad(c.id, (s as? CellState.Downloading)?.doneBytes ?: 0L, all, LoadAmount.AREA_MAX_BYTES,
-                done = s == CellState.Downloaded || s == CellState.Installing)
+            OfflineReady.Cell.LOADING -> BesideLoad(c.id, (s as? CellState.Downloading)?.doneBytes ?: 0L, all, 0L,
+                done = s == CellState.Downloaded || s == CellState.Installing, area = true)
         }
     }
 }
