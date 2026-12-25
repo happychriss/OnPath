@@ -1,0 +1,96 @@
+// One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
+
+const dec = new TextDecoder();
+const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array };
+
+/** Lower case, no accents, words apart – as SearchText.normalize in the app. */
+export function tokens(s) {
+  return s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
+    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+const SHORT = /^(.*)str$/;
+/** The words of a query, "Mittelstr." written out. */
+export const queryWords = (s) => tokens(s).map((t) => t.replace(SHORT, "$1strasse"));
+
+/** Typing mistakes allowed for a word of this length. */
+export const allowed = (n) => (n < 4 ? 0 : n < 8 ? 1 : 2);
+
+/** A left-out letter ("Bozn") weighs less than a wrong, extra or swapped one. */
+const LEFT_OUT = 0.6;
+
+export class Names {
+  constructor(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const end = bytes.indexOf(10) + 1;
+    this.head = JSON.parse(dec.decode(bytes.subarray(0, end)));
+    let at = end;
+    for (const [name, length] of this.head.sections) {
+      const V = VIEW[name] ?? Uint8Array;
+      this[name] = new V(buffer, at, length / V.BYTES_PER_ELEMENT);
+      at += length + ((4 - (length % 4)) % 4);
+    }
+    this.groups = [];
+    let first = 0, offset = 0;
+    for (const [length, count] of this.head.groups) {
+      this.groups.push({ length, count, first, offset });
+      first += count;
+      offset += length * count;
+    }
+  }
+
+  name(i) { return dec.decode(this.names.subarray(this.nameOff[i], this.nameOff[i + 1])); }
+  kindOf(i) { return this.head.kinds[this.kind[i]]; }
+  areaOf(i) { return this.head.areas[this.area[i]]; }
+
+  /**
+   * Every word that matches [q]: word number → cost (0 the word itself, 0.5 q begins the word, above that typing mistakes:
+   * one each, a swap of two letters is one, LEFT_OUT for a left-out letter). One pass over all words, no index lookups. [prefix]: q may be the beginning of a word; [strict]:
+   * no typing mistakes.
+   */
+  match(q, prefix, strict = false) {
+    const out = new Map();
+    if (!/^[a-z0-9]{1,31}$/.test(q)) return out;
+    const n = q.length, max = strict || /\d/.test(q) ? 0 : allowed(n), code = Uint8Array.from(q, (c) => c.charCodeAt(0)), W = this.words;
+    for (const g of this.groups) {
+      if (g.length < n - max) continue;
+      if (g.length > n + max && !prefix) break;
+      for (let w = 0, o = g.offset; w < g.count; w++, o += g.length) {
+        let same = 0;
+        const least = Math.min(n, g.length);
+        while (same < least && W[o + same] === code[same]) same++;
+        if (same === n && (g.length === n || prefix)) out.set(g.first + w, g.length === n ? 0 : 0.5);
+        else if (max && g.length <= n + max && n - same + g.length - same > 0) {
+          const d = distance(code, W, o, g.length, same, max);
+          if (d <= max) out.set(g.first + w, d === g.length - n ? d * LEFT_OUT : d); // as many mistakes as letters missing: all left out
+        }
+      }
+    }
+    return out;
+  }
+}
+
+const rows = [new Uint8Array(40), new Uint8Array(40), new Uint8Array(40)];
+
+/** Optimal string alignment distance of [a] and the word at [o], both past their [same] equal first letters; max + 1 when over [max]. */
+function distance(a, W, o, length, same, max) {
+  const n = a.length - same, m = length - same;
+  if (Math.abs(n - m) > max) return max + 1;
+  let [p2, p1, cur] = rows;
+  for (let j = 0; j <= m; j++) p1[j] = j;
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i;
+    let low = i;
+    const c = a[same + i - 1];
+    for (let j = 1; j <= m; j++) {
+      const t = W[o + same + j - 1];
+      let v = Math.min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + (c === t ? 0 : 1));
+      if (i > 1 && j > 1 && c === W[o + same + j - 2] && a[same + i - 2] === t) v = Math.min(v, p2[j - 2] + 1);
+      cur[j] = v;
+      if (v < low) low = v;
+    }
+    if (low > max) return max + 1;
+    [p2, p1, cur] = [p1, cur, p2];
+  }
+  return p1[m];
+}
