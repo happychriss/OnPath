@@ -33,20 +33,14 @@ check(near(await centre(), [46.675, 11.165]), 'following: a new fix moves the ma
 await page.evaluate(() => window.__map.flyTo({ center: [11.20, 46.70], zoom: 14, duration: 0 })); await settle();
 await page.evaluate(() => window.__fix(46.6760, 11.1660)); await settle();
 check(near(await centre(), [46.70, 11.20]), 'after a search-like fly, the next fix does not pull the map back');
-// my position off the map: the locate button names the distance and a tap frames plan and me together, no following
+// my position off the map: the locate button names the distance and a tap goes to me and follows
 await page.waitForFunction(() => !!document.getElementById('locate').dataset.far, null, { timeout: 10_000 }).catch(() => {});
 const far = await page.evaluate(() => document.getElementById('locate').dataset.far || '');
 await page.click(locate); await settle();
-const inView = await page.evaluate(() => window.__map.getBounds().contains([11.1660, 46.6760]));
-check(!!far && inView && !(await page.evaluate(() => document.getElementById('locate').classList.contains('on'))),
-  `position off the map: "${far}" under locate, a tap shows me, no following`);
+check(!!far && near(await centre(), [46.676, 11.166]) && await page.evaluate(() => document.getElementById('locate').classList.contains('on')),
+  `position off the map: "${far}" under locate, a tap shows me and follows`);
 // compass north keeps following
 await page.evaluate(() => window.__map.rotateTo(30, { duration: 0 })); await settle(); // turned map (by hand, before)
-// the position back in view first: after the search-like fly it lies off the map, and there the locate tap frames the
-// plan and me together instead of following (the app's LocateDistance, 1c96f5b5) – whether its far label was already
-// drawn when the test clicked decided this step (red on GitHub f3beb21d / a603febc, red locally once the label won)
-await page.evaluate(() => window.__map.jumpTo({ center: [11.1670, 46.6770] })); await settle();
-await page.waitForFunction(() => !document.getElementById('locate').dataset.far, null, { timeout: 10_000 }).catch(() => {});
 await page.click(locate); await page.evaluate(() => window.__fix(46.6770, 11.1670)); await settle();
 check(await page.evaluate(() => document.getElementById('locate').classList.contains('on')), 'locate with the position in view: following');
 await page.click('#compass').catch(() => {}); await settle();
@@ -65,6 +59,47 @@ const before = await ring();
 await page.evaluate(() => window.__fix(46.6790, 11.1690)); await settle();
 const after = await ring();
 check(Math.abs(before[0] - after[0]) < 2 && Math.abs(before[1] - after[1]) < 2 && await page.locator('.holdpopup.pinmenu, #placecard.pinmenucard').count() === 1, 'after a real search pick, the next fix does not pull the map back');
+
+// Chriss 2026-12-25: a plan in Hilden, me in Santo Domingo – locate goes to me and stays there,
+// "Show whole route" goes back to the plan without me, also for a plan of one point
+const far2 = await browser.newContext({ viewport: { width: 412, height: 840 } });
+await far2.addInitScript(() => {
+  let cb = null;
+  navigator.geolocation.watchPosition = (ok) => { cb = ok; return 1; };
+  navigator.geolocation.clearWatch = () => {};
+  window.__fix = (lat, lon) => cb?.({ coords: { latitude: lat, longitude: lon, accuracy: 5 }, timestamp: Date.now() });
+});
+const Q = await far2.newPage();
+const qCentre = () => Q.evaluate(() => { const c = window.__map.getCenter(); return [c.lat, c.lng]; });
+const qSettle = () => Q.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).then(() => Q.waitForTimeout(200));
+const qLocate = () => Q.evaluate(() => document.getElementById('locate').click()); // a wait window for the areas may lie over it
+await Q.goto(url + 'index.html?at=6.93,51.17,12');
+await Q.waitForFunction(() => window.__map && window.__engine, null, { timeout: 60_000 });
+const hilden = await Q.evaluate(() => window.__engine.encode({ points: [[51.17, 6.93], [51.18, 6.95]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+await Q.goto(url + 'index.html?at=6.93,51.17,12&x=1#p=' + hilden);
+await Q.waitForFunction(() => window.__map && document.querySelectorAll('.maplibregl-marker').length >= 2 && !window.__map.isMoving(), null, { timeout: 60_000 });
+await qLocate(); // starts the position; the fix comes when the test sends it
+await Q.evaluate(() => window.__map.jumpTo({ center: [6.93, 51.17], zoom: 12 })); // moved away before the fix: not following
+await Q.evaluate(() => window.__fix(18.4861, -69.9312));
+await Q.evaluate(() => window.__map.panBy([1, 0], { duration: 0 })); // the distance is worked out when a move ends
+await Q.waitForFunction(() => !!document.getElementById('locate').dataset.far, null, { timeout: 10_000 }).catch(() => {});
+const farDom = await Q.evaluate(() => document.getElementById('locate').dataset.far || '');
+for (const tap of ['first', 'second']) {
+  await qLocate(); await qSettle();
+  check(!!farDom && near(await qCentre(), [18.4861, -69.9312]) && await Q.evaluate(() => document.getElementById('locate').classList.contains('on')),
+    `plan in Hilden, me in Santo Domingo ("${farDom}"): the ${tap} tap shows me and follows (${(await qCentre()).map((v) => v.toFixed(2))})`);
+}
+const inView = (la, lo) => Q.evaluate(([a, o]) => window.__map.getBounds().contains([o, a]), [la, lo]);
+await Q.evaluate(() => document.getElementById('fitRoute').click()); await qSettle();
+check(await inView(51.17, 6.93) && await inView(51.18, 6.95) && !(await inView(18.4861, -69.9312)), '"Show whole route" shows the plan, not me');
+const one = await Q.evaluate(() => window.__engine.encode({ points: [[51.17, 6.93]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+await Q.goto(url + 'index.html?at=11.16,46.67,12&x=2#p=' + one);
+await Q.waitForFunction(() => window.__map && document.querySelectorAll('.maplibregl-marker').length >= 1 && !window.__map.isMoving(), null, { timeout: 60_000 });
+await Q.evaluate(() => window.__map.jumpTo({ center: [-69.9312, 18.4861], zoom: 12 }));
+const oneOn = await Q.evaluate(() => !document.getElementById('fitRoute').disabled);
+await Q.evaluate(() => document.getElementById('fitRoute').click()); await qSettle();
+check(oneOn && await inView(51.17, 6.93), 'a plan of one point: "Show whole route" goes back to it');
+await far2.close();
 
 await browser.close(); server.close();
 process.exit(fails.length ? 1 : 0);

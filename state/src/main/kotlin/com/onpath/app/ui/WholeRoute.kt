@@ -15,14 +15,16 @@ object WholeRoute {
 
     /**
      * Plan: a shown track (the plan line is not drawn then), else the planned route, else the followed line (a tour
-     * runs, no plan). Navigate: the followed line – with the lead-in to the start once "Guide me" was taken.
+     * runs, no plan), else the plan's points alone ([points]: one point, or no route came). Navigate: the followed line –
+     * with the lead-in to the start once "Guide me" was taken.
      * null = nothing to show: no button.
      */
-    fun source(mode: AppMode, planned: Boolean, shown: Boolean, followed: Boolean): Source? = when (mode) {
+    fun source(mode: AppMode, planned: Boolean, shown: Boolean, followed: Boolean, points: Boolean = false): Source? = when (mode) {
         AppMode.PLAN -> when {
             shown -> Source.SHOWN
             planned -> Source.PLANNED
             followed -> Source.FOLLOWED
+            points -> Source.PLANNED
             else -> null
         }
         AppMode.NAVIGATE -> if (followed) Source.FOLLOWED else null
@@ -36,8 +38,8 @@ object WholeRoute {
         !touchedSince && mode == AppMode.PLAN && !shown && sameLine
 
     /** The button shows: something to show, and not in the Points step (little map left; only Undo + locate there). */
-    fun shows(mode: AppMode, pointsOpen: Boolean, planned: Boolean, shown: Boolean, followed: Boolean): Boolean =
-        !pointsOpen && source(mode, planned, shown, followed) != null
+    fun shows(mode: AppMode, pointsOpen: Boolean, planned: Boolean, shown: Boolean, followed: Boolean, points: Boolean = false): Boolean =
+        !pointsOpen && source(mode, planned, shown, followed, points) != null
 
     /**
      * What the camera fits: every point of [lines], every [waypoints] point (a point the route does not reach lies off

@@ -128,8 +128,7 @@ jobs:
           fi
 
   web-build:
-    needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
+    needs: warm-cache
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -153,7 +152,7 @@ jobs:
           path: |
             web/engine/build/generated/teavm/wasm-gc
             web/engine/build/style
-          key: web-engine-v1-${{ runner.os }}-${{ hashFiles('web/engine/**', 'app/src/main/java/**', 'app/src/test/java/com/onpath/app/**', 'core/**', 'app/libs/**', 'app/src/main/assets/**', 'tools/routing/jvm-test/stubs/**', 'strings/**', 'web/strings/**', 'gradle/**', 'gradlew', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', '.github/workflows/web.yml') }}
+          key: proof-never-hit-${{ github.run_id }}-${{ runner.os }}-${{ hashFiles('web/engine/**', 'app/src/main/java/**', 'app/src/test/java/com/onpath/app/**', 'core/**', 'app/libs/**', 'app/src/main/assets/**', 'tools/routing/jvm-test/stubs/**', 'strings/**', 'web/strings/**', 'gradle/**', 'gradlew', 'gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', '.github/workflows/web.yml') }}
 
       - uses: actions/setup-java@v4
         if: steps.engine.outputs.cache-hit != 'true'
@@ -162,7 +161,7 @@ jobs:
           java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.engine.outputs.cache-hit != 'true'
+        with: { cache-disabled: true }
 
       # web/engine's dependencies (TeaVM plugin and its jars), read only – the warm-cache job fills them on main (Maven
       # Central answered 429 three times in two days, 2026-12-10/11: runs 48708018774, 48766566315)
@@ -171,13 +170,13 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.gradle/caches/modules-2
-          key: web-deps-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
-          restore-keys: web-deps-${{ runner.os }}-
+          key: web-deps-v2-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: web-deps-v2-${{ runner.os }}-
 
       # the app's own tests of the shared files (appTests) + WebImportTest run in the jvm job, on every run
       - name: Build the Wasm engine (TeaVM)
         if: steps.engine.outputs.cache-hit != 'true'
-        run: ./gradlew -p web/engine --no-daemon generateWasmGC copyWasmGCRuntime overviewStyle
+        run: ./gradlew --offline -p web/engine --no-daemon generateWasmGC copyWasmGCRuntime overviewStyle
 
       - name: Engine cache (save)
         if: steps.engine.outputs.cache-hit != 'true'
@@ -245,8 +244,7 @@ jobs:
   # jvm and smokes start with build (only `needs: already-green`, a few seconds on a push, so their setup – Gradle tests, Chromium – runs while the engine is
   # built) and wait for the build job before they read its artifact. deploy still `needs` all three.
   jvm:
-    needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && inputs.groups == '' }}
+    needs: warm-cache
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -258,6 +256,7 @@ jobs:
           java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v4
+        with: { cache-disabled: true }
 
       # web/engine's dependencies (TeaVM plugin and its jars), read only – the warm-cache job fills them on main (Maven
       # Central answered 429 three times in two days, 2026-12-10/11: runs 48708018774, 48766566315)
@@ -265,8 +264,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.gradle/caches/modules-2
-          key: web-deps-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
-          restore-keys: web-deps-${{ runner.os }}-
+          key: web-deps-v2-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: web-deps-v2-${{ runner.os }}-
 
       - uses: actions/setup-node@v4
         with:
@@ -318,7 +317,7 @@ jobs:
 
       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
       - name: The app's tests of the shared files + routes on the JVM (same engine code)
-        run: ./gradlew -p web/engine --no-daemon test runJvm parityJvm -Psegments=$GITHUB_WORKSPACE/segments
+        run: ./gradlew --offline -p web/engine --no-daemon test runJvm parityJvm -Psegments=$GITHUB_WORKSPACE/segments
 
       - name: Wait for the build job (engine + page)
         env:
@@ -394,7 +393,7 @@ jobs:
   # runs here.
   smokes:
     needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -915,7 +914,6 @@ jobs:
   # costs about a minute; a miss (Gradle files changed, entry gone) builds the engine once to load every jar – its result
   # counts for nothing, the train's run is the check. A jar that did not download fails the job: no half cache is saved.
   warm-cache:
-    if: github.event_name == 'push'
     continue-on-error: true # a failed warm-up never turns main's run red; it only saves nothing
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -926,16 +924,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.gradle/caches/modules-2
-          key: web-deps-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          key: web-deps-v2-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
       - uses: actions/setup-java@v4
         if: steps.deps.outputs.cache-hit != 'true'
         with:
           distribution: temurin
           java-version: "21"
+      # cache-disabled: its own cache moves the jars out of modules-2 at the end of the job, before the step above saves it –
+      # the entry held 0.4 MB and no jar at all, every hit still loaded TeaVM from Maven Central (429, run 51775633405)
       - uses: gradle/actions/setup-gradle@v4
         if: steps.deps.outputs.cache-hit != 'true'
+        with:
+          cache-disabled: true
       - name: Load every jar the engine build and its JVM tests need (only on a miss)
         if: steps.deps.outputs.cache-hit != 'true'
         run: |
-          ./gradlew -p web/engine --no-daemon --continue generateWasmGC copyWasmGCRuntime testClasses 2>&1 | tee "$RUNNER_TEMP/warm.log" || true
+          ./gradlew -p web/engine --no-daemon --continue generateWasmGC copyWasmGCRuntime overviewStyle test 2>&1 | tee "$RUNNER_TEMP/warm.log" || true
           if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi

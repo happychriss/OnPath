@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_diagnosis">An OnPath senden</string>
+    <string name="send_diagnosis_note">Was ist passiert? (freiwillig)</string>
+    <string name="send_diagnosis_with_picture">Die Mail enthält dein Bild, deinen Standort und das Protokoll der App aus den letzten 14 Tagen, auch mit Orten und Tournamen. Du sendest sie selbst in deiner Mail-App.</string>
+    <string name="send_diagnosis_without_picture">Die Mail enthält deinen Standort und das Protokoll der App aus den letzten 14 Tagen, auch mit Orten und Tournamen. Du sendest sie selbst in deiner Mail-App.</string>
+    <string name="send_diagnosis_cancel">Abbrechen</string>
+    <string name="send_diagnosis_next">Weiter zur Mail</string>
+    <string name="send_diagnosis_failed">Die Mail ließ sich nicht vorbereiten. Vielleicht ist der Speicher des Handys voll.</string>
+    <string name="send_diagnosis_no_mail">Auf diesem Handy ist keine Mail-App.</string>
+</resources>

@@ -175,7 +175,7 @@ fun MapControls(
     following: Boolean,
     onLocate: () -> Unit,
     peeking: Boolean = false,
-    /** "Show whole route" (shown only when there is a line to show, [WholeRoute.shows]). */
+    /** "Show whole route" (null = greyed: nothing to show, [WholeRoute.shows]). */
     onFitRoute: (() -> Unit)? = null,
     /** Navigate: the navigation settings on the way – a gear on top of the controls. */
     onSettings: (() -> Unit)? = null,

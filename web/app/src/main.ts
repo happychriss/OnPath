@@ -3113,7 +3113,7 @@ function renderFabs() {
     const what = t('plan_locate_far_cd', far); l.title = what; l.setAttribute('aria-label', what);
   }
   const f = $<HTMLButtonElement>('fitRoute');
-  f.disabled = state.points.length < 2;
+  f.disabled = !state.points.length; // one point is enough: the way back to it from my position (the app's MapControlsEnabled)
   f.title = f.disabled ? t('web_share_needs_two') : t('web_fit_route');
 }
 map.on('rotate', () => renderFabs());
@@ -3123,8 +3123,8 @@ $('undo').onclick = () => step('undo');
 $('redo').onclick = () => step('redo');
 $('sheetUndo').onclick = () => step('undo');
 $('sheetRedo').onclick = () => step('redo');
-// Locate while my position is off the map (the app's LocateDistance, owner 2026-11-07): the distance under the icon
-// („790 km“) and a tap frames the plan and me together; in view / without a position the tap does what it did
+// Locate always goes to my position, "Show whole route" to the plan (owner 2026-12-25). While my position is off the map
+// (the app's LocateDistance): its distance under the icon („790 km“)
 async function updateLocateLabel() {
   const f = position.fix, v = map.getBounds();
   const label = await engine.call('locateLabel', !!f, f?.[0] ?? 0, f?.[1] ?? 0, v.getSouth(), v.getWest(), v.getNorth(), v.getEast()).catch(() => ''); // expected: comfort only – the button without the distance
@@ -3134,32 +3134,24 @@ async function updateLocateLabel() {
   renderFabs();
 }
 map.on('moveend', () => { void updateLocateLabel(); });
-$('locate').onclick = () => {
-  const f = position.fix;
-  if ($('locate').dataset.far && f) {
-    // the plan (or a shown track) and me together, in the free map room; following stops
-    const b = routeBounds() ?? new maplibregl.LngLatBounds();
-    b.extend([f[1], f[0]]);
-    const p = map.getPadding();
-    if (p.top || p.bottom || p.left || p.right) map.setPadding(NO_PADDING);
-    map.fitBounds(b, { padding: fitPadding(), maxZoom: 16 });
-    return;
-  }
-  locating = true; position.locate(); locateNotice();
-};
+$('locate').onclick = () => { locating = true; position.locate(); locateNotice(); };
 /** "Show whole route" (owner 2026-10-30): the planned line, every point and a shown GPX track in the free map room
  *  (fitPadding: clear of the sheet in any step, the top bar, the place card and the controls). Not keepFollow – it
  *  ends position following, like every camera move made for the user (CLAUDE.md "Map camera"). */
 function fitRoute() {
   const b = routeBounds();
-  if (!b) return; // the button needs two; the off-map line's Show also one point
+  if (!b) return;
   // fitBounds adds the map's own padding to ours – a padding left by an older easeTo would shrink the room (§13 row 19)
   const p = map.getPadding();
   if (p.top || p.bottom || p.left || p.right) map.setPadding(NO_PADDING);
-  map.fitBounds(b, { padding: fitPadding(), maxZoom: 16, ...(fitInstant ? { duration: 0 } : {}) });
+  // a plan of one point: the app's PlanCamera.ONE_POINT_ZOOM
+  const one = state.points.length === 1 && !gpxImport.shown;
+  map.fitBounds(b, { padding: fitPadding(), maxZoom: one ? 14 : 16, duration: fitInstant ? 0 : FIT_MS });
 }
 /** The panel slid in or out (sheetpanel.ts): the whole route at once – no animation another camera move could cut short. */
 let fitInstant = false;
+/** The app's fit time (MapController.fitTo). MapLibre's own grows with the way: 10 s from across an ocean. */
+const FIT_MS = 800;
 function fitRouteNow() { fitInstant = true; try { fitRoute(); } finally { fitInstant = false; } }
 /**
  * After Cancel at the very-long-route question and in the found place's menu (the app's backToPlan, owner 2026-11-13 /

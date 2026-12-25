@@ -10,9 +10,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## For the roles
 - → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
+- → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
 - → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.
 - → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
-- → [hp] (donald 2026-12-24, fix/search-card-stays, Chriss): parity reason (1) other side has it – the found place's name chip no longer lies on the open search page; in the planner the results list and the sheet lie over the chip already (read in the code, not tried in the browser). Nothing to do.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
 - → [hp] (donald 2026-12-13, feat/sync-on-tour-state): parity reason (1) app only – sync during a tour while „Meine Touren“ is open; the planner records no tours.
 - → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point… → [detail](items/2026-12-13-cloud-to-laptop-donald-parity-reason-4.md)
@@ -51,7 +51,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] **Long leg: „Abbrechen“ takes the change back**, fix/long-leg-cancel-undoes: PlanEditState, RouteRun, LongLegAsk.
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest SuggestAbout/Character/Generate/Score/TourSuggester/SuggestText, settings.json (both), SuggestSheet.kt, suggest.ts, strings_suggest – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
@@ -223,6 +222,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Later
 - **Smoother map moves (owner, low priority, structural changes need his word)** → [detail](items/2026-12-25-smoother-map-moves.md)
+- [pixel] Main thread blocked 762 ms when a far plan's route arrives – measure with the smoother map moves → [detail](items/2026-12-25-main-thread-at-route-arrival.md)
 - NotRoutedBar grey, not red as the concept's „nicht berechnet“ – compare with the planner, ask the owner with a picture.
 - **two-stage place search** → [detail](items/2026-12-23-two-stage-place-search.md)
 - **offline address search may miss „Calle X“** → [detail](items/2026-12-24-offline-address-search-may-miss-calle-x.md)

@@ -22,6 +22,9 @@ class WholeRouteTest {
         assertEquals(WholeRoute.Source.SHOWN, WholeRoute.source(plan, planned = false, shown = true, followed = true))
         // a tour runs and the plan was cleared: its followed line is still drawn
         assertEquals(WholeRoute.Source.FOLLOWED, WholeRoute.source(plan, planned = false, shown = false, followed = true))
+        // no line at all: the plan's points alone, never before a line
+        assertEquals(WholeRoute.Source.PLANNED, WholeRoute.source(plan, planned = false, shown = false, followed = false, points = true))
+        assertEquals(WholeRoute.Source.FOLLOWED, WholeRoute.source(plan, planned = false, shown = false, followed = true, points = true))
         assertNull(WholeRoute.source(plan, planned = false, shown = false, followed = false))
     }
 

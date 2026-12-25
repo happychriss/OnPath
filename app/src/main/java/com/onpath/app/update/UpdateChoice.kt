@@ -2,6 +2,7 @@ package com.onpath.app.update
 
 import com.onpath.app.debug.Problems
 import org.json.JSONArray
+import org.json.JSONException
 
 /**
  * Which release the updater offers – the one decision for the automatic (24 h) and the manual check
@@ -52,7 +53,7 @@ object UpdateChoice {
                 fromList(fetchList(), running)
             } catch (e: Exception) {
                 Problems.warn("update", "Internal updates: release list not read; checking the latest release instead", e)
-                listError = e
+                listError = if (e is JSONException) AppUpdater.ServerBusy("GitHub's release list was not readable", e) else e
                 null
             }
             if (fromList != null) return fromList
