@@ -54,7 +54,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "49f71893c0f2cd4ee9944b160efd78747ae738f2"
+      "blob": "323e5f9d69643213cbdf1b4f7d6ad12749464870"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "afd453ef06db6d737cd8c8df424a9bd9c9557061"
+      "blob": "fee6c8482edb95ba1f0c4bffc6943edc2e4d07fb"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -641,7 +641,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "916432e855fb67c73a5d4240ee4f0f70709c1164"
+      "blob": "c6cd05b2ae8a8f64fce488e9063a48a975406dbc"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -715,8 +715,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
-      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute)",
-      "blob": "39d22af9651ec41420220c9a06c279714e447640"
+      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute); locate always goes to me, Show whole route to the plan, also of one point (2026-12-25, changed alike: main.ts locate / fitRoute, 800 ms like MapController.fitTo)",
+      "blob": "02e5b52b68ab67e7e9c184c2eb44715dbb24834a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
@@ -4633,6 +4633,7 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/main.ts": {
+      "core/src/main/kotlin/com/onpath/app/domain/PlanCamera.kt": "look: the one-point zoom of Show whole route (14) is the app's ONE_POINT_ZOOM, named beside the number in fitRoute",
       "app/src/main/java/com/onpath/app/debug/Diagnostics.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",

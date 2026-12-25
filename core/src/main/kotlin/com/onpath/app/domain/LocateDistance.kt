@@ -6,10 +6,10 @@ import com.onpath.app.routing.GeoPoint
 import kotlin.math.roundToLong
 
 /**
- * Where am I, when the plan is far away (owner, variant 3 of the "far position" page): in Plan, while my
- * position is outside the visible map, the locate button carries a small distance under its icon ("790 km") and a tap
- * frames the plan and me together. In view, without a position (Plan is quiet about GPS, [PlanGps]) and in Navigate:
- * no label, the tap does what it did. Pure.
+ * Where am I, when the plan is far away (owner): in Plan, while my position is outside the visible map, the locate button
+ * carries a small distance under its icon ("790 km"). In view, without a position (Plan is quiet about GPS, [PlanGps])
+ * and in Navigate: no label. The tap is the same with and without it: locate always goes to me, "Show whole route" to the
+ * plan. Pure.
  */
 object LocateDistance {
     /** The visible map (south, west, north, east in degrees); west > east = across the date line. */
@@ -58,13 +58,4 @@ object LocateDistance {
 
     const val MOVE_M = 50.0
     const val MOVE_SHARE = 0.05
-
-    enum class Tap {
-        /** Plan + me together (I am off the map). */
-        FRAME_BOTH,
-        /** What locate did before ([PlanGps.tap]). */
-        AS_BEFORE,
-    }
-
-    fun tap(labelShown: Boolean): Tap = if (labelShown) Tap.FRAME_BOTH else Tap.AS_BEFORE
 }

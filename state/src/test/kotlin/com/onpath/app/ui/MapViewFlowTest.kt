@@ -248,20 +248,25 @@ class MapViewFlowTest {
         assertTrue(app.map.hasPlanLine() && app.map.hasShownLine() && app.map.hasFollowLine())
     }
 
-    @Test fun planAndMeTogetherOrLocateWhenThereIsNoPosition() {
+    /** Chriss 2026-12-25: locate shows me, "Show whole route" the plan – from Santo Domingo back to a plan in Hilden, also of one point. */
+    @Test fun fromMyFarPositionTheButtonShowsThePlanWithoutMe() {
+        val hilden = GeoPoint(51.17, 6.93); val second = GeoPoint(51.18, 6.95)
         val app = App()
-        app.route = listOf(a, b); app.points = listOf(a, b)
-        app.map.followMe = false
-        app.map.showPlanAndMe()
-        assertEquals("no position: no fit", emptyList<String>(), app.cameraCalls())
-        assertTrue("locate() follows the position", app.map.followMe)
-        app.map.followMe = true; app.map.freeLookAt = a
-        app.fix = here
-        app.map.showPlanAndMe()
-        assertEquals(listOf("fit 5 [follow=false free=false]"), app.cameraCalls())
-        assertNull("free look is gone", app.map.freeLookAt)
-        assertEquals(listOf(a, b, a, b, here), app.fitted)
-        assertTrue(problems.traced("map").any { "plan and position shown together (5 points)" in it })
+        app.fix = GeoPoint(18.4861, -69.9312)
+        app.points = listOf(hilden)
+        app.map.locate()
+        assertTrue(app.map.followMe); assertTrue("locate frames nothing", app.cameraCalls().isEmpty())
+        app.map.showWholeRoute()
+        assertEquals("one point: centred, following stopped first",
+            listOf("centerOn 51.17 z${PlanCamera.ONE_POINT_ZOOM} [follow=false free=false]"), app.cameraCalls())
+        app.log.clear()
+        app.points = listOf(hilden, second) // no route came: the points
+        app.map.showWholeRoute()
+        assertEquals(listOf(hilden, second), app.fitted)
+        app.fitted.clear()
+        app.route = listOf(hilden, second)
+        app.map.showWholeRoute()
+        assertEquals("the plan only, not me", listOf(hilden, second, hilden, second), app.fitted)
     }
 
     // ---------------------------------------------------------------- a hand on the map, free look
