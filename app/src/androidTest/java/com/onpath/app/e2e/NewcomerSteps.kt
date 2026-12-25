@@ -43,6 +43,7 @@ import com.onpath.strings.setup_all_set_title
 import com.onpath.strings.setup_close
 import com.onpath.strings.setup_continue
 import com.onpath.strings.setup_later
+import com.onpath.strings.setup_notif_none
 import com.onpath.strings.setup_loc_denied
 import com.onpath.strings.setup_loc_title
 import com.onpath.strings.setup_some_later_title
@@ -246,13 +247,16 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
                 clickText(Txt.s(Res.string.setup_continue))
                 val allow = findFresh(By.res(Pattern.compile("com\\.(google\\.)?android\\.permissioncontroller:id/permission_allow_button")), 10_000)
                 if (allow != null) { pic("notifications-dialog"); allow.click() }
+            } else if (guide?.note == CheckId.NOTIFICATIONS) {
+                // put off: the page says once what that means, its one button OK goes on
+                assertNotNull("notifications put off: the page says what that means", findFresh(By.text(Txt.s(Res.string.setup_notif_none)), 5_000))
+                pic("tour-guide-put-off")
+                clickText(Txt.s(Res.string.common_ok))
+                waitUntil("OK goes on from the put-off notifications", 10_000, onTimeout = { pic("tour-guide-ok-stuck"); state() }) { read { it.setup.setupGuide?.note } == null }
             } else {
                 val later = device.findObject(By.text(Txt.s(Res.string.setup_later)))
                 val close = device.findObject(By.text(Txt.s(Res.string.setup_close)))
-                // notifications put off: the page says once what that means, with OK
-                val ok = device.findObject(By.text(Txt.s(Res.string.common_ok)))
                 when {
-                    ok != null -> { pic("tour-guide-put-off"); ok.click() }
                     later != null -> { pic("tour-guide-step"); later.click() }
                     close != null -> { pic("tour-guide-end"); close.click() }
                 }
