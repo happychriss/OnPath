@@ -11,10 +11,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## For the roles
 - → [hp] (cloud 2026-12-25, claude/project-thread-5333fr, Chriss): parity reason (1) app only – the privacy page; the planner has none. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-aosc1w, Chriss): parity reason (4) planner changed the same – the app loads routing data from `/segments/` on the planner host, as the page does; both read the server's R2 copy (`web/host/src/segments.js`). After the merge: look at the first copies on the TEST planner (worker log „segments: … copied“).
+- → [hp] (cloud 2026-12-25, feat/far-view-without-map, Chriss): new shared file core domain/FarView.kt; the app shows a place without its detailed map from zoom 9. The planner has the same gap only where no region package is built either (search flies to zoom 14, locate to 15). Nothing to do before the captain decides.
 - → [hp] (cloud 2026-12-25, fix/cell-near-5km, Chriss): parity reason (1) app only – the phone's first map (after the location step) asks for its areas so that the request tells no more than about 5 × 5 km; the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
-- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.
+- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain. Also: the full FlowNewPhoneE2ETest (search note step, feat/search-location-note; only its step ran on GitHub) and the far map flight measured on the Pixel 7.
 - → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/suggest-preferences-label, Chriss): parity reason (4) planner changed the same – round-trip wish: the chip row Gipfel · Wasser · … is headed „Vorlieben“ / „Preferences“ (was „Ziel“ / „Goal“), key suggest_ui_prefs; „Ziel“ as a route's end stays.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
@@ -52,6 +53,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## In progress
 - [cloud] **privacy page by what you do** (Chriss 2026-12-25, captain's go first), claude/project-thread-5333fr on top of …-aosc1w: PrivacyByAction.kt, settings_privacy_*
 - [cloud] **routing data through our server** (Chriss 2026-12-25, no merge before the captain's go), branch claude/project-thread-aosc1w: web/host segments.js, index.js, wrangler.toml; app SegmentDownloader, Rd5PartStore; strings_settings; release-cycle.md – since 2026-12-25
+- [cloud] **a place without its detailed map from farther away** (Chriss 2026-12-25, no merge before the captain's go), branch feat/far-view-without-map: core FarView.kt, state MapViewSlice.kt, app MapController/MapScreen/MapHost/AppSearchHost/AppMapViewHost, two E2E tests – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest SuggestAbout/Character/Generate/Score/TourSuggester/SuggestText, settings.json (both), SuggestSheet.kt, suggest.ts, strings_suggest – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
@@ -222,7 +224,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- **Smoother map moves (owner, low priority, structural changes need his word)** → [detail](items/2026-12-25-smoother-map-moves.md)
+- **Smoother map moves (owner, low priority, structural changes need his word)** – [cloud] far flights on feat/smoother-map-moves (core MapFlight.kt) → [detail](items/2026-12-25-smoother-map-moves.md)
 - [pixel] Main thread blocked 762 ms when a far plan's route arrives – measure with the smoother map moves → [detail](items/2026-12-25-main-thread-at-route-arrival.md)
 - NotRoutedBar grey, not red as the concept's „nicht berechnet“ – compare with the planner, ask the owner with a picture.
 - **two-stage place search** → [detail](items/2026-12-23-two-stage-place-search.md)

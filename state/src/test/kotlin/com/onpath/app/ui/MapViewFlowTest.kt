@@ -87,6 +87,7 @@ class MapViewFlowTest {
         var original: List<GeoPoint>? = null
         var touringNow = false
         var keepUntil = 0L
+        var detailed = true
         var highlighted: GeoPoint? = null
         var spots: List<GeoPoint>? = null
         var activityNow = Activity.HIKE
@@ -116,6 +117,7 @@ class MapViewFlowTest {
             override val navOriginal: List<GeoPoint>? get() = original
             override val touring: Boolean get() = touringNow
             override val keepCameraUntilMs: Long get() = keepUntil
+            override fun hasDetailedMap(p: GeoPoint) = detailed
             override fun highlight(at: GeoPoint?) { onSliceThread("highlight"); log += "highlight ${at?.lat}"; highlighted = at }
             override fun closeSpots() { onSliceThread("closeSpots"); log += "closeSpots [${state()}]" }
             override fun spotLine(piece: List<GeoPoint>) { onSliceThread("spotLine"); log += "spotLine ${piece.size} [${state()}]"; spots = piece }
@@ -648,5 +650,60 @@ class MapViewFlowTest {
         app.map.followMe = false // the user took the map meanwhile
         app.map.navScrub(b); app.map.navScrubEnd(); app.advance(4_000)
         assertFalse("this scrub did not pause following: no jump back", app.map.followMe)
+    }
+
+    // ---------------------------------------------------------------- a place without its detailed map (FarView)
+
+    /** Uganda: a found place, my position at the start and locate show the place from zoom 9; its map comes → the normal zoom, once. */
+    @Test fun aPlaceWithoutItsMapShowsFromFarAwayAndNearerOnceTheMapIsThere() {
+        val app = App(); app.detailed = false; app.fix = here
+        assertEquals("a found town", 9.0, app.map.zoomFor(a, 13.0), 0.0)
+        app.map.cameraRests(9.0)
+        app.map.mapLoaded()
+        assertTrue("another area came: still far", app.cameraCalls().isEmpty())
+        app.detailed = true
+        app.map.mapLoaded(); app.map.mapLoaded()
+        assertEquals("nearer, once", listOf("centerOn ${a.lat} z13.0 [follow=false free=false]"), app.cameraCalls())
+        assertEquals("with the map there it is as ever", 13.0, app.map.zoomFor(a, 13.0), 0.0)
+        // locate: always to me, from far away; the zoom comes while following, never as a camera move
+        app.detailed = false; app.log.clear()
+        app.map.cameraRests(14.0)
+        app.map.locate()
+        assertTrue(app.map.followMe); assertEquals(1, app.map.recentreTick)
+        assertEquals(9.0, app.map.planFollowZoom()!!, 0.0)
+        app.detailed = true
+        app.map.mapLoaded()
+        assertEquals("the zoom the map had", 14.0, app.map.planFollowZoom()!!, 0.0)
+        app.map.followZoomTaken()
+        assertNull(app.map.planFollowZoom()); assertTrue(app.cameraCalls().isEmpty())
+        // locate before the first position: the position decides when it comes
+        app.detailed = false; app.fix = null
+        app.map.locate()
+        assertNull(app.map.planFollowZoom())
+        app.map.onFix(here.lat, here.lon)
+        assertEquals(9.0, app.map.planFollowZoom()!!, 0.0)
+    }
+
+    @Test fun theUserOrAnotherViewKeepsTheMapWhereItIsWhenTheDetailedMapComes() {
+        for ((what, takes) in listOf<Pair<String, (App) -> Unit>>(
+            "moved" to { it.map.userMovedMap = true },
+            "double tap" to { it.advance(100); it.map.onMapTouch(); it.map.cameraRests(10.0) },
+            "whole route" to { it.route = listOf(a, b); it.points = listOf(a, b); it.map.showWholeRoute() },
+            "navigate" to { it.modeNow = AppMode.NAVIGATE; it.map.navigateEntered() },
+        )) for (follow in listOf(false, true)) {
+            val app = App(); app.detailed = false; app.fix = here
+            if (follow) app.map.locate() else app.map.zoomFor(here, 15.0)
+            app.map.cameraRests(9.0)
+            takes(app)
+            app.log.clear(); app.detailed = true
+            app.map.mapLoaded()
+            assertTrue("$what, following $follow", app.cameraCalls().isEmpty())
+            assertNull("$what, following $follow", app.map.planFollowZoom())
+        }
+        // a tap that leaves the map as it is does not count
+        val app = App(); app.detailed = false
+        app.map.zoomFor(a, 12.0); app.advance(100); app.map.onMapTouch(); app.map.cameraRests(9.0)
+        app.detailed = true; app.map.mapLoaded()
+        assertEquals(1, app.cameraCalls().size)
     }
 }
