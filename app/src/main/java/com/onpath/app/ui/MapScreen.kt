@@ -721,10 +721,8 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
             vm.map.onFix(loc.latitude, loc.longitude)
         }
     }
-    // a place shown from farther away: its detailed map may be in this style (FarView) – before the camera mode is set below
-    LaunchedEffect(c) { vm.map.mapLoaded() }
-    // App start / back to the app in Plan: centre on the position (first fix, else last known), unless the user
-    // moved the map (StartCamera; restarted by vm.onAppStart).
+    LaunchedEffect(c) { vm.map.mapLoaded() } // FarView: the place's detailed map may be in this style – before the camera mode below
+    // App start / back in Plan: centre on the position (first fix, else last known), unless the user moved the map (StartCamera, vm.onAppStart)
     LaunchedEffect(c, vm.map.startCameraGen) {
         val t0 = android.os.SystemClock.elapsedRealtime()
         while (!vm.map.startCameraDone) {
