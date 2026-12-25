@@ -4,6 +4,7 @@ import com.onpath.app.debug.FrameJankMeter
 import com.onpath.app.debug.FrameStats
 import com.onpath.app.debug.Health
 import com.onpath.app.debug.MapFpsTrial
+import com.onpath.app.debug.MapJank
 import com.onpath.app.domain.HoldHint
 import com.onpath.app.domain.MapGestures
 import com.onpath.app.domain.MapHostView
@@ -39,6 +40,7 @@ import com.onpath.app.map.CandidateMarker
 import com.onpath.app.map.MapController
 import com.onpath.app.map.MapMemory
 import com.onpath.app.map.ReliefAuto
+import com.onpath.app.map.StillPicture
 import com.onpath.app.map.StyleLoader
 import com.onpath.app.poi.Poi
 import com.onpath.app.poi.PoiHit
@@ -142,6 +144,8 @@ fun MapHost(
         val gestureFrames = context.findActivity()?.window?.let { w -> MapGestureFrames(w, vm.settingsSlice::mapGestureMeasured) }
         var idleListener: MapView.OnDidBecomeIdleListener? = null
         var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
+        /** Lies over the map while a freshly loaded detailed map is drawn below it, then fades (F-MAP-15). */
+        var overReload: StillPicture? = null
         mapView.getMapAsync { map ->
             idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView) }.also { mapView.addOnDidBecomeIdleListener(it) }
             frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully) }
@@ -158,6 +162,7 @@ fun MapHost(
                 isTiltGesturesEnabled = false
             }
             var fallbackUsed = false
+            val picture = StillPicture(map, mapView).also { overReload = it }
             fun setStyle(json: String) {
                 val loadedFrom = StyleLoader.lastMapDir
                 host.loading(loadedFrom ?: vm.dataFiles.dir)
@@ -180,6 +185,7 @@ fun MapHost(
                         myCtrl[0] = c
                         ctrlRef.set(host, c)
                         onReady(c)
+                        picture.fadeWhenDrawn()
                     } catch (e: Exception) {
                         Problems.error("map", "Map setup failed after the style loaded (app layers missing)", e)
                     }
@@ -212,7 +218,11 @@ fun MapHost(
                         Problems.error("map", "Map style could not be built; the minimal style is used", e)
                         StyleLoader.fallback(mapDir)
                     }
-                    if (seq == buildSeq && !host.isGone) load(json)
+                    if (seq != buildSeq || host.isGone) return@launch
+                    // new areas on the map on screen: they come in softly; a theme or the first map is there at once
+                    val soft = host.behind(mapDir) && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                        android.animation.ValueAnimator.areAnimatorsEnabled() && !ReliefAuto.stutters(MapJank.tally.recent())
+                    if (soft) picture.lay { if (seq == buildSeq && !host.isGone) load(json) } else { picture.end(); load(json) }
                 }
             }
             map.addOnCameraIdleListener {
@@ -375,7 +385,7 @@ fun MapHost(
             @Suppress("ClickableViewAccessibility")
             mapView.setOnTouchListener { _, ev ->
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
-                    vm.map.onMapTouch(); holdPill.hide()
+                    vm.map.onMapTouch(); holdPill.hide(); picture.end()
                     if (myCtrl[0]?.flights?.stop() == true) vm.searchFlow.mapMovedByHand() // the place's menu does not open on the way
                 }
                 // a held plan point has the press: it moves with the finger, the map gets nothing of it (PointDrag)
@@ -448,6 +458,7 @@ fun MapHost(
             frameListener?.let { mapView.removeOnDidFinishRenderingFrameListener(it) }
             shownPois.dispose()
             host.disposed()
+            overReload?.end()
             ctrlRef.clear(host)
             gestureFrames?.cancel()
             pointAir.end()

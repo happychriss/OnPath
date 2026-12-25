@@ -151,6 +151,9 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // 2026-11-30 01:34: after it nothing came any more, also with a network)
         val trento = GeoPoint(46.0700, 11.1200)
         val there = CellId.at(trento)!!
+        // with the system's animations on (the job turns them off): the second area comes in softly, and the far flight below
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
         scenario.onActivity { a -> vm(a).planEdit.clearPlan(); vm(a).placeAdd.addPoint(trento) }
         fun window(): MapLoadUi? { var u: MapLoadUi? = null; scenario.onActivity { a -> val v = vm(a); u = v.mapData.mapLoadUi(v.cells.states.value, SystemClock.uptimeMillis()) }; return u }
         fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
@@ -159,6 +162,13 @@ class FirstMapDownloadE2ETest : E2EBase() {
         assertTrue("Abbrechen closes the window", window() == null)
         waitUntil("the second area loads on after Abbrechen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
         assertTrue("the window stays away", window() == null)
+        // the still picture over the new style never keeps the new map back, and it goes
+        waitUntil("the map shows the second area, the picture gone", 30_000L, onTimeout = { shot("second-area-not-shown"); "pictures ${pictures()}; ${state()}" }) {
+            var dir = "?"; var shown = false
+            scenario.onActivity { a -> dir = vm(a).dataFiles.mapDir().path }
+            onMap { m -> shown = m.style?.json?.contains(dir) == true }
+            shown && pictures() == 0
+        }
         shot("second-area-there")
 
         farFlightShowsOnlyTheOverviewThenTheDetails()
@@ -169,13 +179,13 @@ class FirstMapDownloadE2ETest : E2EBase() {
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
     }
 
-    /** A far flight with the system's animations on (the job turns them off): on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
+    /** Still pictures over the map (StillPicture). */
+    private fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
+
+    /** A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
     private fun farFlightShowsOnlyTheOverviewThenTheDetails() {
-        device.executeShellCommand("settings put global animator_duration_scale 1")
         try {
-            waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
             fun roads(): Float { var z = -1f; onMap { m -> z = m.style?.getLayer("road-motorway")?.minZoom ?: -1f }; return z }
-            fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
             val before = roads()
             val still = pictures()
             var low = 99.0

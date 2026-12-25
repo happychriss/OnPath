@@ -21,3 +21,7 @@ Soft details (Chriss 2026-12-25: built areas flash up on the way), branch feat/s
 app `map/SoftDetail.kt`, planner `softdetail.ts`: the detailed layers step back during a far flight, then a still picture
 of the map fades out over them. Not the layers' own opacity: hill shading has none, 13 layers have data-driven opacity
 (no transition), and half-drawn roads show their casing.
+
+Freshly loaded areas, branch feat/soft-fresh-map: the same still picture (app `map/StillPicture.kt`, laid by `MapHost` before
+the style reload; planner `softly` around the cells' source reload). At once: a theme, the first map, a stuttering phone,
+no animations, a finger.

@@ -1,0 +1,116 @@
+package com.onpath.app.map
+
+import android.view.ViewGroup
+import android.widget.ImageView
+import com.onpath.app.debug.Problems
+import com.onpath.app.domain.FlightLook
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import kotlin.math.abs
+import kotlin.math.pow
+
+/**
+ * A still picture of the map, laid over it while the map changes below, then faded out: the end of a far flight
+ * ([SoftDetail]) and a freshly loaded detailed map (MapHost). What changes the map ([lay]'s under) always runs, exactly
+ * once, also when no picture comes or a finger ends it.
+ */
+internal class StillPicture(private val map: MapLibreMap, private val view: MapView) {
+    private inner class Laid(var under: () -> Unit) {
+        var image: ImageView? = null
+        var idle: MapView.OnDidBecomeIdleListener? = null
+        var watch: MapLibreMap.OnCameraMoveListener? = null
+        /** Starts the fade; null until the change is made ([fadeWhenDrawn]). */
+        var fade: (() -> Unit)? = null
+        var changed = false
+        var fading = false
+        fun change() { if (!changed) { changed = true; under() } }
+    }
+
+    private var laid: Laid? = null
+
+    /** Lays the picture, then runs [under]; one that still waits for its map stays and serves this change too. */
+    fun lay(under: () -> Unit) {
+        laid?.let { l ->
+            if (l.image == null) { l.under = under; return }
+            if (!l.fading) { under(); return }
+            end()
+        }
+        val l = Laid(under)
+        laid = l
+        view.postDelayed({ if (laid === l && l.image == null) end() }, PICTURE_MS)
+        view.postDelayed({ if (laid === l) end() }, MAX_MS) // the new map never came: the picture must not stay
+        try {
+            map.snapshot { bitmap ->
+                if (laid !== l || l.image != null) return@snapshot
+                try { // called later by the map: the view may be gone
+                    val p = ImageView(view.context).apply {
+                        setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_XY
+                        importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                    l.image = p
+                    view.addView(p, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                    follow(l, p)
+                    l.change()
+                } catch (e: Exception) { failed(l, e) }
+            }
+        } catch (e: Exception) { failed(l, e) }
+    }
+
+    /** The change is made: the picture fades once the map has drawn it, at the latest after [FlightLook.WAIT_MS]. */
+    fun fadeWhenDrawn() {
+        val l = laid ?: return
+        val p = l.image ?: return
+        if (l.fade != null) return
+        val fade = {
+            if (laid === l && !l.fading) {
+                l.fading = true
+                p.animate().alpha(0f).setDuration(FlightLook.FADE_MS.toLong()).withEndAction { if (laid === l) end() }.start()
+            }
+        }
+        l.fade = fade
+        l.idle = MapView.OnDidBecomeIdleListener { fade() }.also { view.addOnDidBecomeIdleListener(it) }
+        view.postDelayed({ fade() }, FlightLook.WAIT_MS.toLong())
+    }
+
+    /** The map as it is, at once (a finger, another move, the map's end). */
+    fun end() {
+        val l = laid ?: return
+        laid = null
+        l.idle?.let { view.removeOnDidBecomeIdleListener(it) }
+        l.watch?.let { map.removeOnCameraMoveListener(it) }
+        l.image?.let { it.animate().cancel(); view.removeView(it) }
+        l.change()
+    }
+
+    private fun failed(l: Laid, e: Exception) {
+        Problems.warn("map", "Detailed map not faded in, there at once", e)
+        if (laid === l) end()
+    }
+
+    /** The app moves the map (room for the place's menu, nearer once the map is there): the picture goes along; a zoom fades it. */
+    private fun follow(l: Laid, picture: ImageView) {
+        val was = map.cameraPosition
+        val at = was.target ?: return
+        val from = map.projection.toScreenLocation(at)
+        picture.pivotX = from.x
+        picture.pivotY = from.y
+        val w = MapLibreMap.OnCameraMoveListener {
+            val now = map.cameraPosition
+            val p = map.projection.toScreenLocation(at)
+            picture.translationX = p.x - from.x
+            picture.translationY = p.y - from.y
+            picture.rotation = (was.bearing - now.bearing).toFloat()
+            val scale = 2.0.pow(now.zoom - was.zoom).toFloat()
+            picture.scaleX = scale
+            picture.scaleY = scale
+            if (abs(now.zoom - was.zoom) > 0.01) l.fade?.invoke()
+        }
+        l.watch = w
+        map.addOnCameraMoveListener(w)
+    }
+
+    private companion object {
+        const val PICTURE_MS = 500L
+        const val MAX_MS = 6_000L
+    }
+}

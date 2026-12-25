@@ -1,8 +1,5 @@
 package com.onpath.app.map
 
-import android.graphics.Bitmap
-import android.view.ViewGroup
-import android.widget.ImageView
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.FlightLook
 import org.maplibre.android.maps.MapLibreMap
@@ -28,10 +25,10 @@ import org.maplibre.android.style.layers.SymbolLayer
 internal class SoftDetail(private val map: MapLibreMap, private val style: Style) {
     /** The view the picture is laid on (MapHost); without it the detailed map comes at once. */
     var view: MapView? = null
+        set(v) { field = v; picture = v?.let { StillPicture(map, it) } }
+    private var picture: StillPicture? = null
     /** Layer → its own lowest zoom, while they are away. */
     private var away: List<Pair<Layer, Float>> = emptyList()
-    /** Ends the picture that lies over the map, if any. */
-    private var endPicture: (() -> Unit)? = null
     private var watch: MapLibreMap.OnCameraMoveListener? = null
 
     /** A far flight starts: above [FlightLook.HIDE_BELOW_ZOOM] the overview goes on alone. */
@@ -57,7 +54,7 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     /** The detailed map at once (a finger, another move, no animations); [keepAway] = only a running fade ends. */
     fun now(keepAway: Boolean = false) {
         unwatch()
-        endPicture?.invoke()
+        picture?.end()
         if (!keepAway) show()
     }
 
@@ -71,60 +68,9 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     /** The flight arrived: the detailed map comes in softly; [soft] false = at once. */
     fun arrive(soft: Boolean) {
         unwatch()
-        val v = view
-        if (away.isEmpty() || !soft || v == null) return now()
-        endPicture?.invoke()
-        var picture: ImageView? = null
-        var idle: MapView.OnDidBecomeIdleListener? = null
-        var over = false
-        val end = {
-            if (!over) {
-                over = true
-                unwatch()
-                endPicture = null
-                idle?.let { v.removeOnDidBecomeIdleListener(it) }
-                picture?.let { it.animate().cancel(); v.removeView(it) }
-                show()
-            }
-        }
-        endPicture = end
-        v.postDelayed({ if (picture == null) end() }, PICTURE_MS) // no picture came: the map must not stay without its details
-        val failed = { e: Exception -> Problems.warn("map", "Detailed map not faded in, there at once", e); end() }
-        try {
-            map.snapshot { bitmap: Bitmap ->
-                if (over) return@snapshot
-                try { // called later by the map: the view may be gone, the style another one
-                    val p = ImageView(v.context).apply {
-                        setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_XY
-                        importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    }
-                    picture = p
-                    v.addView(p, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-                    show()
-                    follow(p)
-                    var fading = false
-                    val fade = { if (!fading && !over) { fading = true; p.animate().alpha(0f).setDuration(FlightLook.FADE_MS.toLong()).withEndAction { end() }.start() } }
-                    val l = MapView.OnDidBecomeIdleListener { fade() }
-                    idle = l
-                    v.addOnDidBecomeIdleListener(l)
-                    v.postDelayed({ fade() }, FlightLook.WAIT_MS.toLong())
-                } catch (e: Exception) { failed(e) }
-            }
-        } catch (e: Exception) { failed(e) }
-    }
-
-    /** The app pans a little (room for the place's menu): the picture goes along; another zoom: it no longer fits. */
-    private fun follow(picture: ImageView) {
-        val at = map.cameraPosition.target ?: return
-        val zoom = map.cameraPosition.zoom
-        val from = map.projection.toScreenLocation(at)
-        val l = MapLibreMap.OnCameraMoveListener {
-            if (kotlin.math.abs(map.cameraPosition.zoom - zoom) > 0.01) now() else map.projection.toScreenLocation(at).let {
-                picture.translationX = it.x - from.x; picture.translationY = it.y - from.y
-            }
-        }
-        watch = l
-        map.addOnCameraMoveListener(l)
+        val p = picture
+        if (away.isEmpty() || !soft || p == null) return now()
+        p.lay { show(); p.fadeWhenDrawn() }
     }
 
     private inline fun guarded(what: String, block: () -> Unit) = try { block() } catch (e: Exception) {
@@ -146,6 +92,5 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     private companion object {
         /** Above every zoom of the map (18). */
         const val NEVER = 24f
-        const val PICTURE_MS = 500L
     }
 }
