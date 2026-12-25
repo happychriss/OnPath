@@ -58,8 +58,14 @@ class SentenceWatch(private val silentAfterMs: Long) {
          * as when it held the main thread; only one this long counts as hung. Measured: Pixel 7 0.1–0.5 s,
          * S10 1 s, slow emulators up to 1.8 s; GitHub's emulator once more than 2.5 s (E2E run 49396929598 – a watch of
          * 2.5 s gave the voice up there: three engines, the first sentence 20 s late, the voice failed for the tour).
-         * A direction that waits meanwhile is not: after [SILENT_AFTER_MS] its turn is vibrated and it is dropped (Speaker).
+         * What is due meanwhile is vibrated at once; its sentence waits [WAIT_MS] / [TURN_WAIT_MS].
          */
         const val VOICES_HUNG_MS = 20_000L
+
+        /** A sentence due before the engine is ready waits this long, then it lapses (measured there: ready after 3.7 s, up to 8 s). */
+        const val WAIT_MS = 8_000L
+
+        /** A turn's sentence waits only this long: said later, the turn would be behind the rider. */
+        const val TURN_WAIT_MS = 3_000L
     }
 }
