@@ -173,4 +173,21 @@ class UpdateChoiceTest {
         } catch (e: java.io.IOException) { assertEquals("offline", e.message) }
         assertTrue(warned("release list"))
     }
+
+    // RED
+    private val probing = "Offered to phones with „Internal updates“ once the emulator probe is green.\n\nnotes"
+    @Test fun redA() {
+        val l = list(entry("test-a", "2026-12-05T09:58:00Z", goodBase), entry("test-c", "2026-12-05T14:00:00Z", probing), entry("test-b", "2026-12-05T12:00:00Z", goodBase))
+        assertEquals("test-b", on(l)?.version)
+    }
+    @Test fun redB() { // test-b published 12:00, its base line 12:19; test-a installed in between, 12:10
+        val r = running.copy(installedAtMs = Instant.parse("2026-12-05T12:10:00Z").toEpochMilli())
+        assertEquals("test-b", on(list(entry("test-a", "2026-12-05T09:58:00Z", goodBase), entry("test-b", "2026-12-05T12:00:00Z", goodBase)), r)?.version)
+    }
+    @Test fun redRealCase() {
+        val l = list(entry("test-582b68f8a", "2026-12-25T05:27:22Z", "base: 0.18.24 (1824)"), entry("test-50ae6d481", "2026-12-25T17:26:39Z", "base: 0.18.24 (1824)"))
+        val r = UpdateChoice.Running("0.18.24", 1824, installedAtMs = Instant.parse("2026-12-25T05:41:00Z").toEpochMilli())
+        assertEquals("switch on", "test-50ae6d481", UpdateChoice.choose(true, r, { release("v0.18.24") }, { l })?.version)
+        assertEquals("switch off", "test-50ae6d481", UpdateChoice.choose(false, r, { release("v0.18.24") }, { l })?.version)
+    }
 }
