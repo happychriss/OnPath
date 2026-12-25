@@ -161,10 +161,40 @@ class FirstMapDownloadE2ETest : E2EBase() {
         assertTrue("the window stays away", window() == null)
         shot("second-area-there")
 
+        farFlightShowsOnlyTheOverviewThenTheDetails()
+
         // "perf" (MainStall: the main thread blocked at a frame) is the emulator's speed, not the first map: GitHub's
         // software-rendered emulator stalls on the plan sheet's first frames (first run of the job, 2026-11-20)
         val bad = Problems.snapshot().filter { it.level != Problems.Level.INFO && it.area != "perf" }
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
+    }
+
+    /** A far flight with the system's animations on (the job turns them off): on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
+    private fun farFlightShowsOnlyTheOverviewThenTheDetails() {
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        try {
+            waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
+            fun roads(): Float { var z = -1f; onMap { m -> z = m.style?.getLayer("road-motorway")?.minZoom ?: -1f }; return z }
+            fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
+            val before = roads()
+            val still = pictures()
+            var low = 99.0
+            val far = GeoPoint(27.26, 33.81)
+            scenario.onActivity { it.let(::vm).events.add(com.onpath.app.ui.UiEvent.CenterOn(far, 14.0)) }
+            waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}" }) {
+                onMap { m -> low = minOf(low, m.cameraPosition.zoom) }
+                roads() > 20f
+            }
+            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low" }) {
+                var there = false
+                onMap { m -> low = minOf(low, m.cameraPosition.zoom); there = kotlin.math.abs(m.cameraPosition.target!!.latitude - far.lat) < 0.01 && m.cameraPosition.zoom > 13.9 }
+                there
+            }
+            assertTrue("the flight goes out and in again (lowest zoom $low)", low < 8)
+            waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}" }) {
+                roads() == before && pictures() == still
+            }
+        } finally { device.executeShellCommand("settings put global animator_duration_scale 0") }
     }
 
     private var mapOf: org.maplibre.android.maps.MapLibreMap? = null

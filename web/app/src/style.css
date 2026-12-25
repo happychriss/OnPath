@@ -193,6 +193,8 @@ body.undo-crowded .undopill { display: none; }
 #footer { position: absolute; z-index: 1; left: 12px; bottom: 10px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; } /* bottom left, under the panel (Chriss 2026-12-10) */
 #footer .maplibregl-ctrl-scale { background: rgba(255,255,255,.6); border-color: #222; color: #222; font-size: 11px; }
 .credit { border: none; background: rgba(255,255,255,.7); color: #333; font-size: 12px; padding: 3px 6px; border-radius: 4px; }
+/* the still picture the detailed map comes in under after a far flight (softdetail.ts) */
+.flightpicture { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .mypos { width: 16px; height: 16px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.2), 0 1px 4px rgba(0,0,0,.4); }
 
 /* ---- the plan sheet ---- */

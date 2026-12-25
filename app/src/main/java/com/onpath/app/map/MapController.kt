@@ -155,7 +155,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var reemitJob: Runnable? = null
     private val followMoves = FollowMoves(map)
-    internal val flights = MapFlights(map, density, followMoves)
+    internal val flights = MapFlights(map, density, followMoves, style)
 
     /**
      * "Where I face" arrow drawn by the app (heading-up following only): while MapLibre tracks, the dot stays at the

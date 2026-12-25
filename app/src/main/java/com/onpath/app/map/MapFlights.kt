@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import com.onpath.app.debug.MapJank
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.FarView
+import com.onpath.app.domain.FlightLook
 import com.onpath.app.domain.MapFlight
 import com.onpath.app.routing.GeoPoint
 import org.maplibre.android.camera.CameraPosition
@@ -12,12 +13,16 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.Style
 
 /**
  * The one way the app moves the map to another place (found place, locate, whole route): MapLibre's arc – animateCamera
  * flies –, its time by the way ([MapFlight]); at once when animations are off in the system.
  */
-internal class MapFlights(private val map: MapLibreMap, private val density: Float, private val followMoves: FollowMoves) {
+internal class MapFlights(private val map: MapLibreMap, private val density: Float, private val followMoves: FollowMoves, style: Style) {
+    /** The detailed map on a far flight: away on the way, in softly at the end. */
+    val detail = SoftDetail(map, style)
+
     /** Counts the flights and the starts of following: a callback of an older one does nothing. */
     private var no = 0
     private var flying = false
@@ -27,12 +32,14 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
     /** [baseMs] = a short way; [stopped] / [arrived]: how it ended, not when a newer move replaced it. */
     fun fly(update: CameraUpdate, baseMs: Int, stopped: () -> Unit = {}, arrived: () -> Unit = {}) {
         val mine = ++no
-        val ms = update.getCameraPosition(map)?.let { cp -> cp.target?.let { ms(it, cp.zoom, baseMs) } } ?: baseMs
+        val goal = update.getCameraPosition(map)
+        val ms = goal?.target?.let { ms(it, goal.zoom, baseMs) } ?: baseMs
         val end = object : MapLibreMap.CancelableCallback {
-            override fun onCancel() { if (mine == no) { flying = false; stopped() } }
-            override fun onFinish() { if (mine == no) { flying = false; arrived() } }
+            override fun onCancel() { if (mine == no) { flying = false; detail.now(); stopped() } }
+            override fun onFinish() { if (mine == no) { flying = false; detail.arrive(soft = !stutters()); arrived() } }
         }
         flying = ms > 0
+        if (flying && far(goal?.target)) detail.flightStarts() else detail.now()
         if (ms > 0) map.animateCamera(update, ms, end) else map.moveCamera(update, end)
     }
 
@@ -41,12 +48,19 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
         val from = now.target ?: return base
         return MapFlight.ms(GeoPoint(from.latitude, from.longitude), now.zoom, GeoPoint(to.latitude, to.longitude), zoom,
             view = (maxOf(map.width, map.height) / density).toDouble(), base = base,
-            slow = ReliefAuto.stutters(MapJank.tally.recent()), animate = ValueAnimator.areAnimatorsEnabled())
+            slow = stutters(), animate = ValueAnimator.areAnimatorsEnabled())
     }
 
-    /** A finger on the map ends the flight where it is; true when one ran. Never throws. */
+    private fun stutters() = ReliefAuto.stutters(MapJank.tally.recent())
+
+    private fun far(to: LatLng?): Boolean {
+        val from = map.cameraPosition.target
+        return from != null && to != null && FlightLook.overviewOnly(GeoPoint(from.latitude, from.longitude), GeoPoint(to.latitude, to.longitude))
+    }
+
+    /** A finger on the map ends the flight where it is, and the detailed map is there at once; true when one ran. Never throws. */
     fun stop(): Boolean {
-        if (!flying) return false
+        if (!flying) { detail.now(); return false }
         runCatching { map.cancelTransitions() }.onFailure { Problems.warn("map", "Map flight not stopped by the finger", it) }
         return true
     }
@@ -59,7 +73,8 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
     fun toFollow(follow: Boolean, startZoom: Double?, onDismissed: () -> Unit, startFollowing: (Double) -> Unit): Boolean {
         followsThen = false
         if (!follow) return false
-        no++; flying = false // MapLibre's transition replaces a flight
+        no++ // MapLibre's transition replaces a flight
+        if (flying) { flying = false; detail.now() }
         try {
             val lc = map.locationComponent
             val me = lc.lastKnownLocation?.let { LatLng(it.latitude, it.longitude) } ?: return false
