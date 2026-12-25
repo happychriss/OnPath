@@ -1,14 +1,16 @@
-# After a train – every train that landed on main becomes a test build and goes to the TEST planner by itself (owner
-# 2026-12-24, docs/team/release-cycle.md step 1), whoever landed it (cloud or donald).
+# After a train – every green main commit with new app or planner code becomes a test build and goes to the TEST planner by
+# itself (owner 2026-12-24, docs/team/release-cycle.md step 1), whoever landed it (cloud or donald), as a train or as a
+# merged pull request.
 #
 # It starts nothing of its own: it dispatches the two workflows a person would start by hand, with the full hash –
 #   prerelease.yml    the pre-release test-<hash>; it checks the green unit run again and adds the `base:` line after the
 #                     emulator probe; a running build is never cancelled;
 #   planner-ship.yml  the build the green Web planner run checked, to the test planner. Never production.
-# When: a push run of "Unit tests" or "Web planner" on main ended green, main's commit is a train merge ("train: …") and
-# every one of the two that ran for the push is green in full on exactly this commit. The later one acts, so each train
-# ships once. A red run ships nothing; once it is green after a re-run, that end starts this again. Pushes of docs/team
-# and releases are no train. No secrets, no environment here; `actions: write` is only for the two dispatches.
+# When: a push run of "Unit tests" or "Web planner" on main ended green and every one of the two that ran for the push is
+# green in full on exactly this commit. The later one acts, so each commit ships once. A red run ships nothing; once it is
+# green after a re-run, that end starts this again. It skips when no app or planner code changed since the last test build
+# or release, and leaves a release to release.yml (tools/ci/ship_needed.sh). A train whose own runs a later push cancelled
+# ships with that push. No secrets, no environment here; `actions: write` is only for the two dispatches.
 name: After a train
 
 on:
@@ -26,14 +28,15 @@ permissions:
 jobs:
   ship:
     if: >-
-      github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
-      startsWith(github.event.workflow_run.head_commit.message, 'train: ')
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: tools/ci
+          fetch-depth: 0 # history and tags: what changed since the last test build (names only, no file contents)
+          filter: blob:none
       - name: Both checks green on this commit → test build + test planner
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,7 +51,7 @@ jobs:
           for WF in unit.yml web.yml; do
             RUN=$(gh api "repos/$REPO/actions/workflows/$WF/runs?head_sha=$SHA&branch=main&event=push&per_page=1" \
               --jq '.workflow_runs[0] // empty | "\(.id) \(.status) \(.conclusion)"')
-            [ -n "$RUN" ] || { say "$WF: nothing to check in this train"; continue; }
+            [ -n "$RUN" ] || { say "$WF: nothing to check in this push"; continue; }
             read -r ID STATUS RESULT <<< "$RUN"
             [ "$STATUS" = completed ] || { say "$WF is still running – its end ships ${SHA:0:9}"; exit 0; }
             [ "$RESULT" = success ] || { say "$WF is $RESULT on ${SHA:0:9} – nothing ships"; exit 0; }
@@ -58,6 +61,11 @@ jobs:
             LAST=$(printf '%s\n%s' "$LAST" "$END $ID" | sort | tail -n 1)
           done
           [ "${LAST##* }" = "$ME" ] || { say "run ${LAST##* } ended later and ships ${SHA:0:9}"; exit 0; }
+          git fetch -q --tags origin
+          RC=0; WHY=$(tools/ci/ship_needed.sh "$SHA") || RC=$?
+          [ "$RC" -le 1 ] || { echo "::error::cannot tell whether ${SHA:0:9} has to ship"; exit 1; }
+          say "$WHY"
+          [ "$RC" = 0 ] || exit 0
           for WF in prerelease.yml planner-ship.yml; do
             gh api -X POST "repos/$REPO/actions/workflows/$WF/dispatches" -f ref=main -f "inputs[commit]=$SHA"
             say "$WF started for $SHA"
