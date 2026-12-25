@@ -159,6 +159,9 @@ class FirstMapDownloadE2ETest : E2EBase() {
         scenario.onActivity { vm(it).mapData.cancelLoadModal() }
         assertTrue("Weitermachen closes the window", window() == null)
         waitUntil("the second area loads on after Weitermachen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        // the map store it came with: its neighbours are joined after it (owner 2026-12-25), each join a newer one
+        var withArea = "?"
+        scenario.onActivity { a -> withArea = vm(a).dataFiles.mapDir().name }
         // from here with the system's animations on (the job turns them off; not during the load: they keep the software
         // renderer busy): the style with the new area, asked 2 s after the join, comes in softly, and the far flight below
         device.executeShellCommand("settings put global animator_duration_scale 1")
@@ -166,9 +169,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         assertTrue("the window stays away", window() == null)
         // the still picture over the new style never keeps the new map back, and it goes
         waitUntil("the map shows the second area, the picture gone", 30_000L, onTimeout = { shot("second-area-not-shown"); "pictures ${pictures()}; ${state()}" }) {
-            var dir = "?"; var shown = false
-            scenario.onActivity { a -> dir = vm(a).dataFiles.mapDir().name }
-            onMap { m -> shown = m.style?.json?.contains(dir) == true }
+            var shown = false
+            onMap { m -> shown = Regex("g\\d{6}").findAll(m.style?.json.orEmpty()).any { it.value >= withArea } }
             shown && pictures() == own0
         }
         shot("second-area-there")
