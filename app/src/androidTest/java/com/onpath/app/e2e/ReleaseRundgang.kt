@@ -421,9 +421,10 @@ class ReleaseRundgang : E2EBase() {
             val at = GeoPoint(mark.lat, mark.lon)
             assertTrue("b) never the namesake in Bozen (${mark.name} at $at)", Geo.distance(at, BOZEN_NAMESAKE) > 5_000)
             assertTrue("b) in Meran (${mark.name} at $at)", Geo.distance(at, THEATRE) < 5_000)
+            waitUntil("b) its menu opens", 30_000) { read { it.placeMenus.poiMenu } != null }
+            device.pressBack()
+            waitUntil("b) Back is „Abbrechen“: menu and pin gone", 5_000) { read { it.searchFlow.searchMark } == null && read { it.placeMenus.poiMenu } == null }
         }
-        scenario.onActivity { vm(it).placeMenus.poiMenu = null }
-        pause(500, "the menu closes")
         // a) with a ?q=lat,lon link: exactly there (a pin 200 m off the restaurant – the link wins; another spot than b,
         // whose menu already opened once: the menu opens once per shared place)
         share("Restaurant Sissi\nGalileistraße 44, 39012 Meran\nhttps://maps.google.com/?q=${PIN.lat},${PIN.lon}")
@@ -433,7 +434,7 @@ class ReleaseRundgang : E2EBase() {
         waitUntil("a) its menu opens there", 30_000) { read { it.placeMenus.poiMenu }?.let { Geo.distance(GeoPoint(it.lat, it.lon), PIN) < 30 } == true }
         shot("2-shared-with-coordinate")
         // c) the pin + name chip (owner 2026-11-02): closing the menu keeps the pin; its chip opens the menu again;
-        // „Abbrechen“ removes it, the plan stays and the map goes back to it (Chriss 2026-12-24)
+        // „Abbrechen“ removes it, the plan and the map stay
         val name = read { it.searchFlow.searchMark }!!.title()
         assertNotNull("„Abbrechen“ in the pin's menu", findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000))
         scenario.onActivity { vm(it).placeMenus.closeMapOverlays("rundgang: tap elsewhere") }
@@ -449,14 +450,17 @@ class ReleaseRundgang : E2EBase() {
         val planned = GeoPoint(PIN.lat + 0.05, PIN.lon) // ~5.5 km away: the map is not there yet
         scenario.onActivity { vm(it).planEdit.set(listOf(planned)) }
         waitUntil("c) its menu with a plan of one point", 5_000) { read { it.plan.points.toList() } == listOf(planned) }
+        var centre: GeoPoint? = null
+        fun look() { onMap { m -> centre = m.cameraPosition.target?.let { GeoPoint(it.latitude, it.longitude) } } }
+        pause(1_000, "the menu has moved the map, if it had to")
+        look()
+        val before = centre!!
         clickText(Txt.s(Res.string.common_cancel))
         waitUntil("c) „Abbrechen“ removes it", 5_000) { read { it.searchFlow.searchMark } == null && read { it.placeMenus.poiMenu } == null }
         assertEquals("c) the plan is as it was", listOf(planned), read { it.plan.points.toList() })
-        var centre: GeoPoint? = null
-        waitUntil("c) the map is back at the plan", 15_000, { "$centre" }) {
-            onMap { m -> centre = m.cameraPosition.target?.let { GeoPoint(it.latitude, it.longitude) } }
-            centre?.let { Geo.distance(it, planned) < 1_000 } == true
-        }
+        pause(2_000, "the map stays where it is")
+        look()
+        assertTrue("c) the map stays: $before → $centre", Geo.distance(before, centre!!) < 20)
         shot("4-pin-removed")
     }
 

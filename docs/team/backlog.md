@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (captain 2026-12-25): 17 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [hp] (cloud 2026-12-25, fix/update-finds-test-build, Chriss): parity reason (1) app only – a test build always finds the next test build (its own tag in the release list, no switch). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/onboarding-without-always, Chriss): parity reason (1) app only – the location step says „bleiben auf deinem Handy“ (without „immer“); the planner has no such step. Nothing to do.
 - → [hp] (captain 2026-12-25): 16 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
