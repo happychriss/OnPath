@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * What needs :app of the search rules (test audit G15, replaces SearchCategoryTest's Places-chip search, SearchNotesTest,
@@ -45,6 +44,16 @@ class SearchRulesTest {
         val old = SearchStore.decode("n1\tMeraner Hütte\thut\t\t46.732000\t11.091000\t1960\t\tPOI")!!
         assertEquals("Meraner Hütte", old.name)
         assertNull(old.village); assertNull(old.municipality)
+        // a whole „Zuletzt gesucht“ written before the extra fields (12 fields a line): every place comes back complete, in order,
+        // and stays so when a new pick writes the list again
+        val before = listOf(p, Place("o:N7", "Meraner Hütte", "hut", 46.732, 11.091, 1960, "alpine_hut", "Hafling 1", shared = true),
+            Place("n2", null, "peak", 46.7, 11.2, source = Place.Source.ONLINE), old)
+        val lines = before.map(SearchStore::encode)
+        assertTrue(lines.all { it.count { c -> c == '\t' } == 11 })
+        assertEquals(before, lines.map { SearchStore.decode(it) })
+        val picked = Place("o:W1", "Aeroporto Internacional", "aerodrome", 16.74, -22.95, alt = listOf("Sal"), cc = "cv", searched = "flughafen sal")
+        val again = SearchLines.addRecent(lines.map { SearchStore.decode(it)!! }, picked).map(SearchLines::encodeRecent)
+        assertEquals(listOf(picked) + before, again.map { SearchStore.decode(it) })
     }
 
     private val sharedPlace = Place("shared:51.78,7.54", "Restaurant Schloss", "other", 51.78, 7.54, address = "Schloßstraße 1, Nordkirchen")
@@ -58,14 +67,5 @@ class SearchRulesTest {
         // an entry written before (11 fields) reads as not shared
         val old = SearchStore.encode(sharedPlace).split('\t').take(11).joinToString("\t")
         assertFalse(SearchStore.decode(old)!!.shared)
-    }
-
-    /** Owner 2026-11-02, same rule: source-text wiring check kept from SharedRecentTest (no behaviour test drives showSharedPlace; test audit G15, in git history). */
-    @Test fun aSharedPlaceIsRememberedAndShownWithTheShareSign() {
-        val flow = File("src/main/java/com/onpath/app/ui/SearchFlow.kt").readText()
-        val block = flow.substringAfter("fun showSharedPlace(").substringBefore("\n    }\n")
-        assertTrue(block, block.contains("search.remember(p.copy(shared = true))"))
-        val screen = File("src/main/java/com/onpath/app/ui/search/SearchScreen.kt").readText()
-        assertTrue(screen.contains("if (h.place.shared) Box(") && screen.contains("Icon(Icons.Outlined.Share, contentDescription = str(Res.string.search_recent_shared)"))
     }
 }

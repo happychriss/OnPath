@@ -14,11 +14,14 @@ class SearchStore(context: Context) : OnlineNote {
     private val sp = context.getSharedPreferences("onpath-search", 0)
     private val places = context.getSharedPreferences(PLACES_PREFS, 0)
 
-    fun recent(): List<Place> = sp.getString("recent", null).orEmpty().lines().mapNotNull { decode(it) }
+    /** Never throws: each search reads it too, an unreadable list must not cost the other results. */
+    fun recent(): List<Place> = try { sp.getString("recent", null).orEmpty().lines().mapNotNull { decode(it) } } catch (e: Exception) {
+        Problems.warn("search", "Recent places unreadable – none shown", e); emptyList()
+    }
 
     fun addRecent(p: Place) {
         val list = SearchLines.addRecent(recent(), p)
-        sp.edit().putString("recent", list.joinToString("\n") { encode(it) }).apply()
+        sp.edit().putString("recent", list.joinToString("\n") { SearchLines.encodeRecent(it) }).apply()
     }
 
     override fun read(): Boolean = sp.getBoolean("online_note_read", false)

@@ -29,8 +29,8 @@ fun SearchHost(vm: AppViewModel) {
         SearchScreen(
             s.ui,
             SearchActions(
-                // a plan link pasted into the box opens the plan (A-005); anything else is searched
-                onQuery = { q -> if (!vm.pastedPlanLink(q)) s.onQuery(q) }, onCategory = s::onCategory, onClear = s::clear,
+                // a plan link pasted into the box opens the plan (A-005); any other pasted text is a submitted search
+                onQuery = { q -> if (!vm.pastedPlanLink(q)) { if (SearchState.pasted(s.ui.query, q)) s.onPaste(q) else s.onQuery(q) } }, onCategory = s::onCategory, onClear = s::clear,
                 onBack = vm.searchFlow::closeSearch, onPick = vm.searchFlow::pickSearchResult,
                 onGoogle = { q -> openGoogle(ctx, GoogleSearchLink.url(q)) },
                 onClearRecent = s::clearRecent,

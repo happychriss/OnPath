@@ -86,7 +86,7 @@ ui/MapSizes.kt
 ui/OverviewPillPlace.kt
 ui/SheetRise.kt
 # SearchState: port SearchPorts (7 members: saved, recent, addRecent, clearRecent, indexedPlace, onlineNoteRead, setOnlineNoteRead – the last two with a default; blocking), plain-data types Search (the run's request from begin()) and OnlineAnswer;
-#   19 members: begin, onlineOff, current, offlineKeep, carried, offlineDone, onlineLoading, searchCentre, onlineAnswer, onlineDone + onQuery, onCategory, clear, remember, clearRecent, showAllFavourites, favouriteTapped, onlineNoteOk, resolve;
+#   21 members: begin, onlineOff, current, offlineKeep, carried, localHits, rankAfresh, offlineDone, onlineLoading, searchCentre, onlineAnswer, onlineDone + onQuery, onCategory, clear, remember, clearRecent, showAllFavourites, favouriteTapped, onlineNoteOk, resolve;
 #   SearchSession (app) adds the coroutines, the index, the address files, the provider
 ui/search/SearchState.kt
 # The wait windows' rules (the planner's WebWait mirrors them): RouteWait + RouteWaitUi, WaitSign, WaitWindowUi, WaitButton, BesideRow (ui/progress/WaitRules.kt)

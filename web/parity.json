@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "b62c02d31f77755f9fc66a4378bcc1a146393efd"
+      "blob": "41a7660dc48a4172526ad154675bf4212886cb7d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "ad6e9faf2769db7909f92cee1c5cfe3b813406a0"
+      "blob": "3617137ded493d92b573be99e725c0d84e76442d"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -377,7 +377,7 @@
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "641d7a606e1733bfcf5e42fd3d61ae5adb5e81f2"
+      "blob": "3b90e0b26a1f04e3d0b43ac6927a0fae57402b13"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "b62c02d31f77755f9fc66a4378bcc1a146393efd"
+      "blob": "41a7660dc48a4172526ad154675bf4212886cb7d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -2878,7 +2878,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "ecf7484864dfdab9b5a7948cbd217bcc73cfc084",
+      "blob": "a90c6d8f3bbfc8119edabf1f110c15296ee4d506",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2890,17 +2890,22 @@
         "val tmp = File(cacheDir, \"$CACHE.tmp\")",
         "if (!tmp.renameTo(cache)) Problems.warn(\"search\", \"Search place cache not saved (rename failed); rebuilt on next start\")",
         "} catch (e: Exception) { Problems.warn(\"search\", \"Search place cache not written; rebuilt on next start\", e) }",
-        "return withRoute.sortedWith(ORDER).take(q.limit)"
+        "return withRoute.sortedWith(ORDER).take(q.limit)",
+        "return out.sortedWith(ORDER).take(q.limit)",
+        "fun withTowns(hits: List<SearchHit>, towns: List<SearchHit>, limit: Int): List<SearchHit> {",
+        "return (map + towns.filter { t -> map.none { SearchMerge.sameTown(it.place, t.place) } }).sortedWith(ORDER).take(limit)"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "ca92def533e77ad082d037762d07cf54495f73df",
+      "blob": "2fc18ec8c584ffa3392a4587493c0b1b2a499f44",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
+        "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
         "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
         "fun placesUrl(query: String, lat: Double, lon: Double, limit: Int): String = placesUrlOf(baseUrl, query, lat, lon, limit)",
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)",
+        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, lat, lon, limit, baseUrl)[0])",
         "const val LIMIT = 10",
         "fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
         "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))",
@@ -2917,7 +2922,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "e34820ac607fd05141c4a5b4ba0c297f047d8138",
+      "blob": "7ce88d4395d3e79ee658a7160f2cc744c74d390a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
@@ -2945,15 +2950,16 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchLines.kt": {
-      "blob": "032fc65db00cc3f06b5f9dfbaece58bbd02491f9",
+      "blob": "3bb93ef359b91b72235d6f0e9bcfecc29d673817",
       "perf": [
         "const val MAX_RECENT = 20",
-        "/** [p] first, the same place not twice, at most [MAX_RECENT]. */",
-        "(listOf(p) + recent.filter { it.id != p.id && !SearchMerge.samePlace(it, p) }).take(MAX_RECENT)"
+        "* [p] first, the same place not twice, at most [MAX_RECENT]. Picked again from „Zuletzt gesucht“ (no text typed) it keeps",
+        "val old = before.firstOrNull() ?: return (listOf(p) + rest).take(MAX_RECENT)",
+        "return (listOf(p.copy(searched = p.searched ?: old.searched, alt = p.alt.ifEmpty { old.alt }, cc = p.cc ?: old.cc)) + rest).take(MAX_RECENT)"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchMerge.kt": {
-      "blob": "8c60babb0f6a5ba23e691eb1c79378dc848d0320",
+      "blob": "b8b07db2d8e5d76698bcc475bf1bea35569a737f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/SearchText.kt": {
@@ -3948,13 +3954,16 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "b62c02d31f77755f9fc66a4378bcc1a146393efd",
+      "blob": "41a7660dc48a4172526ad154675bf4212886cb7d",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
         "const val DEBOUNCE_MS = 350L",
         "const val PART_WAIT_MS = 2_000L",
-        "else SearchRanking.withTowns(SearchRanking.stopsOnce(hits), TownList.hits(towns.find(s.text), s.q), s.q.limit)",
+        "/** The online search failed at once ([QUICK_FAIL_MS] at most): its main request goes out once more after this (ms). */",
+        "const val RETRY_MS = 1_000L",
+        "const val QUICK_FAIL_MS = 2_000L",
+        "else SearchRanking.withTowns(once, TownList.hits(towns.find(s.text), s.q), s.q.limit)",
         "* „s.Oliver“ near Meran; captain 2026-12-24). The driver calls [releaseHeld] after [PART_WAIT_MS]."
       ]
     },
@@ -4575,6 +4584,17 @@
         "const val MAX_SLOW_MS = 1_200",
         "return (s * MS_PER_UNIT).roundToInt().coerceIn(base, maxOf(base, if (slow) MAX_SLOW_MS else MAX_MS))"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/search/Countries.kt": {
+      "blob": "b5c52990d3a4d94ddb7494690057af8ab2e859a1",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": {
+      "blob": "9d3e7f67b2b280eb271b0c9309f1c4d6b11eeddf",
+      "perf": [
+        "const val FADE_MS = 600",
+        "const val WAIT_MS = 2_000"
+      ]
     }
   },
   "refs": {
@@ -4767,7 +4787,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": "engine: formatPlannedDuration / formatShownDuration run PlannedNumbers.time / shown – no copy",
-      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
+      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides",
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: WebRules.flightLook"
     },
     "web/app/src/sortable.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
@@ -4796,6 +4817,9 @@
     },
     "web/app/src/share.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
+    },
+    "web/app/src/softdetail.ts": {
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt"
     }
   }
 }

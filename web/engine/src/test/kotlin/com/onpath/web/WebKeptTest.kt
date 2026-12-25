@@ -100,5 +100,14 @@ class WebKeptTest {
         assertEquals(20, lines.size)
         assertTrue(lines[0].startsWith("p25b\t"))
         assertEquals(1, lines.count { it.contains("\tOrt 25\t") })
+        // typing searches them too, by the text they were picked by as well (Chriss 2026-12-25); a kept place's line never has that text
+        r = WebKept.addRecent(r, code("p24", "Ort 24", 51.24), "Flughafen Sal")
+        WebKept.forSearch("", "", r)
+        val found = WebSearch.search("flughafen sal", 51.0, 7.0, "", "")
+        assertTrue(found, found.contains("\"title\":\"Ort 24\"") && !found.contains("Flughafen"))
+        assertTrue("picked from the list again: the text stays", WebKept.addRecent(r, code("p24", "Ort 24", 51.24)).lines()[0].endsWith("\tFlughafen Sal"))
+        WebSearch.reset() // the field emptied, „Löschen“
+        WebKept.forSearch("", "", "")
+        assertEquals("[]", WebSearch.search("flughafen sal", 51.0, 7.0, "", ""))
     }
 }

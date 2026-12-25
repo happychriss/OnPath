@@ -14,6 +14,7 @@ import { PMTiles } from 'pmtiles';
 import { PACKED, MemorySource } from './packed';
 import { problem } from './diag';
 import { applyDensity } from './poidensity';
+import { softly } from './softdetail';
 
 const CELL_Z = 10;
 /** Region packages: z7 tiles, the map z7–9 (map-cells.md; the app's Overview.PACKAGE_ZOOM). */
@@ -137,7 +138,7 @@ export class Cells {
   async refresh(map: maplibregl.Map, ids: [number, number][]) {
     for (const [x, y] of ids) this.forget(cellKey(CELL_Z, x, y));
     await Promise.all(ids.map(([x, y]) => this.cell(x, y)));
-    this.reload(map, LAYERS);
+    softly(map, () => this.reload(map, LAYERS));
     await this.loadPois(map);
   }
 
@@ -151,7 +152,7 @@ export class Cells {
   async refreshPackages(map: maplibregl.Map, ids: [number, number][]) {
     for (const [x, y] of ids) this.forget(cellKey(PACKAGE_Z, x, y));
     await Promise.all(ids.map(([x, y]) => this.cell(x, y, PACKAGE_Z)));
-    this.reload(map, PACKAGE_LAYERS);
+    softly(map, () => this.reload(map, PACKAGE_LAYERS));
   }
 
   /** Drops what is known about a cell (its version, files, failures, POIs) – it is read afresh on the next tile. */
