@@ -167,7 +167,7 @@
     <string name="settings_privacy_act_maps">Karten laden</string>
     <string name="settings_privacy_act_maps_sum">Nur die Nummern der Kartengebiete deiner Gegend an unseren Kartenserver, nie dein genauer Standort</string>
     <string name="settings_privacy_act_routing">Routendaten laden</string>
-    <string name="settings_privacy_act_routing_sum">Nur welches Teilstück der Routendaten deine Region braucht, an brouter.de</string>
+    <string name="settings_privacy_act_routing_sum">Nur das Teilstück der Routendaten für deine Region an brouter.de</string>
     <string name="settings_privacy_act_update">Einmal am Tag nach Updates schauen</string>
     <string name="settings_privacy_act_update_sum">Eine Versionsanfrage an GitHub</string>
     <string name="settings_privacy_act_search">Online suchen</string>
