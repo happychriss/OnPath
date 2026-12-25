@@ -18,6 +18,7 @@ import java.util.zip.ZipFile
 class SendDiagnosisProbe : E2EBase() {
     @Test fun shareAScreenshot() {
         launch()
+        android.util.Log.i("OnPathProbe", "gmail off: " + device.executeShellCommand("pm disable-user --user 0 com.google.android.gm"))
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val dir = File(ctx.cacheDir, "export").apply { deleteRecursively(); mkdirs() }
         val png = File(dir, "shot.png")
@@ -41,7 +42,6 @@ class SendDiagnosisProbe : E2EBase() {
         println("PROBE zip after ${System.currentTimeMillis() - t0} ms")
         android.util.Log.i("OnPathProbe", "zip after ${System.currentTimeMillis() - t0} ms")
         e2ePause(4000, "the mail app opens"); shot("3-mail")
-        device.findObject(By.text("FakeMail"))?.click(); e2ePause(1000, "chosen"); device.findObject(By.text("Just once"))?.click()
         assertTrue("the mail app got the zip", device.wait(Until.hasObject(By.textContains("screen.png")), 5_000))
         val zip = dir.listFiles { f -> f.name.endsWith(".zip") }!!.single()
         ZipFile(zip).use { z ->
