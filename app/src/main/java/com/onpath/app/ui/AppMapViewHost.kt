@@ -19,6 +19,7 @@ class AppMapViewHost(private val vm: AppViewModel) : MapViewHost {
     override val navOriginal: List<GeoPoint>? get() = vm.recState.value?.nav?.original
     override val touring: Boolean get() = vm.recState.value != null
     override val keepCameraUntilMs: Long get() = vm.searchFlow.keepCameraUntil
+    override fun hasDetailedMap(p: GeoPoint): Boolean = vm.cells.hasDetailedMap(p)
     override fun highlight(at: GeoPoint?) { vm.highlight = at }
     override fun closeSpots() { vm.planRoute.spotsOpen = false }
     override fun spotLine(piece: List<GeoPoint>) { vm.planRoute.spotLine = piece }

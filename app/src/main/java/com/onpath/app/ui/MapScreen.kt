@@ -192,6 +192,11 @@ fun MapScreen(
         )
         // "Where I face" arrow at the dot in heading-up following (MapController.Facing): part of the map – under every layer
         if (!vm.screenRest) controller?.let { ctl -> FacingArrow(ctl.facing) { cam.bearing } } // (search, cards; Pixel)
+        // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
+        val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
+            (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
+        val freeTopPx = topInsetPx + with(density) { (hintTop + 4.dp).roundToPx() }; val freeBottomPx = panelHeightPx + with(density) { 8.dp.roundToPx() } // the free map: under the top row (+ strip), over the sheet
+        PinChipHost(vm, controller, { cam.tick }, freeTopPx, freeBottomPx) // part of the map too: under every layer
         // A newer version of an area the user has (checked after each route) is told by the background-download strip
         // only – one loading indicator is enough. No cell-state read here: download ticks must not recompose this screen.
         // one padding rule for every route fit (FitPaddingRule): clear of the top elements and the sheet / slider
@@ -227,9 +232,6 @@ fun MapScreen(
         )
         // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
         if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
-        // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
-        val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
-            (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
         val sharedLookup = vm.searchFlow.sharedLookup // the wait pill says it (WaitPillHost)
         // "Overview only – set a point and the detailed map follows" (Plan, z ≥ 10, a large part of the view without
         // detailed map – OverviewHintRule); persistent while true, no flash while panning (NoFlash)
@@ -290,9 +292,7 @@ fun MapScreen(
                     start = PlanGps.noteStartDp(activityButtonShown = false).dp, end = OverviewPillPlace.EDGE_DP.dp))
         }
         // Plan: menu of a held POI / route point, following the map.
-        MapOverlayHost(vm, controller, { cam.tick },
-            topPx = topInsetPx + with(density) { (hintTop + 4.dp).roundToPx() }, // below the search pill + ☰ row (+ strip)
-            bottomPx = panelHeightPx + with(density) { 8.dp.roundToPx() }, gps = gps)
+        MapOverlayHost(vm, controller, { cam.tick }, topPx = freeTopPx, bottomPx = freeBottomPx, gps = gps)
         // the loop of a short wait (WaitForm), in the middle of the visible map; a box or a question goes first
         if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) com.onpath.app.ui.progress.WaitPillHost(vm, controller, { cam.tick },
             topPx = topInsetPx + with(density) { hintTop.roundToPx() }, bottomPx = panelHeightPx,
@@ -718,11 +718,11 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
             val on = com.onpath.app.navigation.SnapToRoute.position(vm.settingsSlice.settings.positionOnRoute && vm.tourSession.mode == AppMode.NAVIGATE,
                 snapLine, n?.shownAlongM, n?.offM, n?.prompt)
             c.updateLocation(StillDotFeed.shown(loc, on, rec)) // lying still: on the last track point (StillDot)
-            vm.map.checkFreeLook(loc.latitude, loc.longitude)
+            vm.map.onFix(loc.latitude, loc.longitude)
         }
     }
-    // App start / back to the app in Plan: centre on the position (first fix, else last known), unless the user
-    // moved the map (StartCamera; restarted by vm.onAppStart).
+    LaunchedEffect(c) { vm.map.mapLoaded() } // FarView: the place's detailed map may be in this style – before the camera mode below
+    // App start / back in Plan: centre on the position (first fix, else last known), unless the user moved the map (StartCamera, vm.onAppStart)
     LaunchedEffect(c, vm.map.startCameraGen) {
         val t0 = android.os.SystemClock.elapsedRealtime()
         while (!vm.map.startCameraDone) {
@@ -738,7 +738,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
             when (step) {
                 StartCamera.Step.WAIT -> delay(250)
                 StartCamera.Step.SHOW_PLAN -> { vm.map.showPlanWhole(PlanCamera.Moment.APP_START); vm.map.startCameraDone = true }
-                StartCamera.Step.CENTRE -> { loc?.let { c.centreOn(it.latitude, it.longitude) }; vm.map.startCameraDone = true }
+                StartCamera.Step.CENTRE -> { loc?.let { c.centreOn(it.latitude, it.longitude) { at, normal -> vm.map.zoomFor(at, normal) } }; vm.map.startCameraDone = true }
                 StartCamera.Step.GIVE_UP -> vm.map.startCameraDone = true
             }
         }
@@ -747,9 +747,9 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     // (navStartZoom is no key: it is set with the mode / by locate (with recentreTick) and cleared below – a second run right away would cancel the
     // zoom transition just started; field A-019)
     LaunchedEffect(c, vm.map.followMe, vm.tourSession.mode, vm.map.headingUp, vm.map.recentreTick) {
-        val startZoom = vm.tourSession.navStartZoom.takeIf { vm.tourSession.mode == AppMode.NAVIGATE && vm.map.followMe }
+        val startZoom = (if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom else vm.map.planFollowZoom()).takeIf { vm.map.followMe }
         val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.map.headingUp, startZoom) { vm.map.onMapGesture() }
-        if (startZoom != null && zoomed) vm.tourSession.navStartZoom = null
+        if (startZoom != null && zoomed) { if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom = null else vm.map.followZoomTaken() }
     }
     LaunchedEffect(c, vm.map.northTick) { if (vm.map.northTick > 0) c.northUp() }
     LaunchedEffect(c, vm.navTurn) { c.setTurnArrow(vm.navTurn) }
@@ -758,9 +758,9 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         vm.events.clear()
         pending.forEach { e ->
             when (e) {
-                is UiEvent.Fit -> c.fitTo(e.points, fitPadding())
+                is UiEvent.Fit -> { vm.map.farEnds(); c.fitTo(e.points, fitPadding()) }
                 is UiEvent.CenterOn -> c.flyTo(e.point, e.zoom, fitPadding())
-                is UiEvent.PanTo -> c.panTo(e.point)
+                is UiEvent.PanTo -> { vm.map.farEnds(); c.panTo(e.point) }
                 is UiEvent.Share -> runCatching { context.startActivity(e.intent) }
                     .onFailure { Problems.warn("ui", "Share screen could not be opened (no app?)", it) }
             }

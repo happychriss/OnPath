@@ -14,13 +14,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
-      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan unchanged, the map back to it (LongLegAsk.kt cancelFoundPlace, search.ts showMenu → main.ts backToPlanCamera; Chriss 2026-12-24); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
+      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan unchanged, the map back to it (LongLegAsk.kt cancelFoundPlace, search.ts showMenu → main.ts backToPlanCamera; Chriss 2026-12-24); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "278885ff4dd547083b198bcae40051e0c788653c"
+      "blob": "d0d90f8b9757b67a73d84f4764a7d6218f340a3a"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "0f54751150c7e4719401f680c7290aec643f782e"
+      "blob": "ad6e9faf2769db7909f92cee1c5cfe3b813406a0"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -641,7 +641,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "c6cd05b2ae8a8f64fce488e9063a48a975406dbc"
+      "blob": "781e5f0922f71ad47e241b63ed777b201beb551e"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -715,8 +715,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
-      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute); locate always goes to me, Show whole route to the plan, also of one point (2026-12-25, changed alike: main.ts locate / fitRoute, 800 ms like MapController.fitTo)",
-      "blob": "02e5b52b68ab67e7e9c184c2eb44715dbb24834a"
+      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute); locate always goes to me, Show whole route to the plan, also of one point (2026-12-25, changed alike: main.ts locate / fitRoute, 800 ms like MapController.fitTo); a place without its detailed map from farther away (domain/FarView, 2026-12-25): app only so far – the planner still flies to zoom 14 / 15 there, over the region package's map where one is built, else over the empty overview; reported to the captain",
+      "blob": "b80c802228d8ff24b5d9c1dcf2000afc4fefbcb1"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
@@ -1697,7 +1697,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/map/ReliefAuto.kt": {
-      "blob": "cd7405b8f545cc88a3e795e242a3e6fe81fba25b",
+      "blob": "3b057882d8104027299d5f7163ad45ecdd6f885f",
       "perf": [
         "*   budget (8.3 ms at 120 Hz) would count the Pixel 8's ordinary busy frames and switch its relief off for nothing."
       ]
@@ -4562,6 +4562,18 @@
         "private const val FURTHER_AREA_MB = 30",
         "fun newAreasMb(n: Int): Int = NEW_AREAS_MB[n.coerceIn(0, 4)] + (n - 4).coerceAtLeast(0) * FURTHER_AREA_MB",
         "const val PACKAGE_MAX_BYTES = 4L * MB"
+        ]
+      },
+    "core/src/main/kotlin/com/onpath/app/domain/FarView.kt": {
+      "blob": "13253f4d76b7c1537397f1eb5e25d1b05e5a218e",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": {
+      "blob": "b4b7355b46a49a2af80e9dbe3d9fd86aaec90294",
+      "perf": [
+        "const val MAX_MS = 3_500",
+        "const val MAX_SLOW_MS = 1_200",
+        "return (s * MS_PER_UNIT).roundToInt().coerceIn(base, maxOf(base, if (slow) MAX_SLOW_MS else MAX_MS))"
       ]
     }
   },
@@ -4683,7 +4695,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": "look: named for what „a menu on the map“ means (mapOverlayOpen) – the page asks its own DOM (.pointmenu)",
       "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: its profile() (activity, T level for hiking, level) named – savedPlanChanged / open compare the same three (Chriss);",
-      "app/src/main/java/com/onpath/app/ui/TestPill.kt": "look: the test planner's sign „Test“ (Chriss) – the same word, orange #E8590C, white bold 12 px, no clicks, not read aloud; the page shows it by its host (plan-test.onpath.earth), the app by its build. Phone width: in the header, not on the map (the tool card holds the map's corner) – bewusst anders"
+      "app/src/main/java/com/onpath/app/ui/TestPill.kt": "look: the test planner's sign „Test“ (Chriss) – the same word, orange #E8590C, white bold 12 px, no clicks, not read aloud; the page shows it by its host (plan-test.onpath.earth), the app by its build. Phone width: in the header, not on the map (the tool card holds the map's corner) – bewusst anders",
+      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
     },
     "web/app/src/menus.ts": {
       "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
@@ -4715,7 +4728,8 @@
       "core/src/main/kotlin/com/onpath/app/data/Format.kt": "engine: Format.duration via slices.ts formatDuration (WebRules.duration) – no copy"
     },
     "web/app/src/position.ts": {
-      "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": "engine: the hold rule is MapGestures.decide (WebApi.gesture, onPosition); onDot only measures the finger against the dot (24 px finger = POSITION_RADIUS_DP, 12 px mouse)"
+      "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": "engine: the hold rule is MapGestures.decide (WebApi.gesture, onPosition); onDot only measures the finger against the dot (24 px finger = POSITION_RADIUS_DP, 12 px mouse)",
+      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
     },
     "web/app/src/profile.ts": {
       "core/src/main/kotlin/com/onpath/app/data/Geo.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
@@ -4752,7 +4766,8 @@
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": "engine: formatPlannedDuration / formatShownDuration run PlannedNumbers.time / shown – no copy"
+      "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": "engine: formatPlannedDuration / formatShownDuration run PlannedNumbers.time / shown – no copy",
+      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
     },
     "web/app/src/sortable.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"

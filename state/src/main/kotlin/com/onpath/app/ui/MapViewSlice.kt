@@ -8,6 +8,7 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.AppMode
+import com.onpath.app.domain.FarView
 import com.onpath.app.domain.PlanCamera
 import com.onpath.app.domain.map.MapOrientation
 import com.onpath.app.domain.map.Orientation
@@ -41,6 +42,8 @@ interface MapViewHost {
     val touring: Boolean
     /** A shared place keeps the camera until this elapsed-real-time moment (ms). */
     val keepCameraUntilMs: Long
+    /** The detailed map covers [p] (default for test fakes: it does). */
+    fun hasDetailedMap(p: GeoPoint): Boolean = true
     /** The dot on the route where a finger is on the elevation profile (null = none). */
     fun highlight(at: GeoPoint?)
     /** The list of route spots closes. */
@@ -84,12 +87,74 @@ class MapViewSlice(
      * Locate button (GPS on, permission given): follow the position again. In Navigate also back to the standard
      * follow zoom of the activity (owner, [AppMode.locateZoom]) – also when the map still follows but was
      * pinched; the map takes it while tracking (MapController.ensureStartZoom, no camera move – CLAUDE.md camera rule).
-     * Plan: unchanged, following resumes at the user's zoom.
+     * Plan: following resumes at the user's zoom; without a detailed map here from farther away ([FarView]).
      */
     fun locate() {
         val zoom = AppMode.locateZoom(mode, host.activity)
         followMe = true
-        if (zoom != null) { host.navStartZoom = zoom; recentreTick++ }
+        farEnds()
+        if (zoom != null) { host.navStartZoom = zoom; recentreTick++ } else followFar(position.here())
+    }
+
+    // --- a place without its detailed map: from farther away until it is there (FarView) ---
+    private class Far(val at: GeoPoint, val near: Double, val askedMs: Long)
+    /** The far view on the map now; null = none (the map is there, the user or another view took over). */
+    private var far: Far? = null
+    /** Locate was tapped in Plan without a position: the first one decides ([onFix]). */
+    private var locateWaits = false
+    /** The camera's zoom where it last came to rest ([cameraRests]). */
+    private var restZoom = 0.0
+    /** Zoom to take while following in Plan once the detailed map is there; cleared by [followZoomTaken]. */
+    private var followNear: Double? = null
+
+    /** The zoom to show [at] with: [normal], or farther away while its detailed map is missing. A new view: an older far one ends. */
+    fun zoomFor(at: GeoPoint, normal: Double): Double {
+        val detailed = host.hasDetailedMap(at)
+        followNear = null
+        far = if (detailed) null else Far(at, normal, uptimeMs())
+        if (!detailed) Problems.trace("map", "No detailed map there: shown from farther away until it comes")
+        return FarView.zoom(normal, detailed)
+    }
+
+    /** Following starts in Plan at [here] (null = no position yet: the first one decides, [onFix]). */
+    private fun followFar(here: GeoPoint?) {
+        locateWaits = here == null
+        zoomFor(here ?: return, FarView.positionZoom(restZoom))
+        if (far != null) recentreTick++ // also when the map follows already
+    }
+
+    /** Zoom following in Plan must take now; null = its own rule (MapController.setCamera). */
+    fun planFollowZoom(): Double? = followNear ?: far?.let { FarView.ZOOM }
+    fun followZoomTaken() { followNear = null }
+
+    /**
+     * The map loaded its style, with the areas on the phone now: when the place seen from farther away has its detailed map,
+     * the map goes to the normal zoom, once. While it follows, [planFollowZoom] brings the zoom (never a camera move –
+     * CLAUDE.md "Map camera"): call this before the camera mode is set on the new style.
+     */
+    fun mapLoaded() {
+        val f = far ?: return
+        val at = if (followMe) position.here() ?: f.at else f.at
+        if (!host.hasDetailedMap(at)) return
+        far = null
+        Problems.trace("map", "The detailed map is there: from the far view to the normal zoom")
+        if (followMe) followNear = f.near else camera.centerOn(at, f.near)
+    }
+
+    /** The camera came to rest at [zoom]. Zoomed by hand since the far view was asked (also a double tap, no gesture for MapLibre): it stays. */
+    fun cameraRests(zoom: Double) {
+        restZoom = zoom
+        val f = far ?: return
+        if (lastMapTouchMs > f.askedMs && kotlin.math.abs(zoom - FarView.ZOOM) > 0.05) farEnds()
+    }
+
+    /** The user or another view of the app took the map: no zoom by itself any more. */
+    fun farEnds() { far = null; followNear = null; locateWaits = false }
+
+    /** Every position: the first one after a locate tap without any ([followFar]), and free look ([checkFreeLook]). */
+    fun onFix(lat: Double, lon: Double) {
+        if (locateWaits) { locateWaits = false; if (followMe && mode == AppMode.PLAN) followFar(GeoPoint(lat, lon)) }
+        checkFreeLook(lat, lon)
     }
 
     /** Plan's neutral GPS note after a tap of the user's ([PlanGps]); null = none. [planGpsNoteTick] restarts its time. */
@@ -124,6 +189,7 @@ class MapViewSlice(
     /** Navigate entered (Los geht's, back from Plan during a tour): the setting's orientation, following the position. */
     fun navigateEntered() {
         navHeadingUp = null
+        farEnds()
         followMe = true
         Problems.trace("map", "Navigate entered: orientation from the setting (${com.onpath.app.domain.map.MapOrientation.of(host.headingUp)}), following")
     }
@@ -147,7 +213,11 @@ class MapViewSlice(
         if (mode == AppMode.NAVIGATE) navHeadingUp = up else planHeadingUp = up
         // following north up turns the map to north itself; an extra camera move from the app would make MapLibre drop
         // the tracking (it ends tracking on every app camera move) – so either follow again or turn north, never both
-        if (tap.follow == true) { followMe = true; recentreTick++ }
+        if (tap.follow == true) {
+            val starts = !followMe && mode == AppMode.PLAN
+            followMe = true; recentreTick++
+            if (starts) followFar(position.here())
+        }
         if (tap.turnNorth) northTick++
     }
 
@@ -241,6 +311,7 @@ class MapViewSlice(
     var startModeKnown by mutableStateOf(false)
     /** The user moved or held the map since the app started (StartCamera never jumps after that). */
     var userMovedMap = false
+        set(v) { field = v; if (v) farEnds() }
     /** StartCamera ran (centred or gave up) – reset each time the app comes to the front ([onAppStart]). */
     var startCameraDone = false
     /** Bumped by [onAppStart]: restarts the start-camera check in MapScreen. */
@@ -295,6 +366,7 @@ class MapViewSlice(
         } ?: return
         followMe = false
         freeLookAt = null
+        farEnds()
         if (src == WholeRoute.Source.PLANNED && pts.size == 1) camera.centerOn(pts[0], PlanCamera.ONE_POINT_ZOOM) else camera.fit(pts)
     }
 
@@ -316,6 +388,7 @@ class MapViewSlice(
             }
             followMe = false
             freeLookAt = null
+            farEnds()
             if (what == PlanCamera.Show.ONE_POINT) camera.centerOn(pts[0], PlanCamera.ONE_POINT_ZOOM)
                 else camera.fit(WholeRoute.bounds(listOfNotNull(host.routePoints), pts, null))
             Problems.trace("map", "Plan shown whole (${moment.name.lowercase()}, ${pts.size} points)")
@@ -337,6 +410,7 @@ class MapViewSlice(
             }
             followMe = false
             freeLookAt = null
+            farEnds()
             camera.fit(WholeRoute.bounds(listOf(line), pts, null))
         }
     }
@@ -345,6 +419,7 @@ class MapViewSlice(
     fun showPiece(piece: List<GeoPoint>, center: Pair<GeoPoint, Double>?) {
         host.closeSpots()
         followMe = false
+        farEnds()
         lastPieceMs = uptimeMs()
         host.spotLine(piece)
         if (center != null) camera.centerOn(center.first, center.second) else camera.fit(piece)

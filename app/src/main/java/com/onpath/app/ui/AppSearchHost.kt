@@ -28,7 +28,7 @@ class AppSearchHost(private val vm: AppViewModel) : SearchFlow.Host {
         // an intended fly to a found place: the start camera must not jump back to a late first fix afterwards
         // (field 2026-11-07, S10: the far destination left the screen once its map had loaded)
         vm.map.startCameraDone = true; vm.map.userMovedMap = true
-        vm.events += UiEvent.CenterOn(at, zoom)
+        vm.events += UiEvent.CenterOn(at, vm.map.zoomFor(at, zoom)) // farther away while its detailed map is missing (FarView)
     }
     override fun loadMapsFor(at: GeoPoint, name: String) = vm.mapData.placeSearched(at, name)
     override fun stopFollowing() { vm.map.followMe = false }

@@ -11,6 +11,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## For the roles
 - → [hp] (cloud 2026-12-25, download sizes, Chriss): parity reason (4) planner changed the same where it can – the wait window says the routing data's MB („8 von 23 MB“, loadoverlay.ts `size`); no size for map areas, the browser loads them by the view. parity.json updated. Nothing to do.
 - → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the planner has no such step. The build notice `maps_build_new_few` (new words) is shared, reason (3). Nothing to do.
+- → [hp] (cloud 2026-12-25, feat/far-view-without-map, Chriss): new shared file core domain/FarView.kt; the app shows a place without its detailed map from zoom 9. The planner has the same gap only where no region package is built either (search flies to zoom 14, locate to 15). Nothing to do before the captain decides.
 - → [hp] (cloud 2026-12-25, fix/cell-near-5km, Chriss): parity reason (1) app only – the phone's first map (after the location step) asks for its areas so that the request tells no more than about 5 × 5 km; the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
@@ -52,6 +53,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [cloud] **every download says its size** (Chriss 2026-12-25; lands after feat/first-map-why, captain's go), branch claude/project-thread-hi2n1a: state LoadAmount/MapWaitRules/OneWait/CountedAreas, app MapLoad/MapDataFlow/BackgroundDownloads/MapLoadService/UpdateUi/TourMapsUi, strings_maps + strings_settings, web loadoverlay.ts – since 2026-12-25
+- [cloud] **a place without its detailed map from farther away** (Chriss 2026-12-25, no merge before the captain's go), branch feat/far-view-without-map: core FarView.kt, state MapViewSlice.kt, app MapController/MapScreen/MapHost/AppSearchHost/AppMapViewHost, two E2E tests – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest SuggestAbout/Character/Generate/Score/TourSuggester/SuggestText, settings.json (both), SuggestSheet.kt, suggest.ts, strings_suggest – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
@@ -223,7 +225,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- **Smoother map moves (owner, low priority, structural changes need his word)** → [detail](items/2026-12-25-smoother-map-moves.md)
+- **Smoother map moves (owner, low priority, structural changes need his word)** – [cloud] far flights on feat/smoother-map-moves (core MapFlight.kt) → [detail](items/2026-12-25-smoother-map-moves.md)
 - [pixel] Main thread blocked 762 ms when a far plan's route arrives – measure with the smoother map moves → [detail](items/2026-12-25-main-thread-at-route-arrival.md)
 - NotRoutedBar grey, not red as the concept's „nicht berechnet“ – compare with the planner, ask the owner with a picture.
 - **two-stage place search** → [detail](items/2026-12-23-two-stage-place-search.md)
