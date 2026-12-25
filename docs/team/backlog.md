@@ -10,6 +10,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## For the roles
 - → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start; the planner has no voice. Nothing to do.
+- → [hp] (cloud 2026-12-25, claude/project-thread-5333fr, Chriss): parity reason (1) app only – the privacy page; the planner has none. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-apqg0y, Chriss): parity reason (4) planner changed the same – credit line without a pill; (3) shared – the map sign is green while it loads; (1) app only – its MB and „Umgebung lädt“. Nothing to do.
 - → [hp] (cloud 2026-12-25, download sizes, Chriss): parity reason (4) planner changed the same where it can – the wait window says the routing data's MB; no size for map areas, the browser loads them by the view. Nothing to do.
 - → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the build notice `maps_build_new_few` is shared, reason (3). Nothing to do.
@@ -18,7 +19,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [hp] (cloud 2026-12-25, feat/search-location-note, Chriss): parity reason (1) app only – a note with OK, once, before the first online search („ungefährer Standort, auf etwa 3 km gerundet“). The planner sends the rounded map centre and has no note. Nothing to do.
 - → [hp] (cloud 2026-12-25): parity (1) app only: fix/cell-near-5km (Chriss: first map's request ≈ 5 × 5 km) and fix/update-server-busy (a busy GitHub is tried once more). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
-- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server).
+- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server). And: CorePlanE2ETest + CorePoiTapE2ETest on the Pixel 7, then search its log for MapLibre „std::bad_alloc“ (report: /mnt/project-files/speicherfehler-karte/bericht.md).
 - → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/suggest-preferences-label, Chriss): parity reason (4) planner changed the same – round-trip wish: the chip row Gipfel · Wasser · … is headed „Vorlieben“ / „Preferences“ (was „Ziel“ / „Goal“), key suggest_ui_prefs; „Ziel“ as a route's end stays.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
@@ -29,7 +30,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [cloud-web] (laptop 2026-12-04 night, after 0.18.19): planner pictures B01, B02, B07, B11, B12, B14, C01, C02, C06 renewed (DE + EN) in onpath.private `marketing/bilder/aktuell/` (eeb1c4a, line in liste.md) – take them into the website with the 0.18.19 run.
 - → [hp] (donald 2026-12-04, 0.18.19): website pictures – `pictures_affected.sh v0.18.18..origin/main` names the planner steps B01, B02, B07, B11, B12, B14, C01, C02, C06; please retake with `web/app/test/flows-shots.mjs`. Phone steps G03/J03/L01 only via file fallback, no visible change → none retaken; cloud-web: no new phone pictures.
 - → [all] (captain 2026-12-04, via donald): a cloud fast-forward without the Android gate once turned main red (save-concept: 9 „Meine Touren“ pictures still showed „Zuletzt“). Before every FF the branch must contain the current main AND `tools/ci/gate.sh` must have run on exactly that state (name the commit the gate ran on).
-- → [cloud-web] (donald 2026-12-04, feat/privacy-by-action): the website's privacy notice should say what the app now says – plan sync runs at app start, after a change, on opening „Meine Touren“ / „Browser-Abgleich“, on pull-down and every… → [detail](items/2026-12-04-donald-to-cloud-web-the-website-s.md)
 - → [hp] (donald 2026-12-02, fix/texts-vision, Chriss 22:04–22:10): parity „app only“ for all of these – the location's second sentence („…, außer du teilst sie oder planst am Computer“, setup_first_loc_why + setup_loc_why)… → [detail](items/2026-12-02-donald-to-laptop-parity-app-only.md)
 - → [hp] (donald 2026-12-02, captain, HP off): `web/parity.json` – 9 mirror lines updated for the app clean-up e6ab2612d (Screens, MapFooter, TourBar, RoutesHead, ActivityFilter, SetFilterChip, Favourites, DayPickCard, MapWaitRules): only code without callers + comments, nothing visible, the planner needs nothing. Read and keep.
 - → [hp] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched.… → [detail](items/2026-12-02-donald-to-laptop-web-changed-for.md)
@@ -46,7 +46,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once – since 2026-12-25
+- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once; fix/newcomer-notifications-ok on top (test only) – since 2026-12-25
+- [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
 - [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
 - [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
 - [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
@@ -166,7 +167,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Smoother on older phones…** → [detail](items/2026-11-07-smoother-on-older-phones-owner-field-202.md)
 - **[donald] Handy einrichten: "Links vom Planer in…** → [detail](items/2026-11-07-handy-einrichten-links-vom-planer-in-onp.md)
 - **[hp] Pairing from a phone camera ends in the…** → [detail](items/2026-11-07-pairing-from-a-phone-camera-ends-in-the.md)
-- **[donald] In-app privacy texts say more than the code…** → [detail](items/2026-11-07-in-app-privacy-texts-say-more-than-the-c.md)
 - **[donald] Navigation neu – the rest of the owner's…** → [detail](items/2026-11-01-navigation-neu-the-rest-of-the-owner-s-f.md)
 - **[hp] Planer: gekoppelt = eine Liste, alles…** → [detail](items/2026-11-06-planer-gekoppelt-eine-liste-alles-synchr.md)
 - **[hp] Planner follows the app's plan rules of…** → [detail](items/2026-11-06-planner-follows-the-app-s-plan-rules-of.md)

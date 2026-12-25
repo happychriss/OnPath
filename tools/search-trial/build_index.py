@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Build the search trial's index files (README.md): the towns of Europe and the names of a few map cells.
+
+  build_index.py OUT_DIR 10/531/342 [10/x/y …]
+
+Towns come from Overture's open divisions (needs `pip install pyarrow`), the cells' names from the published map cells
+(pois.geojson, addresses.sqlite). Output: towns.bin.gz, cells/X-Y.bin.gz and cells/X-Y.houses (read in ranges).
+
+A names file (gzip): one JSON header line padded to 4 bytes, then the sections the header lists, in order. Words are
+grouped by length, so the worker compares a query word with every word of a similar length without unpacking anything.
+"""
+import gzip
+import json
+import math
+import os
+import re
+import sqlite3
+import sys
+import tempfile
+import urllib.request
+from array import array
+from collections import defaultdict
+
+DATA = "https://plan.onpath.earth/data/cells/f2/"
+OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
+EUROPE = (-25.0, 34.0, 40.0, 71.0)
+LANGS = ("de", "en", "fr", "it", "es", "nl")
+CLASS_IMP = {"city": 50, "town": 40, "village": 25}
+POI_IMP = {"peak": 25, "hut": 30, "saddle": 20, "castle": 22, "museum": 20, "train": 25, "waterfall": 20}
+
+
+def normalize(s):
+    """As SearchText.normalize in the app."""
+    import unicodedata
+    s = (s or "").lower().replace("ß", "ss").replace("æ", "ae").replace("ø", "o").replace("ł", "l")
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.category(c).startswith("M"))
+    s = re.sub("['’`´]", "", s)
+    return " ".join("".join(c if c.isalnum() else " " for c in s).split())
+
+
+def words_of(*names):
+    """The ASCII words of the names (the trial leaves Greek and Cyrillic words out)."""
+    out = set()
+    for n in names:
+        for w in normalize(n).split():
+            if w.isascii() and len(w) <= 31:
+                out.add(w)
+    return out
+
+
+def write_names(path, items):
+    """items: dicts name, words, lat, lon (1e-5 degrees), imp 0-255, and optional kind, area, houses (offset, length)."""
+    post = defaultdict(list)
+    for i, it in enumerate(items):
+        for w in it["words"]:
+            post[w].append(i)
+    order = sorted(post, key=lambda w: (len(w), w))
+    groups = defaultdict(int)
+    for w in order:
+        groups[len(w)] += 1
+    kinds = sorted({it.get("kind", "") for it in items})
+    areas = sorted({it.get("area", "") for it in items})
+    kind_at, area_at = {k: i for i, k in enumerate(kinds)}, {a: i for i, a in enumerate(areas)}
+    names = [it["name"].encode() for it in items]
+    offs = array("I", [0])
+    for n in names:
+        offs.append(offs[-1] + len(n))
+    poff, plist = array("I", [0]), array("I")
+    for w in order:
+        plist.extend(post[w])
+        poff.append(len(plist))
+    sections = [
+        ("lat", array("i", [it["lat"] for it in items]).tobytes()),
+        ("lon", array("i", [it["lon"] for it in items]).tobytes()),
+        ("nameOff", offs.tobytes()),
+        ("postOff", poff.tobytes()),
+        ("post", plist.tobytes()),
+        ("houseOff", array("I", [it.get("houses", (0, 0))[0] for it in items]).tobytes()),
+        ("houseLen", array("I", [it.get("houses", (0, 0))[1] for it in items]).tobytes()),
+        ("area", array("H", [area_at[it.get("area", "")] for it in items]).tobytes()),
+        ("imp", bytes(it["imp"] for it in items)),
+        ("kind", bytes(kind_at[it.get("kind", "")] for it in items)),
+        ("names", b"".join(names)),
+        ("words", "".join(order).encode()),
+    ]
+    head = json.dumps({"format": 1, "items": len(items), "groups": sorted(groups.items()), "kinds": kinds, "areas": areas,
+                       "sections": [[k, len(b)] for k, b in sections]}, ensure_ascii=False).encode()
+    head += b" " * (3 - len(head) % 4) + b"\n"  # length a multiple of 4 with the line break
+    body = b"".join(b + b"\0" * (-len(b) % 4) for _, b in sections)
+    with open(path, "wb") as f:
+        f.write(gzip.compress(head + body, 9, mtime=0))
+    print(f"{path}: {len(items)} names, {len(order)} words, {os.path.getsize(path) / 1e6:.2f} MB packed, "
+          f"{(len(head) + len(body)) / 1e6:.1f} MB unpacked")
+
+
+def build_towns(out):
+    import pyarrow.compute as pc
+    import pyarrow.dataset as ds
+    import pyarrow.fs as fs
+    w, s, e, n = EUROPE
+    b = lambda k: pc.field("bbox", k)
+    where = (b("xmin") > w) & (b("xmin") < e) & (b("ymin") > s) & (b("ymin") < n) & (pc.field("subtype") == "locality")
+    where &= pc.field("class").is_null() | pc.field("class").isin(list(CLASS_IMP))  # no class: a few bigger places, e.g. Meran
+    table = ds.dataset(OVERTURE, filesystem=fs.S3FileSystem(anonymous=True, region="us-west-2"), format="parquet").to_table(
+        columns=["names", "bbox", "class", "population", "country"], filter=where)
+    items = []
+    for r in table.to_pylist():
+        name = r["names"]["primary"]
+        others = {v for k, v in (r["names"]["common"] or []) if k in LANGS and v != name}
+        words = words_of(name, *others)
+        if not words:
+            continue
+        pop = r["population"] or 0
+        imp = round(10 * math.log10(pop)) if pop > 10 else CLASS_IMP.get(r["class"], 25) - 5
+        german = next((v for k, v in (r["names"]["common"] or []) if k == "de"), None)
+        shown = f"{german} / {name}" if german and german != name else name
+        items.append({"name": shown, "words": words, "imp": min(255, imp), "kind": r["class"] or "town", "area": r["country"] or "",
+                      "lat": round(r["bbox"]["ymin"] * 1e5), "lon": round(r["bbox"]["xmin"] * 1e5)})
+    items.sort(key=lambda i: (-i["imp"], i["name"]))
+    write_names(os.path.join(out, "towns.bin.gz"), items)
+
+
+def fetch(path):
+    req = urllib.request.Request(DATA + path, headers={"User-Agent": "onpath-search-trial"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read()
+
+
+def build_cell(out, cell):
+    z, x, y = cell.split("/")
+    base = f"{cell}/{json.loads(fetch(cell + '/current.json'))['version']}/"
+    items = []
+    for f in json.loads(fetch(base + "pois.geojson"))["features"]:
+        p, (lon, lat) = f["properties"], f["geometry"]["coordinates"][:2]
+        if p.get("name") and words_of(p["name"]):
+            items.append({"name": p["name"], "words": words_of(p["name"], p.get("alt")), "imp": POI_IMP.get(p["kind"], 10),
+                          "kind": p["kind"], "lat": round(lat * 1e5), "lon": round(lon * 1e5)})
+    houses = bytearray()
+    with tempfile.NamedTemporaryFile(suffix=".sqlite") as t:
+        t.write(fetch(base + f"addresses/{z}-{x}-{y}.sqlite"))
+        t.flush()
+        db = sqlite3.connect(t.name)
+        town = {i: n for i, n in db.execute("SELECT id, name FROM town")}
+        numbers = defaultdict(list)
+        for s, num, lat, lon in db.execute("SELECT street, num, lat, lon FROM house"):
+            numbers[s].append(f"{num}\t{lat}\t{lon}")
+        extra = defaultdict(set)  # the word table holds stem and suffix of compound names ("laurin", "strasse")
+        for w, s in db.execute("SELECT w, street FROM word"):
+            extra[s].add(w)
+        for i, name, alt, tn, loc, lat, lon in db.execute("SELECT id, name, alt, town, loc, lat, lon FROM street"):
+            words = words_of(name, alt) | {w for w in extra[i] if w.isascii() and len(w) <= 31}
+            if not words:
+                continue
+            line = "\n".join(numbers[i]).encode()
+            area = ", ".join(dict.fromkeys(v for v in (town.get(loc), town.get(tn)) if v))
+            items.append({"name": name, "words": words, "imp": 5, "kind": "street", "area": area, "lat": lat, "lon": lon,
+                          "houses": (len(houses), len(line))})
+            houses += line
+        db.close()
+    os.makedirs(os.path.join(out, "cells"), exist_ok=True)
+    write_names(os.path.join(out, "cells", f"{x}-{y}.bin.gz"), items)
+    with open(os.path.join(out, "cells", f"{x}-{y}.houses"), "wb") as f:
+        f.write(houses)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    os.makedirs(sys.argv[1], exist_ok=True)
+    build_towns(sys.argv[1])
+    for c in sys.argv[2:]:
+        build_cell(sys.argv[1], c)
