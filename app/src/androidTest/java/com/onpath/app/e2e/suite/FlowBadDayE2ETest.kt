@@ -160,7 +160,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
      * A routed plan, not a hand-made one (captain 2026-12-11): the plan comes as a link (from the browser planner, a message).
      * The app checks its routing data only after a route without an edit (RouteRun freshen) – opening a link counts as an
      * edit, so the check comes when the app is opened again and routes the restored plan.
-     * The data is a month old: the app loads the newer tile from brouter.de and calculates the plan again. Said only when
+     * The data is a month old: the app loads the newer tile from our server and calculates the plan again. Said only when
      * the way changed (the plan sheet's grey line); the same way again → nothing said (captain 2026-12-11: right).
      */
     private fun newDataWhilePlanning() {

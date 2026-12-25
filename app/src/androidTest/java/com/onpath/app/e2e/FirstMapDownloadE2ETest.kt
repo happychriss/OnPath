@@ -115,7 +115,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
             "${shown.first().atMs}–${shown.last().atMs} ms, percent ${shown.first().ui!!.percent}→${shown.last().ui!!.percent}, " +
             "longest stand ${stood} ms, late ${shown.any { it.ui!!.late }}; ${trail(samples)}")
 
-        // the routing data loads by itself (brouter.de) – part of the map for here
+        // the routing data loads by itself (our server) – part of the map for here
         val rd5 = File(dataDir, "segments/E10_N45.rd5")
         waitUntil("routing data for Meran loaded", 5 * 60_000L, onTimeout = { shot("no-routing-data"); state() }) {
             var loading = true
