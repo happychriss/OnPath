@@ -106,6 +106,8 @@ fun stopLabel(i: Int, count: Int, name: String?): String = name?.takeIf { it.isN
  * edited – nothing in Navigate or while a track is shown (the pin itself stays there, MapScreen hides it in Navigate).
  * Not while the pin's own menu is open or about to open (the name is its title; on the flight the pin alone), nor under the search page (no hidden button for TalkBack).
  */
+object SurveyOld { @Volatile var on = false }
+
 @Composable
 fun PinChipHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> Int, topPx: Int, bottomPx: Int) {
     val c = controller ?: return
@@ -113,7 +115,7 @@ fun PinChipHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> 
     val m = vm.searchFlow.searchMark ?: return
     if (vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) == true) return
     val at = GeoPoint(m.lat, m.lon)
-    if (vm.searchFlow.pinNameHeld || vm.placeAdd.holdMeasuring == at) return
+    if (!SurveyOld.on && (vm.searchFlow.pinNameHeld || vm.placeAdd.holdMeasuring == at)) return
     cameraTick() // re-read the projection on every camera move
     val s = c.toScreen(at) ?: return
     PinChipAt(Offset(s.x, s.y), topPx, bottomPx) { PinChip(m.title(), onClick = vm.placeMenus::openPinMenu) }
@@ -166,7 +168,7 @@ fun MapOverlayHost(
             if (s == null) LaunchedEffect(poi) { gone() }
             else PinMenuOverlay(poi, Offset(s.x, s.y), c.dpToPx(CandidateMarker.PIN_HEIGHT_DP), topPx, bottomPx,
                 onGone = gone, onPan = c::panBy, mayPan = !vm.map.followMe,
-                opensSoftly = android.animation.ValueAnimator.areAnimatorsEnabled()) { menu(it) }
+                opensSoftly = !SurveyOld.on && android.animation.ValueAnimator.areAnimatorsEnabled()) { menu(it) }
         } else {
             Anchored(c, GeoPoint(poi.lat, poi.lon), cameraTick, topPx, bottomPx, onGone = gone) { menu(false) }
         }

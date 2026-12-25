@@ -40,4 +40,13 @@ if [ $R != 0 ]; then
   adb logcat -d > e2e-out/logcat.txt || true
   python3 "$(dirname "$0")/e2e_failures.py" e2e-out || true
 fi
+# survey branch only (never on main): films and states into the job log
+adb logcat -d -s SURVEY:I | sed 's/^/SURV|/'
+adb pull /sdcard/e2e /tmp/e2e-pics >/dev/null 2>&1
+python3 - <<'P'
+import glob,base64
+for f in sorted(glob.glob('/tmp/e2e-pics/**/*.mp4',recursive=True)):
+    b=base64.b64encode(open(f,'rb').read()).decode(); n=f.split('/')[-1]
+    for i in range(0,len(b),8000): print(f'VID|{n}|{i//8000}|{b[i:i+8000]}',flush=True)
+P
 exit $R
