@@ -51,6 +51,7 @@ object StateKeys {
     const val VOICE_FIX = "voiceFix"
     const val VOICE_DETAIL = "voiceDetail"
     const val VIBRATION_FELT = "vibrationFelt"
+    const val WELCOME_PAGE_SEEN = "welcomePageSeen"
     const val BRAND_STEPS_DONE = "brandStepsDone"
     const val BRAND_ANSWERED = "brandAnswered"
     const val NOTIFICATIONS_ANSWERED = "notificationsAnswered"
@@ -184,6 +185,9 @@ object StoredState {
     fun setVoiceDetail(s: KeyValueStore, v: String) = s.putStr(StateKeys.VOICE_DETAIL, v)
     fun vibrationFelt(s: KeyValueStore): Felt = com.onpath.app.debug.enumOrNull<Felt>(s.getString(StateKeys.VIBRATION_FELT, null), "settings") ?: Felt.UNKNOWN
     fun setVibrationFelt(s: KeyValueStore, v: Felt) = s.putStr(StateKeys.VIBRATION_FELT, v.name)
+
+    fun welcomePageSeen(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.WELCOME_PAGE_SEEN, false)
+    fun setWelcomePageSeen(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.WELCOME_PAGE_SEEN, v)
 
     fun brandStepsDone(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.BRAND_STEPS_DONE, false)
     fun setBrandStepsDone(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.BRAND_STEPS_DONE, v)

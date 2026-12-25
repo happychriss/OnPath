@@ -143,9 +143,19 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         if (blocking) { pic("missing-data"); fail("the missing-data screen shows: this build has no world overview (onpath.overviewAssets) – ${state()}") }
     }
 
+    /** The welcome page, the very first screen of a fresh app → „Los geht's“. */
+    fun welcomePage() {
+        val go = findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 20_000)
+        if (go == null || !read { it.setup.welcomeOpen }) { pic("no-welcome-page"); fail("a fresh app does not start with the welcome page – ${state()}") }
+        pic("welcome-page")
+        go!!.click()
+        waitUntil("„Los geht's“ closes the welcome page", 10_000) { !read { it.setup.welcomeOpen } }
+    }
+
     /** Location page → Continue → „Don't allow“ → the calm „No problem“ + Try again → „While using the app“ → end page → Close. */
     fun firstStartLocationDeniedThenGranted() {
-        assertNotNull("the first page is the location", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
+        welcomePage()
+        assertNotNull("the page after the welcome is the location", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
         pic("location-page")
         clickText(Txt.s(Res.string.setup_continue))
         permissionDialog("permission_deny_button", "dialog-deny")
@@ -160,7 +170,8 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
     /** Location page → Continue → „While using the app“ → the guide closed; nothing when location is allowed already. */
     fun firstStartLocationAllowed() {
         if (!locationGranted()) {
-            assertNotNull("the first page is the location", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
+            welcomePage()
+            assertNotNull("the page after the welcome is the location", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
             pic("location-page")
             clickText(Txt.s(Res.string.setup_continue))
             permissionDialog("permission_allow_foreground_only_button", "dialog-allow")
@@ -188,6 +199,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
 
     /** The guide's remaining pages (e.g. the voice step) answered with „Later“, its end page closed; then the map. */
     fun closeGuide() {
+        if (read { it.setup.welcomeOpen }) welcomePage()
         val end = System.currentTimeMillis() + 30_000
         while (read { it.setup.setupOpen }) {
             if (System.currentTimeMillis() > end) { pic("guide-stuck"); fail("the setup guide does not close – ${state()}") }

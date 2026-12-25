@@ -403,9 +403,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 RouteDialogs(vm)
-                if (vm.setup.setupOpen) BackHandler { vm.setup.closeSetup() }
+                if (vm.setup.setupOpen && !vm.setup.welcomeOpen) BackHandler { vm.setup.closeSetup() } // on the welcome page Back leaves the app
                 PageFade(vm.setup.setupOpen) {
-                    com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest)
+                    com.onpath.app.ui.setup.FirstStart(vm.setup.welcomeOpen, vm.setup::welcomeDone) { com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest) }
                 }
                 vm.restoreProgress?.let { com.onpath.app.ui.RestoreProgressDialog(it) }
                 // "Allow all the time" is never asked (owner) – only the quiet hint in Settings → Navigation
