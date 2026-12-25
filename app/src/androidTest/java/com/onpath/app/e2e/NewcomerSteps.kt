@@ -23,6 +23,7 @@ import com.onpath.app.setup.CheckId
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.common_ok
 import com.onpath.strings.maps_first_offline
 import com.onpath.strings.maps_first_why_sent
 import com.onpath.strings.maps_offline_text
@@ -237,7 +238,10 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         val end = System.currentTimeMillis() + 60_000
         while (read { it.setup.setupOpen }) {
             if (System.currentTimeMillis() > end) { pic("tour-guide-stuck"); fail("the setup guide before the tour does not close – ${state()}") }
-            if (read { it.setup.setupGuide?.current } == CheckId.NOTIFICATIONS && device.findObject(By.text(Txt.s(Res.string.setup_continue))) != null) {
+            val guide = read { it.setup.setupGuide }
+            if (guide?.current == CheckId.NOTIFICATIONS && guide.note == null) {
+                // the guide's state is there before its page is drawn: „Weiter“ is waited for – a look too early once took „Später“
+                if (findFresh(By.text(Txt.s(Res.string.setup_continue)), 5_000) == null) continue
                 pic("tour-guide-notifications")
                 clickText(Txt.s(Res.string.setup_continue))
                 val allow = findFresh(By.res(Pattern.compile("com\\.(google\\.)?android\\.permissioncontroller:id/permission_allow_button")), 10_000)
@@ -245,7 +249,10 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             } else {
                 val later = device.findObject(By.text(Txt.s(Res.string.setup_later)))
                 val close = device.findObject(By.text(Txt.s(Res.string.setup_close)))
+                // notifications put off: the page says once what that means, with OK
+                val ok = device.findObject(By.text(Txt.s(Res.string.common_ok)))
                 when {
+                    ok != null -> { pic("tour-guide-put-off"); ok.click() }
                     later != null -> { pic("tour-guide-step"); later.click() }
                     close != null -> { pic("tour-guide-end"); close.click() }
                 }
