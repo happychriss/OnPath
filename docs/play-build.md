@@ -6,7 +6,7 @@ test; without `onpath.mapKey.production` a play task fails) and it has **no own 
 GitHub row in Settings → Privacy, `src/play/AndroidManifest.xml` drops `REQUEST_INSTALL_PACKAGES`), **not
 debuggable**, **unminified** (R8 could strip what MapLibre / BRouter reach by reflection; shrinking is a later step
 with its own test), signed with the **upload key**. All debug task names (`assembleDebug`, `installDebug`, …) are
-unchanged. `PlayBuildTest` guards it. Built on the owner's machine and uploaded by hand, or by `play.yml` after a release (below) – not in `release.yml`.
+unchanged. `PlayBuildTest` and `PlayVariantTest` guard it. Built on the owner's machine and uploaded by hand, or by `play.yml` after a release (below) – not in `release.yml`.
 
 ## Make a bundle
 ```bash
@@ -66,6 +66,13 @@ Play app-signing key (Play Console → Test and release → App integrity). Scri
 „OnPath Test“ shows it on every page: an orange „Test“ pill top right, under Android's signs (`ui/TestPill.kt`; the pictures
 for the website and Google Play are taken without it, `website_shot.sh setup`). A diagnostics export names the app in its
 first line (`debug/BuildName.kt`): name, id, version, map server.
+
+**Only in „OnPath Test“** (`app/src/debug`): „An OnPath senden“ in Android's share sheet for a screenshot, and by a long
+press on the app's icon. It puts the picture into the diagnostics export and opens the mail app with a mail to
+info@onpath.earth; the user sends it. The Play app has none of it: `PlayVariantTest` asks the built Play variant
+(`./gradlew :app:testPlayUnitTest --tests '*PlayVariantTest' -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false
+-Ponpath.mapKey.production=none`), and `play_bundle.sh` stops when the finished app holds a class of `app/src/debug`
+(`tools/dev/no_debug_code.sh`; on an „OnPath Test“ APK it must find them).
 
 An old debug build with id `com.onpath.app` stays on the phone as a separate app; the Play app cannot install over it
 (same id, other key). Uninstalling it wipes its database; tours come back from `Documents/OnPath` (Settings → Backup →

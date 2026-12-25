@@ -50,6 +50,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **„An OnPath senden“ in „OnPath Test“** (Chriss 2026-12-25), branch feat/send-diagnosis-test-app: app/src/debug, PlayVariantTest, tools/dev/no_debug_code.sh, play_bundle.sh – parity reason (1) test app only, the planner needs nothing
 - [cloud] **Long leg: „Abbrechen“ takes the change back**, fix/long-leg-cancel-undoes: PlanEditState, RouteRun, LongLegAsk.
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest SuggestAbout/Character/Generate/Score/TourSuggester/SuggestText, settings.json (both), SuggestSheet.kt, suggest.ts, strings_suggest – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)

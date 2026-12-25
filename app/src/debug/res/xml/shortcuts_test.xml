@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="send_diagnosis"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/send_diagnosis">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.onpath.app.test"
+            android:targetClass="com.onpath.app.debug.SendDiagnosisActivity" />
+    </shortcut>
+</shortcuts>

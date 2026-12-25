@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- „OnPath Test“ only: send the diagnostics with a screenshot by mail (debug/SendDiagnosisActivity.kt). Never in the
+     release or the Play app: PlayVariantTest and tools/dev/no_debug_code.sh check it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- share target for a screenshot. Its own task: the app stays as it is behind it, also when Android clears the
+             task for the shortcut -->
+        <activity
+            android:name=".debug.SendDiagnosisActivity"
+            android:exported="true"
+            android:label="@string/send_diagnosis"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.OnPath.SendDiagnosis">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- the same by a long press on the app's icon -->
+        <activity android:name=".MainActivity">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts_test" />
+        </activity>
+
+        <provider
+            android:name=".debug.OpenMainActivity"
+            android:authorities="${applicationId}.open-main-activity"
+            android:exported="false" />
+    </application>
+</manifest>
