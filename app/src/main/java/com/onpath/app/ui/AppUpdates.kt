@@ -31,6 +31,7 @@ class AppUpdates(
     private val say: (String, NoticeKind) -> Unit,
     private val unsay: (String) -> Unit = {},
     private val canInstall: () -> Boolean = { AppUpdater.canInstall(app) },
+    private val api: AppUpdater.Api = AppUpdater.Api(),
 ) {
     var update by mutableStateOf<UpdateState>(UpdateState.Idle)
         internal set
@@ -64,8 +65,8 @@ class AppUpdates(
                 val internal = prefs.internalUpdates
                 val r = UpdateChoice.choose(
                     internal, running(internal),
-                    fetchLatest = { AppUpdater.fetchLatest(repo) },
-                    fetchList = { AppUpdater.fetchList(repo) },
+                    fetchLatest = { AppUpdater.fetchLatest(repo, api) },
+                    fetchList = { AppUpdater.fetchList(repo, api) },
                 )
                 prefs.updateCheckMs = now
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}, internal=$internal, running " +
@@ -75,7 +76,8 @@ class AppUpdates(
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}) failed: ${e.javaClass.simpleName}")
                 // Offline or GitHub unreachable: no user message for the automatic check, only the problem log.
                 Problems.info("update", "Update check failed (offline or GitHub unreachable)", e)
-                if (manual) UpdateState.Failed(Txt.s(Res.string.msg_update_check_failed)) else UpdateState.Idle
+                val text = if (e is AppUpdater.ServerBusy) Res.string.msg_update_server_busy else Res.string.msg_update_check_failed
+                if (manual) UpdateState.Failed(Txt.s(text)) else UpdateState.Idle
             }
             withContext(Dispatchers.Main) { update = result }
         }

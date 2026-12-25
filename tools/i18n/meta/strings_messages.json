@@ -122,6 +122,12 @@
     "priority": 3,
     "confidence": "sicher"
   },
+  "msg_update_server_busy": {
+    "area": "Settings → Updates",
+    "context": "Line on the Updates page after 'Check for updates' failed twice because GitHub answered with a server error or not in time (the phone is online).",
+    "priority": 3,
+    "confidence": "sicher"
+  },
   "msg_update_allow_install": {
     "area": "Settings → Updates",
     "context": "Grey line at the top of Settings → Updates (from the update banner on the map: not shown, the banner keeps Install): Install tapped, Android's 'install unknown apps' permission is missing (its settings page opens).",

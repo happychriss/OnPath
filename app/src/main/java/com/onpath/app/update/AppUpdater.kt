@@ -77,18 +77,43 @@ object AppUpdater {
 
     // ------------------------------------------------------------------ network (background thread)
 
-    /** Latest release from GitHub, or null if there is none with an APK. Throws on network errors. */
-    fun fetchLatest(repo: String): Release? =
-        getJson("https://api.github.com/repos/$repo/releases/latest")?.let { parseRelease(it) } // 404: no release published yet
+    /** The GitHub API as the update check asks it; the tests point it at a local server with short times. */
+    data class Api(val base: String = "https://api.github.com", val retryPauseMs: Long = 3_000L, val readTimeoutMs: Int = 20_000)
+
+    /** The update server is the likely trouble, not the phone's connection: GitHub said 5xx or did not answer in time. */
+    class ServerBusy(what: String, cause: Exception? = null) : java.io.IOException(what, cause)
+
+    /** Latest release from GitHub, or null if there is none with an APK. Throws on network errors, [ServerBusy] included. */
+    fun fetchLatest(repo: String, api: Api = Api()): Release? =
+        getJson(api, "/repos/$repo/releases/latest")?.let { parseRelease(it) } // 404: no release published yet
 
     /** The newest releases (pre-releases too) as JSON text, for Developer tools → Internal updates ([UpdateChoice]). Throws on network errors. */
-    fun fetchList(repo: String): String =
-        getJson("https://api.github.com/repos/$repo/releases?per_page=10") ?: "[]"
+    fun fetchList(repo: String, api: Api = Api()): String =
+        getJson(api, "/repos/$repo/releases?per_page=10") ?: "[]"
 
-    /** GET [url] from the GitHub API: the body on 200, null on 404; throws on other answers and network errors. */
-    private fun getJson(url: String): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000; readTimeout = 20_000
+    /** [getJsonOnce], tried once more after a short pause when the server is busy. */
+    private fun getJson(api: Api, path: String): String? {
+        try {
+            return getJsonOnce(api, path)
+        } catch (e: ServerBusy) {
+            Problems.warn("update", "Update check: ${e.message}; trying it once more", e)
+        }
+        Thread.sleep(api.retryPauseMs)
+        try {
+            return getJsonOnce(api, path)
+        } catch (e: ServerBusy) {
+            Problems.warn("update", "Update check: ${e.message} again; given up", e)
+            throw e
+        }
+    }
+
+    /**
+     * GET [path] from the GitHub API: the body on 200, null on 404; [ServerBusy] on a 5xx or a timeout, other
+     * exceptions on other answers and network errors.
+     */
+    private fun getJsonOnce(api: Api, path: String): String? {
+        val conn = (URL(api.base + path).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000; readTimeout = api.readTimeoutMs
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", UserAgent.of(BuildConfig.VERSION_NAME))
         }
@@ -96,8 +121,11 @@ object AppUpdater {
             return when (conn.responseCode) {
                 200 -> conn.inputStream.bufferedReader().use { it.readText() }
                 404 -> null
+                in 500..599 -> throw ServerBusy("GitHub answered ${conn.responseCode}")
                 else -> error("GitHub answered ${conn.responseCode}")
             }
+        } catch (e: java.net.SocketTimeoutException) {
+            throw ServerBusy("GitHub did not answer in time", e)
         } finally {
             conn.disconnect()
         }

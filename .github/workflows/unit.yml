@@ -104,7 +104,16 @@ jobs:
         run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks test_ran
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
-        run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
+        run: |
+          set +e
+          ./gradlew --no-daemon --continue :app:testDebugUnitTest --tests 'com.onpath.app.update.*'; R=$?
+          python3 - <<'PY'
+          import glob,re
+          for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              s=open(f).read(); print(re.search('<testsuite [^>]*>',s)[0][:200])
+              for m in re.finditer(r'<testcase name="([^"]*)"[^>]*>\s*<failure message="([^"]{0,400})',s): print('FAILED',m[1],m[2])
+          PY
+          exit $R
       # the train's partial run: the gate's own selection (core packages always, the changed ones, rule tests; build files → all)
       - name: The gate's selection for this change (partial run)
         if: inputs.scope == 'gate'

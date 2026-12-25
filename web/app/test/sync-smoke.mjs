@@ -693,7 +693,6 @@ await L.waitForFunction(() => window.__sync.status.full, null, { timeout: 30_000
 sb = await saveBtn(L);
 check(sb.state === 'full' && sb.title.startsWith('Mailbox full') && !sb.hint && (await status(L)).pending >= 1, `507: Save amber, tooltip "Mailbox full – …", the change kept (${JSON.stringify(sb)})`);
 LIMITS.items = 1000;
-await L.evaluate(() => { const s = window.__sync, f = s.changed.bind(s); s.changed = () => setTimeout(f, 3000); }); // PROOF: the redraw 3 s late
 await sendMark(L);
 await L.click('#menuSavePlan');
 await sent(L);
@@ -703,8 +702,6 @@ await waitUntil(async () => (await saveBtn(L)).state === 'done');
 const room = { phone: await phone.titles(), save: (await saveBtn(L)).state, status: await status(L) };
 check(room.phone.includes('Neuweg') && room.save === 'done', `room again: Save sends it, no longer amber (${JSON.stringify(room)})`);
 
-await L.evaluate(() => { delete window.__sync.changed; });
-if (process.env.PROOF_STOP) { console.log('PROOF fails:', JSON.stringify(fails)); process.exit(fails.length ? 1 : 0); }
 // ---- 13. the server holds nothing readable ----
 const rows = env.SYNC.sqlite.prepare('SELECT blob FROM item').all();
 const raw = rows.map((r) => Buffer.from(r.blob, 'base64url').toString('latin1')).join('|');
