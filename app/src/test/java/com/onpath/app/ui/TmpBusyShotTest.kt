@@ -18,8 +18,9 @@ class TmpBusyShotTest {
     private fun shot(l: Locale) {
         val before = Locale.getDefault(); Locale.setDefault(l)
         try {
-            paparazzi.snapshot { Frame { Column(Modifier.padding(16.dp)) {
-                UpdateSectionContent(AppViewModel.UpdateState.Failed(Txt.s(Res.string.msg_update_server_busy)), "0.18.24", {}, {}) } } }
+            paparazzi.snapshot { OnPathTheme { androidx.compose.material3.Surface(Modifier.fillMaxSize()) { Column(Modifier.padding(16.dp)) {
+                AboutSection("0.18.24", false, {}) {
+                    UpdateSectionContent(AppViewModel.UpdateState.Failed(Txt.s(Res.string.msg_update_server_busy)), "0.18.24", {}, {}, compact = true) } } } } }
         } finally { Locale.setDefault(before) }
     }
     @Test fun de() = shot(Locale.GERMANY)
