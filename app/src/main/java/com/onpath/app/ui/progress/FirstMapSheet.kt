@@ -40,7 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
@@ -77,7 +77,10 @@ fun FirstMapSheet(ui: WaitWindowUi, buttons: List<WaitButton>, onSetting: () -> 
         DisposableEffect(window) { window?.setDimAmount(DIM); onDispose { } }
         AnimatedVisibility(up, enter = slideInVertically(tween(SLIDE_MS, easing = LinearOutSlowInEasing)) { it }) {
             // the paper goes on under the navigation bar: no strip of the map below the sheet
-            FirstMapSheetView(ui, buttons, Modifier.drawBehind { drawRect(OnPathColors.Paper, Offset(0f, size.height - 1f), Size(size.width, UNDER_BAR_DP.dp.toPx())) }, onSetting = onSetting)
+            FirstMapSheetView(ui, buttons, Modifier.drawWithContent {
+                // over the sheet's own shadow, from inside its empty lower edge
+                drawContent(); drawRect(OnPathColors.Paper, Offset(0f, size.height - 8.dp.toPx()), Size(size.width, UNDER_BAR_DP.dp.toPx()))
+            }, onSetting = onSetting)
         }
     }
 }
