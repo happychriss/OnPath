@@ -155,7 +155,7 @@ export async function search(text, near, reader, regionOf) {
     if (!spaces.some((s) => s.mask === p.mask && km(s.lat, s.lon, p.lat, p.lon) < 5)) spaces.push(p);
   }
   // a town that is named beside words nobody knows: shown when nothing else matches
-  for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value, exact: false, begun: false, town: true, part: true });
+  for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
   const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
   if (peaks) for (const [i, h] of hits(peaks, words, last)) {
     const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length;
