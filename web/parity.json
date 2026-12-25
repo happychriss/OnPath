@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "6d74b655601cef3162c7c8b5641c2ca38dce9a4d"
+      "blob": "2159b072667ca2bced1d7f97e88ba88380cd7f20"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -398,7 +398,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "c2df842bf3621444663aa7777a35c674f4760381"
+      "blob": "5155599a4def28e06ac84de952e67a658326cda3"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -3992,16 +3992,14 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "c2df842bf3621444663aa7777a35c674f4760381",
+      "blob": "5155599a4def28e06ac84de952e67a658326cda3",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
         "/** No open area has the map server's answer yet: whether it builds them is not known – the box waits for it ([com.onpath.app.ui.progress.OneWait.ANSWER_MS]). */",
         "* A limit of the map server holds the areas and no build can start (the doorman's `wait` \"day\" / \"off\", Chriss",
         "* [serverWait] and [retryAtMs] of the areas a limit holds (each its doorman `wait` and `retry_at`, epoch ms): the",
-        "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576",
-        "/** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */",
-        "cells.sumOf { knownBytes(states[it], sizes[it]) ?: ESTIMATED_REGION_BYTES }"
+        "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": {
@@ -4556,6 +4554,15 @@
         "val EMPTY = TownList(ByteArray(0))",
         "return all.filter { it.tier == 3 }.take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)"
       ]
+    },
+    "state/src/main/kotlin/com/onpath/app/ui/LoadAmount.kt": {
+      "blob": "5912e75260929a4f3ff0a0bad1290b16bedb7e3a",
+      "perf": [
+        "private val NEW_AREAS_MB = intArrayOf(0, 60, 85, 110, 130)",
+        "private const val FURTHER_AREA_MB = 30",
+        "fun newAreasMb(n: Int): Int = NEW_AREAS_MB[n.coerceIn(0, 4)] + (n - 4).coerceAtLeast(0) * FURTHER_AREA_MB",
+        "const val PACKAGE_MAX_BYTES = 4L * MB"
+      ]
     }
   },
   "refs": {
@@ -4760,6 +4767,7 @@
       "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/loadoverlay.ts": {
+      "state/src/main/kotlin/com/onpath/app/ui/LoadAmount.kt": "look: the app's one size line for maps, packages and routing data; the page says the routing data's bytes only (texts maps_bytes / maps_bytes_count) – it loads the map by the view, never a whole area",
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy"
     },
     "web/app/src/waitengine.ts": {

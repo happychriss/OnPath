@@ -509,6 +509,8 @@ dialog.pair .check b { letter-spacing: .08em; }
 /* the time left at the bar's right end, on its line, muted, never wrapped (Chriss 2026-12-06, Fassung C) */
 .waitwin .wwleft { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .waitwin .wwleft:empty { display: none; }
+.waitwin .wwsize { font-size: 14px; font-weight: 600; margin: 6px 0; }
+.waitwin .wwsize:empty { display: none; }
 .waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
 .waitwin.paused .wwbar > i { background: var(--muted); }
 /* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */
