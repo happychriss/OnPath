@@ -809,7 +809,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /** Moves the map's content down by [dyPx] px (up when negative), eased – the found place's menu (ui/PinMenuPlace). Never throws. Not
      *  `scrollBy`: MapLibre's moveBy sends no camera event at all (flow 10: the menu stayed over the search bar). */
     fun panBy(dyPx: Float) = runCatching { val c = map.projection.toScreenLocation(map.cameraPosition.target ?: return@runCatching)
-        map.easeCamera(CameraUpdateFactory.newLatLng(map.projection.fromScreenLocation(PointF(c.x, c.y - dyPx))), 300) }
+        map.easeCamera(CameraUpdateFactory.newLatLng(map.projection.fromScreenLocation(PointF(c.x, c.y - dyPx))), 4000) }
         .onFailure { Problems.warn("map", "Map did not move to make room for the place's menu", it) }
 
     /**
