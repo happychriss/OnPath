@@ -175,7 +175,7 @@ fun MapHost(
                     vm.mapData.onMapStyleLoaded(loadedFrom)
                     shownPois.styleLoaded(map)
                     try {
-                        val c = MapController(context, map, style)
+                        val c = MapController(context, map, style).also { it.flights.detail.view = mapView }
                         myCtrl[0] = c
                         ctrlRef.set(host, c)
                         onReady(c)
