@@ -224,8 +224,10 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
                     onMap { m -> centre = m.cameraPosition.target }
                     centre?.let { dist(it.latitude, it.longitude, far.lat, far.lon) < 60_000 } == true
                 }
+                // its routing data loads, then the way is calculated: both windows lie over the map and take every touch
+                // (a straight line stands in until then: only the plan's own two points)
+                waitUntil("the way is calculated", 120_000) { read { !it.planRun.routing && (it.route?.points?.size ?: 0) > plan.size } }
             }
-            waitNoLoadModal() // the plan's routing data loads: its window takes every touch
             val s = drawnPoiSymbol(POI_ID, POI_LAT, POI_LON, ICON_LAYER) // the user goes back to the POI
             waitNoLoadModal()
             hold(s.first, s.second)
