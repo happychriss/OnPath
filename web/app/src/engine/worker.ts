@@ -261,9 +261,9 @@ async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
 }
 
 /**
- * The page's own brake on the routing data (captain 2026-12-09): the host lets 30 /segments/ requests a minute per IP
- * through (web/host wrangler.toml SEGMENTS_RATE) – at most [SEGMENTS_PER_MINUTE] go out in any minute, the rest wait
- * their turn (never into the host's 60-s 429). Each request (also a retry) takes a slot.
+ * The page's own brake on the routing data (captain 2026-12-09): at most [SEGMENTS_PER_MINUTE] go out in any
+ * minute, the rest wait their turn – far below what the host lets through per IP (web/host wrangler.toml SEGMENTS_RATE), so
+ * a household's page and phones never run into its 60-s 429. Each request (also a retry) takes a slot.
  */
 const SEGMENTS_PER_MINUTE = 25;
 const segmentsSent: number[] = [];
@@ -326,7 +326,7 @@ async function body(r: Response, onBytes?: (n: number) => void): Promise<Uint8Ar
 
 /**
  * Parts asked for within the same moment, one range request per file for those side by side (captain 2026-12-09:
- * Chriss' 2 716 km import asked 46 single ranges in 0.1 s – the host's limit is 30 a minute). A gap of parts nobody
+ * Chriss' 2 716 km import asked 46 single ranges in 0.1 s). A gap of parts nobody
  * asked for is fetched along only when it is small ([GAP_MAX] bytes; those bytes are dropped). Only asks with the same
  * [AbortSignal] share a request (Abbrechen stops one plan's downloads, never another's).
  */

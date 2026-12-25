@@ -1147,7 +1147,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var routingDataBusy = false
 
     /**
-     * Newer routing data (BRouter tiles from brouter.de, weekly) for the route's tiles: at most every
+     * Newer routing data (BRouter tiles from our server, new ones weekly) for the route's tiles: at most every
      * [ROUTING_CHECK_MS]; a tile older than [ROUTING_MAX_AGE_DAYS] days is downloaded again when the server has a
      * newer one – on mobile data too (owner), unless Settings says maps only on Wi-Fi. Never during a tour.
      */

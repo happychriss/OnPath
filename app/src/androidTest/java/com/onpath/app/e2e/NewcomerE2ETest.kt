@@ -64,7 +64,7 @@ import kotlin.concurrent.thread
  * The NEWCOMER path (Chriss 2026-12-05: „vor allem neu-anfang, mit leeren karten, neue installation – dass bei den
  * einsteigern alles klappt, sonst verliert man vertrauen“): a fresh app – no map area, no routing data, no plan, no
  * tour, location NOT allowed – walked the way a person does it, with real taps on what the screen shows (UiAutomator on
- * visible texts, Android's real permission dialog), against the real TEST map server and brouter.de. One picture per
+ * visible texts, Android's real permission dialog), against the real TEST servers. One picture per
  * screen: /sdcard/e2e/neuanfang-<test>-<nn>-<screen>.png.
  *
  * What is not a person: the position comes from a test GPS provider (`cmd location`, one fix a second, Meran; the walk
@@ -124,7 +124,7 @@ class NewcomerE2ETest : E2EBase() {
         asGoal!!.click()
         waitUntil("„Als Ziel“: the plan from my position to the goal", 10_000, onTimeout = { n.pic("no-plan"); state() }) { waypointCount() == 2 }
 
-        // 4 · the route appears – along the ways once the routing data for here is there (loads by itself, brouter.de)
+        // 4 · the route appears – along the ways once the routing data for here is there (loads by itself)
         waitUntil("a route along the ways", 6 * 60_000L, onTimeout = { n.pic("no-route"); state() }) {
             n.read { v -> !v.planRun.routing && v.route?.legs?.let { l -> l.isNotEmpty() && l.none { it.straight } } == true }
         }
