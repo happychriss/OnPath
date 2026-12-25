@@ -324,7 +324,7 @@ class PlanRecalcSlice(
             val shown = result.map { untilDataIsHere(it.result, post) }
             val waits = shown.getOrNull() !== result.getOrNull()?.result
             taken(run, shown, reach.takeUnless { waits }, planner?.describeTries()?.takeIf { it.isNotEmpty() }, post, isActive)
-            if (waits) return@launch // the run after the data checks what it finds
+            if (waits) return@launchSafe // the run after the data checks what it finds
             checkDetours(result.getOrNull()?.result) // after the route is on the map: it never waits for this
             if (reachBusy) result.getOrNull()?.result?.let { reachWhenFree(run, it, cancel) }
             // a run that really routed and whose route is the plan's now (not superseded, not the stored line kept, not the settling)
