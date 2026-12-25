@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-25, feat/search-location-note, Chriss): parity reason (1) app only – a note with OK, once, before the first online search („ungefährer Standort, auf etwa 3 km gerundet“). The planner sends the rounded map centre and has no note. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/cell-near-5km, Chriss): parity reason (1) app only – the phone's first map (after the location step) asks for its areas so that the request tells no more than about 5 × 5 km; the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
@@ -53,6 +54,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
 - [cloud] **round-trip wish: „Vorlieben“ instead of „Ziel“** (Chriss 2026-12-25, no merge before the captain's go), branch fix/suggest-preferences-label: strings_suggest (key suggest_ui_ziel → suggest_ui_prefs), SuggestSheet.kt, suggest.ts, i18n meta – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest SuggestAbout/Character/Generate/Score/TourSuggester/SuggestText, settings.json (both), SuggestSheet.kt, suggest.ts, strings_suggest – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
