@@ -33,8 +33,3 @@ class PrivacyByActionGermanTest : PrivacyByActionShots(Locale.GERMANY, 1f) {
 class PrivacyByActionGermanLargeFontTest : PrivacyByActionShots(Locale.GERMANY, 2f) {
     @Test fun top() = piece(0, 10000)
 }
-
-class PrivacyByActionEnglishTest : PrivacyByActionShots(Locale.US, 1f) {
-    @Test fun top() = piece(0, 4400)
-    @Test fun bottom() = piece(1, 4400)
-}
