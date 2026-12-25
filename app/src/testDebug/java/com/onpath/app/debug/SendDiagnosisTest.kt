@@ -6,6 +6,7 @@ import android.net.Uri
 import com.onpath.app.ui.OnPathLinks
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +49,7 @@ class SendDiagnosisTest {
         assertEquals("the map stays grey\n\nbuild line", mail.getStringExtra(Intent.EXTRA_TEXT))
         assertEquals(uri, mail.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
         assertEquals("only mail apps", "mailto:", mail.selector!!.dataString)
+        assertNull("with a type Android finds no mail app", mail.type)
         assertTrue("the mail app may read it", mail.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
     }
 }
