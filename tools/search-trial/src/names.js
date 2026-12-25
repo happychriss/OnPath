@@ -1,7 +1,7 @@
 // One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
 
 const dec = new TextDecoder();
-const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array };
+const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array };
 
 // Greek and Cyrillic letter by letter, the same table as LATIN in build_index.py
 const table = (from, to) => [...from].map((c, i) => [c, to.split(" ")[i]]);

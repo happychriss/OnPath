@@ -7,7 +7,7 @@ const KEPT = [TOWNS_KEY, PEAKS_KEY];
 const SPACES = 3;        // towns a query may mean, searched side by side
 const MARGIN_KM = 5;     // a street or restaurant may lie across the area's border
 const PEAK_KM = 20;     // a peak or hut named with a town
-const MAX_CELLS = 6;     // Workers open six connections at a time
+const MAX_CELLS = 8;     // areas of one question (Workers open six connections at a time, the others wait briefly)
 const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10 of the inhabitants) an approximate town must be
                                          // to stand beside results that match exactly: begun = they only begin like the query
 const ROWS = 10;
@@ -15,11 +15,11 @@ const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side b
 // words that need not match: they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
-const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka"], ["hut", "hutte rifugio refuge"],
+const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"],
   [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum", "museum musee museo"]].flatMap(([k, l]) => l.split(" ").map((w) => [w, k])));
 // kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos".split(" "));
-const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
+export const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
 
 // words that many peaks share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
 const COMMON = new Set("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti".split(" "));
@@ -36,6 +36,15 @@ export function cellsAround(lat, lon) {
   for (const a of [0, -1, 1]) for (const b of [0, -1, 1]) out.add(cellOf(lat + a * dy, lon + b * dx));
   return [...out];
 }
+
+/** The areas a town may mean: its own, those in which it has streets, then its surroundings. */
+function cellsOf(s) {
+  const around = cellsAround(s.lat, s.lon), own = s.at === undefined || !s.names.cellOff ? [] : [...s.names.cellAt.subarray(s.names.cellOff[s.at], s.names.cellOff[s.at + 1])];
+  return [...new Set([around[0], ...own.map((c) => `${c >> 10}-${c & 1023}`), ...around])];
+}
+
+/** How many words of [name] the query does not say; of a name in two languages the better half counts. */
+const unsaid = (name, words) => Math.min(...name.split(/ [-/] /).map((n) => tokens(n).filter((t) => !words.includes(t) && !JOIN.has(t) && !KIND.has(t)).length));
 
 /** Items of [names] whose words match the query words: item → { mask of matched words, cost }. */
 function hits(names, words, last) {
@@ -109,7 +118,9 @@ export function parts(text) {
 /** The rows for [text]; [near]: the rough position. [regionOf], only to compare (ask_questions.mjs): all areas of the region
  *  around a point; then the own region is searched first and the named towns' regions one after the other. */
 export async function search(text, near, reader, regionOf) {
-  const { number, named } = parts(text), core = named.filter((t) => !JOIN.has(t));
+  const { number, named } = parts(text);
+  let core = named.filter((t) => !JOIN.has(t));
+  if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
   const words = core.length ? core : named;
   if (!words.length) return [];
   const last = words.length - 1, whole = (1 << words.length) - 1;
@@ -135,7 +146,7 @@ export async function search(text, near, reader, regionOf) {
     const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
     if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)), exact: exact(h, h.mask), begun: h.begun, town: true });
     // the town usually ends the query, or begins it ("Hilden Olive")
-    if (words.length > 1 && h.mask !== whole) places.push({ lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
+    if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
   }
   places.sort((a, b) => b.value - a.value);
   const spaces = [];
@@ -143,6 +154,8 @@ export async function search(text, near, reader, regionOf) {
     if (spaces.length === SPACES) break;
     if (!spaces.some((s) => s.mask === p.mask && km(s.lat, s.lon, p.lat, p.lon) < 5)) spaces.push(p);
   }
+  // a town that is named beside words nobody knows: shown when nothing else matches
+  for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value, exact: false, begun: false, town: true, part: true });
   const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
   if (peaks) for (const [i, h] of hits(peaks, words, last)) {
     const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length;
@@ -170,16 +183,25 @@ export async function search(text, near, reader, regionOf) {
       });
       for (const [i, h] of hits(names, words, last)) {
         const lat = names.lat[i] / 1e5, lon = names.lon[i] / 1e5, kind = names.kindOf(i), own = h.mask | kindMask(kind), said = inArea[names.area[i]] & ~own;
+        const whole2 = (own & full) === full; // the name says it all: no town is meant, only the distance to the person counts
         let best = null;
-        for (const s of from) {
+        for (const s of whole2 ? [here] : from) {
           const mask = own | s.mask | said;
-          if ((mask & full) !== full || !(h.mask & ~s.mask & ~said)) continue; // together they say the whole query, the item more than the town
+          const own2 = h.mask & ~s.mask & ~said, missing = full & ~mask;
+          if (!own2 || (s.typos && !(own2 & must))) continue; // together they say the whole query, the item more than the town
+          // one word that nobody knows may be missing beside a name that is said completely
+          if (missing && (h.typos || h.begun || !(own2 & must) || bits(full) < 3 && !number || bits(missing) > 1)) continue;
           const dist = km(s.lat, s.lon, lat, lon);
           const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (s.mask ? 0.12 * dist : 0.8 * Math.log10(1 + dist))
             + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
           if (!best || v > best.value) best = { value: v, mask };
         }
-        if (best) rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value, exact: exact(h, best.mask), begun: h.begun, cell: c });
+        if (!best) continue;
+        const extra = unsaid(names.name(i), words), part = (best.mask & full) !== full;
+        if (part && extra) continue;
+        // a name that the query says completely, close by, stands before famous names that only begin like it
+        const complete = whole2 && !extra && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
+        rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask), begun: h.begun, cell: c, whole: whole2, part });
       }
     }
     return rows;
@@ -195,14 +217,15 @@ export async function search(text, near, reader, regionOf) {
   }
   const cells = new Map(); // area → the towns that led to it; every town's own area before any neighbour
   // the person's own surroundings before towns that the query only resembles
-  const lists = [...spaces.filter((s) => !s.typos), here, ...spaces.filter((s) => s.typos)].map((s) => [s, cellsAround(s.lat, s.lon)]);
-  for (let k = 0; k < 4; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
+  const lists = [...spaces.filter((s) => !s.typos), here, ...spaces.filter((s) => s.typos)].map((s) => [s, cellsOf(s)]);
+  for (let k = 0; k < 8; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
   rows.push(...await areas(cells));
   return finish(rows, number, reader);
 }
 
 /** Exact matches alone; without one the approximate ones; a far more important town always stays (README.md "Which rows"). */
 async function finish(rows, number, reader) {
+  if (rows.some((r) => !r.part)) rows = rows.filter((r) => !r.part);
   rows.sort((a, b) => b.value - a.value);
   const exact = rows.filter((r) => r.exact);
   let shown = rows;
@@ -229,6 +252,8 @@ async function finish(rows, number, reader) {
     if (line) r.house = { number: line[0], lat: r.lat + line[1] / 1e5, lon: r.lon + line[2] / 1e5, area: r.names.areaOf(r.i) };
   })));
   for (const [row, r] of pieces) if (r.house && !row.number) Object.assign(row, r.house);
+  // no town named: the streets that have the house first
+  if (out.some((r) => r.number && r.whole)) out.sort((a, b) => Boolean(b.number && b.whole) - Boolean(a.number && a.whole));
   // a longer street has pieces further apart: the one with the house first – never a house in another town before the right street
   for (let k = 1; k < out.length; k++) {
     const r = out[k], first = out.findIndex((o) => !o.number && o.kind === "street" && o.name === r.name && km(o.lat, o.lon, r.lat, r.lon) < 3);

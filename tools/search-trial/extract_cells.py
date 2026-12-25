@@ -4,7 +4,8 @@
   extract_cells.py COUNTRY.osm.pbf OUT_DIR CC      # needs osmium-tool and pip install osmium shapely scipy numpy
 
 Writes OUT_DIR/CC/X-Y.tsv, one line each: kind, name, other names (|), area, importance, latitude and longitude (1e-5 degrees),
-house numbers ("40:12:-30|…", the position relative to the street). And OUT_DIR/CC.stations.tsv in extract_osm.py's format.
+house numbers ("40:12:-30|…", the position relative to the street). And OUT_DIR/CC.stations.tsv in extract_osm.py's format, and
+OUT_DIR/CC.places.tsv: kind, name, all other names (|), latitude, longitude, inhabitants of towns, villages and districts.
 
 Which town a street belongs to: OpenStreetMap's boundaries mean different things in every country (a municipality is level 8
 in Germany, 7 in Portugal, Berlin is 4). So no table per country: a boundary counts as a town when a city, town or village of
@@ -12,6 +13,7 @@ the same name lies inside it, and the smallest such boundary around the street w
 """
 import math
 import os
+import re
 import subprocess
 import sys
 import time
@@ -29,20 +31,27 @@ from build_index import normalize
 
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 TOWN, PLACE = ("city", "town", "village"), ("city", "town", "village", "hamlet")
+DISTRICT = ("borough", "suburb", "quarter")
 ROAD = ("motorway trunk primary secondary tertiary unclassified residential living_street pedestrian service track road footway path cycleway steps "
         "bridleway").split()
 AMENITY = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "biergarten": "bar", "fast_food": "fast_food"}
 TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping"}
-IMP = {"train": 25, "museum": 20, "castle": 22, "hotel": 12, "camping": 12}
+IMP = {"train": 25, "hamlet": 15, "museum": 20, "castle": 22, "hotel": 12, "camping": 12}
 SAME_STREET = 0.02  # degrees: houses without their street in the same town join the street of that name this close
 
 
 def kind_of(t):
-    if t.get("railway") in ("station", "halt") and t.get("station") not in ("subway", "funicular", "light_rail") and t.get("usage") != "tourism":
+    if t.get("railway") in ("station", "halt") and t.get("station") != "funicular" and t.get("usage") != "tourism":
         return "train"
     if t.get("historic") == "castle":
         return "castle"
     return TOURISM.get(t.get("tourism")) or AMENITY.get(t.get("amenity"))
+
+
+def all_names(t):
+    keys = ("alt_name", "official_name", "old_name", "short_name", "int_name", "loc_name")
+    out = [v.strip() for k, vs in ((x.k, x.v) for x in t) if k in keys or re.fullmatch("name:[a-z]{2}(-Latn)?", k) for v in vs.split(";")]
+    return "|".join(v for v in dict.fromkeys(out) if v and v != t["name"] and "|" not in v)
 
 
 def others(t):
@@ -60,7 +69,7 @@ class Ids(dict):
 def read(pbf):
     """One pass over the country: roads, addresses, places and boundaries as arrays."""
     text = Ids()
-    road, house, poi, place, bounds = [array("i") for _ in range(3)], [array("i") for _ in range(5)], [], [], []
+    road, house, poi, place, bounds, towns = [array("i") for _ in range(3)], [array("i") for _ in range(5)], [], [], [], []
     make = osmium.geom.WKBFactory()
     fp = (osmium.FileProcessor(pbf).with_locations()
           .with_areas(TagFilter(("boundary", "administrative")))
@@ -82,6 +91,8 @@ def read(pbf):
             la, lo = at.lat, at.lon
             if t.get("place") in PLACE and "name" in t:
                 place.append((t["place"], t["name"], la, lo))
+            if t.get("place") in TOWN + DISTRICT and "name" in t:
+                towns.append((t["place"], t["name"], all_names(t), f"{la:.5f}", f"{lo:.5f}", re.sub("[^0-9]", "", t.get("population", ""))))
         elif o.is_way():
             if not (("highway" in t and "name" in t) or "addr:housenumber" in t or kind_of(t)):
                 continue
@@ -102,10 +113,10 @@ def read(pbf):
         if street:
             for a, v in zip(house, (text[street, ""], text[num.replace(" ", ""), None], x, y, text[t.get("addr:city", ""), None])):
                 a.append(v)
-        kind = kind_of(t) if "name" in t else None
+        kind = (kind_of(t) or ("hamlet" if t.get("place") == "hamlet" and o.is_node() else None)) if "name" in t else None
         if kind:
             poi.append((kind, t["name"], others(t), IMP.get(kind, 10) + (5 if "wikidata" in t or "wikipedia" in t else 0), x, y))
-    return list(text), [np.array(a, dtype=np.int64) for a in road], [np.array(a, dtype=np.int64) for a in house], poi, place, bounds
+    return list(text), [np.array(a, dtype=np.int64) for a in road], [np.array(a, dtype=np.int64) for a in house], poi, place, bounds, towns
 
 
 class Where:
@@ -160,10 +171,12 @@ def main(pbf, out, cc):
     os.makedirs(os.path.join(out, cc), exist_ok=True)
     subprocess.run(["osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, pbf, "nwr/addr:housenumber", "w/highway=" + ",".join(ROAD + [r + "_link" for r in ROAD[:5]]),
                     "nwr/amenity=" + ",".join(AMENITY), "nwr/tourism=" + ",".join(TOURISM), "nwr/historic=castle", "nw/railway=station,halt",
-                    "r/boundary=administrative", "n/place=" + ",".join(PLACE)], check=True)
+                    "r/boundary=administrative", "n/place=" + ",".join(PLACE + DISTRICT)], check=True)
     said(f"filtered: {os.path.getsize(small) / 1e6:.0f} of {os.path.getsize(pbf) / 1e6:.0f} MB")
-    text, road, house, poi, place, bounds = read(small)
+    text, road, house, poi, place, bounds, towns = read(small)
     os.remove(small)
+    with open(os.path.join(out, cc + ".places.tsv"), "w", encoding="utf-8") as f:
+        f.writelines("\t".join(" ".join(v.split()) for v in l) + "\n" for l in towns)
     where = Where(place, bounds)
     said(f"read: {len(road[0])} roads, {len(house[0])} addresses, {len(poi)} places to go, {len(place)} places, {len(bounds)} boundaries, {len(where.towns)} of them towns")
 

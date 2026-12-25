@@ -36,6 +36,7 @@ def item(name, lat, lon, imp, kind, area="", **more):
 write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
     item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
@@ -47,6 +48,7 @@ houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
 piece = "90\\t0\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
+    item("Randweg", 51.1, 6.9, 5, "street", "Weitstadt"),
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
@@ -69,6 +71,12 @@ test("an address: the house where the data has it, else the street in the right 
   assert.deepEqual([street.name, street.area], ["Mittelstraße", "Hilden"]);
 });
 
+test("a street at the far edge of a large town is found, also with a word nobody knows; without the street the town is shown", async () => {
+  const far = { lat: 48, lon: 11 };
+  for (const q of ["Randweg 3, Weitstadt", "Randweg Weitstadt K", "Randweg 3, Weitstadt Kreisfrei"]) assert.equal((await ask(q, new Map(), far)).rows[0]?.name, "Randweg", q);
+  assert.deepEqual((await ask("Qqqstraße 3, Weitstadt", new Map(), far)).rows.map((r) => r.name), ["Weitstadt"]);
+});
+
 test("exact rows stand alone, but a far more important town stays beside names that only begin like the query", async () => {
   assert.deepEqual((await ask("Bozn")).rows.map((r) => r.name), ["Bozen / Bolzano", "Bozna"]);
   assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan"]);
@@ -79,7 +87,7 @@ test("a hut or peak is found without a town, written together, apart or with a m
   for (const q of ["Olpererhütte", "Olperer Hütte", "Olperehütte"]) assert.equal((await ask(q)).rows[0]?.name, "Olperer Hütte", q);
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
-  assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), [], "a common word and a town are no peak");
+  assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
 });
 
 test("at most three steps after a start, none for a town once the towns are in memory", async () => {

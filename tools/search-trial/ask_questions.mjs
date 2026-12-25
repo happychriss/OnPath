@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { queryWords, tokens } from "./src/names.js";
-import { cellsAround, parts, Reader, search } from "./src/search.js";
+import { cellsAround, KIND, parts, Reader, search } from "./src/search.js";
 
 const [dir, list, ...flags] = process.argv.slice(2), HILDEN = { lat: 51.17, lon: 6.93 };
 const show = flags.includes("show"), regions = flags.includes("regions");
@@ -28,10 +28,11 @@ const kept = [...memory].filter(([k]) => !k.startsWith("cells/"));
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const at = (names, i) => ({ lat: names.lat[i] / 1e5, lon: names.lon[i] / 1e5 });
 
-/** The items of [names] with every word of [name], within [within] km of [p]. */
+/** The items of [names] with every word of [name], within [within] km of [p]; a word for the kind need not be there. */
 function named(names, name, p, within) {
   let left = null;
-  for (const q of queryWords(name).filter((w) => w.length > 2)) {
+  const words = queryWords(name).filter((w) => w.length > 2), core = words.filter((w) => !KIND.has(w));
+  for (const q of core.length ? core : words) {
     const items = new Set();
     for (const w of names?.match(q, false, true).keys() ?? []) for (let k = names.postOff[w]; k < names.postOff[w + 1]; k++) items.add(names.post[k]);
     left = left ? left.intersection(items) : items;
@@ -41,7 +42,7 @@ function named(names, name, p, within) {
 
 /** Does the index hold the right answer near [p]? */
 async function known(kind, name, p, within) {
-  if (kind !== "address" && kind !== "restaurant") return kept.some(([, names]) => named(names, name, p, within).length);
+  if (kind !== "address" && kind !== "restaurant") return kept.some(([, names]) => named(names, name, p, within).some((i) => kind !== "station" || names.kindOf(i) === "train"));
   const { number, named: words } = parts(name), reader = new Reader(store, new Map());
   for (const c of cellsAround(p.lat, p.lon)) {
     const names = await reader.names(`cells/${c}.bin.gz`);
@@ -88,7 +89,7 @@ for (const [group, half, text, ...n] of questions) {
       cost.reads.push(way ? areas.length + reader.steps.filter((s) => s.name !== "areas").reduce((m, s) => m + s.reads, 0) : reader.reads);
       cost.kB.push(reader.bytes / 1e3);
       costs.set(way, cost);
-      const row = rows.findIndex((r) => km(r, p) < within);
+      const row = rows.findIndex((r) => km(r, p) < within && (kind !== "station" || r.kind === "train"));
       for (const set of inData ? ["all", "in the data"] : ["all"]) {
         const key = `${half.padEnd(5)}${set.padEnd(12)}${group.padEnd(24)}${from}  ${way}`, c = counts.get(key) ?? { n: 0, first: 0, three: 0, ten: 0, wrong: 0, street: 0 };
         c.n++; c.first += row === 0; c.three += row >= 0 && row < 3; c.ten += row >= 0;

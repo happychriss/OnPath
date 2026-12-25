@@ -144,7 +144,7 @@ jobs:
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
             /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
             tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
-            mv "cells/$cc.stations.tsv" names/
+            mv "cells/$cc.stations.tsv" "cells/$cc.places.tsv" names/
             rm -rf "$RUNNER_TEMP/map.osm.pbf" names/*.osm.pbf "cells/$cc"
           done
           ls -l names
@@ -200,12 +200,12 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns
           python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv
           mkdir parts
           for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
           python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
+          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
           ask data/overture.tsv show > hits-2.txt

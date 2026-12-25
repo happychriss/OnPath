@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build the search trial's index files (README.md).
 
-  build_index.py OUT_DIR towns                    # the towns of Europe, from Overture's open divisions (needs pyarrow)
+  build_index.py OUT_DIR towns [CC.places.tsv …]  # the towns of Europe, from Overture's open divisions (needs pyarrow); with
+                                                  # extract_cells.py's places and after "cells": also districts, more names,
+                                                  # and the map cells in which a town has streets
   build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py
   build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
   build_index.py OUT_DIR 10/531/342 [10/x/y …]    # single cells, from the published ones
@@ -88,6 +90,10 @@ def write_names(path, items, quiet=False):
     for w in order:
         plist.extend(post[w])
         poff.append(len(plist))
+    cell_off, cell_at = array("I", [0]), array("I")
+    for it in items:
+        cell_at.extend(it.get("cells", ()))
+        cell_off.append(len(cell_at))
     sections = [
         ("lat", array("i", [it["lat"] for it in items]).tobytes()),
         ("lon", array("i", [it["lon"] for it in items]).tobytes()),
@@ -98,6 +104,7 @@ def write_names(path, items, quiet=False):
         ("houseOff", array("I", [it.get("houses", (0, 0))[0] for it in items]).tobytes()),
         ("houseLen", array("I", [it.get("houses", (0, 0))[1] for it in items]).tobytes()),
         ("area", array("H", [area_at[it.get("area", "")] for it in items]).tobytes()),
+        *([("cellOff", cell_off.tobytes()), ("cellAt", cell_at.tobytes())] if cell_at else []),
         ("imp", bytes(it["imp"] for it in items)),
         ("kind", bytes(kind_at[it.get("kind", "")] for it in items)),
         ("names", b"".join(names)),
@@ -115,7 +122,7 @@ def write_names(path, items, quiet=False):
           f"{(len(head) + len(body)) / 1e6:.1f} MB unpacked")
 
 
-def build_towns(out):
+def build_towns(out, places):
     import pyarrow.compute as pc
     import pyarrow.dataset as ds
     import pyarrow.fs as fs
@@ -132,14 +139,85 @@ def build_towns(out):
         words = words_of(name, *others)
         if not words:
             continue
+        full = {normalize(n) for n in (name, *others)}
         pop = r["population"] or 0
         imp = round(10 * math.log10(pop)) if pop > 10 else CLASS_IMP.get(r["class"], 25) - 5
         german = next((v for k, v in (r["names"]["common"] or []) if k == "de"), None)
         shown = f"{german} / {name}" if german and german != name else name
-        items.append({"name": shown, "words": words, "imp": min(255, imp), "kind": r["class"] or "town", "area": r["country"] or "",
+        items.append({"name": shown, "words": words, "imp": min(255, imp), "kind": r["class"] or "town", "area": r["country"] or "", "full": full,
                       "lat": round(r["bbox"]["ymin"] * 1e5), "lon": round(r["bbox"]["xmin"] * 1e5)})
+    if places:
+        add_places(items, places)
+        add_cells(items, os.path.join(out, "extent.tsv"))
     items.sort(key=lambda i: (-i["imp"], i["name"]))
     write_names(os.path.join(out, "towns.bin.gz"), items)
+
+
+class Near:
+    """Places by their names and position."""
+    def __init__(self, items):
+        self.by = defaultdict(list)
+        for it in items:
+            self.add(it)
+
+    def add(self, it):
+        for n in it["full"]:
+            self.by[n].append(it)
+
+    def find(self, names, lat, lon, km):
+        best = None
+        for n in names:
+            for it in self.by.get(n, ()):
+                d = math.hypot(it["lat"] - lat, (it["lon"] - lon) * math.cos(math.radians(lat / 1e5))) * 1.113e-3
+                if d < km and (not best or d < best[0]):
+                    best = d, it
+        return best and best[1]
+
+
+def add_places(items, paths):
+    """OpenStreetMap's other names of the towns, and the districts, which Overture's towns leave out."""
+    near, new, named = Near(items), 0, 0
+    for path in paths:
+        for line in open(path, encoding="utf-8"):
+            kind, name, others, lat, lon, pop = line.rstrip("\n").split("\t")
+            names = [name, *(others.split("|") if others else [])]
+            words, full = words_of(*names), {normalize(n) for n in names} - {""}
+            if not words or not full:
+                continue
+            lat, lon, pop = round(float(lat) * 1e5), round(float(lon) * 1e5), int(pop[:8] or 0)
+            it = near.find(full, lat, lon, 4 if kind in CLASS_IMP else 2)
+            if it:
+                named += not words <= it["words"]
+                it["words"], it["full"] = it["words"] | words, it["full"] | full
+                continue
+            it = {"name": name, "words": words, "full": full, "kind": kind, "area": os.path.basename(path)[:2], "lat": lat, "lon": lon,
+                  "imp": min(255, round(10 * math.log10(pop))) if pop > 10 else {"city": 45, "town": 35, "village": 20, "borough": 28}.get(kind, 22)}
+            items.append(it)
+            near.add(it)
+            new += 1
+    print(f"places of OpenStreetMap: {new} new, {named} with more names")
+
+
+def add_cells(items, path):
+    """The map cells in which a town has streets – a municipality may be far larger than the surroundings of its middle. Names
+    that only addresses use ("Viby J", "'s-Gravenhage") become towns of their own."""
+    near, first = Near(items), len(items)
+    lines = [line.rstrip("\n").split("\t") for line in open(path, encoding="utf-8")]
+    for name, cell, n, lat, lon in sorted(lines, key=lambda r: (-int(r[2]), r[0], r[1])):
+        n, lat, lon, full = int(n), int(lat), int(lon), {normalize(name)} - {""}
+        it = near.find(full, lat, lon, 40)
+        if not it:
+            words = words_of(name)
+            if n < 5 or not words:
+                continue
+            it = {"name": name, "words": words, "full": full, "kind": "area", "area": "", "lat": lat, "lon": lon, "imp": 18}
+            items.append(it)
+            near.add(it)
+        x, y = map(int, cell.split("-"))
+        it.setdefault("cells", [])
+        if len(it["cells"]) < 8:
+            it["cells"].append(x << 10 | y)
+    print(f"{len(items) - first} names only from addresses, {sum(len(i.get('cells', ())) > 1 for i in items)} towns in several cells")
 
 
 TAIL = re.compile("(.{3,})(hutte|haus|spitze|horn|kogel|kopf)$")
@@ -200,12 +278,19 @@ def build_one(job):
     out, cell, paths = job
     items, houses = cell_items(paths)
     if not items:
-        return 0, 0, 0
+        return 0, 0, 0, []
     path = os.path.join(out, "cells", cell)
     write_names(path + ".bin.gz", items, quiet=True)
     with open(path + ".houses", "wb") as f:
         f.write(houses)
-    return len(items), os.path.getsize(path + ".bin.gz"), len(houses)
+    towns = defaultdict(list)  # the town, and the one of the addresses, but not the nearest place, which comes first
+    for it in items:
+        if it["kind"] == "street":
+            a = it["area"].split(", ")
+            for name in a[1:] or a:
+                towns[name].append((it["lat"], it["lon"]))
+    extent = [(name, cell, len(p), round(sum(a for a, _ in p) / len(p)), round(sum(o for _, o in p) / len(p))) for name, p in towns.items() if name and len(p) > 1]
+    return len(items), os.path.getsize(path + ".bin.gz"), len(houses), extent
 
 
 def build_cells(out, parts):
@@ -217,6 +302,8 @@ def build_cells(out, parts):
         cells[os.path.basename(path)[:-4]].append(path)
     with Pool() as pool:
         done = pool.map(build_one, [(out, c, p) for c, p in sorted(cells.items())], chunksize=20)
+    with open(os.path.join(out, "extent.tsv"), "w", encoding="utf-8") as f:
+        f.writelines("\t".join(map(str, e)) + "\n" for d in done for e in d[3])
     size = sorted(d[1] for d in done)
     print(f"{len(done)} cells: {sum(d[0] for d in done)} names, {sum(size) / 1e6:.0f} MB packed (median {size[len(size) // 2] / 1e3:.0f} kB, "
           f"9 of 10 under {size[len(size) * 9 // 10] / 1e3:.0f} kB, largest {size[-1] / 1e6:.1f} MB), house numbers {sum(d[2] for d in done) / 1e6:.0f} MB")
@@ -270,7 +357,7 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     os.makedirs(sys.argv[1], exist_ok=True)
     if sys.argv[2] == "towns":
-        build_towns(sys.argv[1])
+        build_towns(sys.argv[1], sys.argv[3:])
     elif sys.argv[2] == "peaks":
         build_peaks(sys.argv[1], sys.argv[3:])
     elif sys.argv[2] == "cells":
