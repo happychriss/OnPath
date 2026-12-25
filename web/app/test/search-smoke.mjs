@@ -213,7 +213,12 @@ const menuRows = () => page.$$eval('.holdpopup.pinmenu .pointmenu button, #place
 const pinMenuOpen = () => page.waitForSelector('.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu', { timeout: 30_000 });
 const pickFirst = async (q) => { await searchFor(q); await page.click('#results .hit'); await pinMenuOpen(); await page.waitForTimeout(400); };
 const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; }, sel);
+// every frame until the menu is there: does the name chip show on the way?
+await page.evaluate(() => { window.__chipFrames = 0; const look = () => {
+  if (document.querySelector('.pinchip')?.checkVisibility()) window.__chipFrames++;
+  if (!document.querySelector('.pinmenu, .pinmenucard')) requestAnimationFrame(look); }; look(); });
 await pickFirst('Vellau');
+const chipFrames = await page.evaluate(() => window.__chipFrames);
 const CANCEL = await page.evaluate(() => window.__t('common_cancel'));
 let rows = await menuRows();
 console.log('empty plan, menu:', rows.join(' · '));
@@ -232,7 +237,7 @@ await pinMenuOpen();
 check(await page.locator('.holdpopup').count() === 1, 'the chip opens the place\'s menu in place of the map\'s, never beside it');
 const pinBox = await box('.candidate'), menuBox = await box('.holdpopup.pinmenu');
 check(!!menuBox && menuBox.y + menuBox.h <= pinBox.y + 2, `wide map: the menu above the pin (menu bottom ${menuBox && Math.round(menuBox.y + menuBox.h)}, pin top ${Math.round(pinBox.y)})`);
-check(await page.locator('.pinchip').isHidden(), 'the name chip hides while the menu is open (the menu has the name on top)');
+check(chipFrames === 0 && await page.locator('.pinchip').isHidden(), `the name chip shows neither on the flight (${chipFrames} frames) nor while the menu is open (the menu has the name on top)`);
 await page.click('.holdpopup.pinmenu button:has-text("Set as start")');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1, null, { timeout: 10_000 });
 check(await page.locator('.candidate').count() === 0 && await page.locator('.holdpopup.pinmenu').count() === 0, 'Set as start: the place is the start, pin and menu gone');
