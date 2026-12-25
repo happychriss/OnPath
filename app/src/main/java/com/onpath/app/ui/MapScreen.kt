@@ -98,7 +98,7 @@ fun MapScreen(
     }
     val gps = gpsNow.first
     val hasFix = gpsNow.second
-    // Plan, my position off the map (owner, variant 3): the distance under the locate icon, throttled – the
+    // Plan, my position off the map (owner): the distance under the locate icon, throttled – the
     // position it is made from moves on only after ≥ 50 m / 5 % ([LocateDistance.moved]); the view comes with the camera
     val meNow by vm.tracker.location.collectAsState()
     var labelMe by remember { mutableStateOf<com.onpath.app.routing.GeoPoint?>(null) }
@@ -111,8 +111,8 @@ fun MapScreen(
     // derived: the camera changes the view every frame, the label's text only now and then – only that recomposes
     val locateLabel by remember(gps, hasFix) { derivedStateOf { farMetres()?.let(LocateDistance::text) } }
     val onLocate = {
-        if (vm.tourSession.mode == AppMode.PLAN && LocateDistance.tap(locateLabel != null) == LocateDistance.Tap.FRAME_BOTH) vm.map.showPlanAndMe()
-        else when (PlanGps.tap(vm.tourSession.mode == AppMode.PLAN, gps, hasFix)) {
+        // always to my position, also with the distance shown (owner); the plan has its own button (onFitRoute)
+        when (PlanGps.tap(vm.tourSession.mode == AppMode.PLAN, gps, hasFix)) {
             PlanGps.Tap.OPEN_SETTINGS -> {
                 runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
                     .onFailure { Problems.warn("ui", "Location settings screen could not be opened", it) }

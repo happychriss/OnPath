@@ -26,18 +26,18 @@ class MapControlsEnabledTest {
     @Test fun everyPlanState() {
         check("empty plan, fresh start: nothing on the map, no history",
             MapControlsEnabled.In(P), eye = false, whole = false, undo = false, redo = false)
-        check("one point: no line yet; the point is an edit – Undo takes it back",
-            MapControlsEnabled.In(P, canUndo = true), eye = false, whole = false, undo = true, redo = false)
+        check("one point: no line to hide, whole route goes to the point; the point is an edit – Undo takes it back",
+            MapControlsEnabled.In(P, planPoints = true, canUndo = true), eye = false, whole = true, undo = true, redo = false)
         check("two points, route ready: a line to hide and to show whole",
             MapControlsEnabled.In(P, planLine = true, canUndo = true), eye = true, whole = true, undo = true, redo = false)
         check("a new route is calculated: the old line stays on the map (AppViewModel keeps route) – nothing flickers grey",
             MapControlsEnabled.In(P, planLine = true, canUndo = true), eye = true, whole = true, undo = true, redo = false)
-        check("routing failed without a tour: no line (route = null), the points stay – Undo still works",
-            MapControlsEnabled.In(P, planLine = false, canUndo = true), eye = false, whole = false, undo = true, redo = false)
+        check("routing failed without a tour: no line (route = null), the points stay – whole route shows them, Undo still works",
+            MapControlsEnabled.In(P, planLine = false, planPoints = true, canUndo = true), eye = false, whole = true, undo = true, redo = false)
         check("a track from My routes shown (no plan): its line; Undo would change the hidden plan behind it",
             MapControlsEnabled.In(P, shownLine = true, canUndo = true), eye = true, whole = true, undo = false, redo = false)
         check("a shown track without a line (empty recording): nothing to hide or fit",
-            MapControlsEnabled.In(P, shownOpen = true), eye = false, whole = false, undo = false, redo = false)
+            MapControlsEnabled.In(P, shownOpen = true, planPoints = true), eye = false, whole = false, undo = false, redo = false)
         check("Plan during a tour that follows a track, plan empty: the followed line",
             MapControlsEnabled.In(P, followLine = true), eye = true, whole = true, undo = false, redo = false)
         check("Plan during a free tour (record only): no line",

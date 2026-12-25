@@ -271,21 +271,23 @@ class MapViewSlice(
 
     // --- fits ---
     fun hasPlanLine() = (host.routePoints?.size ?: 0) >= 2
+    fun hasPlanPoints() = host.waypoints.isNotEmpty()
     fun hasShownLine() = (host.shown?.segments?.sumOf { it.size } ?: 0) >= 2
     fun hasFollowLine() = (host.followLine?.size ?: 0) >= 2
 
     /**
      * "Show whole route" (map button, owner): following stops first (also free look – it would follow
      * again by itself), then the map shows the whole line and its points north up; in Navigate also where you are – when
-     * that is near the route ([RouteFit.nearRoute], owner), else the route alone.
+     * that is near the route ([RouteFit.nearRoute], owner), else the route alone. In Plan never where you are: locate shows
+     * me, this button the plan (owner). A plan of one point: that point, centred like [showPlanWhole] does.
      * Following comes back with the locate button only.
      */
     fun showWholeRoute() {
-        val src = WholeRoute.source(mode, hasPlanLine(), hasShownLine(), hasFollowLine()) ?: return
+        val src = WholeRoute.source(mode, hasPlanLine(), hasShownLine(), hasFollowLine(), hasPlanPoints()) ?: return
         val here = position.here()?.takeIf { mode == AppMode.NAVIGATE }?.let { GeoPoint(it.lat, it.lon) }
         val pts = when (src) {
             WholeRoute.Source.SHOWN -> host.shown?.let { t -> WholeRoute.bounds(t.segments, t.waypoints.map { GeoPoint(it.lat, it.lon) }, null) }
-            WholeRoute.Source.PLANNED -> host.routePoints?.let { r -> WholeRoute.bounds(listOf(r), host.waypoints.toList(), null) }
+            WholeRoute.Source.PLANNED -> WholeRoute.bounds(listOfNotNull(host.routePoints), host.waypoints.toList(), null)
             // with the original while a new route is followed (drawn thin grey)
             WholeRoute.Source.FOLLOWED -> listOfNotNull(host.followLine, host.navOriginal).let { lines ->
                 WholeRoute.bounds(lines, emptyList(), here?.takeIf { RouteFit.nearRoute(lines.flatten(), it) })
@@ -293,22 +295,7 @@ class MapViewSlice(
         } ?: return
         followMe = false
         freeLookAt = null
-        camera.fit(pts)
-    }
-
-    /**
-     * Locate while I am off the map in Plan ([LocateDistance], owner): the plan (or the shown track) and my
-     * position together, in the room [FitPaddingRule] leaves. Following stops first; the bearing follows the session's one
-     * orientation (owner: north up when that is set, else the current bearing – MapController.northLocked).
-     */
-    fun showPlanAndMe() {
-        val me = position.here()?.let { GeoPoint(it.lat, it.lon) } ?: run { locate(); return }
-        val pts = host.shown?.let { t -> WholeRoute.bounds(t.segments, t.waypoints.map { GeoPoint(it.lat, it.lon) }, me) }
-            ?: WholeRoute.bounds(listOfNotNull(host.routePoints), host.waypoints.toList(), me)
-        followMe = false
-        freeLookAt = null
-        camera.fit(pts) // the session's orientation decides the bearing (MapController.northLocked)
-        Problems.trace("map", "Locate off the map: plan and position shown together (${pts.size} points)")
+        if (src == WholeRoute.Source.PLANNED && pts.size == 1) camera.centerOn(pts[0], PlanCamera.ONE_POINT_ZOOM) else camera.fit(pts)
     }
 
     /**

@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The distance at the locate button while I am off the map in Plan (owner 2026-11-07, variant 3). */
+/** The distance at the locate button while I am off the map in Plan (owner 2026-11-07). */
 class LocateDistanceTest {
     private val meran = LocateDistance.View(46.62, 11.10, 46.72, 11.22)
     private val hilden = GeoPoint(51.17, 6.94)
@@ -45,11 +45,6 @@ class LocateDistanceTest {
         assertFalse("20 m, label 600 km", LocateDistance.moved(a, GeoPoint(51.17018, 6.94), 600_000.0))
         assertTrue("≥ 50 m", LocateDistance.moved(a, GeoPoint(51.1705, 6.94), 600_000.0))
         assertTrue("≥ 5 % of a short distance (30 m of 400 m)", LocateDistance.moved(a, GeoPoint(51.17027, 6.94), 400.0))
-    }
-
-    @Test fun tapFramesBothOnlyWhileTheLabelShows() {
-        assertEquals(LocateDistance.Tap.FRAME_BOTH, LocateDistance.tap(labelShown = true))
-        assertEquals(LocateDistance.Tap.AS_BEFORE, LocateDistance.tap(labelShown = false))
     }
 
     @Test fun viewFromTheCameraKeyAndAcrossTheDateLine() {

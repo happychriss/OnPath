@@ -1077,30 +1077,33 @@ class CoreFieldE2ETest : E2EBase() {
     @Test fun backInPlanWithWalkingDirectionUpTheMapShowsThePlan() = planInFrontAfterNavigate(walkingDirectionUp = true)
 
     /**
-     * Plan far away, me off the map (owner 2026-11-07, variant 3): the locate button says the distance ("Du bist … km
-     * entfernt") and a tap frames the plan and my position together.
+     * Plan far away, me off the map (Chriss 2026-12-25: the map stopped halfway over the ocean): the locate button says the
+     * distance ("Du bist … km entfernt") and a tap goes to my position, also the next one; the plan has its own button.
      */
-    @Test fun locateOffTheMapShowsTheDistanceAndATapShowsPlanAndMe() {
+    @Test fun locateOffTheMapShowsTheDistanceAndATapShowsMe() {
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
-        val far = listOf(GpxWaypoint(lat + 0.22, lon - 0.01, "E2E far start"), GpxWaypoint(lat + 0.24, lon + 0.02, "E2E far goal"))
+        val far = listOf(GpxWaypoint(18.48, -69.93, "E2E far start"), GpxWaypoint(18.50, -69.90, "E2E far goal"))
         val name = "E2E far locate ${System.currentTimeMillis() % 100_000}"
         val id = db.insertTour(TourKind.PLANNED, name, Activity.HIKE.name, 2, 3_000.0, 0.0, 0.0, 3600.0,
             listOf(far.map { TrackPoint(it.lat, it.lon) }), far)
         try {
             scenario.onActivity { vm(it).routesFlow.refreshTours(); vm(it).openTour(db.getTour(id)!!) }
             waitUntil("the far plan is on the map", 10_000) { waypointCount() == 2 }
-            pause(3_000, "the plan is framed; my position is ~25 km south, off the map")
+            pause(3_000, "the plan is framed; my position is an ocean away")
             val prefix = Txt.s(Res.string.plan_locate_far_cd, "").substringBefore(" ").ifBlank { "Du" }
             val label = findFresh(By.desc(java.util.regex.Pattern.compile(
                 java.util.regex.Pattern.quote(prefix) + ".*km.*", java.util.regex.Pattern.DOTALL)), 8_000)
             assertNotNull("the locate button tells the distance while I am off the map", label)
-            label!!.click()
-            pause(2_500, "fit animation")
-            var bounds: org.maplibre.android.geometry.LatLngBounds? = null
-            onMap { m -> bounds = m.projection.visibleRegion.latLngBounds }
-            val b = bounds!!
-            assertTrue("my position is in view after the tap", b.contains(org.maplibre.android.geometry.LatLng(lat, lon)))
-            assertTrue("the plan is in view too", b.contains(org.maplibre.android.geometry.LatLng(lat + 0.23, lon + 0.005)))
+            val at = label!!.visibleCenter
+            for (tap in listOf("first", "second")) {
+                device.click(at.x, at.y)
+                pause(2_500, "the map goes to the position")
+                var target: org.maplibre.android.geometry.LatLng? = null
+                onMap { m -> target = m.cameraPosition.target }
+                val t = target!!
+                assertTrue("the $tap tap shows my position (map at ${t.latitude}, ${t.longitude})",
+                    kotlin.math.abs(t.latitude - lat) < 0.02 && kotlin.math.abs(t.longitude - lon) < 0.02)
+            }
         } finally {
             db.deleteTour(id)
         }
