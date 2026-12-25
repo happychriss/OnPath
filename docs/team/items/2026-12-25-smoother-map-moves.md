@@ -16,3 +16,8 @@ Far flights (Chriss 2026-12-25: Hilden → Hurghada „ein bisschen schicker“,
 feat/smoother-map-moves: the arc is MapLibre's own on both sides; new is its time by the length of the way
 (`core/…/domain/MapFlight.kt`), one function for search, locate and the whole route, a finger ends it, shorter on a phone
 whose map stutters (`ReliefAuto.stutters`, the measure that switches relief off). Not in it: measuring frames.
+
+Soft details (Chriss 2026-12-25: built areas flash up on the way), branch feat/soft-detail-map: `core/…/domain/FlightLook.kt`,
+app `map/SoftDetail.kt`, planner `softdetail.ts`: the detailed layers step back during a far flight, then a still picture
+of the map fades out over them. Not the layers' own opacity: hill shading has none, 13 layers have data-driven opacity
+(no transition), and half-drawn roads show their casing.

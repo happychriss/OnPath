@@ -91,15 +91,24 @@ for (const tap of ['first', 'second']) {
 }
 // The way there is an arc: out, across, in, some three seconds (the app's MapFlight); a finger on the way ends it and following.
 await Q.evaluate(() => { const m = window.__map; m.jumpTo({ center: [6.93, 51.17], zoom: 14 }); window.__low = 99; window.__t0 = performance.now(); window.__ms = 0;
+  if (!m.getSource('overview')) m.addSource('overview', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); // a build without the overview files
+  const own = () => m.getStyle().layers.filter((l) => l.source === 'base' || l.source === 'overlays').map((l) => (l.minzoom ?? 0) + '-' + (l.maxzoom ?? 24)).join();
+  window.__own = own; window.__before = own(); window.__pic = false; window.__onWay = null;
+  new MutationObserver(() => { if (document.querySelector('.flightpicture')) window.__pic = true; }).observe(m.getCanvasContainer(), { childList: true });
+  m.on('move', () => { if (m.getZoom() < 6) window.__onWay ??= own().split(',').every((z) => z === '24-24'); });
   m.on('move', () => { window.__low = Math.min(window.__low, m.getZoom()); }); m.once('moveend', () => { window.__ms = performance.now() - window.__t0; }); });
 await qLocate(); await Q.waitForFunction(() => window.__ms > 0, null, { timeout: 10_000 });
 const flight = await Q.evaluate(() => ({ low: window.__low, ms: Math.round(window.__ms) }));
 check(flight.low < 6 && flight.ms > 2_500 && near(await qCentre(), [18.4861, -69.9312]), `locate from far flies in an arc (lowest zoom ${flight.low.toFixed(1)}, ${flight.ms} ms)`);
+// on the way only the overview; at the end the detailed map comes in softly, every layer as it was (the app's FlightLook)
+await Q.waitForFunction(() => window.__pic && !document.querySelector('.flightpicture'), null, { timeout: 10_000 }).catch(() => {});
+check(await Q.evaluate(() => window.__onWay === true && window.__pic && window.__own() === window.__before), 'the far flight shows only the overview, then the detailed map comes in');
 await Q.evaluate(() => window.__map.jumpTo({ center: [6.93, 51.17], zoom: 14 }));
 await qLocate(); await Q.waitForTimeout(400);
 const free = await Q.evaluate(() => { for (let y = 100; y < 800; y += 20) for (let x = 60; x < 350; x += 20) if (document.elementFromPoint(x, y)?.classList.contains('maplibregl-canvas')) return [x, y]; return null; });
 await Q.mouse.move(...free); await Q.mouse.down(); await Q.mouse.move(free[0] + 30, free[1] + 30, { steps: 4 }); await Q.mouse.up(); await qSettle();
 check(!near(await qCentre(), [18.4861, -69.9312]) && !(await Q.evaluate(() => document.getElementById('locate').classList.contains('on'))), 'a finger on the way ends the flight and following');
+check(await Q.evaluate(() => window.__own() === window.__before), '… and the detailed map is there');
 const inView = (la, lo) => Q.evaluate(([a, o]) => window.__map.getBounds().contains([o, a]), [la, lo]);
 await Q.evaluate(() => document.getElementById('fitRoute').click()); await qSettle();
 check(await inView(51.17, 6.93) && await inView(51.18, 6.95) && !(await inView(18.4861, -69.9312)), '"Show whole route" shows the plan, not me');
