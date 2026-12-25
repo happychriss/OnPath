@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
 import { handleSegments, keepWanted } from "../src/segments.js";
+import { purgeQuota } from "../src/maps.js";
 import { fakeD1 } from "./fake-d1.js";
 
 const files = { "cells/f2/10/543/361/current.json": '{"version":"2026-10-23-s4"}', "cells/f2/10/543/361/2026-10-23-s4/base.pmtiles": "0123456789",
@@ -172,6 +173,8 @@ test("per-IP limits for /data/ and /segments/ (A-011): over the limit → 429 wi
   assert.equal((await rd5("1.1.1.1", noon + 86_400_000)).status, 200);
   const rows = d.SYNC.sqlite.prepare("SELECT k FROM map_quota").all().map((x) => x.k);
   assert.ok(rows.length === 3 && rows.every((k) => /^rd5:[0-9a-f]{32}$/.test(k)), "only daily hashes, no plain IP: " + rows);
+  await purgeQuota(d, noon + 86_400_000); // the app's privacy page: two days at most – the first day's hashes are gone the next day
+  assert.deepEqual(d.SYNC.sqlite.prepare("SELECT DISTINCT period FROM map_quota").all().map((x) => x.period), ["2026-12-26"]);
 });
 
 test("search engines kept out until launch: X-Robots-Tag on every answer; INDEXING = on drops it", async () => {
