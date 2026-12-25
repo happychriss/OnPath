@@ -13,6 +13,7 @@ import com.onpath.app.plansync.SyncReport
 import com.onpath.app.search.Place
 import kotlinx.coroutines.Job
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -68,9 +69,16 @@ open class BackupSyncHooksThroughViewModelTest {
         val job = vm?.viewModelScope?.coroutineContext?.get(Job) ?: return
         job.cancel()
         waitFor("the view model's work over") { job.isCompleted }
+        waitForTheBackupThread()
+    }
+
+    /** What the backup thread had to do is done – twice, because the work at the app start queues its second half itself. */
+    private fun waitForTheBackupThread() {
         val backups = Backups::class.java.getDeclaredField("executor").apply { isAccessible = true }.get(Backups) as ExecutorService
-        val idle = backups.submit {}
-        waitFor("the backup thread idle") { idle.isDone }
+        repeat(2) {
+            val idle = backups.submit {}
+            waitFor("the backup thread idle") { idle.isDone }
+        }
     }
 
     private fun waitFor(what: String, cond: () -> Boolean) {
@@ -90,8 +98,12 @@ open class BackupSyncHooksThroughViewModelTest {
     private fun asked(vm: AppViewModel): Int =
         com.onpath.app.plansync.PlanSync::class.java.getDeclaredField("asked").apply { isAccessible = true }.getInt(vm.sync)
 
-    /** The view model, its start pass over: what asks for a pass afterwards is the hook under test. */
-    private fun viewModel(): AppViewModel = AppViewModel(app).also { vm -> this.vm = vm; waitFor("the start pass over") { !vm.sync.busy() } }
+    /** The view model, its start pass and the backup at the start over: what asks for a pass or writes a file afterwards is the hook under test. */
+    private fun viewModel(): AppViewModel = AppViewModel(app).also { vm ->
+        this.vm = vm
+        waitFor("the start pass over") { !vm.sync.busy() }
+        waitForTheBackupThread()
+    }
 
     @Test fun aKeptPlaceANewTourAndABrowserPassReachBackupAndSync() {
         val vm = viewModel()
@@ -118,7 +130,7 @@ open class BackupSyncHooksThroughViewModelTest {
         val id = vm.db.insertTour(TourKind.IMPORTED, "T", "HIKE", 2, 1000.0, 10.0, 10.0, 600.0, track)
         val t = vm.db.getTour(id)!!
         vm.sync.files.marks.arrived(t.uuid) // a route that came from the browser and was not opened
-        assertNull("nothing backed up yet", backup.getString("lastMs", null)?.takeIf { it != "0" })
+        assertEquals("nothing backed up yet", 0L, backup.getLong("lastMs", 0L))
         val before = asked(vm)
         vm.routesFlow.deleteTour(t)
         waitFor("the tour's backup") { backup.getLong("lastMs", 0L) > 0L }

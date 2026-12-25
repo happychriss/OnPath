@@ -12,6 +12,8 @@ jobs:
         include:
           - { load: 12, fork: 0, what: Hunt }
           - { load: 4, fork: 0, what: Hunt }
+          - { load: 8, fork: 0, what: Hunt }
+          - { load: 2, fork: 0, what: Hunt }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
