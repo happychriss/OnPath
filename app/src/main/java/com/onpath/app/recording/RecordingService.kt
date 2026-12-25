@@ -949,6 +949,7 @@ class RecordingService : Service() {
                 hike = it.session.activity == Activity.HIKE)
             it.enabled = cfg.offRouteWarning; it.auto.on = cfg.autoReplan // read live: ACTION_SETTINGS (AutoReplan)
         }
+        if (navigator != null && voiceOn()) voiceSpeaker() // loads now, not at the first sentence: a cold engine takes seconds
     }
 
     private fun checkOffRoute(p: TrackPoint, accuracyM: Double, nowEl: Long) {
@@ -1151,7 +1152,7 @@ class RecordingService : Service() {
     private fun voiceOn(): Boolean = voiceOutage.speaks(settings ?: Prefs(this).settings, speaker)
     private val voiceOutage by lazy { VoiceOutage(this) { vibrate(it, "junction, voice failed") } }
 
-    /** The speaker, started on first use (then the first sentence comes without delay); what it finds goes to the phone check. */
+    /** The speaker, started with the guidance ([applySettings]) or on first use; what it finds goes to the phone check. */
     private fun voiceSpeaker(): Speaker? = speaker ?: Speaker(this).also { s ->
         speaker = s
         s.onState = { st ->
