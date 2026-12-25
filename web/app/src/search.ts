@@ -33,16 +33,16 @@ export interface PinRows { head: string; main: MenuItem[];
 
 /**
  * A held place's rows in the app's order (PinMenuItems.of in the engine – the shared code decides it, owner 2026-11-26):
- * Route (the add rows, „Rundtour ab hier“ always last of them, a multi-day tour's „Als Übernachtung“ after them) · Ort (Merken, Google) · Entfernen ([remove]: the found place's „Nadel entfernen“, not
- * red), each with its group so the menu draws a thin line between them. [adds] wraps an add row (the pin goes with an add).
+ * Route (the add rows, „Rundtour ab hier“ always last of them, a multi-day tour's „Als Übernachtung“ after them) · Ort (Merken, Google) · [cancel]: the found place's „Abbrechen“, not
+ * red, each with its group so the menu draws a thin line between them. [adds] wraps an add row (the pin goes with an add).
  */
-export function placeItems(rows: PinRows, remove: MenuItem | null, adds: (m: MenuItem) => MenuItem = (m) => m): MenuItem[] {
+export function placeItems(rows: PinRows, cancel: MenuItem | null, adds: (m: MenuItem) => MenuItem = (m) => m): MenuItem[] {
   const byKey = new Map(rows.main.map((m) => [m.key ?? '', m] as const));
-  const order = shownMenuRows(pinRows(rows.main.map((m) => m.key ?? ''), remove != null, rows.keep.length > 0, rows.fromMe ?? false));
+  const order = shownMenuRows(pinRows(rows.main.map((m) => m.key ?? ''), cancel != null, rows.keep.length > 0, rows.fromMe ?? false));
   const out: MenuItem[] = [];
   for (const r of order) {
     const add = byKey.get(r);
-    const it = r === 'GOOGLE' ? rows.google : r === 'REMOVE_PIN' ? remove : r === 'FAVOURITE' ? rows.keep[0] : r === 'HOME' ? rows.keep[1]
+    const it = r === 'GOOGLE' ? rows.google : r === 'REMOVE_PIN' ? cancel : r === 'FAVOURITE' ? rows.keep[0] : r === 'HOME' ? rows.keep[1]
       : add ? adds(add) : null;
     if (it) out.push({ ...it, divider: false, group: placeRowGroup(r) });
   }
@@ -72,6 +72,8 @@ export interface SearchHost {
   cardShown?(open: boolean): void;
   /** A result is shown on the map (the app's trigger T2: its map area is asked for – areas.ts). */
   placeShown?(lat: number, lon: number): void;
+  /** „Abbrechen“ in the found place's menu: its pin is gone, the map goes back to the plan. */
+  cancelled(): void;
   /** The free map between the top bar and the plan sheet (phone) / the map's bottom (wide), map pixels: where the found
    *  place's menu may go (the app's PinMenuOverlay topPx / bottomPx). */
   /** The free map for the found place's pin and menu; [x] = the place's x (map pixels). */
@@ -371,7 +373,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     for (const e of events) map.on(e, hand);
     const arrived = () => {
       for (const e of events) map.off(e, hand);
-      if (my !== picked || !marker) return; // a newer pick, a close or Remove pin came first
+      if (my !== picked || !marker) return; // a newer pick, a close or Cancel came first
       if (byHand) { console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };
@@ -401,10 +403,11 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
-    const remove: MenuItem = { icon: 'wrongLocation', label: t('plan_remove_pin'), act: () => removePin() };
+    // the pin goes, the plan stays as it is, the map goes back to it (the app's cancelFoundPlace, Chriss 2026-12-24)
+    const cancel: MenuItem = { icon: 'close', label: t('common_cancel'), act: () => { removePin(); host.cancelled(); } };
     // an add takes the place: its pin goes (the app: the mark stays until the place is added)
     const adds = (m: MenuItem): MenuItem => ({ ...m, act: (b) => { removePin(); m.act(b); } });
-    const items = placeItems(rows, remove, adds);
+    const items = placeItems(rows, cancel, adds);
     const map = host.map, c = map.getContainer();
     const at = map.project([h.lon, h.lat]);
     const { top, bottom } = host.menuRoom(at.x);

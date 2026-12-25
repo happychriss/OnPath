@@ -166,6 +166,7 @@ await again.evaluate(async () => {
 await saveNamed(null); // the name dialog proposes the copy's name
 
 await until(async () => (await window.__sync.list()).filter((p) => p.title.startsWith('Waalweg H3')).length === 2);
+await until(() => /Changed on the phone/.test(document.getElementById('status').textContent)); // said once the copy is stored (saveRoute): a moment after the list has it
 const h3 = await again.evaluate(async () => ({ titles: (await window.__sync.list()).map((p) => p.title).filter((x) => x.startsWith('Waalweg H3')),
   line: document.getElementById('status').textContent }));
 check(h3.titles.length === 2 && h3.titles.includes('Waalweg H3 (2)') && /Changed on the phone/.test(h3.line),

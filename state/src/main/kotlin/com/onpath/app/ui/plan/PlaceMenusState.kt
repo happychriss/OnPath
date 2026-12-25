@@ -97,17 +97,21 @@ open class PlaceMenusState(
      * route still to go (during a tour from my position). While planning (owner: „wenn ich da nicht einfügen
      * muss, dann braucht das auch im Menü nicht angezeigt zu werden“) only the matching row in a clear case, both in
      * between – the rows [openPoiMenu] decided on the paths ([PlaceMenuMeasure]); for a plan changed since (or a menu not
-     * opened by it) the same rule on straight lines.
+     * opened by it) the same rule on straight lines. While planning only what can be routed ([PlaceAddMenu.withinReach]).
      */
-    fun placeMenu(poi: Poi): PlaceAddMenu.Menu {
+    fun placeMenu(poi: Poi): PlaceAddMenu.Menu =
+        if (host.touring()) addRows(poi, true) else withinReach(addRows(poi, false), GeoPoint(poi.lat, poi.lon))
+
+    private fun withinReach(menu: PlaceAddMenu.Menu, p: GeoPoint) = PlaceAddMenu.withinReach(menu, waypoints, p, host.capKm())
+
+    private fun addRows(poi: Poi, touring: Boolean): PlaceAddMenu.Menu {
         val p = GeoPoint(poi.lat, poi.lon)
-        val touring = host.touring()
         if (!touring && !PlanEdits.isRoundTrip(waypoints) && waypoints.size >= 2) {
             poiMenuRows?.takeIf { it.poi == poi && it.points == waypoints.toList() }?.let { return it.menu }
             val d = PlaceAddMenu.detours(waypoints.toList(), p)!!
             return PlaceAddMenu.planningPlaceMenu(placeAdd.lineDpOf(p, poiMenuRows?.lineSnapM ?: 30.0), d)
         }
-        return PlaceAddMenu.menu(waypoints.size, touring, placeAdd.zoneFor(p), PlaceAddMenu.tooFar(waypoints, p, host.capKm()))
+        return PlaceAddMenu.menu(waypoints.size, touring, placeAdd.zoneFor(p))
     }
 
     val mapOverlayOpen: Boolean get() =
@@ -116,7 +120,7 @@ open class PlaceMenusState(
     /** Closes every map menu; [why] goes into the gesture log (Diagnostics) when a point menu was open. */
     fun closeMapOverlays(why: String = "closed") {
         // The found place's pin stays when its menu closes (owner: a tap elsewhere closes only the menu); it
-        // goes when the place is added, with a new search, "Neu planen" or the menu's "Nadel entfernen" ([removePin]).
+        // goes when the place is added, with a new search, "Neu planen" or the menu's „Abbrechen“ ([removePin]).
         closePointMenu(why)
         if (placeAdd.firstPointMenu != null) Problems.trace("plan", "First-point menu closed: $why")
         if (poiMenu != null) Problems.trace("plan", "POI menu closed: $why")
@@ -152,6 +156,9 @@ open class PlaceMenusState(
         val p = GeoPoint(poi.lat, poi.lon)
         val pts = waypoints.toList()
         if (pts.size < 2 || host.touring() || PlanEdits.isRoundTrip(waypoints) || !host.planMode()) { poiMenu = poi; return }
+        // too far, as a stop too: only „Als Start“ whatever the paths say – nothing to measure
+        val either = PlaceAddMenu.Menu(listOf(PlaceAddMenu.Item.ADD_STOP, PlaceAddMenu.Item.NEW_DESTINATION))
+        if (withinReach(either, p).main == listOf(PlaceAddMenu.Item.START_HERE)) { poiMenu = poi; return }
         val act = host.activity(); val level = host.sac()
         val measuring = PlaceMenuMeasure.start(placeAdd.holdPaths, pts, p, placeAdd.lineDpOf(p, lineSnapM), PlaceAddMenu.detours(pts, p)!!,
             { a, b, cancel -> router.routedLength(a, b, act, level, cancel) }) { r ->
@@ -186,7 +193,7 @@ open class PlaceMenusState(
     }
 
     /**
-     * The found place's pin goes (owner): its menu's "Nadel entfernen" or "Neu planen" (`clearPlan`); adding
+     * The found place's pin goes (owner): its menu's „Abbrechen“ or "Neu planen" (`clearPlan`); adding
      * the place (`clearSearchMarkAt`) and a new search pick replace it on their own.
      */
     fun removePin(why: String) {

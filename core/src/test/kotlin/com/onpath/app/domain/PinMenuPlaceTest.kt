@@ -102,7 +102,7 @@ class PinMenuPlaceTest {
 
     // ---- the rows: the same as a hold on that spot ----
     // Test clean-up G20 (2026-11-19): the nine row tests are one table (every case kept). It is NOT PlaceAddMenuTest.theMenuPerZone: that one maps
-    // a zone to the add entries, this one is PinMenuItems.of – the rows around them (Start / Go here, Google, Remove pin, kept places); the
+    // a zone to the add entries, this one is PinMenuItems.of – the rows around them (Start / Go here, Google, Cancel, kept places); the
     // web planner's twin of these numbers is web/app/test/pinmenu-check.mjs.
 
     private fun rows(emptyPlan: Boolean, startHere: Boolean, menu: PlaceAddMenu.Menu?, pin: Boolean, roundTrip: Boolean = false) =
@@ -126,7 +126,7 @@ class PinMenuPlaceTest {
             rows(false, true, PlaceAddMenu.planningRows(PlaceAddMenu.HoldAction.NEW_GOAL, PlaceAddMenu.Detours(500.0, 50.0)), pin = true))
         assertEquals("during a tour the same add entries as a hold", listOf(Row.ADD_STOP, Row.NEW_DESTINATION, Row.GOOGLE, Row.REMOVE_PIN),
             rows(false, false, PlaceAddMenu.menu(3, true, PlaceAddMenu.Zone.STOP), pin = true))
-        // a map POI has no Remove pin
+        // a map POI has no Cancel
         assertEquals("a map POI", listOf(Row.GO_HERE, Row.START_HERE, Row.GOOGLE), rows(true, true, null, pin = false))
     }
 
@@ -146,15 +146,15 @@ class PinMenuPlaceTest {
      */
     @Test fun theSpecTableNewPointGroupsAndLines() {
         fun lines(r: List<Row>) = r.indices.filter { PinMenuItems.lineBefore(r, it) }
-        // POI / pin, empty plan: Als Start · Als Ziel · Rundtour ab hier | Merken · (Zuhause) · Google | Nadel entfernen
+        // POI / pin, empty plan: Als Start · Als Ziel · Rundtour ab hier | Merken · (Zuhause) · Google | Abbrechen
         val empty = PinMenuItems.of(emptyPlan = true, startHere = true, menu = null, pin = true, keep = true, roundTrip = true)
         assertEquals(listOf(Row.GO_HERE, Row.START_HERE, Row.ROUND_TRIP, Row.FAVOURITE, Row.HOME, Row.GOOGLE, Row.REMOVE_PIN), empty)
         assertEquals("a line above Rundtour ab hier too (owner 2026-11-27)", listOf(2, 3, 6), lines(empty))
-        // 1 point: Als Ziel | Merken · Google | Nadel entfernen
+        // 1 point: Als Ziel | Merken · Google | Abbrechen
         val one = PinMenuItems.of(false, true, PlaceAddMenu.menu(1, false, null), pin = true, keep = true).filter { it != Row.HOME }
         assertEquals(listOf(Row.ADD, Row.FAVOURITE, Row.GOOGLE, Row.REMOVE_PIN), one)
         assertEquals(listOf(1, 3), lines(one))
-        // 2+: Als Stopp · Als Ziel | Merken · Google | Nadel entfernen
+        // 2+: Als Stopp · Als Ziel | Merken · Google | Abbrechen
         val two = PinMenuItems.of(false, true, PlaceAddMenu.menu(3, false, PlaceAddMenu.Zone.GOAL), pin = true, keep = true)
             .filter { it != Row.HOME }
         assertEquals(listOf(Row.NEW_DESTINATION, Row.ADD_STOP, Row.FAVOURITE, Row.GOOGLE, Row.REMOVE_PIN), two)

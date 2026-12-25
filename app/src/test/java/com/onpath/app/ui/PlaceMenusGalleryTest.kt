@@ -55,7 +55,7 @@ abstract class PlaceMenusGalleryTest(fontScale: Float = 1f) {
     /**
      * Hold on a POI in Plan (owner 2026-11-15, variant A; 2026-11-17). In doubt (both about equal), inserting the cheaper:
      * „Insert“ first and tinted, „New destination“ plain under it. Past the goal, appending clearly shorter: only „New
-     * destination“. Too far from the plan's one point to route: only „Als Start“ (Chriss 2026-12-24).
+     * destination“. Too far from the plan's last point to route: only „Als Start“ (Chriss 2026-12-24).
      */
     @Test fun poiMenuAndClearGoal() = paparazzi.snapshot {
         Gallery {

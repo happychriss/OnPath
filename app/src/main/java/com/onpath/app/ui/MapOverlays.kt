@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddLocationAlt
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Flag
@@ -38,7 +39,6 @@ import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.TripOrigin
-import androidx.compose.material.icons.outlined.WrongLocation
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -141,7 +141,7 @@ fun MapOverlayHost(
         val gone = { Problems.trace("plan", "POI menu closed: POI left the visible map (onGone)"); vm.placeMenus.poiMenu = null }
         // the same rows and actions as the place info's list (PlaceMenuFor, owner)
         @Composable fun menu(card: Boolean) = PlaceMenuFor(vm, poi, gps, startHere, card = card,
-            onRemovePin = if (pin) { { vm.placeMenus.closeMapOverlays("pin removed"); vm.placeMenus.removePin("its menu: Remove pin") } } else null)
+            onRemovePin = if (pin) { { vm.cancelFoundPlace() } } else null)
         if (pin) {
             // the found place (owner, "A mit Ausweich B"): above the pin, the map moved down when needed – else
             // the same rows as a card at the bottom
@@ -416,7 +416,7 @@ private fun GroupLine() =
  * line between them ([PinMenuItems], owner). Route: on an empty plan like the first-point menu – „Als Start“ ·
  * „Als Ziel“ · „Rundtouren vorschlagen“; with one point [addLabel] („Als Ziel“); with 2+ the entries of
  * [menu] ([PlaceAddMenu]) in the fixed order „Als Stopp“ → „Als Ziel“, the likelier one tinted. Ort: Merken · In Google
- * Maps öffnen. Entfernen: „Nadel entfernen“ (the pin only).
+ * Maps öffnen. Last „Abbrechen“ (the found place's pin only).
  */
 @Composable
 fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifier = Modifier,
@@ -428,7 +428,7 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             addIsStop: Boolean = false,
             /** „Als Start“: the first point, or a new plan at a place too far to route ([PlaceAddMenu.tooFar]). */
             onStart: () -> Unit = onAdd,
-            /** The found place's pin: its menu ends with "Nadel entfernen" (owner); null = a map POI. */
+            /** The found place's pin: its menu ends with „Abbrechen“ (Chriss 2026-12-24); null = a map POI. */
             onRemovePin: (() -> Unit)? = null,
             menu: PlaceAddMenu.Menu? = null, onAddStop: () -> Unit = {}, onNewDestination: () -> Unit = {},
             /** The found place as a card at the bottom ([PinMenuOverlay], owner): its address under the name. */
@@ -484,7 +484,7 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             PinMenuItems.Row.FAVOURITE -> KeepRow(favourite == true, onFavourite)
             PinMenuItems.Row.HOME -> {} // never shown in the app (shownMenuRows)
             PinMenuItems.Row.GOOGLE -> HoldMenuItem(Icons.Outlined.Map, str(Res.string.plan_open_google_maps), leaves = true, onClick = onGoogle)
-            PinMenuItems.Row.REMOVE_PIN -> HoldMenuItem(Icons.Outlined.WrongLocation, str(Res.string.plan_remove_pin), onClick = { onRemovePin?.invoke() })
+            PinMenuItems.Row.REMOVE_PIN -> HoldMenuItem(Icons.Outlined.Close, str(Res.string.common_cancel), onClick = { onRemovePin?.invoke() })
             PinMenuItems.Row.OVERNIGHT -> {} // multi-day editing is the planner's (the app passes overnight = false)
             }
         }

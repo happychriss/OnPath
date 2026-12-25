@@ -266,14 +266,14 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     check(g.tip.x > g.sheet.x + g.sheet.w && g.tip.y > g.bar.y + g.bar.h && g.tip.y < vp.height - 40, `${P} far result: the point is in the free map room (${JSON.stringify(g.tip)})`);
     await page.screenshot({ path: path.join(shots, `${name}-card-far.png`) });
     // the far place added: one question „… is about N km away“ (owner 2026-11-27 variant C) – or none when it routes in
-    // time; „Start from here“ starts a new plan there and ↶ brings the plan from before back – never forgotten
+    // time; Cancel takes the place back (its pin again), „Start from here“ starts a new plan there and ↶ brings the plan from before back – never forgotten
     {
       const before = await page.locator('.pin').count();
       await page.locator(`:is(${MENU}) button`).first().click();
       const asked = await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 }).then(() => true).catch(() => false);
       if (asked) {
-        const t = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ');
-        check(/is about \d+ km away/.test(t) && !(await page.$('#lrCancel')), `${P} far place added: one question, no Cancel ("${t.trim()}")`);
+        const q = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ');
+        check(/is about \d+ km away/.test(q) && !!(await page.$('#lrCancel')), `${P} far place added: one question with Cancel ("${q.trim()}")`);
         await page.click('#lrFresh');
         await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
         check(await page.locator('.pin').count() === 1, `${P} Start from here: a new plan at the far place`);
@@ -308,13 +308,13 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     chipH: document.querySelector('.pinchip').getBoundingClientRect().height, orange: !!document.querySelector('.searchring') }));
   check(cand.pin && cand.chip === 'Ifinger' && cand.chipBelow && cand.chipH >= 48 && !cand.orange && await joinCount() === 1,
     `${P} found place: blue pin, the name chip "Ifinger ›" below (≥ 48 px), a dashed line to the route (${JSON.stringify(cand)})`);
-  // its chip opens the same menu again; "Remove pin" takes menu, pin and chip away
+  // its chip opens the same menu again; „Abbrechen“ takes menu, pin and chip away
   await page.click('.pinchip');
   await page.waitForSelector(MENU, { timeout: 20_000 }).catch(() => {});
-  const rows = await rowsNow();
-  check(rows.includes('Google Maps') && rows.includes('Remove pin'), `${P} the chip opens the pin's menu again (${rows.join(' · ')})`);
-  await page.locator(`:is(${MENU}) button`).filter({ hasText: 'Remove pin' }).click();
-  check(await page.locator(MENU).count() === 0 && await page.locator('.candidate').count() === 0 && await page.locator('.pinchip').count() === 0, `${P} "Remove pin": menu, pin and chip gone`);
+  const rows = await rowsNow(), cancel = await page.evaluate(() => window.__t('common_cancel'));
+  check(rows.includes('Google Maps') && rows.includes(cancel), `${P} the chip opens the pin's menu again (${rows.join(' · ')})`);
+  await page.locator(`:is(${MENU}) button`).filter({ hasText: cancel }).click();
+  check(await page.locator(MENU).count() === 0 && await page.locator('.candidate').count() === 0 && await page.locator('.pinchip').count() === 0, `${P} Cancel: menu, pin and chip gone`);
   // the menu's first row adds the place where it fits (the app's PlaceAddMenu), menu, pin and preview line go; the step
   // is kept and the new route is fitted once it is there (the app's WholeRoute.fitAfterPlace, add-on 2)
   await pick('Ifinger');

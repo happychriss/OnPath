@@ -21,7 +21,7 @@ no „Zwischenziel“. Every route action reads **„Als …“**.
 | Rundtour ab hier | Round trip from here | Rundtour von hier |
 
 Unchanged: Hotel hinterlegen / ändern / entfernen, Übernachtung entfernen, Merken / Gemerkt, In Google Maps öffnen,
-Löschen, Nadel entfernen, the grey lines „Löscht den Punkt davor / die N Punkte davor“ and „Gleiche Rundtour, startet hier“.
+Löschen, the grey lines „Löscht den Punkt davor / die N Punkte davor“ and „Gleiche Rundtour, startet hier“.
 EN fix: the plural's one-form says „Removes the point before it“ (today „Removes the 1 point before it“).
 
 ## Groups, always in this order, a thin line between them
@@ -41,10 +41,11 @@ New point:
 | Empty map | empty | – | Als Start · Als Ziel ↳ Start: dein Standort · Rundtour ab hier¹ | – | – |
 | Empty map | 1 point | no menu (set as goal at once, as today) | | | |
 | Empty map | 2+, doubtful | – | Als Stopp · Als Ziel | – | – |
-| POI / search pin | empty | name · kind · elevation | Als Start · Als Ziel ↳ Start: dein Standort · Rundtour ab hier¹ | Merken · Google | Nadel entfernen (pin only, not red) |
-| POI / search pin | 1 point | same | Als Ziel | Merken · Google | Nadel entfernen |
-| POI / search pin | 2+ | same | Als Stopp and/or Als Ziel · Als Hotel² | Merken · Google | Nadel entfernen |
-| App, tour running | empty | same | Als Ziel ↳ Start: dein Standort | Merken · Google | Nadel entfernen |
+| POI / search pin | empty | name · kind · elevation | Als Start · Als Ziel ↳ Start: dein Standort · Rundtour ab hier¹ | Merken · Google | Abbrechen (pin only, not red: the pin goes, the plan stays, the map back to it) |
+| POI / search pin | 1 point | same | Als Ziel | Merken · Google | Abbrechen |
+| POI / search pin | 2+ | same | Als Stopp and/or Als Ziel · Als Hotel² | Merken · Google | Abbrechen |
+| POI / search pin | last point too far to route | same | Als Start (a new plan, ↶ brings the old one back) in place of Als Ziel; Als Stopp only where both its legs can be routed; never during a tour | Merken · Google | Abbrechen |
+| App, tour running | empty | same | Als Ziel ↳ Start: dein Standort | Merken · Google | Abbrechen |
 
 Point in the plan:
 

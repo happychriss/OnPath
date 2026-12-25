@@ -85,7 +85,8 @@ object PinMenuPlace {
  * The rows of a held place's menu ([PoiMenu]: a map POI or the found place's pin), in their order – the same for a hold
  * and for a picked search result (owner). In (owner, `docs/team/items/2026-11-26-context-menus-wording.md`)
  * three groups, a thin line between them ([group], [MenuGroups.lineBefore]): Route (Als Start → Als Stopp → Als Ziel,
- * then „Rundtour ab hier“) → Ort (Merken · In Google Maps öffnen) → Entfernen („Nadel entfernen“, the pin only). Pure.
+ * then „Rundtour ab hier“) → Ort (Merken · In Google Maps öffnen) → „Abbrechen“ (the found place's pin only,
+ * [Row.REMOVE_PIN]: the pin goes, the plan stays – Chriss 2026-12-24). Pure.
  */
 object PinMenuItems {
     enum class Row { START_HERE, ROUND_TRIP, GO_HERE, ADD, ADD_STOP, NEW_DESTINATION, OVERNIGHT, FAVOURITE, HOME, GOOGLE, REMOVE_PIN }
@@ -105,7 +106,7 @@ object PinMenuItems {
      * @param emptyPlan no point yet; [startHere] false during a tour ([MapGestures.offersStartHere])
      * @param menu the add entries with 2+ points ([PlaceAddMenu]), shown in [PlaceAddMenu.Menu.main]'s order: likeliest
      *   first, tinted; „Rundtour ab hier“ last; null = one entry „Als Ziel“ / its [Row.ADD]
-     * @param pin the found place's pin: the menu ends with "Nadel entfernen"
+     * @param pin the found place's pin: the menu ends with „Abbrechen“
      * @param keep the place can be kept (owner, „Orte merken“): in the Ort group, before Google,
      *   „☆ Merken“ and „⌂ Als Zuhause festlegen“ – what is about the place itself
      * @param overnight a multi-day tour: „Als Übernachtung“ after the add rows (the planner draws it; the app has no

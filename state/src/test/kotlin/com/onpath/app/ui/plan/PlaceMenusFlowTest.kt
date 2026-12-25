@@ -337,25 +337,55 @@ class PlaceMenusFlowTest {
         assertEquals(listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(hut).main)
     }
 
-    /** Chriss 2026-12-24: one point in the plan and a place too far to route → „Als Start“ begins a new plan there, ↶ brings the old one back. */
-    @Test fun aPlaceTooFarToRouteStartsANewPlanThereByTheMenuOrTheWindowAndUndoBringsTheOldOneBack() {
-        val hilden = GeoPoint(51.1693, 6.9353)
+    /**
+     * Chriss 2026-12-24 „So machen“: a saved tour (or one point) and a place too far from its last one – „Als Start“ in place
+     * of „Als Ziel“, a plan of its own; ↶ is the saved tour with its name again. A stop near the way stays a stop.
+     */
+    @Test fun aPlaceTooFarFromTheLastPointStartsANewPlanAndUndoBringsTheSavedTourBack() {
+        val hilden = GeoPoint(51.1693, 6.9353); val koeln = GeoPoint(50.9375, 6.9603)
         val paris = Poi("n3", "place", "Paris", 48.8566, 2.3522) // 410 km: beyond the phone
-        val koeln = Poi("n4", "place", "Köln", 50.9375, 6.9603)
-        val app = App(listOf(hilden))
-        app.menus.openPoiMenu(koeln)
-        assertEquals("near enough: the destination", listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(koeln).main)
-        app.menus.openPoiMenu(paris)
-        assertEquals(listOf(PlaceAddMenu.Item.START_HERE), app.menus.placeMenu(paris).main)
-        app.add.poiAsNewStart(paris)
-        assertEquals(listOf(GeoPoint(paris.lat, paris.lon)), app.store.points)
-        assertNull("the menu is closed", app.menus.poiMenu)
-        app.edit.undoStep()
-        assertEquals(listOf(hilden), app.store.points)
-        // a tour runs from here: never a new plan by one tap
-        app.touring = true
-        assertEquals(listOf(PlaceAddMenu.Item.SET_DESTINATION), app.menus.placeMenu(paris).main)
-        theTooFarWindow(hilden, GeoPoint(koeln.lat, koeln.lon))
+        val start = listOf(PlaceAddMenu.Item.START_HERE)
+        for (tour in listOf(listOf(hilden), listOf(hilden, koeln), listOf(hilden, koeln, hilden))) { // one point, there, and a round trip
+            val app = App(tour)
+            app.plan.setSaved("Rhein", 7L, tour)
+            app.menus.openPoiMenu(paris)
+            assertEquals("open at once, nothing to measure", paris, app.menus.poiMenu)
+            assertEquals("the router is not asked", 0, app.worker.size)
+            assertEquals(start, app.menus.placeMenu(paris).main)
+            app.add.poiAsNewStart(paris)
+            assertEquals(listOf(GeoPoint(paris.lat, paris.lon)), app.store.points)
+            assertEquals("Save makes a tour of its own", -1L, app.plan.savedId)
+            assertNull(app.plan.savedName)
+            assertNull("the menu is closed", app.menus.poiMenu)
+            app.edit.undoStep()
+            assertEquals(tour, app.store.points)
+            assertEquals("Rhein", app.plan.savedName); assertEquals(7L, app.plan.savedId)
+            // a tour runs: never a new plan by one tap
+            app.touring = true
+            assertFalse(PlaceAddMenu.Item.START_HERE in app.menus.placeMenu(paris).main)
+        }
+        // near enough: the destination
+        val near = Poi("n4", "place", "Köln", koeln.lat, koeln.lon)
+        assertEquals(listOf(PlaceAddMenu.Item.SET_DESTINATION), App(listOf(hilden)).menus.placeMenu(near).main)
+        // the last point is far, the way begins next door: the stop there can be routed
+        val south = App(listOf(hilden, koeln, GeoPoint(50.1109, 8.6821), GeoPoint(48.7758, 9.1829))) // … Frankfurt, Stuttgart
+        val duesseldorf = Poi("n5", "place", "Düsseldorf", 51.2277, 6.7735)
+        south.menus.openPoiMenu(duesseldorf); south.measure()
+        assertEquals(listOf(PlaceAddMenu.Item.ADD_STOP), south.menus.placeMenu(duesseldorf).main)
+    }
+
+    /** The window for a new point far away, one that can be routed and one that cannot: the start there, and „Abbrechen“ takes the point back. */
+    @Test fun theWindowForAFarPointStartsThereOrTakesThePointBack() {
+        val hilden = GeoPoint(51.1693, 6.9353); val koeln = GeoPoint(50.9375, 6.9603)
+        val stuttgart = GeoPoint(48.7758, 9.1829) // ~290 km from Köln: long, within the phone's reach
+        val app = App(listOf(hilden, koeln)); app.beyondPhone = true
+        app.edit.change { add(stuttgart) }
+        val ask = app.run.routeRun.longAskLeg
+        assertEquals("asked, not refused", false, ask?.beyond)
+        assertEquals(stuttgart, app.edit.farNewPoint(ask))
+        app.run.perform(app.run.routeEvent(RouteRun.Event.LongAnswer(false, app.plan.points.toList())))
+        assertEquals(listOf(hilden, koeln), app.store.points)
+        theTooFarWindow(hilden, koeln)
     }
 
     /** The window for a point too far to route (a hold on the empty map): „Abbrechen“ takes it back, „Von hier starten“ begins the plan there. */
@@ -547,7 +577,7 @@ class PlaceMenusFlowTest {
         assertNull(open.menus.poiMenu)
         assertEquals(listOf(PlaceAddMenu.Item.NEW_DESTINATION), open.menus.placeMenu(cafe).main)
         assertEquals("POI menu closed: tap elsewhere", open.trace().last())
-        // the found place's pin and the card's picked place stay: only "Nadel entfernen" / adding / a new search take them
+        // the found place's pin and the card's picked place stay: only „Abbrechen“ / adding / a new search take them
         assertEquals("Pin", open.mark?.name)
         open.picked = place("photon:5", "Pin", "cafe", beside)
         open.menus.closeMapOverlays("again")
@@ -673,10 +703,10 @@ class PlaceMenusFlowTest {
         app.menus.openPinMenu()
         assertEquals(pin.toPoi(), app.menus.poiMenu)
         assertEquals("Pin chip tapped: menu of \"Fabriciusstraße\"", app.trace().first())
-        app.menus.removePin("Nadel entfernen")
+        app.menus.removePin("Abbrechen")
         assertNull(app.mark)
         assertNull(app.picked)
-        assertEquals("Pin removed: Nadel entfernen", app.trace().last())
+        assertEquals("Pin removed: Abbrechen", app.trace().last())
         assertEquals(listOf("searchMark=null", "searchPlace=null"), app.log.filter { it.startsWith("search") })
         // no pin: nothing said, the picked place stays (it is the card's, not the pin's)
         val before = app.trace().size

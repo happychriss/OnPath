@@ -32,6 +32,7 @@ areas-smoke B2 title (read when the join shows, 208583537) · import-smoke Disca
 import-smoke Reverse (waits for `__revealDone`, `test/open-wobblers`) · areas-smoke „the doorman's 40 %“ (accepts a bar
 already ≥ 80 %) · ReleaseRundgang flow10 chip (30 s wait) · nowebgl-smoke wait box (check removed) · Playwright install
 (second try after 20 s, PR 47).
+robust-smoke „changed on the phone meanwhile“ (51698602803: read the line right after the list had the copy; waits for the line).
 On `test/wobblers-since-1-12`: live-smoke „the tab comes back“ (waits for the question, 47780851754) · areas-smoke B2
 „joined while that wait was still running“ (DOM observer, 47592798023) · WebImportTest (English before each test;
 WebWaitTest left German, 47550397407).

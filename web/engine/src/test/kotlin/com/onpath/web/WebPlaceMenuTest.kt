@@ -22,6 +22,8 @@ class WebPlaceMenuTest {
             Engine.routeMemoryMb = Engine.BROWSER_MEMORY_MB
             assertEquals("{\"main\":[\"SET_DESTINATION\"", rows(48.1374, 11.5755)) // München, 475 km
             assertEquals("{\"main\":[\"START_HERE\"", rows(-34.6037, -58.3816)) // Buenos Aires
+            // two and more points: the same, from the last one (Chriss 2026-12-24)
+            assertEquals("{\"main\":[\"START_HERE\"", Engine.placeMenu("51.1693,6.9353;50.9375,6.9603", -34.6037, -58.3816, false).substringBefore("]"))
             Engine.routeMemoryMb = 290 // Safari
             assertEquals("{\"main\":[\"START_HERE\"", rows(48.1374, 11.5755))
         } finally { Engine.routeMemoryMb = before }

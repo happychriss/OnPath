@@ -14,13 +14,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
-      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
+      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan unchanged, the map back to it (LongLegAsk.kt cancelFoundPlace, search.ts showMenu → main.ts backToPlanCamera; Chriss 2026-12-24); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "5abd84aeeb9c126240c24be6b400eea2b14f78a8"
+      "blob": "278885ff4dd547083b198bcae40051e0c788653c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -142,11 +142,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
-      "what": "DELIBERATELY DIFFERENT (owner, „dann soll er anfangen zu planen, wenn das technisch möglich ist … Zeit abschätzen, Abbrechenbalken, Punkt“): the planner asks no „Lange Strecke: etwa …“ – it starts, the wait window shows the estimate and [Abbrechen]; no navigator.deviceMemory any more: Chromium checks the routing data against its JS heap (heapfit.ts, measured), Firefox's crashed worker is replaced and the plan with its finished legs stays, Safari keeps 340 km; a fixed 1500 km straight for absurd legs (WebApi.BROWSER_CAP_KM); a refusal is the app's [OK] – only the new point too far away has two answers on both sides, [Abbrechen] and [Von hier starten] (LongLegNames.farPoint, longroute.ts farQuestion; Chriss 2026-12-24)",
+      "what": "DELIBERATELY DIFFERENT (owner, „dann soll er anfangen zu planen, wenn das technisch möglich ist … Zeit abschätzen, Abbrechenbalken, Punkt“): the planner asks no „Lange Strecke: etwa …“ – it starts, the wait window shows the estimate and [Abbrechen]; no navigator.deviceMemory any more: Chromium checks the routing data against its JS heap (heapfit.ts, measured), Firefox's crashed worker is replaced and the plan with its finished legs stays, Safari keeps 340 km; a fixed 1500 km straight for absurd legs (WebApi.BROWSER_CAP_KM); a refusal is the app's [OK] – a new point far away is asked on both sides with [Abbrechen] (the point taken back) · [Von hier starten] · [Route berechnen] while it can be routed (LongLegNames.farPoint, longroute.ts farQuestion; Chriss 2026-12-24)",
       "web": [
         "web/app/src/longroute.ts"
       ],
-      "blob": "23db66494c3e32a7c45371a5bbb81be2d2c9f069"
+      "blob": "0ccb2c2359d88e614a6b199339a62140f09d630a"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "28a275ca2aafa12d9d5080c31b770732892c61b6"
+      "blob": "4481d495123bfe27b9d73313de485d16876de873"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -1220,13 +1220,14 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {
-      "blob": "0fab71bf06e7439f338ad5fd5a9eccaa3bf5cb88",
+      "blob": "e62c2a920f0ea8ee301bd46fb79355716f0890e0",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlaceAddMenu.kt": {
-      "blob": "cf311f7b24f30301712e05f79c7ab6cdee89a8de",
+      "blob": "781fda8ce775610c08398c6ed05eb74261bea97b",
       "perf": [
         "var insert = Double.MAX_VALUE",
+        "* [com.onpath.app.routing.RouteCost.CAPACITY_KM], the planner's browser limit) from the plan's LAST point – not the",
         "var detour = Double.MAX_VALUE"
       ]
     },
@@ -3814,24 +3815,26 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanEditState.kt": {
-      "blob": "e4e44566d72e8eb185b0350b6133a0f3e2e988fa",
+      "blob": "27c78fc6398db0e4e69c66d7a2f85c3eee6d47f6",
       "perf": [
         "// meanwhile (followFromPlan lives in memory only; Pixel: a blue line without points stayed). A shown"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceAddState.kt": {
-      "blob": "fcbab9ae41143356c32d00047341134651be5805",
+      "blob": "f4f0579b807c8f9902962bda841f565d1bba98e2",
       "perf": [
         "* The router [PlaceAddSlice] measures a hold beside the plan on (the engine, its leg cache and the Planner stay in :app).",
         "* The routed length [a] → [b] for [act] / [level] in metres: from the leg cache, else one leg by the planner (then in the",
         "* cache for the run after the decision). Throws when the leg has no route (a straight leg: no routing data, no way near the",
+        "* The app's [HoldRouter]: a leg in [legs] answers at once; otherwise one leg by the [Planner] (it lands in the cache for the run",
         "* and inserting are measured on the router's paths off the main thread ([HoldPaths], the legs from the leg cache and into",
         "* decides on those numbers. A timeout or a failure keeps the straight lines [straight]; a newer hold, Undo, an edit"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": {
-      "blob": "94416eaaf63d89d7101dccb92af0e246f0ee582a",
+      "blob": "8eba5876361988fe579dcbd75bb9d3490eec0fe6",
       "perf": [
+        "/** The longest leg this device routes, straight km (the phone's or the browser's limit). */",
         "* place ([PlaceAddSlice.holdMeasuring], same time limit, fallback and cancel as the hold's measure) – the menu opens with"
       ]
     },

@@ -24,7 +24,6 @@ class FarDestinationTest {
     private val at = GeoPoint(mechernich.lat, mechernich.lon)
 
     private fun src(f: String) = sourceFile(f).readText()
-    private fun body(s: String, start: String) = s.substringAfter(start).substringBefore("\n    }\n")
 
     /** Cancel at the very-long-plan question undid the add: the place is no point any more → its pin comes back. */
     @Test fun anAddTakenBackBringsThePinBack() {
@@ -48,21 +47,6 @@ class FarDestinationTest {
      */
     @Test fun aFarPlaceAfterTheDayTripMakesAVeryLongPlan() {
         assertTrue(com.onpath.app.routing.LongRoute.needsAsk(listOf(hilden, bonn, at), com.onpath.app.routing.Activity.HIKE))
-    }
-
-    /** The ViewModel wiring: every add from the pin remembers it (Cancel / a newer edit: PlanEditFlowTest). */
-    @Test fun cancelOfARunShowsThePinOfTheAddItTookBack() {
-        // the adds live in PlaceAddSlice (rebuild phase 2 piece 11); PlaceAddFlowTest shows each remember the pin AFTER its change
-        val slice = src("ui/plan/PlaceAddState.kt")
-        for (f in listOf("    fun addPoiPoint(", "    fun poiFromMyLocation(", "    private fun addPoiWith(", "    fun addPlace(")) {
-            assertTrue("$f found", slice.contains(f))
-            val b = body(slice, f)
-            assertTrue("$f takes the pin", b.contains("host.takePin("))
-            assertTrue("$f remembers it", b.contains("planEdit.pinTaken = pin?.let { TakenPin(it, p) }"))
-        }
-        // Cancel asks TakenPin.back (once, a newer search pick wins) and a newer edit / the user's Undo forgets the pin:
-        // PlanEditFlowTest.cancelBringsTheFoundPlacesPinBackWhenTheAddIsTakenBackAndNewerThingsWin,
-        // anEditForgetsThePinOfAnEarlierAddAndTheAddSetsItAfterwards, theUsersOwnUndoForgetsAPinThatACancelWouldBringBack
     }
 
     /**

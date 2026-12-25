@@ -24,6 +24,8 @@ import com.onpath.strings.routes_overview_plan
 import com.onpath.strings.routes_overview_enlarge
 import com.onpath.strings.routes_overview_loading
 import com.onpath.strings.common_cancel
+import com.onpath.strings.plan_calculate
+import com.onpath.strings.plan_far_start
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_reach_level
 import org.maplibre.android.geometry.LatLng
@@ -100,20 +102,27 @@ class CorePlanE2ETest : E2EBase() {
         scenario.onActivity { mark = vm(it).searchFlow.searchMark }
         assertTrue("the pin stays after a style reload", mark == near)
 
-        // a place ~165 km north on foot (asked even at the range's low end): adding it asks first (owner 2026-11-27: „Abbrechen“ / „Berechnen“); Cancel keeps the
-        // point in the plan without a route – the not-routed line's „Calculate“ asks again
+        // a place ~165 km north on foot (asked even at the range's low end): adding it asks first; „Abbrechen“ takes the new
+        // point back (Chriss 2026-12-24), the plan is as before and the place is its pin again
+        val before = plannedPoints()
         val far = com.onpath.app.search.Place("e2e:far", "Far place", "place", MERAN_LAT + 1.5, MERAN_LON, sub = "town")
         scenario.onActivity { vm(it).searchFlow.searchMark = far; vm(it).placeAdd.addPoiPoint(far.toPoi()) }
         waitUntil("the long-leg question") { var a: Double? = null; scenario.onActivity { a = vm(it).planRun.longRouteAsk }; a != null }
         scenario.onActivity { mark = vm(it).searchFlow.searchMark }
         assertTrue("the pin went into the plan", mark == null)
-        scenario.onActivity { vm(it).answerLongRoute(false) }
+        for (word in listOf(Res.string.plan_far_start, Res.string.plan_calculate))
+            assertNotNull("the window offers ${Txt.s(word)}", device.wait(Until.findObject(By.text(Txt.s(word))), 5_000))
+        clickText(Txt.s(Res.string.common_cancel))
         waitUntil("the question closed") { var a: Double? = 0.0; scenario.onActivity { a = vm(it).planRun.longRouteAsk }; a == null }
-        assertEquals("the far place stays in the plan", 3, waypointCount())
-        var why: com.onpath.app.domain.NotRouted? = null; var routing = true
-        scenario.onActivity { why = vm(it).planRun.notRouted; routing = vm(it).planRun.routing }
-        assertEquals(com.onpath.app.domain.NotRouted.LONG, why)
-        assertTrue("no routing request runs", !routing)
+        assertEquals("the plan as before", before, plannedPoints())
+        scenario.onActivity { mark = vm(it).searchFlow.searchMark }
+        assertEquals("the place is its pin again", far.id, mark?.id)
+    }
+
+    private fun plannedPoints(): List<com.onpath.app.routing.GeoPoint> {
+        var p = emptyList<com.onpath.app.routing.GeoPoint>()
+        scenario.onActivity { p = vm(it).plan.points.toList() }
+        return p
     }
 
     /**
@@ -344,10 +353,36 @@ class CorePlanE2ETest : E2EBase() {
                     "Los geht's from My routes: the line of \"$name\" is there")) {
                 assertTrue("\"$step\" traced: ${trace.takeLast(30)}", trace.any { it.contains(step) })
             }
+            cancelledPlaceGoesBackToMyPosition(com.onpath.app.routing.GeoPoint(centre.latitude, centre.longitude), loaded)
         } finally {
             try { scenario.onActivity { a -> vm(a).tourEnd.endTourAndDelete() } } catch (_: Exception) {} // expected: no tour / app closed
             waitUntil("no tour", 20_000) { var r = true; scenario.onActivity { a -> r = vm(a).recState.value != null }; !r }
             db.deleteTour(id)
+        }
+    }
+
+    /** During a tour „Abbrechen“ in a found place's menu keeps the plan and brings the map back to my position (Chriss 2026-12-24). */
+    private fun cancelledPlaceGoesBackToMyPosition(me: com.onpath.app.routing.GeoPoint, plan: List<com.onpath.app.routing.GeoPoint>) {
+        gpsAt(me.lat, me.lon)
+        waitUntil("my position in the app", 20_000) {
+            var near = false
+            scenario.onActivity { a -> near = vm(a).tracker.location.value?.let {
+                com.onpath.app.data.Geo.distance(com.onpath.app.routing.GeoPoint(it.latitude, it.longitude), me) < 50 } == true }
+            near
+        }
+        scenario.onActivity { vm(it).tourSession.switchToPlan() }
+        waitUntil("Plan during the tour", 10_000) { var p = false; scenario.onActivity { p = vm(it).tourSession.mode == com.onpath.app.domain.AppMode.PLAN }; p }
+        val away = com.onpath.app.search.Place("e2e:away", "Away place", "place", me.lat + 0.02, me.lon, sub = "village") // ~2.2 km north
+        val at = com.onpath.app.routing.GeoPoint(away.lat, away.lon)
+        showOnMap(at, at)
+        scenario.onActivity { vm(it).searchFlow.searchMark = away; vm(it).placeMenus.openPinMenu() }
+        clickText(Txt.s(Res.string.common_cancel))
+        waitUntil("„Abbrechen“ removes the pin", 5_000) { var gone = false; scenario.onActivity { gone = vm(it).searchFlow.searchMark == null }; gone }
+        assertEquals("the plan stays", plan, plannedPoints())
+        var centre: com.onpath.app.routing.GeoPoint? = null
+        waitUntil("the map is back at my position", 15_000, { "$centre" }) {
+            onMap { m -> centre = m.cameraPosition.target?.let { com.onpath.app.routing.GeoPoint(it.latitude, it.longitude) } }
+            centre?.let { com.onpath.app.data.Geo.distance(it, me) < 500 } == true
         }
     }
 

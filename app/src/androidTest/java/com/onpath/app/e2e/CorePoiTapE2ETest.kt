@@ -202,30 +202,50 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
         waitFor("the POI menu after a hold on its symbol at ${at(symbol)}") { read { it.placeMenus.poiMenu?.id } == POI_ID }
         assertNull("the POI menu, not the plain first-point menu", read { it.placeAdd.firstPointMenu })
         assertNotNull("the menu shows the POI's name", findFresh(By.text(POI_NAME), 5_000))
+        assertNull("a place on the map is no search hit: no „Abbrechen“", device.findObject(By.text(Txt.s(Res.string.common_cancel))))
         shot("menu")
         clickText(Txt.s(Res.string.plan_start_here))
         waitUntil("the start on the POI") { waypointCount() == 1 }
         val p = read { it.plan.points.first() }
         assertTrue("the start is the POI ($p)", dist(p.lat, p.lon, POI_LAT, POI_LON) < 5.0)
-        // the plan is one point too far away to route (Hilden): the same hold offers „Als Start“ – a new plan here, ↶ brings Hilden back
+        // the plan (two points, then one) ends too far away to route (Hilden): the same hold offers „Als Start“ – a new plan here, ↶
+        // brings the plan back; the last one is one point
         val far = com.onpath.app.routing.GeoPoint(51.1693, 6.9353)
-        scenario.onActivity { vm(it).planEdit.set(listOf(far)) }
-        waitUntil("the plan in Hilden") { read { it.plan.points.toList() } == listOf(far) }
-        hold(symbol.first, symbol.second)
-        waitFor("the POI menu with the plan far away") { read { it.placeMenus.poiMenu?.id } == POI_ID }
-        assertNull("no „Als Ziel“ too far to route", device.findObject(By.text(Txt.s(Res.string.plan_make_destination))))
-        shot("menu-too-far")
-        clickText(Txt.s(Res.string.plan_start_here))
-        waitUntil("a new plan on the POI") { read { it.plan.points.singleOrNull() }?.let { dist(it.lat, it.lon, POI_LAT, POI_LON) < 5.0 } == true }
-        scenario.onActivity { vm(it).planEdit.undoStep() }
-        waitUntil("Undo: Hilden") { read { it.plan.points.toList() } == listOf(far) }
+        // the plan's points; the router may move a free one onto its way (routing data arrives while the test runs)
+        fun planIs(plan: List<com.onpath.app.routing.GeoPoint>) = read { it.plan.points.toList() }.let { p ->
+            p.size == plan.size && p.indices.all { dist(p[it].lat, p[it].lon, plan[it].lat, plan[it].lon) < 200.0 } }
+        for (plan in listOf(listOf(com.onpath.app.routing.GeoPoint(50.9375, 6.9603), far), listOf(far))) {
+            scenario.onActivity { vm(it).planEdit.set(plan) }
+            waitUntil("the plan in Hilden") { planIs(plan) }
+            if (plan.size > 1) {
+                // a plan's first route is shown whole (WholeRoute): the map leaves the POI for Hilden once it is there
+                var centre: org.maplibre.android.geometry.LatLng? = null
+                waitUntil("the map shows the first route", 30_000, { "$centre" }) {
+                    onMap { m -> centre = m.cameraPosition.target }
+                    centre?.let { dist(it.latitude, it.longitude, far.lat, far.lon) < 60_000 } == true
+                }
+                // its routing data loads, then the way is calculated: both windows lie over the map and take every touch
+                // (a straight line stands in until then: only the plan's own two points)
+                waitUntil("the way is calculated", 120_000) { read { !it.planRun.routing && (it.route?.points?.size ?: 0) > plan.size } }
+            }
+            val s = drawnPoiSymbol(POI_ID, POI_LAT, POI_LON, ICON_LAYER) // the user goes back to the POI
+            waitNoLoadModal()
+            hold(s.first, s.second)
+            waitFor("the POI menu with the plan far away") { read { it.placeMenus.poiMenu?.id } == POI_ID }
+            assertNull("no „Als Ziel“ too far to route", device.findObject(By.text(Txt.s(Res.string.plan_make_destination))))
+            shot("menu-too-far")
+            clickText(Txt.s(Res.string.plan_start_here))
+            waitUntil("a new plan on the POI") { read { it.plan.points.singleOrNull() }?.let { dist(it.lat, it.lon, POI_LAT, POI_LON) < 5.0 } == true }
+            scenario.onActivity { vm(it).planEdit.undoStep() }
+            waitUntil("Undo: the plan in Hilden") { planIs(plan) }
+        }
         // the window for a point too far away: „Abbrechen“ takes it back, „Von hier starten“ begins the plan there
         val here = com.onpath.app.routing.GeoPoint(POI_LAT, POI_LON)
         scenario.onActivity { vm(it).placeAdd.addPoint(here) }
         assertNotNull("the window offers the start there", findFresh(By.text(Txt.s(Res.string.plan_far_start)), 10_000))
         shot("window-too-far")
         clickText(Txt.s(Res.string.common_cancel))
-        waitUntil("Abbrechen: the plan as before") { read { it.plan.points.toList() } == listOf(far) && read { it.planRun.longRouteAsk } == null }
+        waitUntil("Abbrechen: the plan as before") { planIs(listOf(far)) && read { it.planRun.longRouteAsk } == null }
         scenario.onActivity { vm(it).placeAdd.addPoint(here) }
         assertNotNull("the window again", findFresh(By.text(Txt.s(Res.string.plan_far_start)), 10_000))
         clickText(Txt.s(Res.string.plan_far_start))

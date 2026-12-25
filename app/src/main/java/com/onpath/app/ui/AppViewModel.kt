@@ -856,16 +856,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun answerLongRoute(plan: Boolean) {
         if (!LongLegs.answer(plan, planRun, planEdit, this.plan.points.toList(), touring = recState.value != null, placeMenus::removePin)) return
-        // the map shows the plan (owner 2026-11-13 / 2026-11-27): the whole plan, during a tour my position
-        val target = LongRouteCancelCamera.after(this.plan.points.toList(), route?.points, touring = recState.value != null,
-            hasPosition = tracker.location.value != null)
-        Problems.trace("map", "Very long plan cancelled: camera → ${target::class.simpleName}" +
-            ((target as? LongRouteCancelCamera.Target.Fit)?.let { " (${it.points.size} points)" } ?: ""))
-        when (target) {
-            LongRouteCancelCamera.Target.Me -> map.locate()
-            is LongRouteCancelCamera.Target.Fit -> { map.followMe = false; map.freeLookAt = null; events += UiEvent.Fit(target.points) }
-            LongRouteCancelCamera.Target.Stay -> Unit
-        }
+        backToPlan("Very long plan cancelled")
     }
 
     /** The activity and T level from before the cancelled change; the route is planned for them again (no undo step). */
