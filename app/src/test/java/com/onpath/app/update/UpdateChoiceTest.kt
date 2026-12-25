@@ -143,11 +143,11 @@ class UpdateChoiceTest {
     /** Captain 1: an unfit newest test build never hides a real release – the latest v-release is still compared. */
     @Test fun onUnfitTestBuildFallsBackToLatestRelease() {
         val unfit = list(entry("test-abc", "2026-12-05T12:00:00Z", "no base line"), entry("v0.18.20", "2026-12-04T00:00:00Z"))
-        assertEquals("0.18.20", on(unfit, latest = { release("v0.18.20") })?.version)
         assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T09:00:00Z", "base: 0.18.18 (76)")), latest = { release("v0.18.20") })?.version)
         assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)),
             running.copy(testTag = "test-abc"), latest = { release("v0.18.20") })?.version)
-        assertNull(on(unfit, latest = { release("v0.18.19") }))
+        assertEquals("the release is offered from the list itself", "0.18.20", on(unfit, latest = noLatest)?.version)
+        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", "no base line")), latest = { release("v0.18.19") }))
     }
 
     /** Only drafts or no APK asset → nothing from the list. */
