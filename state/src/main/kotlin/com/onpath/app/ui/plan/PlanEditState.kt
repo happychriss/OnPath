@@ -430,6 +430,20 @@ open class PlanEditState(
     }
 
     /**
+     * The answer to the long-leg question: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ → a new far point is
+     * taken back; long for another reason, the points stay without a route – during a tour the change is taken back.
+     */
+    fun answerLong(yes: Boolean) {
+        val beyond = planRun.routeRun.longAskLeg?.beyond == true
+        val newPoint = farNewPoint(planRun.routeRun.longAskLeg) != null
+        val effects = planRun.routeEvent(RouteRun.Event.LongAnswer(yes, waypoints.toList()))
+        if (yes) { planRun.perform(effects); return }
+        if (host.touring() || beyond || newPoint) planRun.perform(effects)
+        if (beyond) host.removePin("too far for the phone")
+        else if (!newPoint) keepUnrouted(NotRouted.LONG)
+    }
+
+    /**
      * The new point that made the leg of [ask] long or too long to route: the one point the last edit added, at an end of
      * that leg. The window then offers „Von hier starten“ ([startAtFarPoint]) and its „Abbrechen“ takes the point back
      * (Chriss 2026-12-24), as the planner's (longroute.ts farPoint). Null: another reason, or a tour (it never gets a new
