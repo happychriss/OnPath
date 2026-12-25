@@ -217,7 +217,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
 
 ## Waiting for the owner
-- (captain 2026-12-24) Delete the probe branches `ci/trial-live-smoke-prod` and `claude/project-thread-meilw5` (never merge) on GitHub: the session's delete was refused (403), so it is not passed to another role. Harmless (runs only on a push to itself). Chriss deletes it or says who may.
+- (captain 2026-12-24) Delete the probe branches → [detail](items/2026-12-24-captain-2026-12-24-delete-the-probe-bran.md)
 - **[donald] Words when an update does not install** – `msg_update_download_failed` says „Download … fehlgeschlagen – prüfe die Internetverbindung“ also when the file was damaged or Android's installer did not open → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
@@ -257,4 +257,4 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **(optional) Gradle shared remote build cache** (e.g. a GCS bucket) for donald + CI + cloud sessions.
 - **(low prio) Online place search depends on…** → [detail](items/2026-10-30-low-prio-online-place-search-depends-on.md)
 - Tune the difficulty thresholds (Easy / Moderate / Difficult) with real tours.
-- **Planner: a click on the route while the days are worked out again chooses no day** (`openDayAt`, multiday.ts; short, nothing lost – found with noway-smoke, 2026-12-24).
+- **Planner: a click on the route while the days are…** → [detail](items/2026-12-24-planner-a-click-on-the-route-while-the-d.md)
