@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-25, fix/onboarding-without-always, Chriss): parity reason (1) app only – the location step says „bleiben auf deinem Handy“ (without „immer“); the planner has no such step. Nothing to do.
+- → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start; the planner has no voice. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-apqg0y, Chriss): parity reason (4) planner changed the same – credit line without a pill; (3) shared – the map sign is green while it loads; (1) app only – its MB and „Umgebung lädt“. Nothing to do.
 - → [hp] (cloud 2026-12-25, download sizes, Chriss): parity reason (4) planner changed the same where it can – the wait window says the routing data's MB; no size for map areas, the browser loads them by the view. Nothing to do.
 - → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the build notice `maps_build_new_few` is shared, reason (3). Nothing to do.
@@ -18,7 +18,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [hp] (cloud 2026-12-25, feat/search-location-note, Chriss): parity reason (1) app only – a note with OK, once, before the first online search („ungefährer Standort, auf etwa 3 km gerundet“). The planner sends the rounded map centre and has no note. Nothing to do.
 - → [hp] (cloud 2026-12-25): parity (1) app only: fix/cell-near-5km (Chriss: first map's request ≈ 5 × 5 km) and fix/update-server-busy (a busy GitHub is tried once more). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
-- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md)
+- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server).
 - → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/suggest-preferences-label, Chriss): parity reason (4) planner changed the same – round-trip wish: the chip row Gipfel · Wasser · … is headed „Vorlieben“ / „Preferences“ (was „Ziel“ / „Goal“), key suggest_ui_prefs; „Ziel“ as a route's end stays.
 - → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
@@ -46,9 +46,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once – since 2026-12-25
 - [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
 - [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
-- [cloud] **routing data through our server** (Chriss 2026-12-25, no merge before the captain's go), branch claude/project-thread-aosc1w: segments.js, SegmentDownloader, Rd5PartStore – since 2026-12-25
 - [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest, SuggestSheet.kt, suggest.ts – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
@@ -238,7 +238,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **first search after the app start ~4 s** on the Pixel 7 (map index ~2.1 s + word list ~2.0 s, 71 areas).
 - flow 4 enters the same name twice („Suite München–Venedig“) – test only.
 - **opening a tour sets the user's own T level** → [detail](items/2026-12-24-opening-a-tour-sets-the-user-s-own-t-lev.md)
-- **NewcomerE2ETest red on slow CI emulators** → [detail](items/2026-12-24-newcomere2etest-red-on-slow-ci-emulators.md)
 - **OverviewSwipeE2ETest :79 again** → [detail](items/2026-12-24-overviewswipee2etest-79-again.md)
 - **E2E: „skipped“ shows as green** (emulator/first-map skipped on 17./19./22./23.12.) – show skipped as skipped.
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.
