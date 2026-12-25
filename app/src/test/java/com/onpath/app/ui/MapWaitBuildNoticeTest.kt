@@ -2,6 +2,7 @@ package com.onpath.app.ui
 
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -19,7 +20,7 @@ class MapWaitBuildNoticeTest {
     private val mb = 1_048_576L
     private val all = (0 until 4).map { CellId(552 + it, 354) }
     private val sizes = { _: CellId -> 20 * mb }
-    private val FEW = "OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time."
+    private val FEW get() = Txt.s(Res.string.maps_build_new_few)
 
     private fun states(ready: CellState, building: CellState) = all.mapIndexed { i, c -> c to (if (i < 3) ready else building) }.toMap()
 
@@ -32,7 +33,7 @@ class MapWaitBuildNoticeTest {
         assertEquals("Detailed maps for this area", first.window.title)
         assertTrue("no step rows while built", first.window.steps.isEmpty())
         assertNull("no second number", first.window.line)
-        assertNull("no count either", first.window.count)
+        assertEquals("how much it is, not the areas", first.amount!!.text, first.window.count)
         val join = w.update(all, states(CellState.Installing, CellState.Building("base", 0.3, 400)), emptyMap(), null, null, 20_000, known = sizes)!!
         assertEquals(MapLoadUi.Kind.FINISHING, join.kind)
         assertEquals("the same text while the time falls", FEW, join.window.note)

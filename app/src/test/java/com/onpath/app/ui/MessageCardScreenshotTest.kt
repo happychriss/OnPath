@@ -42,7 +42,7 @@ abstract class MessageCardScreenshotTest {
         OnPathTheme {
             Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MessageCard(hereAskMessage(21L * 1_048_576, {}, {}))
+                MessageCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {}))
                 // the real texts (EN / DE resources) – literal English here showed English boxes in the German picture
                 mapNoticeMessage(CellCardUi.Working(Txt.s(Res.string.maps_card_ready_to_download), null, emptyList(), null, null,
                     MobileQuestion(4, 25L * 1_048_576), null), CellCardCallbacks())?.let { MessageCard(it) }

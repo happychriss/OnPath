@@ -43,8 +43,10 @@ import com.onpath.app.data.Tour
 import com.onpath.app.ui.AppViewModel
 import com.onpath.app.ui.DialogText
 import com.onpath.app.ui.OnPathColors
+import com.onpath.app.ui.mb
 import com.onpath.strings.Res
 import com.onpath.strings.common_cancel
+import com.onpath.strings.maps_about_mb
 import com.onpath.strings.maps_state_wifi
 import com.onpath.strings.multiday_maps_missing
 import com.onpath.strings.routes_maps_load
@@ -103,7 +105,7 @@ fun TourMapsMissing(t: Tour) {
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     TourMapsLine(maps, onTap = { open = true })
     if (open) TourMapsBox(t.name, maps.lowStorage, onLoad = { open = false; entry?.onLoad?.invoke(t) }, onCancel = { open = false },
-        waitsWifi = maps.waitsWifi)
+        waitsWifi = maps.waitsWifi, bytes = maps.bytes)
 }
 
 /**
@@ -135,14 +137,14 @@ fun TourMapsLine(m: BrowserToursLoad.TourMaps, onTap: () -> Unit, modifier: Modi
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun TourMapsBox(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, waitsWifi: Boolean = false) {
-    androidx.compose.material3.BasicAlertDialog(onDismissRequest = onCancel) { TourMapsBoxContent(name, lowStorage, onLoad, onCancel, waitsWifi = waitsWifi) }
+fun TourMapsBox(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, waitsWifi: Boolean = false, bytes: Long = 0) {
+    androidx.compose.material3.BasicAlertDialog(onDismissRequest = onCancel) { TourMapsBoxContent(name, lowStorage, onLoad, onCancel, waitsWifi = waitsWifi, bytes = bytes) }
 }
 
 /** The box's surface – the screenshot tests draw it in place (Paparazzi shows no dialog window). Laid out as M3's AlertDialog. */
 @Composable
 fun TourMapsBoxContent(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier,
-                       waitsWifi: Boolean = false) {
+                       waitsWifi: Boolean = false, bytes: Long = 0) {
     Surface(modifier, shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor,
         tonalElevation = AlertDialogDefaults.TonalElevation) {
         Column(Modifier.padding(24.dp)) {
@@ -150,6 +152,7 @@ fun TourMapsBoxContent(name: String, lowStorage: Boolean, onLoad: () -> Unit, on
                 color = AlertDialogDefaults.titleContentColor)
             if (lowStorage) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.routes_maps_low_storage)) }
             else if (waitsWifi) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.maps_state_wifi)) }
+            if (bytes > 0) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.maps_about_mb, mb(bytes).toInt()).replaceFirstChar { it.uppercase() }) }
             val cancel = @Composable { m: Modifier -> TextButton(onClick = onCancel, modifier = m.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } }
             val load = @Composable { m: Modifier -> TextButton(onClick = onLoad, modifier = m.heightIn(min = 48.dp)) { Text(str(Res.string.routes_maps_load)) } }
             // a large font: full width, one under the other, the action first (M3 – never two ragged words on the right)

@@ -12,6 +12,7 @@ import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.android.resources.ScreenOrientation
 import com.onpath.app.ui.MapLoadCallbacks
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.OnPathTheme
@@ -38,7 +39,7 @@ abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val 
     @After fun back() = Locale.setDefault(before)
 
     private val mb = 1_048_576L
-    private val full get() = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 600, regions = 9, bytes = 80 * mb, routing = true, regionsDone = 2, gotBytes = 30 * mb,
+    private val full get() = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 600, regions = 9, amount = LoadAmount(80 * mb, 30 * mb), routing = true, regionsDone = 2,
         failed = 1, here = false, route = true, multiDay = true, asked = true, mobile = true)
 
     /** The server's day limit on mobile data: its sentence, the hint and „Einstellung ändern“ above one button. */
