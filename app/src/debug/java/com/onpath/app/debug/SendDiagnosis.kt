@@ -38,9 +38,12 @@ object SendDiagnosis {
         else -> "jpg"
     }
 
-    /** The mail, filled in; Android offers only apps that take a mailto: link. */
+    /**
+     * The mail, filled in; Android offers only apps that take a mailto: link. No type: Android matches it against that
+     * link too, and no mail app would fit – the mail app asks the file itself.
+     */
     fun mail(attachment: Uri, note: String, build: String): Intent =
-        Intent(Intent.ACTION_SEND).setType("application/zip")
+        Intent(Intent.ACTION_SEND)
             .putExtra(Intent.EXTRA_EMAIL, arrayOf(OnPathLinks.MAIL))
             .putExtra(Intent.EXTRA_SUBJECT, SUBJECT)
             .putExtra(Intent.EXTRA_TEXT, listOf(note.trim(), build).filter { it.isNotEmpty() }.joinToString("\n\n"))
