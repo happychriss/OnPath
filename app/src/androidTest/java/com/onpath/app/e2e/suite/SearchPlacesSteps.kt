@@ -14,9 +14,11 @@ import com.onpath.app.ui.search.OnlineState
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.common_cancel
+import com.onpath.strings.common_ok
 import com.onpath.strings.plan_hint_first_point_question
 import com.onpath.strings.search_online_again
 import com.onpath.strings.search_online_down
+import com.onpath.strings.search_online_note
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -42,7 +44,7 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         val real = Http.driver
         Http.driver = net
         try {
-            open()
+            open(net)
             townWithTheServiceDown(net, "Meran", 46.6713536, 11.1646348)
             townWithTheServiceDown(net, "Bozen", 46.4984781, 11.3547399)
             net.photonUp = true
@@ -58,12 +60,20 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         Log.i("ONPATH_STEP", "townsAndRestaurantOnTop ok")
     }
 
-    private fun open() {
+    /** The search page; on a fresh install its note first: nothing goes online before OK. */
+    private fun open(net: LocalAnswers) {
         val ask = Txt.s(Res.string.plan_hint_first_point_question)
         val field = h.findFresh(By.desc(ask), 10_000)
         assertNotNull("the search field „$ask“ – ${h.seenDescriptions()}", field)
         field!!.click()
         h.waitUntil("the search page", onTimeout = { h.state() }) { h.read { it.searchOpen } }
+        if (!h.read { it.search.ui.onlineNote }) return
+        assertNotNull("the note about the online search", h.findFresh(By.text(Txt.s(Res.string.search_online_note)), 5_000))
+        type("Meran")
+        h.shot("search-0-note")
+        assertEquals("requests before OK", 0, net.asked.get())
+        h.clickText(Txt.s(Res.string.common_ok))
+        h.waitUntil("the note is gone") { !h.read { it.search.ui.onlineNote } }
     }
 
     private fun townWithTheServiceDown(net: LocalAnswers, name: String, lat: Double, lon: Double) {
@@ -129,11 +139,14 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     /** The two services, answered on the phone: Photon refuses until [photonUp], the stand-in has its recorded answers. */
     private class LocalAnswers : HttpDriver {
         @Volatile var photonUp = false
+        /** Every request. */
+        val asked = java.util.concurrent.atomic.AtomicInteger()
         /** What the stand-in was asked for, and every request nobody answers here (it fails, it never goes out). */
         val standInAsked = CopyOnWriteArrayList<String>()
         val unknown = CopyOnWriteArrayList<String>()
 
         override fun request(req: HttpRequest): HttpResponse {
+            asked.incrementAndGet()
             val q = Regex("[?&]q=([^&]*)").find(req.url)?.let { URLDecoder.decode(it.groupValues[1], "UTF-8") }.orEmpty()
             return when {
                 "photon.komoot.io" in req.url && !photonUp -> throw IOException("test: connection refused")

@@ -82,6 +82,10 @@ import com.onpath.app.domain.PinMenuItems
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchHit
 import com.onpath.app.search.SearchKinds
+import com.onpath.app.ui.Message
+import com.onpath.app.ui.MessageButton
+import com.onpath.app.ui.MessageCard
+import com.onpath.app.ui.MessageKind
 import com.onpath.app.ui.OnPathColors
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +112,8 @@ data class SearchActions(
     val onFavourite: (Place, Boolean) -> Unit = { _, _ -> },
     /** The keyboard's search key: the search is submitted (the online stand-in may be asked, owner). */
     val onSubmit: () -> Unit = {},
+    /** OK on the note about the online search ([SearchUi.onlineNote]). */
+    val onNoteOk: () -> Unit = {},
 )
 
 /**
@@ -136,6 +142,8 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
             // clear first (owner)
             CategoryRow(ui.category, actions.onCategory)
             LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+                // before the first online search: what it sends; it scrolls with the list, so a large font hides nothing
+                if (ui.onlineNote) item { OnlineNote(actions.onNoteOk) }
                 // only the very first time (no index yet); later a new index is built while the old one answers
                 if (ui.indexing) item { Preparing() }
                 if (!ui.active) recentSection(ui, actions) else resultSections(ui, actions)
@@ -151,6 +159,12 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
             GoogleMapsRow { actions.onGoogle(ui.query.trim()) }
         }
     }
+}
+
+@Composable
+private fun OnlineNote(onOk: () -> Unit) {
+    MessageCard(Message(MessageKind.HINWEIS, str(Res.string.search_online_note), buttons = listOf(MessageButton(str(Res.string.common_ok), onOk))),
+        Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
 }
 
 /**
