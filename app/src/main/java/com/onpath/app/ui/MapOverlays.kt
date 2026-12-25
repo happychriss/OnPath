@@ -141,7 +141,7 @@ fun MapOverlayHost(
         val gone = { Problems.trace("plan", "POI menu closed: POI left the visible map (onGone)"); vm.placeMenus.poiMenu = null }
         // the same rows and actions as the place info's list (PlaceMenuFor, owner)
         @Composable fun menu(card: Boolean) = PlaceMenuFor(vm, poi, gps, startHere, card = card,
-            onRemovePin = if (pin) vm::cancelFoundPlace else null)
+            onRemovePin = if (pin) { { vm.cancelFoundPlace() } } else null)
         if (pin) {
             // the found place (owner, "A mit Ausweich B"): above the pin, the map moved down when needed – else
             // the same rows as a card at the bottom
