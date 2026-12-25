@@ -693,12 +693,18 @@ await L.waitForFunction(() => window.__sync.status.full, null, { timeout: 30_000
 sb = await saveBtn(L);
 check(sb.state === 'full' && sb.title.startsWith('Mailbox full') && !sb.hint && (await status(L)).pending >= 1, `507: Save amber, tooltip "Mailbox full – …", the change kept (${JSON.stringify(sb)})`);
 LIMITS.items = 1000;
+await L.evaluate(() => { const s = window.__sync, f = s.changed.bind(s); s.changed = () => setTimeout(f, 3000); }); // PROOF: the redraw 3 s late
 await sendMark(L);
 await L.click('#menuSavePlan');
 await sent(L);
 await phone.round();
-check((await phone.titles()).includes('Laptop unsaved') && (await saveBtn(L)).state !== 'full', 'room again: Save sends it, no longer amber');
+// the button follows the status only at the end of the round's refresh – [sent] passes before that (train 51750251240)
+await waitUntil(async () => (await saveBtn(L)).state === 'done');
+const room = { phone: await phone.titles(), save: (await saveBtn(L)).state, status: await status(L) };
+check(room.phone.includes('Neuweg') && room.save === 'done', `room again: Save sends it, no longer amber (${JSON.stringify(room)})`);
 
+await L.evaluate(() => { delete window.__sync.changed; });
+if (process.env.PROOF_STOP) { console.log('PROOF fails:', JSON.stringify(fails)); process.exit(fails.length ? 1 : 0); }
 // ---- 13. the server holds nothing readable ----
 const rows = env.SYNC.sqlite.prepare('SELECT blob FROM item').all();
 const raw = rows.map((r) => Buffer.from(r.blob, 'base64url').toString('latin1')).join('|');
@@ -1201,7 +1207,9 @@ check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete 
 await ownerPhone.remove(await ownerPhone.idOf('Seed 1'));
 await ownerPhone.round();
 await toursAre(CAP - 1);
-check(!(await status(O)).full && (await saveBtn(O)).state !== 'full', 'a tour deleted on the phone: room again, Save no longer amber');
+await waitUntil(async () => (await saveBtn(O)).state !== 'full'); // as above: the button follows a moment after the count
+const roomO = { full: (await status(O)).full, save: (await saveBtn(O)).state };
+check(!roomO.full && roomO.save !== 'full', `a tour deleted on the phone: room again, Save no longer amber (${JSON.stringify(roomO)})`);
 await O.click('#menuSavePlan');
 await answerSave(O, 'Tour last');
 await until(O, async () => (await window.__sync.list()).some((p) => p.title === 'Tour last'));

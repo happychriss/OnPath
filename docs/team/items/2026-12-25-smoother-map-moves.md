@@ -1,0 +1,13 @@
+# Smoother map moves (owner 2026-12-25, low priority)
+
+The owner: zoom and pan are „schon ganz ordentlich“; smoother mainly when the map travels from one place to another
+(camera flights after search, locate, plan button – maybe also long pans). „Apple-mäßig“. Low priority, alongside other
+work; **structural changes only after his word**.
+
+Measured (his diagnosis, Pixel 8, debug build test-582b68f8a or older, relief on): pan p95 10.5–16.9 ms, about a quarter
+of frames over 8.3 ms; sheet drag: four of five measurements on 25.12. with one frame of 40–96 ms. Zoom and camera
+flights not measured on their own.
+
+Next: donald measures camera flights and zoom on a release-like build (Pixel 7), then a proposal (flight curve and
+duration, frame drops during flights, the sheet's long frame) with numbers. Parity: the planner's flights (MapLibre GL JS
+flyTo / easeTo) – same curve and duration where it makes sense.

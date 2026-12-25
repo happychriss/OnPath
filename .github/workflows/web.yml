@@ -499,7 +499,12 @@ jobs:
       - name: Plan sync (phase 2) – two browsers pair, sync both ways, offline + conflict copy, delete, unpair
         if: matrix.group == 'sync'
         working-directory: web/app
-        run: node test/sync-smoke.mjs $GITHUB_WORKSPACE/segments
+        env: { PROOF_STOP: "1" }
+        run: |
+          set +e
+          echo "=== OLD"; node test/sync-old-smoke.mjs $GITHUB_WORKSPACE/segments; A=$?
+          echo "=== NEW"; node test/sync-smoke.mjs $GITHUB_WORKSPACE/segments; B=$?
+          echo "PROOF old=$A new=$B"; exit 1 # the later sync smokes are not needed here
 
       - name: Live tracking – a fake phone through the real live box, the viewer page's states and its request count
         if: matrix.group == 'ui-live'

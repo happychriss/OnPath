@@ -77,21 +77,18 @@ object AppUpdater {
 
     // ------------------------------------------------------------------ network (background thread)
 
-    /** The GitHub API as the update check asks it; the tests point it at a local server with short times. */
-    data class Api(val base: String = "https://api.github.com", val retryPauseMs: Long = 3_000L, val readTimeoutMs: Int = 20_000)
-
     /** Latest release from GitHub, or null if there is none with an APK. Throws on network errors. */
-    fun fetchLatest(repo: String, api: Api = Api()): Release? =
-        getJson(api, "/repos/$repo/releases/latest")?.let { parseRelease(it) } // 404: no release published yet
+    fun fetchLatest(repo: String): Release? =
+        getJson("https://api.github.com/repos/$repo/releases/latest")?.let { parseRelease(it) } // 404: no release published yet
 
     /** The newest releases (pre-releases too) as JSON text, for Developer tools → Internal updates ([UpdateChoice]). Throws on network errors. */
-    fun fetchList(repo: String, api: Api = Api()): String =
-        getJson(api, "/repos/$repo/releases?per_page=10") ?: "[]"
+    fun fetchList(repo: String): String =
+        getJson("https://api.github.com/repos/$repo/releases?per_page=10") ?: "[]"
 
-    /** GET [path] from the GitHub API: the body on 200, null on 404; throws on other answers and network errors. */
-    private fun getJson(api: Api, path: String): String? {
-        val conn = (URL(api.base + path).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 15_000; readTimeout = api.readTimeoutMs
+    /** GET [url] from the GitHub API: the body on 200, null on 404; throws on other answers and network errors. */
+    private fun getJson(url: String): String? {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000; readTimeout = 20_000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", UserAgent.of(BuildConfig.VERSION_NAME))
         }
