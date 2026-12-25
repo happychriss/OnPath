@@ -49,7 +49,8 @@ class UpdateTrailTest {
     /** What the server answers next: a status, or [SILENT] = the request hangs. Empty = 200 with the APK. */
     private val answers = java.util.concurrent.ConcurrentLinkedQueue<Int>()
     private val held = java.util.concurrent.ConcurrentLinkedQueue<java.net.Socket>()
-    private val latest = """{"tag_name":"v99.0.0","assets":[{"name":"onpath.apk","browser_download_url":"https://x/onpath.apk","size":1}]}"""
+    @Volatile private var latestTag = "v99.0.0"
+    private val latest get() = """{"tag_name":"$latestTag","assets":[{"name":"onpath.apk","browser_download_url":"https://x/onpath.apk","size":1}]}"""
     private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
 
     init {
@@ -139,6 +140,13 @@ class UpdateTrailTest {
         assertEquals("busy twice", busy, check(504, 504))
         assertEquals("no answer in time, twice", busy, check(SILENT, SILENT))
         assertEquals("busy once", "99.0.0", (check(504, 200) as? UpdateState.Available)?.release?.version)
+        assertEquals("an answer nobody can read (the APK's bytes)", busy, check())
+        // „Interne Updates“ on: the list is asked first, then the latest release
+        Prefs(app).internalUpdates = true
+        assertEquals("the list busy, a newer release there", "99.0.0", (check(504, 504, 200) as? UpdateState.Available)?.release?.version)
+        latestTag = "v0.0.1"
+        assertEquals("the list busy, no newer release: never up to date", busy, check(504, 504, 200))
+        assertEquals("the list unreadable (one release, no list)", busy, check(200, 200))
         socket.close()
         assertEquals("no connection at all", UpdateState.Failed(Txt.s(Res.string.msg_update_check_failed)), check())
     }
