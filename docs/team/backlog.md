@@ -9,13 +9,13 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-25, fix/onboarding-without-always, Chriss): parity reason (1) app only – the location step says „bleiben auf deinem Handy“ (without „immer“); the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-apqg0y, Chriss): parity reason (4) planner changed the same – credit line without a pill; (3) shared – the map sign is green while it loads; (1) app only – its MB and „Umgebung lädt“. Nothing to do.
 - → [hp] (cloud 2026-12-25, download sizes, Chriss): parity reason (4) planner changed the same where it can – the wait window says the routing data's MB; no size for map areas, the browser loads them by the view. Nothing to do.
 - → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the build notice `maps_build_new_few` is shared, reason (3). Nothing to do.
 - → [hp] (cloud 2026-12-25, feat/far-view-without-map, Chriss): new shared file core domain/FarView.kt; the app shows a place without its detailed map from zoom 9. The planner has the same gap only where no region package is built either (search flies to zoom 14, locate to 15). The captain decides.
 - → [hp] (cloud 2026-12-25, claude/project-thread-aosc1w, Chriss): parity reason (4) planner changed the same – the app loads routing data from `/segments/` on the planner host, as the page does; both read the server's R2 copy (`web/host/src/segments.js`). After the merge: look at the first copies on the TEST planner (worker log „segments: … copied“).
 - → [hp] (cloud 2026-12-25, feat/search-location-note, Chriss): parity reason (1) app only – a note with OK, once, before the first online search („ungefährer Standort, auf etwa 3 km gerundet“). The planner sends the rounded map centre and has no note. Nothing to do.
+- → [hp] (cloud 2026-12-25, fix/onboarding-without-always, Chriss): parity reason (1) app only – the location step says „bleiben auf deinem Handy“ (without „immer“); the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25): parity (1) app only: fix/cell-near-5km (Chriss: first map's request ≈ 5 × 5 km) and fix/update-server-busy (a busy GitHub is tried once more). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
 - → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md)
