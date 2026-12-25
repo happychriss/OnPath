@@ -185,7 +185,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom) }
                 roads() > 20f
             }
-            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there") }) {
+            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low" }) {
                 var there = false
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom); there = kotlin.math.abs(m.cameraPosition.target!!.latitude - far.lat) < 0.01 && m.cameraPosition.zoom > 13.9 }
                 there
