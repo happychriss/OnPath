@@ -7,16 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
 
 /**
  * Developer tools → „Interne Updates“ (captain 2026-12-05): which release the automatic and the manual check offer.
- * Switch OFF = the old path unchanged; ON = the newest release of the list, test builds only under rules (a)–(c),
- * and the OFF path as fallback whenever the list offers nothing.
+ * A release with the switch OFF = only the latest release; with it ON, and a test build always = the newest entry of the list after the own one
+ * that fits, and the latest release as fallback whenever the list offers nothing.
  */
 class UpdateChoiceTest {
-    private val installed = Instant.parse("2026-12-05T10:00:00Z").toEpochMilli()
-    private val running = UpdateChoice.Running("0.18.19", 77, installedAtMs = installed)
+    private val running = UpdateChoice.Running("0.18.19", 77, testTag = null)
 
     @Before fun clean() = Problems.clear()
 
@@ -70,30 +68,37 @@ class UpdateChoiceTest {
 
     // ------------------------------------------------------------------ switch ON
 
-    @Test fun onTestBuildPublishedAfterInstallIsOffered() {
-        assertEquals("test-abc", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), latest = noLatest)?.version)
-    }
-
-    /** (a) by time: published before the install, or within the 2 minutes after it → not offered. */
-    @Test fun onTestBuildOlderThanInstallIsNotOffered() {
-        assertNull(on(list(entry("test-abc", "2026-12-05T09:00:00Z", goodBase))))
-        assertNull(on(list(entry("test-abc", "2026-12-05T10:01:59Z", goodBase))))
-        assertEquals("test-abc", on(list(entry("test-abc", "2026-12-05T10:02:01Z", goodBase)))?.version)
-        assertNull("install time unknown", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), running.copy(installedAtMs = null)))
-    }
-
-    /** After a real install of a test build, (a) alone keeps it from being offered again (rule b dropped 2026-12-06). */
-    @Test fun onSameTestBuildAfterItsInstallIsNotOffered() {
-        val afterInstall = running.copy(installedAtMs = Instant.parse("2026-12-05T12:00:30Z").toEpochMilli())
-        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), afterInstall))
-    }
-
     /**
-     * Pixel 7 2026-12-06 (test-725c9f7c2): the update was handed to Android, then stopped at Play Protect („Nicht
-     * installieren“). The app still runs the older APK, so the same test build is offered again on the next check.
+     * Field bug Chriss 2026-12-25: „OnPath Test“ was test-582b68f8a and said „neueste Version“ while test-50ae6d481 was
+     * out. A test build looks for the next one whatever the switch says (the list in GitHub's order: by name, not by time).
      */
-    @Test fun onUpdateHandedToAndroidButNotInstalledIsOfferedAgain() {
-        assertEquals("test-abc", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), running)?.version)
+    @Test fun aTestBuildFindsTheNextOneWithoutTheSwitch() {
+        fun e(tag: String, at: String) = entry(tag, at, "base: 0.18.24 (1824)")
+        val l = list(e("test-780b10d59", "2026-12-25T16:35:52Z"), e("test-582b68f8a", "2026-12-25T05:27:22Z"),
+            e("test-50ae6d481", "2026-12-25T17:26:39Z"), e("test-0a2ff185b", "2026-12-25T10:11:34Z"), entry("v0.18.24", "2026-12-24T08:58:00Z"))
+        fun offered(own: String?) = UpdateChoice.choose(false, UpdateChoice.Running("0.18.24", 1824, own), { release("v0.18.24") }, { l })?.version
+        assertEquals("test-50ae6d481", offered("test-582b68f8a"))
+        assertNull("the newest itself", offered("test-50ae6d481"))
+        assertEquals("the own one is gone from the list", "test-50ae6d481", offered("test-123456789"))
+        assertNull("a release with the switch off", offered(null))
+    }
+
+    /** test-c on top is still in its emulator probe: passed over, test-b behind it is offered; older ones never are. */
+    @Test fun aBuildStillInItsProbeDoesNotHideTheOneBefore() {
+        val a = entry("test-a", "2026-12-05T10:00:00Z", goodBase)
+        val c = entry("test-c", "2026-12-05T14:00:00Z", "probe running")
+        val own = running.copy(testTag = "test-a")
+        assertEquals("test-b", on(list(c, entry("test-b", "2026-12-05T12:00:00Z", goodBase), a), own, noLatest)?.version)
+        assertNull(on(list(c, a, entry("test-0", "2026-12-05T09:00:00Z", goodBase)), own))
+    }
+
+    /** The base line comes about 20 minutes after `published_at`: who installs test-a in between is still offered test-b. */
+    @Test fun aBuildInstalledBeforeTheNextOnesBaseLineIsStillOfferedIt() {
+        val own = running.copy(testTag = "test-a")
+        fun l(aBody: String, bBody: String) = list(entry("test-b", "2026-12-05T12:00:00Z", bBody), entry("test-a", "2026-12-05T10:00:00Z", aBody))
+        assertNull("not probed yet", on(l(goodBase, "probe running"), own))
+        assertEquals("test-b", on(l(goodBase, goodBase), own, noLatest)?.version)
+        assertEquals("the own one never got its line", "test-b", on(l("no line", goodBase), own, noLatest)?.version)
     }
 
     /** (c) without a readable base line: not offered + a warning in Problems. */
@@ -138,12 +143,11 @@ class UpdateChoiceTest {
     /** Captain 1: an unfit newest test build never hides a real release – the latest v-release is still compared. */
     @Test fun onUnfitTestBuildFallsBackToLatestRelease() {
         val unfit = list(entry("test-abc", "2026-12-05T12:00:00Z", "no base line"), entry("v0.18.20", "2026-12-04T00:00:00Z"))
-        assertEquals("0.18.20", on(unfit, latest = { release("v0.18.20") })?.version)
-        assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T09:00:00Z", goodBase)), latest = { release("v0.18.20") })?.version)
-        val afterInstall = running.copy(installedAtMs = Instant.parse("2026-12-05T12:00:30Z").toEpochMilli())
+        assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T09:00:00Z", "base: 0.18.18 (76)")), latest = { release("v0.18.20") })?.version)
         assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)),
-            afterInstall, latest = { release("v0.18.20") })?.version)
-        assertNull(on(unfit, latest = { release("v0.18.19") }))
+            running.copy(testTag = "test-abc"), latest = { release("v0.18.20") })?.version)
+        assertEquals("the release is offered from the list itself", "0.18.20", on(unfit, latest = noLatest)?.version)
+        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", "no base line")), latest = { release("v0.18.19") }))
     }
 
     /** Only drafts or no APK asset → nothing from the list. */
@@ -152,7 +156,6 @@ class UpdateChoiceTest {
             entry("v0.18.20", "null", draft = true)), running))
         assertNull(UpdateChoice.fromList(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase, apk = false),
             entry("v0.18.20", "2026-12-05T13:00:00Z", apk = false)), running))
-        assertNull(UpdateChoice.fromList("[]", running))
         // a newer entry without an APK does not hide an older one with an APK
         assertEquals("test-abc", UpdateChoice.fromList(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase),
             entry("v0.18.20", "2026-12-05T13:00:00Z", apk = false)), running)?.version)
@@ -172,5 +175,12 @@ class UpdateChoiceTest {
             UpdateChoice.choose(true, running, { release("v0.18.19") }, { throw java.io.IOException("offline") }); fail()
         } catch (e: java.io.IOException) { assertEquals("offline", e.message) }
         assertTrue(warned("release list"))
+        // an empty list or an entry without a readable date does not tell either – but a newer build beside it is offered
+        val noDate = entry("test-xyz", "soon", goodBase)
+        for (l in listOf("[]", "[null]", list(noDate))) {
+            Problems.clear()
+            try { on(l, latest = { release("v0.18.19") }); fail(l) } catch (e: AppUpdater.ServerBusy) { assertTrue(warned("release list")) }
+        }
+        assertEquals("test-abc", on(list(noDate, entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), latest = noLatest)?.version)
     }
 }

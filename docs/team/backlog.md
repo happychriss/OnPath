@@ -9,6 +9,8 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-25, fix/update-finds-test-build, Chriss): parity reason (1) app only – a test build always finds the next test build (its own tag in the release list, no switch). Nothing to do.
+- → [hp] (cloud 2026-12-25, fix/onboarding-without-always, Chriss): parity reason (1) app only – the location step says „bleiben auf deinem Handy“ (without „immer“); the planner has no such step. Nothing to do.
 - → [hp] (captain 2026-12-25): 16 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server). And: CorePlanE2ETest + CorePoiTapE2ETest on the Pixel 7, then search its log for MapLibre „std::bad_alloc“ (report: /mnt/project-files/speicherfehler-karte/bericht.md).
 - → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point… → [detail](items/2026-12-13-cloud-to-laptop-donald-parity-reason-4.md)
@@ -30,6 +32,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **memory in the log when MapLibre reports std::bad_alloc** (captain 2026-12-25, thread „Speicherfehler der Karte klären (Cloud)“), branch claude/project-thread-5dizqn: OnPathApp.kt, DiagnosticsRulesTest – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
 - [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
 - [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
