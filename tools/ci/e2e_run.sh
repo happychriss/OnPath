@@ -9,11 +9,13 @@
 #   its first class – NewcomerE2ETest ran keyless in shard 0, red in every scheduled run 2026-12-06 … 12-09). Exit 1 when a run failed (all runs are still made).
 # The first-map classes (FirstMapDownloadE2ETest, NewcomerE2ETest) need the TEST map key: in a mixed list they are left
 # out here – e2e.yml's own first-map job runs them (backlog item 2026-12-05, a mixed list ran Newcomer keyless).
+# A red run says in the job log what failed: e2e_failures.py (method, failure text, the app's log lines).
 set -uo pipefail
 TESTS="${1:-}"; SHARD="${2:-0}"
 RESULTS=app/build/outputs/androidTest-results/connected
 mkdir -p e2e-out/results
 R=0
+adb logcat -G 16M || true # a class takes minutes: its first test must still be there at the end
 if [ -n "$TESTS" ]; then
   n=0
   IFS=',' read -ra WANT <<< "$TESTS"
@@ -33,5 +35,9 @@ else
     -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.onpath.app.e2e.OwnJob \
     -Pandroid.testInstrumentationRunnerArguments.numShards=4 "-Pandroid.testInstrumentationRunnerArguments.shardIndex=$SHARD" || R=1
   cp -r "$RESULTS/." e2e-out/results/ 2>/dev/null || true
+fi
+if [ $R != 0 ]; then
+  adb logcat -d > e2e-out/logcat.txt || true
+  python3 "$(dirname "$0")/e2e_failures.py" e2e-out || true
 fi
 exit $R
