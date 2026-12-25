@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build the search trial's index files (README.md): the towns of Europe and the names of a few map cells.
+"""Build the search trial's index files (README.md).
 
-  build_index.py OUT_DIR 10/531/342 [10/x/y …]
+  build_index.py OUT_DIR towns                    # the towns of Europe, from Overture's open divisions (needs pyarrow)
+  build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py
+  build_index.py OUT_DIR 10/531/342 [10/x/y …]    # the names of map cells, from the published cells
 
-Towns come from Overture's open divisions (needs `pip install pyarrow`), the cells' names from the published map cells
-(pois.geojson, addresses.sqlite). Output: towns.bin.gz, cells/X-Y.bin.gz and cells/X-Y.houses (read in ranges).
+Output: towns.bin.gz, peaks.bin.gz, cells/X-Y.bin.gz and cells/X-Y.houses (read in ranges).
 
 A names file (gzip): one JSON header line padded to 4 bytes, then the sections the header lists, in order. Words are
 grouped by length, so the worker compares a query word with every word of a similar length without unpacking anything.
@@ -30,9 +31,10 @@ POI_IMP = {"peak": 25, "hut": 30, "saddle": 20, "castle": 22, "museum": 20, "tra
 
 
 def normalize(s):
-    """As SearchText.normalize in the app."""
+    """As tokens() in src/names.js."""
     import unicodedata
     s = (s or "").lower().replace("ß", "ss").replace("æ", "ae").replace("ø", "o").replace("ł", "l")
+    s = s.replace("ð", "d").replace("đ", "d").replace("þ", "th").replace("œ", "oe").replace("ı", "i")
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.category(c).startswith("M"))
     s = re.sub("['’`´]", "", s)
     return " ".join("".join(c if c.isalnum() else " " for c in s).split())
@@ -46,6 +48,14 @@ def words_of(*names):
             if w.isascii() and len(w) <= 31:
                 out.add(w)
     return out
+
+
+def letters_of(word):
+    """Which letters a word has, one bit each (a digit shares bit 26) – as lettersOf in src/names.js."""
+    m = 0
+    for c in word:
+        m |= 1 << (ord(c) - 97 if "a" <= c <= "z" else 26)
+    return m
 
 
 def write_names(path, items):
@@ -75,6 +85,7 @@ def write_names(path, items):
         ("nameOff", offs.tobytes()),
         ("postOff", poff.tobytes()),
         ("post", plist.tobytes()),
+        ("letters", array("I", [letters_of(w) for w in order]).tobytes()),
         ("houseOff", array("I", [it.get("houses", (0, 0))[0] for it in items]).tobytes()),
         ("houseLen", array("I", [it.get("houses", (0, 0))[1] for it in items]).tobytes()),
         ("area", array("H", [area_at[it.get("area", "")] for it in items]).tobytes()),
@@ -118,6 +129,37 @@ def build_towns(out):
                       "lat": round(r["bbox"]["ymin"] * 1e5), "lon": round(r["bbox"]["xmin"] * 1e5)})
     items.sort(key=lambda i: (-i["imp"], i["name"]))
     write_names(os.path.join(out, "towns.bin.gz"), items)
+
+
+TAIL = re.compile("(.{3,})(hutte|haus|spitze|horn|kogel|kopf)$")
+
+
+def peak_words(*names):
+    """The words of the names, also written together ("olpererhutte") and apart ("olperer", "hutte")."""
+    out = words_of(*names)
+    for n in names:
+        w = [x for x in normalize(n).split() if x.isascii()]
+        out |= {a + b for a, b in zip(w, w[1:]) if len(a + b) <= 31}
+    for w in list(out):
+        if m := TAIL.match(w):
+            out |= set(m.groups())
+    return out
+
+
+def build_peaks(out, files):
+    items, seen = [], set()
+    for path in files:
+        for line in open(path, encoding="utf-8"):
+            kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
+            words = peak_words(name, *others.split("|"))
+            if osm in seen or not words:  # a peak on the border stands in both countries' extracts
+                continue
+            seen.add(osm)
+            imp = (28 if kind == "hut" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
+            items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": os.path.basename(path)[:-4],
+                          "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
+    items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))
+    write_names(os.path.join(out, "peaks.bin.gz"), items)
 
 
 def fetch(path):
@@ -167,6 +209,10 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     os.makedirs(sys.argv[1], exist_ok=True)
-    build_towns(sys.argv[1])
-    for c in sys.argv[2:]:
-        build_cell(sys.argv[1], c)
+    if sys.argv[2] == "towns":
+        build_towns(sys.argv[1])
+    elif sys.argv[2] == "peaks":
+        build_peaks(sys.argv[1], sys.argv[3:])
+    else:
+        for c in sys.argv[2:]:
+            build_cell(sys.argv[1], c)

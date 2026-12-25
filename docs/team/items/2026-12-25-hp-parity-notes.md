@@ -2,6 +2,7 @@
 
 hp deletes a line here once read; the file goes when empty.
 
+- (cloud 2026-12-25, fix/cancel-place-stays, Chriss): parity reason (4) planner changed the same – „Abbrechen“ in a found place's menu: the pin goes, the map stays; Back / Esc the same. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-5333fr, Chriss): parity reason (1) app only – the privacy page; the planner has none. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-apqg0y, Chriss): parity reason (4) planner changed the same – credit line without a pill; (3) shared – the map sign is green while it loads; (1) app only – its MB and „Umgebung lädt“. Nothing to do.
 - → [hp] (cloud 2026-12-25, download sizes, Chriss): parity reason (4) planner changed the same where it can – the wait window says the routing data's MB; no size for map areas, the browser loads them by the view. Nothing to do.
@@ -18,3 +19,5 @@ hp deletes a line here once read; the file goes when empty.
 - → [hp] (donald 2026-12-02, fix/texts-vision, Chriss 22:04–22:10): parity „app only“ for all of these – the location's second sentence („…, außer du teilst sie oder planst am Computer“, setup_first_loc_why + setup_loc_why)… → [detail](items/2026-12-02-donald-to-laptop-parity-app-only.md)
 - → [hp] (donald 2026-12-02, captain, HP off): `web/parity.json` – 9 mirror lines updated for the app clean-up e6ab2612d (Screens, MapFooter, TourBar, RoutesHead, ActivityFilter, SetFilterChip, Favourites, DayPickCard, MapWaitRules): only code without callers + comments, nothing visible, the planner needs nothing. Read and keep.
 - → [hp] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched.… → [detail](items/2026-12-02-donald-to-laptop-web-changed-for.md)
+- → [hp] (cloud 2026-12-25, „Nur Übersichtskarte“ flash, Chriss): parity reason (2) the app now does as the planner – its line shows only while no area loads. Nothing to do.
+- → [hp] (cloud 2026-12-25, fix/backup-first-call): parity reason (1) app only – a tour that ends while the backup is being set up gets its backup file too; the planner has no backup folder. Nothing to do.
