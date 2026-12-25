@@ -215,6 +215,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- [app] `UpdateTrailTest` cannot be repeated in one process (cloud 2026-12-25): from the 2nd time on „installer opened“ times out, with the old looper too – Android's `FileProvider` keeps the first test app's folder. Cleared before each round on `survey/looper-load-update`: 160 of 160 green under load (51851830011). Build it only when load runs need this test again.
 - [app] **First route's fit pulls the map off a place picked meanwhile** (read only, cloud 2026-12-25): not after Undo / Redo (`PlanEditState.step` sends no FitNext), but a search pick while the FIRST route (or a place's route, a loaded route) is still calculating is not counted as a touch in `MapViewSlice.fitFirstRoute`; the place's menu then closes (onGone). The planner counts it since `fix/search-best-first` (`placeShown` in main.ts).
 - „Nur Übersichtskarte“ can still show briefly after the app's start, while it waits for the first position (whether one comes is not known yet; cloud 2026-12-25)
 - (captain 2026-12-25) prerelease.yml „Changes since“ takes the first test build of GitHub's unsorted release list – sort by published_at.
