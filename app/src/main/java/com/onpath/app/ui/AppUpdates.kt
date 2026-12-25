@@ -31,6 +31,7 @@ class AppUpdates(
     private val say: (String, NoticeKind) -> Unit,
     private val unsay: (String) -> Unit = {},
     private val canInstall: () -> Boolean = { AppUpdater.canInstall(app) },
+    private val api: AppUpdater.Api = AppUpdater.Api(),
 ) {
     var update by mutableStateOf<UpdateState>(UpdateState.Idle)
         internal set
@@ -64,8 +65,8 @@ class AppUpdates(
                 val internal = prefs.internalUpdates
                 val r = UpdateChoice.choose(
                     internal, running(internal),
-                    fetchLatest = { AppUpdater.fetchLatest(repo) },
-                    fetchList = { AppUpdater.fetchList(repo) },
+                    fetchLatest = { AppUpdater.fetchLatest(repo, api) },
+                    fetchList = { AppUpdater.fetchList(repo, api) },
                 )
                 prefs.updateCheckMs = now
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}, internal=$internal, running " +
