@@ -24,6 +24,8 @@ class MapFlightTest {
         assertEquals("only nearer, same place", 700, ms(hilden, toZoom = 15.0))
         assertEquals("a phone whose map stutters", MapFlight.MAX_SLOW_MS, ms(hurghada, slow = true))
         assertEquals("animations removed in the system", 0, ms(hurghada, animate = false))
+        assertTrue("over other areas: the overview alone", FlightLook.overviewOnly(hilden, hurghada))
+        assertTrue("Cologne: the detailed map stays", !FlightLook.overviewOnly(hilden, GeoPoint(50.94, 6.96)))
         assertEquals("a map without a size yet", 700, MapFlight.ms(hilden, 14.0, hurghada, 14.0, 0.0, 700))
     }
 }

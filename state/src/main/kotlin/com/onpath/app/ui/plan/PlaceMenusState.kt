@@ -120,7 +120,7 @@ open class PlaceMenusState(
     /** Closes every map menu; [why] goes into the gesture log (Diagnostics) when a point menu was open. */
     fun closeMapOverlays(why: String = "closed") {
         // The found place's pin stays when its menu closes (owner: a tap elsewhere closes only the menu); it
-        // goes when the place is added, with a new search, "Neu planen" or the menu's „Abbrechen“ ([removePin]).
+        // goes when the place is added, with a new search, "Neu planen" or the menu's „Abbrechen“ / Back ([removePin]).
         closePointMenu(why)
         if (placeAdd.firstPointMenu != null) Problems.trace("plan", "First-point menu closed: $why")
         if (poiMenu != null) Problems.trace("plan", "POI menu closed: $why")
@@ -193,7 +193,7 @@ open class PlaceMenusState(
     }
 
     /**
-     * The found place's pin goes (owner): its menu's „Abbrechen“ or "Neu planen" (`clearPlan`); adding
+     * The found place's pin goes (owner): its menu's „Abbrechen“ / Back or "Neu planen" (`clearPlan`); adding
      * the place (`clearSearchMarkAt`) and a new search pick replace it on their own.
      */
     fun removePin(why: String) {

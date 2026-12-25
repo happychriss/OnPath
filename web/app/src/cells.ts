@@ -14,6 +14,7 @@ import { PMTiles } from 'pmtiles';
 import { PACKED, MemorySource } from './packed';
 import { problem } from './diag';
 import { applyDensity } from './poidensity';
+import { softly } from './softdetail';
 
 const CELL_Z = 10;
 /** Region packages: z7 tiles, the map z7–9 (map-cells.md; the app's Overview.PACKAGE_ZOOM). */
@@ -54,9 +55,8 @@ export class Cells {
   /** Versions replaced by a newer one ("<cell key>@<version>"): late failures of their reads are ignored. */
   private stale = new Set<string>();
   /** Layers to reload when the next try is due (one timer for all). */
-  private retryLayers = new Set<string>();
-  private retryTimer = 0;
-  private retryAt = 0;
+  /** The next tries: the second they are due (epoch) → the layers reloaded then. */
+  private readonly retries = new Map<number, Set<string>>();
   private map: maplibregl.Map | null = null;
   /** Called when a cell's map starts or stops failing or drawing (main.ts: the map strip). */
   onChange: () => void = () => {};
@@ -138,7 +138,7 @@ export class Cells {
   async refresh(map: maplibregl.Map, ids: [number, number][]) {
     for (const [x, y] of ids) this.forget(cellKey(CELL_Z, x, y));
     await Promise.all(ids.map(([x, y]) => this.cell(x, y)));
-    this.reload(map, LAYERS);
+    softly(map, () => this.reload(map, LAYERS));
     await this.loadPois(map);
   }
 
@@ -152,7 +152,7 @@ export class Cells {
   async refreshPackages(map: maplibregl.Map, ids: [number, number][]) {
     for (const [x, y] of ids) this.forget(cellKey(PACKAGE_Z, x, y));
     await Promise.all(ids.map(([x, y]) => this.cell(x, y, PACKAGE_Z)));
-    this.reload(map, PACKAGE_LAYERS);
+    softly(map, () => this.reload(map, PACKAGE_LAYERS));
   }
 
   /** Drops what is known about a cell (its version, files, failures, POIs) – it is read afresh on the next tile. */
@@ -175,19 +175,21 @@ export class Cells {
     }
   }
 
-  /** Reloads [layers] in [seconds] (one timer; an earlier due time wins, layers join). */
+  /**
+   * Reloads [layers] in [seconds]. Every failure gets its own next try: tries due in the same second share one timer, a
+   * later one is never joined to an earlier timer – that one would reload while the file still waits, and nobody would
+   * ask again.
+   */
   private scheduleRetry(layers: readonly string[], seconds: number) {
-    for (const l of layers) this.retryLayers.add(l);
-    const at = Date.now() + seconds * 1000;
-    if (this.retryTimer && this.retryAt <= at) return;
-    clearTimeout(this.retryTimer);
-    this.retryAt = at;
-    this.retryTimer = window.setTimeout(() => {
-      this.retryTimer = 0;
-      const ls = [...this.retryLayers];
-      this.retryLayers.clear();
-      this.reload(this.map, ls);
-    }, at - Date.now() + 50);
+    const due = Math.ceil(Date.now() / 1000 + seconds);
+    const waiting = this.retries.get(due);
+    if (waiting) { for (const l of layers) waiting.add(l); return; }
+    const ls = new Set(layers);
+    this.retries.set(due, ls);
+    window.setTimeout(() => {
+      this.retries.delete(due);
+      this.reload(this.map, [...ls]);
+    }, due * 1000 - Date.now() + 50);
   }
 
   /**

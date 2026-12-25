@@ -14,7 +14,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
-      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan unchanged, the map back to it (LongLegAsk.kt cancelFoundPlace, search.ts showMenu → main.ts backToPlanCamera; Chriss 2026-12-24); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
+      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan and map stay, Back the same (LongLegAsk.kt cancelFoundPlace – in a tour the map back to my position, app only; search.ts showMenu, Escape in main.ts; Chriss 2026-12-25, reason 4: planner changed alike); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/menus.ts",
@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "ad6e9faf2769db7909f92cee1c5cfe3b813406a0"
+      "blob": "3617137ded493d92b573be99e725c0d84e76442d"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "18f26d4ba0f0342b3f7fa52d90f2a31d605ae912"
+      "blob": "c5c86febd0b8930f1a24f9a416950b039f3733ba"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "e886cc8fa91e44c69f7d339b42ad55ceae04b16b"
+      "blob": "af3eb41c5b29f99f35c65332d0b52033473aa130"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -2878,7 +2878,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "a90c6d8f3bbfc8119edabf1f110c15296ee4d506",
+      "blob": "14c5b59d99812a8191cf687e30e7e1569bfa2be3",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2897,7 +2897,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "2fc18ec8c584ffa3392a4587493c0b1b2a499f44",
+      "blob": "beba1ebb34ea02320784b4ede1a398ddd02ebbe0",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
@@ -2922,7 +2922,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "7ce88d4395d3e79ee658a7160f2cc744c74d390a",
+      "blob": "1dbbb916da316e71139bab193f457288677de92f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
@@ -4033,7 +4033,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "e886cc8fa91e44c69f7d339b42ad55ceae04b16b",
+      "blob": "af3eb41c5b29f99f35c65332d0b52033473aa130",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",
@@ -4552,7 +4552,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
-      "blob": "5580d9e8e50670ed2fce5cff5cc2c45994640395",
+      "blob": "f80b67804668be3e70f8b8c083d3ef9bf235b28e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
@@ -4588,6 +4588,26 @@
     "core/src/main/kotlin/com/onpath/app/search/Countries.kt": {
       "blob": "b5c52990d3a4d94ddb7494690057af8ab2e859a1",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": {
+      "blob": "9d3e7f67b2b280eb271b0c9309f1c4d6b11eeddf",
+      "perf": [
+        "const val FADE_MS = 600",
+        "const val WAIT_MS = 2_000"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
+      "blob": "75a935cd37f107f10e5dace505e76cbb8c0558d0",
+      "perf": [
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
+        "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
+        "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =",
+        "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
+        "const val TIMEOUT_MS = 2_500"
+      ]
     }
   },
   "refs": {
@@ -4780,7 +4800,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": "engine: formatPlannedDuration / formatShownDuration run PlannedNumbers.time / shown – no copy",
-      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
+      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides",
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: WebRules.flightLook"
     },
     "web/app/src/sortable.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
@@ -4809,6 +4830,9 @@
     },
     "web/app/src/share.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
+    },
+    "web/app/src/softdetail.ts": {
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt"
     }
   }
 }

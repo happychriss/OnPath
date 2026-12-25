@@ -93,9 +93,12 @@ object AppUpdater {
             }
         }
 
-    /** The newest releases (pre-releases too) as JSON text, for Developer tools → Internal updates ([UpdateChoice]). Throws on network errors. */
+    /**
+     * The newest releases (pre-releases too) as JSON text, for [UpdateChoice]. As many as
+     * one page gives: GitHub sorts them by the commit's day and then by name, so the newest can stand far down. Throws on network errors.
+     */
     fun fetchList(repo: String, api: Api = Api()): String =
-        getJson(api, "/repos/$repo/releases?per_page=10") ?: "[]"
+        getJson(api, "/repos/$repo/releases?per_page=100") ?: "[]"
 
     /** [getJsonOnce], tried once more after a short pause when the server is busy. */
     private fun getJson(api: Api, path: String): String? {

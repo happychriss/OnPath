@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.BuildConfig
 import com.onpath.app.data.Prefs
+import com.onpath.app.debug.BuildName
 import com.onpath.app.debug.Problems
 import com.onpath.app.ui.AppViewModel.UpdateState
 import com.onpath.app.update.AppUpdater
@@ -63,14 +64,15 @@ class AppUpdates(
             val result = try {
                 val repo = BuildConfig.UPDATE_REPO
                 val internal = prefs.internalUpdates
+                val running = UpdateChoice.Running(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildName.testTag(app))
                 val r = UpdateChoice.choose(
-                    internal, running(internal),
+                    internal, running,
                     fetchLatest = { AppUpdater.fetchLatest(repo, api) },
                     fetchList = { AppUpdater.fetchList(repo, api) },
                 )
                 prefs.updateCheckMs = now
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}, internal=$internal, running " +
-                    "${BuildConfig.VERSION_NAME}): ${r?.let { "offers v${it.version}" } ?: "up to date"}")
+                    "${running.testTag ?: running.versionName}): ${r?.let { "offers v${it.version}" } ?: "up to date"}")
                 if (r != null) UpdateState.Available(r) else UpdateState.UpToDate
             } catch (e: Exception) {
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}) failed: ${e.javaClass.simpleName}")
@@ -82,17 +84,6 @@ class AppUpdates(
             withContext(Dispatchers.Main) { update = result }
         }
     }
-
-    /** The running app for [com.onpath.app.update.UpdateChoice]; the install time only matters with internal updates on. */
-    private fun running(internal: Boolean) = UpdateChoice.Running(
-        versionName = BuildConfig.VERSION_NAME,
-        versionCode = BuildConfig.VERSION_CODE,
-        installedAtMs = if (!internal) null else try {
-            app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime
-        } catch (e: Exception) {
-            Problems.warn("update", "Install time of the app unknown; no test build offered", e); null
-        },
-    )
 
     /** A tour is recording and the user tapped Install: ask first (installing closes OnPath, recording stops). */
     var askUpdateDuringTour by mutableStateOf(false)

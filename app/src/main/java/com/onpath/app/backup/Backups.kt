@@ -51,13 +51,13 @@ object Backups {
 
     private fun ctx(context: Context): Context = app ?: synchronized(this) {
         app ?: context.applicationContext.also { a ->
-            app = a
             index = BackupIndex(File(a.filesDir, INDEX_FILE))
             val p = prefs(a)
             failure.value = p.getString("pendingFailure", null)
             queue = BackupQueue(DbSource(TourDb.get(a)), { TourBackup(store(a), index!!) }, { executor.execute(it) }, Listener(a),
                 later = { ms, r -> executor.schedule(r, ms, TimeUnit.MILLISECONDS) }, store = PrefsPending(a))
             refreshStatus(a)
+            app = a // last: who sees it goes on without the lock and needs the queue (else a tour's backup is lost without a word)
         }
     }
 

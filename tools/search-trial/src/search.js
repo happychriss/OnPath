@@ -2,8 +2,11 @@
 import { Names, queryWords, tokens } from "./names.js";
 
 export const TOWNS_KEY = "towns.bin.gz";
+const PEAKS_KEY = "peaks.bin.gz"; // peaks and huts, kept in memory like the towns
+const KEPT = [TOWNS_KEY, PEAKS_KEY];
 const SPACES = 3;        // towns a query may mean, searched side by side
 const MARGIN_KM = 5;     // a street or restaurant may lie across the area's border
+const PEAK_KM = 20;     // a peak or hut named with a town
 const MAX_CELLS = 6;     // Workers open six connections at a time
 const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10 of the inhabitants) an approximate town must be
                                          // to stand beside results that match exactly: begun = they only begin like the query
@@ -11,6 +14,9 @@ const ROWS = 10;
 // words that need not match: they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at".split(" "));
 const KIND = new Set("restaurant gasthaus gasthof ristorante trattoria pizzeria cafe hotel museum musee museo hutte rifugio refuge bahnhof stazione gare".split(" "));
+
+// words that many peaks share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
+const COMMON = new Set("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti".split(" "));
 
 const km = (aLat, aLon, bLat, bLon) => Math.hypot((aLat - bLat) * 111.3, (aLon - bLon) * 111.3 * Math.cos(((aLat + bLat) / 2) * Math.PI / 180));
 const cellOf = (lat, lon) => {
@@ -60,7 +66,7 @@ export class Reader {
       this.bytes += o.size ?? 0;
       names = new Names(await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
     }
-    if (key !== TOWNS_KEY) while (this.memory.size > 24) this.memory.delete([...this.memory.keys()].find((k) => k !== TOWNS_KEY));
+    if (!KEPT.includes(key)) while (this.memory.size > 24) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
     this.memory.set(key, names);
     return names;
   }
@@ -91,16 +97,19 @@ export async function search(text, near, reader) {
   if (!words.length) return [];
   const last = words.length - 1, whole = (1 << words.length) - 1;
   // what has to match: every word but the kinds, unless there is nothing else
-  const must = words.reduce((m, w, i) => (KIND.has(w) ? m : m | 1 << i), 0), full = must || whole;
-  const towns = await reader.step("towns", () => reader.names(TOWNS_KEY));
+  const must = words.reduce((m, w, i) => (KIND.has(w) ? m : m | 1 << i), 0) || whole;
+  // a short word is too short for typing mistakes ("Puy dde Gourdièges"): beside a longer one it may be missing, the row is then approximate
+  const full = words.reduce((m, w, i) => (w.length < 4 && i < last ? m & ~(1 << i) : m), must) || must;
+  const exact = (h, mask) => h.typos === 0 && (mask & must) === must;
+  const [towns, peaks] = await reader.step("towns", () => Promise.all(KEPT.map((k) => reader.names(k))));
   if (!towns) throw new Error("the list of towns is missing");
 
   const rows = [], places = [];
   for (const [i, h] of hits(towns, words, last)) {
     const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = tokens(towns.name(i).split(" / ")[0]).length;
-    const away = Math.log10(1 + km(near.lat, near.lon, lat, lon) / 30);
-    const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.4 * Math.max(0, own - matched);
-    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2, exact: h.typos === 0, begun: h.begun, town: true });
+    const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
+    const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
+    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2, exact: exact(h, h.mask), begun: h.begun, town: true });
     // the town usually ends the query, or begins it ("Hilden Olive")
     if (words.length > 1 && h.mask !== whole) places.push({ lat, lon, mask: h.mask, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
   }
@@ -115,6 +124,22 @@ export async function search(text, near, reader) {
   const lists = [...spaces, here].map((s) => [s, cellsAround(s.lat, s.lon)]);
   for (let k = 0; k < 4; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
 
+  if (peaks) for (const [i, h] of hits(peaks, words, last)) {
+    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length;
+    let mask = h.mask, near2 = 0;
+    if ((mask & full) !== full) {
+      if (words.every((w, b) => !(mask & 1 << b) || KIND.has(w) || COMMON.has(w))) continue;
+      // "Zugspitze Grainau": the rest of the words is a town close by
+      const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < PEAK_KM);
+      if (!s) continue;
+      mask |= s.mask; near2 = 1;
+    }
+    const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
+    // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
+    const shown = tokens(peaks.name(i)).join(""), other = h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
+    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
+  }
+
   const loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.names(`cells/${c}.bin.gz`)])));
   for (const [c, from, names] of loaded) {
     if (!names) continue;
@@ -127,9 +152,9 @@ export async function search(text, near, reader) {
         const dist = km(s.lat, s.lon, lat, lon);
         const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (s.mask ? 0.12 * dist : 0.8 * Math.log10(1 + dist))
           - (number && names.kindOf(i) !== "street" ? 2 : 0); // with a house number a street is meant
-        if (!best || v > best.value) best = { value: v };
+        if (!best || v > best.value) best = { value: v, mask: h.mask | s.mask };
       }
-      if (best) rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value, exact: h.typos === 0, begun: h.begun, cell: c });
+      if (best) rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value, exact: exact(h, best.mask), begun: h.begun, cell: c });
     }
   }
   return finish(rows, number, reader);

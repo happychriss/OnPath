@@ -8,7 +8,7 @@ import com.onpath.strings.*
  * How much one load is, in the one line every download says (owner 2026-12-25: whenever the app loads something, the size
  * stands there): map areas, their region packages and routing data in one sum. Every size known: „23 MB“ before, „8 von
  * 23 MB“ while it loads. A size not known yet (the server still builds the area): „unter 60 MB“ – the largest measured, never a
- * guess at the likely size –, and once bytes come „8 MB geladen“ until the real sum is known. Pure.
+ * guess at the likely size –, and once bytes come „8 MB geladen, insgesamt unter 60 MB“: the whole is never left out. Pure.
  */
 data class LoadAmount(
     /** Bytes of everything whose size is known. */
@@ -35,19 +35,15 @@ data class LoadAmount(
             exact && got <= 0 -> Txt.s(Res.string.maps_bytes, up(known))
             exact -> Txt.s(Res.string.maps_bytes_count, (got.coerceAtMost(known) / MB).toInt(), up(known))
             gotMb <= 0 -> Txt.s(Res.string.maps_bytes_under, mostMb)
-            else -> Txt.s(Res.string.maps_bytes_got, gotMb)
+            else -> Txt.s(Res.string.maps_bytes_got, gotMb, mostMb)
         }
     }
 
-    /** The sign's amount beside its words, while it loads: „8 von 23 MB“; the whole not known yet: „8 MB“ of it are here; null = nothing to say yet. */
-    val signText: String? get() {
-        val gotMb = (got.coerceAtLeast(0) / MB).toInt()
-        return when {
-            exact && known <= 0 -> null
-            exact -> Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, known) / MB).toInt(), up(known))
-            gotMb > 0 -> Txt.s(Res.string.maps_bytes, gotMb)
-            else -> null
-        }
+    /** The sign's amount beside its words, while it loads: „8 von 23 MB“; the whole not known yet: „unter 60 MB“, never only what is here (it reads as the whole); null = nothing to say. */
+    val signText: String? get() = when {
+        !exact -> Txt.s(Res.string.maps_bytes_under, mostMb)
+        known <= 0 -> null
+        else -> Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, known) / MB).toInt(), up(known))
     }
 
     companion object {
@@ -61,9 +57,6 @@ data class LoadAmount(
         private val NEW_AREAS_MB = intArrayOf(0, 60, 85, 110, 130)
         private const val FURTHER_AREA_MB = 30
         fun newAreasMb(n: Int): Int = NEW_AREAS_MB[n.coerceIn(0, 4)] + (n - 4).coerceAtLeast(0) * FURTHER_AREA_MB
-
-        /** No map area with its region package is larger. */
-        val AREA_MAX_BYTES = NEW_AREAS_MB[1] * MB
 
         /** No region package is larger (the largest measured: 3.5 MB). */
         const val PACKAGE_MAX_BYTES = 4L * MB
@@ -79,9 +72,10 @@ data class LoadAmount(
         LoadAmount(known + o.known, got + o.got, unknownAreas + o.unknownAreas, unknownRest + o.unknownRest, packages + o.packages)
 }
 
-/** One load beside the areas waited for: a region package, the routing data. [total] null = its size is not known. */
+/** One load of a sum: a region package, the routing data, for the sign a map area too. [total] null = its size is not known, [most] = what it is at most then. */
 data class BesideLoad(val key: String, val got: Long, val total: Long?, val most: Long, /** It is on the phone. */ val done: Boolean = false,
-                      /** A region package. */ val pack: Boolean = false)
+                      /** A region package. */ val pack: Boolean = false,
+                      /** A map area: without a size it counts as one of [LoadAmount.unknownAreas], as in the window ([most] is not used). */ val area: Boolean = false)
 
 /** The loads beside one wait, remembered: what arrived meanwhile still counts, what was on the phone before never does. */
 class BesideSum {
@@ -99,7 +93,8 @@ class BesideSum {
             if (n == null) seen.remove(k) // dropped or failed: it does not load any more
             else if (n.done) seen[k] = l.copy(got = l.total ?: n.total ?: l.got, total = l.total ?: n.total ?: l.got)
         }
-        return LoadAmount(seen.values.sumOf { it.total ?: 0L }, seen.values.sumOf { it.got }, 0, seen.values.sumOf { if (it.total == null) it.most else 0L },
+        return LoadAmount(seen.values.sumOf { it.total ?: 0L }, seen.values.sumOf { it.got }, seen.values.count { it.area && it.total == null },
+            seen.values.sumOf { if (it.total == null && !it.area) it.most else 0L },
             seen.values.sumOf { if (it.pack) it.total ?: it.most else 0L })
     }
 }

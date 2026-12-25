@@ -297,6 +297,11 @@ object WebRules {
     fun flightMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, base: Int): String =
         com.onpath.app.domain.MapFlight.ms(com.onpath.app.routing.GeoPoint(lat, lon), zoom, com.onpath.app.routing.GeoPoint(toLat, toLon), toZoom, view, base).toString()
 
+    /** [com.onpath.app.domain.FlightLook] for the page (softdetail.ts). */
+    fun flightLook(): String = with(com.onpath.app.domain.FlightLook) {
+        """{"farM":$FAR_M,"below":$HIDE_BELOW_ZOOM,"fadeMs":$FADE_MS,"waitMs":$WAIT_MS,"sources":"${DETAIL_SOURCES.joinToString(" ")}"}"""
+    }
+
     /** [WholeRoute.SETTLE_MS]: the wait after a route arrived before the first route is fitted (the sheet settles). */
     fun settleMs(): String = WholeRoute.SETTLE_MS.toString()
 
@@ -413,6 +418,7 @@ object WebStateApi {
     @JvmStatic @JSExport fun cancelCamera(points: String, routeLine: String): String = WebRules.cancelCamera(points, routeLine)
     @JvmStatic @JSExport fun flightMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, base: Int): String =
         WebRules.flightMs(lat, lon, zoom, toLat, toLon, toZoom, view, base)
+    @JvmStatic @JSExport fun flightLook(): String = WebRules.flightLook()
     @JvmStatic @JSExport fun wholeRouteSettleMs(): String = WebRules.settleMs()
     @JvmStatic @JSExport fun wholeRouteFitsFirst(touchedSince: Boolean, sameLine: Boolean): String = WebRules.fitsFirstRoute(touchedSince, sameLine)
     @JvmStatic @JSExport fun routesSearch(names: String, query: String): String = WebRoutesOrder.search(names, query)

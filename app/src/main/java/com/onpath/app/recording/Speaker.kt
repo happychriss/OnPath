@@ -60,10 +60,15 @@ class Speaker(private val phone: SpeechPhone) {
     @Volatile var startMs: Long = VoiceGuide.SPEECH_START_MS
         private set
     private val asked = ConcurrentHashMap<String, Long>()
-    /** A sentence could not be played on this tour: the turns are vibrated from now on ([VoiceReady]). */
+    /**
+     * The turns are vibrated ([VoiceReady]): a sentence could not be played – for the rest of the tour –, or the engine
+     * missed its start – only until it is ready after all ([startMissed]).
+     */
     @Volatile var failed = false
         private set
-    /** Called (on the main thread) when a sentence could not be played, or waited too long for a slow engine. */
+    /** [failed] only because of a missed start: [ready] takes it back. Main thread. */
+    private var startMissed = false
+    /** Called (on the main thread) when a sentence could not be played. */
     @Volatile var onFailed: (() -> Unit)? = null
     private fun sentenceFailed() { failed = true; phone.post { onFailed?.invoke() } }
 
@@ -91,7 +96,7 @@ class Speaker(private val phone: SpeechPhone) {
     @Volatile private var test: ((VoiceSetup.VoiceTest) -> Unit)? = null
     @Volatile private var testId: String? = null
 
-    /** Starts the engine (call at the tour start: the first sentence then comes without delay); after a failed check it checks again. */
+    /** Starts the engine (call before the first sentence is due – [ReadyVoice]: it then comes without delay); after a failed check it checks again. */
     fun start() {
         if (tts != null) return
         generation++
@@ -100,13 +105,20 @@ class Speaker(private val phone: SpeechPhone) {
         bind(null)
     }
 
-    /** The engine is watched until it is ready: no answer to [what] within [withinMs] → [silent]. */
+    /**
+     * The engine is watched until it is ready: no answer to [what] within [withinMs] → [silent]. Judged only after what
+     * already waits for the main thread: an answer given in time may stand there behind a busy app (its first picture).
+     */
     private fun watchEngine(what: String, withinMs: Long) {
         val gen = generation
         watch.engineAsked(phone.nowMs(), withinMs)
         phone.postDelayed(withinMs) {
-            if (gen == generation && state == State.STARTING && watch.engineSilent(phone.nowMs()))
-                silent("the speech engine did not answer $what", withinMs)
+            phone.post {
+                if (gen == generation && state == State.STARTING && watch.engineSilent(phone.nowMs())) {
+                    if (!failed) startMissed = true
+                    silent("the speech engine did not answer $what", withinMs)
+                }
+            }
         }
     }
 
@@ -241,9 +253,10 @@ class Speaker(private val phone: SpeechPhone) {
             else "$engine: language ${locale().toLanguageTag()} (no voice list)"
             this.online = online
             state = State.READY
+            if (startMissed) { startMissed = false; failed = false }
             Problems.info("voice", "Voice ready: $voiceInfo")
             onState?.invoke(state)
-            pending?.let { pending = null; say(it, test) }
+            pending?.let { pending = null; say(it, SentenceWatch.WAIT_MS, test) }
         }
     }
 
@@ -282,8 +295,11 @@ class Speaker(private val phone: SpeechPhone) {
         }
     }
 
-    /** Says [text], replacing anything still being said. Quiet during a call; before the engine is ready it waits. */
-    fun say(text: String) = say(text, null)
+    /**
+     * Says [text], replacing anything still being said. Quiet during a call; before the engine is ready it waits, at most
+     * [waitMs]; a newer sentence takes its place, as it would cut it when spoken.
+     */
+    fun say(text: String, waitMs: Long = SentenceWatch.WAIT_MS) = say(text, waitMs, null)
 
     /**
      * The phone setup's test: says [text] and always answers [onResult] (on any thread) – checking, spoken, muted, or why
@@ -291,7 +307,7 @@ class Speaker(private val phone: SpeechPhone) {
      */
     fun sayTest(text: String, onResult: (VoiceSetup.VoiceTest) -> Unit) {
         when (VoiceSetup.tap(canSpeakNow = state == State.READY, checking = state == State.STARTING && tts != null)) {
-            VoiceSetup.Tap.SPEAK -> { test = onResult; say(text, onResult) }
+            VoiceSetup.Tap.SPEAK -> { test = onResult; say(text, SentenceWatch.WAIT_MS, onResult) }
             VoiceSetup.Tap.WAIT -> { test = onResult; pending = text; onResult(VoiceSetup.VoiceTest(VoiceSetup.Outcome.CHECKING)) }
             VoiceSetup.Tap.CHECK_AGAIN -> {
                 stop()
@@ -302,12 +318,12 @@ class Speaker(private val phone: SpeechPhone) {
         }
     }
 
-    private fun say(text: String, onTest: ((VoiceSetup.VoiceTest) -> Unit)?) {
+    private fun say(text: String, waitMs: Long, onTest: ((VoiceSetup.VoiceTest) -> Unit)?) {
         when (state) {
             State.STARTING -> {
                 pending = text
                 onTest?.invoke(VoiceSetup.VoiceTest(VoiceSetup.Outcome.CHECKING))
-                if (onTest == null) watchPending()
+                if (onTest == null) watchPending(waitMs)
                 return
             }
             State.NO_VOICE, State.NO_LANGUAGE, State.NO_ENGINE -> { onTest?.invoke(VoiceSetup.VoiceTest(VoiceSetup.Outcome.NO_VOICE)); return }
@@ -374,19 +390,15 @@ class Speaker(private val phone: SpeechPhone) {
     }
 
     /**
-     * A direction waits for an engine that is still starting or reading its voices: not said within
-     * [SentenceWatch.SILENT_AFTER_MS], its turn is vibrated ([onFailed], inside [VoiceOutage]'s 6 s) and the sentence is
-     * dropped – said later, the turn would be behind the rider. The engine is still waited for ([SentenceWatch.VOICES_HUNG_MS]):
-     * the voice stays, the next directions are spoken.
+     * [pending] waits for an engine that is still starting or reading its voices, and is said when it is ready – at most
+     * [waitMs], then it lapses: the voice stays, the next sentences are spoken. Vibrating meanwhile is the tour's job.
      */
-    private fun watchPending() {
-        val gen = generation
+    private fun watchPending(waitMs: Long) {
         val no = ++pendingNo
-        phone.postDelayed(SentenceWatch.SILENT_AFTER_MS) {
-            if (gen != generation || no != pendingNo || pending == null || test != null || state != State.STARTING) return@postDelayed
+        phone.postDelayed(waitMs) {
+            if (no != pendingNo || pending == null || test != null || state != State.STARTING) return@postDelayed
             pending = null
-            Problems.warn("voice", "A direction waited ${SentenceWatch.SILENT_AFTER_MS} ms for the speech engine: its turn is vibrated, the voice stays")
-            onFailed?.invoke()
+            Problems.warn("voice", "A sentence waited $waitMs ms for the speech engine and was not said; the voice stays")
         }
     }
 

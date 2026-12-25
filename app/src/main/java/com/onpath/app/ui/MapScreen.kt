@@ -229,10 +229,10 @@ fun MapScreen(
                 val m = if (k == null) null else withContext(Dispatchers.IO) { vm.mapData.overviewOnly(k[0], k[1], k[2], k[3]) }
                 viewMissing = m.orEmpty()
                 vm.mapData.viewWithoutDetail = m != null // a route computed while the view has no detailed map is waited for (modal)
-                value = m != null && k!![4] > 0; viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.centre(k)) }
+                value = m != null && k!![4] > 0; viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.target(k, m)) }
             }
         }
-        val viewComing by rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }
+        val viewComing = rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }.value || vm.mapData.hereChecking || vm.planRun.routing // a route brings its maps
         val overviewOnly = rememberNoFlash(if (overviewView && !viewComing && !vm.mapData.loadWindowShown) Unit else null, remember { NoFlash<Unit>() }) != null
         // the first-map card (owner): the map for here still loading / offline after the setup – at the
         // overview pill's place, which it replaces (they would say the same); no flash for a map that comes at once
@@ -253,9 +253,9 @@ fun MapScreen(
                     end = OverviewPillPlace.EDGE_DP.dp).then(pillSize))
             }
             // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
-            if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
+            if (overviewOnly && !viewComing && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
                 vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
-                OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
+                OverviewPill(onLoad = { OverviewHintRule.target(cam.hintKey, viewMissing)?.let(vm.mapData::loadArea) },
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
                         top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize), viewAmount)
             }

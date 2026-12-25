@@ -3161,10 +3161,10 @@ let fitInstant = false;
 const FIT_MS = 800;
 function fitRouteNow() { fitInstant = true; try { fitRoute(); } finally { fitInstant = false; } }
 /**
- * After Cancel at the very-long-route question and in the found place's menu (the app's backToPlan, owner 2026-11-13 /
- * Chriss 2026-12-24): the map goes back to the plan from before – the whole plan, or its one point at the one-place zoom; no point: it stays
- * (the app's LongRouteCancelCamera.after, run as it is – slices.ts). Only these move the map, not Stop or the slow
- * plan's Cancel. Without the slices' instance the map stays (reported there).
+ * After Cancel at the very-long-route question and at too much routing data (the app's backToPlan, owner 2026-11-13):
+ * the map goes back to the plan from before – the whole plan, or its one point at the one-place zoom; no point: it stays
+ * (the app's LongRouteCancelCamera.after, run as it is – slices.ts). Only these move the map, not Stop, the slow
+ * plan's Cancel or „Abbrechen“ in the found place's menu. Without the slices' instance the map stays (reported there).
  */
 function backToPlanCamera(what: string) {
   const line = state.plan?.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon)) ?? [];
@@ -3290,7 +3290,7 @@ window.addEventListener('keydown', (e: KeyboardEvent) => {
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   const typing = (e.target as HTMLElement).closest('input, textarea');
   if (e.key === 'Escape') {
-    closeMenu(); closeMenus(); picker.close(); placeCard.close();
+    closeMenu(); closeMenus(); picker.close(); if (placeCard.isOpen()) placeCard.removePin(); // Escape = its „Abbrechen“ (the app's Back)
     if (!escOther && suggestUi?.back()) { e.preventDefault(); return; }
     if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow();
   }
@@ -3322,7 +3322,6 @@ placeCard = setupSearch({
   menuRoom, // the free map for the found place's pin and its menu (menuRoom above)
   cardShown: (open) => document.body.classList.toggle('card-open', open),
   closeMapMenu: closeMenu,
-  cancelled: () => backToPlanCamera('found place cancelled'),
   placeShown: (lat, lon) => {
     lastPieceAt = performance.now(); // a found place asked to see: a route still coming does not take the map away from it
     areas?.wantPoint(lat, lon, 'searched'); // T2

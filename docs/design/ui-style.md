@@ -43,7 +43,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     held; unlocked it is strong.
 11. A place found but not taken is a route-blue pin with its name as a button under it that opens the place's menu;
     a numbered circle is a point in the route, the blue dot is the user. A search pick or a shared place opens its menu
-    by itself; the pin goes when the place is added, with a new search, a new plan or „Abbrechen“ in its menu.
+    by itself; the pin goes when the place is added, with a new search, a new plan or „Abbrechen“ (or Back) in its menu;
+    the map stays there, during a tour it goes back to the user.
 
 **Text**
 12. A small fixed type scale in `sp`, so the phone's font size applies; nothing a hiker must read is below the second
@@ -116,7 +117,9 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     Anhalten · Planen in the card. A tap on the status card opens and closes the elevation profile; its activity
     icon opens the activity change (F-NAV-15).
 39. "Overview map only" is a pill top centre that covers nothing; its second line loads the detailed map for the map
-    centre and says how much it is ("Load detailed map (under 60 MB)", the exact size once known).
+    centre – where that is there already, the nearest area in view without one – and says how much it is ("Load detailed
+    map (under 60 MB)", the exact size once known). It shows only while the user has something to do: never while an
+    area in view loads, a route is calculated or the app asks the server for the map here (`OverviewHintRule.coming`).
 
 **My routes pictures**
 40. Every route in My routes has a map picture, made in the background, never while navigating or recording.

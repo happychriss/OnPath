@@ -1,0 +1,72 @@
+package com.onpath.app.search
+
+import com.sun.net.httpserver.HttpServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * OnPath's own search before Photon (owner 2026-12-25, „OnPath Test“ only) against a local server that plays both: with a
+ * full match Photon is not asked; nothing, only a part of the words, an error or no answer in time asks Photon by itself.
+ */
+class OwnSearchTest {
+    /** [exact]: what the own search says of its row; null = Photon's row, with its OSM number. */
+    private fun place(id: Int, name: String, city: String, lat: Double, exact: Boolean? = null) = """{"type":"Feature","geometry":{"type":"Point","coordinates":[11.16,$lat]},
+        "properties":{${if (exact == null) "\"osm_type\":\"N\",\"osm_id\":$id" else "\"exact\":$exact"},"osm_key":"amenity","osm_value":"restaurant","name":"$name","city":"$city","countrycode":"IT"}}"""
+    private fun answer(vararg f: String) = """{"type":"FeatureCollection","features":[${f.joinToString(",")}]}"""
+
+    @Test fun theOwnSearchFirstAndPhotonByItselfWhenItHasNoFullMatch() {
+        val asked = CopyOnWriteArrayList<String>()
+        var own: () -> Pair<Int, String> = { 200 to answer() }
+        var photon = 200 to answer(place(2, "Gasthof Rose", "Meran", 46.68))
+        val pool = java.util.concurrent.Executors.newCachedThreadPool()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.executor = pool
+        server.createContext("/") { ex ->
+            asked += ex.requestURI.toString()
+            val (code, body) = if (ex.requestURI.path == "/own/") own() else photon
+            val b = body.toByteArray()
+            try { ex.sendResponseHeaders(code, b.size.toLong()); ex.responseBody.use { it.write(b) } } catch (_: IOException) { /* expected: the phone gave up waiting */ }
+        }
+        server.start()
+        try {
+            val base = "http://127.0.0.1:${server.address.port}"
+            val both = OwnSearchFirst(OwnSearchProvider("OnPath-test", "$base/own/", 400), PhotonProvider("OnPath-test", "$base/api/"))
+            fun ask(): List<String?> { asked.clear(); return both.search("Rose Meran", 46.684213, 11.144987).map { it.name } }
+            fun photonAsked() = asked.any { it.startsWith("/api/") }
+
+            own = { 200 to answer(place(1, "Rose", "Meran", 46.67, true)) }
+            assertEquals(listOf("Rose"), ask())
+            assertFalse("a full match: Photon is not asked", photonAsked())
+            assertEquals("one request", 1, asked.size)
+            assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${PhotonProvider.coarse(46.684213)}&lon=${PhotonProvider.coarse(11.144987)}&"))
+
+            own = { 200 to answer() }
+            assertEquals("nothing found", listOf("Gasthof Rose"), ask())
+            own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false), place(2, "Gasthof Rose", "Bozen", 46.68, false)) }
+            assertEquals("only a part fits: both, the same place once", listOf("Gasthof Rose", "Rosengarten"), ask())
+            own = { 503 to "busy" }
+            assertEquals("down", listOf("Gasthof Rose"), ask())
+            own = { Thread.sleep(1_500); 200 to answer(place(1, "Rose", "Meran", 46.67, true)) }
+            assertEquals("too slow", listOf("Gasthof Rose"), ask())
+
+            // two rows it calls exact: a postcode it does not send is no missing word, its order stays, the nearer row does not pass
+            own = { 200 to answer(place(5, "Rose", "Meran", 46.9, true), place(6, "Rosen", "Meran", 46.68, true)) }
+            val two = both.search("Rose 39012 Meran", 46.684213, 11.144987)
+            val ranked = OnlineRanking.rank(two, 46.68, 11.14, "IT", setOf("meran"), "Rose 39012 Meran")
+            val hits = SearchRanking.onlineHits(ranked, SearchQuery("Rose 39012 Meran", null, 46.68, 11.14, null)).sortedWith(SearchRanking.ORDER)
+            assertEquals(listOf("Rose", "Rosen"), hits.map { it.place.name })
+            assertTrue(hits.none { it.part })
+
+            photon = 503 to "busy"
+            own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false)) }
+            assertEquals("Photon down: the own rows stay", listOf("Rosengarten"), ask())
+            own = { 503 to "busy" }
+            assertTrue("both down: the search failed, as today", try { ask(); false } catch (_: IOException) { true })
+        } finally { server.stop(0); pool.shutdownNow() }
+    }
+}

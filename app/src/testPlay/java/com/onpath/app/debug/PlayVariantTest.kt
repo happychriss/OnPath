@@ -8,6 +8,7 @@ import com.onpath.app.BuildConfig
 import com.onpath.app.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -40,5 +41,8 @@ class PlayVariantTest {
         assertEquals("plan.onpath.earth", BuildConfig.PLANNER_HOST)
         assertEquals("https://plan.onpath.earth/segments/", com.onpath.app.data.SegmentDownloader.BASE_URL)
         assertEquals("production", BuildConfig.MAP_SERVER_ENV)
+        // OnPath's own search is on trial in „OnPath Test“ only: this app asks Photon alone, as before
+        assertEquals(null, com.onpath.app.search.OwnSearch.url())
+        assertTrue(com.onpath.app.search.OnlineServices.main("x", com.onpath.app.search.OwnSearch.url()) is com.onpath.app.search.PhotonProvider)
     }
 }
