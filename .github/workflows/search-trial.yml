@@ -186,3 +186,4 @@ jobs:
           python3 tools/search-trial/build_index.py index peaks data/??.tsv
           node tools/search-trial/ask_questions.mjs index data/questions.tsv show | tee hits.txt
           grep -v " · " hits.txt >> "$GITHUB_STEP_SUMMARY"
+          node tools/search-trial/ask_questions.mjs index tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"

@@ -4,7 +4,7 @@ Answers one question: is a place search fast enough when it has no server of its
 a prepared index from R2? Nothing in the app or the planner uses it; it is removed after the measurement.
 
 **How it works.** `build_index.py` writes the towns of Europe into one file and the streets, houses and places of three map
-areas (Hilden, Meran, Colmar) into one file each. The worker (`src/`) keeps the towns in memory, takes the three towns a query
+areas (Hilden, Meran, Colmar) into one file each, and the named peaks and mountain huts of Europe into one more. The worker (`src/`) keeps the towns, peaks and huts in memory, takes the three towns a query
 may mean, reads their areas side by side and, for an address, the numbers of the matching streets. At most three waits in
 a row: towns (only after a start), areas, house numbers.
 
@@ -22,5 +22,11 @@ dashboard. "Alles neu gelesen" clears the worker's memory first, as after a star
 **It passes when**, in Germany, 9 of 10 answers take under 1 s when everything is read again and under 0.5 s warm, with
 under 50 ms of computing per question.
 
+**Hit rate.** Actions → Search trial → quality counts how often the right place stands in the first three rows, for all of
+Europe. It uses no key and puts nothing online: `extract_osm.py` takes peaks and huts from Geofabrik's country extracts,
+`questions.py` draws villages, peaks and huts (also with a typing mistake) from GeoNames, and `ask_questions.mjs` counts. Half of the questions
+("dev") may be looked at while improving the search; the other half ("test") is only counted. "In the data" leaves out
+questions whose place OpenStreetMap does not have under that name.
+
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Areas: the published map
-cells, © OpenStreetMap contributors. Index files are never committed. Queries are neither stored nor logged.
+cells, peaks and huts: Geofabrik extracts, all © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0. Index files are never committed. Queries are neither stored nor logged.

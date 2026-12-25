@@ -1,6 +1,6 @@
 // The hit rate of the search on a question list (questions.py): node ask_questions.mjs INDEX_DIR QUESTIONS.tsv [show]
 // Every group is counted twice: all questions, and those whose place is in the index at all ("in the data": the right name
-// within the distance that counts as found). "show" prints the misses of the dev half; the test half is only ever counted.
+// within the distance that counts as found). A list of plain lines (examples.txt) is not counted, its first rows are printed. "show" prints the misses of the dev half; the test half is only ever counted.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { queryWords } from "./src/names.js";
@@ -33,6 +33,11 @@ function known(name, p, within) {
 await search("x", HILDEN, new Reader(store, memory)); // the towns and peaks into memory
 let right = "";
 for (const line of (await readFile(list, "utf8")).trim().split("\n")) {
+  if (!line.includes("\t")) {
+    const rows = await search(line, HILDEN, new Reader(store, memory));
+    console.log(`${line} → ${rows.slice(0, 3).map((r) => `${r.name} [${r.kind} ${r.area}]`).join(" | ") || "nothing"}`);
+    continue;
+  }
   const [group, half, text, ...n] = line.split("\t"), [lat, lon, myLat, myLon] = n.map(Number);
   const within = group.startsWith("village") ? 3 : 2;
   if (!group.endsWith("mistake")) right = text; // its line with a mistake comes next
@@ -49,5 +54,5 @@ for (const line of (await readFile(list, "utf8")).trim().split("\n")) {
   }
 }
 for (const [k, c] of [...counts].sort()) console.log(k.padEnd(54), String(c.n).padStart(4), ...["first", "three", "ten"].map((p) => `${p} ${Math.round(100 * c[p] / c.n)} %`));
-took.sort((a, b) => a - b);
-console.log(`time per question here: median ${took[took.length >> 1].toFixed(0)} ms, 9 of 10 under ${took[Math.floor(took.length * 0.9)].toFixed(0)} ms`);
+if (took.length) took.sort((a, b) => a - b);
+if (took.length) console.log(`time per question here: median ${took[took.length >> 1].toFixed(0)} ms, 9 of 10 under ${took[Math.floor(took.length * 0.9)].toFixed(0)} ms`);
