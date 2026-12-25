@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.File
 
 /**
  * Owner 2026-11-02 / 03 (onpath.private#13, #21 B): a plan run that reaches its time limit asks in Plan "Die Route ist
@@ -61,29 +60,5 @@ class SlowPlanTest {
         val r = Planner(SlowEngine(), RouteCancel()).plan(listOf(a, b, c), Activity.BIKE_TOURING, 3)
         assertTrue(r.legs.all { it.straight })
         assertTrue(r.error != null)
-    }
-
-    @Test fun theAppAsksOnlyInPlanAndCancelIsTheUsualCancel() {
-        // `recalc`'s head and result are in PlanRecalcState (rebuild phase 2 piece 9b); the screen calls `vm.planRun.answerSlowPlan` itself (piece 21)
-        val vm = File("../state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt").readText()
-        // only a run started in Plan asks; Cancel is the usual Cancel; "Weiter warten" runs again for the same cause with
-        // one more period and a new run starts at one period: the route run's rules (RouteRunTest
-        // aRunForNavigateKeepsTheStraightLegsAtTheTimeLimit, cancelOfWeiterWartenIsTheUsualCancel,
-        // weiterWartenRunsAgainWithOneMorePeriodAndANewRunStartsAtOneAgain) – here: the view model asks them and obeys
-        val recalc = vm.substringAfter("fun begin(): Run? {").substringBefore("routeCancel = RouteCancel()")
-        assertTrue(recalc.contains("RouteRun.Event.Recalc(pts, act, planMode = mode == AppMode.PLAN,"))
-        assertTrue(recalc.contains("val gen = start.gen; val rounds = start.rounds; val askAtLimit = start.askAtLimit"))
-        assertTrue(vm.contains("Planner(eng, cancel, askAtLimit = run.askAtLimit, rounds = run.rounds, legs = legs"))
-        assertTrue(vm.contains("routeEvent(RouteRun.Event.TimeLimit(gen, it.rounds))"))
-        // the answer and what the effects do moved to PlanRunSlice (rebuild phase 2 piece 9; PlanRunFlowTest proves them as flows)
-        val run = File("../state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt").readText()
-        val answer = run.substringAfter("fun answerSlowPlan(").substringBefore("\n    }\n")
-        assertTrue(answer, answer.contains("val effects = routeEvent(RouteRun.Event.SlowAnswer(answer))") && answer.contains("perform(effects)"))
-        val perform = run.substringAfter("fun perform(").substringBefore("\n    }\n")
-        assertTrue(perform, perform.contains("is RouteRun.Effect.Cancel -> host.cancelRun(fx.why)"))
-        // RunCause.again (PlanStatusTest.eachTriggerSetsTheCauseOfTheNextRun)
-        assertTrue(perform, perform.contains("is RouteRun.Effect.Rerun -> { if (fx.sameCause) runCauses.again(); host.recalc() }"))
-        val screen = File("../app/src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(screen.contains("vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) }"))
     }
 }

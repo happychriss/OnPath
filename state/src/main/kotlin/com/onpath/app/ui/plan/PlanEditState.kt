@@ -430,17 +430,17 @@ open class PlanEditState(
     }
 
     /**
-     * The answer to the long-leg question: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ → a new far point is
-     * taken back; long for another reason, the points stay without a route – during a tour the change is taken back.
+     * The answer to the long-leg question: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ (the OK of „zu weit“)
+     * → [cancelRun] takes back exactly the change that made the plan long, as the planner's does; the plan before stays
+     * without a route if it was left so. Nothing to take back (a plan opened, „Berechnen“): the points stay, unrouted.
      */
     fun answerLong(yes: Boolean) {
         val beyond = planRun.routeRun.longAskLeg?.beyond == true
-        val newPoint = farNewPoint(planRun.routeRun.longAskLeg) != null
-        val effects = planRun.routeEvent(RouteRun.Event.LongAnswer(yes, waypoints.toList()))
-        if (yes) { planRun.perform(effects); return }
-        if (host.touring() || beyond || newPoint) planRun.perform(effects)
+        val before = planRun.routeRun.longBefore
+        planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(yes, waypoints.toList())))
+        if (yes) return
         if (beyond) host.removePin("too far for the phone")
-        else if (!newPoint) keepUnrouted(NotRouted.LONG)
+        if (before != null) planRun.leaveUnrouted(before)
     }
 
     /**
@@ -463,16 +463,5 @@ open class PlanEditState(
         planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(false, waypoints.toList())))
         host.removePin("the plan starts there")
         startNew(p)
-    }
-
-    /**
-     * „Zwischenziel setzen“ at the app's long-leg question (owner): nothing is taken back – the points (and the
-     * activity) stay, without a route, so the user can hold the map to add a stop on the way; what started the run is used up.
-     */
-    fun keepUnrouted(why: NotRouted) {
-        val cause = runCauses.takeForCancel()
-        pinTaken = null
-        Problems.trace("routing", "Long plan: points kept without a route after ${cause::class.simpleName}")
-        planRun.leaveUnrouted(why)
     }
 }
