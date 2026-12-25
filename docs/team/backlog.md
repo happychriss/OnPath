@@ -213,6 +213,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
 
 ## Waiting for the owner
+- **Privacy page before the next release** (captain 2026-12-25): the owner approves the whole Settings → Privacy page (DE + EN) and the matching website notice explicitly; no release without it. Proposal: https://claude.ai/artifact/WZosVaxQrg7E71r3APKLgf
 - (captain 2026-12-24) Delete the probe branches → [detail](items/2026-12-24-captain-2026-12-24-delete-the-probe-bran.md)
 - **[donald] Words when an update does not install** – `msg_update_download_failed` says „Download … fehlgeschlagen – prüfe die Internetverbindung“ also when the file was damaged or Android's installer did not open → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
