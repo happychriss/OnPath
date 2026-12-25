@@ -430,6 +430,20 @@ open class PlanEditState(
     }
 
     /**
+     * The answer to the long-leg question: „Berechnen“ ([yes]) → routed, not asked again; „Abbrechen“ (the OK of „zu weit“)
+     * → [cancelRun] takes back exactly the change that made the plan long, as the planner's does; the plan before stays
+     * without a route if it was left so. Nothing to take back (a plan opened, „Berechnen“): the points stay, unrouted.
+     */
+    fun answerLong(yes: Boolean) {
+        val beyond = planRun.routeRun.longAskLeg?.beyond == true
+        val before = planRun.routeRun.longBefore
+        planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(yes, waypoints.toList())))
+        if (yes) return
+        if (beyond) host.removePin("too far for the phone")
+        if (before != null) planRun.leaveUnrouted(before)
+    }
+
+    /**
      * The new point that made the leg of [ask] long or too long to route: the one point the last edit added, at an end of
      * that leg. The window then offers „Von hier starten“ ([startAtFarPoint]) and its „Abbrechen“ takes the point back
      * (Chriss 2026-12-24), as the planner's (longroute.ts farPoint). Null: another reason, or a tour (it never gets a new
@@ -449,16 +463,5 @@ open class PlanEditState(
         planRun.perform(planRun.routeEvent(RouteRun.Event.LongAnswer(false, waypoints.toList())))
         host.removePin("the plan starts there")
         startNew(p)
-    }
-
-    /**
-     * „Zwischenziel setzen“ at the app's long-leg question (owner): nothing is taken back – the points (and the
-     * activity) stay, without a route, so the user can hold the map to add a stop on the way; what started the run is used up.
-     */
-    fun keepUnrouted(why: NotRouted) {
-        val cause = runCauses.takeForCancel()
-        pinTaken = null
-        Problems.trace("routing", "Long plan: points kept without a route after ${cause::class.simpleName}")
-        planRun.leaveUnrouted(why)
     }
 }

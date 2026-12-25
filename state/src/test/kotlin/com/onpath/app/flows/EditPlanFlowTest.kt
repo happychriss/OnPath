@@ -19,10 +19,12 @@ import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.FollowStore
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PhoneLongRule
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RouteCost
 import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RouterGate
@@ -159,7 +161,7 @@ class EditPlanFlowTest {
     // ---------------- the harness ----------------
 
     /** One phone: the real slices, the real-life router, held threads. */
-    private inner class Phone(failIsland: RouterFailure? = null) {
+    private inner class Phone(failIsland: RouterFailure? = null, asksLong: Boolean = false) {
         val life = RealLife(msPerKm = 860, cancelMs = 200).also {
             // no real sleep per router step: the threads are stepped by the test, nobody needs the gaps
             it.router.realLife(it.clock, msPerKm = 860, cancelMs = 200, realMsPerStep = 0)
@@ -388,7 +390,8 @@ class EditPlanFlowTest {
                 override fun loadDeferredMaps(before: List<GeoPoint>) = Unit
                 override fun recalc() { this@Phone.recalc.recalc() }
                 override fun cancelRun(why: NotRouted) { planEdit.cancelRun(why) }
-            })
+            }, if (!asksLong) RouteRun() else RouteRun(askSlow = false, longRule = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, // the app's (LongLegs.rule)
+                { a, b, _ -> planRoute.legCache.has(a, b, planRoute.activity, planRoute.sac) }, lowEnd = true)))
             planEdit = PlanEditSlice(plan, planRun, planRoute.runCauses, object : PlanEditHost {
                 override fun cancelHoldMeasure(why: String) { add.cancelHoldMeasure(why) }
                 override fun stopFollowingWhenMapTurns() = Unit
@@ -705,6 +708,58 @@ class EditPlanFlowTest {
     @Test fun makeAnotherPointTheDestinationWhileTheRouterComputes() = editWhileComputing("make destination") {
         planEdit.makeDestination(1)
         assertEquals(listOf(p1, p3, p4, p5, p2), plan.points.toList())
+    }
+
+    /**
+     * Captain 2026-12-25 (Chriss „überall ein Abbrechen“): a change without a new point makes a leg long and the window asks –
+     * „Abbrechen“ takes back exactly this change: points and route as before, ↶ then goes to the step before it.
+     */
+    @Test fun abbrechenAtTheLongQuestionTakesBackTheChangeThatMadeThePlanLong() {
+        val north = GeoPoint(51.4, 9.3); val far = GeoPoint(52.3, 9.3) // ~94 km and ~195 km from ①: routed / asked
+        val edits = mapOf<String, Phone.() -> Unit>(
+            "a point moved on the map" to { planEdit.movePointOnMap(1, p2, far) },
+            "a stop inserted" to { lay(listOf(p1, far, p2, p3)) },
+            "the point between deleted" to { planEdit.deletePointFromList(1) },
+        )
+        for ((what, edit) in edits) {
+            val phone = Phone(asksLong = true).also { phones += it }
+            val w = OneWait()
+            val between = what == "the point between deleted"
+            val first = if (between) listOf(p1, north) else listOf(p1, p2)
+            val plan = first + if (between) far else p3
+            phone.lay(first); phone.settle(w, "$what: first plan")
+            phone.lay(plan); phone.settle(w, "$what: the plan")
+            val km = phone.routeNow!!.distanceM
+            phone.edit()
+            assertNotNull("$what: the window asks", phone.planRun.longRouteAsk)
+            phone.planEdit.answerLong(yes = false)
+            assertEquals("$what, Abbrechen: the points as before", plan, phone.plan.points.toList())
+            assertNull("$what, Abbrechen: no window", phone.planRun.longRouteAsk)
+            phone.settle(w, "$what, Abbrechen")
+            assertEquals("$what, Abbrechen: the route as before", km, phone.routeNow!!.distanceM, 1.0)
+            phone.planEdit.undoStep()
+            phone.settle(w, "$what, Abbrechen, ↶")
+            assertEquals("$what, ↶: the step before the change", first, phone.plan.points.toList())
+        }
+        aLongPlanLeftUnroutedStaysSo()
+    }
+
+    /** A long plan the user left without a route stays so when a change of it is taken back: no second question, nothing calculated. */
+    private fun aLongPlanLeftUnroutedStaysSo() {
+        val phone = Phone(asksLong = true).also { phones += it }
+        val north = GeoPoint(50.6, 9.2); val far = GeoPoint(52.3, 9.3)
+        val plan = listOf(p1, north, far)
+        phone.plan.replace(plan); phone.planRoute.runCauses.other(); phone.recalc.recalc() // a plan restored at the start
+        phone.planEdit.answerLong(yes = false)
+        assertEquals("nothing to take back: the points stay", plan, phone.plan.points.toList())
+        assertEquals(NotRouted.LONG, phone.planRun.notRouted)
+        phone.planEdit.deletePointFromList(1)
+        assertNotNull("still long: asked", phone.planRun.longRouteAsk)
+        phone.planEdit.answerLong(yes = false)
+        assertEquals("the change is taken back", plan, phone.plan.points.toList())
+        assertNull("not asked about the plan left before", phone.planRun.longRouteAsk)
+        assertEquals(NotRouted.LONG, phone.planRun.notRouted)
+        assertFalse(phone.planRun.routing)
     }
 
     /** One of the five edits, chosen by [r], on the plan as it is now. */

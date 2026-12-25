@@ -88,9 +88,10 @@ data class RouteRun(
         data object Idle : Phase
         /**
          * "This route is very long" is open ([estimateS] seconds; [Double.POSITIVE_INFINITY] = beyond the phone's capacity):
-         * nothing is routed or loaded until the answer. [leg] / [km]: the leg it is about (-1 = the whole plan, [LongRule.DAY]).
+         * nothing is routed or loaded until the answer. [leg] / [km]: the leg it is about (-1 = the whole plan, [LongRule.DAY]). [before]: the plan before
+         * was left without a route for this reason – a change taken back leaves it so and asks nothing.
          */
-        data class AskLong(val estimateS: Double, val leg: Int = -1, val km: Double = 0.0) : Phase
+        data class AskLong(val estimateS: Double, val leg: Int = -1, val km: Double = 0.0, val before: NotRouted? = null) : Phase
         /** The newest run is calculated; [slow]: for a while already (Cancel shows); [viaData]: for newer routing data. */
         data class Routing(val slow: Boolean = false, val viaData: Boolean = false) : Phase
         /** The run reached its time limit after [rounds] period(s): "Weiter warten?" is open. */
@@ -104,6 +105,9 @@ data class RouteRun(
     val longAsk: Double? get() = (phase as? Phase.AskLong)?.estimateS
     /** The open long-plan question as a whole (its leg and km); null = none. */
     val longAskLeg: LongAsk? get() = (phase as? Phase.AskLong)?.let { LongAsk(it.estimateS, it.leg, it.km) }
+
+    /** Why the plan before the open long question had no route ([Phase.AskLong.before]); null = it had one, or no question. */
+    val longBefore: NotRouted? get() = (phase as? Phase.AskLong)?.before
 
     /**
      * Would [points] be asked about before routing ([longRule]): a plan said yes to ([longOk]) is not asked again – unless it is
@@ -225,7 +229,7 @@ data class RouteRun(
                 e.points.size < 2 -> to(next.copy(phase = phase as? Phase.AskLong ?: Phase.Idle, followNext = false, fitNext = false),
                     Effect.ClearRoute, Effect.NoCorridor)
                 ask != null ->
-                    to(next.copy(phase = Phase.AskLong(ask.estimateS, ask.leg, ask.km)), Effect.ClearRoute, Effect.LongAsked(ask.estimateS), Effect.NoCorridor)
+                    to(next.copy(phase = Phase.AskLong(ask.estimateS, ask.leg, ask.km, before = notRouted ?: longBefore)), Effect.ClearRoute, Effect.LongAsked(ask.estimateS), Effect.NoCorridor)
                 else -> to(next.copy(phase = Phase.Routing(viaData = viaData)),
                     Effect.StartRouting(next.gen, next.rounds, askAtLimit = e.planMode && askSlow, viaData = viaData, compareActivity = compareActivity))
             }

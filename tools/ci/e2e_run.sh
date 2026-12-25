@@ -14,6 +14,7 @@ TESTS="${1:-}"; SHARD="${2:-0}"
 RESULTS=app/build/outputs/androidTest-results/connected
 mkdir -p e2e-out/results
 R=0
+adb logcat -G 32M || true
 if [ -n "$TESTS" ]; then
   n=0
   IFS=',' read -ra WANT <<< "$TESTS"
@@ -24,7 +25,7 @@ if [ -n "$TESTS" ]; then
     fi
     n=$((n + 1))
     echo "::group::$t"
-    ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true "-Pandroid.testInstrumentationRunnerArguments.class=$t" "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*holdOnADrawnPoiSymbolOpensItsMenu.*" || R=1
+    ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true "-Pandroid.testInstrumentationRunnerArguments.class=$t" || R=1
     mkdir -p "e2e-out/results/$n" && cp -r "$RESULTS/." "e2e-out/results/$n/" 2>/dev/null || true
     echo "::endgroup::"
   done
@@ -34,6 +35,18 @@ else
     -Pandroid.testInstrumentationRunnerArguments.numShards=4 "-Pandroid.testInstrumentationRunnerArguments.shardIndex=$SHARD" || R=1
   cp -r "$RESULTS/." e2e-out/results/ 2>/dev/null || true
 fi
-grep -rhA6 -B1 "<failure" e2e-out/results --include=*.xml | cut -c1-600 | sed 's/^/E2EFAIL /' || true
-adb logcat -d 2>/dev/null | awk '/TestRunner: started: holdOnADrawnPoiSymbolOpensItsMenu/{p=1} p{print} /TestRunner: finished: holdOnADrawnPoiSymbolOpensItsMenu/{p=0}' | grep -E 'OnPath|Problems|TestRunner' | grep -viE 'gles|EGL' | cut -c1-330 | sed 's/^/E2ELOG /' | tail -1500 || true
+# scratch (helper branch only): what failed, its log and picture go into the job log
+grep -rhE "<testcase|<failure|<skipped" -A14 e2e-out/results --include=*.xml | cut -c1-700 | sed 's/^/E2EXML /' || true
+for m in $(python3 - <<'P'
+import glob, xml.etree.ElementTree as E
+for f in glob.glob('e2e-out/results/**/*.xml', recursive=True):
+    for c in E.parse(f).iter('testcase'):
+        if c.find('failure') is not None or c.find('error') is not None: print(c.get('name'))
+P
+); do
+  adb logcat -d 2>/dev/null | awk -v m="$m" '$0 ~ "started: " m {p=1} p{print} $0 ~ "finished: " m {p=0}' \
+    | grep -viE 'gles|EGL|gfxstream|HWUI' | grep -E 'OnPath|TestRunner|AndroidRuntime|Choreographer|ANR' | cut -c1-360 | sed 's/^/E2ELOG /' | tail -2500
+done
+[ $R = 0 ] && adb logcat -d 2>/dev/null | grep -E 'OnPath|TestRunner' | grep -viE 'gles|EGL|gfxstream|HWUI' | cut -c1-260 | sed 's/^/E2EALL /' | tail -20000
+adb shell ls -la /sdcard/e2e | sed 's/^/E2EPIC /' || true
 exit $R

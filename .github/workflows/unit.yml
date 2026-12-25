@@ -104,10 +104,7 @@ jobs:
         run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks test_ran
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
-        run: |
-          ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*ScreenshotTest' --tests '*GalleryTest'
-          git add -A app/src/test/snapshots; git diff --cached --stat
-          for f in $(git diff --cached --name-only); do echo "PNG $f"; base64 -w 3000 "$f"; echo "END"; done
+        run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
       # the train's partial run: the gate's own selection (core packages always, the changed ones, rule tests; build files → all)
       - name: The gate's selection for this change (partial run)
         if: inputs.scope == 'gate'
