@@ -3,7 +3,8 @@
 
   build_index.py OUT_DIR towns                    # the towns of Europe, from Overture's open divisions (needs pyarrow)
   build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py
-  build_index.py OUT_DIR 10/531/342 [10/x/y …]    # the names of map cells, from the published cells
+  build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
+  build_index.py OUT_DIR 10/531/342 [10/x/y …]    # single cells, from the published ones
 
 Output: towns.bin.gz, peaks.bin.gz, cells/X-Y.bin.gz and cells/X-Y.houses (read in ranges).
 
@@ -37,11 +38,19 @@ def normalize(s):
     s = s.replace("ð", "d").replace("đ", "d").replace("þ", "th").replace("œ", "oe").replace("ı", "i")
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.category(c).startswith("M"))
     s = re.sub("['’`´]", "", s)
+    s = "".join(LATIN.get(c, c) for c in s.replace("ου", "ou"))
     return " ".join("".join(c if c.isalnum() else " " for c in s).split())
 
 
+# Greek and Cyrillic letter by letter, the same table as LATIN in src/names.js
+LATIN = dict(zip("αβγδεζηθικλμνξοπρσςτυφχψω", "a v g d e z i th i k l m n x o p r s s t y f ch ps o".split()))
+LATIN |= dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщъыьэюяђјљњћџѓќѕ",
+                  "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz".split()))
+LATIN["ь"] = ""
+
+
 def words_of(*names):
-    """The ASCII words of the names (the trial leaves Greek and Cyrillic words out)."""
+    """The ASCII words of the names (Greek and Cyrillic in Latin letters)."""
     out = set()
     for n in names:
         for w in normalize(n).split():
@@ -58,7 +67,7 @@ def letters_of(word):
     return m
 
 
-def write_names(path, items):
+def write_names(path, items, quiet=False):
     """items: dicts name, words, lat, lon (1e-5 degrees), imp 0-255, and optional kind, area, houses (offset, length)."""
     post = defaultdict(list)
     for i, it in enumerate(items):
@@ -100,6 +109,8 @@ def write_names(path, items):
     body = b"".join(b + b"\0" * (-len(b) % 4) for _, b in sections)
     with open(path, "wb") as f:
         f.write(gzip.compress(head + body, 9, mtime=0))
+    if quiet:
+        return
     print(f"{path}: {len(items)} names, {len(order)} words, {os.path.getsize(path) / 1e6:.2f} MB packed, "
           f"{(len(head) + len(body)) / 1e6:.1f} MB unpacked")
 
@@ -155,11 +166,60 @@ def build_peaks(out, files):
             if osm in seen or not words:  # a peak on the border stands in both countries' extracts
                 continue
             seen.add(osm)
-            imp = (28 if kind == "hut" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
-            items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": os.path.basename(path)[:-4],
+            imp = ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
+            items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": os.path.basename(path)[:2],
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))
     write_names(os.path.join(out, "peaks.bin.gz"), items)
+
+
+STREET_TAIL = re.compile("(.{3,})(strasse|gasse|weg|platz|allee|steig|promenade|ring|damm|ufer|stieg|straat|laan|gatan|vagen|veien|vegen|vej|gade|katu|tie)$")
+
+
+def cell_items(paths):
+    """The names of one cell from all countries that share it, and their house numbers as one block."""
+    items, houses = [], bytearray()
+    for path in paths:
+        for line in open(path, encoding="utf-8"):
+            kind, name, others, area, imp, lat, lon, numbers = line.rstrip("\n").split("\t")
+            words = words_of(name, *others.split("|"))
+            if kind == "street":
+                for w in list(words):
+                    if m := STREET_TAIL.match(w):
+                        words |= set(m.groups())
+            if not words:
+                continue
+            block = numbers.replace(":", "\t").replace("|", "\n").encode()
+            items.append({"name": name, "words": words, "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon),
+                          "houses": (len(houses), len(block))})
+            houses += block
+    return items, houses
+
+
+def build_one(job):
+    out, cell, paths = job
+    items, houses = cell_items(paths)
+    if not items:
+        return 0, 0, 0
+    path = os.path.join(out, "cells", cell)
+    write_names(path + ".bin.gz", items, quiet=True)
+    with open(path + ".houses", "wb") as f:
+        f.write(houses)
+    return len(items), os.path.getsize(path + ".bin.gz"), len(houses)
+
+
+def build_cells(out, parts):
+    from glob import glob
+    from multiprocessing import Pool
+    os.makedirs(os.path.join(out, "cells"), exist_ok=True)
+    cells = defaultdict(list)
+    for path in sorted(glob(os.path.join(parts, "??", "*.tsv"))):
+        cells[os.path.basename(path)[:-4]].append(path)
+    with Pool() as pool:
+        done = pool.map(build_one, [(out, c, p) for c, p in sorted(cells.items())], chunksize=20)
+    size = sorted(d[1] for d in done)
+    print(f"{len(done)} cells: {sum(d[0] for d in done)} names, {sum(size) / 1e6:.0f} MB packed (median {size[len(size) // 2] / 1e3:.0f} kB, "
+          f"9 of 10 under {size[len(size) * 9 // 10] / 1e3:.0f} kB, largest {size[-1] / 1e6:.1f} MB), house numbers {sum(d[2] for d in done) / 1e6:.0f} MB")
 
 
 def fetch(path):
@@ -185,7 +245,7 @@ def build_cell(out, cell):
         town = {i: n for i, n in db.execute("SELECT id, name FROM town")}
         numbers = defaultdict(list)
         for s, num, lat, lon in db.execute("SELECT street, num, lat, lon FROM house"):
-            numbers[s].append(f"{num}\t{lat}\t{lon}")
+            numbers[s].append((num, lat, lon))
         extra = defaultdict(set)  # the word table holds stem and suffix of compound names ("laurin", "strasse")
         for w, s in db.execute("SELECT w, street FROM word"):
             extra[s].add(w)
@@ -193,7 +253,7 @@ def build_cell(out, cell):
             words = words_of(name, alt) | {w for w in extra[i] if w.isascii() and len(w) <= 31}
             if not words:
                 continue
-            line = "\n".join(numbers[i]).encode()
+            line = "\n".join(f"{n}\t{a - lat}\t{o - lon}" for n, a, o in numbers[i]).encode()
             area = ", ".join(dict.fromkeys(v for v in (town.get(loc), town.get(tn)) if v))
             items.append({"name": name, "words": words, "imp": 5, "kind": "street", "area": area, "lat": lat, "lon": lon,
                           "houses": (len(houses), len(line))})
@@ -213,6 +273,8 @@ if __name__ == "__main__":
         build_towns(sys.argv[1])
     elif sys.argv[2] == "peaks":
         build_peaks(sys.argv[1], sys.argv[3:])
+    elif sys.argv[2] == "cells":
+        build_cells(sys.argv[1], sys.argv[3])
     else:
         for c in sys.argv[2:]:
             build_cell(sys.argv[1], c)

@@ -3,16 +3,22 @@
 const dec = new TextDecoder();
 const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array };
 
+// Greek and Cyrillic letter by letter, the same table as LATIN in build_index.py
+const table = (from, to) => [...from].map((c, i) => [c, to.split(" ")[i]]);
+const LATIN = new Map([...table("αβγδεζηθικλμνξοπρσςτυφχψω", "a v g d e z i th i k l m n x o p r s s t y f ch ps o"),
+  ...table("абвгґдеєжзиіїйклмнопрстуфхцчшщъыэюяђјљњћџѓќѕ", "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz"), ["ь", ""]]);
+const latin = (s) => (/[\u0370-\u052f]/.test(s) ? [...s.replaceAll("ου", "ou")].map((c) => LATIN.get(c) ?? c).join("") : s);
+
 /** Lower case, no accents, words apart – as SearchText.normalize in the app, and the letters of Iceland, Croatia, Turkey and France. */
 export function tokens(s) {
-  return s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
+  return latin(s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
     .replaceAll("ð", "d").replaceAll("đ", "d").replaceAll("þ", "th").replaceAll("œ", "oe").replaceAll("ı", "i")
-    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "")).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
-const SHORT = /^(.*)str$/;
-/** The words of a query, "Mittelstr." written out. */
-export const queryWords = (s) => tokens(s).map((t) => t.replace(SHORT, "$1strasse"));
+const SHORT = /^(.*)str$/, WRITTEN_OUT = { hbf: "hauptbahnhof", bhf: "bahnhof", bf: "bahnhof" };
+/** The words of a query, "Mittelstr." and "Hbf" written out. */
+export const queryWords = (s) => tokens(s).map((t) => WRITTEN_OUT[t] ?? t.replace(SHORT, "$1strasse"));
 
 /** Typing mistakes allowed for a word of this length. */
 export const allowed = (n) => (n < 4 ? 0 : n < 8 ? 1 : 2);

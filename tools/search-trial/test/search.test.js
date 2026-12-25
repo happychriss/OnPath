@@ -43,8 +43,8 @@ peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
 build_peaks(out, [out + "/AT.tsv"])
-houses = "40\\t5116900\\t693300\\n40a\\t5116910\\t693310".encode()
-far = "7\\t5119000\\t701000".encode()
+houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
+far = "7\\t0\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),

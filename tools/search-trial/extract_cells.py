@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Streets, house numbers, places to eat and stay, and stations of one country, sorted by z10 map cell.
+
+  extract_cells.py COUNTRY.osm.pbf OUT_DIR CC      # needs osmium-tool and pip install osmium shapely scipy numpy
+
+Writes OUT_DIR/CC/X-Y.tsv, one line each: kind, name, other names (|), area, importance, latitude and longitude (1e-5 degrees),
+house numbers ("40:12:-30|…", the position relative to the street). And OUT_DIR/CC.stations.tsv in extract_osm.py's format.
+
+Which town a street belongs to: OpenStreetMap's boundaries mean different things in every country (a municipality is level 8
+in Germany, 7 in Portugal, Berlin is 4). So no table per country: a boundary counts as a town when a city, town or village of
+the same name lies inside it, and the smallest such boundary around the street wins; without one the nearest place does.
+"""
+import math
+import os
+import subprocess
+import sys
+import time
+from array import array
+from collections import defaultdict
+
+import numpy as np
+import osmium
+import shapely
+from osmium.filter import KeyFilter, TagFilter
+from scipy.spatial import cKDTree
+from shapely import wkb
+
+from build_index import normalize
+
+LANGS = ("de", "en", "fr", "it", "es", "nl")
+TOWN, PLACE = ("city", "town", "village"), ("city", "town", "village", "hamlet")
+ROAD = ("motorway trunk primary secondary tertiary unclassified residential living_street pedestrian service track road footway path cycleway steps "
+        "bridleway").split()
+AMENITY = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "biergarten": "bar", "fast_food": "fast_food"}
+TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping"}
+IMP = {"train": 25, "museum": 20, "castle": 22, "hotel": 12, "camping": 12}
+SAME_STREET = 0.02  # degrees: houses without their street in the same town join the street of that name this close
+
+
+def kind_of(t):
+    if t.get("railway") in ("station", "halt") and t.get("station") not in ("subway", "funicular", "light_rail") and t.get("usage") != "tourism":
+        return "train"
+    if t.get("historic") == "castle":
+        return "castle"
+    return TOURISM.get(t.get("tourism")) or AMENITY.get(t.get("amenity"))
+
+
+def others(t):
+    out = [v.strip() for k in ("alt_name", "short_name", "int_name", *(f"name:{x}" for x in LANGS)) for v in (t.get(k) or "").split(";")]
+    return "|".join(v for v in dict.fromkeys(out) if v and v != t["name"])
+
+
+class Ids(dict):
+    """Strings to numbers, in the order they come."""
+    def __missing__(self, k):
+        self[k] = n = len(self)
+        return n
+
+
+def read(pbf):
+    """One pass over the country: roads, addresses, places and boundaries as arrays."""
+    text = Ids()
+    road, house, poi, place, bounds = [array("i") for _ in range(3)], [array("i") for _ in range(5)], [], [], []
+    make = osmium.geom.WKBFactory()
+    fp = (osmium.FileProcessor(pbf).with_locations()
+          .with_areas(TagFilter(("boundary", "administrative")))
+          .with_filter(KeyFilter("addr:housenumber", "highway", "amenity", "tourism", "railway", "historic", "place", "boundary")))
+    for o in fp:
+        t = o.tags
+        if o.is_area():
+            level = t.get("admin_level", "")
+            if t.get("boundary") == "administrative" and level.isdigit() and 4 <= int(level) <= 10 and "name" in t:
+                try:
+                    bounds.append((t["name"], shapely.simplify(wkb.loads(make.create_multipolygon(o), hex=True), 0.0002)))
+                except Exception as e:  # a broken boundary, e.g. cut at the edge of the extract
+                    print(f"skip boundary {t['name']}: {e}", file=sys.stderr)
+            continue
+        if o.is_node():
+            at = o.location
+            if not at.valid():
+                continue
+            la, lo = at.lat, at.lon
+            if t.get("place") in PLACE and "name" in t:
+                place.append((t["place"], t["name"], la, lo))
+        elif o.is_way():
+            if not (("highway" in t and "name" in t) or "addr:housenumber" in t or kind_of(t)):
+                continue
+            n = len(o.nodes)
+            try:  # the middle of a road; of a building the middle between two corners across
+                a, b = o.nodes[n // 2].location, o.nodes[0 if n > 3 and o.nodes[0].ref == o.nodes[-1].ref else n // 2].location
+                la, lo = (a.lat + b.lat) / 2, (a.lon + b.lon) / 2
+            except osmium.InvalidLocationError:  # expected: nodes beyond the edge of the extract
+                continue
+        else:
+            continue
+        x, y = round(la * 1e5), round(lo * 1e5)
+        if "highway" in t and "name" in t and o.is_way() and t["highway"].removesuffix("_link") in ROAD:
+            for a, v in zip(road, (text[t["name"], others(t)], x, y)):
+                a.append(v)
+        num = t.get("addr:housenumber")
+        street = num and (t.get("addr:street") or t.get("addr:place"))
+        if street:
+            for a, v in zip(house, (text[street, ""], text[num.replace(" ", ""), None], x, y, text[t.get("addr:city", ""), None])):
+                a.append(v)
+        kind = kind_of(t) if "name" in t else None
+        if kind:
+            poi.append((kind, t["name"], others(t), IMP.get(kind, 10) + (5 if "wikidata" in t or "wikipedia" in t else 0), x, y))
+    return list(text), [np.array(a, dtype=np.int64) for a in road], [np.array(a, dtype=np.int64) for a in house], poi, place, bounds
+
+
+class Where:
+    """The town and the nearest place of many points at once."""
+    def __init__(self, place, bounds):
+        self.place = place + [("", "", 0, 0)]  # the last one: no place within 0.15 degrees
+        self.scale = math.cos(math.radians(np.mean([p[2] for p in place]))) if place else 1
+        self.tree = cKDTree([(p[2], p[3] * self.scale) for p in place]) if place else None
+        towns = defaultdict(list)
+        for kind, name, la, lo in place:
+            if kind in TOWN:
+                for part in name.split(" - ") + [name]:
+                    towns[normalize(part)].append((lo, la))
+        self.towns = []
+        for name, g in bounds:
+            inside = [p for part in name.split(" - ") + [name] for p in towns.get(normalize(part), ())]
+            if inside and shapely.contains_xy(g, np.array(inside)).any():
+                self.towns.append((g.area, name, g))
+        self.towns.sort(key=lambda t: -t[0])  # big ones first, a smaller one inside overwrites
+
+    def __call__(self, la, lo):
+        grid = la // 100 * 10 ** 6 + lo // 100  # points within about 100 m share their answer
+        _, first, back = np.unique(grid, return_index=True, return_inverse=True)
+        y, x = la[first] / 1e5, lo[first] / 1e5
+        near = self.tree.query(np.c_[y, x * self.scale], distance_upper_bound=0.15, workers=-1)[1] if self.tree else np.zeros(len(y), int)
+        town, order = np.full(len(y), -1), np.argsort(y)
+        ys, xs = y[order], x[order]
+        for i, (_, _, g) in enumerate(self.towns):
+            w, s, e, n = g.bounds
+            a, b = np.searchsorted(ys, (s, n))
+            hit = np.nonzero((xs[a:b] >= w) & (xs[a:b] <= e))[0] + a
+            if len(hit):
+                shapely.prepare(g)
+                town[order[hit[shapely.contains_xy(g, xs[hit], ys[hit])]]] = i
+        return town[back], near[back]
+
+    def text(self, town, near, city=""):
+        out = [self.place[near][1]]
+        out += [self.towns[town][1]] if town >= 0 else []
+        return ", ".join(dict.fromkeys(v for v in (*out, city) if v))
+
+
+def cell_of(la, lo):
+    r = np.radians(la / 1e5)
+    return ((lo / 1e5 + 180) / 360 * 1024).astype(int), ((1 - np.arcsinh(np.tan(r)) / np.pi) / 2 * 1024).astype(int)
+
+
+def main(pbf, out, cc):
+    t0 = time.time()
+    said = lambda s: print(f"{cc} {time.time() - t0:5.0f} s  {s}", flush=True)
+    small = os.path.join(out, cc + ".small.osm.pbf")
+    os.makedirs(os.path.join(out, cc), exist_ok=True)
+    subprocess.run(["osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, pbf, "nwr/addr:housenumber", "w/highway=" + ",".join(ROAD + [r + "_link" for r in ROAD[:5]]),
+                    "nwr/amenity=" + ",".join(AMENITY), "nwr/tourism=" + ",".join(TOURISM), "nwr/historic=castle", "nw/railway=station,halt",
+                    "r/boundary=administrative", "n/place=" + ",".join(PLACE)], check=True)
+    said(f"filtered: {os.path.getsize(small) / 1e6:.0f} of {os.path.getsize(pbf) / 1e6:.0f} MB")
+    text, road, house, poi, place, bounds = read(small)
+    os.remove(small)
+    where = Where(place, bounds)
+    said(f"read: {len(road[0])} roads, {len(house[0])} addresses, {len(poi)} places to go, {len(place)} places, {len(bounds)} boundaries, {len(where.towns)} of them towns")
+
+    keys = Ids()
+    key = np.array([keys[normalize(s[0])] if s[1] is not None else -1 for s in text], dtype=np.int64)  # equal names, however written
+    nr, nh = len(road[0]), len(house[0])
+    la, lo = np.r_[road[1], house[2]], np.r_[road[2], house[3]]
+    town, near = where(la, lo) if nr + nh else (np.zeros(0, int), np.zeros(0, int))
+    names = np.r_[road[0], house[0]]
+    code = (key[names] << 38) | ((town + 1) << 20) | near  # a street: its name, its town and the nearest place
+    _, first, row = np.unique(code, return_index=True, return_inverse=True)
+    roads_in = np.zeros(len(first), bool)
+    roads_in[row[:nr]] = True
+    # houses whose street lies just across the border of town or place: join it
+    mean = lambda v: np.bincount(row, v) / np.bincount(row)
+    rla, rlo, same = mean(la), mean(lo), defaultdict(list)
+    for r in np.nonzero(roads_in)[0]:
+        name, alt = text[names[first[r]]]
+        for k in {normalize(v) for v in (name, *alt.split("|"))}:
+            same[keys[k]].append(r)
+    to = np.arange(len(first))
+    for r in np.nonzero(~roads_in)[0]:
+        near_by = [(abs(rla[c] - rla[r]) + abs(rlo[c] - rlo[r]) * 0.65, c) for c in same.get(key[names[first[r]]], ())]
+        if near_by and min(near_by)[0] < SAME_STREET * 1e5:
+            to[r] = min(near_by)[1]
+    row = to[row]
+    said(f"streets: {len(set(to.tolist()))}, {int(roads_in.sum())} of them with a road")
+
+    # the point of a street: its member nearest to the middle – a road where there is one
+    n = len(first)
+    use = np.r_[np.ones(nr, bool), ~roads_in[row[nr:]]]
+    cnt = np.maximum(np.bincount(row[use], minlength=n), 1)
+    mla, mlo = np.bincount(row[use], la[use], n) / cnt, np.bincount(row[use], lo[use], n) / cnt
+    idx = np.nonzero(use)[0]
+    idx = idx[np.lexsort((np.hypot(la[idx] - mla[row[idx]], (lo[idx] - mlo[row[idx]]) * 0.65), row[idx]))]
+    r_of, pos = np.unique(row[idx], return_index=True)
+    member = dict(zip(r_of.tolist(), idx[pos].tolist()))
+    # its houses
+    hrow = row[nr:]
+    order = np.argsort(hrow, kind="stable")
+    starts = np.searchsorted(hrow[order], r_of), np.searchsorted(hrow[order], r_of, "right")
+    cells, houses = defaultdict(list), 0
+    cx, cy = cell_of(la, lo)
+    hn, ha, ho, hc = (a.tolist() for a in (house[1][order], house[2][order], house[3][order], house[4][order]))
+    for r, a, b in zip(r_of.tolist(), starts[0].tolist(), starts[1].tolist()):
+        m = member[r]
+        name, alt = text[names[m]]
+        y, x, seen, city = int(la[m]), int(lo[m]), {}, defaultdict(int)
+        for i in range(a, b):
+            seen.setdefault(text[hn[i]][0], f"{ha[i] - y}:{ho[i] - x}")
+            city[text[hc[i]][0]] += 1
+        houses += len(seen)
+        post = max(city, key=city.get) if city else ""
+        line = ("street", name, alt, where.text(town[m], near[m], post), "5", str(y), str(x), "|".join(f"{k.replace('|', ' ').replace(':', ' ')}:{v}" for k, v in seen.items()))
+        cells[cx[m], cy[m]].append(line)
+    if poi:
+        pla, plo = np.array([p[4] for p in poi]), np.array([p[5] for p in poi])
+        (pt, pn), (px, py) = where(pla, plo), cell_of(pla, plo)
+        with open(os.path.join(out, cc + ".stations.tsv"), "w", encoding="utf-8") as f:
+            for i, (kind, name, alt, imp, y, x) in enumerate(poi):
+                cells[px[i], py[i]].append((kind, name, alt, where.text(pt[i], pn[i]), str(imp), str(y), str(x), ""))
+                if kind == "train":
+                    f.write("\t".join(" ".join(v.split()) for v in ("train", f"s{cc}{i}", name, alt, f"{y / 1e5:.5f}", f"{x / 1e5:.5f}", "", str((imp > 25) * 2))) + "\n")
+    for (x, y), lines in cells.items():
+        with open(os.path.join(out, cc, f"{x}-{y}.tsv"), "w", encoding="utf-8") as f:
+            f.writelines("\t".join(" ".join(v.split()) for v in l) + "\n" for l in lines)
+    said(f"written: {len(cells)} cells, {len(r_of)} streets, {houses} house numbers, {len(poi)} places to go")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:]) if len(sys.argv) == 4 else sys.exit(__doc__)

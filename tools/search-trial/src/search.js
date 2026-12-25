@@ -12,8 +12,13 @@ const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10
                                          // to stand beside results that match exactly: begun = they only begin like the query
 const ROWS = 10;
 // words that need not match: they join the others, or name a kind that the name itself may leave out
-const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at".split(" "));
-const KIND = new Set("restaurant gasthaus gasthof ristorante trattoria pizzeria cafe hotel museum musee museo hutte rifugio refuge bahnhof stazione gare".split(" "));
+const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
+const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
+const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka"], ["hut", "hutte rifugio refuge"],
+  [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum", "museum musee museo"]].flatMap(([k, l]) => l.split(" ").map((w) => [w, k])));
+// kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
+const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos".split(" "));
+const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
 
 // words that many peaks share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
 const COMMON = new Set("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti".split(" "));
@@ -25,7 +30,7 @@ const cellOf = (lat, lon) => {
 };
 
 /** The areas around a point, its own first. */
-function cellsAround(lat, lon) {
+export function cellsAround(lat, lon) {
   const dy = MARGIN_KM / 111.3, dx = dy / Math.cos(lat * Math.PI / 180), out = new Set();
   for (const a of [0, -1, 1]) for (const b of [0, -1, 1]) out.add(cellOf(lat + a * dy, lon + b * dx));
   return [...out];
@@ -86,20 +91,36 @@ export class Reader {
   }
 }
 
-/** The rows for [text]; [near]: the rough position. */
-export async function search(text, near, reader) {
+/** The house number of a query and its other words, without the postcode: "Hauptstr. 5 a, 40721 Hilden", "12 Rue des Clefs". */
+export function parts(text) {
   const all = queryWords(text).slice(0, 12);
-  // "Hauptstr. 5a" – the first number after a word is the house number, a number of four or more digits is a postcode
-  const at = all.findIndex((t, i) => i > 0 && /^\d{1,3}[a-z]?$/.test(t));
-  const number = at > 0 ? all[at] : null;
-  const named = all.filter((t, i) => i !== at && !/^\d{4,}$/.test(t)), core = named.filter((t) => !JOIN.has(t));
+  let at = all.findIndex((t, i) => /^\d{1,3}[a-z]?$/.test(t) && (i > 0 || all.length > 1));
+  if (at < 0) { // four digits are a postcode, unless a comma or the end follows
+    const m = /[^\d,]\s(\d{4})\s*(,|$)/.exec(text);
+    at = m ? all.indexOf(m[1]) : -1;
+  }
+  let number = at >= 0 ? all[at] : null, skip = at;
+  if (number && /^[a-z]$/.test(all[at + 1] ?? "") && all.length > at + 1 && /\d\s?[a-z]\s*(,|$)/i.test(text)) { number += all[at + 1]; skip = at + 1; }
+  const named = all.filter((t, i) => (at < 0 || i < at || i > skip) && !/^\d{4,}$/.test(t) && !(number && /^\d+[a-z]?$/.test(t)));
+  return { number, named };
+}
+
+/** The rows for [text]; [near]: the rough position. [regionOf], only to compare (ask_questions.mjs): all areas of the region
+ *  around a point; then the own region is searched first and the named towns' regions one after the other. */
+export async function search(text, near, reader, regionOf) {
+  const { number, named } = parts(text), core = named.filter((t) => !JOIN.has(t));
   const words = core.length ? core : named;
   if (!words.length) return [];
   const last = words.length - 1, whole = (1 << words.length) - 1;
   // what has to match: every word but the kinds, unless there is nothing else
   const must = words.reduce((m, w, i) => (KIND.has(w) ? m : m | 1 << i), 0) || whole;
   // a short word is too short for typing mistakes ("Puy dde Gourdièges"): beside a longer one it may be missing, the row is then approximate
-  const full = words.reduce((m, w, i) => (w.length < 4 && i < last ? m & ~(1 << i) : m), must) || must;
+  const long = words.filter((w, i) => w.length > 3 && must & 1 << i).length;
+  const full = words.reduce((m, w, i) => (w.length < 4 && (i < last || long > 1) ? m & ~(1 << i) : m), must) || must;
+  const asked = words.map((w) => KINDS.get(w) ?? ""), wanted = asked.filter(Boolean).join(" ");
+  // a kind that the query names: rows of that kind have the word, the others are not meant
+  const kindMask = (k) => asked.reduce((m, a, b) => (a && a.split(" ").includes(k) ? m | 1 << b : m), 0);
+  const kindValue = (k) => (!wanted ? 0 : wanted.split(" ").includes(k) ? 1 : -1.5);
   const exact = (h, mask) => h.typos === 0 && (mask & must) === must;
   const [towns, peaks] = await reader.step("towns", () => Promise.all(KEPT.map((k) => reader.names(k))));
   if (!towns) throw new Error("the list of towns is missing");
@@ -109,7 +130,7 @@ export async function search(text, near, reader) {
     const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = tokens(towns.name(i).split(" / ")[0]).length;
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
-    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2, exact: exact(h, h.mask), begun: h.begun, town: true });
+    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town"), exact: exact(h, h.mask), begun: h.begun, town: true });
     // the town usually ends the query, or begins it ("Hilden Olive")
     if (words.length > 1 && h.mask !== whole) places.push({ lat, lon, mask: h.mask, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
   }
@@ -120,10 +141,6 @@ export async function search(text, near, reader) {
     if (!spaces.some((s) => s.mask === p.mask && km(s.lat, s.lon, p.lat, p.lon) < 5)) spaces.push(p);
   }
   const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
-  const cells = new Map(); // area → the towns that led to it; every town's own area before any neighbour
-  const lists = [...spaces, here].map((s) => [s, cellsAround(s.lat, s.lon)]);
-  for (let k = 0; k < 4; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
-
   if (peaks) for (const [i, h] of hits(peaks, words, last)) {
     const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length;
     let mask = h.mask, near2 = 0;
@@ -137,26 +154,46 @@ export async function search(text, near, reader) {
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
     const shown = tokens(peaks.name(i)).join(""), other = h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
-    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
+    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(peaks.kindOf(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
   }
 
-  const loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.names(`cells/${c}.bin.gz`)])));
-  for (const [c, from, names] of loaded) {
-    if (!names) continue;
-    const found = hits(names, words, last);
-    for (const [i, h] of found) {
-      const lat = names.lat[i] / 1e5, lon = names.lon[i] / 1e5;
-      let best = null;
-      for (const s of from) {
-        if (((h.mask | s.mask) & full) !== full || !(h.mask & ~s.mask)) continue; // together they say the whole query, the item more than the town
-        const dist = km(s.lat, s.lon, lat, lon);
-        const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (s.mask ? 0.12 * dist : 0.8 * Math.log10(1 + dist))
-          - (number && names.kindOf(i) !== "street" ? 2 : 0); // with a house number a street is meant
-        if (!best || v > best.value) best = { value: v, mask: h.mask | s.mask };
+  const areas = async (cells) => {
+    const rows = [], loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.names(`cells/${c}.bin.gz`)])));
+    for (const [c, from, names] of loaded) {
+      if (!names) continue;
+      const inArea = names.head.areas.map((a) => { // the query's words that the town or district of a street says
+        const t = tokens(a);
+        return words.reduce((m, w, b) => (t.includes(w) ? m | 1 << b : m), 0);
+      });
+      for (const [i, h] of hits(names, words, last)) {
+        const lat = names.lat[i] / 1e5, lon = names.lon[i] / 1e5, kind = names.kindOf(i), own = h.mask | kindMask(kind), said = inArea[names.area[i]] & ~own;
+        let best = null;
+        for (const s of from) {
+          const mask = own | s.mask | said;
+          if ((mask & full) !== full || !(h.mask & ~s.mask & ~said)) continue; // together they say the whole query, the item more than the town
+          const dist = km(s.lat, s.lon, lat, lon);
+          const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (s.mask ? 0.12 * dist : 0.8 * Math.log10(1 + dist))
+            + (said ? 1 : 0) + kindValue(kind) - (number && kind !== "street" ? 2 : 0); // with a house number a street is meant
+          if (!best || v > best.value) best = { value: v, mask };
+        }
+        if (best) rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value, exact: exact(h, best.mask), begun: h.begun, cell: c });
       }
-      if (best) rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value, exact: exact(h, best.mask), begun: h.begun, cell: c });
     }
+    return rows;
+  };
+  if (regionOf) {
+    const found = [];
+    for (const s of [here, ...spaces]) {
+      const cells = new Map(regionOf(s.lat, s.lon).map((c) => [c, [s]]));
+      found.push(...await areas(cells));
+      if (found.some((r) => r.exact)) break;
+    }
+    return finish([...rows, ...found], number, reader);
   }
+  const cells = new Map(); // area → the towns that led to it; every town's own area before any neighbour
+  const lists = [...spaces, here].map((s) => [s, cellsAround(s.lat, s.lon)]);
+  for (let k = 0; k < 4; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
+  rows.push(...await areas(cells));
   return finish(rows, number, reader);
 }
 
@@ -180,11 +217,12 @@ async function finish(rows, number, reader) {
     out.push(r);
   }
   if (number) {
-    const streets = out.filter((r) => r.kind === "street" && r.names.houseLen[r.i]).slice(0, 3);
+    const streets = out.filter((r) => r.kind === "street" && r.names.houseLen[r.i]).slice(0, 4);
     await reader.step("house numbers", () => Promise.all(streets.map(async (r) => {
       const list = await reader.part(`cells/${r.cell}.houses`, r.names.houseOff[r.i], r.names.houseLen[r.i]);
-      const line = list.split("\n").map((l) => l.split("\t")).find(([n]) => tokens(n).join("") === number);
-      if (line) { r.number = line[0]; r.lat = line[1] / 1e5; r.lon = line[2] / 1e5; }
+      const lines = list.split("\n").map((l) => l.split("\t"));
+      const line = lines.find(([n]) => tokens(n).join("") === number) ?? lines.find(([n]) => tokens(n).includes(number)); // "648/12": either number
+      if (line) { r.number = line[0]; r.lat += line[1] / 1e5; r.lon += line[2] / 1e5; }
     })));
     // a street in several pieces: the piece that has the house first – never a house in another town before the right street
     for (let k = 1; k < out.length; k++) {
