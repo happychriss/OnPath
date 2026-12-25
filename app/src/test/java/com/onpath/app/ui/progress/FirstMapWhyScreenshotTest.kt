@@ -30,11 +30,13 @@ abstract class FirstMapWhyShots(fontScale: Float) {
 
     private val mb = 1_048_576L
 
-    @Test fun loading() = shot(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, bytes = 24 * mb, gotBytes = 8 * mb, asked = true))
-    @Test fun offline() = shot(MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, asked = true))
-    @Test fun building() = shot(MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, asked = true, building = true))
+    @Test fun window() {
+        shot("loading", MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, bytes = 24 * mb, gotBytes = 8 * mb, asked = true))
+        shot("offline", MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, asked = true))
+        shot("building", MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, asked = true, building = true))
+    }
 
-    private fun shot(m: MapLoadUi) = paparazzi.snapshot {
+    private fun shot(name: String, m: MapLoadUi) = paparazzi.snapshot(name) {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
