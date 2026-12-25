@@ -75,8 +75,6 @@ export interface SearchHost {
   placeShown?(lat: number, lon: number): void;
   /** The map's own menu (a click on the map, a route point) closes: one menu at a time (the app's closeMapOverlays). */
   closeMapMenu(): void;
-  /** „Abbrechen“ in the found place's menu: its pin is gone, the map goes back to the plan. */
-  cancelled(): void;
   /** The free map between the top bar and the plan sheet (phone) / the map's bottom (wide), map pixels: where the found
    *  place's menu may go (the app's PinMenuOverlay topPx / bottomPx). */
   /** The free map for the found place's pin and menu; [x] = the place's x (map pixels). */
@@ -85,8 +83,8 @@ export interface SearchHost {
   fitPadding(): maplibregl.PaddingOptions;
 }
 
-/** What the page can do with the found place's menu: close it (a map click elsewhere, Escape) and ask whether it is open. */
-/** [close] closes the menu only – the found place's pin stays (app 2026-11-02); [removePin] takes the pin away too. */
+/** What the page can do with the found place's menu: close it (a map click elsewhere) and ask whether it is open. */
+/** [close] closes the menu only – the found place's pin stays (app 2026-11-02); [removePin] takes the pin away too (Escape). */
 export interface PlaceCard { close(): void; isOpen(): boolean; removePin(): void;
   /** The pin of [hit] again, without its menu (the app's TakenPin: a Cancel took back the add of this place). */
   showPin(hit: Hit): void; hasPin(): boolean;
@@ -105,7 +103,7 @@ const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keyst
 /**
  * [box] holds the search pill and its results; [card] is the bottom card the found place's menu becomes where it fits
  * neither above nor under its pin (the app's PinMenuPlace B – on a phone in place of the plan sheet). The menu closes
- * after any action, on Escape and a map click elsewhere; the pin and its name chip stay.
+ * after any action and on a map click elsewhere – the pin and its name chip stay; Escape is its „Abbrechen“: the pin goes.
  */
 export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElement): PlaceCard {
   box.innerHTML = `
@@ -407,8 +405,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
-    // the pin goes, the plan stays as it is, the map goes back to it (the app's cancelFoundPlace, Chriss 2026-12-24)
-    const cancel: MenuItem = { icon: 'close', label: t('common_cancel'), act: () => { removePin(); host.cancelled(); } };
+    // the pin goes, the plan and the map stay as they are (the app's cancelFoundPlace, Chriss 2026-12-25)
+    const cancel: MenuItem = { icon: 'close', label: t('common_cancel'), act: removePin };
     // an add takes the place: its pin goes (the app: the mark stays until the place is added)
     const adds = (m: MenuItem): MenuItem => ({ ...m, act: (b) => { removePin(); m.act(b); } });
     const items = placeItems(rows, cancel, adds);
@@ -499,7 +497,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     console.info(`[search] found place: its name chip moved clear of the footer / sheet, map moved ${Math.round(up)} px`);
     map.panBy([0, up], { duration: 300 });
   };
-  card.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  card.addEventListener('keydown', (e) => { if (e.key === 'Escape') removePin(); });
 
   q.addEventListener('input', () => { run(); });
   // the chips and the kept places to start from; opened again (the list was closed): five favourites again

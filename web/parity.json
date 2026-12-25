@@ -14,7 +14,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
-      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan unchanged, the map back to it (LongLegAsk.kt cancelFoundPlace, search.ts showMenu → main.ts backToPlanCamera; Chriss 2026-12-24); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
+      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan and map stay, Back the same (LongLegAsk.kt cancelFoundPlace – in a tour the map back to my position, app only; search.ts showMenu, Escape in main.ts; Chriss 2026-12-25, reason 4: planner changed alike); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/menus.ts",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "e886cc8fa91e44c69f7d339b42ad55ceae04b16b"
+      "blob": "af3eb41c5b29f99f35c65332d0b52033473aa130"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -4024,7 +4024,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "e886cc8fa91e44c69f7d339b42ad55ceae04b16b",
+      "blob": "af3eb41c5b29f99f35c65332d0b52033473aa130",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",
@@ -4562,8 +4562,8 @@
         "private const val FURTHER_AREA_MB = 30",
         "fun newAreasMb(n: Int): Int = NEW_AREAS_MB[n.coerceIn(0, 4)] + (n - 4).coerceAtLeast(0) * FURTHER_AREA_MB",
         "const val PACKAGE_MAX_BYTES = 4L * MB"
-        ]
-      },
+      ]
+    },
     "core/src/main/kotlin/com/onpath/app/domain/FarView.kt": {
       "blob": "13253f4d76b7c1537397f1eb5e25d1b05e5a218e",
       "perf": []

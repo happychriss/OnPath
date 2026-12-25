@@ -21,14 +21,14 @@ const store = {
     return { size: b.length, body: new Blob([b]).stream() };
   },
 };
-const ask = async (q, memory = new Map()) => { log = []; const reader = new Reader(store, memory); return { rows: await search(q, NEAR, reader), reader }; };
+const ask = async (q, memory = new Map(), near = NEAR) => { log = []; const reader = new Reader(store, memory); return { rows: await search(q, near, reader), reader }; };
 
 before(() => {
   dir = mkdtempSync(join(tmpdir(), "search-trial-"));
   execFileSync("python3", ["-c", `
 import os, sys
 sys.path.insert(0, ${JSON.stringify(HERE)})
-from build_index import write_names, words_of
+from build_index import write_names, words_of, build_peaks
 out = ${JSON.stringify(dir)}
 os.makedirs(out + "/cells")
 def item(name, lat, lon, imp, kind, area="", **more):
@@ -37,6 +37,12 @@ write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
     item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE")])
+open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
+peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
+peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
+peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
+""")
+build_peaks(out, [out + "/AT.tsv"])
 houses = "40\\t5116900\\t693300\\n40a\\t5116910\\t693310".encode()
 far = "7\\t5119000\\t701000".encode()
 write_names(out + "/cells/531-342.bin.gz", [
@@ -62,6 +68,13 @@ test("exact rows stand alone, but a far more important town stays beside names t
   assert.deepEqual((await ask("Bozn")).rows.map((r) => r.name), ["Bozen / Bolzano", "Bozna"]);
   assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan"]);
   assert.equal((await ask("Hildn")).rows[0].name, "Hilden");
+});
+
+test("a hut or peak is found without a town, written together, apart or with a mistake; of equal names the near one comes first", async () => {
+  for (const q of ["Olpererhütte", "Olperer Hütte", "Olperehütte"]) assert.equal((await ask(q)).rows[0]?.name, "Olperer Hütte", q);
+  const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
+  assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
+  assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), [], "a common word and a town are no peak");
 });
 
 test("at most three steps after a start, none for a town once the towns are in memory", async () => {
