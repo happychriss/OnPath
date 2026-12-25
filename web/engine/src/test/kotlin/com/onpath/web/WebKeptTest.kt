@@ -106,6 +106,7 @@ class WebKeptTest {
         val found = WebSearch.search("flughafen sal", 51.0, 7.0, "", "")
         assertTrue(found, found.contains("\"title\":\"Ort 24\"") && !found.contains("Flughafen"))
         assertTrue("picked from the list again: the text stays", WebKept.addRecent(r, code("p24", "Ort 24", 51.24)).lines()[0].endsWith("\tFlughafen Sal"))
+        WebSearch.reset() // the field emptied, „Löschen“
         WebKept.forSearch("", "", "")
         assertEquals("[]", WebSearch.search("flughafen sal", 51.0, 7.0, "", ""))
     }
