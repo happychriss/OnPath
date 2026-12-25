@@ -1,0 +1,23 @@
+# The search trial's worker (README.md) – a temporary worker beside the test servers, removed after the measurement.
+# Reads only search-trial/ in the test map bucket; no secrets.
+name = "onpath-search-trial"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+
+# queries are never logged: only the worker's own lines, no request logs
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[[r2_buckets]]
+binding = "INDEX"
+bucket_name = "onpath-maps-test"
+jurisdiction = "eu"
+
+# for everyone together: the trial cannot run up costs
+[[ratelimits]]
+name = "RATE"
+namespace_id = "7331"
+simple = { limit = 300, period = 60 }

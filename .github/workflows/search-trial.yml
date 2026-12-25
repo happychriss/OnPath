@@ -1,0 +1,89 @@
+# Search trial (tools/search-trial/README.md): builds the small search index and puts the trial's worker beside the test
+# servers, only by hand. "remove" takes the worker and its files away again. Never touches the planner, the doorman, the map
+# files or production; the files go under search-trial/ in the test map bucket.
+name: Search trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy = build the index and put the worker online · remove = delete the worker and its files"
+        type: choice
+        options: [deploy, remove]
+        default: deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: search-trial
+  cancel-in-progress: false
+
+env:
+  WRANGLER: wrangler@4.141.0
+  WRANGLER_SEND_METRICS: "false"
+  # Hilden, Meran, Colmar
+  CELLS: 10/531/342 10/543/361 10/532/355
+
+jobs:
+  build:
+    if: inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - name: Tests
+        working-directory: tools/search-trial
+        run: node --test
+      - name: Index
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
+          # shellcheck disable=SC2086
+          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index $CELLS | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: search-trial-index
+          path: index
+          retention-days: 3
+
+  cloud:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.action == 'remove') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: test
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      BUCKET: onpath-maps-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - if: inputs.action == 'deploy'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: search-trial-index
+          path: index
+      - name: Index into the test bucket, worker online
+        if: inputs.action == 'deploy'
+        run: |
+          set -euo pipefail
+          (cd index && find . -type f | sed 's|^\./||') | while read -r f; do
+            npx --yes "$WRANGLER" r2 object put "$BUCKET/search-trial/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null
+          done
+          cd tools/search-trial && npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Take worker and files away
+        if: inputs.action == 'remove'
+        run: |
+          set -euo pipefail
+          files="towns.bin.gz"
+          for c in $CELLS; do n=${c#*/}; n=${n/\//-}; files="$files cells/$n.bin.gz cells/$n.houses"; done
+          for f in $files; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/search-trial/$f" --remote --jurisdiction eu; done
+          cd tools/search-trial && npx --yes "$WRANGLER" delete --force

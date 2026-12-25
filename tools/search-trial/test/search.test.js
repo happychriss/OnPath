@@ -1,0 +1,83 @@
+// The trial's search as a user's ways, on a small index written by the real builder (needs python3).
+import { test, before } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Reader, search } from "../src/search.js";
+import worker from "../src/index.js";
+
+const HERE = new URL("..", import.meta.url).pathname, NEAR = { lat: 51.17, lon: 6.93 };
+let dir, log;
+const store = {
+  async get(key, o) {
+    log.push(key);
+    const f = join(dir, key.replace("search-trial/", ""));
+    if (!existsSync(f)) return null;
+    let b = readFileSync(f);
+    if (o?.range) b = b.subarray(o.range.offset, o.range.offset + o.range.length);
+    return { size: b.length, body: new Blob([b]).stream() };
+  },
+};
+const ask = async (q, memory = new Map()) => { log = []; const reader = new Reader(store, memory); return { rows: await search(q, NEAR, reader), reader }; };
+
+before(() => {
+  dir = mkdtempSync(join(tmpdir(), "search-trial-"));
+  execFileSync("python3", ["-c", `
+import os, sys
+sys.path.insert(0, ${JSON.stringify(HERE)})
+from build_index import write_names, words_of
+out = ${JSON.stringify(dir)}
+os.makedirs(out + "/cells")
+def item(name, lat, lon, imp, kind, area="", **more):
+    return dict(name=name, words=words_of(name), lat=round(lat * 1e5), lon=round(lon * 1e5), imp=imp, kind=kind, area=area, **more)
+write_names(out + "/towns.bin.gz", [
+    item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
+    item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Hildenbach", 50.1, 12.0, 24, "village", "DE")])
+houses = "40\\t5116900\\t693300\\n40a\\t5116910\\t693310".encode()
+far = "7\\t5119000\\t701000".encode()
+write_names(out + "/cells/531-342.bin.gz", [
+    item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
+    item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
+    item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far)))])
+open(out + "/cells/531-342.houses", "wb").write(houses + far)
+`]);
+});
+
+test("a restaurant with its town is found in every way to say it, also with typing mistakes", async () => {
+  for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
+});
+
+test("an address: the house where the data has it, else the street in the right town – never the house of another town", async () => {
+  const house = (await ask("Mittelstr. 40, 40721 Hilden")).rows[0];
+  assert.deepEqual([house.name, house.area, house.lat], ["Mittelstraße 40", "Hilden", 51.169]);
+  const street = (await ask("Mittelstraße 7 Hilden")).rows[0];
+  assert.deepEqual([street.name, street.area], ["Mittelstraße", "Hilden"]);
+});
+
+test("exact rows stand alone, but a far more important town stays beside names that only begin like the query", async () => {
+  assert.deepEqual((await ask("Bozn")).rows.map((r) => r.name), ["Bozen / Bolzano", "Bozna"]);
+  assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan"]);
+  assert.equal((await ask("Hildn")).rows[0].name, "Hilden");
+});
+
+test("at most three steps after a start, none for a town once the towns are in memory", async () => {
+  const memory = new Map();
+  const cold = (await ask("Mittelstraße 40 Hilden", memory)).reader;
+  assert.deepEqual(cold.steps.map((s) => s.name), ["towns", "areas", "house numbers"]);
+  assert.equal((await ask("Mittelstraße 40 Hilden", memory)).reader.steps.length, 1);
+});
+
+test("the worker answers rows and its waits, and keeps the query out of the log when the index is missing", async (t) => {
+  log = [];
+  const get = (path, INDEX) => worker.fetch(new Request("https://trial.test" + path), { INDEX });
+  const ok = await (await get("/search?q=Olive%20Hilden&cold", store)).json();
+  assert.equal(ok.rows[0].name, "Restaurant Olive");
+  assert.ok(ok.trial.reads >= 2);
+  const said = t.mock.method(console, "error", () => {});
+  assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
+  assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
+  assert.equal((await get("/other", store)).status, 404);
+});
