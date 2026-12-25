@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "2159b072667ca2bced1d7f97e88ba88380cd7f20"
+      "blob": "f6ffa5369dc24518894a570af8c67a46af99c464"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
