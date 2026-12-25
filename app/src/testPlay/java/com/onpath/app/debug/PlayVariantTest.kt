@@ -13,13 +13,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
 
 /** The Play app as it is built (testPlayUnitTest, docs/play-build.md): no way to send a diagnosis, no updater, its own names. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
 class PlayVariantTest {
     @Test fun thePlayAppSendsNoDiagnosisAndUpdatesOnlyThroughPlay() {
