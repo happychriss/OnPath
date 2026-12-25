@@ -122,7 +122,7 @@ class MapBackgroundE2ETest : E2EBase() {
                 .activeNotifications.firstOrNull { it.id == com.onpath.app.cells.MapLoadService.NOTE_ID }?.notification?.extras
                 ?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
             val (d, a) = window.split('/').takeIf { it.size == 2 } ?: return@waitUntil false
-            note == Txt.s(com.onpath.strings.Res.string.maps_bg_areas_count, d.toInt(), a.toInt())
+            note.substringBefore(" · ") == Txt.s(com.onpath.strings.Res.string.maps_bg_areas_count, d.toInt(), a.toInt()) // how much it is follows
         }
         android.util.Log.i("ONPATH_COUNT", "window $window, notification $note")
         // a switch of the mode closes the window; the sign is there in Navigate too and its tap opens the window there
