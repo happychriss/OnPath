@@ -4597,7 +4597,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "75a935cd37f107f10e5dace505e76cbb8c0558d0",
+      "blob": "ded5074f61d2266cdef8d0dc5ec78239eb44b755",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
