@@ -376,8 +376,12 @@ internal fun CompactRow(h: SearchHit, name: String, line: String, onPick: (Place
     }
 }
 
+/** Picture only. */
+internal var freeRow: (@Composable () -> Unit)? = null
+
 private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
     val results = ui.results
+    freeRow?.let { r -> item { r() } }
     if (ui.askOnlineFirst) item { SearchAgainRow(actions.onSubmit) }
     item { Spacer(Modifier.height(4.dp)) }
     // no item keys: two sources may carry the same id, and a duplicate key would crash the list
@@ -406,7 +410,7 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
 
 /** „Weiter online suchen“, fixed under the list or its first row ([SearchUi.askOnlineFirst]) while the online search is not answering: asks the stand-in, only on this tap. */
 @Composable
-private fun SearchAgainRow(onClick: () -> Unit) {
+internal fun SearchAgainRow(onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -480,7 +484,7 @@ fun resultSubtitle(h: SearchHit): String = buildString {
 }
 
 @Composable
-private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {
+internal fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onPick(h.place) }.heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
