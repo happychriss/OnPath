@@ -97,8 +97,9 @@ class SearchFlow(
     /**
      * Result tapped (owner): close the search, fly the map there and mark the place with a pin; once the map is there
      * the pin's own menu opens by itself – the very menu a hold on it gives (owner: "genauso wie beim Punkt",
-     * no "Hierhin" card), the same way as a place shared from Google Maps ([SharedPlaceMenu]). Back / a tap elsewhere
-     * closes the menu; the pin and its name chip stay until the next search pick or until the place is added.
+     * no "Hierhin" card), the same way as a place shared from Google Maps ([SharedPlaceMenu]). A tap elsewhere
+     * closes the menu (Back is its „Abbrechen“: the pin goes too); the pin and its name chip stay until
+     * the next search pick or until the place is added.
      */
     fun pickSearchResult(place: Place) {
         val p = search.resolve(place)
