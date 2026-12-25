@@ -43,6 +43,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **memory in the log when MapLibre reports std::bad_alloc** (captain 2026-12-25, thread „Speicherfehler der Karte klären (Cloud)“), branch claude/project-thread-5dizqn: OnPathApp.kt, DiagnosticsRulesTest – since 2026-12-25
 - [cloud] **a place without its detailed map from farther away** (Chriss 2026-12-25, no merge before the captain's go), branch feat/far-view-without-map: core FarView.kt, state MapViewSlice.kt, app MapController/MapScreen/MapHost/AppSearchHost/AppMapViewHost, two E2E tests – since 2026-12-25
 - [cloud] **routing data through our server** (Chriss 2026-12-25, no merge before the captain's go), branch claude/project-thread-aosc1w: web/host segments.js, index.js, wrangler.toml; app SegmentDownloader, Rd5PartStore; strings_settings; release-cycle.md – since 2026-12-25
 - [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
