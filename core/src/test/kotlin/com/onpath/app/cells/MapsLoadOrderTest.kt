@@ -51,9 +51,9 @@ class MapsLoadOrderTest {
         val end = System.currentTimeMillis() + timeoutMs
         while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what – log ${server.log}"); Thread.sleep(20) }
     }
-    private fun cells(batchMs: Long = MapCells.BATCH_MS, maxBatchMs: Long = MapCells.MAX_BATCH_MS, ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS, dir: File = data, packages: Boolean = false) = MapCells(CellStore(dir),
+    private fun cells(batchMs: Long = MapCells.BATCH_MS, maxBatchMs: Long = MapCells.MAX_BATCH_MS, ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS, dir: File = data, packages: Boolean = false, on: CoroutineScope = scope) = MapCells(CellStore(dir),
         CellApi(server.url, server.key, "0.8.0", 2000, 2000),
-        object : NetworkStatus { override fun connected() = online; override fun unmetered() = true }, scope, "0.8.0",
+        object : NetworkStatus { override fun connected() = online; override fun unmetered() = true }, on, "0.8.0",
         pollDelayMs = { 30L }, backgroundPollMs = 30L, batchMs = batchMs, maxBatchMs = maxBatchMs, regionPackages = packages, ownFirstMinMs = ownFirstMinMs)
 
     /**
@@ -110,6 +110,7 @@ class MapsLoadOrderTest {
     /**
      * Owner 2026-12-25 („Ja, so bauen“): the own area is on the map as soon as it is downloaded, its neighbours and region packages
      * come together in one more join – when they take longer than that join. When everything is quick there is one join, as before.
+     * The app ending between the two joins loses neither the own area nor what is still to come.
      */
     @Test fun theOwnAreaIsOnTheMapFirstAndItsNeighboursFollowTogether() {
         val near = listOf(CellId(401, 300), CellId(400, 301), CellId(401, 301))
@@ -133,5 +134,20 @@ class MapsLoadOrderTest {
             assertEquals(if (slow) setOf(own) else all.toSet(), seen.first().first)
             assertTrue("the own area is here: nothing gives way any more", seen.none { it.second })
         }
+        // the app ends between the two joins and starts without a network: the own area is there, the rest comes with the network
+        server.slowMs = 200L
+        val dir = tmp.newFolder("ended"); val first = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val before = cells(ownFirstMinMs = 0L, dir = dir, packages = true, on = first)
+        before.start()
+        before.request(listOf(own), CellReason.POINT); before.request(near, CellReason.NEAR, ownPoint = false)
+        waitFor("the first join") { before.state(own) == CellState.Ready("v1") }
+        first.cancel(); online = false
+        assertEquals("ended between the joins", listOf(own), before.installed.value.map { it.id })
+        val after = cells(ownFirstMinMs = 0L, dir = dir, packages = true)
+        after.start()
+        assertTrue("usable at once, without a network", after.state(own) == CellState.Ready("v1") && after.hasDetailedMap(own.center) && after.mapDir() != null)
+        assertTrue("the rest is still wanted", near.all { after.state(it) != CellState.None && after.state(it) !is CellState.Ready })
+        server.slowMs = 0L; online = true; after.networkChanged()
+        waitFor("the rest after the restart") { all.all { after.state(it) == CellState.Ready("v1") } && after.packages.value.map { it.id }.toSet().containsAll(packs) }
     }
 }
