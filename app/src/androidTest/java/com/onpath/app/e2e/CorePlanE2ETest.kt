@@ -375,9 +375,26 @@ class CorePlanE2ETest : E2EBase() {
         val away = com.onpath.app.search.Place("e2e:away", "Away place", "place", me.lat + 0.02, me.lon, sub = "village") // ~2.2 km north
         val at = com.onpath.app.routing.GeoPoint(away.lat, away.lon)
         showOnMap(at, at)
+        // the menu says once by how much it moves the map (300 ms, longer under load) and moves with it: „Abbrechen“ is
+        // tapped where it ends, a tap on the way there hits the map
+        fun pinY(): Float { var y = Float.NaN; onMap { m -> y = m.projection.toScreenLocation(LatLng(away.lat, away.lon)).y }; return y }
+        fun where(): String {
+            var s = ""; scenario.onActivity { s = "menu open ${vm(it).placeMenus.poiMenu != null}, pin there ${vm(it).searchFlow.searchMark != null}" }
+            onMap { m -> s += ", pin at y ${m.projection.toScreenLocation(LatLng(away.lat, away.lon)).y}, camera ${m.cameraPosition}" }
+            return s
+        }
+        val before = pinY()
+        val opened = System.currentTimeMillis()
         scenario.onActivity { vm(it).searchFlow.searchMark = away; vm(it).placeMenus.openPinMenu() }
-        clickText(Txt.s(Res.string.common_cancel))
-        waitUntil("„Abbrechen“ removes the pin", 5_000) { var gone = false; scenario.onActivity { gone = vm(it).searchFlow.searchMark == null }; gone }
+        waitUntil("the place's menu stands, the map moved for it", 15_000, ::where) {
+            val said = com.onpath.app.debug.Problems.events().firstOrNull { it.time >= opened && it.message.startsWith("Found place menu: ") }?.message
+            val move = said?.let { Regex("map moved (-?\\d+) px").find(it)?.groupValues?.get(1)?.toFloat() ?: 0f }
+            move != null && kotlin.math.abs(pinY() - (before + move)) < 3f
+        }
+        val cancel = findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000)
+        assertNotNull("„Abbrechen“ in the place's menu – ${where()}", cancel)
+        cancel!!.click()
+        waitUntil("„Abbrechen“ removes the pin", 5_000, ::where) { var gone = false; scenario.onActivity { gone = vm(it).searchFlow.searchMark == null }; gone }
         assertEquals("the plan stays", plan, plannedPoints())
         var centre: com.onpath.app.routing.GeoPoint? = null
         waitUntil("the map is back at my position", 15_000, { "$centre" }) {
