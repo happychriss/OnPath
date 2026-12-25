@@ -1,0 +1,53 @@
+package com.onpath.app.ui.progress
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.onpath.app.ui.MapLoadUi
+import com.onpath.app.ui.MapPlaceholder
+import com.onpath.app.ui.OnPathTheme
+import com.onpath.strings.*
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.util.Locale
+
+/** The first start's map window with the reason for the download ([FirstMapWhy], owner 2026-12-25): loading, offline, the server builds. */
+abstract class FirstMapWhyShots(fontScale: Float) {
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale), showSystemUi = false)
+    private val before = Locale.getDefault()
+    @Before fun lang() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    private val mb = 1_048_576L
+
+    @Test fun window() {
+        shot("loading", MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, bytes = 24 * mb, gotBytes = 8 * mb, asked = true))
+        shot("offline", MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, asked = true))
+        shot("building", MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, asked = true, building = true))
+    }
+
+    private fun shot(name: String, m: MapLoadUi) = paparazzi.snapshot(name) {
+        OnPathTheme {
+            Box(Modifier.fillMaxSize()) {
+                MapPlaceholder(Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                    WaitWindowView(FirstMapWhy.window(m), listOf(WaitButton(str(Res.string.setup_continue)) {}))
+                }
+            }
+        }
+    }
+}
+
+class FirstMapWhyGermanTest : FirstMapWhyShots(1f)
+class FirstMapWhyLargeFontGermanTest : FirstMapWhyShots(2f)

@@ -10,6 +10,7 @@
     <string name="search_nothing_on_map">In der Karte nichts gefunden.</string>
     <string name="search_online_down">Die Online-Suche antwortet gerade nicht – gezeigt werden Städte und Orte aus deinen Karten.</string>
     <string name="search_online_again">Weiter online suchen</string>
+    <string name="search_online_note">Für die Suche in deiner Nähe schickt OnPath deinen ungefähren Standort, auf etwa 3 km gerundet.</string>
     <string name="search_online_attribution">Online-Ergebnisse © OpenStreetMap</string>
     <string name="search_searching_online">Online-Suche läuft…</string>
     <string name="search_google_maps">Google Maps</string>

@@ -2,6 +2,7 @@ package com.onpath.app.ui
 
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -19,7 +20,7 @@ class MapWaitBuildNoticeTest {
     private val mb = 1_048_576L
     private val all = (0 until 4).map { CellId(552 + it, 354) }
     private val sizes = { _: CellId -> 20 * mb }
-    private val FEW = "OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time."
+    private val FEW get() = Txt.s(Res.string.maps_build_new_few)
 
     private fun states(ready: CellState, building: CellState) = all.mapIndexed { i, c -> c to (if (i < 3) ready else building) }.toMap()
 

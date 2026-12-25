@@ -43,7 +43,7 @@ region (name, bbox, OSM URL)
   │                           └─ extract_addresses.py ─────► addresses.sqlite    (optional, offline address search)
   ├─ AWS Terrarium tiles ──── build_terrain.py ────────────► terrain.pmtiles     (required)
   │                           └─ build_contours.py ────────► contours.pmtiles    (optional)
-  ├─ brouter.de segments4 ─── download ────────────────────► segments/E10_N45.rd5 (required; phone can download)
+  ├─ brouter.de segments4 ─── download ────────────────────► segments/E10_N45.rd5 (required; phone loads it from our server)
   └─ tools/themes/*.json ──── make_style.py --all ─────────► styles/onpath*.json (optional override;
                                                                the same styles are bundled in the APK)
   → onpath-data/ + onpath-data-<region>.zip + manifest.json + SHA256SUMS
@@ -286,7 +286,7 @@ How a region package reaches the phone (data folder `/sdcard/Android/data/com.on
    written to a temp file and renamed when complete, free space is checked first. Single files
    (e.g. just a new `pois.geojson` or a style override `onpath-<name>.json`) can be imported the same way.
 2. **adb push**: `adb push out/<region>/onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/`
-3. **Routing tiles from brouter.de on the phone**: missing-data screen → "Download routing data
+3. **Routing tiles from our server on the phone** (`/segments/` on the planner host, its copy of brouter.de's files: `web/host/src/segments.js`): missing-data screen → "Download routing data
    (≈ 200 MB, Wi-Fi)" (`data/SegmentDownloader.kt`, resumable). That is why `--no-segments` packages
    are fine and much smaller.
 

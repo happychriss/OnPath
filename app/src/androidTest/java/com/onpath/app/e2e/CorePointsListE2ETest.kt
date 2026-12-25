@@ -3,6 +3,9 @@ package com.onpath.app.e2e
 import android.graphics.Point
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.common_ok
+import com.onpath.strings.msg_route_back_no_position
+import com.onpath.strings.plan_search_hint
 import com.onpath.strings.plan_sheet_bigger
 import com.onpath.strings.plan_sheet_smaller
 import java.util.regex.Pattern
@@ -110,6 +113,38 @@ class CorePointsListE2ETest : E2EBase() {
         undoOnTheMap()
         waitUntil("undo restored point 2") { waypointCount() == 3 }
         assertEquals(before, points())
+        nothingCoversTheOtherOnASmallPhone()
+    }
+
+    /**
+     * Chriss 2026-12-25 („schau, dass wir nicht woanders auch solche Fälle haben“): a small display with a larger font, the
+     * sheet at the points – a message's OK lay under the sheet, and a note on the map lay over the sheet's head and took the
+     * taps of its buttons.
+     */
+    private fun nothingCoversTheOtherOnASmallPhone() {
+        try {
+            for (c in listOf("settings put system font_scale 1.3", "wm size 720x1280", "wm density 320")) device.executeShellCommand(c)
+            pause(2_000, "the app is laid out again for the small display")
+            val long = Txt.s(Res.string.msg_route_back_no_position)
+            scenario.onActivity { vm(it).planEdit.planSize = PlanSize.FULL; vm(it).notices.errorCard = long }
+            pause(1_200, "the sheet rises, the box shows")
+            shot("small-box")
+            val ok = findFresh(By.text(Txt.s(Res.string.common_ok)), 5_000) ?: throw AssertionError("the box's OK shown – ${state()}")
+            device.click(ok.visibleCenter.x, ok.visibleCenter.y)
+            waitUntil("OK closes the box, whatever the sheet's height") {
+                var open = true; scenario.onActivity { open = vm(it).notices.errorCard != null }; !open
+            }
+            scenario.onActivity { vm(it).map.planGpsNote = com.onpath.app.ui.PlanGps.Note.ROUTE_BACK_NO_POSITION }
+            assertNotNull("the note shows", findFresh(By.desc(long), 5_000))
+            shot("small-note")
+            val search = desc(Txt.s(Res.string.plan_search_hint)).visibleCenter
+            device.click(search.x, search.y)
+            waitUntil("the sheet's search button takes its tap beside the note") {
+                var open = false; scenario.onActivity { open = vm(it).searchFlow.searchOpen }; open
+            }
+        } finally {
+            for (c in listOf("settings put system font_scale 1.0", "wm size reset", "wm density reset")) device.executeShellCommand(c)
+        }
     }
 
     /**

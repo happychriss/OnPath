@@ -79,12 +79,14 @@ async function count(db, list, n) {
     "INSERT INTO map_quota (k, period, n) VALUES (?1, ?2, ?3) ON CONFLICT(k, period) DO UPDATE SET n = n + ?3").bind(k, period, n)));
 }
 
-/** Daily (index.js scheduled): counters of earlier days / months are deleted. */
+/** Every cron (index.js scheduled): counters of earlier days / months are deleted. The routing data's (rd5:…, segments.js)
+ *  go as soon as their day is over: the app says the IP's hash is kept two days at most, as on the map server. */
 export async function purgeQuota(env, now = Date.now()) {
   if (!env.SYNC) return;
   const day = new Date(now - 2 * 86_400_000).toISOString().slice(0, 10);
   const month = new Date(now).toISOString().slice(0, 7);
-  await env.SYNC.prepare("DELETE FROM map_quota WHERE (length(period) = 10 AND period < ?1) OR (length(period) = 7 AND period < ?2)").bind(day, month).run();
+  await env.SYNC.prepare(`DELETE FROM map_quota WHERE (length(period) = 10 AND period < ?1) OR (length(period) = 7 AND period < ?2)
+    OR (k LIKE 'rd5:%' AND period < ?3)`).bind(day, month, new Date(now).toISOString().slice(0, 10)).run();
 }
 
 const json = (body, status = 200, extra = {}) =>
