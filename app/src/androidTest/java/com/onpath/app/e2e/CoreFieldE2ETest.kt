@@ -1089,11 +1089,15 @@ class CoreFieldE2ETest : E2EBase() {
         try {
             scenario.onActivity { vm(it).routesFlow.refreshTours(); vm(it).openTour(db.getTour(id)!!) }
             waitUntil("the far plan is on the map", 10_000) { waypointCount() == 2 }
-            pause(3_000, "the plan is framed; my position is an ocean away")
+            // the plan is routed once its data is there; the wait window over the map hides the locate button until then
+            waitUntil("the far plan is routed", 90_000) {
+                var ok = false; scenario.onActivity { ok = !vm(it).planRun.routing && (vm(it).route?.points?.size ?: 0) > 2 }; ok
+            }
+            waitNoLoadModal()
             val prefix = Txt.s(Res.string.plan_locate_far_cd, "").substringBefore(" ").ifBlank { "Du" }
             val label = findFresh(By.desc(java.util.regex.Pattern.compile(
-                java.util.regex.Pattern.quote(prefix) + ".*km.*", java.util.regex.Pattern.DOTALL)), 8_000)
-            assertNotNull("the locate button tells the distance while I am off the map", label)
+                java.util.regex.Pattern.quote(prefix) + ".*km.*", java.util.regex.Pattern.DOTALL)), 20_000)
+            assertNotNull("the locate button tells the distance while I am off the map (seen: ${seenDescriptions()}; ${state()})", label)
             val at = label!!.visibleCenter
             for (tap in listOf("first", "second")) {
                 device.click(at.x, at.y)
