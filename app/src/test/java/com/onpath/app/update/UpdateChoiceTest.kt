@@ -160,7 +160,7 @@ class UpdateChoiceTest {
         assertNull(UpdateChoice.fromList(list(entry("nightly-1", "2026-12-05T12:00:00Z", goodBase)), running))
     }
 
-    /** Captain 3: malformed JSON or a network error → nothing from the list, a warning, then still the latest path. */
+    /** Captain 3: malformed JSON or a network error → nothing from the list, a warning, then still the latest path; nothing newer there = not known, never „up to date“. */
     @Test fun onMalformedJsonOrNetworkErrorWarnsAndFallsBack() {
         assertEquals("0.18.20", on("{not json", latest = { release("v0.18.20") })?.version)
         assertTrue(warned("release list"))
@@ -168,8 +168,9 @@ class UpdateChoiceTest {
         assertEquals("0.18.20", on("""{"message":"API rate limit exceeded"}""", latest = { release("v0.18.20") })?.version)
         assertTrue(warned("release list"))
         Problems.clear()
-        val got = UpdateChoice.choose(true, running, { release("v0.18.19") }, { throw java.io.IOException("offline") })
-        assertNull(got)
+        try {
+            UpdateChoice.choose(true, running, { release("v0.18.19") }, { throw java.io.IOException("offline") }); fail()
+        } catch (e: java.io.IOException) { assertEquals("offline", e.message) }
         assertTrue(warned("release list"))
     }
 }

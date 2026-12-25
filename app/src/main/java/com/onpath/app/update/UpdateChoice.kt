@@ -15,7 +15,9 @@ import org.json.JSONArray
  *     (c) its text carries `base: <versionName> (<versionCode>)`
  *     with a versionCode ≥ the app's own;
  *   - nothing offered from the list (unfit test build, list error, unreadable answer, no entry): the OFF path
- *     still runs, so an unfit test build never hides a real release.
+ *     still runs, so an unfit test build never hides a real release;
+ *   - the list not read and no newer release: the list's error goes up – a newer test build may exist, so the answer is
+ *     never "up to date".
  * Known limit (docs/team/release-cycle.md): (a) compares times, not commits.
  */
 object UpdateChoice {
@@ -35,7 +37,8 @@ object UpdateChoice {
 
     /**
      * The release to offer, or null. [fetchLatest] = `/releases/latest` (null = none with an APK; throws on network
-     * errors – the caller reports those as today), [fetchList] = the JSON text of `/releases?per_page=10`.
+     * errors – the caller reports those as today), [fetchList] = the JSON text of `/releases?per_page=10`. Null = up to
+     * date; throws when that is not known.
      */
     fun choose(
         internal: Boolean,
@@ -43,16 +46,20 @@ object UpdateChoice {
         fetchLatest: () -> AppUpdater.Release?,
         fetchList: () -> String,
     ): AppUpdater.Release? {
+        var listError: Exception? = null
         if (internal) {
             val fromList = try {
                 fromList(fetchList(), running)
             } catch (e: Exception) {
                 Problems.warn("update", "Internal updates: release list not read; checking the latest release instead", e)
+                listError = e
                 null
             }
             if (fromList != null) return fromList
         }
-        return latestIfNewer(fetchLatest(), running)
+        latestIfNewer(fetchLatest(), running)?.let { return it }
+        listError?.let { throw it }
+        return null
     }
 
     /** The OFF path's compare (unchanged): the latest release iff its version is newer. */
