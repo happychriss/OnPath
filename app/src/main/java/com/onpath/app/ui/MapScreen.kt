@@ -242,11 +242,12 @@ fun MapScreen(
         // the map's own words (the first-map card or the overview pill, the quiet note): over the buttons, under every box, the
         // sheet and the menus (PlanMode draws them)
         val notes: @Composable BoxScope.(() -> Int) -> Unit = { sheetPx ->
+            val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             var pillPx by remember { mutableIntStateOf(0) }
             val pillSize = Modifier.onSizeChanged { pillPx = it.height }
-            if (firstCard != null) {
-                val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
-                FirstMapCardView(firstCard, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
+            val card = firstCard?.takeIf { !vm.mapData.loadWindowShown } // the first start's window says it itself
+            if (card != null) {
+                FirstMapCardView(card, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
                     top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,
                     start = OverviewPillPlace.startDp(activityButtonShown = false).dp,
                     end = OverviewPillPlace.EDGE_DP.dp).then(pillSize))
@@ -254,12 +255,11 @@ fun MapScreen(
             // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
             if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
                 vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
-                val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
                 OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
                         top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize), viewAmount)
             }
-            PlanNoteHost(vm, if (firstCard != null || overviewOnly) pillPx else 0, sheetPx)
+            PlanNoteHost(vm, if (card != null || overviewOnly) pillPx else 0, sheetPx)
         }
 
         // Plan ⇄ Navigate: the control layers slide / fade (≈250 ms, ModeSwitch); the map above is not touched.

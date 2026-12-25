@@ -327,13 +327,13 @@ class MapDataFlow(
             " → shares ${progressMemory.shares.encode()}")
     })
     /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Abbrechen hides it ([firstMapHidden]). */
-    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>())
+    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); private val firstMapWhy = FirstMapReason({ cells.noMapYet() }, com.onpath.app.data.Prefs(app))
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
     /**
      * A large part of the visible map has no detailed map (MapScreen, any zoom) – a route computed now is waited for; the
      * first-map card ([FirstMapCard]) shows while it holds. Compose state: the card follows it. */
-    val firstMapJob get() = cellJob?.takeIf { !firstMapHidden.containsAll(it.cells) }
+    val firstMapJob get() = cellJob?.takeIf { j -> !firstMapHidden.containsAll(j.cells) || j.cells.any { cells.state(it) is com.onpath.app.cells.CellState.Offline } }
     var viewWithoutDetail by mutableStateOf(false)
 
     /**
@@ -345,9 +345,9 @@ class MapDataFlow(
     fun mapLoadUi(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>, now: Long): MapLoadUi? {
         if (mode != AppMode.PLAN) { firstMapWait = false; BackgroundAction.counted.window(emptySet()); leaveRoute(emptySet()); return mapWaits.tick(null, now) { null } }
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
-        val job = cellJob
+        val job = cellJob; val why = firstMapWhy.of(job)
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
-            FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden)
+            FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden, why)
         firstMapWait = first
         val focus = if (first) job!!.cells.toSet() else if (cells.downloadsAvailable) loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None } else emptyList()
         // routing data in the same window: its bytes in the loading step, its rewrite in the join step
@@ -361,7 +361,7 @@ class MapDataFlow(
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status)) }
-            ?.copy(here = here, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
+            ?.copy(here = here, firstMap = first && why, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false } // everything there
         return readyHold.next(ui, now, cells.generation.value)
     }
@@ -509,7 +509,7 @@ class MapDataFlow(
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        if (firstMapWait) firstMapWhy.closed(); background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 

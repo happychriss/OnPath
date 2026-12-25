@@ -92,17 +92,17 @@
   },
   "setup_loc_why": {
     "area": "Phone setup",
-    "context": "Step L1: why – the dot on the map and the track; second sentence (location and tours stored locally, shared only with the user's browser) – OWNER'S WORDS 2026-12-25, never reword; the same sentence in setup_first_loc_why",
+    "context": "Step L1 + Settings row: why – the dot on the map and the track; the rest is the same as in setup_first_loc_why – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-12-25 (second sentence, decision card)"
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_loc_do": {
     "area": "Phone setup",
-    "context": "Step L1: what to do – names the system dialog's choice „Bei Nutzung der App“ / “While using the app” (owner 2026-11-08 evening: his word wins over the 'no system button text' rule); OWNER-CHOSEN WORDS, never reword; the precise switch is the precise step's",
+    "context": "Step L1: what to do – names the system dialog's choices – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_loc_denied": {
     "area": "Phone setup",
@@ -124,15 +124,17 @@
   },
   "setup_precise_why": {
     "area": "Phone setup",
-    "context": "Step L2: why – short text, owner-approved 2026-11-08",
+    "context": "Step L2 + Settings row: why – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
-    "confidence": "sicher"
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_precise_do": {
     "area": "Phone setup",
-    "context": "Step L2: what to do",
+    "context": "Step L2: what to do – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
-    "confidence": "sicher"
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_locon_title": {
     "area": "Phone setup",
@@ -166,9 +168,10 @@
   },
   "setup_notif_why": {
     "area": "Phone setup",
-    "context": "Step N1: why – lock screen turn line + off-route at once; no storage-full sentence (owner) – short text, owner-approved 2026-11-08",
+    "context": "Step N1 + Settings row: why – lock screen turn line + off-route at once – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
-    "confidence": "sicher"
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_notif_do": {
     "area": "Phone setup",
@@ -190,9 +193,10 @@
   },
   "setup_vib_why": {
     "area": "Phone setup",
-    "context": "Step V1: why – short text, owner-approved 2026-11-08",
+    "context": "Step V1 + Settings row: why – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
-    "confidence": "sicher"
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_vib_do": {
     "area": "Phone setup",
@@ -251,16 +255,24 @@
   },
   "setup_bat_why": {
     "area": "Phone setup",
-    "context": "Step B1: why – short text, owner-approved 2026-11-08",
+    "context": "Step B1 while the battery is restricted: why, leads to setup_bat_do under it; the Settings row shows setup_bat_row_why – OWNER'S WORDS 2026-12-25, never reword",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
+  },
+  "setup_bat_row_why": {
+    "area": "Phone setup",
+    "context": "Settings → Phone setup, battery row (beside ✓ and ⚠) and the step when nothing is to change: setup_bat_why without its request",
     "priority": 1,
     "confidence": "sicher"
   },
   "setup_bat_do": {
     "area": "Phone setup",
-    "context": "Step B1: what to do in app settings – only “Unrestricted” (owner), Pixel's words – short text, owner-approved 2026-11-08",
+    "context": "Step B1: what to do in app settings – only “Unrestricted”, Pixel's words – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
     "confidence": "bitte prüfen",
-    "doubt": "Menu names of the phone in German not checked on such a phone"
+    "doubt": "Menu names of the phone in German not checked on such a phone",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_brand_title": {
     "area": "Phone setup",
@@ -282,19 +294,14 @@
   },
   "setup_saver_why": {
     "area": "Phone setup",
-    "context": "Step B3 + Settings row when battery saver turns GPS off: why – short text, owner-approved 2026-11-08",
+    "context": "Step B3 + Settings row when battery saver turns GPS off: why and what to do in one sentence – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
-    "confidence": "sicher"
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_saver_ok_why": {
     "area": "Phone setup",
     "context": "Settings → Phone setup, battery saver row when this phone keeps GPS running in battery saver (green tick)",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "setup_saver_do": {
-    "area": "Phone setup",
-    "context": "Step B3: what to do",
     "priority": 1,
     "confidence": "sicher"
   },
@@ -306,16 +313,24 @@
   },
   "setup_unused_why": {
     "area": "Phone setup",
-    "context": "Step H1: why (optional)",
+    "context": "Step H1 while Android's reset is on: why, leads to setup_unused_do under it; the Settings row shows setup_unused_row_why – OWNER'S WORDS 2026-12-25, never reword",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
+  },
+  "setup_unused_row_why": {
+    "area": "Phone setup",
+    "context": "Settings → Phone setup, row of unused apps (on and off) and the step when nothing is to change: setup_unused_why without its request",
     "priority": 1,
     "confidence": "sicher"
   },
   "setup_unused_do": {
     "area": "Phone setup",
-    "context": "Step H1: what to do",
+    "context": "Step H1: what to do – Pixel's name of the switch – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
     "confidence": "bitte prüfen",
-    "doubt": "Menu names of the phone in German not checked on such a phone"
+    "doubt": "Menu names of the phone in German not checked on such a phone",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_unused_on": {
     "area": "Phone setup",
@@ -433,9 +448,10 @@
   },
   "setup_voice_why": {
     "area": "Phone setup → Voice step",
-    "context": "Spoken directions (docs/design/voice-guidance.md) – short text, owner-approved 2026-11-08",
+    "context": "Voice step + Settings row: why (docs/design/voice-guidance.md) – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 2,
-    "confidence": "bitte prüfen"
+    "confidence": "bitte prüfen",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_voice_do": {
     "area": "Phone setup → Voice step",
@@ -469,9 +485,10 @@
   },
   "setup_voice_missing": {
     "area": "Phone setup → Voice step",
-    "context": "Spoken directions (docs/design/voice-guidance.md)",
+    "context": "Voice step, the offline voice is missing: what to do; names the button setup_voice_load – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 2,
-    "confidence": "bitte prüfen"
+    "confidence": "bitte prüfen",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   },
   "setup_voice_load": {
     "area": "Phone setup → Voice step",
@@ -588,9 +605,9 @@
   },
   "setup_first_loc_why": {
     "area": "Phone setup",
-    "context": "First start, first page (Chriss 2026-11-30): why the location; second sentence OWNER'S WORDS 2026-12-25, never reword, the same as in setup_loc_why",
+    "context": "First start, first page: why the location; all after the first sentence is the same as in setup_loc_why – OWNER'S WORDS 2026-12-25, never reword",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-12-25 (second sentence, decision card)"
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   }
 }

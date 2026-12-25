@@ -3,7 +3,9 @@ package com.onpath.web
 import com.onpath.app.domain.RouteShares
 import com.onpath.app.domain.StepShares
 import com.onpath.app.domain.WaitStepState
+import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.maps_build_new_few
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -30,16 +32,16 @@ class WebWaitTest {
         val u = fresh().tick(WebWait.Tick(0, areas(520), dlDone = 0, dlTotal = 60_000_000, map = true))
         // Chriss 2026-12-05 (nachher2): the app's words – its own title, one text, no rows, no second number; Chriss
         // 2026-12-06 (Fassung C): the text without a number, the server's minutes only at the bar's right end
-        assertEquals("OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time.", u.note)
+        assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
         assertTrue("the server's 520 s at the bar: ${u.barLabel}", claimedS(u)!! >= 520)
         assertEquals("Detailed maps for this area", u.title)
         assertTrue("no step rows while built", u.steps.isEmpty())
         assertNull("no second number", u.line)
         val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))
-        assertEquals("OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time.", none.note)
+        assertEquals(Txt.s(Res.string.maps_build_new_few), none.note)
         assertNull("no estimate: no label at the bar", claimedS(none))
         val one = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("b", "queued", 0.0, 300)), map = true))
-        assertEquals("OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time.", one.note)
+        assertEquals(Txt.s(Res.string.maps_build_new_few), one.note)
         assertTrue("the server's 300 s at the bar: ${one.barLabel}", claimedS(one)!! >= 300)
         assertEquals(null, fresh().tick(WebWait.Tick(0, areas(520).map { it.copy(state = "ready") }, map = true)).note)
     }
@@ -490,7 +492,7 @@ class WebWaitTest {
         Txt.setLanguage("de")
         val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 600, "hour", nineFourteen, 60)), map = true))
         assertEquals("Detailkarten für diese Gegend", u.title)
-        assertEquals("OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten. Danach sind sie für alle sofort da, auch für dich beim nächsten Mal.", u.note)
+        assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
         assertTrue("the server's time at the bar, in German: ${u.barLabel}", u.barLabel!!.matches(Regex("\\d+ Min\\.")) && u.barLeftS!! >= 600)
         assertFalse(u.paused); assertNull(u.line); assertNull(u.serverHold)
     }

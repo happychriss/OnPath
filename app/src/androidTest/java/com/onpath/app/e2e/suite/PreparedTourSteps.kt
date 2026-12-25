@@ -43,6 +43,7 @@ import com.onpath.strings.routes_saved_open
 import com.onpath.strings.routes_track_saved
 import com.onpath.strings.routes_unfinished_continue
 import com.onpath.strings.routes_unfinished_title
+import com.onpath.strings.setup_continue
 import com.onpath.strings.sync_pair
 import java.io.File
 import java.util.Properties
@@ -152,7 +153,9 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
     /** What a fresh start may show first: the setup guide closed, a map wait put to the background. */
     fun settle() {
         if (read { it.setup.setupOpen }) n.closeGuide()
-        h.findFresh(By.text(Txt.s(Res.string.maps_to_background)), 3_000)?.let { it.click(); windowGone() }
+        // the phone's very first map has „Weiter“ on its window, every other map wait „Im Hintergrund laden“
+        val button = By.text(Pattern.compile(listOf(Res.string.maps_to_background, Res.string.setup_continue).joinToString("|") { Pattern.quote(Txt.s(it)) }))
+        h.findFresh(button, 3_000)?.let { it.click(); if (!h.goneFresh(button, 15_000)) red("the map wait's window stays – ${seenTexts()}") }
     }
 
     /** VIEW with [link] to OnPath, as the camera / a tapped link does (singleTask → onNewIntent of the running app). */
