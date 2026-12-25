@@ -154,6 +154,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // with the system's animations on (the job turns them off): the second area comes in softly, and the far flight below
         device.executeShellCommand("settings put global animator_duration_scale 1")
         waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
+        val own0 = pictures() // MapLibre's own (logo, compass)
         scenario.onActivity { a -> vm(a).planEdit.clearPlan(); vm(a).placeAdd.addPoint(trento) }
         fun window(): MapLoadUi? { var u: MapLoadUi? = null; scenario.onActivity { a -> val v = vm(a); u = v.mapData.mapLoadUi(v.cells.states.value, SystemClock.uptimeMillis()) }; return u }
         fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
@@ -165,9 +166,9 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // the still picture over the new style never keeps the new map back, and it goes
         waitUntil("the map shows the second area, the picture gone", 30_000L, onTimeout = { shot("second-area-not-shown"); "pictures ${pictures()}; ${state()}" }) {
             var dir = "?"; var shown = false
-            scenario.onActivity { a -> dir = vm(a).dataFiles.mapDir().path }
+            scenario.onActivity { a -> dir = vm(a).dataFiles.mapDir().name }
             onMap { m -> shown = m.style?.json?.contains(dir) == true }
-            shown && pictures() == 0
+            shown && pictures() == own0
         }
         shot("second-area-there")
 
@@ -179,7 +180,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
     }
 
-    /** Still pictures over the map (StillPicture). */
+    /** Pictures over the map: MapLibre's own and a StillPicture. */
     private fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
 
     /** A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
