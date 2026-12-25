@@ -165,9 +165,9 @@
     <string name="settings_privacy_yours">Nur wenn du es auslöst</string>
     <string name="settings_privacy_more">Außerdem</string>
     <string name="settings_privacy_act_maps">Karten laden</string>
-    <string name="settings_privacy_act_maps_sum">Das Kartengebiet (etwa 30 × 40 km) an unseren Kartenserver</string>
+    <string name="settings_privacy_act_maps_sum">Nur die Nummern der Kartengebiete deiner Gegend oder Route an unseren Kartenserver, nie dein genauer Standort</string>
     <string name="settings_privacy_act_routing">Routendaten laden</string>
-    <string name="settings_privacy_act_routing_sum">Das Routing-Gebiet (etwa 80 × 110 km) an brouter.de</string>
+    <string name="settings_privacy_act_routing_sum">Nur welches Teilstück der Routendaten deine Region braucht, an brouter.de</string>
     <string name="settings_privacy_act_update">Einmal am Tag nach Updates schauen</string>
     <string name="settings_privacy_act_update_sum">Eine Versionsanfrage an GitHub</string>
     <string name="settings_privacy_act_search">Online suchen</string>

@@ -155,6 +155,10 @@
     <string name="maps_phase_preparing">wird vorbereitet</string>
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>
+    <string name="maps_first_why">Damit dein Standort und deine Bewegung nur auf deinem Handy bleiben, braucht OnPath eine lokale Kopie der Karte.</string>
+    <string name="maps_first_why_loading">Die laden wir jetzt herunter.</string>
+    <string name="maps_first_why_offline">Sobald du online bist, lädt OnPath sie herunter.</string>
+    <string name="maps_first_why_sent">So kannst du sicher sein, dass dabei nur deine ungefähre Gegend übertragen wird (mindestens etwa 5 × 5 km), niemals dein genauer Standort.</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>
     <string name="wait_title_map_route">Karten entlang der Route</string>
     <string name="wait_why_map_route">Für die neue Route fehlen noch Karten.</string>

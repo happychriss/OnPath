@@ -166,9 +166,9 @@
     <string name="settings_privacy_yours">Only when you start it</string>
     <string name="settings_privacy_more">Also</string>
     <string name="settings_privacy_act_maps">Loading maps</string>
-    <string name="settings_privacy_act_maps_sum">The map area (about 30 × 40 km) to our map server</string>
+    <string name="settings_privacy_act_maps_sum">Only the numbers of the map areas around you or your route to our map server, never your exact location</string>
     <string name="settings_privacy_act_routing">Loading route data</string>
-    <string name="settings_privacy_act_routing_sum">The routing area (about 80 × 110 km) to brouter.de</string>
+    <string name="settings_privacy_act_routing_sum">Only which part of the routing data your region needs, to brouter.de</string>
     <string name="settings_privacy_act_update">Checking for updates once a day</string>
     <string name="settings_privacy_act_update_sum">A version request to GitHub</string>
     <string name="settings_privacy_act_search">Searching online</string>
