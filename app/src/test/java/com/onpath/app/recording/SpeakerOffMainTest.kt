@@ -105,26 +105,18 @@ class SpeakerOffMainTest {
 
     @After fun end() { speaker.stop(); phone.end(); assertEquals("no engine call on the main thread", emptySet<String>(), phone.engines.flatMap { it.onMain }.toSet()) }
 
-    @Test fun theMainThreadGoesOnWhileTheVoicesAreRead() {
-        val gate = hangs()
-        speaker.start()
-        phone.engines[0].answers()
-        assertEquals(Speaker.State.STARTING, speaker.state)
-        gate.countDown()
-        ready()
-        assertEquals("the best voice of the app's language", "voice-1", phone.engines[0].used)
-    }
-
     @Test fun aSentenceDuringTheLoadingIsSaidOnce() {
         val gate = hangs()
         speaker.start()
         speaker.say("before the answer")
         phone.engines[0].answers()
         speaker.say("turn left")
+        assertEquals("the main thread goes on while the voices are read", Speaker.State.STARTING, speaker.state)
         assertEquals(emptyList<String>(), phone.engines[0].said)
         gate.countDown()
         ready()
         phone.settle()
+        assertEquals("the best voice of the app's language", "voice-1", phone.engines[0].used)
         assertEquals("the latest one, once", listOf("turn left"), phone.engines[0].said)
     }
 
@@ -157,6 +149,38 @@ class SpeakerOffMainTest {
         assertTrue(speaker.voiceInfo, "voice-2" in speaker.voiceInfo)
         assertEquals(emptyList<String>(), phone.engines[0].said)
         assertEquals(listOf("turn right"), phone.engines[1].said)
+    }
+
+    /**
+     * GitHub's emulator, E2E run 51832625350 (NewcomerE2ETest): the engine had answered after 0.4 s, the app's first picture
+     * held the main thread for 2.4 s – the 3 s ran out before the answer's turn came, and the voice counted as silent.
+     */
+    @Test fun anAnswerBehindABusyMainThreadCounts_onlyNoAnswerIsSilence() {
+        speaker.start()
+        phone.engines[0].onInit(0) // given in time; the main thread gets to it only after the 3 s
+        phone.advance(SentenceWatch.SILENT_AFTER_MS)
+        assertFalse("the engine is not silent", speaker.failed)
+        ready()
+        assertEquals("no second engine", 1, phone.engines.size)
+
+        speaker.stop(); speaker.start() // this one never answers
+        phone.advance(SentenceWatch.SILENT_AFTER_MS - 1)
+        assertFalse(speaker.failed)
+        phone.advance(1)
+        assertTrue("silence is noticed after 3 s", speaker.failed)
+        assertEquals("a new engine is asked", 3, phone.engines.size)
+        phone.advance(SentenceWatch.SILENT_AFTER_MS)
+        phone.advance(SentenceWatch.SILENT_AFTER_MS)
+        assertEquals("the last one is not given up for another", 4, phone.engines.size)
+        assertTrue(speaker.failed)
+        phone.engines[3].onInit(0) // late, but there
+        ready()
+        assertFalse("the voice counts again: never a whole tour of vibration for a missed start", speaker.failed)
+        speaker.say("turn right")
+        assertEquals(listOf("turn right"), phone.engines[3].said)
+        phone.engines[3].events!!.error("turn right", -1)
+        phone.idle()
+        assertTrue("a sentence that cannot be played still counts for the tour", speaker.failed)
     }
 
     @Test fun aHangingReadingIsNoticed_vibrationAndANewStart() {

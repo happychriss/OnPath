@@ -60,9 +60,14 @@ class Speaker(private val phone: SpeechPhone) {
     @Volatile var startMs: Long = VoiceGuide.SPEECH_START_MS
         private set
     private val asked = ConcurrentHashMap<String, Long>()
-    /** A sentence could not be played on this tour: the turns are vibrated from now on ([VoiceReady]). */
+    /**
+     * The turns are vibrated ([VoiceReady]): a sentence could not be played – for the rest of the tour –, or the engine
+     * missed its start – only until it is ready after all ([startMissed]).
+     */
     @Volatile var failed = false
         private set
+    /** [failed] only because of a missed start: [ready] takes it back. Main thread. */
+    private var startMissed = false
     /** Called (on the main thread) when a sentence could not be played. */
     @Volatile var onFailed: (() -> Unit)? = null
     private fun sentenceFailed() { failed = true; phone.post { onFailed?.invoke() } }
@@ -100,13 +105,20 @@ class Speaker(private val phone: SpeechPhone) {
         bind(null)
     }
 
-    /** The engine is watched until it is ready: no answer to [what] within [withinMs] → [silent]. */
+    /**
+     * The engine is watched until it is ready: no answer to [what] within [withinMs] → [silent]. Judged only after what
+     * already waits for the main thread: an answer given in time may stand there behind a busy app (its first picture).
+     */
     private fun watchEngine(what: String, withinMs: Long) {
         val gen = generation
         watch.engineAsked(phone.nowMs(), withinMs)
         phone.postDelayed(withinMs) {
-            if (gen == generation && state == State.STARTING && watch.engineSilent(phone.nowMs()))
-                silent("the speech engine did not answer $what", withinMs)
+            phone.post {
+                if (gen == generation && state == State.STARTING && watch.engineSilent(phone.nowMs())) {
+                    if (!failed) startMissed = true
+                    silent("the speech engine did not answer $what", withinMs)
+                }
+            }
         }
     }
 
@@ -241,6 +253,7 @@ class Speaker(private val phone: SpeechPhone) {
             else "$engine: language ${locale().toLanguageTag()} (no voice list)"
             this.online = online
             state = State.READY
+            if (startMissed) { startMissed = false; failed = false }
             Problems.info("voice", "Voice ready: $voiceInfo")
             onState?.invoke(state)
             pending?.let { pending = null; say(it, SentenceWatch.WAIT_MS, test) }

@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start; the planner has no voice. Nothing to do.
+- → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start and when an engine counts as silent; the planner has no voice. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-5333fr, Chriss): parity reason (1) app only – the privacy page; the planner has none. Nothing to do.
 - → [hp] (cloud 2026-12-25, claude/project-thread-apqg0y, Chriss): parity reason (4) planner changed the same – credit line without a pill; (3) shared – the map sign is green while it loads; (1) app only – its MB and „Umgebung lädt“. Nothing to do.
 - → [hp] (cloud 2026-12-25, download sizes, Chriss): parity reason (4) planner changed the same where it can – the wait window says the routing data's MB; no size for map areas, the browser loads them by the view. Nothing to do.
@@ -46,7 +46,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once; fix/newcomer-notifications-ok on top (test only) – since 2026-12-25
+- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once, an answer behind a busy app is no silence; holds fix/newcomer-notifications-ok (test only) – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
 - [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
 - [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
