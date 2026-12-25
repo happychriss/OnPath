@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "0f54751150c7e4719401f680c7290aec643f782e"
+      "blob": "33eddf1cc9b06e15baf677d41f1545e0c49594b9"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -641,7 +641,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "c6cd05b2ae8a8f64fce488e9063a48a975406dbc"
+      "blob": "2ab838bc7826cbbdac4f13a74153ae97e3798b22"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -715,8 +715,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapViewSlice.kt",
-      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute); locate always goes to me, Show whole route to the plan, also of one point (2026-12-25, changed alike: main.ts locate / fitRoute, 800 ms like MapController.fitTo)",
-      "blob": "02e5b52b68ab67e7e9c184c2eb44715dbb24834a"
+      "why": "the map camera's coroutine slice (follow, free look, scrubbing) – its first-route fit decision is shared: WholeRoute.fitsFirstRoute, asked by the planner through slices.ts fitsFirstRoute (main.ts); the fit rules too (routing/RouteFit, WholeRoute); locate always goes to me, Show whole route to the plan, also of one point (2026-12-25, changed alike: main.ts locate / fitRoute, 800 ms like MapController.fitTo); a place without its detailed map from farther away (domain/FarView, 2026-12-25): app only so far – the planner still flies to zoom 14 / 15 there, over the region package's map where one is built, else over the empty overview; reported to the captain",
+      "blob": "b80c802228d8ff24b5d9c1dcf2000afc4fefbcb1"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
@@ -4556,6 +4556,10 @@
         "val EMPTY = TownList(ByteArray(0))",
         "return all.filter { it.tier == 3 }.take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/FarView.kt": {
+      "blob": "13253f4d76b7c1537397f1eb5e25d1b05e5a218e",
+      "perf": []
     }
   },
   "refs": {

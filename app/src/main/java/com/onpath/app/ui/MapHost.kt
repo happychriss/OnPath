@@ -218,6 +218,7 @@ fun MapHost(
                 shownPois.cameraIdle(map)
                 val c = map.cameraPosition
                 c.target?.let { vm.saveCamera(it.latitude, it.longitude, c.zoom) }
+                vm.map.cameraRests(c.zoom)
                 vm.mapGesture(false)
                 gestureFrames?.idle()
                 vm.searchFlow.cameraIdle()

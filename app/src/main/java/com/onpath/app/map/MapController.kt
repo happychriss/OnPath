@@ -530,10 +530,11 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /**
      * App start in Plan: centre on the position once (no following, so the user can pan right away).
-     * Zooms in only when the map is zoomed far out. Never throws.
+     * Zooms in only when the map is zoomed far out; [zoomFor] = the zoom for this place, given that normal one
+     * (farther away without a detailed map, domain/FarView). Never throws.
      */
-    fun centreOn(lat: Double, lon: Double) = runCatching {
-        val zoom = map.cameraPosition.zoom.let { if (it < 13.0) 15.0 else it }
+    fun centreOn(lat: Double, lon: Double, zoomFor: (GeoPoint, Double) -> Double) = runCatching {
+        val zoom = zoomFor(GeoPoint(lat, lon), com.onpath.app.domain.FarView.positionZoom(map.cameraPosition.zoom))
         val update = if (northLocked) CameraUpdateFactory.newCameraPosition(
             CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).bearing(0.0).tilt(0.0).build())
             else CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom)
