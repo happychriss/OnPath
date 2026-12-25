@@ -3,12 +3,12 @@
 <resources>
     <string name="setup_welcome_title">Welcome to OnPath</string>
     <string name="welcome_sub">Your route. Made simple.</string>
-    <string name="welcome_change_title">Change your route anytime – even offline</string>
-    <string name="welcome_change_text">With offline maps, plan new ways even without a cell signal.</string>
+    <string name="welcome_change_title">Change your route – even offline</string>
+    <string name="welcome_change_text">With offline maps, plan new routes even without a cell signal.</string>
     <string name="welcome_round_title">Round trips your way</string>
     <string name="welcome_round_text">Up to 5 route suggestions for your time, ascent and destinations.</string>
     <string name="welcome_computer_title">Plan on your computer</string>
-    <string name="welcome_computer_text">Create day and multi-day tours in the web planner and send them straight to your phone.</string>
+    <string name="welcome_computer_text">Create day and multi-day tours in the web planner and send them to your phone.</string>
     <string name="welcome_safety_title">Safer on the way</string>
     <string name="welcome_safety_text">Live location for family and friends. Warnings for low battery and leaving the route. Notes on difficult spots.</string>
     <string name="welcome_voice_title">Spoken directions and vibration</string>

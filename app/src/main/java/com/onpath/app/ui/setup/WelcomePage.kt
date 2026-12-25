@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,7 +87,8 @@ private val EDGE = 20.dp
 @Composable
 fun WelcomePage(onGo: () -> Unit) {
     val scroll = rememberScrollState()
-    val photo = (LocalConfiguration.current.screenHeightDp.dp - 690.dp).coerceIn(120.dp, 260.dp)
+    val barBelow = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val photo = (LocalConfiguration.current.screenHeightDp.dp - barBelow - 690.dp).coerceIn(120.dp, 260.dp)
     val photoPx = with(LocalDensity.current) { (photo - 48.dp).toPx() }
     val overPhoto by remember(photoPx) { derivedStateOf { scroll.value < photoPx } }
     LightStatusIcons(overPhoto)
