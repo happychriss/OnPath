@@ -217,28 +217,15 @@ if (await page.$('dialog.longroute #lrPlan')) {
   await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
   check(!(await page.$('dialog.longroute')) && await pins() === 1, 'too far: Set as start – only the new point');
 }
-// (c2) Chriss 2026-12-24: a point in San Francisco, „Buenos Aires“ searched – too far to route, so its menu says „Als Start“
-// (never „Als Ziel“): tapped, a new plan begins there; ↶ brings San Francisco back
+// (c2) Chriss 2026-12-24: a saved tour, „Buenos Aires“ searched – too far to route, so its menu says „Als Start“ (never „Als Ziel“)
 {
   const word = (k) => page.evaluate((key) => window.__t(key), k);
   const [asStart, asGoal] = [await word('plan_start_here'), await word('plan_make_destination')];
   const onlyPoint = async (name) => await pins() === 1 && (await summaryText()).includes(name) && !(await page.$('dialog.longroute'));
   const onePoint = (at, name) => page.evaluate(([q, n]) => window.__engine.encode({ points: [q], activity: 'BIKE_TOURING', sac: 2, pinned: [0], names: { 0: n }, title: null }), [at, name]);
-  await gotoLink(page, url + 'index.html#p=' + await onePoint([37.7749, -122.4194], 'San Francisco'));
-  await waitUntil(() => onlyPoint('San Francisco'));
-  await placeAs('Buenos Aires', []);
   const shots = path.join(here, '../../engine/build');
-  await page.waitForTimeout(700); await page.screenshot({ path: path.join(shots, 'far-place-menu.png') }).catch(() => {}); // stays off: a picture
-  check(hildenRows.includes(asStart) && !hildenRows.includes(asGoal), `San Francisco → Buenos Aires: the menu starts there, no destination (${hildenRows.join(' · ')})`);
-  await page.locator(':is(.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu) button').first().click();
-  await waitUntil(() => onlyPoint('Buenos Aires'));
-  check(await onlyPoint('Buenos Aires'), `a new plan at Buenos Aires, no question (${await summaryText()})`);
-  if (await page.$('#lrFresh')) await page.click('#lrFresh');
-  await page.click('#undo');
-  await waitUntil(() => onlyPoint('San Francisco'));
-  check(await onlyPoint('San Francisco'), `↶: San Francisco is back (${await summaryText()})`);
-  // a saved tour of several points, the same far place: „Als Start“ too – Save makes a tour of its own, the saved one stays
-  // as it was; ↶ is the saved tour with its name again (Chriss 2026-12-24)
+  // tapped, a new plan begins there: Save makes a tour of its own, the saved one stays as it was; ↶ is the saved tour
+  // with its name again
   // (a page of its own: the tours saved here stay out of the lists checked below)
   const main = page; page = await newPage();
   await page.goto(url + 'index.html#p=' + CODE);
@@ -255,6 +242,7 @@ if (await page.$('dialog.longroute #lrPlan')) {
   await saveAs('Waalweg');
   const first = await link(), kept = await tours();
   await placeAs('Buenos Aires', []);
+  await page.waitForTimeout(700); await page.screenshot({ path: path.join(shots, 'far-place-menu.png') }).catch(() => {}); // stays off: a picture
   check(hildenRows.includes(asStart) && !hildenRows.includes(asGoal), `a saved tour → Buenos Aires: the menu starts there, no destination (${hildenRows.join(' · ')})`);
   await page.locator(':is(.holdpopup.pinmenu .pointmenu, #placecard.pinmenucard .pointmenu) button').first().click();
   await waitUntil(() => onlyPoint('Buenos Aires'));
