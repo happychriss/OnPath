@@ -92,10 +92,10 @@
   },
   "setup_loc_why": {
     "area": "Phone setup",
-    "context": "Step L1: why – the dot on the map and the track; location and tours stay on the phone – OWNER-CHOSEN WORDS 2026-11-08 evening; never reword",
+    "context": "Step L1: why – the dot on the map and the track; second sentence (location and tours stored locally, shared only with the user's browser) – OWNER'S WORDS 2026-12-25, never reword; the same sentence in setup_first_loc_why",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
+    "decided": "Owner 2026-12-25 (second sentence, decision card)"
   },
   "setup_loc_do": {
     "area": "Phone setup",
@@ -588,9 +588,9 @@
   },
   "setup_first_loc_why": {
     "area": "Phone setup",
-    "context": "First start, first page (Chriss 2026-11-30): why the location – his words; elsewhere setup_loc_why",
+    "context": "First start, first page (Chriss 2026-11-30): why the location; second sentence OWNER'S WORDS 2026-12-25, never reword, the same as in setup_loc_why",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
+    "decided": "Owner 2026-12-25 (second sentence, decision card)"
   }
 }
