@@ -27,9 +27,11 @@ data class SearchQuery(
  * One ranked result. [tier]: 3 = whole name equals the query, 2 = name/words start with it, 1 = other match.
  * [score]: text match, kind boost, minus distance (higher = better); see [SearchRanking.ORDER].
  * [people]: how many live there, for a town the [TownList] knows; else 0. [part]: only some of the typed words fit (a street
- * for „Restaurant Olive Hilden“ by „Olive“ alone); it waits for the online search ([com.onpath.app.ui.search.SearchState]).
+ * for „Restaurant Olive Hilden“ by „Olive“ alone); it goes below every full match and waits for the online
+ * search ([com.onpath.app.ui.search.SearchState]). [kept]: a place picked before or a favourite, found on the device.
  */
-data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0, val part: Boolean = false)
+data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0, val part: Boolean = false,
+                     val kept: Boolean = false)
 
 /**
  * In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names
@@ -39,7 +41,8 @@ data class SearchHit(val place: Place, val score: Double, val tier: Int, val dis
  */
 class OfflineIndex(val entries: List<Entry>, override val signature: String = "") : PlaceIndex {
 
-    class Entry(val place: Place, val words: Array<String>, val fullNames: Array<String>) {
+    /** [country]: the words of its country's names – they fit a typed word, but never find the place alone. */
+    class Entry(val place: Place, val words: Array<String>, val fullNames: Array<String>, val country: List<String> = emptyList()) {
         constructor(place: Place) : this(
             place,
             (listOfNotNull(place.name) + place.alt).flatMap { SearchText.tokens(it) }.distinct().toTypedArray(),
@@ -275,10 +278,10 @@ object SearchRanking {
 
     /**
      * The one order of the mixed result list (owner: one list, best first – no blocks per source):
-     * how well the text matches (tier), then the score (text, kind, distance to the position / map centre,
-     * near the route).
+     * the hits with every typed word before those with a part of them, then how well the text matches (tier), then the
+     * score (text, kind, distance to the position / map centre, near the route) – never where a hit comes from or when it came.
      */
-    val ORDER: Comparator<SearchHit> = compareByDescending<SearchHit> { it.tier }
+    val ORDER: Comparator<SearchHit> = compareBy<SearchHit> { it.part }.thenByDescending { it.tier }
         .thenByDescending { it.score + if (it.nearRoute) NEAR_ROUTE_BONUS else 0.0 }
 
     /** Text score 0..~1.35 and tier, or null when the entry does not match every query word. */
@@ -287,6 +290,7 @@ object SearchRanking {
         if (qTokens.isEmpty()) return 0.0 to 1
         var sum = 0.0
         var allPrefix = true
+        var own = false
         for ((qi, q) in qTokens.withIndex()) {
             var best = 0.0
             for (w in e.words) {
@@ -294,10 +298,14 @@ object SearchRanking {
                 if (m > best) { best = m; if (m == 1.0) break }
             }
             if (best < SearchText.Match.PREFIX.score && e.place.kind in qKinds[qi]) best = maxOf(best, 0.7)
+            if (best > 0.0) own = true
+            if (best < SearchText.Match.PREFIX.score) for (w in e.country) if (w.startsWith(q))
+                best = maxOf(best, (if (w == q) SearchText.Match.EXACT else SearchText.Match.PREFIX).score)
             if (best == 0.0) return null
             if (best < SearchText.Match.PREFIX.score) allPrefix = false
             sum += best
         }
+        if (!own) return null // the country alone names no place in it
         var score = sum / qTokens.size
         var tier = if (allPrefix) 2 else 1
         when {
@@ -340,7 +348,7 @@ object SearchRanking {
         }
         addresses.forEach { if (kinds == null || it.place.kind in kinds) cand += addressHit(it, q) }
         // Best few hundred by text, then the (more expensive) route check.
-        val top = cand.sortedWith(compareByDescending<SearchHit> { it.tier }.thenByDescending { it.score }).take(400)
+        val top = cand.sortedWith(compareBy<SearchHit> { it.part }.thenByDescending { it.tier }.thenByDescending { it.score }).take(400)
         val line = q.route?.takeIf { it.size >= 2 }?.let { simplify(it, 400) }
         val withRoute = if (line == null) top else {
             val b = Geo.bounds(line)!!
@@ -356,8 +364,8 @@ object SearchRanking {
 
     /**
      * Online results (already deduplicated against the offline ones and in the provider's order) on the offline
-     * score scale, so both can be mixed into one list: the same text match over name, other names, town and address
-     * (Photon also matches words we cannot see: then tier 1), kind boost, distance, the provider's order as a small
+     * score scale, so both can be mixed into one list: the same text match over name, other names, town, address and
+     * country (Photon also matches words we cannot see: then a part, tier 1), kind boost, distance, the provider's order as a small
      * tie-break, [QUERY_TOWN_BONUS] for a town named in the query, minus [ONLINE_PENALTY].
      */
     fun onlineHits(places: List<Place>, q: SearchQuery, queryTowns: Set<String> = emptySet(),
@@ -366,7 +374,8 @@ object SearchRanking {
         val qTokens = SearchText.tokens(q.text)
         val qFull = qTokens.joinToString(" ")
         return places.mapIndexed { i, p ->
-            val (text, tier) = textMatch(qTokens, qFull, onlineEntry(p)) ?: (0.5 to 1)
+            val match = textMatch(qTokens, qFull, onlineEntry(p))
+            val (text, tier) = match ?: (0.5 to 1)
             val d = Geo.distance(q.refLat, q.refLon, p.lat, p.lon)
             val dc = if (centreLat == q.refLat && centreLon == q.refLon) d else Geo.distance(centreLat, centreLon, p.lat, p.lon)
             var score = 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
@@ -374,17 +383,45 @@ object SearchRanking {
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
             if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
-            SearchHit(p, score, tier, d, false)
+            SearchHit(p, score, tier, d, false, part = match == null)
         }
     }
 
-    /** An online place as an index entry: its words are those of the name, other names, town and address. */
-    private fun onlineEntry(p: Place) = OfflineIndex.Entry(p, (listOfNotNull(p.name, p.town, p.address) + p.alt)
-        .flatMap { SearchText.tokens(it) }.distinct().toTypedArray(),
-        (listOfNotNull(p.name) + p.alt).map { SearchText.normalize(it) }.filter { it.isNotEmpty() }.distinct().toTypedArray())
+    /** Every word of [text] is in the place's name, other names, town, address, postcode or country. */
+    fun fullMatch(p: Place, text: String): Boolean = textMatch(SearchText.tokens(text), SearchText.normalize(text), onlineEntry(p)) != null
 
     /**
-     * Online places (found for an earlier text) that also match [text] by the words we see – name, town, address – so
+     * The offline [hits] with the places picked before and the favourites ([kept]) that fit every typed word, on the same
+     * scale – found again without a network. A place the hits have already is one row: the map's, with the better match.
+     */
+    fun withKept(hits: List<SearchHit>, kept: List<Place>, q: SearchQuery): List<SearchHit> {
+        val qTokens = SearchText.tokens(q.text)
+        if (qTokens.isEmpty() || kept.isEmpty()) return hits
+        val qFull = qTokens.joinToString(" ")
+        val out = ArrayList(hits)
+        for (p in kept) {
+            if (q.category != null && p.kind !in q.category.kinds) continue
+            val (text, tier) = textMatch(qTokens, qFull, onlineEntry(p)) ?: continue
+            val d = Geo.distance(q.refLat, q.refLon, p.lat, p.lon)
+            val h = SearchHit(p, 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(d), tier, d, false, kept = true)
+            val at = out.indexOfFirst { SearchMerge.oneRow(it.place, p) }
+            if (at < 0) out += h
+            else out[at] = out[at].let { it.copy(score = maxOf(it.score, h.score), tier = maxOf(it.tier, h.tier), part = false) }
+        }
+        return out.sortedWith(ORDER).take(q.limit)
+    }
+
+    /**
+     * An online or kept place as an index entry: its words are those of the name, other names, town, address and the text it
+     * was picked by, beside them its country's.
+     */
+    private fun onlineEntry(p: Place) = OfflineIndex.Entry(p, (listOfNotNull(p.name, p.town, p.address, p.searched) + p.alt)
+        .flatMap { SearchText.tokens(it) }.distinct().toTypedArray(),
+        (listOfNotNull(p.name) + p.alt).map { SearchText.normalize(it) }.filter { it.isNotEmpty() }.distinct().toTypedArray(),
+        Countries.words(p.cc))
+
+    /**
+     * Online places (found for an earlier text) that also match [text] by the words we see – name, town, address, country – so
      * they stay in the list while the user types on ("olive hild" → "olive hilde": the restaurant in Hilden stays).
      */
     fun stillMatching(places: List<Place>, text: String): List<Place> {
@@ -401,12 +438,11 @@ object SearchRanking {
      * then the list jumped). A new text is ranked afresh.
      */
     fun keepShown(shown: List<SearchHit>, next: List<SearchHit>): List<SearchHit> {
-        fun same(a: Place, b: Place) = a.id == b.id || SearchMerge.samePlace(a, b) || SearchMerge.sameTown(a, b)
         val kept = shown.map { s ->
             next.firstOrNull { it.place.id == s.place.id }
                 ?: next.firstOrNull { SearchMerge.fromTownList(s.place) && SearchMerge.sameTown(s.place, it.place) } ?: s
         }
-        return kept + next.filter { n -> kept.none { same(it.place, n.place) } }
+        return kept + next.filter { n -> kept.none { SearchMerge.oneRow(it.place, n.place) } }
     }
 
     /**

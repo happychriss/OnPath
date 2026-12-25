@@ -271,7 +271,7 @@ class DiskIndex internal constructor(
         addresses.forEach { a ->
             if (kinds == null || a.place.kind in kinds) SearchRanking.addressHit(a, q).let { cand += Cand(-1, it.score, it.tier, it.distanceM, it) }
         }
-        val top = cand.sortedWith(compareByDescending<Cand> { it.tier }.thenByDescending { it.score }).take(400)
+        val top = cand.sortedWith(compareBy<Cand> { it.addr?.part == true }.thenByDescending { it.tier }.thenByDescending { it.score }).take(400)
         val line = q.route?.takeIf { it.size >= 2 }?.let { SearchRanking.simplify(it, 400) }
         if (line != null) {
             val b = Geo.bounds(line)!!
@@ -283,7 +283,7 @@ class DiskIndex internal constructor(
                 if (inBox && Geo.distanceToLine(la, lo, line) <= SearchRanking.NEAR_ROUTE_M) c.nearRoute = true
             }
         }
-        return top.sortedWith(compareByDescending<Cand> { it.tier }
+        return top.sortedWith(compareBy<Cand> { it.addr?.part == true }.thenByDescending { it.tier }
             .thenByDescending { it.score + if (it.nearRoute) SearchRanking.NEAR_ROUTE_BONUS else 0.0 }).take(q.limit)
     }
 

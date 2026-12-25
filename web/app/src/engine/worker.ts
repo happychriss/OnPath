@@ -48,7 +48,9 @@ interface WasmEngine {
   keptApply(home: string, favourites: string, op: string, code: string): string;
   keptStart(home: string, favourites: string, recent: string, all: boolean, lat: number, lon: number, fresh: boolean): string;
   keptStarTapped(code: string, on: boolean): string;
-  recentAdd(recent: string, code: string): string;
+  recentAdd(recent: string, code: string, text: string): string;
+  keptForSearch(home: string, favourites: string, recent: string): string;
+  searchSubmitted(text: string, category: string): string;
   insertIndex(points: string, lat: number, lon: number, lineSnapM: number): number;
   historyRecord(before: string, after: string): void;
   historyStep(op: string, points: string): string;
@@ -105,7 +107,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // the online search's requests (the app's PhotonProvider.requests – the page sends exactly these)
   'photonUrls',
   // the stand-in when Photon does not answer a submitted search (the app's NominatimProvider, Chriss 2026-12-09)
-  'nominatimUrl', 'searchNominatim',
+  'nominatimUrl', 'searchNominatim', 'searchSubmitted',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
   'activityLayers',
   // the app's pace setting (WebPace.kt): set the two levels, the drop-down's pace section, the last plan's time again
@@ -138,7 +140,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // the app's search chips and a fresh search (WebSearch.kt: SearchKinds.Category, SearchSession's kept list)
   'searchCategories', 'searchReset',
   // kept places and „Zuletzt gesucht“ (WebKept.kt – the app's SavedPlaces / SearchStore.addRecent, owner 2026-11-15)
-  'keptState', 'routePointCode', 'keptApply', 'keptStart', 'keptStarTapped', 'recentAdd',
+  'keptState', 'routePointCode', 'keptApply', 'keptStart', 'keptStarTapped', 'recentAdd', 'keptForSearch',
   // kept places ⇄ the sync (web-sync.md: the shared PlaceSync)
   'syncPlacesExport', 'syncPlacesImport', 'syncPlacesChanged', 'syncPlaceItems', 'syncPlacesForget',
   // the phone unpaired itself (its hello deleted – the app's guard)

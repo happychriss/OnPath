@@ -102,7 +102,7 @@ class SearchFlow(
      */
     fun pickSearchResult(place: Place) {
         val p = search.resolve(place)
-        search.remember(p)
+        search.remember(p, search.ui.query)
         searchOpen = false
         closeMapOverlays()
         searchPlace = p
@@ -208,7 +208,7 @@ class SearchFlow(
         val text = sharedUnsure ?: return
         sharedUnsure = null
         openSearch()
-        search.onQuery(text)
+        search.onPaste(text)
     }
 
     fun showSharedPlace(p: Place) {

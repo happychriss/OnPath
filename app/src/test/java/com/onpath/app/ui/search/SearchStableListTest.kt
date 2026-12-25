@@ -46,9 +46,9 @@ class SearchStableListTest {
         override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
             Thread.sleep(80)
             return listOf(
-                Place("o:N1", "Restaurant Olive", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden",
+                Place("o:N101", "Restaurant Olive", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden",
                     source = Place.Source.ONLINE, cc = "DE", town = "Hilden"),
-                Place("o:N2", "Hopmanns Olive", "restaurant", 51.20, 6.98, address = "Ziegeleiweg 2, 40699 Erkrath",
+                Place("o:N102", "Hopmanns Olive", "restaurant", 51.20, 6.98, address = "Ziegeleiweg 2, 40699 Erkrath",
                     source = Place.Source.ONLINE, cc = "DE", town = "Erkrath"),
             )
         }
@@ -117,7 +117,7 @@ class SearchStableListTest {
             }, openAddresses = { com.onpath.app.search.JdbcAddressDb(it) }, areaPlan = { AreaPlan.of(data) }, openIndex = com.onpath.app.search.JdbcSearchDb.opener,
             networkUp = { net }, wait = { ms -> assertEquals(SearchState.PART_WAIT_MS, ms); kotlinx.coroutines.runInterruptible(Dispatchers.IO) { clock.await() } },
             context = { SearchContext(46.67, 11.16, null) })
-        val restaurant = listOf(Place("o:N1", "Restaurant Laurin", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden", source = Place.Source.ONLINE, cc = "DE", town = "Hilden"))
+        val restaurant = listOf(Place("o:N101", "Restaurant Laurin", "restaurant", 51.1655, 6.9395, address = "Mittelstraße 1, 40721 Hilden", source = Place.Source.ONLINE, cc = "DE", town = "Hilden"))
         val text = "Restaurant Laurin Hilden"
         fun SearchSession.type(q: String) = main.submit { onQuery(q) }.get()
         fun SearchSession.ids() = ui.results.map { it.place.id.substringBefore(':') }

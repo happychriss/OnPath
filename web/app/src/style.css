@@ -103,7 +103,9 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
    it keeps its own place at the end, so no hit moves and the last one can be scrolled free of it */
 #results .searchagain { position: sticky; bottom: -8px; z-index: 1; display: flex; width: calc(100% + 24px); margin: 0 -12px -8px; padding: 0 16px; min-height: 52px; align-items: center;
   background: var(--card); border-top: 1px solid var(--line); border-radius: 0; }
-#results:has(.searchagain) { scroll-padding-bottom: 52px; }
+/* no hit fits every typed word: it leads the list instead (the app's SearchUi.askOnlineFirst) */
+#results .searchagain.first { position: static; margin: 0 -12px; border-top: none; border-bottom: 1px solid var(--line); }
+#results:has(.searchagain:not(.first)) { scroll-padding-bottom: 52px; }
 /* the place card: a callout at its point (wide screen, .anchored below), a bottom card in place of the sheet (phone) */
 .placecard { position: absolute; z-index: 4; top: 76px; left: calc(var(--sheet-w) + 24px); width: 360px; max-width: calc(100% - var(--sheet-w) - 48px);
   box-sizing: border-box; background: var(--card); border-radius: var(--r-card); box-shadow: 0 4px 16px var(--shadow); padding: 14px 16px;

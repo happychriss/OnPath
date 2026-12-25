@@ -89,9 +89,15 @@ object WebSearch {
         override fun indexedPlace(id: String): Place? = entries.firstOrNull { it.place.id == id }?.place
     }
 
+    /** What the page keeps, for the next [search]: its places are found again like the map's ([SearchState.localHits]). */
+    internal fun keep(saved: SavedPlaces, recent: List<Place>) { kept = saved; recents = recent }
+
+    /** The full place behind a row's [code] (its other names, its country), as long as the row is on screen. */
+    internal fun shownPlace(code: String): Place? = State.ui.results.firstOrNull { WebKept.encode(it.place) == code }?.place
+
     /** The empty search's lists ([WebKept.start]): what the app's SearchState shows for these kept places. */
     internal fun startLists(saved: SavedPlaces, recent: List<Place>, all: Boolean, lat: Double, lon: Double, fresh: Boolean = true): SearchUi {
-        kept = saved; recents = recent; ctx = SearchContext(lat, lon, null)
+        keep(saved, recent); ctx = SearchContext(lat, lon, null)
         return State.lists(all, fresh)
     }
 
@@ -159,10 +165,19 @@ object WebSearch {
         if (run == null) return "[]"
         // the offline stage (the app's SearchSession on its thread): the index ranked, online rows of the text before that
         // still match carried over; offline house numbers are not in the planner yet (no address files: no towns named)
-        val hits = State.withTowns(run, SearchRanking.rank(entries, run.q), towns)
+        val hits = State.localHits(run, SearchRanking.rank(entries, run.q), towns)
         // online = false: without house numbers every map row fits all the words, so none has to wait for the online answer
         // (SearchHit.part comes from the address search only – the app's PART_WAIT_MS has nothing to do here)
         State.offlineDone(run, hits, State.carried(run, hits, State.offlineKeep(run), emptyList()), online = false)
+        return json(State.ui.results)
+    }
+
+    /**
+     * The search was submitted (Enter, „Weiter online suchen“, a pasted text): its list is ranked afresh once, now or with
+     * the answer still to come ([SearchState.rankAfresh]). Returns the list.
+     */
+    fun submitted(text: String, category: String = ""): String {
+        State.last?.takeIf { it.query == text && it.q.category == categoryOf(category) }?.let { State.rankAfresh(it) }
         return json(State.ui.results)
     }
 
@@ -197,7 +212,10 @@ object WebSearch {
         return json(State.ui.results)
     }
 
-    private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h -> hitJson(h.place, subtitle(h)) }
+    private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h ->
+        // part: only some of the typed words fit (the page's „Weiter online suchen“ then leads the list)
+        hitJson(h.place, subtitle(h)).let { if (h.part) it.dropLast(1) + ",\"part\":true}" else it }
+    }
 
     /** One row of the list: the place's fields, the row's [subtitle] and its [WebKept] line (`code`, to keep it). */
     internal fun hitJson(p: Place, subtitle: String): String =
@@ -216,7 +234,7 @@ object WebSearch {
         h.place.municipality?.let { append(" · ").append(it) }
         append(" · ").append(Format.distance(h.distanceM))
         if (h.nearRoute) append(" · near your route")
-        if (h.place.source == Place.Source.ONLINE) append(" · online")
+        if (h.place.source == Place.Source.ONLINE && !h.kept) append(" · online")
     }
 
     /** A category's sign colour: the map's colour of a kind it shows (the app's SearchScreen Category.sign). */
@@ -254,6 +272,8 @@ object WebSearch {
     OnlineServices.standInRequest(text, lat, lon)
 /** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
 @JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
+/** Enter, „Weiter online suchen“ or a pasted text: the list ranked afresh once ([WebSearch.submitted]). */
+@JSExport fun searchSubmitted(text: String, category: String): String = WebSearch.submitted(text, category)
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()
 /** The town list's packed file (towns.bin), fetched by the page with the first search. */

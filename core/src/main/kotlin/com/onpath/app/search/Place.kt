@@ -47,6 +47,11 @@ data class Place(
      * park, not a corner at zoom 14 (captain). Null for everything else.
      */
     val extent: List<Double>? = null,
+    /**
+     * The text this place was picked by in the search: it finds the place again („Zuletzt gesucht“, [SearchLines]). Stays on
+     * the device – never in the backup or the sync.
+     */
+    val searched: String? = null,
 ) {
     enum class Source { POI, MAP, TRAIL, ONLINE }
 

@@ -99,6 +99,7 @@ class TownFirstSearchTest {
         }), PhotonProvider("test", "http://127.0.0.1:${closedPort()}/api/", 2000), areaPlan = { AreaPlan.of(data) },
             openIndex = com.onpath.app.search.JdbcSearchDb.opener,
             fallback = NominatimProvider("test", "http://127.0.0.1:$standInPort/search", 2000, NominatimGate()) { }, towns = { towns },
+            networkUp = { false }, // the refused port stays refused: no second try to wait for
             context = { SearchContext(51.17, 6.94, null) })
         fun SearchSession.rows() = ui.results.map { "${it.place.name} ${it.place.kind}/${it.place.sub} ${it.place.id}" }
         val wrong = ArrayList<String>()

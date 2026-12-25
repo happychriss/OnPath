@@ -13,6 +13,34 @@ object SearchMerge {
         return (listOfNotNull(b.name) + b.alt).any { SearchText.normalize(it) in an }
     }
 
+    /** One place from two sources is one row: the same OpenStreetMap object, [samePlace], [sameTown] or [sameWide]. */
+    fun oneRow(a: Place, b: Place): Boolean = a.id == b.id || osmKey(a)?.let { it == osmKey(b) } == true ||
+        samePlace(a, b) || sameTown(a, b) || sameWide(a, b)
+
+    /** The OpenStreetMap object of an id („o:W400064318“ from the online search, „w400064318“ from the map), or null. */
+    private fun osmKey(p: Place): String? = p.id.removePrefix("o:").lowercase().takeIf { OSM_ID.matches(it) }
+
+    private val OSM_ID = Regex("[nwr][0-9]+")
+
+    /**
+     * A wide place (an airport, a park) whose sources put its point elsewhere: the same full name of two words or more, the
+     * same kind, under [SAME_WIDE_M] apart. Not two branches of one chain: their kinds are left out, and two different
+     * addresses are two places.
+     */
+    private fun sameWide(a: Place, b: Place): Boolean {
+        if (a.kind != b.kind || a.sub != b.sub || a.kind in BRANCHES || a.name == null || b.name == null) return false
+        val n = SearchText.normalize(a.name)
+        if (' ' !in n || n != SearchText.normalize(b.name)) return false
+        if (a.address != null && b.address != null && SearchText.normalize(a.address) != SearchText.normalize(b.address)) return false
+        return Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_WIDE_M
+    }
+
+    const val SAME_WIDE_M = 2_000.0
+
+    /** Kinds that stand twice under one name close by (stops, shops, inns, car parks); streets have [sameStreet]. */
+    private val BRANCHES = setOf("bus", "shop", "store", "bike_shop", "restaurant", "cafe", "bar", "fast_food", "hotel", "guest_house",
+        "parking", "toilets", "charging", "water", "info", "street", "address")
+
     /** The two sides (or bays) of one bus stop: both stops, the same name, less than 100 m apart. */
     fun sameStop(a: Place, b: Place): Boolean = a.kind == "bus" && b.kind == "bus" && a.name != null && b.name != null &&
         SearchText.normalize(a.name) == SearchText.normalize(b.name) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_PLACE_M
@@ -41,7 +69,7 @@ object SearchMerge {
 
     /** Online results not already among the offline ones (the offline copy wins: it has more details). */
     fun onlineExtras(offline: List<Place>, online: List<Place>): List<Place> =
-        online.filter { o -> offline.none { samePlace(it, o) || sameTown(it, o) || sameStreet(it, o) } }
+        online.filter { o -> offline.none { oneRow(it, o) || sameStreet(it, o) } }
 
     /** An offline street (point anywhere on it) and Photon's piece of it: same name, under 2 km apart. */
     private fun sameStreet(off: Place, on: Place): Boolean {

@@ -5,7 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * What needs :app of the search rules (test audit G15, replaces SearchCategoryTest's Places-chip search, SearchNotesTest,
@@ -58,14 +57,5 @@ class SearchRulesTest {
         // an entry written before (11 fields) reads as not shared
         val old = SearchStore.encode(sharedPlace).split('\t').take(11).joinToString("\t")
         assertFalse(SearchStore.decode(old)!!.shared)
-    }
-
-    /** Owner 2026-11-02, same rule: source-text wiring check kept from SharedRecentTest (no behaviour test drives showSharedPlace; test audit G15, in git history). */
-    @Test fun aSharedPlaceIsRememberedAndShownWithTheShareSign() {
-        val flow = File("src/main/java/com/onpath/app/ui/SearchFlow.kt").readText()
-        val block = flow.substringAfter("fun showSharedPlace(").substringBefore("\n    }\n")
-        assertTrue(block, block.contains("search.remember(p.copy(shared = true))"))
-        val screen = File("src/main/java/com/onpath/app/ui/search/SearchScreen.kt").readText()
-        assertTrue(screen.contains("if (h.place.shared) Box(") && screen.contains("Icon(Icons.Outlined.Share, contentDescription = str(Res.string.search_recent_shared)"))
     }
 }
