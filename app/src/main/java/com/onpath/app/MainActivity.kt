@@ -39,6 +39,7 @@ import androidx.core.content.IntentCompat
 import com.onpath.app.ui.LocalRestoreRow
 import com.onpath.app.ui.RestoreRow
 import com.onpath.app.ui.AppViewModel
+import com.onpath.app.ui.backInPlan
 import com.onpath.app.ui.diagnosticsState
 import com.onpath.app.ui.MapScreen
 import com.onpath.app.ui.MissingDataScreen
@@ -391,11 +392,9 @@ class MainActivity : ComponentActivity() {
                     BackHandler(enabled = touring && vm.tourSession.mode == AppMode.PLAN && !vm.routes.open && !vm.settingsSlice.showSettings &&
                         vm.routesFlow.shown == null && !vm.placeMenus.mapOverlayOpen && !vm.searchFlow.searchOpen && !vm.setup.setupOpen && vm.planRoute.timeDetails == null &&
                         !vm.planEdit.routeDetailsOpen && vm.recent.bin == null) { vm.tourSession.continueNavigation() }
-                    // Back in Plan closes a map overlay / place card or a shown track. Navigate is left only by the slide switch.
+                    // Back in Plan closes a map overlay / place card (a found place's menu: its „Abbrechen“) or a shown track. Navigate is left only by the slide switch.
                     BackHandler(enabled = !vm.routes.open && !vm.settingsSlice.showSettings && vm.tourSession.mode == AppMode.PLAN &&
-                        (vm.routesFlow.shown != null || vm.placeMenus.mapOverlayOpen)) {
-                        if (vm.placeMenus.mapOverlayOpen) vm.placeMenus.closeMapOverlays() else vm.routesFlow.closeShown()
-                    }
+                        (vm.routesFlow.shown != null || vm.placeMenus.mapOverlayOpen)) { vm.backInPlan() }
 
                     // My routes / Settings: the one message box (MessageCard) under the title / tabs – "End the running
                     // tour first …" or the error box (no dark bar; results go where the user acted – vm.say). Stays

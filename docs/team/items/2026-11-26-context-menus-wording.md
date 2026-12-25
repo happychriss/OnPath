@@ -41,7 +41,7 @@ New point:
 | Empty map | empty | – | Als Start · Als Ziel ↳ Start: dein Standort · Rundtour ab hier¹ | – | – |
 | Empty map | 1 point | no menu (set as goal at once, as today) | | | |
 | Empty map | 2+, doubtful | – | Als Stopp · Als Ziel | – | – |
-| POI / search pin | empty | name · kind · elevation | Als Start · Als Ziel ↳ Start: dein Standort · Rundtour ab hier¹ | Merken · Google | Abbrechen (pin only, not red: the pin goes, the plan stays, the map back to it) |
+| POI / search pin | empty | name · kind · elevation | Als Start · Als Ziel ↳ Start: dein Standort · Rundtour ab hier¹ | Merken · Google | Abbrechen (pin only, not red: the pin goes, the plan and the map stay) |
 | POI / search pin | 1 point | same | Als Ziel | Merken · Google | Abbrechen |
 | POI / search pin | 2+ | same | Als Stopp and/or Als Ziel · Als Hotel² | Merken · Google | Abbrechen |
 | POI / search pin | last point too far to route | same | Als Start (a new plan, ↶ brings the old one back) in place of Als Ziel; Als Stopp only where both its legs can be routed; never during a tour | Merken · Google | Abbrechen |
