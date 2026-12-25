@@ -33,7 +33,7 @@ class OverlaySurveyE2ETest : E2EBase() {
 
     private fun clean() = on { v ->
         v.placeMenus.closeMapOverlays("survey"); v.map.planGpsNote = null; v.notices.mapNote = null; v.notices.errorCard = null
-        v.searchFlow.sharedUnsure = null; v.searchFlow.sharedLookup = false; v.placeAdd.holdMeasuring = null; v.searchFlow.searchMark = null
+        v.searchFlow.sharedLookup = false; v.placeAdd.holdMeasuring = null; v.searchFlow.searchMark = null
         v.activityCheckSlice.closeActivityCheck(); v.planEdit.planSize = PlanSize.MINI; v.selectedPoi = null; v.searchFlow.searchOpen = false
     }
 
