@@ -68,7 +68,7 @@ class MapDataFlow(
         fun say(text: String, kind: NoticeKind, place: NoticePlace)
     }
 
-    private val cells get() = cellsOf()
+    internal val cells get() = cellsOf()
     private val mode get() = host.mode
     private val recState get() = host.recState
     private val waypoints get() = host.waypoints
