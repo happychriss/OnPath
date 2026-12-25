@@ -225,7 +225,9 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
                     centre?.let { dist(it.latitude, it.longitude, far.lat, far.lon) < 60_000 } == true
                 }
             }
+            waitNoLoadModal() // the plan's routing data loads: its window takes every touch
             val s = drawnPoiSymbol(POI_ID, POI_LAT, POI_LON, ICON_LAYER) // the user goes back to the POI
+            waitNoLoadModal()
             hold(s.first, s.second)
             waitFor("the POI menu with the plan far away") { read { it.placeMenus.poiMenu?.id } == POI_ID }
             assertNull("no „Als Ziel“ too far to route", device.findObject(By.text(Txt.s(Res.string.plan_make_destination))))
