@@ -41,6 +41,7 @@ class SendDiagnosisProbe : E2EBase() {
         println("PROBE zip after ${System.currentTimeMillis() - t0} ms")
         android.util.Log.i("OnPathProbe", "zip after ${System.currentTimeMillis() - t0} ms")
         e2ePause(4000, "the mail app opens"); shot("3-mail")
+        assertTrue("the mail app got the zip", device.wait(Until.hasObject(By.textContains("screen.png")), 5_000))
         val zip = dir.listFiles { f -> f.name.endsWith(".zip") }!!.single()
         ZipFile(zip).use { z ->
             val names = z.entries().asSequence().map { it.name }.toList()
