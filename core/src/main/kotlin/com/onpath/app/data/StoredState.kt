@@ -56,6 +56,7 @@ object StateKeys {
     const val NOTIFICATIONS_ANSWERED = "notificationsAnswered"
     const val SETUP_WELCOME_SEEN = "setupWelcomeSeen"
     const val FIRST_MAP_WHY_SEEN = "firstMapWhySeen"
+    const val FIRST_MAP_STOPPED = "firstMapStopped"
     const val LAST_SEEN_AT = "lastSeenAt"
     const val LAST_SEEN_OK = "lastSeenOk"
     const val DEV_TOOLS_UNLOCKED = "devToolsUnlocked"
@@ -195,6 +196,8 @@ object StoredState {
     fun setSetupWelcomeSeen(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.SETUP_WELCOME_SEEN, v)
     fun firstMapWhySeen(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.FIRST_MAP_WHY_SEEN, false)
     fun setFirstMapWhySeen(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.FIRST_MAP_WHY_SEEN, v)
+    fun firstMapStopped(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.FIRST_MAP_STOPPED, false)
+    fun setFirstMapStopped(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.FIRST_MAP_STOPPED, v)
 
     fun asks(s: KeyValueStore, what: String): Int = s.getInt(StateKeys.asks(what), 0)
     fun countAsk(s: KeyValueStore, what: String) = s.edit().putInt(StateKeys.asks(what), asks(s, what) + 1).apply()

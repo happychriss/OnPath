@@ -16,6 +16,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -68,23 +71,29 @@ object FirstMapCard {
 
     /**
      * The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's
-     * caller's); [why]: the phone's very first map, its window also says offline that the map comes with the network.
+     * caller's) – until its own area, the first, is on the map; the neighbours come behind it (owner 2026-12-25); [why]: the phone's very first map, its window also says offline that the map comes with the network.
      */
     fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean,
               hidden: Set<CellId> = emptySet(), why: Boolean = false): Boolean {
         if (hidden.containsAll(job.cells)) return false
+        if (job.cells.firstOrNull()?.let { CellCards.areaState(states[it], it in sizes) } is CellState.Ready) return false
         val ui = of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available)
         return ui == Ui.Loading || why && ui == Ui.Offline
     }
 }
 
 /**
- * Whether the wait window of the first map also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only for the
- * phone's very first map ([noMapYet]) and until „Weiter“ closed it once ([closed], kept in [prefs]). Main thread.
+ * Whether the wait for the first map is the sheet that also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only
+ * for the phone's very first map ([noMapYet]) and until „Weitermachen“ or „Abbrechen“ closed it once ([closed], kept in
+ * [prefs]). After „Abbrechen“ ([stop]) no map for here comes by itself, also after a restart, until the user asks for a map
+ * ([asked]: the pill „Detailkarte laden“, a point, a route, a search). Main thread.
  */
 class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com.onpath.app.data.Prefs) {
     /** The first map's areas – kept while the first of them are joined already. */
     private var areas = emptySet<CellId>()
+
+    /** The user stopped the first map. Compose state: the pill shows from farther away then ([OverviewHintRule.near]). */
+    var stopped by mutableStateOf(prefs.firstMapStopped); private set
 
     fun of(job: CellJob?): Boolean {
         if (job?.why != CellWhy.HERE) return false
@@ -93,6 +102,21 @@ class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com
     }
 
     fun closed() { if (areas.isNotEmpty()) { areas = emptySet(); prefs.firstMapWhySeen = true } }
+
+    fun stop() { closed(); stopped = true; prefs.firstMapStopped = true }
+
+    /** The user asked for a map ([why]) – or cleared all maps (null: as on a new install). */
+    fun asked(why: CellWhy? = null) {
+        if (stopped && why != CellWhy.HERE && why != CellWhy.UPDATE) { stopped = false; prefs.firstMapStopped = false }
+    }
+
+    companion object {
+        /** What „Abbrechen“ drops of [job]: its areas not on the phone, and the region packages only they need. */
+        fun dropped(job: CellJob, installed: Set<CellId>, others: Set<CellId>): List<CellId> {
+            val areas = job.cells.filter { it !in installed }
+            return areas + (CellId.packagesFor(areas) - CellId.packagesFor((installed + others - areas.toSet()).filter { !it.isPackage }).toSet())
+        }
+    }
 }
 
 /** At this font scale and above the card may be wider (no map controls beside it then). */

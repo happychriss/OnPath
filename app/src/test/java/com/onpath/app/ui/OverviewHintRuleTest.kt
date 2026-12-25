@@ -42,7 +42,14 @@ class OverviewHintRuleTest {
         assertFalse(OverviewHintRule.show(10.5, detailed(lat - h, lon - w, lat + h, lon + w)))
     }
 
-    @Test fun belowZoomTenNeverAHint() = assertFalse(OverviewHintRule.show(9.9, List(25) { false }))
+    /** Below zoom 10 none – only after „Abbrechen“ on the first map already at the far view, where the map stands then. */
+    @Test fun belowZoomTenNeverAHint() {
+        assertFalse(OverviewHintRule.show(9.9, List(25) { false }))
+        fun near(zoom: Double, stopped: Boolean) = OverviewHintRule.near(OverviewHintRule.nearness(zoom), stopped)
+        val far = com.onpath.app.domain.FarView.ZOOM
+        assertEquals(listOf(false, true), listOf(near(far, false), near(OverviewHintRule.MIN_ZOOM, false)))
+        assertEquals(listOf(false, true, true), listOf(near(far - 1, true), near(far, true), near(OverviewHintRule.MIN_ZOOM, true)))
+    }
 
     @Test fun noDetailedMapAtAllShowsTheHint() = assertTrue(OverviewHintRule.show(12.0, List(25) { false }))
 

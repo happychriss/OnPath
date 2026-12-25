@@ -61,7 +61,15 @@ import com.onpath.strings.*
  * card: green edge on light green (colour rule 1). Opens on the group of [current].
  */
 @Composable
-internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit) {
+internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit) =
+    BottomSheetWindow(onDismiss) {
+        ActivityPickerContent(current, onSelect = { onSelect(it); onDismiss() }, onDismiss = onDismiss, sac = sac,
+            onSac = { level -> onSelect(Activity.HIKE); onSac(level); onDismiss() })
+    }
+
+/** A window over the whole screen with [content] at its bottom, above the navigation bar; back or a tap beside it = [onDismiss]. */
+@Composable
+internal fun BottomSheetWindow(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     // where the screen ends for the sheet: the display's height minus the navigation bar, read in the app's own window –
     // the dialog window is laid out taller than it is shown and gets no insets (owner's Pixel 7, 3-button bar:
     // laid out 2401 px from y 136 – T5 lay under the bar however much padding the sheet asked for)
@@ -79,10 +87,7 @@ internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit
         Box(area.onGloballyPositioned { val l = IntArray(2); root.getLocationOnScreen(l); if (l[1] != windowTopPx) windowTopPx = l[1] }
             .clickable(interactionSource = null, indication = null, onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
             // the sheet itself swallows taps (a tap beside a card must not close it)
-            Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {}) {
-                ActivityPickerContent(current, onSelect = { onSelect(it); onDismiss() }, onDismiss = onDismiss, sac = sac,
-                    onSac = { level -> onSelect(Activity.HIKE); onSac(level); onDismiss() })
-            }
+            Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {}) { content() }
         }
     }
 }

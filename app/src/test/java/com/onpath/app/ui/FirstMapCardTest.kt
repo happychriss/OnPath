@@ -35,10 +35,30 @@ class FirstMapCardTest {
             FirstMapCard.waits(here, mapOf(own to CellState.Offline("x"), east to CellState.Offline("x")), emptyMap(), true, true, why = true))
     }
 
-    /** Abbrechen hides the window, the loading goes on in the background (Chriss 2026-11-29 22:10); another place = the window again. */
+    /**
+     * „Weitermachen“ hides the window, the loading goes on; another place = the window again. „Abbrechen“ on the first map
+     * (owner 2026-12-25) stops it, also for the next start, until the user asks for a map; what others need stays.
+     */
     @Test fun hiddenByTheUserItStaysAwayForTheseAreasOnly() {
         assertFalse(FirstMapCard.waits(here, downloading, emptyMap(), true, true, hidden = setOf(own, east)))
         assertTrue(FirstMapCard.waits(here, downloading, emptyMap(), true, true, hidden = setOf(CellId(500, 300))))
+
+        val stored = mutableMapOf<String, Any?>()
+        val dir = java.nio.file.Files.createTempDirectory("prefs").toFile()
+        fun start() = FirstMapReason({ true }, com.onpath.app.data.Prefs(com.onpath.app.data.MapPrefs(stored), dir))
+        val first = start()
+        assertTrue("the first map comes by itself", first.of(here) && !first.stopped)
+        first.stop()
+        val again = start()
+        assertTrue("after a restart still stopped, its sheet does not come again", again.stopped && !again.of(here))
+        for (own in listOf(CellWhy.HERE, CellWhy.UPDATE)) { again.asked(own); assertTrue("$own is not the user's ask", again.stopped) }
+        again.asked(CellWhy.TAPPED)
+        assertFalse("„Detailkarte laden“: maps come by themselves again", again.stopped || start().stopped)
+
+        val packages = CellId.packagesFor(here.cells)
+        assertEquals("areas and their packages", (here.cells + packages).toSet(), FirstMapReason.dropped(here, emptySet(), here.cells.toSet()).toSet())
+        assertEquals("one is on the phone: it stays, with its packages", (listOf(east) + (CellId.packagesFor(listOf(east)) - CellId.packagesFor(listOf(own)).toSet())).toSet(),
+            FirstMapReason.dropped(here, setOf(own), here.cells.toSet()).toSet())
     }
 
     @Test fun goesByItselfWhenTheMapIsThere() {

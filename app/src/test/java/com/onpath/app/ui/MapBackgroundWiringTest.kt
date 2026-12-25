@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** „Im Hintergrund laden“ (Chriss 2026-11-30 21:12): which button says it, what it keeps, where the sign stands – F-PLAN-33. */
+/** „Weitermachen“ (Chriss 2026-11-30 21:12): which button says it, what it keeps, where the sign stands – F-PLAN-33. */
 class MapBackgroundWiringTest {
     private fun src(p: String) = File("src/main/java/com/onpath/app/ui/$p").readText()
     private val flow = src("MapDataFlow.kt")

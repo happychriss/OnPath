@@ -6,7 +6,7 @@ import com.onpath.app.domain.OfflineReady
 import com.onpath.strings.*
 
 /**
- * A map the user sent to the background with the window's „Im Hintergrund laden“ (F-PLAN-33, owner): the
+ * A map the user sent to the background with the window's „Weitermachen“ (F-PLAN-33, owner): the
  * one sign top right in Plan, at the place of the route's offline state – green and turning while a map loads (with what loads
  * and how much), orange when nothing runs, grey when it is there. A route says apart whether something at the line itself loads
  * or only its margin (owner 2026-12-25). Newer versions and the map ahead stay quiet. Pure.
@@ -90,7 +90,7 @@ object MapBackground {
 
     /**
      * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
-     * is the route's words. [loads]: what of the route is on its way; [amount]: how much ([LoadAmount.signText]). [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
+     * is the route's words. [loads]: what of the route is on its way, without one MARGIN = the own area is there, its neighbours load; [amount]: how much ([LoadAmount.signText]). [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
      * [held]: why nothing of all that is asked for runs ([holding]) – a route that „loads“ says that instead, it does not turn.
      */
     fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false, held: Sign? = null,
@@ -101,7 +101,7 @@ object MapBackground {
         // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
         route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING) loading(loads, amount) else null
         route == OfflineReady.State.LOADING -> loading(loads ?: OfflineReady.Loads.ROUTE, amount)
-        sign == Sign.LOADING -> loading(null, amount)
+        sign == Sign.LOADING -> loading(loads, amount)
         route == OfflineReady.State.READY && green -> Label(OfflineReady.pillWord(route), Look.GREEN)
         route != null || sign == null -> null
         sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), if (green) Look.GREEN else Look.GREY)
