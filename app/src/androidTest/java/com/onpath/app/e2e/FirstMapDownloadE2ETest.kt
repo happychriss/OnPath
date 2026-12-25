@@ -10,6 +10,7 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.label
 import com.onpath.app.debug.Problems
+import com.onpath.app.domain.FarView
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.ui.MapLoadUi
 import org.junit.Assert.assertTrue
@@ -34,7 +35,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
 
     private val meran = GeoPoint(MERAN_LAT, MERAN_LON)
 
-    private class Sample(val atMs: Long, val ui: MapLoadUi?, val sign: Boolean, val own: CellState, val generation: Int)
+    private class Sample(val atMs: Long, val ui: MapLoadUi?, val sign: Boolean, val own: CellState, val generation: Int, val zoom: Double)
 
     @Test fun freshInstallLoadsTheMapForHereJoinsItAndRoutes() {
         assumeTrue("needs a build with the TEST map key (ONPATH_MAP_KEY_TEST) – downloads real map areas",
@@ -84,7 +85,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
                 val states = v.cells.states.value
                 val st = states[own] ?: if (v.cells.installed.value.any { it.id == own }) CellState.Ready("") else CellState.None
                 s = Sample(now - t0, v.mapData.mapLoadUi(states, now), v.mapData.backgroundDownloadUi(states) != null, st,
-                    v.cells.generation.value)
+                    v.cells.generation.value, mapView(a)?.let { zoomOf(it) } ?: 0.0)
             }
             val x = s!!
             samples += x
@@ -101,6 +102,14 @@ class FirstMapDownloadE2ETest : E2EBase() {
             pause(250, "sampling interval of the wait window's percent")
         }
         val readyMs = samples.last().atMs
+        // no detailed map yet: the place from farther away (coast, place names); it is there: the normal zoom, by itself (FarView)
+        val far = samples.filter { it.own !is CellState.Ready }.map { it.zoom }
+        assertTrue("while the map was missing the camera never stood at the far view: $far", far.lastOrNull()?.let { kotlin.math.abs(it - FarView.ZOOM) < 0.1 } == true)
+        var zoom = 0.0
+        waitUntil("the map goes to the normal zoom once its detailed map is there", 15_000L, onTimeout = { shot("still-far"); "zoom $zoom" }) {
+            onMap { m -> zoom = m.cameraPosition.zoom }
+            zoom > FarView.POSITION_ZOOM - 0.1
+        }
         shot("map-ready")
 
         assertTrue("the very first place was asked about", !asked)
@@ -156,6 +165,13 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // software-rendered emulator stalls on the plan sheet's first frames (first run of the job, 2026-11-20)
         val bad = Problems.snapshot().filter { it.level != Problems.Level.INFO && it.area != "perf" }
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
+    }
+
+    private var mapOf: org.maplibre.android.maps.MapLibreMap? = null
+    /** The camera's zoom now (main thread); null before the map is there. */
+    private fun zoomOf(v: org.maplibre.android.maps.MapView): Double? {
+        if (mapOf == null) v.getMapAsync { mapOf = it }
+        return mapOf?.cameraPosition?.zoom
     }
 
     /** Longest time the bar stood at one percent while it was not paused (offline / waiting for Wi-Fi stands on purpose). */

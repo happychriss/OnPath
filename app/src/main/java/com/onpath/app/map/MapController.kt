@@ -155,6 +155,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var reemitJob: Runnable? = null
     private val followMoves = FollowMoves(map)
+    internal val flights = MapFlights(map, density, followMoves)
 
     /**
      * "Where I face" arrow drawn by the app (heading-up following only): while MapLibre tracks, the dot stays at the
@@ -447,15 +448,14 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      */
     fun setCamera(follow: Boolean, navigating: Boolean, headingUp: Boolean, startZoom: Double? = null,
                   onDismissed: () -> Unit): Boolean {
-        // fits and flies ask it even before the location layer is ready
-        northLocked = com.onpath.app.domain.map.MapOrientation.moveNorthUp(com.onpath.app.domain.map.MapOrientation.of(headingUp))
+        northLocked = com.onpath.app.domain.map.MapOrientation.moveNorthUp(com.onpath.app.domain.map.MapOrientation.of(headingUp)) // fits and flies ask it even before the location layer is ready
         if (!locationReady) return false
+        if (flights.toFollow(follow && !navigating, startZoom, onDismissed) { setCamera(true, false, headingUp, it, onDismissed) }) return true
         var zoomed = false
         try {
             val lc = map.locationComponent
             onTrackingDismissed = null   // no callbacks for our own mode switches
-            // our own compass in the map controls replaces MapLibre's in both modes
-            map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isCompassEnabled = false // our own compass in the map controls replaces MapLibre's in both modes
             val leavingNav = wasNavigating && !navigating
             wasNavigating = navigating
             val o = com.onpath.app.domain.map.MapOrientation.of(headingUp)
@@ -529,15 +529,15 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * App start in Plan: centre on the position once (no following, so the user can pan right away).
-     * Zooms in only when the map is zoomed far out. Never throws.
+     * App start in Plan: centre on the position once (no following, so the user can pan right away). Zooms in only when the map
+     * is zoomed far out; [zoomFor] = the zoom for this place, given that normal one (domain/FarView). Never throws.
      */
-    fun centreOn(lat: Double, lon: Double) = runCatching {
-        val zoom = map.cameraPosition.zoom.let { if (it < 13.0) 15.0 else it }
+    fun centreOn(lat: Double, lon: Double, zoomFor: (GeoPoint, Double) -> Double) = runCatching {
+        val zoom = zoomFor(GeoPoint(lat, lon), com.onpath.app.domain.FarView.positionZoom(map.cameraPosition.zoom))
         val update = if (northLocked) CameraUpdateFactory.newCameraPosition(
             CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).bearing(0.0).tilt(0.0).build())
             else CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom)
-        map.animateCamera(update, 600)
+        flights.fly(update, 600)
     }.onFailure { Problems.warn("map", "Map not centred on the position", it) }
 
     /** Compass tap (both modes): turn the map back to north up when it does not follow. */
@@ -931,7 +931,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      */
     fun flyTo(p: GeoPoint, zoom: Double, pad: com.onpath.app.ui.FitPadding) = runCatching {
         if (locationReady) followMoves.end()
-        map.animateCamera(CameraUpdateFactory.newCameraPosition(centred(p, zoom, pad)), 700)
+        flights.fly(CameraUpdateFactory.newCameraPosition(centred(p, zoom, pad)), 700)
     }.onFailure { Problems.warn("map", "Map did not fly to the search result", it) }
 
     /** [p] at [zoom] in the middle of the room [pad] leaves (the camera keeps that padding, like a route fit). */
@@ -951,7 +951,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         try {
             if (points.size == 1) {
                 // one place (search result): close enough to see the POI icon and the paths around it
-                map.animateCamera(CameraUpdateFactory.newCameraPosition(centred(points[0], 16.0, room)), 700)
+                flights.fly(CameraUpdateFactory.newCameraPosition(centred(points[0], 16.0, room)), 700)
                 return
             }
             val b = LatLngBounds.Builder().apply { points.forEach { include(LatLng(it.lat, it.lon)) } }.build()
@@ -965,7 +965,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             val cp = map.getCameraForLatLngBounds(b, intArrayOf(pad.left, pad.top, pad.right, pad.bottom), bearing, tilt)
             val update = if (cp != null) CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(cp).zoom(minOf(cp.zoom, FIT_MAX_ZOOM)).build())
                 else CameraUpdateFactory.newLatLngBounds(b, bearing, tilt, pad.left, pad.top, pad.right, pad.bottom)
-            map.animateCamera(update, 800)
+            flights.fly(update, 800)
         } catch (e: Exception) {
             Problems.warn("map", "Map not zoomed to fit the route / places", e)
         }

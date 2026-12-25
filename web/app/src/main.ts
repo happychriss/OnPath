@@ -34,7 +34,7 @@ import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
 import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
-import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
+import { fitsFirstRoute, flightMs, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
 import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
@@ -3152,11 +3152,12 @@ function fitRoute() {
   if (p.top || p.bottom || p.left || p.right) map.setPadding(NO_PADDING);
   // a plan of one point: the app's PlanCamera.ONE_POINT_ZOOM
   const one = state.points.length === 1 && !gpxImport.shown;
-  map.fitBounds(b, { padding: fitPadding(), maxZoom: one ? 14 : 16, duration: fitInstant ? 0 : FIT_MS });
+  const opt = { padding: fitPadding(), maxZoom: one ? 14 : 16 }, to = map.cameraForBounds(b, opt);
+  map.fitBounds(b, { ...opt, duration: fitInstant ? 0 : to?.center && to.zoom != null ? flightMs(map, to.center, to.zoom, FIT_MS) : FIT_MS });
 }
 /** The panel slid in or out (sheetpanel.ts): the whole route at once – no animation another camera move could cut short. */
 let fitInstant = false;
-/** The app's fit time (MapController.fitTo). MapLibre's own grows with the way: 10 s from across an ocean. */
+/** The app's time for a short fit (MapController.fitTo); a far one takes longer (flightMs, the app's MapFlight). */
 const FIT_MS = 800;
 function fitRouteNow() { fitInstant = true; try { fitRoute(); } finally { fitInstant = false; } }
 /**
