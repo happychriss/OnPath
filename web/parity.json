@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "ad6e9faf2769db7909f92cee1c5cfe3b813406a0"
+      "blob": "3617137ded493d92b573be99e725c0d84e76442d"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -4588,6 +4588,13 @@
     "core/src/main/kotlin/com/onpath/app/search/Countries.kt": {
       "blob": "b5c52990d3a4d94ddb7494690057af8ab2e859a1",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": {
+      "blob": "9d3e7f67b2b280eb271b0c9309f1c4d6b11eeddf",
+      "perf": [
+        "const val FADE_MS = 600",
+        "const val WAIT_MS = 2_000"
+      ]
     }
   },
   "refs": {
@@ -4780,7 +4787,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": "engine: formatPlannedDuration / formatShownDuration run PlannedNumbers.time / shown – no copy",
-      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
+      "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides",
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: WebRules.flightLook"
     },
     "web/app/src/sortable.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
@@ -4809,6 +4817,9 @@
     },
     "web/app/src/share.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
+    },
+    "web/app/src/softdetail.ts": {
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt"
     }
   }
 }

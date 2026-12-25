@@ -151,6 +151,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // 2026-11-30 01:34: after it nothing came any more, also with a network)
         val trento = GeoPoint(46.0700, 11.1200)
         val there = CellId.at(trento)!!
+        val own0 = pictures() // MapLibre's own (logo, compass)
         scenario.onActivity { a -> vm(a).planEdit.clearPlan(); vm(a).placeAdd.addPoint(trento) }
         fun window(): MapLoadUi? { var u: MapLoadUi? = null; scenario.onActivity { a -> val v = vm(a); u = v.mapData.mapLoadUi(v.cells.states.value, SystemClock.uptimeMillis()) }; return u }
         fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
@@ -158,13 +159,54 @@ class FirstMapDownloadE2ETest : E2EBase() {
         scenario.onActivity { vm(it).mapData.cancelLoadModal() }
         assertTrue("Abbrechen closes the window", window() == null)
         waitUntil("the second area loads on after Abbrechen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        // from here with the system's animations on (the job turns them off; not during the load: they keep the software
+        // renderer busy): the style with the new area, asked 2 s after the join, comes in softly, and the far flight below
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
         assertTrue("the window stays away", window() == null)
+        // the still picture over the new style never keeps the new map back, and it goes
+        waitUntil("the map shows the second area, the picture gone", 30_000L, onTimeout = { shot("second-area-not-shown"); "pictures ${pictures()}; ${state()}" }) {
+            var dir = "?"; var shown = false
+            scenario.onActivity { a -> dir = vm(a).dataFiles.mapDir().name }
+            onMap { m -> shown = m.style?.json?.contains(dir) == true }
+            shown && pictures() == own0
+        }
         shot("second-area-there")
+
+        farFlightShowsOnlyTheOverviewThenTheDetails()
 
         // "perf" (MainStall: the main thread blocked at a frame) is the emulator's speed, not the first map: GitHub's
         // software-rendered emulator stalls on the plan sheet's first frames (first run of the job, 2026-11-20)
         val bad = Problems.snapshot().filter { it.level != Problems.Level.INFO && it.area != "perf" }
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
+    }
+
+    /** Pictures over the map: MapLibre's own and a StillPicture. */
+    private fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
+
+    /** A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
+    private fun farFlightShowsOnlyTheOverviewThenTheDetails() {
+        try {
+            fun roads(): Float { var z = -1f; onMap { m -> z = m.style?.getLayer("road-motorway")?.minZoom ?: -1f }; return z }
+            val before = roads()
+            val still = pictures()
+            var low = 99.0
+            val far = GeoPoint(27.26, 33.81)
+            scenario.onActivity { it.let(::vm).events.add(com.onpath.app.ui.UiEvent.CenterOn(far, 14.0)) }
+            waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}" }) {
+                onMap { m -> low = minOf(low, m.cameraPosition.zoom) }
+                roads() > 20f
+            }
+            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low" }) {
+                var there = false
+                onMap { m -> low = minOf(low, m.cameraPosition.zoom); there = kotlin.math.abs(m.cameraPosition.target!!.latitude - far.lat) < 0.01 && m.cameraPosition.zoom > 13.9 }
+                there
+            }
+            assertTrue("the flight goes out and in again (lowest zoom $low)", low < 8)
+            waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}" }) {
+                roads() == before && pictures() == still
+            }
+        } finally { device.executeShellCommand("settings put global animator_duration_scale 0") }
     }
 
     private var mapOf: org.maplibre.android.maps.MapLibreMap? = null
