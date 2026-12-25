@@ -1,0 +1,5 @@
+allprojects { tasks.withType(Test).configureEach {
+  testLogging { events "failed"; exceptionFormat "full"; showStackTraces true }
+  if (System.getenv("HUNT_FORK") == "1") forkEvery = 1
+  reports.html.required = false
+} }

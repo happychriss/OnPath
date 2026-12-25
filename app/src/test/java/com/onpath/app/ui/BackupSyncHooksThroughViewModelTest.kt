@@ -35,7 +35,7 @@ import java.io.File
 @Config(sdk = [35], application = Application::class)
 @LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
-class BackupSyncHooksThroughViewModelTest {
+open class BackupSyncHooksThroughViewModelTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val backup get() = app.getSharedPreferences("backup", 0)
     private val hut = Place(id = "p1", name = "Hut", kind = "peak", lat = 46.67, lon = 11.17)
@@ -52,11 +52,14 @@ class BackupSyncHooksThroughViewModelTest {
         }
     }
 
+    private fun dump(): String = "\nTHREADS " + Thread.getAllStackTraces().filter { (t, st) -> st.any { "onpath" in it.className } || "backup" in t.name || "sync" in t.name || "Dispatcher" in t.name }
+        .entries.joinToString("\n") { (t, st) -> "[" + t.name + " " + t.state + "] " + st.take(14).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber } }
+
     private fun waitFor(what: String, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + 20_000
         while (!cond()) {
             shadowOf(Looper.getMainLooper()).idle() // the view model's main-thread continuations run here
-            check(System.currentTimeMillis() < end) { "timed out waiting for: $what (backup prefs ${backup.all}; problems ${com.onpath.app.debug.Problems.snapshot().take(4).map { it.level.toString() + " " + it.area + " " + it.message }})" }
+            check(System.currentTimeMillis() < end) { "timed out waiting for: $what (backup prefs ${backup.all}; problems ${com.onpath.app.debug.Problems.snapshot().take(40).map { it.level.toString() + " " + it.area + " " + it.message }})" + dump() }
             Thread.sleep(25)
         }
     }
