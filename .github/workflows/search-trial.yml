@@ -1,5 +1,6 @@
-# Search trial (tools/search-trial/README.md): builds the small search index and puts the trial's worker online with a bucket
-# of its own, only by hand. "remove" deletes both again. Touches no planner, no map server, no map files and no production.
+# Search trial (tools/search-trial/README.md): puts the trial's worker online with a bucket of its own,
+# only by hand; "remove" deletes both again. Touches no planner, no map server, no map
+# files and no production.
 # "quality" uses no key and puts nothing online: it builds the index of Europe's towns, peaks and huts and counts the hits.
 name: Search trial
 
@@ -7,12 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = build the index and put the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe"
+        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe"
         type: choice
         options: [deploy, remove, quality]
         default: deploy
       reuse:
-        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew)"
+        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew) · deploy: the quality run whose index goes online"
         required: false
       countries:
         description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
@@ -29,41 +30,12 @@ concurrency:
 env:
   WRANGLER: wrangler@4.141.0
   WRANGLER_SEND_METRICS: "false"
-  # Hilden, Meran, Colmar
-  CELLS: 10/531/342 10/543/361 10/532/355
 
 jobs:
-  build:
-    if: inputs.action == 'deploy'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: "24"
-      - name: Tests
-        working-directory: tools/search-trial
-        run: node --test
-      - name: Index
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          # shellcheck disable=SC2086
-          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns | tee -a "$GITHUB_STEP_SUMMARY"
-          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index $CELLS | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: search-trial-index
-          path: index
-          retention-days: 3
-
   cloud:
-    needs: build
-    if: ${{ !cancelled() && inputs.action != 'quality' && (needs.build.result == 'success' || inputs.action == 'remove') }}
+    if: inputs.action != 'quality'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     environment: test
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -77,8 +49,10 @@ jobs:
       - if: inputs.action == 'deploy'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: search-trial-index
+          name: search-index
           path: index
+          run-id: ${{ inputs.reuse }}
+          github-token: ${{ github.token }}
       - name: Own bucket with the index, worker online
         if: inputs.action == 'deploy'
         run: |
@@ -89,7 +63,9 @@ jobs:
           (cd index && find . -type f | sed 's|^\./||') | while read -r f; do
             npx --yes "$WRANGLER" r2 object put "$BUCKET/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null
           done
-          cd tools/search-trial && npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
+          cd tools/search-trial
+          node --test
+          npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Delete worker and bucket
         if: inputs.action == 'remove'
         run: |
@@ -98,9 +74,7 @@ jobs:
           out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/onpath-search-trial")
           jq -e '.success or any(.errors[]?; .code == 10007)' <<<"$out" > /dev/null || { jq -c .errors <<<"$out"; exit 1; }
-          files="towns.bin.gz"
-          for c in $CELLS; do n=${c#*/}; n=${n/\//-}; files="$files cells/$n.bin.gz cells/$n.houses"; done
-          for f in $files; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
+          for f in towns.bin.gz peaks.bin.gz cells.json.gz pack-{0..11}.bin; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
           npx --yes "$WRANGLER" r2 bucket delete "$BUCKET" --jurisdiction eu
 
   names:
@@ -190,7 +164,7 @@ jobs:
           node-version: "24"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: search-*
+          pattern: search-[nq]*
           path: data
           merge-multiple: true
           run-id: ${{ inputs.reuse || github.run_id }}
@@ -214,3 +188,12 @@ jobs:
           grep -hv " · " hits-1.txt hits-2.txt | tee -a "$GITHUB_STEP_SUMMARY"
           ask data/overture.tsv regions | tee -a "$GITHUB_STEP_SUMMARY"
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: inputs.countries == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: search-index
+          path: |
+            index/*.gz
+            index/pack-*.bin
+          retention-days: 14
+          compression-level: 0

@@ -5,26 +5,27 @@
 // the test half is only ever counted. "regions" asks every second question a second way, to compare: the person's own region
 // first (a block of 8 × 8 areas, packed as one file), then the regions of the towns that the query may mean.
 // A list of plain lines (examples.txt) is not counted, its first rows are printed.
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { queryWords, tokens } from "./src/names.js";
 import { cellsAround, KIND, parts, Reader, search } from "./src/search.js";
 
 const [dir, list, ...flags] = process.argv.slice(2), HILDEN = { lat: 51.17, lon: 6.93 };
 const show = flags.includes("show"), regions = flags.includes("regions");
+const files = new Map();
 const store = {
   async get(key, o) {
-    let b;
-    try { b = await readFile(join(dir, key)); } catch { return null; } // expected: an area without any name has no file
-    if (o?.range) b = b.subarray(o.range.offset, o.range.offset + o.range.length);
-    return { size: b.length, body: new Blob([b]).stream() };
+    if (!o?.range) { const b = await readFile(join(dir, key)); return { size: b.length, body: new Blob([b]).stream() }; }
+    if (!files.has(key)) files.set(key, open(join(dir, key)));
+    const { offset, length } = o.range, b = Buffer.alloc(length);
+    await (await files.get(key)).read(b, 0, length, offset);
+    return { size: length, body: new Blob([b]).stream() };
   },
 };
 const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2 }, WRONG_KM = 10, STREET_KM = 1;
 const memory = new Map(), counts = new Map(), costs = new Map();
 await search("x", HILDEN, new Reader(store, memory)); // the towns and peaks into memory
-const kept = [...memory].filter(([k]) => !k.startsWith("cells/"));
+const kept = [...memory].filter(([k]) => !k.startsWith("cell ")), tables = kept.map(([, v]) => v).filter((v) => v?.head), where = memory.get("cells.json.gz");
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const at = (names, i) => ({ lat: names.lat[i] / 1e5, lon: names.lon[i] / 1e5 });
 
@@ -42,15 +43,15 @@ function named(names, name, p, within) {
 
 /** Does the index hold the right answer near [p]? */
 async function known(kind, name, p, within) {
-  if (kind !== "address" && kind !== "restaurant") return kept.some(([, names]) => named(names, name, p, within).some((i) => kind !== "station" || names.kindOf(i) === "train"));
-  const { number, named: words } = parts(name), reader = new Reader(store, new Map());
+  if (kind !== "address" && kind !== "restaurant") return tables.some((names) => named(names, name, p, within).some((i) => kind !== "station" || names.kindOf(i) === "train"));
+  const { number, named: words } = parts(name), reader = new Reader(store, new Map(kept));
   for (const c of cellsAround(p.lat, p.lon)) {
-    const names = await reader.names(`cells/${c}.bin.gz`);
+    const names = await reader.area(c);
     if (!names) continue;
     if (kind === "restaurant") { if (named(names, name, p, within).length) return true; continue; }
     for (const i of named(names, words.join(" "), p, 5)) {
       if (!names.houseLen[i]) continue;
-      const from = at(names, i), houses = (await reader.part(`cells/${c}.houses`, names.houseOff[i], names.houseLen[i])).split("\n").map((l) => l.split("\t"));
+      const from = at(names, i), houses = (await reader.houses(c, names.houseOff[i], names.houseLen[i])).split("\n").map((l) => l.split("\t"));
       if (houses.some(([n, a, o]) => tokens(n).join("") === number && km(p, { lat: from.lat + a / 1e5, lon: from.lon + o / 1e5 }) < within)) return true;
     }
   }
@@ -61,7 +62,7 @@ async function known(kind, name, p, within) {
 const region = new Map();
 function regionOf(lat, lon) {
   const [x, y] = cellsAround(lat, lon)[0].split("-").map((v) => v >> 3), key = `${x}-${y}`;
-  if (!region.has(key)) region.set(key, Array.from({ length: 64 }, (_, k) => `${x * 8 + (k & 7)}-${y * 8 + (k >> 3)}`).filter((c) => existsSync(join(dir, `cells/${c}.bin.gz`))));
+  if (!region.has(key)) region.set(key, Array.from({ length: 64 }, (_, k) => `${x * 8 + (k & 7)}-${y * 8 + (k >> 3)}`).filter((c) => where[c]));
   return region.get(key);
 }
 

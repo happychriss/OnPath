@@ -6,9 +6,8 @@
                                                   # and the map cells in which a town has streets
   build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py
   build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
-  build_index.py OUT_DIR 10/531/342 [10/x/y …]    # single cells, from the published ones
 
-Output: towns.bin.gz, peaks.bin.gz, cells/X-Y.bin.gz and cells/X-Y.houses (read in ranges).
+Output: towns.bin.gz, peaks.bin.gz, and the names and house numbers of all cells in pack-N.bin, read in ranges (cells.json.gz).
 
 A names file (gzip): one JSON header line padded to 4 bytes, then the sections the header lists, in order. Words are
 grouped by length, so the worker compares a query word with every word of a similar length without unpacking anything.
@@ -18,16 +17,13 @@ import json
 import math
 import os
 import re
-import sqlite3
 import sys
-import tempfile
-import urllib.request
 from array import array
 from collections import defaultdict
 
-DATA = "https://plan.onpath.earth/data/cells/f2/"
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
 EUROPE = (-25.0, 34.0, 40.0, 71.0)
+PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
 POI_IMP = {"peak": 25, "hut": 30, "saddle": 20, "castle": 22, "museum": 20, "train": 25, "waterfall": 20}
@@ -307,49 +303,33 @@ def build_cells(out, parts):
     size = sorted(d[1] for d in done)
     print(f"{len(done)} cells: {sum(d[0] for d in done)} names, {sum(size) / 1e6:.0f} MB packed (median {size[len(size) // 2] / 1e3:.0f} kB, "
           f"9 of 10 under {size[len(size) * 9 // 10] / 1e3:.0f} kB, largest {size[-1] / 1e6:.1f} MB), house numbers {sum(d[2] for d in done) / 1e6:.0f} MB")
+    pack(out)
 
 
-def fetch(path):
-    req = urllib.request.Request(DATA + path, headers={"User-Agent": "onpath-search-trial"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return r.read()
-
-
-def build_cell(out, cell):
-    z, x, y = cell.split("/")
-    base = f"{cell}/{json.loads(fetch(cell + '/current.json'))['version']}/"
-    items = []
-    for f in json.loads(fetch(base + "pois.geojson"))["features"]:
-        p, (lon, lat) = f["properties"], f["geometry"]["coordinates"][:2]
-        if p.get("name") and words_of(p["name"]):
-            items.append({"name": p["name"], "words": words_of(p["name"], p.get("alt")), "imp": POI_IMP.get(p["kind"], 10),
-                          "kind": p["kind"], "lat": round(lat * 1e5), "lon": round(lon * 1e5)})
-    houses = bytearray()
-    with tempfile.NamedTemporaryFile(suffix=".sqlite") as t:
-        t.write(fetch(base + f"addresses/{z}-{x}-{y}.sqlite"))
-        t.flush()
-        db = sqlite3.connect(t.name)
-        town = {i: n for i, n in db.execute("SELECT id, name FROM town")}
-        numbers = defaultdict(list)
-        for s, num, lat, lon in db.execute("SELECT street, num, lat, lon FROM house"):
-            numbers[s].append((num, lat, lon))
-        extra = defaultdict(set)  # the word table holds stem and suffix of compound names ("laurin", "strasse")
-        for w, s in db.execute("SELECT w, street FROM word"):
-            extra[s].add(w)
-        for i, name, alt, tn, loc, lat, lon in db.execute("SELECT id, name, alt, town, loc, lat, lon FROM street"):
-            words = words_of(name, alt) | {w for w in extra[i] if w.isascii() and len(w) <= 31}
-            if not words:
-                continue
-            line = "\n".join(f"{n}\t{a - lat}\t{o - lon}" for n, a, o in numbers[i]).encode()
-            area = ", ".join(dict.fromkeys(v for v in (town.get(loc), town.get(tn)) if v))
-            items.append({"name": name, "words": words, "imp": 5, "kind": "street", "area": area, "lat": lat, "lon": lon,
-                          "houses": (len(houses), len(line))})
-            houses += line
-        db.close()
-    os.makedirs(os.path.join(out, "cells"), exist_ok=True)
-    write_names(os.path.join(out, "cells", f"{x}-{y}.bin.gz"), items)
-    with open(os.path.join(out, "cells", f"{x}-{y}.houses"), "wb") as f:
-        f.write(houses)
+def pack(out):
+    """All cells in a few big files, read in ranges: 25,000 small files would take hours to put online. cells.json.gz says
+    where each cell is: its pack, offset and length, then the pack and offset of its house numbers."""
+    folder, where, packs = os.path.join(out, "cells"), {}, 0
+    names = sorted(f[:-7] for f in os.listdir(folder) if f.endswith(".bin.gz"))
+    for ending in (".bin.gz", ".houses"):
+        f, size = None, PACK
+        for name in names:
+            with open(os.path.join(folder, name + ending), "rb") as c:
+                data = c.read()
+            os.remove(os.path.join(folder, name + ending))
+            if size + len(data) > PACK:
+                if f:
+                    f.close()
+                f, size, packs = open(os.path.join(out, f"pack-{packs}.bin"), "wb"), 0, packs + 1
+            where.setdefault(name, []).extend([packs - 1, size, len(data)] if ending == ".bin.gz" else [packs - 1, size])
+            f.write(data)
+            size += len(data)
+        if f:
+            f.close()
+    os.rmdir(folder)
+    with open(os.path.join(out, "cells.json.gz"), "wb") as f:
+        f.write(gzip.compress(json.dumps(where, separators=(",", ":")).encode(), 9, mtime=0))
+    print(f"{len(where)} cells in {packs} packs")
 
 
 if __name__ == "__main__":
@@ -363,5 +343,4 @@ if __name__ == "__main__":
     elif sys.argv[2] == "cells":
         build_cells(sys.argv[1], sys.argv[3])
     else:
-        for c in sys.argv[2:]:
-            build_cell(sys.argv[1], c)
+        sys.exit(__doc__)

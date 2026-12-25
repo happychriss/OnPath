@@ -3,7 +3,8 @@ import { Names, queryWords, tokens } from "./names.js";
 
 export const TOWNS_KEY = "towns.bin.gz";
 const PEAKS_KEY = "peaks.bin.gz"; // peaks and huts, kept in memory like the towns
-const KEPT = [TOWNS_KEY, PEAKS_KEY];
+const CELLS_KEY = "cells.json.gz"; // where the areas are
+const KEPT = [TOWNS_KEY, PEAKS_KEY, CELLS_KEY];
 const SPACES = 3;        // towns a query may mean, searched side by side
 const MARGIN_KM = 5;     // a street or restaurant may lie across the area's border
 const PEAK_KM = 20;     // a peak or hut named with a town
@@ -71,17 +72,41 @@ const bits = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 export class Reader {
   constructor(store, memory) { this.store = store; this.memory = memory; this.reads = 0; this.bytes = 0; this.steps = []; }
 
-  async names(key) {
+  /** Where the areas are in the packs (build_index.py "pack"): area → [pack, offset, length, pack and offset of the house numbers]. */
+  async where() {
+    const kept = this.memory.get(CELLS_KEY);
+    if (kept) return kept;
+    this.reads++;
+    const o = await this.store.get(CELLS_KEY);
+    if (!o) throw new Error("the list of areas is missing");
+    this.bytes += o.size ?? 0;
+    const where = await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).json();
+    this.memory.set(CELLS_KEY, where);
+    return where;
+  }
+
+  /** The names of an area; null: no names there. */
+  async area(cell) {
+    const at = (await this.where())[cell];
+    return at ? this.names("cell " + cell, `pack-${at[0]}.bin`, { range: { offset: at[1], length: at[2] } }) : null;
+  }
+
+  async houses(cell, offset, length) {
+    const at = (await this.where())[cell];
+    return this.part(`pack-${at[3]}.bin`, at[4] + offset, length);
+  }
+
+  async names(key, file = key, range = undefined) {
     const kept = this.memory.get(key);
     if (kept !== undefined) return kept;
     this.reads++;
-    const o = await this.store.get(key);
+    const o = await this.store.get(file, range);
     let names = null;
     if (o) {
-      this.bytes += o.size ?? 0;
+      this.bytes += range?.range.length ?? o.size ?? 0;
       names = new Names(await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
     }
-    if (!KEPT.includes(key)) while (this.memory.size > 24) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
+    if (!KEPT.includes(key)) while (this.memory.size > 14) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
     this.memory.set(key, names);
     return names;
   }
@@ -134,7 +159,7 @@ export async function search(text, near, reader, regionOf) {
   const kindMask = (k) => asked.reduce((m, a, b) => (a && a.split(" ").includes(k) ? m | 1 << b : m), 0);
   const kindValue = (k) => (!wanted ? 0 : wanted.split(" ").includes(k) ? 1 : -1.5);
   const exact = (h, mask) => h.typos === 0 && (mask & must) === must;
-  const [towns, peaks] = await reader.step("towns", () => Promise.all(KEPT.map((k) => reader.names(k))));
+  const [towns, peaks] = await reader.step("towns", () => Promise.all([reader.names(TOWNS_KEY), reader.names(PEAKS_KEY), reader.where()]));
   if (!towns) throw new Error("the list of towns is missing");
 
   // with a house number a street is meant, unless the number belongs to the name
@@ -174,7 +199,7 @@ export async function search(text, near, reader, regionOf) {
   }
 
   const areas = async (cells) => {
-    const rows = [], loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.names(`cells/${c}.bin.gz`)])));
+    const rows = [], loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.area(c)])));
     for (const [c, from, names] of loaded) {
       if (!names) continue;
       const inArea = names.head.areas.map((a) => { // the query's words that the town or district of a street says
@@ -246,7 +271,7 @@ async function finish(rows, number, reader) {
     if (number && r.kind === "street" && r.names.houseLen[r.i] && pieces.length < HOUSE_READS) pieces.push([first ?? r, r]);
   }
   await reader.step("house numbers", () => Promise.all(pieces.map(async ([, r]) => {
-    const list = await reader.part(`cells/${r.cell}.houses`, r.names.houseOff[r.i], r.names.houseLen[r.i]);
+    const list = await reader.houses(r.cell, r.names.houseOff[r.i], r.names.houseLen[r.i]);
     const lines = list.split("\n").map((l) => l.split("\t"));
     const line = lines.find(([n]) => tokens(n).join("") === number) ?? lines.find(([n]) => tokens(n).includes(number)); // "648/12": either number
     if (line) r.house = { number: line[0], lat: r.lat + line[1] / 1e5, lon: r.lon + line[2] / 1e5, area: r.names.areaOf(r.i) };
@@ -259,5 +284,5 @@ async function finish(rows, number, reader) {
     const r = out[k], first = out.findIndex((o) => !o.number && o.kind === "street" && o.name === r.name && km(o.lat, o.lon, r.lat, r.lon) < 3);
     if (r.number && first >= 0 && first < k) out.splice(first, 0, ...out.splice(k, 1));
   }
-  return out.map((r) => ({ name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact }));
+  return out.map((r) => ({ sub: r.kind, street: r.name, number: r.number, name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact }));
 }

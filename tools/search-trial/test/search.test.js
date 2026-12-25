@@ -28,7 +28,7 @@ before(() => {
   execFileSync("python3", ["-c", `
 import os, sys
 sys.path.insert(0, ${JSON.stringify(HERE)})
-from build_index import write_names, words_of, build_peaks
+from build_index import write_names, words_of, build_peaks, pack
 out = ${JSON.stringify(dir)}
 os.makedirs(out + "/cells")
 def item(name, lat, lon, imp, kind, area="", **more):
@@ -54,6 +54,7 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece)
+pack(out)
 `]);
 });
 
@@ -103,6 +104,12 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   const ok = await (await get("/search?q=Olive%20Hilden&cold", store)).json();
   assert.equal(ok.rows[0].name, "Restaurant Olive");
   assert.ok(ok.trial.reads >= 2);
+  const api = async (q, lang = "de") => (await (await get(`/api/?q=${encodeURIComponent(q)}&lat=51.18&lon=6.93&limit=10&lang=${lang}`, store)).json()).features;
+  const [house] = await api("Mittelstr. 40, Hilden");
+  assert.deepEqual(house, { type: "Feature", geometry: { type: "Point", coordinates: [6.933, 51.169] }, properties: { osm_key: "place", osm_value: "house", type: "house", exact: true, street: "Mittelstraße", housenumber: "40", city: "Hilden" } });
+  const town = async (lang) => (await api("Bolzano", lang))[0].properties;
+  assert.deepEqual([(await town("de")).name, (await town("it")).name, (await town("de")).osm_value, (await town("de")).country], ["Bozen", "Bolzano", "city", "Italien"]);
+  assert.deepEqual(await api("Xyzzyxyz"), []);
   const said = t.mock.method(console, "error", () => {});
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
   assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
