@@ -303,7 +303,15 @@ jobs:
               for tc in ET.parse(f).getroot().iter("testcase"):
                   x = [y.text or "" for y in tc.iter("failure")]
                   print("CASE", tc.get("classname"), tc.get("name"), tc.get("time"), "RED " + x[0][:3000] if x else "ok")
+          import base64
+          pics = sorted(glob.glob("e2e-out/**/*.png", recursive=True)); print("PICS", " ".join(p.split("/")[-1] for p in pics))
+          for f in pics:
+              if "stuck" in f or "tour-guide" in f:
+                  b = base64.b64encode(open(f, "rb").read()).decode(); print("PNGBEGIN", f)
+                  for i in range(0, len(b), 3000): print(b[i:i + 3000])
+                  print("PNGEND")
           PY
+          grep -hE "\[(setup|voice|tour|app|perf)\]| NewcomerE2E" e2e-out/logcat.txt | cut -c1-300 | tail -150 || true
 
       # a skipped test case would be green without testing anything (e.g. the key did not reach the build). The Android
       # test runner writes a skip (a failed assumption) into the JUnit XML as a <failure> with AssumptionViolatedException
