@@ -131,7 +131,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   let chipHit: Hit | null = null;
   /** The menu is about to open by itself or being built: the pin alone, the name is the menu's title (the app's SharedPlaceMenu.nameHeld). */
   let nameHeld = false;
-  const showChip = () => {
+  const showName = () => {
     const el = chip?.getElement();
     if (el) el.style.display = nameHeld || popup || !card.hidden ? 'none' : '';
   };
@@ -392,7 +392,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     chipEl.addEventListener('click', (e) => { e.stopPropagation(); void openPinMenu(h); });
     chip = new maplibregl.Marker({ element: chipEl, anchor: 'top', offset: [0, CHIP_GAP] }).setLngLat([h.lon, h.lat]).addTo(host.map);
     chipHit = h;
-    nameHeld = !pinOnly; showChip();
+    nameHeld = !pinOnly; showName();
     void updateJoin();
     if (fly) host.placeShown?.(h.lat, h.lon);
     if (pinOnly) return;
@@ -411,7 +411,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const arrived = () => {
       for (const e of events) map.off(e, hand);
       if (my !== picked || !marker) return; // a newer pick, a close or Cancel came first
-      if (byHand) { nameHeld = false; showChip(); console.info('[search] found place: menu not opened – map moved by hand'); return; }
+      if (byHand) { nameHeld = false; showName(); console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };
     // a park with its area (Photon's extent): the whole park in the free room (captain 2026-12-11 – who looks for a park
@@ -433,12 +433,12 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   const openPinMenu = async (h: Hit) => {
     closeMenu(false); host.closeMapMenu();
     const my = ++menuGen;
-    nameHeld = true; showChip();
+    nameHeld = true; showName();
     let rows: PinRows;
-    try { rows = await host.pinMenu(h); } catch (e) { if (my === menuGen) { nameHeld = false; showChip(); } console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
+    try { rows = await host.pinMenu(h); } catch (e) { if (my === menuGen) { nameHeld = false; showName(); } console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
     if (my !== menuGen || chipHit !== h) return; // closed, another pick or the pin removed meanwhile
     host.closeMapMenu(); // one opened while the rows were asked for
-    try { showMenu(h, rows, null); } finally { nameHeld = false; showChip(); }
+    try { showMenu(h, rows, null); } finally { nameHeld = false; showName(); }
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
@@ -512,7 +512,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     popup?.remove(); popup = null; menuAt = null;
     const was = !card.hidden;
     card.hidden = true; card.replaceChildren(); card.classList.remove('pinmenucard', 'opens'); card.style.maxHeight = '';
-    nameHeld = false; showChip();
+    nameHeld = false; showName();
     if (was) host.cardShown?.(false);
     if (shown && clear) queueMicrotask(chipClear); // after the row's act: an add takes the pin away, nothing to move
   };

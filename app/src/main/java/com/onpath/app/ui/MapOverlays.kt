@@ -104,7 +104,8 @@ fun stopLabel(i: Int, count: Int, name: String?): String = name?.takeIf { it.isN
  * It belongs to the map like the pin: MapScreen draws it right over the map, **under** every menu, sheet, box and button
  * ([MapOverlayHost] draws the menus over them) – so it never lies on one (Chriss 2026-12-25). Only where the plan can be
  * edited – nothing in Navigate or while a track is shown (the pin itself stays there, MapScreen hides it in Navigate).
- * Not while the pin's own menu is open or about to open (the name is its title; on the flight the pin alone), nor under the search page (no hidden button for TalkBack).
+ * Not while the pin's own menu is open or about to open (the name is its title; on the flight the pin alone), nor under
+ * the search page (no hidden button for TalkBack).
  */
 @Composable
 fun PinChipHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> Int, topPx: Int, bottomPx: Int) {
