@@ -43,7 +43,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     held; unlocked it is strong.
 11. A place found but not taken is a route-blue pin with its name as a button under it that opens the place's menu;
     a numbered circle is a point in the route, the blue dot is the user. A search pick or a shared place opens its menu
-    by itself; the pin goes when the place is added, with a new search, a new plan or „Abbrechen“ in its menu.
+    by itself; the pin goes when the place is added, with a new search, a new plan or „Abbrechen“ (or Back) in its menu;
+    the map stays there, during a tour it goes back to the user.
 
 **Text**
 12. A small fixed type scale in `sp`, so the phone's font size applies; nothing a hiker must read is below the second
