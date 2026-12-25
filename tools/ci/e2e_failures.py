@@ -10,7 +10,8 @@ import xml.etree.ElementTree as ET
 LINES = 200
 STACK = 12
 WIDTH = 400
-APP = re.compile(r"\b[VDIWEF] (OnPath\w*|AndroidRuntime|TestRunner) *:")
+# the app's lines, a crash, a test's begin and end – not the shell's runtime starts nor the stack the report has already
+APP = re.compile(r"\b(?:[VDIWEF] OnPath\w* *:|E AndroidRuntime *:|[IE] TestRunner *: (?:started|finished|failed): )")
 
 
 def red(out):

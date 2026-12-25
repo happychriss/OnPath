@@ -23,6 +23,8 @@ ADB = textwrap.dedent("""\
     echo "12-25 04:00:01.0  1  1 I TestRunner: started: t(a.CorePlanE2ETest)"
     echo "12-25 04:00:02.0  1  1 I OnPath  : [plan] Pin chip tapped"
     echo "12-25 04:00:02.1  1  1 E EGL_emulation: noise"
+    echo "12-25 04:00:02.2  1  1 D AndroidRuntime: Shutting down VM"
+    echo "12-25 04:00:02.3  1  1 E AndroidRuntime: FATAL EXCEPTION: main"
     echo "12-25 04:00:03.0  1  1 I TestRunner: finished: t(a.CorePlanE2ETest)"
     echo "12-25 04:00:04.0  1  1 I OnPath  : [plan] of the test after"
     """)
@@ -62,8 +64,8 @@ class E2eRun(unittest.TestCase):
         _, r = self.start("a.CorePlanE2ETest", red=True)
         self.assertEqual(1, r.returncode)
         said = r.stdout[r.stdout.index("::group::E2E red: 1 "):]
-        for text in ("a.CorePlanE2ETest#t", "timeout: the pin", "X.kt:380", "Pin chip tapped"): self.assertIn(text, said)
-        for text in ("EGL_emulation", "of the test before", "of the test after"): self.assertNotIn(text, said)
+        for text in ("a.CorePlanE2ETest#t", "timeout: the pin", "X.kt:380", "Pin chip tapped", "FATAL EXCEPTION"): self.assertIn(text, said)
+        for text in ("EGL_emulation", "Shutting down VM", "of the test before", "of the test after"): self.assertNotIn(text, said)
 
     def test_no_list_runs_the_shard_once(self):
         rc, classes, calls = self.run_in("", "3")
