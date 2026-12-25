@@ -20,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** The first start's map window with the reason for the download ([FirstMapWhy], owner 2026-12-25): loading and offline. */
+/** The first start's map window with the reason for the download ([FirstMapWhy], owner 2026-12-25): loading, offline, the server builds. */
 abstract class FirstMapWhyShots(fontScale: Float) {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale), showSystemUi = false)
@@ -32,6 +32,7 @@ abstract class FirstMapWhyShots(fontScale: Float) {
 
     @Test fun loading() = shot(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, bytes = 24 * mb, gotBytes = 8 * mb, asked = true))
     @Test fun offline() = shot(MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, asked = true))
+    @Test fun building() = shot(MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, asked = true, building = true))
 
     private fun shot(m: MapLoadUi) = paparazzi.snapshot {
         OnPathTheme {

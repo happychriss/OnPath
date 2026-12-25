@@ -66,10 +66,16 @@ object FirstMapCard {
         return Ui.Loading
     }
 
-    /** The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's caller's). */
+    /**
+     * The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's
+     * caller's); [why]: the phone's very first map, its window also says offline that the map comes with the network.
+     */
     fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean,
-              hidden: Set<CellId> = emptySet()): Boolean =
-        !hidden.containsAll(job.cells) && of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available) == Ui.Loading
+              hidden: Set<CellId> = emptySet(), why: Boolean = false): Boolean {
+        if (hidden.containsAll(job.cells)) return false
+        val ui = of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available)
+        return ui == Ui.Loading || why && ui == Ui.Offline
+    }
 }
 
 /** At this font scale and above the card may be wider (no map controls beside it then). */

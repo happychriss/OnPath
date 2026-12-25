@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the planner has no such step. The build notice `maps_build_new_few` (new words) is shared, reason (3). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/cell-near-5km, Chriss): parity reason (1) app only – the phone's first map (after the location step) asks for its areas so that the request tells no more than about 5 × 5 km; the planner has no such step. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.

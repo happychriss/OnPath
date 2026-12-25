@@ -46,6 +46,8 @@ data class MapLoadUi(
     val late: Boolean = false,
     /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner: Madrid is not „deine Gegend“). */
     val here: Boolean = true,
+    /** The phone's very first map: the window says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „Weiter“ closes it. */
+    val firstMap: Boolean = false,
     /** The server builds the map for this place first (queued / building): the window says so (owner, Hinweistext 12). */
     val building: Boolean = false,
     /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, owner) – its own line says so. */
@@ -235,7 +237,7 @@ data class MapLoadUi(
         }
 
         /**
-         * „Das dauert einmalig ein paar Minuten, danach sind sie sofort da. …“ – never a number (owner, Fassung C:
+         * „Das dauert einmalig ein paar Minuten, danach geht das Laden für alle wesentlich schneller.“ – never a number (owner, Fassung C:
          * the time left stands at the bar's right end, [barLabel]); the planner's WebWait says the same.
          */
         val BUILD_NEW_TEXT: String get() = Txt.s(Res.string.maps_build_new_few)

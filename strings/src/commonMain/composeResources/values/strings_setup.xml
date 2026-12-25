@@ -3,7 +3,7 @@
 <resources>
     <string name="setup_welcome_title">Welcome to OnPath</string>
     <string name="setup_welcome_text">OnPath shows your map offline and guides you on the way.</string>
-    <string name="setup_first_loc_why">For your position on the map. Your location and tours are stored locally on your phone and are not shared, unless you choose to share them with your browser.</string>
+    <string name="setup_first_loc_why">For your position on the map. Your exact location and your tours always stay on your phone. You decide what you share, for example planned tours with the browser, to go on planning on your computer.</string>
     <string name="setup_later">Later</string>
     <string name="setup_step_of">Step %1$d of %2$d</string>
     <string name="setup_continue">Continue</string>
@@ -17,25 +17,25 @@
     <string name="setup_taken_phone">Your phone removed this because OnPath was not used for some months. That is normal – set it up again here.</string>
     <string name="setup_taken_off">This has been switched off since you last used OnPath.</string>
     <string name="setup_loc_title">Your location</string>
-    <string name="setup_loc_why">For the dot on the map and your track. Your location and tours are stored locally on your phone and are not shared, unless you choose to share them with your browser.</string>
-    <string name="setup_loc_do">On the next screen: choose “Precise” and “While using the app”.</string>
+    <string name="setup_loc_why">For the dot on the map and your track. Your exact location and your tours always stay on your phone. You decide what you share, for example planned tours with the browser, to go on planning on your computer.</string>
+    <string name="setup_loc_do">Next, choose “Precise” and “While using the app”.</string>
     <string name="setup_loc_denied">No problem – the map and planning work without it. Only the dot on the map and tours need your location.</string>
     <string name="setup_loc_blocked">Android does not ask again. Tap Continue → Permissions → Location and choose “Allow only while using the app” and turn on “Use precise location”.</string>
     <string name="setup_precise_title">Precise location</string>
-    <string name="setup_precise_why">A tour needs your precise location – an approximate one is often a kilometer off.</string>
-    <string name="setup_precise_do">On the next screen, change to precise location.</string>
+    <string name="setup_precise_why">To guide you on the way, OnPath needs your precise location.</string>
+    <string name="setup_precise_do">Next, choose “Precise”.</string>
     <string name="setup_locon_title">Location is off</string>
     <string name="setup_locon_row">Phone location</string>
     <string name="setup_saver_row">Battery saver</string>
     <string name="setup_locon_why">When location is off on your phone, no app knows where you are – not even OnPath.</string>
     <string name="setup_locon_do">Tap Continue and switch location on.</string>
     <string name="setup_notif_title">Notifications</string>
-    <string name="setup_notif_why">With them your lock screen shows the next turn (“Left in 300 m · arrive 13:00”) – and you know at once when you leave the route. Your tour and buzzes work without them too.</string>
+    <string name="setup_notif_why">With them you see the next turn on your lock screen (“Left in 300 m”) and know at once when you leave the route.</string>
     <string name="setup_notif_do">Allow notifications for OnPath.</string>
     <string name="setup_notif_blocked">Tap Continue and switch notifications for OnPath on.</string>
     <string name="setup_notif_none">No notifications on the lock screen. Change it under Settings → Navigation → Phone setup.</string>
     <string name="setup_vib_title">Vibration</string>
-    <string name="setup_vib_why">With the phone in your pocket OnPath buzzes before junctions: one = left, two = right, three long = off the route. The test shows whether you feel it.</string>
+    <string name="setup_vib_why">OnPath buzzes before junctions, in your pocket too: one = left, two = right, three long = off the route.</string>
     <string name="setup_vib_do">Hold the phone in your hand and tap Test.</string>
     <string name="setup_vib_test">Test</string>
     <string name="setup_vib_question">Did you feel one buzz, then two?</string>
@@ -45,17 +45,18 @@
     <string name="setup_vib_sound_settings">Open sound settings</string>
     <string name="setup_vib_none">This phone cannot vibrate. OnPath shows each turn on the screen and on the lock screen instead (“Left in 300 m”) – so keep notifications on.</string>
     <string name="setup_bat_title">Battery</string>
-    <string name="setup_bat_why">If your phone limits OnPath's battery use, it can stop OnPath on the way – part of your track goes missing and the buzzes stop.</string>
-    <string name="setup_bat_do">Tap Continue → Battery and choose Unrestricted – not Restricted.</string>
+    <string name="setup_bat_why">So that OnPath reliably records your whole tour, please change this setting:</string>
+    <string name="setup_bat_row_why">So that OnPath reliably records your whole tour.</string>
+    <string name="setup_bat_do">Tap Continue → Battery and choose “Unrestricted”.</string>
     <string name="setup_brand_title">%1$s phones</string>
     <string name="setup_brand_done">I did it</string>
     <string name="setup_saver_title">Battery saver is on</string>
-    <string name="setup_saver_why">On this phone battery saver turns location off as soon as the screen goes off – then part of your track goes missing.</string>
+    <string name="setup_saver_why">So that OnPath records reliably with the screen off too, turn battery saver off for the tour.</string>
     <string name="setup_saver_ok_why">Battery saver is on, but on this phone it keeps GPS running with the screen off – your track stays complete.</string>
-    <string name="setup_saver_do">Turn battery saver off for the tour – or keep the screen on.</string>
     <string name="setup_unused_title">When you don't use OnPath for a while</string>
-    <string name="setup_unused_why">If you don't open OnPath for a few months, say over winter, Android removes the permissions you gave it, like your location. On your first tour of the season OnPath then asks again – a few taps. With this switched off, everything simply keeps working after the break.</string>
-    <string name="setup_unused_do">Tap Continue and switch off the setting for unused apps (on Pixel: “Pause app activity if unused”).</string>
+    <string name="setup_unused_why">So that OnPath is ready right away even after a long break, say over winter, please change this setting:</string>
+    <string name="setup_unused_row_why">So that OnPath is ready right away even after a long break, say over winter.</string>
+    <string name="setup_unused_do">Tap Continue and switch off “Pause app activity if unused”. The name can be a little different on your phone.</string>
     <string name="setup_unused_on">On – after a long break OnPath asks again</string>
     <string name="setup_unused_off">Off – access stays</string>
     <string name="setup_state_ok">Done</string>
@@ -76,13 +77,13 @@
         <item quantity="other">%1$d items needed for tours</item>
     </plurals>
     <string name="setup_voice_title">Spoken directions</string>
-    <string name="setup_voice_why">On a tour OnPath tells you in good time where to turn – only where you could go wrong. Works without the internet.</string>
+    <string name="setup_voice_why">On the way OnPath tells you in good time where to turn, even without the internet.</string>
     <string name="setup_voice_do">Turn up the volume and tap Test.</string>
     <string name="setup_voice_loaded">The voice is on your phone. OnPath just said a sentence.</string>
     <string name="setup_voice_question">Did you hear the sentence?</string>
     <string name="setup_voice_yes">Yes, I heard it</string>
     <string name="setup_voice_not_heard">Then the sound is too low. Press volume up while the test plays, then test again.</string>
-    <string name="setup_voice_missing">Your phone has no offline voice for this language yet. Tap Load voice, choose the language and download it – after that it works without the internet.</string>
+    <string name="setup_voice_missing">Your phone still needs the voice for this. Tap “Load voice” and download your language.</string>
     <string name="setup_voice_load">Load voice</string>
     <string name="setup_voice_none">This phone has no speech output. OnPath guides you by vibration and on the screen.</string>
     <string name="setup_voice_in_google">Your phone’s speech output (“%1$s”) has no voice for %2$s. So OnPath uses Speech Services by Google – load the voice there.</string>
