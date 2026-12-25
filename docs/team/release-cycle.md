@@ -16,9 +16,10 @@ The whole go-live picture (two apps, which server): [`go-live.md`](go-live.md). 
 **App and planner always go together** (owner 2026-12-24): the same `main` hash reaches „OnPath Test“ and the test
 planner (step 1), and the release and the production planner (step 2). Neither side ships alone.
 
-1. **Test app.** A branch lands on `main` in a train after the captain's go (merge thread). Each green train gives a
-   `test-<hash>` pre-release (full hash) and the same hash on the **test** planner by itself (`after-train.yml`, once unit
-   and web are green on `main`); `main` rolls out the test map
+1. **Test app.** A branch lands on `main` in a train after the captain's go (merge thread). Each green `main`
+   commit (train or merged pull request) with app or planner code that is not out yet gives a `test-<hash>` pre-release
+   (full hash) and the same hash on the **test** planner by itself (`after-train.yml`, once unit and web are green on
+   `main`); `main` rolls out the test map
    server by itself (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`). The owner taps Update in „OnPath Test“
    (Developer tools → „Interne Updates“; Android asks for one tap on Install). The same from the cloud and from donald:
    everything runs in GitHub.

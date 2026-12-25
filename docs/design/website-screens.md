@@ -180,7 +180,7 @@ again, never the whole set.
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
-| N01 | `N01-web-rundtour-wunsch` | planner: „Rundtour von hier“ – activity, two range sliders (time, ascent), Ziel chips, Abbrechen · OK | web-rundtour-wunsch · – (new) | – | `suggest.ts`, `suggest.css` |
+| N01 | `N01-web-rundtour-wunsch` | planner: „Rundtour von hier“ – activity, two range sliders (time, ascent), Vorlieben chips, Abbrechen · OK | web-rundtour-wunsch · – (new) | – | `suggest.ts`, `suggest.css` |
 | N02 | `N02-web-rundtour-kartenreihe` | planner: the card row along the map's bottom, the chosen card's loop alone on the map | web-rundtour · – (new) | – | `suggest.ts`, `suggest.css` |
 | N03 | `N03-handy-rundtour-von-hier` | phone: a place's menu, „Rundtouren vorschlagen“ under „Als Ziel“ · „Als Start“ (empty plan only) | rundtour-menue · – (new) | – | `domain/PinMenuPlace.kt`, `ui/MapOverlays.kt` |
 | N04 | `N04-handy-rundtour-kartenreihe` | phone: „5 Rundtouren“, one card in front, the next looking in, the chosen loop on the map | rundtour-karten · – (new) | `cards` | `ui/suggest/SuggestSheet.kt`, `ui/suggest/SuggestSlice.kt` |

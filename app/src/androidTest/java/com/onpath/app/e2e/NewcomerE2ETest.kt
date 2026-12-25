@@ -24,6 +24,8 @@ import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.maps_first_offline
+import com.onpath.strings.maps_first_why_offline
+import com.onpath.strings.maps_first_why_sent
 import com.onpath.strings.maps_offline_text
 import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
@@ -192,6 +194,20 @@ class NewcomerE2ETest : E2EBase() {
             n.permissionDialog("permission_allow_foreground_only_button", "allow-dialog")
         }
         n.closeGuide()
+
+        // the first map's window says why it loads and that it comes with the network; „Weiter“ closes it for good – also
+        // at the second start, still without a map
+        val why = By.textContains(Txt.s(Res.string.maps_first_why_sent))
+        if (findFresh(By.textContains(Txt.s(Res.string.maps_first_why_offline)), 60_000) == null || findFresh(why, 5_000) == null) {
+            n.pic("no-first-map-why"); fail("offline first start: the first map's window does not say why and when it loads – ${state()}")
+        }
+        n.pic("first-map-why-offline")
+        clickText(Txt.s(Res.string.setup_continue))
+        assertTrue("„Weiter“ closes the first map's window", goneFresh(why, 15_000))
+        scenario.close()
+        hands.startActivity()
+        n.closeGuide()
+        if (findFresh(why, 10_000) != null) { n.pic("first-map-why-again"); fail("the first map's window came again at the second start – ${state()}") }
 
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
         val own = CellId.at(meran) ?: error("no map area at Meran")
