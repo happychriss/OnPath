@@ -44,6 +44,31 @@ class CellIdTest {
         assertEquals(c, east.first()); assertTrue(CellId(544, 361) in east)
     }
 
+    /**
+     * What the map server can read from the request for the phone's first map (owner 2026-12-25: at least about 5 × 5 km, on every latitude): all places
+     * that ask for the same areas lie in one box, and that box is never narrower or lower than 5 km. A step = 1/200 area.
+     */
+    @Test fun theFirstMapNeverTellsMoreThanFiveByFiveKilometres() {
+        val places = mapOf("Tenerife" to 28.3, "Meran" to 46.67, "Köln" to 50.94, "Oslo" to 59.9, "just south of the limit" to 66.9,
+            "Tromsø" to 69.65, "North Cape" to 71.1, "Svalbard" to 78.2)
+        val n = 200
+        for ((name, lat) in places) {
+            val c = CellId.at(lat, 7.0)!!; val b = c.bbox
+            val stepM = com.onpath.app.data.Geo.distance(c.center.lat, b[0], c.center.lat, b[2]) / n
+            val same = HashMap<List<CellId>, IntArray>() // the request → places, x from / to, y from / to
+            for (y in 0 until n) for (x in 0 until n) {
+                val p = GeoPoint(b[1] + (y + 0.5) / n * (b[3] - b[1]), b[0] + (x + 0.5) / n * (b[2] - b[0]))
+                val r = same.getOrPut(CellId.nearBox(p)) { intArrayOf(0, x, x, y, y) }
+                r[0]++; r[1] = minOf(r[1], x); r[2] = maxOf(r[2], x); r[3] = minOf(r[3], y); r[4] = maxOf(r[4], y)
+            }
+            for ((asked, r) in same) {
+                val w = r[2] - r[1] + 1; val h = r[4] - r[3] + 1
+                assertEquals("$name, $asked: the places fill their box", w * h, r[0])
+                assertTrue("$name, $asked: ${(w * stepM).toInt()} × ${(h * stepM).toInt()} m", minOf(w, h) * stepM >= 5_000 - 1.5 * stepM)
+            }
+        }
+    }
+
     @Test fun corridorAndBbox() {
         val line = listOf(GeoPoint(46.67, 11.16), GeoPoint(46.50, 11.35)) // Meran → Bozen
         val cells = CellId.alongLine(line, 2000.0)

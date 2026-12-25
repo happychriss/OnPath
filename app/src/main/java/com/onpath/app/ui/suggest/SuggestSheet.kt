@@ -100,7 +100,7 @@ import kotlin.math.roundToInt
 /*
  * The round-trip suggestions' screens (docs/design/tour-suggestions.md stage 4; the planner's web/app/src/suggest.ts
  * is the model): the wish sheet of sketch 5 B as a Material 3 dialog – activity as plain labels (no icons, owner),
- * time and ascent as one value each with − / + (owner, variant A), the Ziel chips, Abbrechen · OK
+ * time and ascent as one value each with − / + (owner, variant A), the Vorlieben chips, Abbrechen · OK
  * – and the panel in the plan
  * sheet: the wait, then the cards of sketch 4 A with the pills of sketch 7 (≤ 2 green + ≤ 2 yellow, no bars), side by side
  * in one row to swipe (sketch 8, owner).
@@ -192,7 +192,7 @@ internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChang
             ) { dir -> onChange(wishNow.value.stepAscent(dir)) }
         }
         Column {
-            FieldHead(str(Res.string.suggest_ui_ziel), null)
+            FieldHead(str(Res.string.suggest_ui_prefs), null)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (z in SuggestWish.ZIEL) {
                     val on = z in wish.ziel

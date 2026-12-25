@@ -173,6 +173,36 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
             return out
         }
 
+        /**
+         * The cells the phone's first map is asked for with (the user's own position): [near] and what hides the place in a box.
+         * Own cell first, then row by row – one fixed order.
+         *
+         * Each side on its own: the neighbour comes along where its border is within [radiusM], and where one comes along on
+         * both axes, the one across the corner too. So the places that ask for the same areas always fill a box, and a
+         * request tells the map server no more than that box, at least about [radiusM] × [radiusM] (owner: 5 × 5 km). Cells
+         * get narrower towards the poles: below 3 × [radiusM] the nearer neighbour always comes, below 2 × both.
+         * Every cell within [radiusM] is in it ([CellTriggers.close] picks those).
+         */
+        fun nearBox(p: GeoPoint, radiusM: Double = 5000.0): List<CellId> {
+            val own = at(p) ?: return emptyList()
+            val b = own.bbox; val mid = own.center
+            // the cell's own size (at its middle), not the point's: every place of a cell follows one rule
+            val xs = sides((p.lon - b[0]) / (b[2] - b[0]), Geo.distance(mid.lat, b[0], mid.lat, b[2]), radiusM)
+            val ys = sides((b[3] - p.lat) / (b[3] - b[1]), Geo.distance(b[1], mid.lon, b[3], mid.lon), radiusM)
+            val out = arrayListOf(own)
+            for (dy in ys) for (dx in xs) {
+                val y = own.y + dy
+                if ((dx != 0 || dy != 0) && y in 0 until N) out += CellId((own.x + dx + N) % N, y)
+            }
+            return out
+        }
+
+        /** The steps (-1, 0, 1) of [nearBox] along one axis: the point at [share] (0..1) of a cell [spanM] wide. */
+        private fun sides(share: Double, spanM: Double, radiusM: Double): List<Int> {
+            val margin = when { spanM < 2 * radiusM -> 1.0; spanM < 3 * radiusM -> 0.5; else -> radiusM / spanM }
+            return listOfNotNull((-1).takeIf { share <= margin }, 0, 1.takeIf { 1 - share <= margin })
+        }
+
         /** Distance in metres from [p] to the nearest point of cell [c] (0 inside). */
         fun distanceToCell(p: GeoPoint, c: CellId): Double {
             val b = c.bbox

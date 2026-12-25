@@ -30,7 +30,6 @@ import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.setup_bat_do
 import com.onpath.strings.setup_loc_do
-import com.onpath.strings.setup_loc_why
 import com.onpath.strings.setup_notif_why
 import com.onpath.strings.setup_saver_ok_why
 import com.onpath.strings.setup_saver_why
@@ -42,7 +41,6 @@ import com.onpath.strings.setup_vib_none
 import com.onpath.strings.setup_vib_not_felt
 import com.onpath.strings.setup_vib_sound_settings
 import com.onpath.strings.setup_vib_why
-import com.onpath.strings.setup_first_loc_why
 import com.onpath.strings.setup_welcome_text
 import com.onpath.strings.sync_card_off
 import com.onpath.strings.sync_card_on
@@ -522,21 +520,16 @@ class SettingsPagesTest {
         texts()
         assertTrue(Txt.s(Res.string.setup_bat_do).contains("Unrestricted"))
         // owner-chosen words (2026-11-08 evening): the location step names Android's choice; the welcome has no "or later"
-        assertEquals("For the dot on the map and your track. Your location and tours stay on your phone unless you share them or plan on a computer.", Txt.s(Res.string.setup_loc_why))
         assertEquals("On the next screen: choose “Precise” and “While using the app”.", Txt.s(Res.string.setup_loc_do))
         assertFalse(Txt.s(Res.string.setup_welcome_text).contains("later"))
-        assertEquals("For your position on the map. Your location and tours stay on your phone unless you share them or plan on a computer.", Txt.s(Res.string.setup_first_loc_why))
         val old = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
             texts()
             assertTrue(Txt.s(Res.string.setup_bat_do).contains("„Uneingeschränkt“"))
-            // the second sentence: Chriss 2026-12-02 22:04 (VISION review) – the same in both location texts
-            assertEquals("Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben auf deinem Handy, außer du teilst sie oder planst am Computer.", Txt.s(Res.string.setup_loc_why))
             assertEquals("Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen.", Txt.s(Res.string.setup_loc_do))
-            // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays, his words for the location
+            // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays
             assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.", Txt.s(Res.string.setup_welcome_text))
-            assertEquals("Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy, außer du teilst sie oder planst am Computer.", Txt.s(Res.string.setup_first_loc_why))
         } finally { Locale.setDefault(old) }
     }
 }

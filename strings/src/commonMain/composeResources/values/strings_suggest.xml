@@ -112,7 +112,7 @@
     <string name="suggest_ui_time">Time</string>
     <string name="suggest_ui_length">Length</string>
     <string name="suggest_ui_ascent">Ascent</string>
-    <string name="suggest_ui_ziel">Goal</string>
+    <string name="suggest_ui_prefs">Preferences</string>
     <string name="suggest_ziel_gipfel">Summit</string>
     <string name="suggest_ziel_wasser">Water</string>
     <string name="suggest_ziel_aussicht">View</string>
