@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start and when an engine counts as silent; the planner has no voice. Nothing to do.
 - → [hp] (cloud 2026-12-25, whole size while the server builds, Chriss): parity reason (3) shared code – LoadAmount.kt names the most a load can be also once bytes are here. The planner shows no size for map areas and knows its routing data's. Nothing to do.
 - → [hp] (captain 2026-12-25): 17 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [hp] (cloud 2026-12-25, fix/update-finds-test-build, Chriss): parity reason (1) app only – a test build always finds the next test build (its own tag in the release list, no switch). Nothing to do.
@@ -34,6 +35,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once, an answer behind a busy app is no silence; holds fix/newcomer-notifications-ok (test only) – since 2026-12-25
 - [cloud] **memory in the log when MapLibre reports std::bad_alloc** (captain 2026-12-25, thread „Speicherfehler der Karte klären (Cloud)“), branch claude/project-thread-5dizqn: OnPathApp.kt, DiagnosticsRulesTest – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
 - [cloud] **„Nur Übersichtskarte“ flashes beside the turning sign** (Chriss), claude/project-thread-apqg0y: OverviewHintRule, MapScreen, MapDataFlow – since 2026-12-25
