@@ -940,6 +940,8 @@ jobs:
           cache-disabled: true
       - name: Load every jar the engine build and its JVM tests need (only on a miss)
         if: steps.deps.outputs.cache-hit != 'true'
+        # the entry stays until a Gradle file changes: only a fill that ran through is saved, a red job saves nothing
         run: |
-          ./gradlew -p web/engine --no-daemon --continue generateWasmGC copyWasmGCRuntime overviewStyle test 2>&1 | tee "$RUNNER_TEMP/warm.log" || true
+          set -eo pipefail
+          ./gradlew -p web/engine --no-daemon generateWasmGC copyWasmGCRuntime overviewStyle test 2>&1 | tee "$RUNNER_TEMP/warm.log"
           if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi
