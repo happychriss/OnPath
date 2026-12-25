@@ -1,5 +1,7 @@
 package com.onpath.app.map
 
+import android.app.ActivityManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -72,9 +74,10 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     fun arrive(soft: Boolean) {
         unwatch()
         val v = view
-        if (away.isEmpty() || !soft || v == null) return now()
+        if (away.isEmpty() || !soft || v == null || littleMemory(v.context)) return now()
         endPicture?.invoke()
         var picture: ImageView? = null
+        var still: Bitmap? = null
         var idle: MapView.OnDidBecomeIdleListener? = null
         var over = false
         val end = {
@@ -83,7 +86,8 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
                 unwatch()
                 endPicture = null
                 idle?.let { v.removeOnDidBecomeIdleListener(it) }
-                picture?.let { it.animate().cancel(); v.removeView(it) }
+                picture?.let { it.animate().cancel(); v.removeView(it); it.setImageDrawable(null) }
+                still?.recycle() // as large as the screen: freed now, not at the next garbage collection
                 show()
             }
         }
@@ -92,7 +96,8 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
         val failed = { e: Exception -> Problems.warn("map", "Detailed map not faded in, there at once", e); end() }
         try {
             map.snapshot { bitmap: Bitmap ->
-                if (over) return@snapshot
+                if (over) { bitmap.recycle(); return@snapshot }
+                still = bitmap
                 try { // called later by the map: the view may be gone, the style another one
                     val p = ImageView(v.context).apply {
                         setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_XY
@@ -127,6 +132,12 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
         map.addOnCameraMoveListener(l)
     }
 
+    /** A phone with little memory gets no picture as large as its screen: the detailed map is there at once. */
+    private fun littleMemory(context: Context): Boolean {
+        val am = context.getSystemService(ActivityManager::class.java) ?: return false
+        return am.isLowRamDevice || am.memoryClass <= LITTLE_MB
+    }
+
     private inline fun guarded(what: String, block: () -> Unit) = try { block() } catch (e: Exception) {
         Problems.warn("map", "Detailed map $what", e)
     }
@@ -147,5 +158,7 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
         /** Above every zoom of the map (18). */
         const val NEVER = 24f
         const val PICTURE_MS = 500L
+        /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
+        const val LITTLE_MB = 128
     }
 }
