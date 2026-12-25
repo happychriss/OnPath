@@ -151,9 +151,6 @@ class FirstMapDownloadE2ETest : E2EBase() {
         // 2026-11-30 01:34: after it nothing came any more, also with a network)
         val trento = GeoPoint(46.0700, 11.1200)
         val there = CellId.at(trento)!!
-        // with the system's animations on (the job turns them off): the second area comes in softly, and the far flight below
-        device.executeShellCommand("settings put global animator_duration_scale 1")
-        waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
         val own0 = pictures() // MapLibre's own (logo, compass)
         scenario.onActivity { a -> vm(a).planEdit.clearPlan(); vm(a).placeAdd.addPoint(trento) }
         fun window(): MapLoadUi? { var u: MapLoadUi? = null; scenario.onActivity { a -> val v = vm(a); u = v.mapData.mapLoadUi(v.cells.states.value, SystemClock.uptimeMillis()) }; return u }
@@ -162,6 +159,10 @@ class FirstMapDownloadE2ETest : E2EBase() {
         scenario.onActivity { vm(it).mapData.cancelLoadModal() }
         assertTrue("Abbrechen closes the window", window() == null)
         waitUntil("the second area loads on after Abbrechen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        // from here with the system's animations on (the job turns them off; not during the load: they keep the software
+        // renderer busy): the style with the new area, asked 2 s after the join, comes in softly, and the far flight below
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        waitUntil("animations on") { android.animation.ValueAnimator.areAnimatorsEnabled() }
         assertTrue("the window stays away", window() == null)
         // the still picture over the new style never keeps the new map back, and it goes
         waitUntil("the map shows the second area, the picture gone", 30_000L, onTimeout = { shot("second-area-not-shown"); "pictures ${pictures()}; ${state()}" }) {
