@@ -16,10 +16,11 @@ class FlightStress : E2EBase() {
         launch()
         pause(8_000, "start")
         android.util.Log.i("PROBE", "start hits=${hits()} animators=${android.animation.ValueAnimator.areAnimatorsEnabled()}")
+        val plainFirst = androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("plainFirst") == "true"
         val places = listOf(GeoPoint(27.26, 33.81), GeoPoint(46.67, 11.16))
         val n = intArrayOf(0, 0); var hidden = 0
         repeat(30) { i ->
-            val off = (i / 2) % 2 == 1 // both ways of each kind
+            val off = ((i / 2) % 2 == 1) != plainFirst // both ways of each kind
             com.onpath.app.map.SoftDetail.off = off
             val before = hits()
             android.util.Log.i("PROBE", "flight $i ${if (off) "PLAIN" else "HIDE"} begins")
