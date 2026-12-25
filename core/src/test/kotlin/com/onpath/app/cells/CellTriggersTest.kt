@@ -62,6 +62,18 @@ class CellTriggersTest {
         assertEquals(CellWhy.PLANNED, job.why)
         assertEquals(Triple(listOf(meran), CellReason.POINT, true), f.requests[0])
         assertEquals(Triple(listOf(east), CellReason.NEAR, false), f.requests[1])
+        // near a corner the area across it comes along (CellId.near): one request in the fixed order, the same list as the
+        // status asks for before – but nobody waits for it: it is the job's quiet part, and what is ready decides without it
+        val across = CellId(544, 362); val south = CellId(543, 362); val corner = GeoPoint(meran.bbox[1] + 0.036, meran.bbox[2] - 0.052)
+        val g = FakeCells(); val t = CellTriggers(g); val want = t.preview(corner)
+        assertEquals(CellId.near(corner), want)
+        val c = t.pointSet(corner)!!
+        assertEquals(listOf(Triple(listOf(meran), CellReason.POINT, true), Triple(listOf(east, south, across), CellReason.NEAR, false)), g.requests)
+        assertEquals(want, g.requests.flatMap { it.first })
+        assertEquals(listOf(meran, east, south), c.cells)
+        assertEquals(listOf(across), c.margin)
+        assertEquals(listOf(meran, east, south), CellTriggers.close(corner, want))
+        assertTrue("its request stays while the point does", CellTriggers.nearAny(across, listOf(corner)))
     }
 
     /** A tap asks first (owner): the preview requests nothing; where the detailed map is, nothing to ask. */

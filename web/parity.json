@@ -122,7 +122,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
+      "blob": "6f0862e10d76416e141b5c644400be85fa87a8d3"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -265,12 +265,12 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
-      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011)",
+      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011) · 2026-12-25 fix/cell-near-5km (reason 4): CellId.near / CellTriggers.close – neighboursOf / closeBy, same rule and order, the area across a corner comes along and the window does not wait for it",
       "web": [
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4"
+      "blob": "9b65f35dcd560946c5eeb21ba7ca76e4a0916e6f"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -589,7 +589,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c"
+      "blob": "6f0862e10d76416e141b5c644400be85fa87a8d3"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt",
@@ -805,7 +805,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "4c93c9a16427429db99ddf35169c0878b34a8c5c",
+      "blob": "6f0862e10d76416e141b5c644400be85fa87a8d3",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
@@ -822,7 +822,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "8c86d09c623548b33c9b2566e97267d28e1e5eb4",
+      "blob": "9b65f35dcd560946c5eeb21ba7ca76e4a0916e6f",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",

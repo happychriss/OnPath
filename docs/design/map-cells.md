@@ -32,7 +32,9 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 
 **When the map is loaded**
 4. Setting a point (start, destination, a stop, a moved point) where no detailed map is on the phone loads that area
-   and the neighbours close to the point.
+   and the neighbours close to the point. The neighbours are chosen so that all places asking for the same areas fill a
+   box of at least about 5 × 5 km, on every latitude: the map server never learns more about the place (owner). An area
+   that comes along only for that is not waited for.
 5. A search result or a place shared from another app, where there is no detailed map, loads that area and close
    neighbours at once.
 6. A short tap on the world map where there is no detailed map asks first, with the number of areas and the size; only
