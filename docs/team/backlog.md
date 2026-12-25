@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-25, fix/update-server-busy): parity reason (1) app only – the update check tries a busy GitHub once more, then says that the update server is not answering; the planner has no updater. Nothing to do.
 - → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.
 - → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
 - → [hp] (donald 2026-12-24, fix/search-card-stays, Chriss): parity reason (1) other side has it – the found place's name chip no longer lies on the open search page; in the planner the results list and the sheet lie over the chip already (read in the code, not tried in the browser). Nothing to do.

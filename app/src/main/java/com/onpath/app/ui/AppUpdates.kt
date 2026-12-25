@@ -76,7 +76,8 @@ class AppUpdates(
                 Problems.trace("update", "check (${if (manual) "manual" else "auto"}) failed: ${e.javaClass.simpleName}")
                 // Offline or GitHub unreachable: no user message for the automatic check, only the problem log.
                 Problems.info("update", "Update check failed (offline or GitHub unreachable)", e)
-                if (manual) UpdateState.Failed(Txt.s(Res.string.msg_update_check_failed)) else UpdateState.Idle
+                val text = if (e is AppUpdater.ServerBusy) Res.string.msg_update_server_busy else Res.string.msg_update_check_failed
+                if (manual) UpdateState.Failed(Txt.s(text)) else UpdateState.Idle
             }
             withContext(Dispatchers.Main) { update = result }
         }
