@@ -11,6 +11,7 @@ const MAX_CELLS = 6;     // Workers open six connections at a time
 const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10 of the inhabitants) an approximate town must be
                                          // to stand beside results that match exactly: begun = they only begin like the query
 const ROWS = 10;
+const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match: they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
@@ -125,14 +126,16 @@ export async function search(text, near, reader, regionOf) {
   const [towns, peaks] = await reader.step("towns", () => Promise.all(KEPT.map((k) => reader.names(k))));
   if (!towns) throw new Error("the list of towns is missing");
 
+  // with a house number a street is meant, unless the number belongs to the name
+  const noStreet = (name) => (number && !tokens(name).includes(number) ? 5 : 0);
   const rows = [], places = [];
   for (const [i, h] of hits(towns, words, last)) {
     const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = tokens(towns.name(i).split(" / ")[0]).length;
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
-    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town"), exact: exact(h, h.mask), begun: h.begun, town: true });
+    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)), exact: exact(h, h.mask), begun: h.begun, town: true });
     // the town usually ends the query, or begins it ("Hilden Olive")
-    if (words.length > 1 && h.mask !== whole) places.push({ lat, lon, mask: h.mask, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
+    if (words.length > 1 && h.mask !== whole) places.push({ lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
   }
   places.sort((a, b) => b.value - a.value);
   const spaces = [];
@@ -154,7 +157,7 @@ export async function search(text, near, reader, regionOf) {
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
     const shown = tokens(peaks.name(i)).join(""), other = h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
-    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(peaks.kindOf(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
+    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(peaks.kindOf(i)) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
   }
 
   const areas = async (cells) => {
@@ -173,7 +176,7 @@ export async function search(text, near, reader, regionOf) {
           if ((mask & full) !== full || !(h.mask & ~s.mask & ~said)) continue; // together they say the whole query, the item more than the town
           const dist = km(s.lat, s.lon, lat, lon);
           const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (s.mask ? 0.12 * dist : 0.8 * Math.log10(1 + dist))
-            + (said ? 1 : 0) + kindValue(kind) - (number && kind !== "street" ? 2 : 0); // with a house number a street is meant
+            + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
           if (!best || v > best.value) best = { value: v, mask };
         }
         if (best) rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value, exact: exact(h, best.mask), begun: h.begun, cell: c });
@@ -191,7 +194,8 @@ export async function search(text, near, reader, regionOf) {
     return finish([...rows, ...found], number, reader);
   }
   const cells = new Map(); // area → the towns that led to it; every town's own area before any neighbour
-  const lists = [...spaces, here].map((s) => [s, cellsAround(s.lat, s.lon)]);
+  // the person's own surroundings before towns that the query only resembles
+  const lists = [...spaces.filter((s) => !s.typos), here, ...spaces.filter((s) => s.typos)].map((s) => [s, cellsAround(s.lat, s.lon)]);
   for (let k = 0; k < 4; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
   rows.push(...await areas(cells));
   return finish(rows, number, reader);
@@ -207,28 +211,28 @@ async function finish(rows, number, reader) {
     const famous = rows.filter((r) => !r.exact && r.town && r.imp >= known + (whole ? FAMOUS.whole : FAMOUS.begun)).slice(0, 2);
     shown = whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
   }
-  const out = [], seen = [];
+  // a street comes in several pieces (at the borders of areas, towns and districts): the piece that has the house stands for all
+  const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : 0.1);
+  const out = [], pieces = [];
   for (const r of shown) {
     if (out.length === ROWS) break;
     r.name = r.names.name(r.i);
     r.kind = r.names.kindOf(r.i);
-    if (seen.some((s) => s.name === r.name && km(s.lat, s.lon, r.lat, r.lon) < (r.kind === "street" ? 1.5 : 0.1))) continue;
-    seen.push({ name: r.name, lat: r.lat, lon: r.lon });
-    out.push(r);
+    const first = out.find((o) => twin(o, r));
+    if (!first) out.push(r);
+    if (number && r.kind === "street" && r.names.houseLen[r.i] && pieces.length < HOUSE_READS) pieces.push([first ?? r, r]);
   }
-  if (number) {
-    const streets = out.filter((r) => r.kind === "street" && r.names.houseLen[r.i]).slice(0, 4);
-    await reader.step("house numbers", () => Promise.all(streets.map(async (r) => {
-      const list = await reader.part(`cells/${r.cell}.houses`, r.names.houseOff[r.i], r.names.houseLen[r.i]);
-      const lines = list.split("\n").map((l) => l.split("\t"));
-      const line = lines.find(([n]) => tokens(n).join("") === number) ?? lines.find(([n]) => tokens(n).includes(number)); // "648/12": either number
-      if (line) { r.number = line[0]; r.lat += line[1] / 1e5; r.lon += line[2] / 1e5; }
-    })));
-    // a street in several pieces: the piece that has the house first – never a house in another town before the right street
-    for (let k = 1; k < out.length; k++) {
-      const r = out[k], first = out.findIndex((o) => !o.number && o.kind === "street" && o.name === r.name && km(o.lat, o.lon, r.lat, r.lon) < 2);
-      if (r.number && first >= 0 && first < k) out.splice(first, 0, ...out.splice(k, 1));
-    }
+  await reader.step("house numbers", () => Promise.all(pieces.map(async ([, r]) => {
+    const list = await reader.part(`cells/${r.cell}.houses`, r.names.houseOff[r.i], r.names.houseLen[r.i]);
+    const lines = list.split("\n").map((l) => l.split("\t"));
+    const line = lines.find(([n]) => tokens(n).join("") === number) ?? lines.find(([n]) => tokens(n).includes(number)); // "648/12": either number
+    if (line) r.house = { number: line[0], lat: r.lat + line[1] / 1e5, lon: r.lon + line[2] / 1e5, area: r.names.areaOf(r.i) };
+  })));
+  for (const [row, r] of pieces) if (r.house && !row.number) Object.assign(row, r.house);
+  // a longer street has pieces further apart: the one with the house first – never a house in another town before the right street
+  for (let k = 1; k < out.length; k++) {
+    const r = out[k], first = out.findIndex((o) => !o.number && o.kind === "street" && o.name === r.name && km(o.lat, o.lon, r.lat, r.lon) < 3);
+    if (r.number && first >= 0 && first < k) out.splice(first, 0, ...out.splice(k, 1));
   }
-  return out.map((r) => ({ name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact }));
+  return out.map((r) => ({ name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact }));
 }

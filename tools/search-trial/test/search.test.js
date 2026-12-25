@@ -45,11 +45,13 @@ peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 build_peaks(out, [out + "/AT.tsv"])
 houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
+piece = "90\\t0\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
-    item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far)))])
-open(out + "/cells/531-342.houses", "wb").write(houses + far)
+    item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
+    item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
+open(out + "/cells/531-342.houses", "wb").write(houses + far + piece)
 `]);
 });
 
@@ -60,6 +62,9 @@ test("a restaurant with its town is found in every way to say it, also with typi
 test("an address: the house where the data has it, else the street in the right town – never the house of another town", async () => {
   const house = (await ask("Mittelstr. 40, 40721 Hilden")).rows[0];
   assert.deepEqual([house.name, house.area, house.lat], ["Mittelstraße 40", "Hilden", 51.169]);
+  const piece = (await ask("Mittelstraße 90 Hilden")).rows;
+  assert.deepEqual([piece[0].name, piece[0].lat], ["Mittelstraße 90", 51.172], "the street is in the data in two pieces");
+  assert.equal(piece.filter((r) => r.area === "Hilden").length, 1);
   const street = (await ask("Mittelstraße 7 Hilden")).rows[0];
   assert.deepEqual([street.name, street.area], ["Mittelstraße", "Hilden"]);
 });
