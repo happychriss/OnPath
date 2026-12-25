@@ -57,7 +57,7 @@ class BackupSyncHooksThroughViewModelTest {
         while (!cond()) {
             shadowOf(Looper.getMainLooper()).idle() // the view model's main-thread continuations run here
             check(System.currentTimeMillis() < end) { "timed out waiting for: $what (backup prefs ${backup.all}; problems ${com.onpath.app.debug.Problems.snapshot().take(4).map { it.level.toString() + " " + it.area + " " + it.message }})" }
-            Thread.sleep(25)
+            Thread.sleep(1_700) // helper branch only: a stalled test thread, longer than the 1.5 s the sync is busy
         }
     }
 
