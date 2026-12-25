@@ -44,6 +44,16 @@ class SearchRulesTest {
         val old = SearchStore.decode("n1\tMeraner Hütte\thut\t\t46.732000\t11.091000\t1960\t\tPOI")!!
         assertEquals("Meraner Hütte", old.name)
         assertNull(old.village); assertNull(old.municipality)
+        // a whole „Zuletzt gesucht“ written before the extra fields (12 fields a line): every place comes back complete, in order,
+        // and stays so when a new pick writes the list again
+        val before = listOf(p, Place("o:N7", "Meraner Hütte", "hut", 46.732, 11.091, 1960, "alpine_hut", "Hafling 1", shared = true),
+            Place("n2", null, "peak", 46.7, 11.2, source = Place.Source.ONLINE), old)
+        val lines = before.map(SearchStore::encode)
+        assertTrue(lines.all { it.count { c -> c == '\t' } == 11 })
+        assertEquals(before, lines.map { SearchStore.decode(it) })
+        val picked = Place("o:W1", "Aeroporto Internacional", "aerodrome", 16.74, -22.95, alt = listOf("Sal"), cc = "cv", searched = "flughafen sal")
+        val again = SearchLines.addRecent(lines.map { SearchStore.decode(it)!! }, picked).map(SearchLines::encodeRecent)
+        assertEquals(listOf(picked) + before, again.map { SearchStore.decode(it) })
     }
 
     private val sharedPlace = Place("shared:51.78,7.54", "Restaurant Schloss", "other", 51.78, 7.54, address = "Schloßstraße 1, Nordkirchen")

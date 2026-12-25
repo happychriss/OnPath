@@ -46,7 +46,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] **search: best match on top, picked places found again** (Chriss 2026-12-25, captain: train 5), branch `fix/search-best-first`: core search/, SearchState / Session / Screen / Store, WebSearch, WebKept, search.ts – since 2026-12-25
+- [cloud] **search: best match on top, picked places found again** (Chriss 2026-12-25, captain: train 6), branch `fix/search-best-first`: core search/, SearchState / Session / Screen / Store, WebSearch, WebKept, search.ts – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
 - [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
 - [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
@@ -221,6 +221,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- [app] **First route's fit pulls the map off a place picked meanwhile** (read only, cloud 2026-12-25): not after Undo / Redo (`PlanEditState.step` sends no FitNext), but a search pick while the FIRST route (or a place's route, a loaded route) is still calculating is not counted as a touch in `MapViewSlice.fitFirstRoute`; the place's menu then closes (onGone). The planner counts it since `fix/search-best-first` (`placeShown` in main.ts).
 - (captain 2026-12-25) Loads still without an exact size: the weekly routing data refresh (silent), „Karten jetzt aktualisieren“ (size only while loading), the ask from 300 MB (an estimate). Rule: docs of LoadAmount (data-size branch).
 - **Smoother map moves (owner, low priority, structural changes need his word)** – [cloud] far flights on feat/smoother-map-moves (core MapFlight.kt) → [detail](items/2026-12-25-smoother-map-moves.md)
 - [pixel] Main thread blocked 762 ms when a far plan's route arrives – measure with the smoother map moves → [detail](items/2026-12-25-main-thread-at-route-arrival.md)
