@@ -32,15 +32,15 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
 
 **When the map is loaded**
 4. Setting a point (start, destination, a stop, a moved point) where no detailed map is on the phone loads that area
-   and the neighbours close to the point. The neighbours are chosen so that all places asking for the same areas fill a
-   box of at least about 5 × 5 km, on every latitude: the map server never learns more about the place (owner). An area
-   that comes along only for that is not waited for.
+   and the neighbours close to the point.
 5. A search result or a place shared from another app, where there is no detailed map, loads that area and close
    neighbours at once.
 6. A short tap on the world map where there is no detailed map asks first, with the number of areas and the size; only
    "Load" loads. A tap where detail exists does nothing.
 7. Opening the app in Plan at a place without a detailed map loads the user's own area, once per start, only with a
-   usable position. The very first map on a phone loads without a question.
+   usable position. The very first map on a phone loads without a question. Its areas are chosen so that all places
+   asking for the same ones fill a box of at least about 5 × 5 km, on every latitude: the map server learns no more
+   about the place (owner). An area that comes along only for that is not waited for.
 8. A computed route loads every missing area within a margin on both sides of it (wider on the bike than on foot), so a
    change on the way – a hut, a detour – works offline. Areas the route crosses count as the user's wait; the margin
    loads quietly.

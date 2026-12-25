@@ -51,35 +51,21 @@ export function browserId(): string {
 
 export const cellOf = (lat: number, lon: number) => `10-${tileX(lon, CELL_Z)}-${tileY(lat, CELL_Z)}`;
 const xy = (id: string) => id.split('-').slice(1).map(Number) as [number, number];
-/** The app's CellTriggers.NEAR_M: the areas within this distance of a point set are waited for with its own. */
+/** The app's CellTriggers.NEAR_M: the areas within this distance of a point set come with it (reason near). */
 const NEAR_M = 5_000;
-const M_PER_DEG = 111_320;
-/** The app's CellId.near sides(): the steps (-1, 0, 1) along one axis, the point at [share] (0..1) of an area [spanM] wide. */
-function sides(share: number, spanM: number, m: number): number[] {
-  const margin = spanM < 2 * m ? 1 : spanM < 3 * m ? 0.5 : m / spanM;
-  return [...(share <= margin ? [-1] : []), 0, ...(1 - share <= margin ? [1] : [])];
-}
-/**
- * The areas asked for along with [lat], [lon]'s own, in the app's fixed order (CellId.near, minus the own): each side
- * within [m] metres, and with two of them the one across the corner – so a request tells the map server no more than a
- * box of at least about 5 × 5 km. In the far north, where areas are narrow, the nearer side or both always come.
- * Mirrored: the page asks before the engine is loaded (first visit).
- */
+/** The areas other than [lat], [lon]'s own whose edge lies within [m] metres of it (the app's MapCells.cellsAround, minus the own). */
 export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
-  const x0 = tileX(lon, CELL_Z), y0 = tileY(lat, CELL_Z), n = 2 ** CELL_Z, out: string[] = [];
-  const west = tileLon(x0, CELL_Z), east = tileLon(x0 + 1, CELL_Z), north = tileLat(y0, CELL_Z), south = tileLat(y0 + 1, CELL_Z);
-  const mid = ((north + south) / 2) * Math.PI / 180;
-  const xs = sides((lon - west) / (east - west), (east - west) * M_PER_DEG * Math.cos(mid), m);
-  const ys = sides((north - lat) / (north - south), (north - south) * M_PER_DEG, m);
-  for (const dy of ys) for (const dx of xs) if ((dx || dy) && y0 + dy >= 0 && y0 + dy < n) out.push(`10-${(x0 + dx + n) % n}-${y0 + dy}`);
+  const x0 = tileX(lon, CELL_Z), y0 = tileY(lat, CELL_Z), out: string[] = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const x = x0 + dx, y = y0 + dy;
+    // the nearest point of the area to [lat], [lon] (the area: lon x..x+1, lat y+1..y)
+    const nLon = Math.min(Math.max(lon, tileLon(x, CELL_Z)), tileLon(x + 1, CELL_Z));
+    const nLat = Math.min(Math.max(lat, tileLat(y + 1, CELL_Z)), tileLat(y, CELL_Z));
+    const k = 111_320, d = Math.hypot((nLat - lat) * k, (nLon - lon) * k * Math.cos((lat * Math.PI) / 180));
+    if (d <= m) out.push(`10-${x}-${y}`);
+  }
   return out;
-}
-/** The app's CellTriggers.close for one area: its nearest place lies within [NEAR_M] – the user waits for it; else it only comes along. */
-function closeBy(lat: number, lon: number, id: string): boolean {
-  const [x, y] = xy(id);
-  const nLon = Math.min(Math.max(lon, tileLon(x, CELL_Z)), tileLon(x + 1, CELL_Z));
-  const nLat = Math.min(Math.max(lat, tileLat(y + 1, CELL_Z)), tileLat(y, CELL_Z));
-  return Math.hypot((nLat - lat) * M_PER_DEG, (nLon - lon) * M_PER_DEG * Math.cos((lat * Math.PI) / 180)) <= NEAR_M;
 }
 
 /** Region packages (map-cells.md): z7 tiles, 8 × 8 areas each. */
@@ -198,8 +184,7 @@ export class MapAreas {
 
   /**
    * As the app's CellTriggers.pointSet (Chriss 2026-12-06 18:01): the own area ([reason]) and, at the same moment, the
-   * neighbours that are not built (reason near) – one job, one window; those beyond [NEAR_M] come along quietly, the
-   * window does not wait for them (CellJob.margin). Sent together as the app queues them:
+   * areas within [NEAR_M] that are not built (reason near) – one job, one window. Sent together as the app queues them:
    * a neighbour asked only after the own area's answer had no estimate meanwhile, and the window's time stood empty
    * (the app's etaAll; captain 2026-12-06, run 47700829739). Nothing when the own area is built or not known now.
    */
@@ -214,7 +199,7 @@ export class MapAreas {
     finally { if (!looked || own === true || (own !== false && !askUnknown)) this.onAsking?.(false); }
     if (own === true || (own !== false && !askUnknown)) return; // built, or not known now (server busy): nothing asked
     const missing = around.filter((_, i) => built[i] === false);
-    try { await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null, missing.filter((c) => !closeBy(lat, lon, c))) : undefined]); }
+    try { await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null) : undefined]); }
     finally { this.onAsking?.(false); }
     // then, quietly, the region packages under them (only when the server took them – a limit asks nothing more)
     await this.wantPackages([id, ...missing]);
@@ -310,23 +295,14 @@ export class MapAreas {
     });
   }
 
-  /** Areas that only come along with a point (closeBy): asked for and polled, in no job – no window or line is about them. */
-  private quiet = new Set<string>();
-
-  /**
-   * Ids not asked for yet; joins the open job (several triggers, one strip) or starts one. [along] of them stay out of the
-   * job ([quiet]) – until a later trigger wants one of them itself: then it joins, already asked for.
-   */
-  private request(ids: string[], reason: Reason, why: Why, own: string | null, along: string[] = []): Promise<void> | undefined {
+  /** Ids not asked for yet; joins the open job (several triggers, one strip) or starts one. */
+  private request(ids: string[], reason: Reason, why: Why, own: string | null): Promise<void> | undefined {
     const fresh = ids.filter((id) => !this.states.has(id));
-    const wanted = ids.filter((id) => !along.includes(id) && (!this.states.has(id) || this.quiet.has(id)));
-    for (const id of wanted) this.quiet.delete(id);
-    for (const id of fresh) { if (along.includes(id)) this.quiet.add(id); this.states.set(id, { s: 'requested' }); }
-    if (!wanted.length) return fresh.length && this.available && !this.quota ? this.sendSteps(fresh, reason) : undefined;
+    if (!fresh.length) return;
     if (!this.job || this.job.ids.every((id) => this.done(id))) {
       this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; this.background = [];
     }
-    this.job.ids.push(...wanted);
+    for (const id of fresh) { this.job.ids.push(id); this.states.set(id, { s: 'requested' }); }
     if (!this.job.own && own) { this.job.own = own; this.job.why = why; }
     if (this.quota) { // the limit is reached: these are not asked either, the line says why (they stood „asked“ for good)
       for (const id of fresh) this.states.set(id, { s: 'offline', message: this.quotaText ?? t('web_maps_quota') });
@@ -334,7 +310,7 @@ export class MapAreas {
     }
     if (!this.available) { this.show(); return; }
     this.show();
-    return fresh.length ? this.sendSteps(fresh, reason) : undefined;
+    return this.sendSteps(fresh, reason);
   }
 
   /** [ids] in calls of [PER_CALL], one after the other (a long route: the first areas are on their way at once). */

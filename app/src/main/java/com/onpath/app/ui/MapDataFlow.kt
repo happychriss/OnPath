@@ -721,22 +721,21 @@ class MapDataFlow(
             // owner (e.g. in a car): opening the app loads the map for here silently only when the server
             // has it ready (seconds) or it is the phone's first; when it must be built first (minutes) the question box asks.
             safeCells("position") {
-                val all = cellTriggers.preview(p)
-                val own = all.firstOrNull()
+                val want = cellTriggers.preview(p, com.onpath.app.cells.CellWhy.HERE)
+                val own = want.firstOrNull()
                 if (own == null) { hereAsk = null; return@safeCells }
                 if (!cells.downloadsAvailable || own in hereDeclined) return@safeCells
                 scope.launch {
-                    val built = withContext(Dispatchers.IO) { cells.builtOnServer(all) } // the same list as the request
-                    val want = com.onpath.app.cells.CellTriggers.close(p, all) // the rest comes along, nobody waits for it
+                    val built = withContext(Dispatchers.IO) { cells.builtOnServer(want) }
                     if (cellTriggers.hereUnasked(want, built)) {
-                        Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.count { it in want } ?: "?"} ready on the server)")
+                        Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
-                        hereAsk = HereAsk(p, acc, own, all.size,
-                            MapLoads.estimate(all, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }),
+                        hereAsk = HereAsk(p, acc, own, want.size,
+                            MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }),
                             mustBuild = built != null)
                         Problems.trace("cells", "Asking whether to load the map for here (${want.size} area(s), " +
-                            (if (built == null) "server status unknown" else "${want.count { it !in built }} to be built") + ")")
+                            (if (built == null) "server status unknown" else "${want.size - built.size} to be built") + ")")
                     }
                 }
             }

@@ -157,7 +157,25 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
         }
 
         /**
-         * The cell of [p] plus its close neighbours, own cell first, then row by row – the fixed order they are asked for in.
+         * The cell of [p] plus neighbours whose border is within [radiusM] of it (Q1: "close neighbours only",
+         * usually 0–3). Own cell first.
+         */
+        fun near(p: GeoPoint, radiusM: Double = 5000.0): List<CellId> {
+            val own = at(p) ?: return emptyList()
+            val out = arrayListOf(own)
+            for (dy in -1..1) for (dx in -1..1) {
+                if (dx == 0 && dy == 0) continue
+                val x = (own.x + dx + N) % N; val y = own.y + dy
+                if (y !in 0 until N) continue
+                val c = CellId(x, y)
+                if (distanceToCell(p, c) <= radiusM) out += c
+            }
+            return out
+        }
+
+        /**
+         * The cells the phone's first map is asked for with (the user's own position): [near] and what hides the place in a box.
+         * Own cell first, then row by row – one fixed order.
          *
          * Each side on its own: the neighbour comes along where its border is within [radiusM], and where one comes along on
          * both axes, the one across the corner too. So the places that ask for the same areas always fill a box, and a
@@ -165,7 +183,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
          * get narrower towards the poles: below 3 × [radiusM] the nearer neighbour always comes, below 2 × both.
          * Every cell within [radiusM] is in it ([CellTriggers.close] picks those).
          */
-        fun near(p: GeoPoint, radiusM: Double = 5000.0): List<CellId> {
+        fun nearBox(p: GeoPoint, radiusM: Double = 5000.0): List<CellId> {
             val own = at(p) ?: return emptyList()
             val b = own.bbox; val mid = own.center
             // the cell's own size (at its middle), not the point's: every place of a cell follows one rule
@@ -179,7 +197,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
             return out
         }
 
-        /** The steps (-1, 0, 1) of [near] along one axis: the point at [share] (0..1) of a cell [spanM] wide. */
+        /** The steps (-1, 0, 1) of [nearBox] along one axis: the point at [share] (0..1) of a cell [spanM] wide. */
         private fun sides(share: Double, spanM: Double, radiusM: Double): List<Int> {
             val margin = when { spanM < 2 * radiusM -> 1.0; spanM < 3 * radiusM -> 0.5; else -> radiusM / spanM }
             return listOfNotNull((-1).takeIf { share <= margin }, 0, 1.takeIf { 1 - share <= margin })

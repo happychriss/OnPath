@@ -45,10 +45,10 @@ class CellIdTest {
     }
 
     /**
-     * What the map server can read from one request (owner 2026-12-25: at least about 5 × 5 km, on every latitude): all places
+     * What the map server can read from the request for the phone's first map (owner 2026-12-25: at least about 5 × 5 km, on every latitude): all places
      * that ask for the same areas lie in one box, and that box is never narrower or lower than 5 km. A step = 1/200 area.
      */
-    @Test fun oneRequestNeverTellsMoreThanFiveByFiveKilometres() {
+    @Test fun theFirstMapNeverTellsMoreThanFiveByFiveKilometres() {
         val places = mapOf("Tenerife" to 28.3, "Meran" to 46.67, "Köln" to 50.94, "Oslo" to 59.9, "just south of the limit" to 66.9,
             "Tromsø" to 69.65, "North Cape" to 71.1, "Svalbard" to 78.2)
         val n = 200
@@ -58,7 +58,7 @@ class CellIdTest {
             val same = HashMap<List<CellId>, IntArray>() // the request → places, x from / to, y from / to
             for (y in 0 until n) for (x in 0 until n) {
                 val p = GeoPoint(b[1] + (y + 0.5) / n * (b[3] - b[1]), b[0] + (x + 0.5) / n * (b[2] - b[0]))
-                val r = same.getOrPut(CellId.near(p)) { intArrayOf(0, x, x, y, y) }
+                val r = same.getOrPut(CellId.nearBox(p)) { intArrayOf(0, x, x, y, y) }
                 r[0]++; r[1] = minOf(r[1], x); r[2] = maxOf(r[2], x); r[3] = minOf(r[3], y); r[4] = maxOf(r[4], y)
             }
             for ((asked, r) in same) {
