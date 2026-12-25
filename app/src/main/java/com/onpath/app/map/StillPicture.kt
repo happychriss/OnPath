@@ -1,5 +1,7 @@
 package com.onpath.app.map
 
+import android.app.ActivityManager
+import android.graphics.Bitmap
 import android.view.ViewGroup
 import android.widget.ImageView
 import com.onpath.app.debug.Problems
@@ -17,6 +19,7 @@ import kotlin.math.pow
 internal class StillPicture(private val map: MapLibreMap, private val view: MapView) {
     private inner class Laid(var under: () -> Unit) {
         var image: ImageView? = null
+        var still: Bitmap? = null
         var idle: MapView.OnDidBecomeIdleListener? = null
         var watch: MapLibreMap.OnCameraMoveListener? = null
         /** Starts the fade; null until the change is made ([fadeWhenDrawn]). */
@@ -28,6 +31,11 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
 
     private var laid: Laid? = null
 
+    /** A phone with little memory gets no picture as large as its screen: the change is there at once. */
+    private val littleMemory by lazy {
+        view.context.getSystemService(ActivityManager::class.java)?.let { it.isLowRamDevice || it.memoryClass <= LITTLE_MB } == true
+    }
+
     /** Lays the picture, then runs [under]; one that still waits for its map stays and serves this change too. */
     fun lay(under: () -> Unit) {
         laid?.let { l ->
@@ -35,13 +43,15 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
             if (!l.fading) { under(); return }
             end()
         }
+        if (littleMemory) { under(); return }
         val l = Laid(under)
         laid = l
         view.postDelayed({ if (laid === l && l.image == null) end() }, PICTURE_MS)
         view.postDelayed({ if (laid === l) end() }, MAX_MS) // the new map never came: the picture must not stay
         try {
             map.snapshot { bitmap ->
-                if (laid !== l || l.image != null) return@snapshot
+                if (laid !== l || l.image != null) { bitmap.recycle(); return@snapshot }
+                l.still = bitmap
                 try { // called later by the map: the view may be gone
                     val p = ImageView(view.context).apply {
                         setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_XY
@@ -78,7 +88,8 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         laid = null
         l.idle?.let { view.removeOnDidBecomeIdleListener(it) }
         l.watch?.let { map.removeOnCameraMoveListener(it) }
-        l.image?.let { it.animate().cancel(); view.removeView(it) }
+        l.image?.let { it.animate().cancel(); view.removeView(it); it.setImageDrawable(null) }
+        l.still?.recycle() // as large as the screen: freed now, not at the next garbage collection
         l.change()
     }
 
@@ -111,6 +122,8 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
 
     private companion object {
         const val PICTURE_MS = 500L
+        /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
+        const val LITTLE_MB = 128
         const val MAX_MS = 6_000L
     }
 }
