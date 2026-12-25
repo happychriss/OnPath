@@ -12,6 +12,7 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.onpath.app.domain.WaitSteps
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.OnPathTheme
@@ -38,8 +39,8 @@ abstract class OneWaitShots(private val locale: Locale, fontScale: Float) {
     @After fun back() = Locale.setDefault(before)
 
     private val mb = 1_048_576L
-    private val maps get() = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 95, regions = 6, bytes = 120 * mb, routing = true, regionsDone = 2,
-        gotBytes = 41 * mb, here = false, route = true, multiDay = true, asked = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE))
+    private val maps get() = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 95, regions = 6, amount = LoadAmount(120 * mb, 41 * mb), routing = true, regionsDone = 2,
+        here = false, route = true, multiDay = true, asked = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE))
     private val route get() = RouteWaitUi(30, WaitSteps.of(listOf("Sendling → Fürstenfeldbruck" to null, Txt.s(Res.string.wait_step_check) to null), 0),
         null, elapsedS = 12, estimateS = 40.0, pieces = 1, pieceFill = 0.4f)
 

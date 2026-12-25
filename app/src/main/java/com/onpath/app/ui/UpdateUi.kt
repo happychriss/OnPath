@@ -28,10 +28,20 @@ import androidx.compose.ui.unit.dp
 import com.onpath.app.ui.AppViewModel.UpdateState
 import com.onpath.strings.*
 
+/** „48 MB“; null = GitHub did not say it. */
+private fun sizeOf(r: com.onpath.app.update.AppUpdater.Release): LoadAmount? = r.apkSize.takeIf { it > 0 }?.let { LoadAmount(it) }
+
+/** „Wird geladen… 12 von 48 MB“; the size not known: percent of what the download says. */
+@Composable
+private fun downloadingText(s: UpdateState.Downloading): String {
+    val all = sizeOf(s.release) ?: return str(Res.string.settings_upd_downloading, s.percent)
+    return str(Res.string.settings_upd_downloading_mb, all.copy(got = all.known * s.percent / 100).text ?: "")
+}
+
 /** A newer version is published (Plan, no tour): the question box at the top – Later / Install. Never blocks the map. */
 @Composable
-fun updateMessage(version: String, onInstall: () -> Unit, onLater: () -> Unit): Message =
-    Message(MessageKind.FRAGE, str(Res.string.settings_upd_banner_title, version), str(Res.string.settings_upd_kept),
+fun updateMessage(version: String, onInstall: () -> Unit, onLater: () -> Unit, size: Long = 0): Message =
+    Message(MessageKind.FRAGE, str(Res.string.settings_upd_banner_title, version), listOfNotNull(str(Res.string.settings_upd_kept), size.takeIf { it > 0 }?.let { LoadAmount(it).text }).joinToString(" "),
         listOf(MessageButton(str(Res.string.settings_upd_later), onLater), MessageButton(str(Res.string.settings_upd_install), onInstall)))
 
 /**
@@ -49,7 +59,7 @@ fun UpdateDownloadingCard(state: UpdateState, modifier: Modifier = Modifier) {
                 Column(Modifier.weight(1f)) {
                     Text(str(Res.string.settings_upd_banner_title, s.release.version), fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.bodyLarge)
-                    Text(str(Res.string.settings_upd_downloading, s.percent), style = MaterialTheme.typography.bodySmall,
+                    Text(downloadingText(s), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -81,9 +91,10 @@ fun UpdateSectionContent(state: UpdateState, currentVersion: String, onCheck: ()
                 }
                 if (state is UpdateState.Downloading) {
                     LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text(downloadingText(state), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Button(onClick = onInstall, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = OnPathShapes.Pill) {
-                        Text(str(Res.string.settings_upd_download_install, rel.version))
+                        Text(listOfNotNull(str(Res.string.settings_upd_download_install, rel.version), sizeOf(rel)?.text).joinToString(" · "))
                     }
                 }
             }

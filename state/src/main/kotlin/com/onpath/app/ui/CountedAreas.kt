@@ -32,10 +32,14 @@ class CountedAreas {
     }
 
     /** (done, all) as the window in front of the user – or the one behind the sign – says it; (0, 0) = none of the user's areas loads. */
-    @Synchronized fun count(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean): Pair<Int, Int> {
+    @Synchronized fun count(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean): Pair<Int, Int> =
+        of(waited(states, installed, held, routing), states, installed)
+
+    /** The areas [count] counts. */
+    @Synchronized fun waited(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean): Set<CellId> {
         val all = background(states, installed, held, routing)
         val pending = MapBackground.loading(states, installed, held)
-        return of(window.takeIf { w -> w.any { it in pending } } ?: all, states, installed)
+        return window.takeIf { w -> w.any { it in pending } } ?: all
     }
 
     companion object {

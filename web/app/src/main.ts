@@ -749,7 +749,7 @@ if (areas) {
     el.innerHTML = (s.turning ? '<i class="sp"></i>' : s.look !== 'ORANGE' ? icon('check', 12) : '') + `<span>${esc(s.text)}</span>`;
     placeBgSign(el);
     clearTimeout(greenTimer);
-    if (s.look === 'GREEN') greenTimer = window.setTimeout(() => draw(last, notice), 10_100); // the app's GREEN_MS, then grey
+    if (s.look === 'GREEN' && !s.turning) greenTimer = window.setTimeout(() => draw(last, notice), 10_100); // the app's GREEN_MS, then grey
   };
   areas.onBackground = draw;
   addEventListener('resize', () => { const el = document.getElementById('bgsign'); if (el) placeBgSign(el); });

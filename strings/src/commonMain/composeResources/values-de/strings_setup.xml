@@ -3,7 +3,7 @@
 <resources>
     <string name="setup_welcome_title">Willkommen bei OnPath</string>
     <string name="setup_welcome_text">OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.</string>
-    <string name="setup_first_loc_why">Für deine Position auf der Karte. Standort und Touren bleiben lokal auf deinem Handy gespeichert und werden nicht geteilt. Außer du teilst sie bewusst mit deinem Browser.</string>
+    <string name="setup_first_loc_why">Für deine Position auf der Karte. Dein genauer Standort und deine Touren bleiben immer auf deinem Handy. Du entscheidest, was du teilst, zum Beispiel geplante Touren mit dem Browser, um am Computer weiterzuplanen.</string>
     <string name="setup_later">Später</string>
     <string name="setup_step_of">Schritt %1$d von %2$d</string>
     <string name="setup_continue">Weiter</string>
@@ -17,25 +17,25 @@
     <string name="setup_taken_phone">Dein Handy hat das entfernt, weil OnPath einige Monate nicht genutzt wurde. Das ist normal – richte es hier wieder ein.</string>
     <string name="setup_taken_off">Das wurde seit deiner letzten Nutzung von OnPath ausgeschaltet.</string>
     <string name="setup_loc_title">Dein Standort</string>
-    <string name="setup_loc_why">Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben lokal auf deinem Handy gespeichert und werden nicht geteilt. Außer du teilst sie bewusst mit deinem Browser.</string>
-    <string name="setup_loc_do">Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen.</string>
+    <string name="setup_loc_why">Für den Punkt auf der Karte und deine Spur. Dein genauer Standort und deine Touren bleiben immer auf deinem Handy. Du entscheidest, was du teilst, zum Beispiel geplante Touren mit dem Browser, um am Computer weiterzuplanen.</string>
+    <string name="setup_loc_do">Wähle gleich „Genau“ und „Bei Nutzung der App“.</string>
     <string name="setup_loc_denied">Kein Problem – Karte und Planen gehen auch ohne. Nur der Punkt auf der Karte und Touren brauchen den Standort.</string>
     <string name="setup_loc_blocked">Android fragt nicht noch einmal. Tippe auf Weiter → Berechtigungen → Standort und erlaube ihn während der Nutzung, genau.</string>
     <string name="setup_precise_title">Genauer Standort</string>
-    <string name="setup_precise_why">Für eine Tour braucht OnPath den genauen Standort – der ungefähre liegt oft einen Kilometer daneben.</string>
-    <string name="setup_precise_do">Wechsle auf der nächsten Seite zu genauem Standort.</string>
+    <string name="setup_precise_why">Damit OnPath dich auf dem Weg führen kann, braucht es deinen genauen Standort.</string>
+    <string name="setup_precise_do">Wähle gleich „Genau“.</string>
     <string name="setup_locon_title">Standort ist aus</string>
     <string name="setup_locon_row">Standort des Handys</string>
     <string name="setup_saver_row">Energiesparmodus</string>
     <string name="setup_locon_why">Ist der Standort am Handy aus, weiß keine App, wo du bist – auch OnPath nicht.</string>
     <string name="setup_locon_do">Tippe auf Weiter und schalte den Standort ein.</string>
     <string name="setup_notif_title">Benachrichtigungen</string>
-    <string name="setup_notif_why">Damit siehst du auf dem Sperrbildschirm die nächste Abzweigung („Links in 300 m · Ankunft 13:00“) – und erfährst sofort, wenn du die Route verlässt. Aufzeichnen und Vibration gehen auch ohne.</string>
+    <string name="setup_notif_why">Damit siehst du die nächste Abzweigung auf dem Sperrbildschirm („Links in 300 m“) und erfährst sofort, wenn du die Route verlässt.</string>
     <string name="setup_notif_do">Erlaube Benachrichtigungen für OnPath.</string>
     <string name="setup_notif_blocked">Tippe auf Weiter und schalte die Benachrichtigungen für OnPath ein.</string>
     <string name="setup_notif_none">Keine Benachrichtigungen auf dem Sperrbildschirm. Ändern unter Einstellungen → Navigation → Handy einrichten.</string>
     <string name="setup_vib_title">Vibration</string>
-    <string name="setup_vib_why">Mit dem Handy in der Tasche vibriert OnPath vor Abzweigungen: einmal = links, zweimal = rechts, dreimal lang = Route verlassen. Der Test zeigt, ob du es spürst.</string>
+    <string name="setup_vib_why">OnPath vibriert vor Abzweigungen, auch in der Tasche: einmal = links, zweimal = rechts, dreimal lang = Route verlassen.</string>
     <string name="setup_vib_do">Halte das Handy in der Hand und tippe auf Testen.</string>
     <string name="setup_vib_test">Testen</string>
     <string name="setup_vib_question">Hast du einmal und dann zweimal Vibrieren gespürt?</string>
@@ -45,17 +45,18 @@
     <string name="setup_vib_sound_settings">Toneinstellungen öffnen</string>
     <string name="setup_vib_none">Dieses Handy kann nicht vibrieren. OnPath zeigt jede Abzweigung stattdessen auf dem Bildschirm und auf dem Sperrbildschirm („Links in 300 m“) – lass dafür die Benachrichtigungen an.</string>
     <string name="setup_bat_title">Akku</string>
-    <string name="setup_bat_why">Schränkt dein Handy den Akku für OnPath ein, kann es OnPath unterwegs stoppen – dann fehlt ein Stück deiner Spur und die Vibration fällt aus.</string>
-    <string name="setup_bat_do">Tippe auf Weiter → Akku und wähle „Uneingeschränkt“ – nicht „Eingeschränkt“.</string>
+    <string name="setup_bat_why">Damit OnPath deine gesamte Tour zuverlässig aufzeichnet, ändere bitte diese Einstellung:</string>
+    <string name="setup_bat_row_why">Damit OnPath deine gesamte Tour zuverlässig aufzeichnet.</string>
+    <string name="setup_bat_do">Tippe auf Weiter → Akku und wähle „Uneingeschränkt“.</string>
     <string name="setup_brand_title">%1$s-Handys</string>
     <string name="setup_brand_done">Erledigt</string>
     <string name="setup_saver_title">Energiesparmodus ist an</string>
-    <string name="setup_saver_why">Der Energiesparmodus schaltet auf diesem Handy den Standort aus, sobald der Bildschirm ausgeht – dann fehlt ein Stück deiner Spur.</string>
+    <string name="setup_saver_why">Damit OnPath auch bei ausgeschaltetem Bildschirm zuverlässig aufzeichnet, schalte den Energiesparmodus für die Tour aus.</string>
     <string name="setup_saver_ok_why">Der Energiesparmodus ist an, lässt auf diesem Handy aber GPS bei ausgeschaltetem Bildschirm laufen – deine Spur bleibt vollständig.</string>
-    <string name="setup_saver_do">Schalte den Energiesparmodus für die Tour aus – oder lass den Bildschirm an.</string>
     <string name="setup_unused_title">Wenn du OnPath länger nicht nutzt</string>
-    <string name="setup_unused_why">Öffnest du OnPath ein paar Monate nicht, etwa über den Winter, nimmt Android zurück, was du erlaubt hast, zum Beispiel den Standort. Bei der ersten Tour der Saison fragt OnPath dann neu – ein paar Tipper. Ist das hier aus, geht nach der Pause einfach alles weiter.</string>
-    <string name="setup_unused_do">Tippe auf Weiter und schalte die Einstellung für nicht verwendete Apps aus (auf Pixel: „App-Aktivitäten pausieren, wenn nicht verwendet“).</string>
+    <string name="setup_unused_why">Damit OnPath auch nach einer langen Pause, etwa über den Winter, sofort startklar ist, ändere bitte diese Einstellung:</string>
+    <string name="setup_unused_row_why">Damit OnPath auch nach einer langen Pause, etwa über den Winter, sofort startklar ist.</string>
+    <string name="setup_unused_do">Tippe auf Weiter und schalte „App-Aktivitäten pausieren, wenn nicht verwendet“ aus. Der Name kann auf deinem Handy etwas anders sein.</string>
     <string name="setup_unused_on">An – nach langer Pause fragt OnPath neu</string>
     <string name="setup_unused_off">Aus – der Zugriff bleibt</string>
     <string name="setup_state_ok">Eingerichtet</string>
@@ -76,13 +77,13 @@
         <item quantity="other">%1$d Punkte für Touren nötig</item>
     </plurals>
     <string name="setup_voice_title">Sprachansagen</string>
-    <string name="setup_voice_why">Auf einer Tour sagt OnPath rechtzeitig an, wo du abbiegst – nur wo du dich vertun könntest. Geht auch ohne Internet.</string>
+    <string name="setup_voice_why">OnPath sagt dir unterwegs rechtzeitig, wo du abbiegst, auch ohne Internet.</string>
     <string name="setup_voice_do">Stell den Ton laut und tippe auf Testen.</string>
     <string name="setup_voice_loaded">Die Stimme ist da. OnPath hat gerade einen Satz gesagt.</string>
     <string name="setup_voice_question">Hast du den Satz gehört?</string>
     <string name="setup_voice_yes">Ja, gehört</string>
     <string name="setup_voice_not_heard">Dann ist der Ton zu leise. Drück die Lauter-Taste, während der Test läuft, und teste nochmal.</string>
-    <string name="setup_voice_missing">Auf deinem Handy fehlt noch die Stimme für diese Sprache. Tippe auf Stimme laden, wähle die Sprache und lade sie herunter – danach geht es ohne Internet.</string>
+    <string name="setup_voice_missing">Dafür braucht dein Handy noch die Stimme. Tippe auf „Stimme laden“ und lade deine Sprache herunter.</string>
     <string name="setup_voice_load">Stimme laden</string>
     <string name="setup_voice_none">Dieses Handy hat keine Sprachausgabe. OnPath führt dich mit Vibration und auf dem Bildschirm.</string>
     <string name="setup_voice_in_google">Die Sprachausgabe deines Handys („%1$s“) hat keine Stimme für %2$s. Darum nimmt OnPath die Sprachdienste von Google – lade die Stimme dort.</string>

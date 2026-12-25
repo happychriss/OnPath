@@ -94,7 +94,7 @@ class MapBackgroundE2ETest : E2EBase() {
             val net = object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }
             field.set(AppCells, MapCells(CellStore(DataFiles(ctx).dir), fakeServer(), net, scope, "0.0.0").also { it.start() })
         })
-        val sign = Txt.s(Res.string.maps_sign_loading)
+        val sign = Txt.s(Res.string.maps_sign_loading) // its amount or „ …“ follows
         // far from the tiny package and the position: an area the server has to build
         val moscow = GeoPoint(55.7520, 37.6175)
         val area = CellId.at(moscow)!!
@@ -110,9 +110,9 @@ class MapBackgroundE2ETest : E2EBase() {
         assertNotNull("the wait window with its button – ${areaState()} ${state()}", button)
         button.click()
         assertTrue("the window goes", device.wait(Until.gone(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
-        val label = device.wait(Until.findObject(By.text(sign)), 10_000)
+        val label = device.wait(Until.findObject(By.textStartsWith(sign)), 10_000)
         shot("sign")
-        assertNotNull("the orange sign top right – ${areaState()} ${state()}", label)
+        assertNotNull("the green sign top right – ${areaState()} ${state()}", label)
         assertTrue("loads on: ${areaState()}", areaState() is CellState.Building)
 
         label.click()
@@ -127,23 +127,23 @@ class MapBackgroundE2ETest : E2EBase() {
                 .activeNotifications.firstOrNull { it.id == com.onpath.app.cells.MapLoadService.NOTE_ID }?.notification?.extras
                 ?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
             val (d, a) = window.split('/').takeIf { it.size == 2 } ?: return@waitUntil false
-            note == Txt.s(com.onpath.strings.Res.string.maps_bg_areas_count, d.toInt(), a.toInt())
+            note.substringBefore(" · ") == Txt.s(com.onpath.strings.Res.string.maps_bg_areas_count, d.toInt(), a.toInt()) // how much it is follows
         }
         android.util.Log.i("ONPATH_COUNT", "window $window, notification $note")
         // a switch of the mode closes the window; the sign is there in Navigate too and its tap opens the window there
         val okText = Txt.s(Res.string.common_ok)
         scenario.onActivity { vm(it).tourSession.enter(com.onpath.app.domain.AppMode.NAVIGATE) }
         assertTrue("Plan → Navigate closes the window", device.wait(Until.gone(By.text(okText)), 5_000))
-        val navSign = device.wait(Until.findObject(By.text(sign)), 5_000)
+        val navSign = device.wait(Until.findObject(By.textStartsWith(sign)), 5_000)
         assertNotNull("the sign in Navigate", navSign)
         navSign.click()
         assertNotNull("its tap opens the window in Navigate", device.wait(Until.findObject(By.text(okText)), 5_000))
         scenario.onActivity { vm(it).tourSession.enter(com.onpath.app.domain.AppMode.PLAN) }
         assertTrue("Navigate → Plan closes it", device.wait(Until.gone(By.text(okText)), 5_000))
-        device.wait(Until.findObject(By.text(sign)), 5_000)!!.click()
+        device.wait(Until.findObject(By.textStartsWith(sign)), 5_000)!!.click()
         device.wait(Until.findObject(By.text(okText)), 5_000)!!.click()
         assertTrue("OK closes it", device.wait(Until.gone(By.text(Txt.s(Res.string.common_ok))), 5_000))
-        assertNotNull("the sign stays", device.wait(Until.findObject(By.text(sign)), 5_000))
+        assertNotNull("the sign stays", device.wait(Until.findObject(By.textStartsWith(sign)), 5_000))
         // nothing of the search left: the map the user sent to the background is still theirs
         scenario.onActivity { vm(it).planEdit.clearPlan() }
         val end = SystemClock.uptimeMillis() + 12_000

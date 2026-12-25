@@ -14,6 +14,7 @@ import com.android.resources.Density
 import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.ui.MapLoadCallbacks
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.OnPathTheme
@@ -42,8 +43,8 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
     @After fun back() = Locale.setDefault(before)
 
     private val mb = 1_048_576L
-    private val single = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, bytes = 9 * mb, here = false, building = true, buildEtaS = 720, asked = true)
-    private val trip = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 600, regions = 4, bytes = 80 * mb, routing = true, regionsDone = 2, gotBytes = 30 * mb,
+    private val single = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, amount = LoadAmount(0, unknownAreas = 1), here = false, building = true, buildEtaS = 720, asked = true)
+    private val trip = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 600, regions = 4, amount = LoadAmount(50 * mb, 30 * mb, unknownAreas = 1), routing = true, regionsDone = 2,
         here = false, route = true, asked = true, building = true, buildingAreas = 1, buildEtaS = 540, done = setOf(com.onpath.app.domain.LoadStep.PREPARE))
 
     /** A searched place, the server builds it, with its estimate (12 min). */

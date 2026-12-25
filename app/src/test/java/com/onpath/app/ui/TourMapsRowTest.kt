@@ -68,7 +68,7 @@ abstract class TourMapsRowShots(private val locale: Locale, fontScale: Float) {
     private fun box(lowStorage: Boolean) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x99000000)).padding(24.dp), contentAlignment = Alignment.Center) {
-                TourMapsBoxContent("Vigiljoch Runde", lowStorage, {}, {})
+                TourMapsBoxContent("Vigiljoch Runde", lowStorage, {}, {}, bytes = 90L * 1_048_576)
             }
         }
     }

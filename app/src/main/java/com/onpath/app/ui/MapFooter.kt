@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.disabled
@@ -54,6 +55,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Density
@@ -71,7 +74,7 @@ import com.onpath.app.recording.GpsStatus
 fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolean = false,
               /** The OnPath logo left of the scale (owner, variant C – Plan only): a tap opens About OnPath; null = none. */
               onLogo: (() -> Unit)? = null,
-              /** false: no scale / credit here (Plan draws them top right, [MapCreditTop]); only the buttons. */
+              /** false: no scale / credit here (Plan draws them at the top, [MapCreditTop]); only the buttons. */
               credits: Boolean = true,
               /** Navigate: the map buttons sit this much higher than the scale, closer to the thumb (owner). */
               fabsLift: Dp = 0.dp,
@@ -95,16 +98,7 @@ fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolea
                     modifier = Modifier.padding(start = if (scale != null) 6.dp else 0.dp).clip(OnPathShapes.Small)
                         .background(OnPathColors.Warn).padding(horizontal = 5.dp, vertical = 3.dp))
             }
-            // short credit on the map; a tap opens the full credits (Settings → About, terrain included). Map furniture:
-            // it grows with the phone's font up to [CREDIT_MAX_FONT] only, so at the largest font it still reads
-            // "© OpenStreetMap ·" / "OpenMapTiles" on two lines instead of cutting a name in half.
-            val d = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, CREDIT_MAX_FONT))) {
-                Text(MAP_CREDIT, style = MaterialTheme.typography.labelSmall, color = Color(0xFF333333), maxLines = 2,
-                    modifier = Modifier.padding(top = 4.dp).clip(OnPathShapes.Small)
-                        .clickable(onClickLabel = str(Res.string.plan_map_credits), onClick = onCredits)
-                        .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp))
-            }
+            MapCredit(onCredits, Modifier.padding(top = 4.dp))
         }
         Column(Modifier.padding(bottom = fabsLift), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End, content = fabs)
     }
@@ -412,9 +406,30 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
 }
 
 /**
- * Plan's map credit and scale, top right (owner, layout 2 – the bottom stays free for the plan card): the
- * credit on top (the longer line), the scale right-aligned under it; DEMO beside the scale. A tap on the credit opens
- * Legal & credits. Reads the camera's scale itself, so a zoom recomposes only this block.
+ * The short credit on the map (Plan top left, Navigate bottom left): no pill, dark ink with a light edge like the map's own
+ * names, so it reads on every ground (owner 2026-12-25); a tap opens Legal & credits (terrain included). Map furniture: it
+ * grows with the phone's font up to [CREDIT_MAX_FONT] only, so it stays whole – "© OpenStreetMap ·" / "OpenMapTiles" on two
+ * lines where one is too narrow.
+ */
+@Composable
+internal fun MapCredit(onCredits: () -> Unit, modifier: Modifier = Modifier) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, CREDIT_MAX_FONT))) {
+        val style = MaterialTheme.typography.labelSmall
+        val edge = with(LocalDensity.current) { 3.dp.toPx() }
+        Box(modifier.clip(OnPathShapes.Small).clickable(onClickLabel = str(Res.string.plan_map_credits), onClick = onCredits)
+            .padding(horizontal = 4.dp, vertical = 3.dp)) {
+            Text(MAP_CREDIT, Modifier.clearAndSetSemantics {}, maxLines = 2, color = OnPathColors.CardWhite.copy(alpha = 0.85f),
+                style = style.copy(drawStyle = Stroke(width = edge, join = StrokeJoin.Round)))
+            Text(MAP_CREDIT, maxLines = 2, color = Color(0xFF222222), style = style)
+        }
+    }
+}
+
+/**
+ * Plan's top line on the map (owner 2026-12-25): the credit stands left ([MapCredit]); right the scale (DEMO beside it) and
+ * under it the one offline sign, which comes, changes and goes without moving anything. Reads the camera's scale itself, so a
+ * zoom recomposes only this block.
  */
 @Composable
 internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> Unit,
@@ -423,28 +438,23 @@ internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> U
                           modifier: Modifier = Modifier, trip: TripMaps.Ui? = null, onTripMobile: () -> Unit = {},
                           /** A map loads in the background ([mapBackgroundLabel]): its label in place of the route's own – one sign at this place. */
                           label: (@Composable () -> Unit)? = null) {
-    Column(modifier, horizontalAlignment = Alignment.End) {
-        // quiet while all is there (Apple: the normal state quiet, the exception visible) – amber when incomplete
-        OfflineSignSlot(offline, onOffline, trip, onTripMobile, label)
-        val d = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, CREDIT_MAX_FONT))) {
-            Text(MAP_CREDIT, style = MaterialTheme.typography.labelSmall, color = Color(0xFF333333), maxLines = 2,
-                modifier = Modifier.clip(OnPathShapes.Small)
-                    .clickable(onClickLabel = str(Res.string.plan_map_credits), onClick = onCredits)
-                    .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp))
-        }
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Box(Modifier.weight(1f).padding(end = 8.dp)) { MapCredit(onCredits) }
             if (demo) Text("DEMO", style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1,
                 modifier = Modifier.padding(end = 6.dp).clip(OnPathShapes.Small).background(OnPathColors.Warn)
                     .padding(horizontal = 5.dp, vertical = 3.dp))
             cam.scale?.let { (label, width) -> ScaleBar(label, width) }
         }
+        Spacer(Modifier.height(4.dp))
+        // quiet while all is there (Apple: the normal state quiet, the exception visible) – amber when incomplete
+        OfflineSignSlot(offline, onOffline, trip, onTripMobile, label)
     }
 }
 
 /**
  * The ONE offline sign (Plan top right, Navigate bottom left over the scale – owner „offline A“): what loads in
- * the background ([label], orange), else the trip's maps, else the route's own state ([OfflineStateLabel]). Same words,
+ * the background ([label], green), else the trip's maps, else the route's own state ([OfflineStateLabel]). Same words,
  * colours and rules in both modes.
  */
 @Composable
@@ -467,17 +477,32 @@ internal fun OfflineStateLabel(st: OfflineReady.State, onClick: () -> Unit) {
 }
 
 /**
- * Plan's credit block, top right (owner: „OpenStreetMap etwas höher, die Aufnahme darunter“): it stands
- * [TOP_DP] under the status bar and is Plan's top element – boxes, the recording pill, the notice pill and the download
- * chip start 12 dp under its bottom ([blockDp], via [creditBlockDp]). The height follows the font (the credit's
- * own cap [CREDIT_MAX_FONT], the scale's labelSmall 15 sp line), so nothing overlaps at any width or font size. Pure.
+ * Plan's top block – credit left, scale and sign right ([MapCreditTop]): it stands [TOP_DP] under the status bar and is Plan's
+ * top element; boxes, the recording pill, the notice pill and the download chip start 12 dp under its bottom ([blockDp], via
+ * [creditBlockDp]). The height follows the font, so nothing overlaps at any width or font size. Pure.
  */
 object CreditPlace {
     const val TOP_DP = 4
+    /** The sign's most lines: one, two only where a large font makes the longest („Loading surroundings · 4 of 12 MB“) wider than a phone. */
+    const val SIGN_LINES = 2
+
+    /** Widths at font 1.0, rounded up: the credit on one line, the longest sign's words. */
+    private const val CREDIT_DP = 200
+    private const val SIGN_DP = 230
+    /** Beside them: 12 dp at each edge, the credit's padding and gap, the scale; the sign's circle and padding. */
+    private const val BESIDE_CREDIT_DP = 24 + 16 + 80
+    private const val BESIDE_SIGN_DP = 24 + 26
+
     /**
-     * The block's bottom below the status bar: top + the offline line (15 sp + 6 dp + 4 dp, always reserved so nothing
-     * moves when a route comes) + credit line (15 sp + 6 dp) + 4 dp + scale (15 sp + 6 dp) + 2 dp air.
+     * The block's bottom below the status bar on a screen [widthDp] wide: top + the scale (15 sp + 6 dp) or the credit, where it
+     * needs two lines and is higher, + 4 dp + the sign (15 sp a line + 6 dp + 4 dp, always reserved so nothing moves when a
+     * route comes).
      */
-    fun blockDp(fontScale: Float): Int =
-        TOP_DP + 10 + 6 + 4 + 6 + 2 + kotlin.math.ceil(15f * fontScale + 15f * minOf(fontScale, CREDIT_MAX_FONT) + 15f * fontScale).toInt()
+    fun blockDp(fontScale: Float, widthDp: Int): Int {
+        val credit = minOf(fontScale, CREDIT_MAX_FONT)
+        val creditLines = if (BESIDE_CREDIT_DP + CREDIT_DP * credit > widthDp) 2 else 1
+        val signLines = if (BESIDE_SIGN_DP + SIGN_DP * fontScale > widthDp) SIGN_LINES else 1
+        val row = maxOf(fontScale, creditLines * credit) + signLines * fontScale
+        return TOP_DP + 6 + 4 + 6 + 4 + kotlin.math.ceil(15f * row).toInt()
+    }
 }
