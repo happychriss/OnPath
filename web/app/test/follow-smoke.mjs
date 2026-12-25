@@ -91,7 +91,7 @@ for (const tap of ['first', 'second']) {
 }
 // The way there is an arc: out, across, in, some three seconds (the app's MapFlight); a finger on the way ends it and following.
 await Q.evaluate(() => { const m = window.__map; m.jumpTo({ center: [6.93, 51.17], zoom: 14 }); window.__low = 99; window.__t0 = performance.now(); window.__ms = 0;
-  m.addSource('overview', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); // this page has no overview files
+  if (!m.getSource('overview')) m.addSource('overview', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }); // a build without the overview files
   const own = () => m.getStyle().layers.filter((l) => l.source === 'base' || l.source === 'overlays').map((l) => (l.minzoom ?? 0) + '-' + (l.maxzoom ?? 24)).join();
   window.__own = own; window.__before = own(); window.__pic = false; window.__onWay = null;
   new MutationObserver(() => { if (document.querySelector('.flightpicture')) window.__pic = true; }).observe(m.getCanvasContainer(), { childList: true });
