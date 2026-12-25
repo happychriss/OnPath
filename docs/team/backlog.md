@@ -49,6 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
 - [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
 - [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
+- [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest, SuggestSheet.kt, suggest.ts – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
 - [cloud] **hold on my own position wins over a POI** (Chriss 2026-12-13, tester feedback 1), branch fix/hold-own-position-first: core MapGestures.kt, app MapHost.kt, web main.ts + position.ts + WebApi.kt + worker.ts, parity.json – since 2026-12-13
