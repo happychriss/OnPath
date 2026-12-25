@@ -1132,5 +1132,26 @@
     "priority": 1,
     "confidence": "sicher",
     "max": 22
+  },
+  "maps_first_why_loading": {
+    "area": "Map loading",
+    "context": "First start, the map window, first sentence while the map downloads – OWNER'S WORDS 2026-12-25, never reword",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
+  },
+  "maps_first_why_offline": {
+    "area": "Map loading",
+    "context": "First start, the map window, first sentence while the phone is offline – OWNER'S WORDS 2026-12-25, never reword",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
+  },
+  "maps_first_why_sent": {
+    "area": "Map loading",
+    "context": "First start, the map window, last sentence: what is sent; the size is the smallest area one request can reveal (CellId.nearBox) – OWNER'S WORDS 2026-12-25, never reword",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (onboarding texts)"
   }
 }

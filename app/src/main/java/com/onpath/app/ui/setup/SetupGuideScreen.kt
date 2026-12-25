@@ -120,10 +120,11 @@ fun checkIcon(id: CheckId): ImageVector = when (id) {
 private fun str0(r: org.jetbrains.compose.resources.StringResource) = Txt.s(r)
 
 /**
- * The "why" line of a check (also the explanation in Settings → Phone setup, where it stands next to ✓, ⚠ or ✗ – so
- * it reads right in every state; battery saver has its own text for ✓).
+ * The "why" line of a check, also the explanation in Settings → Phone setup ([row]), where it stands next to ✓, ⚠ or ✗ and
+ * reads right in every state: a text that leads to the step under it („ändere bitte diese Einstellung:“) stands only on the
+ * step's page while there is something to change; battery saver has its own text for ✓.
  */
-fun checkWhy(id: CheckId, phone: PhoneState): String = when (id) {
+fun checkWhy(id: CheckId, phone: PhoneState, row: Boolean = false): String = when (id) {
     CheckId.LOCATION -> str0(Res.string.setup_loc_why)
     CheckId.PRECISE -> str0(Res.string.setup_precise_why)
     CheckId.LOCATION_ON -> str0(Res.string.setup_locon_why)
@@ -131,11 +132,11 @@ fun checkWhy(id: CheckId, phone: PhoneState): String = when (id) {
     CheckId.VIBRATION -> if (phone.hasVibrator) str0(Res.string.setup_vib_why) else str0(Res.string.setup_vib_none)
     CheckId.VOICE -> if (phone.voice == VoiceStatus.NO_ENGINE) str0(Res.string.setup_voice_none)
         else str0(Res.string.setup_voice_why)
-    CheckId.BATTERY -> str0(Res.string.setup_bat_why)
+    CheckId.BATTERY -> str0(if (row || PhoneCheck.isOk(id, phone)) Res.string.setup_bat_row_why else Res.string.setup_bat_why)
     // one short sentence (owner, father's feedback); the page shows the steps under it (BrandSteps)
     CheckId.BRAND -> str0(Res.string.setup_brand_why)
     CheckId.BATTERY_SAVER -> if (PhoneCheck.isOk(id, phone)) str0(Res.string.setup_saver_ok_why) else str0(Res.string.setup_saver_why)
-    CheckId.UNUSED_RESET -> str0(Res.string.setup_unused_why)
+    CheckId.UNUSED_RESET -> str0(if (row || PhoneCheck.isOk(id, phone)) Res.string.setup_unused_row_why else Res.string.setup_unused_why)
 }
 
 /** What to do – depends on what Android still allows (dialog or settings path) and on an earlier "no". */
@@ -158,7 +159,8 @@ fun checkDo(id: CheckId, phone: PhoneState, denied: Boolean): String = when (id)
     CheckId.BATTERY -> str0(Res.string.setup_bat_do)
     // the numbered steps, drawn by BrandSteps
     CheckId.BRAND -> ""
-    CheckId.BATTERY_SAVER -> str0(Res.string.setup_saver_do)
+    // its why says what to do
+    CheckId.BATTERY_SAVER -> ""
     CheckId.UNUSED_RESET -> str0(Res.string.setup_unused_do)
 }
 

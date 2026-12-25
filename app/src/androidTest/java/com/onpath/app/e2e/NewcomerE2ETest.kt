@@ -24,7 +24,10 @@ import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.maps_first_offline
+import com.onpath.strings.maps_first_why_offline
+import com.onpath.strings.maps_first_why_sent
 import com.onpath.strings.maps_offline_text
+import com.onpath.strings.maps_card_offline
 import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
@@ -193,13 +196,29 @@ class NewcomerE2ETest : E2EBase() {
         }
         n.closeGuide()
 
+        // the first map's window says why it loads and that it comes with the network; „Weiter“ closes it for good
+        val why = By.textContains(Txt.s(Res.string.maps_first_why_sent))
+        if (findFresh(By.textContains(Txt.s(Res.string.maps_first_why_offline)), 60_000) == null || findFresh(why, 5_000) == null) {
+            n.pic("no-first-map-why"); fail("offline first start: the first map's window does not say why and when it loads – ${state()}")
+        }
+        n.pic("first-map-why-offline")
+        clickText(Txt.s(Res.string.setup_continue))
+        assertTrue("„Weiter“ closes the first map's window", goneFresh(why, 15_000))
+
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
         val own = CellId.at(meran) ?: error("no map area at Meran")
         val offlineSign = By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.maps_first_offline)) + "|" +
-            Pattern.quote(Txt.s(Res.string.maps_offline_text))))
+            Pattern.quote(Txt.s(Res.string.maps_offline_text)) + "|" + Pattern.quote(Txt.s(Res.string.maps_card_offline))))
         val sign = findFresh(offlineSign, 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.maps_first_offline)), 5_000)
         if (sign == null) { n.pic("no-offline-word"); fail("offline first start: no word that the map needs a connection – ${state()}") }
         n.pic("map-offline")
+
+        // the second start, still without a map: the first map's window does not come again, the offline word does
+        scenario.close()
+        hands.startActivity()
+        n.closeGuide()
+        if (findFresh(why, 10_000) != null) { n.pic("first-map-why-again"); fail("the first map's window came again at the second start – ${state()}") }
+        assertNotNull("second start offline: a word that the map needs a connection – ${state()}", findFresh(offlineSign, 20_000))
         pause(10_000, "proving nothing changes by itself while offline: no spinner forever, no error, no crash")
         val ui = n.loadUi()
         assertTrue("offline: no loading window that stands (${ui?.kind} ${ui?.percent}%)", ui == null || ui.kind == MapLoadUi.Kind.OFFLINE)
