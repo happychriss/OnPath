@@ -308,7 +308,7 @@ jobs:
                   print("CASE", tc.get("classname"), tc.get("name"), tc.get("time"), "RED " + x[0][:3000] if x else "ok")
           for f in sorted(glob.glob("e2e-out/**/*.png", recursive=True)):
               print("PIC", f)
-              if any(k in f for k in ("stuck", "tour-guide", "no-", "notifications")):
+              if any(k in f for k in ("stuck", "tour-guide", "no-", "put-off")):
                   print("PNGBEGIN " + f); b = base64.b64encode(open(f, "rb").read()).decode()
                   for i in range(0, len(b), 3000): print(b[i:i + 3000])
                   print("PNGEND")
