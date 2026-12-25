@@ -86,7 +86,8 @@ class KeptPlacesE2ETest : E2EBase() {
         assertNotNull("the search page", findFresh(By.text(Txt.s(Res.string.search_placeholder)), 10_000))
         pause(1_000, "the search page has faded in")
         shot("chip-3-search")
-        device.pressBack() // closes the keyboard only
+        // closes the keyboard only – with none up (a slow emulator) Back would close the page
+        if ("mInputShown=true" in device.executeShellCommand("dumpsys input_method")) device.pressBack()
         pause(1_000, "the keyboard is down")
         shot("chip-3b-search-no-keyboard")
         assertTrue("the search page is still open", read { it.searchFlow.searchOpen })
