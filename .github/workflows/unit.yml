@@ -103,11 +103,7 @@ jobs:
         run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks test_ran
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
-        run: |
-          ./gradlew --no-daemon --continue :app:testDebugUnitTest --tests '*RoutingDataServerTest' --tests '*Rd5PartStoreTest' || true
-          ./gradlew --no-daemon :app:recordPaparazziDebug --tests '*PrivacyByActionGermanTest' --tests '*PrivacyByActionGermanLargeFontTest' --tests '*SettingsScreenshotTest' --tests '*GermanScreenshotTest'
-          git status --short app/src/test/snapshots
-          for f in $(git status --short app/src/test/snapshots | awk '{print $2}' | grep -i priv); do echo "PNG-BEGIN $f"; base64 -w 3000 "$f"; echo "PNG-END"; done
+        run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
       # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
       # production key's value does not matter here, only that a Play task runs at all.
       - name: The Play variant
