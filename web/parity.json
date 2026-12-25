@@ -49,12 +49,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
-      "what": "gpsColor; scale + short credit; UndoPill (undo / redo own pill, only while possible)",
+      "what": "gpsColor; scale + short credit (no pill, dark with a light edge – style.css .credit); UndoPill (undo / redo own pill, only while possible)",
       "web": [
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "323e5f9d69643213cbdf1b4f7d6ad12749464870"
+      "blob": "3606a5820362d505e7bd6bfc48ad55cf8e346fab"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "6d74b655601cef3162c7c8b5641c2ca38dce9a4d"
+      "blob": "4d5c5ea837c8cf5011beba1993271bd3502f4272"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged)",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "c2df842bf3621444663aa7777a35c674f4760381"
+      "blob": "b384a6f27dd4fa7b61aa00da622eacae67b62643"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
+      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "d87a5c2ca41eb87d46637253f5fe7a8396a5bf9e"
+      "blob": "59dca9297d1032a6c0775a9b86a0fe786b598165"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -3992,16 +3992,14 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "c2df842bf3621444663aa7777a35c674f4760381",
+      "blob": "b384a6f27dd4fa7b61aa00da622eacae67b62643",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
         "/** No open area has the map server's answer yet: whether it builds them is not known – the box waits for it ([com.onpath.app.ui.progress.OneWait.ANSWER_MS]). */",
         "* A limit of the map server holds the areas and no build can start (the doorman's `wait` \"day\" / \"off\", Chriss",
         "* [serverWait] and [retryAtMs] of the areas a limit holds (each its doorman `wait` and `retry_at`, epoch ms): the",
-        "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576",
-        "/** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */",
-        "cells.sumOf { knownBytes(states[it], sizes[it]) ?: ESTIMATED_REGION_BYTES }"
+        "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576"
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": {
@@ -4557,6 +4555,15 @@
         "return all.filter { it.tier == 3 }.take(MAX_EXACT) + all.filter { it.tier == 2 }.take(MAX_PREFIX)"
       ]
     },
+    "state/src/main/kotlin/com/onpath/app/ui/LoadAmount.kt": {
+      "blob": "5912e75260929a4f3ff0a0bad1290b16bedb7e3a",
+      "perf": [
+        "private val NEW_AREAS_MB = intArrayOf(0, 60, 85, 110, 130)",
+        "private const val FURTHER_AREA_MB = 30",
+        "fun newAreasMb(n: Int): Int = NEW_AREAS_MB[n.coerceIn(0, 4)] + (n - 4).coerceAtLeast(0) * FURTHER_AREA_MB",
+        "const val PACKAGE_MAX_BYTES = 4L * MB"
+        ]
+      },
     "core/src/main/kotlin/com/onpath/app/domain/FarView.kt": {
       "blob": "13253f4d76b7c1537397f1eb5e25d1b05e5a218e",
       "perf": []
@@ -4783,6 +4790,7 @@
       "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesState.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/loadoverlay.ts": {
+      "state/src/main/kotlin/com/onpath/app/ui/LoadAmount.kt": "look: the app's one size line for maps, packages and routing data; the page says the routing data's bytes only (texts maps_bytes / maps_bytes_count) – it loads the map by the view, never a whole area",
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy"
     },
     "web/app/src/waitengine.ts": {

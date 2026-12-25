@@ -7,8 +7,9 @@ import com.onpath.strings.*
 
 /**
  * A map the user sent to the background with the window's „Im Hintergrund laden“ (F-PLAN-33, owner): the
- * one sign top right in Plan, at the place of the route's offline state – orange while a map loads, grey when it is there.
- * Only what the user waited for: a route's margin beside the corridor, newer versions and the map ahead stay quiet. Pure.
+ * one sign top right in Plan, at the place of the route's offline state – green and turning while a map loads (with what loads
+ * and how much), orange when nothing runs, grey when it is there. A route says apart whether something at the line itself loads
+ * or only its margin (owner 2026-12-25). Newer versions and the map ahead stay quiet. Pure.
  */
 object MapBackground {
     enum class Sign { LOADING, WIFI, OFFLINE, SERVER, FAILED, DONE }
@@ -89,23 +90,33 @@ object MapBackground {
 
     /**
      * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
-     * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
+     * is the route's words. [loads]: what of the route is on its way; [amount]: how much ([LoadAmount.signText]). [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
      * [held]: why nothing of all that is asked for runs ([holding]) – a route that „loads“ says that instead, it does not turn.
      */
-    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false, held: Sign? = null): Label? = when {
+    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false, held: Sign? = null,
+              loads: OfflineReady.Loads? = null, amount: String? = null): Label? = when {
         trip -> null
         route == OfflineReady.State.LOADING && held != null -> Label(waitWord(held), Look.ORANGE, opens = true)
-        // an incomplete route while maps load in the background: „Offline: lädt …“, a tap opens the window (captain,
+        // an incomplete route while maps load in the background: the sign says what loads, a tap opens the window (captain,
         // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
-        route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING)
-            Label(OfflineReady.pillWord(OfflineReady.State.LOADING), Look.ORANGE, turning = true, opens = true) else null
-        route == OfflineReady.State.LOADING -> Label(OfflineReady.pillWord(route), Look.ORANGE, turning = true, opens = true)
-        sign == Sign.LOADING -> Label(Txt.s(Res.string.maps_sign_loading), Look.ORANGE, turning = true, opens = true)
+        route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING) loading(loads, amount) else null
+        route == OfflineReady.State.LOADING -> loading(loads ?: OfflineReady.Loads.ROUTE, amount)
+        sign == Sign.LOADING -> loading(null, amount)
         route == OfflineReady.State.READY && green -> Label(OfflineReady.pillWord(route), Look.GREEN)
         route != null || sign == null -> null
         sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), if (green) Look.GREEN else Look.GREY)
         notice -> null
         else -> Label(waitWord(sign), Look.ORANGE, opens = true)
+    }
+
+    /** „Route lädt · 8 von 23 MB“, „Umgebung lädt …“, without a route „Karte lädt …“: something really runs. */
+    private fun loading(what: OfflineReady.Loads?, amount: String?): Label {
+        val word = Txt.s(when (what) {
+            OfflineReady.Loads.ROUTE -> Res.string.maps_sign_route
+            OfflineReady.Loads.MARGIN -> Res.string.maps_sign_around
+            null -> Res.string.maps_sign_loading
+        })
+        return Label(if (amount == null) "$word …" else "$word · $amount", Look.GREEN, turning = true, opens = true)
     }
 
     /** „Karte wartet auf Server“ … – the sign's words while nothing runs; the notification's title says the same. */

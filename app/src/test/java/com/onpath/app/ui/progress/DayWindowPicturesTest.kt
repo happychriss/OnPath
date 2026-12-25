@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.OnPathTheme
@@ -38,7 +39,7 @@ class DayWindowPicturesTest {
     @After fun back() = Locale.setDefault(before)
 
     /** Day 2 of a trip, its one area built by the server (eta 720 s), the other days' maps behind the window. */
-    private val dayBuild = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, bytes = 9 * 1_048_576L, here = false, building = true,
+    private val dayBuild = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, amount = LoadAmount(0, unknownAreas = 1), here = false, building = true,
         buildingAreas = 1, buildEtaS = 720, asked = true, route = true, multiDay = true)
 
     @Test fun dayTwoOneAreaBuilt() {

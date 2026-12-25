@@ -129,10 +129,10 @@ class ScreenshotTest {
                     SheetWithFooter(creditBlockDp().dp, footer = {
                         Column(Modifier.fillMaxWidth()) { aboveFooter(); MapFooter("500 m" to 64.dp, credits = false) {} } // as PlanMode
                     }, sheet = { Column(Modifier.fillMaxWidth().onSizeChanged { sheetHeight.intValue = it.height }) { bottom() } })
-                    // as MapScreen in Plan: credit over the scale, top right (owner 2026-11-27, layout 2)
+                    // as MapScreen in Plan: credit top left, scale and sign top right (owner 2026-12-25)
                     val cam = androidx.compose.runtime.remember { MapCameraState().apply { scale = "500 m" to 64.dp } }
-                    MapCreditTop(cam, demo = false, onCredits = {}, offline = offline ?: OfflineReady.State.READY, modifier = Modifier.align(Alignment.TopEnd)
-                        .padding(top = CreditPlace.TOP_DP.dp, end = 12.dp))
+                    MapCreditTop(cam, demo = false, onCredits = {}, offline = offline ?: OfflineReady.State.READY, modifier = Modifier.align(Alignment.TopCenter)
+                        .padding(top = CreditPlace.TOP_DP.dp, start = 12.dp, end = 12.dp))
                     Box(Modifier.fillMaxWidth().padding(top = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()).dp,
                         start = MessagePlacement.GAP_DP.dp, end = MessagePlacement.GAP_DP.dp)) { top() }
                 }
@@ -1640,7 +1640,7 @@ class ScreenshotTest {
 
     /** The app opened where there is no detailed map – the box asks, nothing loads by itself. */
     @Test fun hereAsk() = paparazzi.snapshot {
-        Frame(route = false, top = { MessageCard(hereAskMessage(21L * 1_048_576, {}, {})) }) { PlanPanel(planWithCard(n = 0), PlanCallbacks()) }
+        Frame(route = false, top = { MessageCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {})) }) { PlanPanel(planWithCard(n = 0), PlanCallbacks()) }
     }
 
 
@@ -1670,7 +1670,7 @@ class ScreenshotTest {
 
     /**
      * Zoomed in (z ≥ 10) where only the overview map exists: the paper pill "Nur Übersichtskarte · Detailkarte laden"
-     * top centre, beside the loading sign's place – as MapScreen places it (OverviewPillPlace), covering nothing.
+     * top centre, with how much it is, beside the loading sign's place – as MapScreen places it (OverviewPillPlace), covering nothing.
      */
     fun overviewHint() = paparazzi.snapshot {
         Box {
@@ -1679,7 +1679,7 @@ class ScreenshotTest {
                 val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
                     OverviewPill({}, Modifier.align(Alignment.TopCenter).padding(horizontal = OverviewPillPlace.SIDE_DP.dp)
-                        .padding(top = OverviewPillPlace.topDp(rowTop, null).dp))
+                        .padding(top = OverviewPillPlace.topDp(rowTop, null).dp), LoadAmount(0, unknownAreas = 1))
                 }
             }
         }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,19 +30,20 @@ import com.onpath.app.ui.plan.TripMaps
 import com.onpath.app.ui.progress.WaitMotion
 
 /**
- * The trip's label at the place of „Offline verfügbar“ (owner, orange A): „Tag 1 bis 3 Karten geladen“, turning
- * while the rest loads; waiting for Wi-Fi it stands, says so, and a tap offers „Jetzt über Mobilfunk laden“ ([onMobile]).
+ * The trip's label at the place of „Offline verfügbar“: „Tag 1 bis 3 Karten geladen“, green and turning
+ * while the rest loads, as every loading sign ([MapBackgroundLabel]); waiting for Wi-Fi it stands in orange, says so, and a tap offers „Jetzt über Mobilfunk laden“ ([onMobile]).
  */
 @Composable
 internal fun TripMapsLabel(ui: TripMaps.Ui, onMobile: () -> Unit, onTap: () -> Unit) {
     var ask by remember { mutableStateOf(false) }
+    val (ground, ink) = if (ui.loading) OnPathColors.Green to Color.White else OnPathColors.TripLoading to OnPathColors.Ink
     Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).clickable(role = Role.Button) { if (ui.waitsForWifi) ask = true else onTap() }
-        .background(OnPathColors.TripLoading).padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        .background(ground).padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.loading) {
-            if (WaitMotion.othersMove()) CircularProgressIndicator(Modifier.size(12.dp), color = OnPathColors.Ink, strokeWidth = 2.dp)
+            if (WaitMotion.othersMove()) CircularProgressIndicator(Modifier.size(12.dp), color = ink, strokeWidth = 2.dp)
             Spacer(Modifier.width(4.dp))
         }
-        Text(ui.text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink)
+        Text(ui.text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = ink)
     }
     if (ask) AlertDialog(onDismissRequest = { ask = false }, text = { DialogText(str(Res.string.maps_wifi_text)) },
         confirmButton = { TextButton(onClick = { ask = false; onMobile() }) { Text(str(Res.string.maps_load_on_mobile)) } },

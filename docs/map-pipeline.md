@@ -92,8 +92,9 @@ Map cells are built in the builder image `tools/cells/Dockerfile`, which pins th
 | POI pictograms | Maki (Mapbox), Temaki (Rapid) – copied in `tools/icons/` | CC0; `assets/sprites/LICENSE-icons.txt` |
 | Fonts | Noto Sans glyph PBFs in `app/src/main/assets/fonts/` | OFL |
 
-The app shows "© OpenStreetMap · OpenMapTiles" on the map (`ui/MapFooter.kt` `MAP_CREDIT`; two lines on a narrow
-phone, it grows with the font up to 1.3×); a tap opens Settings → About with the full list – "© OpenStreetMap
+The app shows "© OpenStreetMap · OpenMapTiles" on the map, always in a corner – Plan top left, Navigate bottom left –
+without a pill, dark with a light edge so it reads on every ground (`ui/MapFooter.kt` `MapCredit`; two lines where one is
+too narrow, it grows with the font up to 1.3×; the planner's line bottom left looks the same); a tap opens Settings → About with the full list – "© OpenStreetMap
 contributors", "© OpenMapTiles", the terrain line (Terrarium: Mapzen / AWS Terrain Tiles; SRTM, Copernicus and others)
 and the rest. Google content is never fetched, stored or drawn (link-out to Google Maps only).
 
