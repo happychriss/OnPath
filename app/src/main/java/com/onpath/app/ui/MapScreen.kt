@@ -195,9 +195,7 @@ fun MapScreen(
         // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
         val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
             (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
-        // where the map is free: below the search pill + ☰ row (+ strip), above the sheet
-        val freeTopPx = topInsetPx + with(density) { (hintTop + 4.dp).roundToPx() }
-        val freeBottomPx = panelHeightPx + with(density) { 8.dp.roundToPx() }
+        val freeTopPx = topInsetPx + with(density) { (hintTop + 4.dp).roundToPx() }; val freeBottomPx = panelHeightPx + with(density) { 8.dp.roundToPx() } // the free map: under the top row (+ strip), over the sheet
         PinChipHost(vm, controller, { cam.tick }, freeTopPx, freeBottomPx) // part of the map too: under every layer
         // A newer version of an area the user has (checked after each route) is told by the background-download strip
         // only – one loading indicator is enough. No cell-state read here: download ticks must not recompose this screen.
