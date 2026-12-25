@@ -41,6 +41,11 @@ WebWaitTest left German, 47550397407).
 On `feat/far-view-without-map`: LiveLaneTest `aNewProcessGoesOnWithTheStoredShare` (read the shown state right after the upload,
 before the lane shows it; waits for both now, 51798343095).
 
+Open: any test that ends with „no problems“ can go red on `MapLibre (Mbgl-MapRenderer): std::bad_alloc` (WARN, emulator, 1–8 s
+after a style load, native heap about 25 MB, the map goes on drawing). Runs 51796005718, 51725747634, 51702510516,
+51701435464, 51811186941 on five heads, four of them without the far flight; the first-map test then ran six times green
+(51813602281). Cause inside MapLibre not known; never seen on a phone so far. Nothing loosened.
+
 ## Real, not flaky
 areas-smoke „while built … left“ (neighbour request) · areas/parity „2 h 15 min“ line break · GermanScreenshotTest
 2026-12-04 (text change) · web-build „app changed since the web mirror was checked“ (parity, real) · CorePoiTapE2ETest ·
