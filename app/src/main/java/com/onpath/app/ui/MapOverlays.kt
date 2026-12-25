@@ -94,8 +94,26 @@ fun stopLabel(i: Int, count: Int, name: String?): String = name?.takeIf { it.isN
 }
 
 /**
+ * The found place's name chip "Name ›" under its pin (owner; the name only – the menu itself opens with the pick).
+ * It belongs to the map like the pin: MapScreen draws it right over the map, **under** every menu, sheet, box and button
+ * ([MapOverlayHost] draws the menus over them) – so it never lies on one (Chriss 2026-12-25). Only where the plan can be
+ * edited – nothing in Navigate or while a track is shown (the pin itself stays there, MapScreen hides it in Navigate).
+ * Not while the pin's own menu is open (the name is its title), nor under the search page (no hidden button for TalkBack).
+ */
+@Composable
+fun PinChipHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> Int, topPx: Int, bottomPx: Int) {
+    val c = controller ?: return
+    if (!vm.canEditMap || vm.searchFlow.searchOpen) return
+    val m = vm.searchFlow.searchMark ?: return
+    if (vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) == true) return
+    cameraTick() // re-read the projection on every camera move
+    val s = c.toScreen(GeoPoint(m.lat, m.lon)) ?: return
+    PinChipAt(Offset(s.x, s.y), topPx, bottomPx) { PinChip(m.title(), onClick = vm.placeMenus::openPinMenu) }
+}
+
+/**
  * The hold menus of Plan mode (MapGestures): the POI menu of a held POI and the point menu of a held route point.
- * They follow the map while it pans / zooms ([cameraTick] changes on every camera move; read only where a menu, chip or
+ * They follow the map while it pans / zooms ([cameraTick] changes on every camera move; read only where a menu or
  * ring is anchored – nothing recomposes per camera frame while none shows) and close when their anchor
  * leaves the map, on a tap anywhere else or on Back – never by a timer. Nothing is drawn while the map isn't ready
  * or in Navigate.
@@ -124,16 +142,6 @@ fun MapOverlayHost(
         else HoldAddOverlay(Offset(s.x, s.y), topPx, bottomPx,
             onGone = { Problems.trace("plan", "Hold menu closed: held spot left the visible map (onGone)"); vm.placeAdd.holdAddMenu = null }) {
             HoldAddMenu(a.menu, onAddStop = vm.placeAdd::holdAsStop, onNewDestination = vm.placeAdd::holdAsNewDestination)
-        }
-    }
-    // the found place's name chip "Name ›" under its pin (owner; the name only – the menu
-    // itself opens with the pick): only where the plan can be edited – this host draws nothing in Navigate or while a
-    // track is shown (the pin itself stays there, MapScreen hides it in Navigate); hidden while the pin's menu is open
-    // and while the search page covers the map (this host is drawn over that page) – back with „Cancel“, nothing changed
-    vm.searchFlow.searchMark?.takeIf { !vm.searchFlow.searchOpen && vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) != true }?.let { m ->
-        cameraTick() // re-read the projection on every camera move
-        c.toScreen(GeoPoint(m.lat, m.lon))?.let { s ->
-            PinChipAt(Offset(s.x, s.y), topPx, bottomPx) { PinChip(m.title(), onClick = vm.placeMenus::openPinMenu) }
         }
     }
     vm.placeMenus.poiMenu?.let { poi ->
