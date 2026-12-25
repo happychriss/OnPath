@@ -445,13 +445,14 @@ open class PlanRecalcState(
      * [res] while routing data on the way loads ([post]): the router knew only what is on the phone. Its „no way“ is no answer, and
      * neither is a way round what is missing: such a leg waits (straight, blue dashed, no numbers) until the run after the data,
      * instead of being red or taking another way first (owner 2026-12-25, route-not-ready rule 2). When nothing comes (no
-     * network, the load failed) the router's answer stays, and on a tour, whose plan is not run again when data arrives. The same object = nothing waits. Main thread.
+     * network, the load failed) the router's answer stays, and on a tour, whose plan is not run again when data arrives.
+     * The same object = nothing waits. Main thread.
      */
     protected fun untilDataIsHere(res: PlanResult, post: MapDataPort.PostRoute?): PlanResult {
-        val wait = if (post == null || !mapData.routingComing || mode != AppMode.PLAN || tour.recording) emptySet() else
+        val wait = if (post == null || mode != AppMode.PLAN || tour.recording) emptySet() else
             res.route.legs.filterTo(HashSet()) { l -> (l.noWay || !l.straight && !l.direct) && l.points.size >= 2 && post.missingOn(l) }
-        waitsForData = wait.isNotEmpty()
-        if (wait.isEmpty()) return res
+        waitsForData = wait.isNotEmpty() && mapData.routingComing
+        if (!waitsForData) return res
         Problems.trace("routing", "${wait.size} leg(s) wait for routing data on their way – neither „no way“ nor a way round it is taken")
         val legs = res.route.legs.map { l -> if (l in wait) PlannedLeg(listOf(l.points.first(), l.points.last()), straight = true) else l }
         return res.copy(route = res.route.copy(legs = legs, noRoute = emptyList(), numbersKnown = false), gaps = emptyList(), spots = emptyList())
