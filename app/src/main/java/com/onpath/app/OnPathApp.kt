@@ -1,6 +1,9 @@
 package com.onpath.app
 
+import android.app.ActivityManager
 import android.app.Application
+import android.os.Debug
+import android.os.SystemClock
 import android.util.Log
 import com.onpath.app.data.AppLanguage
 import com.onpath.app.debug.Health
@@ -17,6 +20,7 @@ import com.onpath.strings.Txt
 import org.maplibre.android.MapLibre
 import org.maplibre.android.log.Logger
 import org.maplibre.android.log.LoggerDefinition
+import java.util.concurrent.atomic.AtomicLong
 
 class OnPathApp : Application() {
     override fun onCreate() {
@@ -93,6 +97,35 @@ class OnPathApp : Application() {
     }
 
     /** Harmless internal notes are INFO, only map-breaking errors are ERROR (announced) – see [MapLibreLogLevel]. */
-    private fun report(priority: MapLibreLogLevel.Priority, tag: String, msg: String, tr: Throwable?) =
+    private fun report(priority: MapLibreLogLevel.Priority, tag: String, msg: String, tr: Throwable?) {
         Problems.report("map", "MapLibre ($tag): $msg", tr, MapLibreLogLevel.of(priority, tag, msg, tr != null))
+        if (msg == BAD_ALLOC) noteMemory()
+    }
+
+    /**
+     * MapLibre got no memory while drawing: how much there was at that moment, at most once a minute (it can come with
+     * every frame, on the render thread). Little native heap and much free memory = a wrong size inside MapLibre, not a
+     * full phone.
+     */
+    private fun noteMemory() {
+        val now = SystemClock.elapsedRealtime()
+        val last = memoryNotedAt.get()
+        if ((last != 0L && now - last < MEMORY_NOTE_MS) || !memoryNotedAt.compareAndSet(last, now)) return
+        try {
+            val m = ActivityManager.MemoryInfo()
+            getSystemService(ActivityManager::class.java).getMemoryInfo(m)
+            Problems.warn("map", "Memory when MapLibre got none: native heap ${Debug.getNativeHeapAllocatedSize() / MB} MB, " +
+                "phone free ${m.availMem / MB} MB, low memory ${m.lowMemory}")
+        } catch (e: Exception) {
+            Problems.warn("map", "Memory when MapLibre got none: not readable", e)
+        }
+    }
+
+    private val memoryNotedAt = AtomicLong()
+
+    private companion object {
+        const val BAD_ALLOC = "std::bad_alloc"
+        const val MEMORY_NOTE_MS = 60_000L
+        const val MB = 1_048_576
+    }
 }

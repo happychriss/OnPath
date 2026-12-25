@@ -95,14 +95,16 @@ await Q.evaluate(() => { const m = window.__map; m.jumpTo({ center: [6.93, 51.17
   const own = () => m.getStyle().layers.filter((l) => l.source === 'base' || l.source === 'overlays').map((l) => (l.minzoom ?? 0) + '-' + (l.maxzoom ?? 24)).join();
   window.__own = own; window.__before = own(); window.__pic = false; window.__onWay = null;
   new MutationObserver(() => { if (document.querySelector('.flightpicture')) window.__pic = true; }).observe(m.getCanvasContainer(), { childList: true });
-  m.on('move', () => { if (m.getZoom() < 6) window.__onWay ??= own().split(',').every((z) => z === '24-24'); });
+  // read from drawn frames: under load one step goes from zoom 10 to 5, and at its 'move' the page may not have had its turn yet
+  m.on('render', () => { if (m.getZoom() < 6) window.__onWay = window.__onWay !== false && own().split(',').every((z) => z === '24-24'); });
   m.on('move', () => { window.__low = Math.min(window.__low, m.getZoom()); }); m.once('moveend', () => { window.__ms = performance.now() - window.__t0; }); });
 await qLocate(); await Q.waitForFunction(() => window.__ms > 0, null, { timeout: 10_000 });
 const flight = await Q.evaluate(() => ({ low: window.__low, ms: Math.round(window.__ms) }));
 check(flight.low < 6 && flight.ms > 2_500 && near(await qCentre(), [18.4861, -69.9312]), `locate from far flies in an arc (lowest zoom ${flight.low.toFixed(1)}, ${flight.ms} ms)`);
 // on the way only the overview; at the end the detailed map comes in softly, every layer as it was (the app's FlightLook)
 await Q.waitForFunction(() => window.__pic && !document.querySelector('.flightpicture'), null, { timeout: 10_000 }).catch(() => {});
-check(await Q.evaluate(() => window.__onWay === true && window.__pic && window.__own() === window.__before), 'the far flight shows only the overview, then the detailed map comes in');
+const soft = await Q.evaluate(() => ({ onlyOverview: window.__onWay, picture: window.__pic, back: window.__own() === window.__before }));
+check(soft.onlyOverview === true && soft.picture && soft.back, `the far flight shows only the overview, then the detailed map comes in (${JSON.stringify(soft)})`);
 await Q.evaluate(() => window.__map.jumpTo({ center: [6.93, 51.17], zoom: 14 }));
 await qLocate(); await Q.waitForTimeout(400);
 const free = await Q.evaluate(() => { for (let y = 100; y < 800; y += 20) for (let x = 60; x < 350; x += 20) if (document.elementFromPoint(x, y)?.classList.contains('maplibregl-canvas')) return [x, y]; return null; });
