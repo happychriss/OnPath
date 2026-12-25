@@ -2,8 +2,11 @@
 import { Names, queryWords, tokens } from "./names.js";
 
 export const TOWNS_KEY = "towns.bin.gz";
+const PEAKS_KEY = "peaks.bin.gz"; // peaks and huts, kept in memory like the towns
+const KEPT = [TOWNS_KEY, PEAKS_KEY];
 const SPACES = 3;        // towns a query may mean, searched side by side
 const MARGIN_KM = 5;     // a street or restaurant may lie across the area's border
+const PEAK_KM = 20;     // a peak or hut named with a town
 const MAX_CELLS = 6;     // Workers open six connections at a time
 const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10 of the inhabitants) an approximate town must be
                                          // to stand beside results that match exactly: begun = they only begin like the query
@@ -60,7 +63,7 @@ export class Reader {
       this.bytes += o.size ?? 0;
       names = new Names(await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
     }
-    if (key !== TOWNS_KEY) while (this.memory.size > 24) this.memory.delete([...this.memory.keys()].find((k) => k !== TOWNS_KEY));
+    if (!KEPT.includes(key)) while (this.memory.size > 24) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
     this.memory.set(key, names);
     return names;
   }
@@ -92,7 +95,7 @@ export async function search(text, near, reader) {
   const last = words.length - 1, whole = (1 << words.length) - 1;
   // what has to match: every word but the kinds, unless there is nothing else
   const must = words.reduce((m, w, i) => (KIND.has(w) ? m : m | 1 << i), 0), full = must || whole;
-  const towns = await reader.step("towns", () => reader.names(TOWNS_KEY));
+  const [towns, peaks] = await reader.step("towns", () => Promise.all(KEPT.map((k) => reader.names(k))));
   if (!towns) throw new Error("the list of towns is missing");
 
   const rows = [], places = [];
@@ -114,6 +117,18 @@ export async function search(text, near, reader) {
   const cells = new Map(); // area → the towns that led to it; every town's own area before any neighbour
   const lists = [...spaces, here].map((s) => [s, cellsAround(s.lat, s.lon)]);
   for (let k = 0; k < 4; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
+
+  if (peaks) for (const [i, h] of hits(peaks, words, last)) {
+    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length;
+    let mask = h.mask, near2 = 0;
+    if ((mask & full) !== full) { // "Zugspitze Grainau": the rest of the words is a town close by
+      const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < PEAK_KM);
+      if (!s) continue;
+      mask |= s.mask; near2 = 1;
+    }
+    const away = Math.log10(1 + km(near.lat, near.lon, lat, lon) / 30);
+    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.4 * Math.max(0, own - bits(h.mask)), exact: h.typos === 0, begun: h.begun });
+  }
 
   const loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.names(`cells/${c}.bin.gz`)])));
   for (const [c, from, names] of loaded) {
