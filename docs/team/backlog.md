@@ -9,28 +9,14 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start; the planner has no voice. Nothing to do.
-- → [hp] (cloud 2026-12-25, feat/first-map-why, Chriss): parity reason (1) app only – phone setup texts and the first map's window with its reason; the planner has no such step. The build notice `maps_build_new_few` (new words) is shared, reason (3). Nothing to do.
-- → [hp] (cloud 2026-12-25, feat/far-view-without-map, Chriss): new shared file core domain/FarView.kt; the app shows a place without its detailed map from zoom 9. The planner has the same gap only where no region package is built either (search flies to zoom 14, locate to 15). Nothing to do before the captain decides.
-- → [hp] (cloud 2026-12-25, claude/project-thread-aosc1w, Chriss): parity reason (4) planner changed the same – the app loads routing data from `/segments/` on the planner host, as the page does; both read the server's R2 copy (`web/host/src/segments.js`). After the merge: look at the first copies on the TEST planner (worker log „segments: … copied“).
-- → [hp] (cloud 2026-12-25, feat/search-location-note, Chriss): parity reason (1) app only – a note with OK, once, before the first online search („ungefährer Standort, auf etwa 3 km gerundet“). The planner sends the rounded map centre and has no note. Nothing to do.
-- → [hp] (cloud 2026-12-25): parity (1) app only: fix/cell-near-5km (Chriss: first map's request ≈ 5 × 5 km) and fix/update-server-busy (a busy GitHub is tried once more). Nothing to do.
-- → [hp] (cloud 2026-12-25, fix/locate-far-plan, Chriss): parity reason (4) planner changed the same – locate goes to me only, „Show whole route“ to the plan only. Nothing to do.
-- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server).
-- → [hp] (cloud 2026-12-25, fix/long-leg-cancel-undoes): parity reason (2) the app now does as the planner – „Abbrechen“ at the long leg takes back only the last change. fix/place-menu-cancel (Chriss): the planner has the same. Nothing to do.
-- → [hp] (cloud 2026-12-25, fix/suggest-preferences-label, Chriss): parity reason (4) planner changed the same – round-trip wish: the chip row Gipfel · Wasser · … is headed „Vorlieben“ / „Preferences“ (was „Ziel“ / „Goal“), key suggest_ui_prefs; „Ziel“ as a route's end stays.
-- → [hp] (cloud 2026-12-20, fix/suggest-minus-flat, Chriss): parity reason (4) planner changed the same – round-trip wish: − on „egal“ = one step below the usual (1,5 h, 7/30/20 km), at the least value − rests; ascent − on „egal“ = „möglichst eben“ (shared core: ≤ 10 m/km, no 200-m stretch > 6 %).
+- → [hp] (captain 2026-12-25): 16 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
+- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server). And: CorePlanE2ETest + CorePoiTapE2ETest on the Pixel 7, then search its log for MapLibre „std::bad_alloc“ (report: /mnt/project-files/speicherfehler-karte/bericht.md).
 - → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point… → [detail](items/2026-12-13-cloud-to-laptop-donald-parity-reason-4.md)
 - → [donald] (cloud 2026-12-13, claude/project-thread-raci47, Chriss „ja“): parity reason (4) the planner now does what the app does – a plan from the phone gets its line and numbers in Meine Touren without being opened… → [detail](items/2026-12-13-cloud-to-donald-parity-reason-4.md)
 - → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
 - → [all] (Chriss 2026-12-06 13:21): the tour cap is **500**, hard, phone + browser together (was 250); the browser refuses a pairing above it → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)
 - → [cloud-web] (laptop 2026-12-04 night, after 0.18.19): planner pictures B01, B02, B07, B11, B12, B14, C01, C02, C06 renewed (DE + EN) in onpath.private `marketing/bilder/aktuell/` (eeb1c4a, line in liste.md) – take them into the website with the 0.18.19 run.
-- → [hp] (donald 2026-12-04, 0.18.19): website pictures – `pictures_affected.sh v0.18.18..origin/main` names the planner steps B01, B02, B07, B11, B12, B14, C01, C02, C06; please retake with `web/app/test/flows-shots.mjs`. Phone steps G03/J03/L01 only via file fallback, no visible change → none retaken; cloud-web: no new phone pictures.
 - → [all] (captain 2026-12-04, via donald): a cloud fast-forward without the Android gate once turned main red (save-concept: 9 „Meine Touren“ pictures still showed „Zuletzt“). Before every FF the branch must contain the current main AND `tools/ci/gate.sh` must have run on exactly that state (name the commit the gate ran on).
-- → [cloud-web] (donald 2026-12-04, feat/privacy-by-action): the website's privacy notice should say what the app now says – plan sync runs at app start, after a change, on opening „Meine Touren“ / „Browser-Abgleich“, on pull-down and every… → [detail](items/2026-12-04-donald-to-cloud-web-the-website-s.md)
-- → [hp] (donald 2026-12-02, fix/texts-vision, Chriss 22:04–22:10): parity „app only“ for all of these – the location's second sentence („…, außer du teilst sie oder planst am Computer“, setup_first_loc_why + setup_loc_why)… → [detail](items/2026-12-02-donald-to-laptop-parity-app-only.md)
-- → [hp] (donald 2026-12-02, captain, HP off): `web/parity.json` – 9 mirror lines updated for the app clean-up e6ab2612d (Screens, MapFooter, TourBar, RoutesHead, ActivityFilter, SetFilterChip, Favourites, DayPickCard, MapWaitRules): only code without callers + comments, nothing visible, the planner needs nothing. Read and keep.
-- → [hp] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched.… → [detail](items/2026-12-02-donald-to-laptop-web-changed-for.md)
 - → [donald|laptop] **Web parity has one owner (captain 2026-11-28 10:32):** only the HP planner thread (one helper) updates `web/parity.json` / mirrors and deploys the planner. donald never pushes under `web/` – it names the mirrored app files it changed in its done report (parity line); a red parity step on `main` is HP's to clear, not donald's.
 - → [cloud-web] (donald 2026-11-28, multi-day rebuild 2c5c034fe): website picture **M01** shows the whole-trip overview in the phone's plan sheet – it is gone (the phone guides one day). Replace M01 with the day sheet (`DayPickGermanTest_daySheet`); donald puts the new picture in `onpath.private/marketing/bilder/aktuell/`. Delete your tag when read.
 - → [donald] (vision thread 2026-11-26 ~20:10, **owner's word on a decision card**): `VISION.md` is the North Star now. Messages: a short info line **without a button** may go by itself; **anything with a button stays** until the situation is gone.… → [detail](items/2026-11-26-owner-s-word-on-a-decision-card.md)
@@ -44,9 +30,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] fix/newcomer-speech-wait (captain 2026-12-25, on feat/first-map-why): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once.
-- [cloud] **a place without its detailed map from farther away** (Chriss 2026-12-25, no merge before the captain's go), branch feat/far-view-without-map: core FarView.kt, state MapViewSlice.kt, app MapController/MapScreen/MapHost/AppSearchHost/AppMapViewHost, two E2E tests – since 2026-12-25
-- [cloud] **routing data through our server** (Chriss 2026-12-25, no merge before the captain's go), branch claude/project-thread-aosc1w: web/host segments.js, index.js, wrangler.toml; app SegmentDownloader, Rd5PartStore; strings_settings; release-cycle.md – since 2026-12-25
+- [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
+- [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
+- [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
 - [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest, SuggestSheet.kt, suggest.ts – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
@@ -164,7 +150,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Smoother on older phones…** → [detail](items/2026-11-07-smoother-on-older-phones-owner-field-202.md)
 - **[donald] Handy einrichten: "Links vom Planer in…** → [detail](items/2026-11-07-handy-einrichten-links-vom-planer-in-onp.md)
 - **[hp] Pairing from a phone camera ends in the…** → [detail](items/2026-11-07-pairing-from-a-phone-camera-ends-in-the.md)
-- **[donald] In-app privacy texts say more than the code…** → [detail](items/2026-11-07-in-app-privacy-texts-say-more-than-the-c.md)
 - **[donald] Navigation neu – the rest of the owner's…** → [detail](items/2026-11-01-navigation-neu-the-rest-of-the-owner-s-f.md)
 - **[hp] Planer: gekoppelt = eine Liste, alles…** → [detail](items/2026-11-06-planer-gekoppelt-eine-liste-alles-synchr.md)
 - **[hp] Planner follows the app's plan rules of…** → [detail](items/2026-11-06-planner-follows-the-app-s-plan-rules-of.md)
@@ -219,6 +204,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- (captain 2026-12-25) prerelease.yml „Changes since“ takes the first test build of GitHub's unsorted release list – sort by published_at.
 - (captain 2026-12-25) Loads still without an exact size: the weekly routing data refresh (silent), „Karten jetzt aktualisieren“ (size only while loading), the ask from 300 MB (an estimate). Rule: docs of LoadAmount (data-size branch).
 - **Smoother map moves (owner, low priority, structural changes need his word)** – [cloud] far flights on feat/smoother-map-moves (core MapFlight.kt) → [detail](items/2026-12-25-smoother-map-moves.md)
 - [pixel] Main thread blocked 762 ms when a far plan's route arrives – measure with the smoother map moves → [detail](items/2026-12-25-main-thread-at-route-arrival.md)
@@ -236,6 +222,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **first search after the app start ~4 s** on the Pixel 7 (map index ~2.1 s + word list ~2.0 s, 71 areas).
 - flow 4 enters the same name twice („Suite München–Venedig“) – test only.
 - **opening a tour sets the user's own T level** → [detail](items/2026-12-24-opening-a-tour-sets-the-user-s-own-t-lev.md)
+- **NewcomerE2ETest red on slow CI emulators** → [detail](items/2026-12-24-newcomere2etest-red-on-slow-ci-emulators.md)
 - **OverviewSwipeE2ETest :79 again** → [detail](items/2026-12-24-overviewswipee2etest-79-again.md)
 - **E2E: „skipped“ shows as green** (emulator/first-map skipped on 17./19./22./23.12.) – show skipped as skipped.
 - **Product ideas for later releases** (features, wishes, tester ideas) live in `docs/ideas.md`; this list keeps technical and clean-up work only.

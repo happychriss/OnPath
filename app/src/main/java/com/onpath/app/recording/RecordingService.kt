@@ -101,6 +101,7 @@ import com.onpath.app.time.Factors
 import com.onpath.app.navigation.OffRouteSteps
 import com.onpath.app.data.TerrainHeights
 import com.onpath.app.navigation.JogRule
+import com.onpath.app.navigation.VoiceText
 import com.onpath.app.data.AppRouting
 
 /**
@@ -737,7 +738,7 @@ class RecordingService : Service() {
         // on the bike "Ziel erreicht." waits until the rider is really there (a tour said it 31 m before
         // the goal, before its last turn); with the goal's side when it is not straight ahead
         if (voiceOn()) voice.arrive(voiceInput(st, SystemClock.elapsedRealtime()))
-            ?.let { say(it) }
+            ?.let { voiceSpeaker()?.say(VoiceText.of(it)) }
         publish(force = true)
     }
 
@@ -948,7 +949,6 @@ class RecordingService : Service() {
                 hike = it.session.activity == Activity.HIKE)
             it.enabled = cfg.offRouteWarning; it.auto.on = cfg.autoReplan // read live: ACTION_SETTINGS (AutoReplan)
         }
-        if (navigator != null && voiceOn()) voiceSpeaker() // now, not at the first sentence: a cold engine takes seconds
     }
 
     private fun checkOffRoute(p: TrackPoint, accuracyM: Double, nowEl: Long) {
@@ -1060,7 +1060,11 @@ class RecordingService : Service() {
     }
 
     /** Says [phrase] (traced: the problem log shows what the voice was asked to say, also without an offline voice). */
-    private fun say(phrase: Phrase) = voiceOutage.say(phrase, voiceSpeaker())
+    private fun say(phrase: Phrase) {
+        val text = VoiceText.of(phrase)
+        Problems.trace("voice", "To say: $text")
+        voiceSpeaker()?.say(text)
+    }
 
     private fun startReroute(job: Navigator.Job) {
         cancelReroute()
@@ -1133,9 +1137,9 @@ class RecordingService : Service() {
         }
         val onRoute = st.prompt?.offRoute != true && st.shownAlongM != null; com.onpath.app.domain.tour.BatterySave.fast = com.onpath.app.domain.tour.SaveRate.fast(st.shownAlongM, st.offM, com.onpath.app.domain.tour.SaveRate.junctionsAlong(st.line), junctionSpeeds.speedOrNull(nowEl), junctions.bike) // a switch question is no reason to be quiet; Akku sparen: every second near a junction / off it
         val cue = junctions.update(st.line, st.version, st.shownAlongM, onRoute, junctionSpeeds.speedOrNull(nowEl)) ?: return
-        // either – or (owner): the voice tells the turn, else the vibration (also while the voice is not set up or still loads)
+        // either – or (owner): the voice tells the turn, else the vibration (also while the voice is not set up)
         val guide = (settings ?: Prefs(this).settings).junctionGuide
-        val vib = guide == JunctionGuide.VIBRATION || (guide == JunctionGuide.VOICE && !(voiceOn() && speaker?.state == Speaker.State.READY))
+        val vib = guide == JunctionGuide.VIBRATION || (guide == JunctionGuide.VOICE && !voiceOn())
         if (vib) {
             val ok = vibrate(JunctionCues.pattern(cue.side), "junction")
             Problems.trace("navigation", "Junction cue: ${cue.name} – vibrated=$ok (turn hints $guide)")
@@ -1145,17 +1149,17 @@ class RecordingService : Service() {
 
     /** The voice speaks now ([VoiceReady], owner: as soon as it is ready) – else the turns are vibrated: never a silent tour. */
     private fun voiceOn(): Boolean = voiceOutage.speaks(settings ?: Prefs(this).settings, speaker)
-    private val voiceOutage by lazy { VoiceOutage(this) { vibrate(it, "voice failed or still loads") } }
+    private val voiceOutage by lazy { VoiceOutage(this) { vibrate(it, "junction, voice failed") } }
 
-    /** The speaker, the app's prepared one ([ReadyVoice]) or started with the guidance ([applySettings]); what it finds goes to the phone check. */
-    private fun voiceSpeaker(): Speaker = speaker ?: ReadyVoice.get(this).take().also { s ->
+    /** The speaker, started on first use (then the first sentence comes without delay); what it finds goes to the phone check. */
+    private fun voiceSpeaker(): Speaker? = speaker ?: Speaker(this).also { s ->
         speaker = s
         s.onState = { st ->
             Speaker.remember(Prefs(this), s)
             if (st != Speaker.State.READY) { Problems.warn("voice", "No voice for this tour ($st): turns are vibrated instead"); voiceOutage.failed(SystemClock.elapsedRealtime()) }
         }
         s.onFailed = { voiceOutage.failed(SystemClock.elapsedRealtime()) }
-        if (s.state == Speaker.State.READY) Speaker.remember(Prefs(this), s) else s.start()
+        s.start()
     }
 
     /** One step of the spoken directions ([com.onpath.app.navigation.VoiceGuide]) for this fix / tick. */
@@ -1366,7 +1370,8 @@ class RecordingService : Service() {
         tracker.setInterval(RestWatch.normalMs()) // a tour ended while paused / resting must not start the next one slowly
         cancelReroute()
         scope.cancel()
-        nm().cancel(ALERT_ID); nm().cancel(PAUSE_ALERT_ID); nm().cancel(WalkReminders.PLAN_WALK_ID)
+        nm().cancel(ALERT_ID)
+        nm().cancel(PAUSE_ALERT_ID); nm().cancel(WalkReminders.PLAN_WALK_ID)
         _state.value = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         wakeLock?.let { if (it.isHeld) it.release() }

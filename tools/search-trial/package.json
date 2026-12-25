@@ -1,0 +1,8 @@
+{
+  "name": "onpath-search-trial",
+  "private": true,
+  "type": "module",
+  "description": "Trial: place search from index files, run only on request (README.md)",
+  "license": "Apache-2.0",
+  "scripts": { "test": "node --test" }
+}

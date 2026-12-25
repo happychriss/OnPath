@@ -849,193 +849,139 @@
   },
   "settings_privacy_intro": {
     "area": "Settings · Privacy",
-    "context": "Top of the privacy page, three sentences (captain 2026-12-04, privacy by activity)",
+    "context": "Top of the privacy page, three sentences",
     "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_auto": {
-    "area": "Settings · Privacy",
-    "context": "Sub-heading: activities that send something by themselves",
-    "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_yours": {
     "area": "Settings · Privacy",
-    "context": "Sub-heading: activities that send something only when the user starts them",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_more": {
-    "area": "Settings · Privacy",
-    "context": "Sub-heading above device backup, IP address and the full notice",
+    "context": "Sub-heading above the rows, one per thing the user does",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_maps": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): loading maps; tap opens the details",
+    "context": "Row title, what the user does: map and route data from our server",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_maps_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – loading maps",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_act_routing": {
-    "area": "Settings · Privacy",
-    "context": "Row title (an activity): loading route data (our server); tap opens the details",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_act_routing_sum": {
-    "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – loading route data (our server)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_act_update": {
-    "area": "Settings · Privacy",
-    "context": "Row title (an activity): the daily update check; tap opens the details",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_act_update_sum": {
-    "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – the daily update check",
-    "priority": 2,
+    "context": "Text under the row title, which data that needs and who gets it: map and route data from our server",
+    "priority": 1,
     "confidence": "sicher"
   },
   "settings_privacy_act_search": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): online search; tap opens the details",
+    "context": "Row title, what the user does: online place search",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_search_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – online search",
-    "priority": 2,
+    "context": "Text under the row title, which data that needs and who gets it: online place search",
+    "priority": 1,
     "confidence": "sicher"
   },
   "settings_privacy_act_sync": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): pairing with the browser (plan sync); tap opens the details",
+    "context": "Row title, what the user does: pairing with the browser (plan sync)",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_sync_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – pairing with the browser (plan sync)",
-    "priority": 2,
+    "context": "Text under the row title, which data that needs and who gets it: pairing with the browser (plan sync)",
+    "priority": 1,
     "confidence": "sicher"
   },
   "settings_privacy_act_live": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): live location sharing; tap opens the details",
+    "context": "Row title, what the user does: live location sharing",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_live_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – live location sharing",
+    "context": "Text under the row title, which data that needs and who gets it: live location sharing",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_send": {
+    "area": "Settings · Privacy",
+    "context": "Row title, what the user does: sending a tour or route as link or GPX file",
     "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_send_sum": {
+    "area": "Settings · Privacy",
+    "context": "Text under the row title, which data that needs and who gets it: sending a tour or route as link or GPX file",
+    "priority": 1,
     "confidence": "sicher"
   },
   "settings_privacy_act_shared": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): sharing a place from Google Maps into OnPath; tap opens the details",
+    "context": "Row title, what the user does: taking a place shared from Google Maps",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_shared_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – sharing a place from Google Maps into OnPath",
-    "priority": 2,
+    "context": "Text under the row title, which data that needs and who gets it: taking a place shared from Google Maps",
+    "priority": 1,
     "confidence": "sicher"
   },
   "settings_privacy_act_link": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): tapping a link out of the app; tap opens the details",
+    "context": "Row title, what the user does: opening a link out of the app",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_link_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – tapping a link out of the app",
-    "priority": 2,
+    "context": "Text under the row title, which data that needs and who gets it: opening a link out of the app",
+    "priority": 1,
     "confidence": "sicher"
   },
   "settings_privacy_act_diag": {
     "area": "Settings · Privacy",
-    "context": "Row title (an activity): sharing the diagnostics file; tap opens the details",
+    "context": "Row title, what the user does: sharing the diagnostics file",
     "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_act_diag_sum": {
     "area": "Settings · Privacy",
-    "context": "Row's second line: what leaves the phone, to whom – sharing the diagnostics file",
+    "context": "Text under the row title, which data that needs and who gets it: sharing the diagnostics file",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_update": {
+    "area": "Settings · Privacy",
+    "context": "Row title, what the user does: the daily update check (only „OnPath Test“)",
     "priority": 2,
     "confidence": "sicher"
   },
-  "settings_privacy_det_maps": {
+  "settings_privacy_act_update_sum": {
     "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_maps (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "context": "Text under the row title, which data that needs and who gets it: the daily update check (only „OnPath Test“)",
     "priority": 1,
     "confidence": "sicher"
   },
-  "settings_privacy_det_routing": {
+  "settings_privacy_all": {
     "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_routing (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "context": "Sub-heading above what holds for every row: IP address, backup",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_ip": {
+    "area": "Settings · Privacy",
+    "context": "Under settings_privacy_all: IP address, time, Cloudflare – said once for every row",
     "priority": 1,
     "confidence": "sicher"
   },
-  "settings_privacy_det_update": {
+  "settings_privacy_backup": {
     "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_update (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_det_search": {
-    "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_search (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_det_sync": {
-    "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_sync (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_det_live": {
-    "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_live (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_det_shared": {
-    "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_shared (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_det_link": {
-    "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_link (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_det_diag": {
-    "area": "Settings · Privacy",
-    "context": "Details under the row settings_privacy_act_diag (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_own_backup": {
-    "area": "Settings · Privacy",
-    "context": "Under „Außerdem“, before the device backup: the app's own backup folder (backup/Backups, captain 2026-12-04)",
+    "context": "Under settings_privacy_all: OnPath's backup folder and Android's own backup",
     "priority": 1,
     "confidence": "sicher"
   },

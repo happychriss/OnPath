@@ -5,8 +5,11 @@ import com.onpath.app.recording.VoiceReady.No
 import com.onpath.app.setup.Felt
 import com.onpath.app.setup.VoiceStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * Owner's Pixel 8, 2026-11-29: freshly installed, the voice READY, the test sentence never confirmed (nothing asks for it
@@ -42,5 +45,13 @@ class VoiceReadyTest {
 
     @Test fun theSettingWins() {
         for (g in listOf(JunctionGuide.OFF, JunctionGuide.VIBRATION)) assertEquals(No.SETTING, why(guide = g, failed = true, muted = true))
+    }
+
+    /** The service asks this one rule; each outage is in the problem log ([VoiceOutage]), a failed sentence's turn is vibrated. */
+    @Test fun theServiceUsesTheRule() {
+        val svc = File("../app/src/main/java/com/onpath/app/recording/RecordingService.kt").readText()
+        assertFalse("no confirmation of the test sentence is needed", svc.contains("voiceHeard == Felt.YES"))
+        assertTrue(svc.contains("voiceOutage.speaks("))
+        assertTrue("without the voice the turn is vibrated", svc.contains("guide == JunctionGuide.VIBRATION || (guide == JunctionGuide.VOICE && !voiceOn())"))
     }
 }

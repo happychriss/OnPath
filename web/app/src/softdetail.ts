@@ -1,7 +1,7 @@
 // The detailed map during a far flight (the app's FlightLook, map/SoftDetail.kt; owner 2026-12-25): on the way only the
 // overview – built areas would flash up one after the other –, at the end the detailed map comes in softly: a still
 // picture of the map as it is lies over it, the detailed map is drawn below, then the picture fades out. Route, points
-// and position are in both at the same place and never fade. Without the engine, the overview or animations: as before.
+// and position are in both at the same place and never fade. Freshly built areas come in the same way ([softly]). Without the engine, the overview or animations: as before.
 import type * as maplibregl from 'maplibre-gl';
 import { problem } from './diag';
 import { slice } from './slices';
@@ -13,13 +13,24 @@ const NEVER = 24;
 let away: { id: string; min: number; max: number }[] = [];
 let endFlight: (() => void) | null = null;
 let endPicture: (() => void) | null = null;
+/** A picture lies there and waits for the map below: a further change needs none of its own. */
+let covered = false;
+
+const atOnce = (map: maplibregl.Map) => !!map.getTerrain() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** [change] puts freshly built areas on the map: they come in softly; at once while the map moves or nobody looks. */
+export function softly(map: maplibregl.Map, change: () => void) {
+  const look = slice<Look>('flightLook');
+  if (covered || !look || document.hidden || map.isMoving() || away.length || atOnce(map)) { change(); return; }
+  endPicture?.();
+  comeIn(map, look, change);
+}
 
 /** A flight to [to] is about to start (asked right before flyTo / fitBounds). */
 export function farFlight(map: maplibregl.Map, to: maplibregl.LngLat) {
   endPicture?.(); endFlight?.();
   const look = slice<Look>('flightLook');
-  if (!look || map.getCenter().distanceTo(to) < look.farM || map.getTerrain() || !map.getSource('overview')
-    || matchMedia('(prefers-reduced-motion: reduce)').matches) { show(map); return; }
+  if (!look || map.getCenter().distanceTo(to) < look.farM || atOnce(map) || !map.getSource('overview')) { show(map); return; }
   let started = false;
   const start = () => { started = true; }; // the older move's end comes before it
   const move = () => { if (started && map.getZoom() < look.below) { map.off('move', move); hide(map, look); } };
@@ -28,7 +39,7 @@ export function farFlight(map: maplibregl.Map, to: maplibregl.LngLat) {
     endFlight?.();
     const c = map.getCenter();
     // stopped on the way (a finger, another move): the details at once
-    if (!away.length || c.distanceTo(to) > look.farM / 10) show(map); else comeIn(map, look);
+    if (!away.length || c.distanceTo(to) > look.farM / 10) show(map); else comeIn(map, look, () => show(map));
   };
   endFlight = () => { endFlight = null; map.off('movestart', start); map.off('move', move); map.off('moveend', end); };
   map.on('movestart', start); map.on('move', move); map.on('moveend', end);
@@ -54,31 +65,38 @@ function show(map: maplibregl.Map) {
   }
 }
 
-function comeIn(map: maplibregl.Map, look: Look) {
+/** A still picture over the map, [change] below it, then the fade; [change] always runs, exactly once. */
+function comeIn(map: maplibregl.Map, look: Look, change: () => void) {
   const gl = map.getCanvas(), at = map.getCenter();
   const pic = document.createElement('canvas');
   let timer = 0;
+  let changed = false;
+  const make = () => { if (!changed) { changed = true; change(); } };
   const end = () => {
     endPicture = null;
+    covered = false;
     clearTimeout(timer);
     map.off('render', draw); map.off('idle', fade); map.off('move', moved); map.off('mousedown', end); map.off('touchstart', end); map.off('wheel', end);
     pic.remove();
-    show(map);
+    make();
   };
   const fade = () => {
+    covered = false; fading = true;
     map.off('idle', fade);
     clearTimeout(timer);
     pic.style.transition = `opacity ${look.fadeMs}ms`;
     pic.style.opacity = '0';
     timer = window.setTimeout(end, look.fadeMs + 50);
   };
-  // the page pans a little (room for the place's menu): the picture goes along; another zoom: it no longer fits
+  // the page moves the map (room for the place's menu, nearer once the map is there): the picture goes along; a zoom fades it
   let from = map.project(at);
-  const zoom = map.getZoom();
+  let zoom = map.getZoom(), turn = map.getBearing();
+  let fading = false;
   const moved = () => {
-    if (Math.abs(map.getZoom() - zoom) > 0.01) { end(); return; }
-    const p = map.project(at);
-    pic.style.transform = `translate(${p.x - from.x}px, ${p.y - from.y}px)`;
+    const p = map.project(at), dz = map.getZoom() - zoom;
+    pic.style.transformOrigin = `${from.x}px ${from.y}px`;
+    pic.style.transform = `translate(${p.x - from.x}px, ${p.y - from.y}px) rotate(${turn - map.getBearing()}deg) scale(${2 ** dz})`;
+    if (Math.abs(dz) > 0.01 && !fading) fade();
   };
   // the picture can only be read while the map draws
   const draw = () => {
@@ -89,10 +107,11 @@ function comeIn(map: maplibregl.Map, look: Look) {
       pic.width = gl.width; pic.height = gl.height;
       pic.getContext('2d')!.drawImage(gl, 0, 0);
     } catch (e) { problem('map', 'detailed map comes in at once, no picture of the flight\'s end', e); end(); return; }
-    from = map.project(at);
+    from = map.project(at); zoom = map.getZoom(); turn = map.getBearing();
     pic.className = 'flightpicture';
     gl.after(pic); // under the points and pins, which are elements of their own
-    show(map);
+    covered = true;
+    make();
     map.on('idle', fade); map.on('move', moved);
     timer = window.setTimeout(fade, look.waitMs);
   };
