@@ -9,6 +9,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,6 +82,7 @@ private const val SLIDE_MS = 400
 private const val DIM = 0.2f
 
 /** The sheet's content (also drawn by the screenshot tests, which cannot show a Dialog window). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FirstMapSheetView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {},
     unfolded: Boolean = false, scroll: ScrollState = rememberScrollState()) {
