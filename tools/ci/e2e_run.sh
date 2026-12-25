@@ -35,4 +35,5 @@ else
   cp -r "$RESULTS/." e2e-out/results/ 2>/dev/null || true
 fi
 grep -rhA6 -B1 "<failure" e2e-out/results --include=*.xml | cut -c1-600 | sed 's/^/E2EFAIL /' || true
+adb logcat -d 2>/dev/null | grep -E 'OnPath|Problems' | grep -v gles | tail -400 | cut -c1-260 | sed 's/^/E2ELOG /' || true
 exit $R
