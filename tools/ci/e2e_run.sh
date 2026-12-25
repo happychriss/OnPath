@@ -34,4 +34,5 @@ else
     -Pandroid.testInstrumentationRunnerArguments.numShards=4 "-Pandroid.testInstrumentationRunnerArguments.shardIndex=$SHARD" || R=1
   cp -r "$RESULTS/." e2e-out/results/ 2>/dev/null || true
 fi
+grep -rhA6 -B1 "<failure" e2e-out/results --include=*.xml | cut -c1-600 | sed 's/^/E2EFAIL /' || true
 exit $R
