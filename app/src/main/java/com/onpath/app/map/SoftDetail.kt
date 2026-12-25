@@ -45,7 +45,7 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     private fun unwatch() { watch?.let { map.removeOnCameraMoveListener(it) }; watch = null }
 
     private fun hide() {
-        if (away.isNotEmpty()) return
+        if (away.isNotEmpty() || !style.isFullyLoaded) return
         guarded("not left out of the flight") {
             val layers = style.layers
             if (layers.none { sourceOf(it)?.startsWith("overview") == true }) return@guarded // no overview in this build: never an empty map
@@ -64,7 +64,8 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     private fun show() {
         val back = away
         away = emptyList()
-        if (back.isNotEmpty()) guarded("not back after the flight") { back.forEach { (l, min) -> l.minZoom = min } }
+        // a newer style or the map's end: these layers are gone in MapLibre, touching them would crash natively
+        if (back.isNotEmpty() && style.isFullyLoaded) guarded("not back after the flight") { back.forEach { (l, min) -> l.minZoom = min } }
     }
 
     /** The flight arrived: the detailed map comes in softly; [soft] false = at once. */
@@ -127,7 +128,6 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     }
 
     private inline fun guarded(what: String, block: () -> Unit) = try { block() } catch (e: Exception) {
-        // a style replaced on the way (new map data) brings its own layers, all of them there
         Problems.warn("map", "Detailed map $what", e)
     }
 
