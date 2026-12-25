@@ -94,7 +94,7 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
     check(again[0]?.includes(title) && !/online/.test(again[0]) && asked.nominatim === before + 1, `picked once: found again while typing (${again[0]})`);
     await picture('picked-again');
     await p.fill('#q', ''); await p.click('#results .clearrecent');
-    await p.fill('#q', 'amilc');
+    await p.fill('#q', 'amilcar cabral'); // („amilc“ alone is one letter from the map's „Milchbar“)
     await p.waitForSelector('.searchagain.first', { timeout: 20_000 }).catch(() => {});
     check(await p.$('.searchagain.first') && (await rows()).length === 0, `cleared: not found any more, „search online again“ on top (${JSON.stringify(await rows())})`);
   }
