@@ -217,11 +217,13 @@ jobs:
           cache-disabled: true
       - name: Load every jar the unit and lint jobs need (only on a miss)
         if: steps.deps.outputs.cache-hit != 'true'
-        # a red test does not matter here; a jar that did not download does: then the job fails and saves no half cache
+        # the entry stays until a Gradle file changes: only a fill that ran through is saved, a red job saves nothing (the next
+        # push to main tries again)
         run: |
+          set -eo pipefail
           {
-            ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug || true
-            ./gradlew --no-daemon :app:testPlayUnitTest --tests '*PlayVariantTest' -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false -Ponpath.mapKey.production=none || true
-            ./gradlew --no-daemon :app:lintDebug || true
+            ./gradlew --no-daemon testDebugUnitTest verifyPaparazziDebug
+            ./gradlew --no-daemon :app:testPlayUnitTest --tests '*PlayVariantTest' -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false -Ponpath.mapKey.production=none
+            ./gradlew --no-daemon :app:lintDebug
           } 2>&1 | tee "$RUNNER_TEMP/warm.log"
           if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi
