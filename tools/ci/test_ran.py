@@ -27,7 +27,8 @@ def jobs(*pairs):
 
 SKIP = jobs(("already green", "success"), ("unit", "skipped"), ("web-build", "skipped"))
 # as web.yml really ends a skipped push run: its "results" job runs always() and succeeds (run 47786879709)
-SKIP_WEB = jobs(("already green", "success"), ("web-build", "skipped"), ("jvm", "skipped"), ("results", "success"))
+SKIP_WEB = jobs(("already green", "success"), ("web-build", "skipped"), ("jvm", "skipped"), ("results", "success"),
+                ("warm-cache", "success"))
 RAN = jobs(("already green", "skipped"), ("unit", "success"), ("web-build", "success"))
 
 
@@ -41,6 +42,10 @@ class RanTest(unittest.TestCase):
             self.assertIsNotNone(job, wf)
             name = re.search(r"^    name: ([^#\n]+?)\s*(?:#.*)?$", job.group(1), re.M)
             self.assertEqual(name and name.group(1), wanted, wf)
+            # the check job hangs on it and is shown by its id
+            check = {"unit.yml": "unit", "web.yml": "web-build"}[wf]
+            self.assertIn(f'"{check}"', re.search(r"^CHECK_JOBS=.*", (HERE / "ran.sh").read_text(), re.M).group(0))
+            self.assertRegex(text, rf"(?m)^  {check}:\n    needs: already-green\n(?!    name:)")
 
     def sh(self, data, script, env_extra=None):
         with tempfile.TemporaryDirectory() as d:
@@ -67,6 +72,13 @@ class RanTest(unittest.TestCase):
                 "runs/5/jobs": SKIP_WEB, "runs/4/jobs": RAN}
         out = self.sh(data, f". ./ran.sh; full_green_runs web.yml {SHA}")
         self.assertEqual(out.stdout.split(), ["4"])
+
+    def test_a_merged_pull_request_counts_its_own_push_run(self):
+        # no train checked the merge commit: "already green" succeeds without a find and the checks run (51783342032)
+        for wf, job in (("unit.yml", "unit"), ("web.yml", "web-build")):
+            data = {f"workflows/{wf}/runs": {"workflow_runs": [run(8, "a push run", "2026-12-25T12:14:09Z")]},
+                    "runs/8/jobs": jobs(("already green", "success"), (job, "success"), ("warm-cache", "success"))}
+            self.assertEqual(self.sh(data, f". ./ran.sh; full_green_runs {wf} {SHA}").stdout.split(), ["8"], wf)
 
     def test_the_shipping_run_is_the_newest_green_run_that_holds_the_artifact(self):
         art = lambda *names: {"artifacts": [{"name": n, "expired": False} for n in names]}
