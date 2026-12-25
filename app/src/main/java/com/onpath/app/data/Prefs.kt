@@ -273,6 +273,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = StoredState.firstMapWhySeen(store)
         set(v) = StoredState.setFirstMapWhySeen(store, v)
 
+    /** „Abbrechen“ on the first map: no map for here by itself until the user asks for one ([com.onpath.app.ui.FirstMapReason]). */
+    var firstMapStopped: Boolean
+        get() = StoredState.firstMapStopped(store)
+        set(v) = StoredState.setFirstMapStopped(store, v)
+
     /** How often each system dialog was shown (location, notifications) – after a denial Android may stop showing it. */
     fun asks(what: String): Int = StoredState.asks(store, what)
     fun countAsk(what: String) = StoredState.countAsk(store, what)

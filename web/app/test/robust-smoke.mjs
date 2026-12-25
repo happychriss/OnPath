@@ -194,7 +194,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await gotoLink(p, url + 'index.html#p=' + CODE);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const t0 = Date.now();
-  // while only the link's map loads the button says „Load in the background“ (a map the user waits for, F-PLAN-33); the
+  // while only the link's map loads the button says „Carry on“ (a map the user waits for, F-PLAN-33); the
   // route's run makes it „Cancel“ (it stops the route) – CI 2026-12-01: the map's window came first, by chance
   // since 2026-12-06 („Nur ein Fenster“) a link's window says „Cancel“ from the start, before its plan is in the page: the
   // checks below are about the route's run, so they wait for it (planning) – the link's own points and camera fit come first

@@ -25,7 +25,7 @@ import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.common_ok
 import com.onpath.strings.maps_first_offline
-import com.onpath.strings.maps_first_why_sent
+import com.onpath.strings.maps_first_goes_on
 import com.onpath.strings.maps_offline_text
 import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
@@ -302,7 +302,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
                 last = ui.percent
                 if (!titleSeen && device.findObject(By.text(ui.title)) != null) { titleSeen = true; shownTitle = ui.title }
                 if (!barSeen && device.findObject(By.clazz("android.widget.ProgressBar")) != null) barSeen = true
-                if (!whySeen && device.findObject(By.textContains(Txt.s(Res.string.maps_first_why_sent))) != null) whySeen = true
+                if (!whySeen && device.findObject(By.text(Txt.s(Res.string.maps_first_goes_on))) != null) whySeen = true
                 if (titleSeen && barSeen && !half) { half = true; pic("first-map-window-${ui.percent}") }
             }
             if (ownState(own) is CellState.Ready && ui == null) break
@@ -314,7 +314,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         assertTrue("the first map's wait window never showed", windowSeen)
         assertTrue("the wait window's title was not on the screen", titleSeen)
         assertTrue("the wait window's bar was not on the screen", barSeen)
-        assertTrue("the first map's window did not say what is sent for it", whySeen)
+        assertTrue("the first map's wait was not its own sheet (it goes on with „Weitermachen“)", whySeen)
         // the window leaves the screen too, not only the app's state (a person sees the map, not a full bar standing)
         if (!goneFresh(By.text(shownTitle!!), 15_000)) { pic("first-map-window-stays"); fail("the map for here is there but its window „$shownTitle“ stays on the screen – ${state()}") }
         pause(2_000, "the joined map is drawn: no observable idle signal")

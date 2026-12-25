@@ -25,8 +25,12 @@ import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.maps_first_offline
 import com.onpath.strings.maps_first_why_offline
-import com.onpath.strings.maps_first_why_sent
+import com.onpath.strings.maps_first_ask_why
 import com.onpath.strings.maps_offline_text
+import com.onpath.strings.maps_overview_load
+import com.onpath.strings.maps_sign_offline
+import com.onpath.strings.maps_to_background
+import com.onpath.strings.common_cancel
 import com.onpath.strings.maps_card_offline
 import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
@@ -196,29 +200,45 @@ class NewcomerE2ETest : E2EBase() {
         }
         n.closeGuide()
 
-        // the first map's window says why it loads and that it comes with the network; „Weiter“ closes it for good
-        val why = By.textContains(Txt.s(Res.string.maps_first_why_sent))
-        if (findFresh(By.textContains(Txt.s(Res.string.maps_first_why_offline)), 60_000) == null || findFresh(why, 5_000) == null) {
-            n.pic("no-first-map-why"); fail("offline first start: the first map's window does not say why and when it loads – ${state()}")
-        }
+        // the first map's sheet says when it comes and folds out why it loads; „Abbrechen“ really stops it
+        val question = By.text(Txt.s(Res.string.maps_first_ask_why))
+        val why = By.textContains(Txt.s(Res.string.maps_first_why_offline))
+        if (findFresh(question, 60_000) == null) { n.pic("no-first-map-sheet"); fail("offline first start: the first map's sheet does not show – ${state()}") }
+        clickText(Txt.s(Res.string.maps_first_ask_why))
+        if (findFresh(why, 5_000) == null) { n.pic("no-first-map-why"); fail("the first map's sheet does not fold out why it loads – ${state()}") }
         n.pic("first-map-why-offline")
-        clickText(Txt.s(Res.string.setup_continue))
-        assertTrue("„Weiter“ closes the first map's window", goneFresh(why, 15_000))
+        clickText(Txt.s(Res.string.common_cancel))
+        assertTrue("„Abbrechen“ closes the first map's sheet", goneFresh(question, 15_000))
+        val own = CellId.at(meran) ?: error("no map area at Meran")
+        val pill = By.textStartsWith(Txt.s(Res.string.maps_overview_load))
+        assertNotNull("after „Abbrechen“: „Detailkarte laden“ offers the map – ${state()}", findFresh(pill, 20_000))
+        n.pic("first-map-stopped")
+
+        // the second start with a network: neither the sheet nor the map comes by itself, the offer stays
+        scenario.close()
+        n.network(true)
+        hands.startActivity()
+        n.closeGuide()
+        assertNotNull("second start: „Detailkarte laden“ still offers the map – ${state()}", findFresh(pill, 30_000))
+        pause(15_000, "proving nothing loads by itself after „Abbrechen“")
+        if (findFresh(question, 1_000) != null) { n.pic("first-map-sheet-again"); fail("the first map's sheet came again at the second start – ${state()}") }
+        assertTrue("after „Abbrechen“ the map loads by itself: ${n.ownState(own).label()}", n.ownState(own) == CellState.None)
+        n.network(false)
+
+        // the offer taken without a network: the window says it waits for it, „Weitermachen“ closes it
+        (findFresh(pill, 10_000) ?: error("the pill is gone – ${state()}")).click()
+        val goOn = By.text(Txt.s(Res.string.maps_to_background))
+        if (findFresh(goOn, 60_000) == null) { n.pic("no-window-offline"); fail("„Detailkarte laden“ offline: no window – ${state()}") }
+        clickText(Txt.s(Res.string.maps_to_background))
+        assertTrue("„Weitermachen“ closes the window", goneFresh(goOn, 15_000))
 
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
-        val own = CellId.at(meran) ?: error("no map area at Meran")
         val offlineSign = By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.maps_first_offline)) + "|" +
-            Pattern.quote(Txt.s(Res.string.maps_offline_text)) + "|" + Pattern.quote(Txt.s(Res.string.maps_card_offline))))
+            Pattern.quote(Txt.s(Res.string.maps_offline_text)) + "|" + Pattern.quote(Txt.s(Res.string.maps_sign_offline)) + ".*|" + Pattern.quote(Txt.s(Res.string.maps_card_offline))))
         val sign = findFresh(offlineSign, 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.maps_first_offline)), 5_000)
         if (sign == null) { n.pic("no-offline-word"); fail("offline first start: no word that the map needs a connection – ${state()}") }
         n.pic("map-offline")
 
-        // the second start, still without a map: the first map's window does not come again, the offline word does
-        scenario.close()
-        hands.startActivity()
-        n.closeGuide()
-        if (findFresh(why, 10_000) != null) { n.pic("first-map-why-again"); fail("the first map's window came again at the second start – ${state()}") }
-        assertNotNull("second start offline: a word that the map needs a connection – ${state()}", findFresh(offlineSign, 20_000))
         pause(10_000, "proving nothing changes by itself while offline: no spinner forever, no error, no crash")
         val ui = n.loadUi()
         assertTrue("offline: no loading window that stands (${ui?.kind} ${ui?.percent}%)", ui == null || ui.kind == MapLoadUi.Kind.OFFLINE)

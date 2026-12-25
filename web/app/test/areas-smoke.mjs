@@ -569,7 +569,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
 // ===== One sign, a bar that belongs to the loading (Chriss 2026-12-06 16:32 / 16:39) =====
 // A plan into an open page whose areas the map server builds (the doorman: building, the progress rising slowly). The faces
 // as for a person (no ?waitMs): (1) between the plan and the window no pill – an area built is known to take long, its window
-// comes at once; (2) „Im Hintergrund laden“, later the sign tapped: the window again, its bar never below what it showed
+// comes at once; (2) „Weitermachen“, later the sign tapped: the window again, its bar never below what it showed
 {
   const t0 = Date.now();
   const doorman = { fetch: async (req) => { const u = new URL(req.url);
@@ -593,8 +593,8 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
   const seen = await page.evaluate(() => window.__seen);
   check(seen.win != null && seen.pills.length === 0, `areas to build: the window at once, no pill before it (${JSON.stringify(seen)})`);
-  // (2) the bar after „Im Hintergrund laden“ and the sign
-  await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Load in the background', null, { timeout: 60_000 }).catch(() => {});
+  // (2) the bar after „Weitermachen“ and the sign
+  await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === window.__t('maps_to_background'), null, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const pct = () => page.evaluate(() => parseFloat(document.querySelector('#waitwin .wwbar i')?.style.width ?? 'NaN'));
   const before = await pct();
@@ -641,7 +641,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
     const m = /Detailed maps: (\d+) of (\d+) areas loaded\. The other (\d+) will follow\./.exec(t);
     return m && +m[2] === n && +m[1] === 12 && +m[3] === n - 12 ? m[0] : null; }, crossed, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `while some are missing: how many are there, the rest follows ("${said ?? (await strip(page)).slice(0, 120)}")`);
-  // sent to the background (the window's „Load in the background“): its sign says it, the line goes – one message at a time
+  // sent to the background (the window's „Carry on“): its sign says it, the line goes – one message at a time
   await page.evaluate(() => window.__areas.handOver());
   await page.waitForTimeout(500);
   const sign0 = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);

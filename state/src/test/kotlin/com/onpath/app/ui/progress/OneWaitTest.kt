@@ -44,7 +44,7 @@ class OneWaitTest {
         assertFalse("after the wait the chip takes over", after.chipSilent)
     }
 
-    /** „Im Hintergrund laden“: the box goes, loading and routing go on – and the chip takes over at once. */
+    /** „Weitermachen“: the box goes, loading and routing go on – and the chip takes over at once. */
     @Test fun toTheBackgroundTheChipTakesOver() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading), 0)
@@ -151,7 +151,7 @@ class OneWaitTest {
         assertEquals(listOf(WaitStepState.DONE, WaitStepState.NOW, WaitStepState.LATER), loading.steps.map { it.state })
     }
 
-    /** Variant A's words: „Tag 1 wird vorbereitet“, the two rows (Chriss 2026-12-05), „Weitere Kartendaten lade ich im Hintergrund.“ */
+    /** Variant A's words: „Tag 1 wird vorbereitet“, the two rows (Chriss 2026-12-05), the trip's other maps. */
     @Test fun theDaysBoxSaysItsWords() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading, day = 1), 0)
@@ -159,7 +159,7 @@ class OneWaitTest {
         val win = s.window!!
         assertEquals("Tag 1 wird vorbereitet", win.title)
         assertEquals(listOf("Karte laden", "Route berechnen"), win.steps.map(WaitStep::label))
-        assertEquals("Weitere Kartendaten lade ich im Hintergrund.", win.note)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT, win.note)
         assertEquals(OneWait.Content.FLOW, s.content)
         assertTrue(win.steps.size <= WaitSteps.MAX)
         // a plain route that needs maps keeps the existing title
