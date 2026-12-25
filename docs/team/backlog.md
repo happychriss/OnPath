@@ -223,6 +223,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- NotRoutedBar grey, not red as the concept's „nicht berechnet“ – compare with the planner, ask the owner with a picture.
 - **two-stage place search** → [detail](items/2026-12-23-two-stage-place-search.md)
 - **offline address search may miss „Calle X“** → [detail](items/2026-12-24-offline-address-search-may-miss-calle-x.md)
 - **search small leftovers** → [detail](items/2026-12-24-search-small-leftovers.md)
