@@ -28,6 +28,8 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
     val log = CopyOnWriteArrayList<String>()
     /** File downloads cut after this many bytes (simulates a broken connection), null = whole file. */
     @Volatile var cutAfter: Long? = null
+    /** Every file answers this much later: a slow network (0 = at once). */
+    @Volatile var slowMs = 0L
     /** Corrupt one byte in the next file response. */
     @Volatile var corruptNext = false
     /** Like a doorman before region packages: any request / status naming a z7 id is a 400 "bad cell id". */
@@ -118,6 +120,7 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
             path.startsWith("/v1/files/") -> {
                 val f = File(root, path.removePrefix("/v1/files/"))
                 if (!f.isFile) return send(ex, 404, """{"error":"not found"}""")
+                if (slowMs > 0) Thread.sleep(slowMs)
                 var bytes = f.readBytes()
                 if (corruptNext) { corruptNext = false; bytes = bytes.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() } }
                 val range = ex.header("Range")

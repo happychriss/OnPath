@@ -65,6 +65,8 @@ class MapDataFlow(
         fun invalidateEngine()
         /** Main thread: routing data arrived – the plan follows (the ViewModel's routingDataArrived). */
         fun routingDataArrived(names: List<String>)
+        /** Main thread: missing routing data does not come now (no network, failed): a plan waiting for it takes what there is. */
+        fun routingDataStopped()
         fun say(text: String, kind: NoticeKind, place: NoticePlace)
     }
 
@@ -388,10 +390,14 @@ class MapDataFlow(
     /** Settings → "Download routing data" tapped: its progress shows in the data line. */
     private var manualRouting: String? = null
 
+    /** No route is planned and no tour runs: routing data may come after the first map of the own area (owner 2026-12-25). */
+    private val noRouteWaits: Boolean get() = mode == AppMode.PLAN && recState.value == null && waypoints.size < 2
+
     /** Routing data for [points] (a point, a position, a route): missing tiles load; [wait] = in the modal. */
-    private fun routingFor(points: List<GeoPoint>, wait: Boolean) = safeRouting("trigger") {
-        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forPoints(points))
-        if (wait && miss.isNotEmpty() && routingData.status != null && mode == AppMode.PLAN) routingModal = true
+    private fun routingFor(points: List<GeoPoint>, wait: Boolean, ways: List<Pair<GeoPoint, GeoPoint>> = emptyList()) = safeRouting("trigger") {
+        val miss = routingData.ensure((com.onpath.app.data.RoutingTiles.forPoints(points) +
+            ways.flatMap { (a, b) -> com.onpath.app.data.RoutingTiles.forLine(listOf(a, b), 0.0) }).distinct(), afterMap = noRouteWaits && ways.isEmpty())
+        if (wait && miss.isNotEmpty() && !routingData.waitsForMap && routingData.status != null && mode == AppMode.PLAN) routingModal = true
     }
 
     /**
@@ -438,7 +444,14 @@ class MapDataFlow(
      * What a computed route needs for its corridor – pure geometry and file checks, computed off the main thread (several
      * corridor walks per long route would hitch the UI). Null parts = that check failed (reported); the route stays.
      */
-    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<com.onpath.app.cells.CellId>?)
+    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<com.onpath.app.cells.CellId>?,
+                    private val missingOnWay: Set<String>, private val loadingOnWay: Set<String>) {
+        /** Under the straight way of [leg] routing data is not on the phone yet; a leg with a way ([straight] false) counts only what loads already. */
+        fun missingOn(leg: List<GeoPoint>, straight: Boolean): Boolean {
+            val of = if (straight) missingOnWay else loadingOnWay
+            return of.isNotEmpty() && com.onpath.app.data.RoutingTiles.forLine(listOf(leg.first(), leg.last()), 0.0).any { it in of }
+        }
+    }
 
     fun postRoute(r: com.onpath.app.routing.PlannedRoute, pts: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): PostRoute {
         val line = if (r.points.size >= 2) r.points else pts
@@ -451,7 +464,10 @@ class MapDataFlow(
         val corridor = try { cellTriggers.corridorOf(r.points, activity) } catch (e: Exception) {
             Problems.error("cells", "Map corridor of the route unknown; computed on the main thread", e); null
         }
-        return PostRoute(keys, missing, corridor)
+        val onWay = try { routingData.missing(com.onpath.app.data.RoutingTiles.forLine(pts, 0.0)).toSet() } catch (e: Exception) {
+            Problems.warn("routing", "Routing data on the way not checked; the route is shown as it is", e); emptySet()
+        }
+        return PostRoute(keys, missing, corridor, onWay, onWay.filterTo(HashSet()) { routingData.load(it) != null })
     }
 
     /**
@@ -467,8 +483,8 @@ class MapDataFlow(
 
     /** Routing data under these map regions (a region load is a trigger too). */
     private fun routingForCells(c: Collection<com.onpath.app.cells.CellId>, wait: Boolean) = safeRouting("regions") {
-        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forCells(c))
-        if (wait && miss.isNotEmpty() && routingData.status != null && mode == AppMode.PLAN) routingModal = true
+        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forCells(c), afterMap = noRouteWaits)
+        if (wait && miss.isNotEmpty() && !routingData.waitsForMap && routingData.status != null && mode == AppMode.PLAN) routingModal = true
     }
 
     /** Routing data triggers never break planning. */
@@ -479,6 +495,7 @@ class MapDataFlow(
     /** Main thread: progress / phase changed – the plan's notice follows (loading ↔ not yet). */
     private fun routingDataChanged() {
         val s = routingData.status
+        if (s != null && s.phase != com.onpath.app.data.RoutingDataLoader.Phase.LOADING) host.routingDataStopped()
         if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(routingData.coming)
         val name = manualRouting ?: return
         when {
@@ -541,7 +558,9 @@ class MapDataFlow(
      */
     fun pointsSet(before: List<GeoPoint>, after: List<GeoPoint>) {
         val fresh = com.onpath.app.cells.CellTriggers.newPoints(before, after)
-        if (fresh.isNotEmpty()) routingFor(fresh, wait = fresh.size <= 3)
+        // with the way to the new point: else the first route could only go round what is missing (or find none)
+        val ways = after.zipWithNext().filter { (a, b) -> a in fresh || b in fresh }
+        if (fresh.isNotEmpty()) routingFor(if (after.size == 2) after else fresh, wait = fresh.size <= 3, ways = if (fresh.size <= 3) ways else emptyList())
         if (fresh.size > 3) return // a whole route loaded / restored: T4 covers its corridor
         for (p in fresh) safeCells("point") {
             val j = cellTriggers.pointSet(p)

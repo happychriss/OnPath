@@ -321,7 +321,10 @@ class PlanRecalcSlice(
             slowTimer.cancel(); poll.cancel(); legsRouted() // every leg routed: the wait window checks the route (RouteShares)
             // the corridor work of a result off the main thread
             val post = result.getOrNull()?.let { r -> withContext(default) { mapData.postRoute(r.result.route, run.pts, run.act) } }
-            taken(run, result.map { it.result }, reach, planner?.describeTries()?.takeIf { it.isNotEmpty() }, post, isActive)
+            val shown = result.map { untilDataIsHere(it.result, post) }
+            val waits = shown.getOrNull() !== result.getOrNull()?.result
+            taken(run, shown, reach.takeUnless { waits }, planner?.describeTries()?.takeIf { it.isNotEmpty() }, post, isActive)
+            if (waits) return@launch // the run after the data checks what it finds
             checkDetours(result.getOrNull()?.result) // after the route is on the map: it never waits for this
             if (reachBusy) result.getOrNull()?.result?.let { reachWhenFree(run, it, cancel) }
             // a run that really routed and whose route is the plan's now (not superseded, not the stored line kept, not the settling)
