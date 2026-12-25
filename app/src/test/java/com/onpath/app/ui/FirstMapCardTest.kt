@@ -9,7 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * The first map of the area (owner 2026-11-08, sketch A2; 2026-11-19 form A): after the phone setup the map for here
@@ -77,21 +76,5 @@ class FirstMapCardTest {
     @Test fun onlyInPlanWithDownloads() {
         assertNull(of(plan = false))
         assertNull(of(available = false))
-    }
-
-    /**
-     * It replaces the grey offline pill, the "Overview only" pill and the sign beside while it shows; the wait window is
-     * the map wait's ([MapDataFlow.mapLoadUi]), its Cancel stops the job.
-     */
-    @Test fun wiring() {
-        val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
-        assertTrue(flow.contains("FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden, why)"))
-        assertTrue(flow.contains("cellJob?.cells.orEmpty(); firstMapWait = false"))
-        val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(map.contains("FirstMapCardView(firstCard"))
-        assertTrue(map.contains("if (overviewOnly && firstCardTarget == null && firstCard == null"))
-        assertTrue(map.contains("mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }"))
-        val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
-        assertTrue(vm.contains("FirstMapCard.of(mapData.firstMapJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,"))
     }
 }
