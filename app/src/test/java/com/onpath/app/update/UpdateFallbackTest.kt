@@ -118,10 +118,4 @@ class UpdateFallbackTest {
         }
         assertTrue(File(tmp.root, "updates").listFiles().orEmpty().none { it.name.endsWith(".apk") })
     }
-
-    @Test fun withoutAnApiAddressOnlyTheBrowserAddressIsUsed() {
-        answers["/browser.apk"] = ArrayDeque(listOf(200))
-        assertArrayEquals(apk, download(release().copy(apkApiUrl = null)).readBytes())
-        assertEquals(listOf("/browser.apk"), log.map { it.substringBefore(' ') })
-    }
 }

@@ -6,4 +6,4 @@ Part of the core features (`docs/core-features.md`): every core feature has JVM 
 
 | # | Core feature | Field bugs guarded against | Regression tests |
 | --- | --- | --- | --- |
-| C8 | App update from GitHub (Settings → Updates) – resumes after a broken connection | download failed with repeated "connection abort" | `UpdateDownloadTest`, `AppUpdaterTest` |
+| C8 | App update from GitHub (Settings → Updates) – resumes after a broken connection | download failed with repeated "connection abort"; GitHub answered 504 and the app blamed the internet connection | `UpdateDownloadTest`, `AppUpdaterTest`, `UpdateTrailTest` |
