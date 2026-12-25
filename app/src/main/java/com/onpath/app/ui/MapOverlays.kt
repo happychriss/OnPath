@@ -60,9 +60,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -71,6 +70,7 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -83,6 +83,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import com.onpath.app.map.MapController
 import com.onpath.app.poi.Poi
@@ -307,7 +308,7 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
             val loose = cs.copy(minWidth = 0, minHeight = 0)
             val head = tip.y - pinPx
             val bottom = h - bottomPx
-            fun measureMenu() = subcompose("menu") { Box { content(false) } }.first()
+            fun measureMenu() = subcompose("menu") { Box(Modifier.fadesIn { opened.value }) { content(false) } }.first()
                 .measure(loose.copy(maxWidth = minOf(maxW, w - 2 * margin)))
             // the menu's measured height decides – once per opened menu
             var menu: Placeable? = null
@@ -322,12 +323,12 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
             }
             if (decision.kind == PinMenuPlace.Kind.CARD) {
                 val card = subcompose("card") {
-                    Box(Modifier.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { content(true) }
+                    Box(Modifier.fadesIn { opened.value }.navigationBarsPadding().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { content(true) }
                 }.first().measure(loose)
                 // the pin stays visible above the card (once)
                 if (mayPan && !panOnce.asked) PinMenuPlace.cardPan(head, tip.y, h - card.height, topPx, tipRoom).takeIf { it != 0 }?.let { panOnce.want(it); pan = it }
                 return@SubcomposeLayout layout(w, h) {
-                    card.placeWithLayer((w - card.width) / 2, h - card.height) { opening(opened.value); translationY = (1f - opened.value) * rise }
+                    card.placeWithLayer((w - card.width) / 2, h - card.height) { translationY = (1f - opened.value) * rise }
                 }
             }
             val m = menu ?: measureMenu()
@@ -339,7 +340,6 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
             val from = if (decision.kind == PinMenuPlace.Kind.BELOW) tip.y else head
             layout(w, h) {
                 m.placeWithLayer(x, y) {
-                    opening(opened.value)
                     transformOrigin = TransformOrigin((tip.x - x) / m.width.coerceAtLeast(1), (from - y) / m.height.coerceAtLeast(1))
                     val s = PIN_MENU_FROM_SCALE + (1f - PIN_MENU_FROM_SCALE) * opened.value
                     scaleX = s; scaleY = s
@@ -354,11 +354,17 @@ private const val PIN_MENU_OPEN_MS = 220
 private const val PIN_MENU_FROM_SCALE = 0.7f
 private val PIN_MENU_CARD_RISE = 32.dp
 
-/** Fades in over the first half; each part by itself, so the shadow is not cut at the menu's edge. */
-private fun GraphicsLayerScope.opening(t: Float) {
-    alpha = (t * 2f).coerceIn(0f, 1f)
-    compositingStrategy = CompositingStrategy.ModulateAlpha
-}
+/**
+ * Fades in over the first half of [t], menu and shadow as one picture: the faded layer has room for the shadow around the
+ * content (else it is cut at the edge, or shows through the half-transparent paper as a grey box); the size stays the content's.
+ */
+private fun Modifier.fadesIn(t: () -> Float): Modifier = layout { m, cs ->
+    val room = SHADOW_ROOM.roundToPx()
+    val p = m.measure(cs.offset(2 * room, 2 * room))
+    layout(p.width - 2 * room, p.height - 2 * room) { p.place(-room, -room) }
+}.graphicsLayer { alpha = (t() * 2f).coerceIn(0f, 1f) }.padding(SHADOW_ROOM)
+
+private val SHADOW_ROOM = 24.dp
 
 /**
  * Places [content] next to [anchor] (pixels in this box): centred above it, below when there is no room, always
