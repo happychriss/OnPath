@@ -375,7 +375,7 @@ fun MapHost(
             mapView.setOnTouchListener { _, ev ->
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
                     vm.map.onMapTouch(); holdPill.hide()
-                    if (myCtrl[0]?.stopFlight() == true) vm.searchFlow.mapMovedByHand() // the place's menu does not open on the way
+                    if (myCtrl[0]?.flights?.stop() == true) vm.searchFlow.mapMovedByHand() // the place's menu does not open on the way
                 }
                 // a held plan point has the press: it moves with the finger, the map gets nothing of it (PointDrag)
                 if (ev.actionMasked != MotionEvent.ACTION_DOWN && pointPress.owns) {

@@ -46,9 +46,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         fun metersPerScreenPx(metersPerDp: Double, density: Float): Double =
             metersPerDp / (if (density > 0f && density.isFinite()) density.toDouble() else 1.0)
 
-        /** From here on MapLibre jumps to the position instead of moving there ([flyToFollow]). */
-        private const val JUMP_PX = 50_000.0
-
         const val ROUTE_COLOR = RouteLayers.ROUTE_COLOR   // deep blue, high contrast on green/beige
         /** The plan's points (owner, like Komoot; same as OnPathColors.Point*): start, stops, goal – no ring. */
         const val POINT_START_COLOR = "#245F46"
@@ -158,6 +155,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var reemitJob: Runnable? = null
     private val followMoves = FollowMoves(map)
+    internal val flights = MapFlights(map, density, followMoves)
 
     /**
      * "Where I face" arrow drawn by the app (heading-up following only): while MapLibre tracks, the dot stays at the
@@ -450,18 +448,14 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      */
     fun setCamera(follow: Boolean, navigating: Boolean, headingUp: Boolean, startZoom: Double? = null,
                   onDismissed: () -> Unit): Boolean {
-        // fits and flies ask it even before the location layer is ready
-        northLocked = com.onpath.app.domain.map.MapOrientation.moveNorthUp(com.onpath.app.domain.map.MapOrientation.of(headingUp))
+        northLocked = com.onpath.app.domain.map.MapOrientation.moveNorthUp(com.onpath.app.domain.map.MapOrientation.of(headingUp)) // fits and flies ask it even before the location layer is ready
         if (!locationReady) return false
-        toFollow = false
-        if (follow) { flightNo++; flying = false }
-        if (follow && !navigating && flyToFollow(startZoom, headingUp, onDismissed)) return true
+        if (flights.toFollow(follow && !navigating, startZoom, onDismissed) { setCamera(true, false, headingUp, it, onDismissed) }) return true
         var zoomed = false
         try {
             val lc = map.locationComponent
             onTrackingDismissed = null   // no callbacks for our own mode switches
-            // our own compass in the map controls replaces MapLibre's in both modes
-            map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isCompassEnabled = false // our own compass in the map controls replaces MapLibre's in both modes
             val leavingNav = wasNavigating && !navigating
             wasNavigating = navigating
             val o = com.onpath.app.domain.map.MapOrientation.of(headingUp)
@@ -516,26 +510,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         return zoomed
     }
 
-    /**
-     * Locate in Plan with my position far away: MapLibre would jump there (more than 50 000 px, its Utils.immediateAnimation).
-     * The map flies there first and follows then; a finger on the way ends both. False = MapLibre's own transition does.
-     */
-    private fun flyToFollow(startZoom: Double?, headingUp: Boolean, onDismissed: () -> Unit): Boolean {
-        val lc = map.locationComponent
-        val me = lc.lastKnownLocation?.let { LatLng(it.latitude, it.longitude) } ?: return false
-        val cp = map.cameraPosition
-        val from = cp.target ?: return false
-        if (lc.cameraMode != CameraMode.NONE) return false
-        val mid = (from.latitude + me.latitude) / 2
-        if (from.distanceTo(me) / map.projection.getMetersPerPixelAtLatitude(mid) < JUMP_PX) return false
-        val zoom = startZoom ?: com.onpath.app.domain.FarView.positionZoom(cp.zoom)
-        followMoves.end()
-        toFollow = true
-        fly(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(cp).target(me).zoom(zoom).padding(0.0, 0.0, 0.0, 0.0).build()), 750,
-            stopped = { if (toFollow) onDismissed() }) { if (toFollow) setCamera(true, false, headingUp, zoom, onDismissed) }
-        return true
-    }
-
     private var routeOverlaysVisible = true
 
     /** Eye button: hide / show all [ROUTE_OVERLAY_LAYERS]. Never throws. */
@@ -555,56 +529,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * App start in Plan: centre on the position once (no following, so the user can pan right away).
-     * Zooms in only when the map is zoomed far out; [zoomFor] = the zoom for this place, given that normal one
-     * (farther away without a detailed map, domain/FarView). Never throws.
+     * App start in Plan: centre on the position once (no following, so the user can pan right away). Zooms in only when the map
+     * is zoomed far out; [zoomFor] = the zoom for this place, given that normal one (domain/FarView). Never throws.
      */
     fun centreOn(lat: Double, lon: Double, zoomFor: (GeoPoint, Double) -> Double) = runCatching {
         val zoom = zoomFor(GeoPoint(lat, lon), com.onpath.app.domain.FarView.positionZoom(map.cameraPosition.zoom))
         val update = if (northLocked) CameraUpdateFactory.newCameraPosition(
             CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).bearing(0.0).tilt(0.0).build())
             else CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom)
-        fly(update, 600)
+        flights.fly(update, 600)
     }.onFailure { Problems.warn("map", "Map not centred on the position", it) }
-
-    /** Counts the flights and camera modes: a callback of an older one does nothing. */
-    private var flightNo = 0
-    /** The app's flight to a place runs. */
-    private var flying = false
-    /** … to my position, to follow it there ([flyToFollow]); a camera mode set on the way ends the plan. */
-    private var toFollow = false
-
-    /** How long the way to [to] at [zoom] takes ([com.onpath.app.domain.MapFlight]); [base] = a short one; 0 = animations are off. */
-    private fun flightMs(to: LatLng, zoom: Double, base: Int): Int {
-        val cp = map.cameraPosition
-        val from = cp.target ?: return base
-        return com.onpath.app.domain.MapFlight.ms(GeoPoint(from.latitude, from.longitude), cp.zoom, GeoPoint(to.latitude, to.longitude), zoom,
-            view = (maxOf(map.width, map.height) / density).toDouble(), base = base,
-            slow = ReliefAuto.stutters(com.onpath.app.debug.MapJank.tally.recent()), animate = android.animation.ValueAnimator.areAnimatorsEnabled())
-    }
-
-    /**
-     * The one way the app moves the map to another place: MapLibre's arc (animateCamera flies), its time by the way; at once
-     * when animations are off. [arrived] / [stopped]: how it ended, not when a newer move replaced it.
-     */
-    private fun fly(update: org.maplibre.android.camera.CameraUpdate, base: Int, stopped: () -> Unit = {}, arrived: () -> Unit = {}) {
-        val no = ++flightNo
-        val cp = update.getCameraPosition(map)
-        val ms = cp?.target?.let { flightMs(it, cp.zoom, base) } ?: base
-        val end = object : MapLibreMap.CancelableCallback {
-            override fun onCancel() { if (no == flightNo) { flying = false; stopped() } }
-            override fun onFinish() { if (no == flightNo) { flying = false; arrived() } }
-        }
-        flying = ms > 0
-        if (ms > 0) map.animateCamera(update, ms, end) else map.moveCamera(update, end)
-    }
-
-    /** A finger on the map ends the app's flight where it is; true when one ran. Never throws. */
-    fun stopFlight(): Boolean {
-        if (!flying) return false
-        runCatching { map.cancelTransitions() }.onFailure { Problems.warn("map", "Map flight not stopped by the finger", it) }
-        return true
-    }
 
     /** Compass tap (both modes): turn the map back to north up when it does not follow. */
     fun northUp() = runCatching { resetNorth() }.onFailure { Problems.warn("map", "Map not turned north up", it) }
@@ -997,7 +931,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      */
     fun flyTo(p: GeoPoint, zoom: Double, pad: com.onpath.app.ui.FitPadding) = runCatching {
         if (locationReady) followMoves.end()
-        fly(CameraUpdateFactory.newCameraPosition(centred(p, zoom, pad)), 700)
+        flights.fly(CameraUpdateFactory.newCameraPosition(centred(p, zoom, pad)), 700)
     }.onFailure { Problems.warn("map", "Map did not fly to the search result", it) }
 
     /** [p] at [zoom] in the middle of the room [pad] leaves (the camera keeps that padding, like a route fit). */
@@ -1017,7 +951,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         try {
             if (points.size == 1) {
                 // one place (search result): close enough to see the POI icon and the paths around it
-                fly(CameraUpdateFactory.newCameraPosition(centred(points[0], 16.0, room)), 700)
+                flights.fly(CameraUpdateFactory.newCameraPosition(centred(points[0], 16.0, room)), 700)
                 return
             }
             val b = LatLngBounds.Builder().apply { points.forEach { include(LatLng(it.lat, it.lon)) } }.build()
@@ -1031,7 +965,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             val cp = map.getCameraForLatLngBounds(b, intArrayOf(pad.left, pad.top, pad.right, pad.bottom), bearing, tilt)
             val update = if (cp != null) CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(cp).zoom(minOf(cp.zoom, FIT_MAX_ZOOM)).build())
                 else CameraUpdateFactory.newLatLngBounds(b, bearing, tilt, pad.left, pad.top, pad.right, pad.bottom)
-            fly(update, 800)
+            flights.fly(update, 800)
         } catch (e: Exception) {
             Problems.warn("map", "Map not zoomed to fit the route / places", e)
         }

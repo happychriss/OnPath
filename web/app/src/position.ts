@@ -38,20 +38,25 @@ export class Position {
     this.onChange();
   }
 
-  /** The map flies to my position; a fix on the way does not start the flight again, it is followed after it ([late]). */
-  private flying = false;
+  /** The map flies to my position (which flight, 0 = none); a fix on the way does not start it again, it is followed after it ([late]). */
+  private flight = 0;
+  private flights = 0;
   private late = false;
 
   /** The map to my position: the arc of a found place's flight, its time by the way (the app's MapFlight). */
   private toMe() {
     const center: [number, number] = [this.fix![1], this.fix![0]], zoom = Math.max(this.map.getZoom(), 15);
+    const my = this.flight = ++this.flights;
+    this.late = false;
     this.map.flyTo({ center, zoom, duration: flightMs(this.map, center, zoom, 500) }, { keepFollow: true });
-    if (!this.map.isMoving()) return; // reduced motion: there at once
-    this.flying = true;
-    this.map.once('moveend', () => {
-      this.flying = false;
-      // after the event: a finger that ended the flight has ended following by then
-      setTimeout(() => { if (this.late && this.following && !this.flying) this.toMe(); this.late = false; });
+    if (!this.map.isMoving()) { this.flight = 0; return; } // reduced motion: there at once
+    this.map.once('moveend', () => { // asked for after flyTo: it ends an older move first
+      if (this.flight !== my) return; // another flight took over
+      this.flight = 0;
+      const c = this.map.getCenter();
+      if (Math.abs(c.lng - center[0]) + Math.abs(c.lat - center[1]) > 1e-4) { // a finger ended it on the way: following too
+        if (this.following) { this.following = false; this.onChange(); }
+      } else if (this.late && this.following) this.toMe();
     });
   }
 
@@ -85,7 +90,7 @@ export class Position {
       this.fix = [p.coords.latitude, p.coords.longitude];
       this.status = p.coords.accuracy <= 50 ? 'GOOD' : 'WEAK';
       this.draw();
-      if (this.following) { if (this.flying) this.late = true; else this.toMe(); }
+      if (this.following) { if (this.flight) this.late = true; else this.toMe(); }
       this.waiters.splice(0).forEach((w) => w(this.fix));
       this.onChange();
     }, (err) => {
