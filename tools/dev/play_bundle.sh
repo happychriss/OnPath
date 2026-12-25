@@ -7,7 +7,7 @@
 # Upload key: .secrets/upload-keystore.jks + .secrets/upload-keystore.properties (storeFile, storePassword, keyAlias,
 # keyPassword) – only on the owner's machine, gitignored; ONPATH_SECRETS=<dir> points elsewhere (tests: a throwaway key).
 # Passwords are never printed. Checks: signed with that upload key (SHA-256 fingerprint shown), not debuggable,
-# versionCode / versionName / targetSdk, no REQUEST_INSTALL_PACKAGES, arm64 native libs, the assets (style, BRouter,
+# versionCode / versionName / targetSdk, no REQUEST_INSTALL_PACKAGES, no code of „OnPath Test“, arm64 native libs, the assets (style, BRouter,
 # fonts, overview map), a map key in the build. Exit 0 = dist/onpath-<version>.aab is ready to upload.
 set -uo pipefail
 DIR=$(cd "$(dirname "$0")/../.." && pwd)
@@ -69,6 +69,8 @@ TARGET=$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'.*/\1/p" <<<"$BADGING")
 ok "targetSdk $TARGET"
 ! grep -q 'REQUEST_INSTALL_PACKAGES' <<<"$BADGING" || fail "the play build asks for REQUEST_INSTALL_PACKAGES"
 ok "no REQUEST_INSTALL_PACKAGES"
+OUT=$(tools/dev/no_debug_code.sh "$APK" 2>&1) || fail "code of „OnPath Test“ in the play build, or not checkable: $OUT"
+ok "no code of „OnPath Test“ (app/src/debug)"
 
 # 3. contents: arm64 native libs, assets, map key
 LIST=$(unzip -l "$AAB") || fail "unzip cannot read $AAB"

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OnPath.SendDiagnosis" parent="android:Theme.Material.Light.Dialog.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowCloseOnTouchOutside">false</item>
+    </style>
+    <string name="send_diagnosis">Send to OnPath</string>
+    <string name="send_diagnosis_note">What happened? (optional)</string>
+    <string name="send_diagnosis_with_picture">The mail contains your picture, your location and the app\'s log of the last 14 days, with places and tour names. You send it yourself in your mail app.</string>
+    <string name="send_diagnosis_without_picture">The mail contains your location and the app\'s log of the last 14 days, with places and tour names. You send it yourself in your mail app.</string>
+    <string name="send_diagnosis_cancel">Cancel</string>
+    <string name="send_diagnosis_next">Continue to mail</string>
+    <string name="send_diagnosis_failed">The mail could not be prepared. The phone\'s storage may be full.</string>
+    <string name="send_diagnosis_no_mail">No mail app found on this phone.</string>
+</resources>

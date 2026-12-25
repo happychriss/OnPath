@@ -105,6 +105,13 @@ jobs:
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
         run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
+      # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
+      # production key's value does not matter here, only that a Play task runs at all.
+      - name: The Play variant
+        if: always()
+        run: >-
+          ./gradlew --no-daemon :app:testPlayUnitTest --tests '*PlayVariantTest'
+          -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false -Ponpath.mapKey.production=none
       # the train's partial run: the gate's own selection (core packages always, the changed ones, rule tests; build files → all)
       - name: The gate's selection for this change (partial run)
         if: inputs.scope == 'gate'

@@ -9,7 +9,7 @@ import java.io.File
 /**
  * A-003 – the Google Play build (build type "play"): no own updater (Play forbids an app that updates itself past the
  * store), no REQUEST_INSTALL_PACKAGES, no GitHub update row in Settings → Privacy. The GitHub build (debug, what
- * release.yml publishes as the APK) stays as it is. tools/dev/play_bundle.sh checks the built bundle too.
+ * release.yml publishes as the APK) stays as it is. The Play app as built: PlayVariantTest. tools/dev/play_bundle.sh checks the built bundle too.
  */
 class PlayBuildTest {
     private fun src(p: String) = File(p).readText()
@@ -22,26 +22,11 @@ class PlayBuildTest {
         assertTrue(src("src/main/AndroidManifest.xml").contains("android.permission.REQUEST_INSTALL_PACKAGES"))
     }
 
-    @Test fun thePlayBuildHasNoUpdaterAndNoInstallPermission() {
-        val play = gradle.substringAfter("create(\"play\") {").substringBefore("\n        }\n")
-        assertTrue(play, play.contains("buildConfigField(\"boolean\", \"SELF_UPDATE\", \"false\")"))
-        assertTrue(play, play.contains("isDebuggable = false"))
-        val manifest = src("src/play/AndroidManifest.xml")
-        assertTrue(manifest, Regex("""android\.permission\.REQUEST_INSTALL_PACKAGES"\s+tools:node="remove"""").containsMatchIn(manifest))
-    }
-
     @Test fun theTestAppLivesNextToThePlayApp() {
-        // the unit tests run debug = „OnPath Test“; the Play app keeps com.onpath.app (an id at Google Play never changes)
+        // the unit tests run debug = „OnPath Test“; the Play app's own values: PlayVariantTest
         assertEquals("com.onpath.app.test", com.onpath.app.BuildConfig.APPLICATION_ID)
         assertEquals("OnPath Test", com.onpath.app.BuildConfig.BACKUP_FOLDER)
         assertEquals("plan-test.onpath.earth", com.onpath.app.BuildConfig.PLANNER_HOST)
-        assertTrue(gradle.contains("applicationId = \"com.onpath.app\""))
-        val play = gradle.substringAfter("create(\"play\") {").substringBefore("\n        }\n")
-        assertTrue(play, "applicationIdSuffix" !in play && "BACKUP_FOLDER" !in play && "plannerHost" !in play)
-        val defaults = gradle.substringAfter("defaultConfig {").substringBefore("\n    }")
-        assertTrue(defaults.contains("resValue(\"string\", \"app_name\", \"OnPath\")"))
-        assertTrue(defaults.contains("buildConfigField(\"String\", \"BACKUP_FOLDER\", quoted(\"OnPath\"))"))
-        assertTrue(defaults.contains("buildConfigField(\"String\", \"PLANNER_HOST\", quoted(\"plan.onpath.earth\"))"))
     }
 
     @Test fun playUsesTheProductionMapServerAndDebugStaysOnTest() {
