@@ -2011,7 +2011,8 @@ function fitPadding(): maplibregl.PaddingOptions {
   const stage = $('stage').getBoundingClientRect(), w = stage.width, h = stage.height;
   // the panel slid out (sheetpanel.ts): the whole map's room under the top bar
   if (sheet.width === 0) return { top: topClear(90), bottom: Math.max(50, bpH + 30), left: 60, right: 90 };
-  const beside = { top: topClear(90), bottom: Math.max(50, bpH + 30), left: sheet.right - stage.left + 50, right: 90 };
+  // a low window with the big profile: at least 120 px of map stay here too, or the camera stays where it is
+  const beside = { top: topClear(90), bottom: Math.max(50, Math.min(bpH + 30, h - topClear(90) - 120)), left: sheet.right - stage.left + 50, right: 90 };
   const below = { top: Math.max(sheet.bottom - stage.top + 40, topClear(90)), bottom: Math.max(50, bpH + 30), left: 40, right: 90 };
   const room = (p: typeof beside) => Math.max(0, w - p.left - p.right) * Math.max(0, h - p.top - p.bottom);
   return room(below) > room(beside) ? below : beside;
