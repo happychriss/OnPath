@@ -243,17 +243,6 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             if (guide?.current == CheckId.NOTIFICATIONS && guide.note == null) {
                 // the guide's state is there before its page is drawn: „Weiter“ is waited for – a look too early once took „Später“
                 if (findFresh(By.text(Txt.s(Res.string.setup_continue)), 5_000) == null) continue
-                // HELPER: „Later“ as the too early look took it, then 20 s of the OLD step
-                clickText(Txt.s(Res.string.setup_later))
-                val t = System.currentTimeMillis() + 20_000
-                while (System.currentTimeMillis() < t && read { it.setup.setupOpen }) {
-                    if (read { it.setup.setupGuide?.current } == CheckId.NOTIFICATIONS && device.findObject(By.text(Txt.s(Res.string.setup_continue))) != null) clickText(Txt.s(Res.string.setup_continue))
-                    else (device.findObject(By.text(Txt.s(Res.string.setup_later))) ?: device.findObject(By.text(Txt.s(Res.string.setup_close))))?.click()
-                    pause(800, "the old step")
-                }
-                pic("old-step-after-20s")
-                android.util.Log.i("NewcomerE2E", "old step after 20 s: guide open ${read { it.setup.setupOpen }}, note ${read { it.setup.setupGuide?.note }}")
-                if (true) continue
                 pic("tour-guide-notifications")
                 clickText(Txt.s(Res.string.setup_continue))
                 val allow = findFresh(By.res(Pattern.compile("com\\.(google\\.)?android\\.permissioncontroller:id/permission_allow_button")), 10_000)
