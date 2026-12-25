@@ -68,7 +68,7 @@ class MapDataFlow(
         fun say(text: String, kind: NoticeKind, place: NoticePlace)
     }
 
-    private val cells get() = cellsOf()
+    internal val cells get() = cellsOf()
     private val mode get() = host.mode
     private val recState get() = host.recState
     private val waypoints get() = host.waypoints
@@ -162,7 +162,7 @@ class MapDataFlow(
     fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? =
         RouteOffline.of(cells, routingData, line, activity).also { lastOffline = Triple(line, activity, it) }
     /** The last answer and what it was for (Plan asks every 3–20 s for its route). */
-    @Volatile private var lastOffline: Triple<List<GeoPoint>, com.onpath.app.routing.Activity?, OfflineReady.Result?>? = null
+    @Volatile internal var lastOffline: Triple<List<GeoPoint>, com.onpath.app.routing.Activity?, OfflineReady.Result?>? = null; private set
     fun knownOffline(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) = lastOffline?.takeIf { it.first === line && it.second == activity }?.third
     /** Before a tour starts ([com.onpath.app.ui.tour.TourSession]): is a map or way of [line]'s margin missing? Never asked in a build that cannot load maps. */
     fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, fresh: Boolean, done: (Boolean) -> Unit) =
@@ -236,7 +236,7 @@ class MapDataFlow(
 
     // ---------------- map cell triggers + card (map-cells.md: the map comes where you plan or where you are) ----
 
-    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(com.onpath.app.data.SharedPrefsStore(app.getSharedPreferences(com.onpath.app.cells.StoredRouteAnswers.FILE, android.content.Context.MODE_PRIVATE)))) }
+    internal val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(com.onpath.app.data.SharedPrefsStore(app.getSharedPreferences(com.onpath.app.cells.StoredRouteAnswers.FILE, android.content.Context.MODE_PRIVATE)))) }
     /** Cells the open map card is about (T1/T3/T4); null = no card. Closed only by the user (OK / Not now / ×). */
     var cellJob by mutableStateOf<com.onpath.app.cells.CellJob?>(null)
         private set
@@ -246,7 +246,7 @@ class MapDataFlow(
     private var t3Pending by mutableStateOf(true)
 
     /** "Detailed map for here?" – asked in a question box when the app opens where there is no detailed map. */
-    data class HereAsk(val at: GeoPoint, val accuracyM: Float?, val own: com.onpath.app.cells.CellId, val regions: Int, val bytes: Long,
+    data class HereAsk(val at: GeoPoint, val accuracyM: Float?, val own: com.onpath.app.cells.CellId, val regions: Int, val amount: LoadAmount,
                        /** The server must build it first (a few minutes); false = status unknown. */
                        val mustBuild: Boolean = false)
     var hereAsk by mutableStateOf<HereAsk?>(null)
@@ -360,7 +360,7 @@ class MapDataFlow(
         }
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
-        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null)) }
+        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status)) }
             ?.copy(here = here, firstMap = first && why, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false } // everything there
         return readyHold.next(ui, now, cells.generation.value)
@@ -514,7 +514,7 @@ class MapDataFlow(
     }
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */
-    data class LoadAsk(val at: GeoPoint, val regions: Int, val bytes: Long)
+    data class LoadAsk(val at: GeoPoint, val regions: Int, val amount: LoadAmount)
     var loadAsk by mutableStateOf<LoadAsk?>(null); private set
 
     /** Short tap on the map (nothing else under the finger): asks before loading – never a silent download from a tap. */
@@ -522,7 +522,7 @@ class MapDataFlow(
         if (mode != AppMode.PLAN || !cells.downloadsAvailable) return
         safeCells("tap") {
             val want = cellTriggers.preview(p)
-            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }))
+            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapBeside.amountFor(p, want, cells, routingData))
         }
     }
 
@@ -731,8 +731,7 @@ class MapDataFlow(
                         Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
-                        hereAsk = HereAsk(p, acc, own, want.size,
-                            MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }),
+                        hereAsk = HereAsk(p, acc, own, want.size, MapBeside.amountFor(p, want, cells, routingData),
                             mustBuild = built != null)
                         Problems.trace("cells", "Asking whether to load the map for here (${want.size} area(s), " +
                             (if (built == null) "server status unknown" else "${want.size - built.size} to be built") + ")")
@@ -783,7 +782,7 @@ class MapDataFlow(
         }
         val eta = (MapUpdates.of(states, installed) as? MapUpdateUi.Preparing)?.minutes
         val groups = loadGroups(states, cellItems, installed, r)
-        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))?.let { val (done, all) = BackgroundAction.areas(states, installed, cells.holdUpdates, r != null); it.copy(areasDone = done, areasTotal = all) } // the window's and the notification's count
+        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))?.let { val (done, all) = BackgroundAction.areas(states, installed, cells.holdUpdates, r != null); it.copy(areasDone = done, areasTotal = all, amount = BackgroundAction.amount(states, installed, cells.holdUpdates, cells::knownSize, r, if (all > 0) emptySet() else cells.tourCells)) } // the window's and the notification's count
     } catch (e: Exception) {
         Problems.warn("cells", "Background download status unknown; strip hidden", e); null
     }

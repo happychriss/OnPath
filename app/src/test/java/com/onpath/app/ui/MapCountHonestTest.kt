@@ -47,7 +47,7 @@ class MapCountHonestTest {
     @Test fun theWindowCountsOnlyWhatComes() {
         val ui = MapWait().update(c, mapOf(c[0] to CellState.Ready("v"), c[1] to CellState.Ready("v"), c[2] to CellState.Failed("x", true),
             c[3] to CellState.Downloading(1, 10)) + c.drop(4).associateWith { CellState.Downloading(0, 0) }, emptyMap(), null, null, 0)!!
-        assertEquals("2 of 6 map areas", ui.count)
+        assertEquals("2 of 6 map areas", ui.count!!.substringBefore(" · "))
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         assertTrue("a dropped area is no longer waited for", flow.contains("loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None }"))
     }

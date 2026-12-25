@@ -90,9 +90,11 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     always – sign, title, one bar over the whole action with its number, at most three step rows with ticks, the time
     left once it can be estimated, Cancel. **B – can go on**, in two places (the one description of the loading
     signs; other files point here): a map the user sent to the background with „Im Hintergrund laden“ has one sign
-    top right in Plan, at the place of the route's offline state – orange while it loads, green for 10 s when it is
-    done, then grey; a tap opens the same window again (F-PLAN-33). Loads nobody waits for – a route's margin, the map
-    ahead on a tour, newer versions, routing data – have no sign over the Plan map: Settings → Offline maps shows them,
+    top right in Plan under the scale, at the place of the route's offline state – green and turning while it loads, green
+    with ✓ for 10 s when it is done, then grey; orange only when nothing runs; a tap opens the same window again
+    (F-PLAN-33). It says what loads and how much: „Route lädt · 8 von 23 MB“ (map or ways at the route itself), „Umgebung
+    lädt · 4 von 12 MB“ (only its margin), „Karte lädt · 4 MB“. Loads nobody waits for – the map ahead on a tour, newer
+    versions – have no sign over the Plan map: Settings → Offline maps shows them,
     once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
     with one line per load and „Alle abbrechen“, and the notification says the same.
 32. The same three words everywhere: preparing, loading N %, almost done.
@@ -113,8 +115,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     empty: search field + ☰, then activity and My routes. With a plan: the plan sheet. Navigate: the status card on top,
     Anhalten · Planen in the card. A tap on the status card opens and closes the elevation profile; its activity
     icon opens the activity change (F-NAV-15).
-39. "Overview map only – load detailed map" is a pill beside the activity button that covers nothing and opens the
-    load question for the map centre.
+39. "Overview map only" is a pill top centre that covers nothing; its second line loads the detailed map for the map
+    centre and says how much it is ("Load detailed map (under 60 MB)", the exact size once known).
 
 **My routes pictures**
 40. Every route in My routes has a map picture, made in the background, never while navigating or recording.

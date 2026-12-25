@@ -55,7 +55,8 @@ fun MapBackgroundLabel(ui: MapBackground.Label, onOpen: () -> Unit, still: Float
             !orange && !ui.turning -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
         }
         if (ui.turning || !orange) Spacer(Modifier.width(4.dp))
-        Text(ui.text, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, fontWeight = if (ui.look != MapBackground.Look.GREY) FontWeight.SemiBold else null)
+        // a second line begins with the amount, never in the middle of it
+        Text(ui.text.substringBefore(" · ") + ui.text.substringAfter(" · ", "").let { if (it.isEmpty()) "" else " · " + it.replace(' ', '\u00A0') }, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = CreditPlace.SIGN_LINES, fontWeight = if (ui.look != MapBackground.Look.GREY) FontWeight.SemiBold else null)
     }
 }
 
@@ -84,9 +85,20 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
         green = d.green(android.os.SystemClock.uptimeMillis())
         while (green) { kotlinx.coroutines.delay(500); green = d.green(android.os.SystemClock.uptimeMillis()) }
     }
+    val loads = vm.offlineReady?.loads
+    // which load the amount is of goes with it: the margin never shows the route's last megabytes
+    var amount by remember { mutableStateOf<Pair<OfflineReady.Loads?, String?>?>(null) }
+    LaunchedEffect(loading, loads) {
+        while (loading) {
+            val of = data.lastOffline
+            amount = loads to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { data.background.amount(loads, of?.first, of?.second) }
+            kotlinx.coroutines.delay(1_000)
+        }
+        amount = null
+    }
     // the box before „Los geht’s“ shows the loading itself (owner, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
-    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held) ?: return null
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads, amount?.takeIf { it.first == loads }?.second) ?: return null
     return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 
@@ -150,7 +162,7 @@ internal fun OfflineStateLoop(vm: AppViewModel) {
             }
             vm.offlineReady = r
             vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }
-            kotlinx.coroutines.delay(if (r?.state == OfflineReady.State.LOADING || vm.multiDay.tripMaps != null) 3_000 else 20_000)
+            kotlinx.coroutines.delay(if (r?.state == OfflineReady.State.LOADING || r?.loads != null || vm.multiDay.tripMaps != null) 3_000 else 20_000)
         }
     }
 }

@@ -217,7 +217,7 @@ class OneWait {
             // the map window's sentences as they are: the rest in the background, then the build notice (server builds an area)
             note = if (built) map?.buildText else
                 listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
-            count = map?.count?.takeIf { !allDone && !built }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine,
+            count = map?.windowCount?.takeIf { !allDone }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine,
             // the time left at the bar's right end (owner, Fassung C): the map part's, then the route's estimate
             barLabel = (if (map != null) map.barLabel else route?.barLabel)?.takeIf { !allDone })
     }

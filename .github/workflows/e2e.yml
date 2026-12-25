@@ -291,30 +291,12 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            adb logcat -G 16M || true; adb logcat -c || true
-            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.NewcomerE2ETest && R=0 || R=1; mkdir -p e2e-out/newcomer-results; cp -r app/build/outputs/androidTest-results/connected/. e2e-out/newcomer-results/ || true; ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.FirstMapDownloadE2ETest || R=1; adb pull /sdcard/e2e e2e-out/ || true; adb logcat -d -s FirstMapDownloadE2E:I NewcomerE2E:I > e2e-out/first-map.txt || true; adb logcat -d > e2e-out/logcat.txt || true; exit $R
+            adb logcat -c || true
+            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.NewcomerE2ETest && R=0 || R=1; mkdir -p e2e-out/newcomer-results; cp -r app/build/outputs/androidTest-results/connected/. e2e-out/newcomer-results/ || true; ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.FirstMapDownloadE2ETest || R=1; adb pull /sdcard/e2e e2e-out/ || true; adb logcat -d -s FirstMapDownloadE2E:I NewcomerE2E:I > e2e-out/first-map.txt || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
 
       # a skipped test case would be green without testing anything (e.g. the key did not reach the build). The Android
       # test runner writes a skip (a failed assumption) into the JUnit XML as a <failure> with AssumptionViolatedException
       # while Gradle counts it as passed – both forms count as skipped here.
-      - name: Helper – say what is red
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import glob, base64, xml.etree.ElementTree as ET
-          for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True) + glob.glob("e2e-out/newcomer-results/**/*.xml", recursive=True):
-              for tc in ET.parse(f).getroot().iter("testcase"):
-                  x = [y.text or "" for y in tc.iter("failure")]
-                  print("CASE", tc.get("classname"), tc.get("name"), tc.get("time"), "RED " + x[0][:3000] if x else "ok")
-          for f in sorted(glob.glob("e2e-out/**/*.png", recursive=True)):
-              print("PIC", f)
-              if False:
-                  print("PNGBEGIN " + f); b = base64.b64encode(open(f, "rb").read()).decode()
-                  for i in range(0, len(b), 3000): print(b[i:i + 3000])
-                  print("PNGEND")
-          PY
-          grep -hE ' OnPath *: .(voice|navigation|recording|tour|setup|app).|NewcomerE2E|GoogleTTSServiceImpl|gle.android.tts|TextToSpeech|bad_alloc|Choreographer: Skipped|lowmemory' e2e-out/logcat.txt | cut -c1-240 | tail -700 || true
-
       - name: The first-map tests ran and were not skipped
         run: |
           python3 - <<'PY'

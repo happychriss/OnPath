@@ -292,7 +292,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
       const last = window.__card.at(-1);
       const now = el ? { pct: Number(el.dataset.pct), num: el.querySelector('.wwpct')?.textContent ?? '', title: el.querySelector('.wwtitle')?.textContent ?? '',
         rows: [...el.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.querySelector('.lab').textContent),
-        line: el.querySelector('.wwline')?.textContent ?? '', left: el.querySelector('.wwleft')?.textContent ?? '', other: !!box || strip } : null;
+        line: el.querySelector('.wwline')?.textContent ?? '', left: el.querySelector('.wwleft')?.textContent ?? '', size: el.querySelector('.wwsize')?.textContent ?? '', other: !!box || strip } : null;
       const key = JSON.stringify(now);
       if (!last || last.key !== key) window.__card.push({ key, t: performance.now(), ...(now ?? { gone: true }) });
     }, 50);
@@ -316,6 +316,10 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   check(open.length > 0 && open.every((x) => x.num === ''), 'long plan: the window all the way, never a percent number (VISION 2026-11-27)');
   check(open.some((x) => /Map for (your area|this place)/.test(x.title)) && open.some((x) => /Calculating the route/.test(x.title)),
     `long plan: the map's step, then the route's – one window (${[...new Set(open.map((x) => x.title))].join(' → ')})`);
+  // the routing data says how much it is while it loads (owner 2026-12-25), one sum that never changes, nothing once it is there
+  const sizes = [...new Set(open.map((x) => x.size))].filter(Boolean);
+  check(sizes.length > 0 && new Set(sizes.map((x) => x.match(/(\d+) MB$/)?.[1])).size === 1 && open.at(-1).size === '',
+    `long plan: the routing data's megabytes while it loads (${sizes.join(' → ')})`);
   check(open.every((x) => x.rows.length <= 3), `long plan: never more than 3 rows (${Math.max(...open.map((x) => x.rows.length))})`);
   const sections = [...new Set(open.flatMap((x) => x.rows).map((r) => r.match(/^now:Section (\d)$/)?.[1]).filter(Boolean))];
   check(sections.length >= 2 && third && open.some((x) => x.rows.includes('later:check')), `long plan: the legs move along as steps, the check after them (${sections.join(' → ')})`);

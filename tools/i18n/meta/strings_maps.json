@@ -365,10 +365,17 @@
   },
   "maps_overview_load": {
     "area": "Map (Plan)",
-    "context": "Blue action in that pill: opens the question to load the detailed map for the map centre",
+    "context": "Blue action in that pill, when the size is not known: loads the detailed map for the map centre",
     "priority": 1,
     "confidence": "sicher",
     "max": 25
+  },
+  "maps_overview_load_size": {
+    "area": "Map (Plan)",
+    "context": "Blue action in that pill, second line: loads the detailed map for the map centre. %1$s = how much it is („14 MB“, „unter 60 MB“; maps_bytes / maps_bytes_under)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 34
   },
   "maps_update_loading": {
     "area": "Background downloads",
@@ -418,7 +425,7 @@
   },
   "maps_here_ask": {
     "area": "Map notice (top of map)",
-    "context": "Blue strip when the app opens where there is no detailed map: %1$d = MB",
+    "context": "Question when the app opens where there is no detailed map; the size follows („ · 21 MB“, maps_bytes / maps_bytes_under)",
     "priority": 2,
     "confidence": "sicher",
     "max": 40
@@ -617,7 +624,7 @@
   },
   "maps_ask_text": {
     "area": "Map (Plan)",
-    "context": "Dialog text after a tap where only the overview exists: %1$d = areas, %2$d = MB",
+    "context": "Dialog text after a tap where only the overview exists: %1$d = areas, %2$s = the size („21 MB“ / „under 60 MB“)",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -1108,9 +1115,51 @@
   },
   "maps_bytes_count": {
     "area": "Map loading",
-    "context": "Settings: routing data loading – real bytes of a size known beforehand (captain / VISION 2026-11-27: facts, never an estimated percent). %1$d MB done, %2$d MB all",
+    "context": "How much of a download of known size is here, wherever the app loads maps, routing data or an update. %1$d MB done, %2$d MB all",
     "priority": 1,
     "confidence": "sicher"
+  },
+  "maps_bytes": {
+    "area": "Map loading",
+    "context": "How much a download is, before it starts. %1$d = MB",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 12
+  },
+  "maps_bytes_under": {
+    "area": "Map loading",
+    "context": "How much a download is at most while its size is not known yet – the server still builds the map area (owner 2026-12-25). %1$d = MB",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 20
+  },
+  "maps_bytes_got": {
+    "area": "Map loading",
+    "context": "Downloaded so far while the whole size is not known yet. %1$d = MB",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 22
+  },
+  "maps_sign_loading": {
+    "area": "Map (Plan, Navigate)",
+    "context": "Sign on the map while a map loads without a route; „ …“ or „ · 8 von 23 MB“ follows",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "maps_sign_route": {
+    "area": "Map (Plan, Navigate)",
+    "context": "Sign on the map while map or ways at the route itself still load (owner 2026-12-25); „ …“ or „ · 8 von 23 MB“ follows",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "maps_sign_around": {
+    "area": "Map (Plan, Navigate)",
+    "context": "Sign on the map while only the surroundings of the route still load (owner 2026-12-25); „ …“ or „ · 4 von 12 MB“ follows",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 22
   },
   "maps_first_why_loading": {
     "area": "Map loading",

@@ -12,7 +12,9 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.MapCells
 import com.onpath.app.data.RoutingDataLoader
+import com.onpath.app.data.RoutingTiles
 import com.onpath.app.domain.CellProgress
+import com.onpath.app.routing.GeoPoint
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.OneBar
 import com.onpath.app.domain.PrepareProgress
@@ -61,6 +63,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
     private var lastMs = -1L
     private var last: MapLoadUi? = null
     private var ended = false
+    /** What loads beside, and this wait's routing data, for the sum the window says ([LoadAmount]). */
+    private val besideSum = BesideSum()
 
     /**
      * The window for [focus] (the regions waited for, [sizes] = installed sizes), [routing] (null = no routing data
@@ -74,6 +78,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         focus: Collection<CellId>, states: Map<CellId, CellState>, sizes: Map<CellId, Long>,
         routing: RoutingDataLoader.Status?, joining: MapCells.Joining?, now: Long,
         known: (CellId) -> Long? = { null }, besideLeft: Long = 0L, held: Boolean = false,
+        /** Everything that loads beside [focus], the routing data too ([MapBeside.loads]): counted in the sum the window says. */
+        beside: List<BesideLoad> = listOf(MapBeside.routing(routing)),
     ): MapLoadUi? {
         if (ended) return null
         // a gap (the screen was off, the window was hidden): the rates start their measuring afresh
@@ -233,6 +239,9 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val left = countdown.next(if (running && told) listOfNotNull(TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS), tailS).maxOrNull() else null, now, paused = !running)
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
+        // how much it is (owner): only sizes the server named; an area without one counts as the most it can be
+        val sizable = focus.filter { st(it) !is CellState.Failed }
+        val amount = LoadAmount(sizable.sumOf { seen[it] ?: 0L }, mapGot, sizable.count { it !in seen }) + besideSum.next(beside)
         // past its time: „dauert etwas länger…“ – with several areas too (S10: a 38 s join stood at „noch etwa
         // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,
@@ -241,10 +250,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
             // counted as the notification does ([CountedAreas])
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = CountedAreas.of(focus, states, sizes.keys).first, failed = busy.count { it is CellState.Failed },
+            regions = focus.size, amount = amount, routing = routingSeen, regionsDone = CountedAreas.of(focus, states, sizes.keys).first, failed = busy.count { it is CellState.Failed },
             at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
-            // both numbers are sizes the server named – never a guess
-            gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
             building = inBuild.isNotEmpty(), buildingAreas = inBuild.size, buildEtaS = buildLeftS,
             serverWait = serverWait, retryAtMs = retryAtMs, unanswered = unanswered,
             retryZoneMin = retryAtMs?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0).also { last = it }
@@ -329,6 +336,35 @@ object MapBeside {
                 else -> 0L
             }.coerceAtLeast(0L)
         } + (routing?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }?.let { it.totalBytes - it.doneBytes } ?: 0L).coerceAtLeast(0L)
+
+    /** The same loads one by one, for the sum the window says ([BesideSum]): the packages of [focus] and the routing data. */
+    fun loads(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?): List<BesideLoad> =
+        CellId.packagesFor(focus).mapNotNull { p ->
+            fun load(got: Long = 0L, total: Long? = known(p), done: Boolean = false) = BesideLoad(p.id, got, total, LoadAmount.PACKAGE_MAX_BYTES, done, pack = true)
+            when (val s = state(p)) {
+                is CellState.Downloading -> load(s.doneBytes, s.totalBytes.takeIf { it > 0 } ?: known(p))
+                CellState.Requested, is CellState.Queued, is CellState.Building, is CellState.WaitingForWifi, is CellState.Offline -> load()
+                CellState.Downloaded, CellState.Installing, is CellState.Ready -> load(done = true)
+                else -> null
+            }
+        } + routing(routing)
+
+    /** The routing data as one load; null = nothing of it is missing (any more). */
+    fun routing(r: RoutingDataLoader.Status?): BesideLoad = when {
+        r == null -> BesideLoad(ROUTING, 0L, null, 0L, done = true)
+        r.unsized == 0 -> BesideLoad(ROUTING, r.doneBytes.coerceIn(0L, r.totalBytes), r.totalBytes, 0L)
+        else -> BesideLoad(ROUTING, r.doneBytes, null, r.totalBytes + r.unsized * (RoutingTiles.MAX_BYTES - RoutingTiles.ESTIMATED_BYTES))
+    }
+
+    /** How much a map for [at] would load – [want], their region packages, the missing routing data – with the sizes known here (the server is not asked). */
+    fun amountFor(at: GeoPoint, want: List<CellId>, cells: MapCells, routing: RoutingDataLoader): LoadAmount {
+        val packages = CellId.packagesFor(want).filter { p -> cells.installed.value.none { it.id == p } }.map(cells::knownSize)
+        return LoadAmount.of(want, cells.states.value, cells::knownSize) +
+            LoadAmount(packages.sumOf { it ?: 0L }, unknownRest = packages.count { it == null } * LoadAmount.PACKAGE_MAX_BYTES,
+                packages = packages.sumOf { it ?: LoadAmount.PACKAGE_MAX_BYTES }) +
+            routing.amount((RoutingTiles.forPoints(listOf(at)) + RoutingTiles.forCells(want)).distinct())
+    }
+    private const val ROUTING = "routing"
 }
 
 class MapLoadCallbacks(
@@ -354,11 +390,11 @@ else listOfNotNull(WaitButton(str(if (ui.firstMap) Res.string.setup_continue els
 
 /** A tap on the world map where there is no detailed map: never a silent download from a tap (owner). */
 @Composable
-fun LoadAskDialog(regions: Int, bytes: Long, onLoad: () -> Unit, onNotNow: () -> Unit) {
+fun LoadAskDialog(regions: Int, amount: LoadAmount, onLoad: () -> Unit, onNotNow: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onNotNow,
         title = { Text(str(Res.string.maps_ask_title)) },
-        text = { DialogText(MapLoads.askText(regions, bytes)) },
+        text = { DialogText(MapLoads.askText(regions, amount)) },
         confirmButton = { TextButton(onClick = onLoad, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.maps_btn_load)) } },
         dismissButton = { TextButton(onClick = onNotNow, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_not_now)) } },
     )

@@ -73,8 +73,6 @@ interface TourSessionHost {
     fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = done(false)
     /** The margin's missing maps are asked for (a track's the first time, a route's that stopped again); from 300 MB the question first. */
     fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) = Unit
-    /** "Los geht's" was tapped: the voice loads now, the tour's first sentence is due as soon as it starts. */
-    fun prepareVoice() = Unit
 }
 
 /** The maps in the box before the start: some are missing, or all came while it was open. */
@@ -414,7 +412,6 @@ class TourSession(
         if (!tour.canStartNew) { Problems.trace("tour", "Tour start held: an interrupted tour is still checked / asked about"); return }
         if (activeUnread) { activeUnread = false; readBeforeNewTour(force, recordOnly); return }
         val s = shown
-        if (!recordOnly) host.prepareVoice()
         if (!recordOnly && !force) { checkStart(); return }
         // diagnosis (captain): a route shown that the start does not go by – why, for the field log
         if (!recordOnly && s == null && route != null && startRoute == null)
