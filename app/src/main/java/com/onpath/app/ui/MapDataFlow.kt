@@ -706,7 +706,7 @@ class MapDataFlow(
     fun packageAreas(): List<DoubleArray> = cells.packageAreas()
 
     /** The wait window is on screen: the quiet map pill and the overview pill stay away (one notice, owner). */
-    var loadWindowShown by mutableStateOf(false)
+    var loadWindowShown by mutableStateOf(false); var hereChecking by mutableStateOf(false); private set // the server is asked for the map here: it loads or a question follows
 
     /** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
     fun overviewOnly(south: Double, west: Double, north: Double, east: Double) = OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
@@ -726,7 +726,7 @@ class MapDataFlow(
                 if (own == null) { hereAsk = null; return@safeCells }
                 if (!cells.downloadsAvailable || own in hereDeclined) return@safeCells
                 scope.launch {
-                    val built = withContext(Dispatchers.IO) { cells.builtOnServer(want) }
+                    val built = try { hereChecking = true; withContext(Dispatchers.IO) { cells.builtOnServer(want) } } finally { hereChecking = false }
                     if (cellTriggers.hereUnasked(want, built)) {
                         Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
