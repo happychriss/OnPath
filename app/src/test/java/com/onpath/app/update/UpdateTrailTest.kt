@@ -140,11 +140,13 @@ class UpdateTrailTest {
         assertEquals("busy twice", busy, check(504, 504))
         assertEquals("no answer in time, twice", busy, check(SILENT, SILENT))
         assertEquals("busy once", "99.0.0", (check(504, 200) as? UpdateState.Available)?.release?.version)
+        assertEquals("an answer nobody can read (the APK's bytes)", busy, check())
         // „Interne Updates“ on: the list is asked first, then the latest release
         Prefs(app).internalUpdates = true
         assertEquals("the list busy, a newer release there", "99.0.0", (check(504, 504, 200) as? UpdateState.Available)?.release?.version)
         latestTag = "v0.0.1"
         assertEquals("the list busy, no newer release: never up to date", busy, check(504, 504, 200))
+        assertEquals("the list unreadable (one release, no list)", busy, check(200, 200))
         socket.close()
         assertEquals("no connection at all", UpdateState.Failed(Txt.s(Res.string.msg_update_check_failed)), check())
     }
