@@ -105,7 +105,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
-      max-parallel: 4 # leaves runners for everyone else
+      fail-fast: false
+      max-parallel: 2 # gentle to the download server, and leaves runners for everyone else
       matrix:
         include:
           - { part: germany, countries: "DE:germany" }
@@ -128,7 +129,7 @@ jobs:
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q osmium-tool > /dev/null
           mkdir names
           for c in $COUNTRIES; do
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/map.osm.pbf" "https://download.geofabrik.de/europe/${c#*:}-latest.osm.pbf"
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/map.osm.pbf" "https://download.geofabrik.de/europe/${c#*:}-latest.osm.pbf"
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/${c%%:*}.tsv"
             rm -f "$RUNNER_TEMP/map.osm.pbf" names/*.osm.pbf
           done

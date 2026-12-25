@@ -31,9 +31,10 @@ POI_IMP = {"peak": 25, "hut": 30, "saddle": 20, "castle": 22, "museum": 20, "tra
 
 
 def normalize(s):
-    """As SearchText.normalize in the app."""
+    """As tokens() in src/names.js."""
     import unicodedata
     s = (s or "").lower().replace("ß", "ss").replace("æ", "ae").replace("ø", "o").replace("ł", "l")
+    s = s.replace("ð", "d").replace("đ", "d").replace("þ", "th").replace("œ", "oe").replace("ı", "i")
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.category(c).startswith("M"))
     s = re.sub("['’`´]", "", s)
     return " ".join("".join(c if c.isalnum() else " " for c in s).split())
@@ -47,6 +48,14 @@ def words_of(*names):
             if w.isascii() and len(w) <= 31:
                 out.add(w)
     return out
+
+
+def letters_of(word):
+    """Which letters a word has, one bit each (a digit shares bit 26) – as lettersOf in src/names.js."""
+    m = 0
+    for c in word:
+        m |= 1 << (ord(c) - 97 if "a" <= c <= "z" else 26)
+    return m
 
 
 def write_names(path, items):
@@ -76,6 +85,7 @@ def write_names(path, items):
         ("nameOff", offs.tobytes()),
         ("postOff", poff.tobytes()),
         ("post", plist.tobytes()),
+        ("letters", array("I", [letters_of(w) for w in order]).tobytes()),
         ("houseOff", array("I", [it.get("houses", (0, 0))[0] for it in items]).tobytes()),
         ("houseLen", array("I", [it.get("houses", (0, 0))[1] for it in items]).tobytes()),
         ("area", array("H", [area_at[it.get("area", "")] for it in items]).tobytes()),

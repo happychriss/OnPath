@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 EUROPE = "AD AL AT BA BE BG BY CH CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MD ME MK MT NL NO PL PT RO RS SE SI SK UA XK".split()
-COUNT = {"village": 200, "peak": 200, "hut": 120}
+COUNT = {"village": 200, "peak": 200, "hut": 400}  # few of GeoNames' huts are mountain huts
 KEYS = ["qwertzuiop", "asdfghjkl", "yxcvbnm"]
 
 
