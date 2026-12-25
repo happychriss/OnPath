@@ -16,11 +16,12 @@ class PinMenuSurveyE2ETest : E2EBase() {
         launch()
         pause(4_000, "map rests")
         sh("mkdir -p /sdcard/e2e")
-        for (old in listOf(true, false)) for ((i, p) in listOf(
-            Place("s:1", "Bozen", "city", 46.4983, 11.3548), Place("s:2", "Meraner Hütte", "alpine_hut", MERAN_LAT + 0.004, MERAN_LON)).withIndex()) {
-            com.onpath.app.ui.SurveyOld.on = old
+        val far = Place("s:1", "Bozen", "city", 46.4983, 11.3548); val near = Place("s:2", "Meraner Hütte", "alpine_hut", MERAN_LAT + 0.004, MERAN_LON)
+        for ((name, p) in listOf("before" to far, "after" to near, "slow" to far, "slowcard" to near)) {
+            com.onpath.app.ui.SurveyOld.on = name == "before"
+            if (name.startsWith("slow")) sh("settings put global animator_duration_scale 10")
+            if (name == "slowcard") { sh("wm density 640"); pause(4_000, "the new density") }
             scenario.onActivity { vm(it).placeMenus.closeMapOverlays("survey") }
-            val name = "${if (old) "before" else "after"}-$i"
             val t = Thread { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
                 "screenrecord --size 540x1200 --bit-rate 1500000 --time-limit 9 /sdcard/e2e/$name.mp4").use { java.io.FileInputStream(it.fileDescriptor).readBytes() } }
             t.start(); pause(1_500, "the film runs")
@@ -34,5 +35,6 @@ class PinMenuSurveyE2ETest : E2EBase() {
             android.util.Log.i("SURVEY", "$name $seen")
             t.join(20_000); shot("$name-end")
         }
+        sh("wm density reset")
     }
 }
