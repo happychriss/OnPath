@@ -30,7 +30,7 @@
     <string name="setup_locon_why">Ist der Standort am Handy aus, weiß keine App, wo du bist – auch OnPath nicht.</string>
     <string name="setup_locon_do">Tippe auf Weiter und schalte den Standort ein.</string>
     <string name="setup_notif_title">Benachrichtigungen</string>
-    <string name="setup_notif_why">Damit siehst du die nächste Abzweigung auf dem Sperrbildschirm („Links in 300 m“) und erfährst sofort, wenn du die Route verlässt.</string>
+    <string name="setup_notif_why">Damit siehst du die nächste Abzweigung auf dem Sperrbildschirm („Links in 300 m“) und erfährst sofort, wenn du die Route verlässt.</string>
     <string name="setup_notif_do">Erlaube Benachrichtigungen für OnPath.</string>
     <string name="setup_notif_blocked">Tippe auf Weiter und schalte die Benachrichtigungen für OnPath ein.</string>
     <string name="setup_notif_none">Keine Benachrichtigungen auf dem Sperrbildschirm. Ändern unter Einstellungen → Navigation → Handy einrichten.</string>

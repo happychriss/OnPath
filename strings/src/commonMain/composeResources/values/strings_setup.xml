@@ -30,7 +30,7 @@
     <string name="setup_locon_why">When location is off on your phone, no app knows where you are – not even OnPath.</string>
     <string name="setup_locon_do">Tap Continue and switch location on.</string>
     <string name="setup_notif_title">Notifications</string>
-    <string name="setup_notif_why">With them you see the next turn on your lock screen (“Left in 300 m”) and know at once when you leave the route.</string>
+    <string name="setup_notif_why">With them you see the next turn on your lock screen (“Left in 300 m”) and know at once when you leave the route.</string>
     <string name="setup_notif_do">Allow notifications for OnPath.</string>
     <string name="setup_notif_blocked">Tap Continue and switch notifications for OnPath on.</string>
     <string name="setup_notif_none">No notifications on the lock screen. Change it under Settings → Navigation → Phone setup.</string>
