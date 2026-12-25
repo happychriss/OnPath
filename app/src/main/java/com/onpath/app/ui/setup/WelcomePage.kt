@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -42,7 +43,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -85,14 +85,14 @@ private val EDGE = 20.dp
  * is the owner's own (© Christian Neuhaus) and gets the height the words leave over.
  */
 @Composable
-fun WelcomePage(onGo: () -> Unit) {
+fun WelcomePage(onGo: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(OnPathColors.Paper)) {
     val scroll = rememberScrollState()
     val barBelow = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val photo = (LocalConfiguration.current.screenHeightDp.dp - barBelow - 690.dp).coerceIn(120.dp, 260.dp)
+    val photo = (maxHeight - barBelow - 690.dp).coerceIn(120.dp, 260.dp)
     val photoPx = with(LocalDensity.current) { (photo - 48.dp).toPx() }
     val overPhoto by remember(photoPx) { derivedStateOf { scroll.value < photoPx } }
     LightStatusIcons(overPhoto)
-    Column(Modifier.fillMaxSize().background(OnPathColors.Paper), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(photo)) {
                 Image(painterResource(R.drawable.welcome_path), null, Modifier.fillMaxSize(), BiasAlignment(0f, 0.4f), ContentScale.Crop)
