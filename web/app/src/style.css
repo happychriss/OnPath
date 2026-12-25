@@ -193,7 +193,9 @@ body.undo-crowded .undopill { display: none; }
 .tool.greyed > svg { opacity: .42; }
 #footer { position: absolute; z-index: 1; left: 12px; bottom: 10px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; } /* bottom left, under the panel (Chriss 2026-12-10) */
 #footer .maplibregl-ctrl-scale { background: rgba(255,255,255,.6); border-color: #222; color: #222; font-size: 11px; }
-.credit { border: none; background: rgba(255,255,255,.7); color: #333; font-size: 12px; padding: 3px 6px; border-radius: 4px; }
+/* the map's credit as in the app (owner 2026-12-25): no pill, dark ink with a light edge like the map's own names */
+.credit { border: none; background: none; color: #222; font-size: 12px; padding: 3px 4px; border-radius: 4px;
+  text-shadow: 1px 0 1px #fff, -1px 0 1px #fff, 0 1px 1px #fff, 0 -1px 1px #fff, 1px 1px 1px #fff, -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff; }
 .mypos { width: 16px; height: 16px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.2), 0 1px 4px rgba(0,0,0,.4); }
 
 /* ---- the plan sheet ---- */
@@ -510,6 +512,8 @@ dialog.pair .check b { letter-spacing: .08em; }
 /* the time left at the bar's right end, on its line, muted, never wrapped (Chriss 2026-12-06, Fassung C) */
 .waitwin .wwleft { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .waitwin .wwleft:empty { display: none; }
+.waitwin .wwsize { font-size: 14px; font-weight: 600; margin: 6px 0; }
+.waitwin .wwsize:empty { display: none; }
 .waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
 .waitwin.paused .wwbar > i { background: var(--muted); }
 /* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */

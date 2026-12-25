@@ -107,13 +107,16 @@
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
     <string name="maps_to_background">Im Hintergrund laden</string>
-    <string name="maps_sign_loading">Karte lädt …</string>
+    <string name="maps_sign_route">Route lädt</string>
+    <string name="maps_sign_around">Umgebung lädt</string>
+    <string name="maps_sign_loading">Karte lädt</string>
     <string name="maps_sign_done">Karte geladen</string>
     <string name="maps_sign_wifi">Karte wartet auf WLAN</string>
     <string name="maps_sign_offline">Karte wartet auf Netz</string>
     <string name="maps_sign_server">Karte wartet auf Server</string>
     <string name="maps_sign_failed">Karte nicht geladen</string>
     <string name="maps_overview_load">Detailkarte laden</string>
+    <string name="maps_overview_load_size">Detailkarte laden (%1$s)</string>
     <string name="maps_update_loading">Neuere Karte wird geladen…</string>
     <string name="maps_update_preparing">Neuere Karte für dieses Gebiet wird vorbereitet</string>
     <string name="maps_update_preparing_min">Neuere Karte für dieses Gebiet wird vorbereitet · etwa %1$d min</string>
@@ -121,13 +124,13 @@
     <string name="maps_btn_load_now">Jetzt laden</string>
     <string name="maps_btn_allow_location">Standort erlauben</string>
     <string name="maps_btn_load">Laden</string>
-    <string name="maps_here_ask">Detailkarte für hier? · %1$d MB</string>
+    <string name="maps_here_ask">Detailkarte für hier?</string>
     <string name="maps_here_ask_detail">Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
     <string name="maps_build_areas_few">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
     <!-- Der Server baut mindestens ein Gebiet (Chriss 2026-12-05, Bild nachher2, Titel 13:07): Titel, ein Text, Balken – keine Schrittzeilen, keine zweite Zahl. Die Restzeit steht rechts am Balken (wait_bar_min, Chriss 2026-12-06) -->
     <string name="maps_build_new_title">Detailkarten für diese Gegend</string>
     <!-- Der Text des Bau-Fensters, ohne laufende Zahl (Chriss 2026-12-10): warum es kurz dauert, dann dass es danach für alle schnell geht -->
-    <string name="maps_build_new_few">OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten. Danach sind sie für alle sofort da, auch für dich beim nächsten Mal.</string>
+    <string name="maps_build_new_few">OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten, danach geht das Laden für alle wesentlich schneller.</string>
     <!-- Der Kartenserver hält neue Gebiete an (Doorman `wait`, Chriss 2026-12-05 17:27–17:32): day = sein Tageslimit, %1$s = die Uhrzeit von retry_at in Ortszeit (9:14); off = Bauen abgeschaltet. Das graue, angehaltene Fenster -->
     <string name="maps_server_day_limit">Kartenserver hat sein Tageslimit erreicht – weiter ab %1$s Uhr. Fertige Karten laden weiter.</string>
     <string name="maps_server_builds_off">Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter.</string>
@@ -136,6 +139,9 @@
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>
     <string name="maps_bg_areas_count">%1$d von %2$d Kartenbereichen</string>
     <string name="maps_bytes_count">%1$d von %2$d MB</string>
+    <string name="maps_bytes">%1$d MB</string>
+    <string name="maps_bytes_under">unter %1$d MB</string>
+    <string name="maps_bytes_got">%1$d MB geladen</string>
     <string name="maps_bg_chip_click">Downloads im Hintergrund anzeigen</string>
     <string name="maps_bg_dialog_title">Laden im Hintergrund</string>
     <string name="maps_bg_newer_ready">Neuere Karte in etwa %1$d min bereit.</string>
@@ -155,6 +161,9 @@
     <string name="maps_phase_preparing">wird vorbereitet</string>
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>
+    <string name="maps_first_why_loading">Damit dein Standort auf deinem Handy bleibt, laden wir jetzt die Karte herunter.</string>
+    <string name="maps_first_why_offline">Damit dein Standort auf deinem Handy bleibt, lädt OnPath die Karte herunter, sobald du online bist.</string>
+    <string name="maps_first_why_sent">Übertragen wird dabei nur deine ungefähre Gegend (größer als 5 × 5 km), niemals dein genauer Standort.</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>
     <string name="wait_title_map_route">Karten entlang der Route</string>
     <string name="wait_why_map_route">Für die neue Route fehlen noch Karten.</string>
@@ -202,8 +211,8 @@
     <string name="maps_change_setting">Einstellung ändern</string>
     <string name="maps_load_failed_retry">Beim Vorbereiten ist etwas schiefgegangen. Bitte versuche es noch einmal.</string>
     <plurals name="maps_ask_text">
-        <item quantity="one">%1$d Kartengebiet · ≈ %2$d MB</item>
-        <item quantity="other">%1$d Kartengebiete · ≈ %2$d MB</item>
+        <item quantity="one">%1$d Kartengebiet · %2$s</item>
+        <item quantity="other">%1$d Kartengebiete · %2$s</item>
     </plurals>
     <string name="maps_ask_title">Karte für dieses Gebiet laden?</string>
     <string name="maps_notif_channel">Karten laden</string>

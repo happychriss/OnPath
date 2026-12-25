@@ -170,12 +170,12 @@ class OneWaitTest {
 
     /**
      * Chriss 2026-12-05 16:51: a day while the server builds an area shows the same build window as everywhere – „Karten für
-     * eine neue Gegend“, the build text, the bar, no rows, no second time line, no count; once nothing is built any more (only
+     * eine neue Gegend“, the build text, the bar, no rows, no second time line, how much it is at most; once nothing is built any more (only
      * loading or the route) „Tag N wird vorbereitet“ with its two rows again. A pause or a failure stays as it was.
      */
     @Test fun aDayWhileTheServerBuildsShowsTheBuildWindow() {
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, asked = true, route = true, multiDay = true,
-            building = true, buildingAreas = 1, buildEtaS = 720)
+            building = true, buildingAreas = 1, buildEtaS = 720, amount = com.onpath.app.ui.LoadAmount(0, unknownAreas = 1))
         val w = OneWait()
         w.next(OneWait.In(map = one, day = 2), 0)
         val s = w.next(OneWait.In(map = one, day = 2), 1_000).window!!
@@ -186,7 +186,7 @@ class OneWaitTest {
         assertEquals(one.buildText, s.note)
         assertEquals(emptyList<WaitStep>(), s.steps)
         assertNull(s.line)
-        assertNull(s.count)
+        assertEquals(one.amount!!.text, s.count)
         assertTrue(s.bar)
         // the build is over, the area loads: the day's box again with its two rows and its line
         val loads = one.copy(kind = MapLoadUi.Kind.LOADING, percent = 40, building = false)

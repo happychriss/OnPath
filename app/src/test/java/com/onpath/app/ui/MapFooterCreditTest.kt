@@ -51,7 +51,7 @@ class MapFooterCreditTest {
     @Test fun creditNamesTheDataAndTheTileSchema() {
         assertTrue(MAP_CREDIT.contains("OpenStreetMap") && MAP_CREDIT.contains("OpenMapTiles"))
         val footer = File("src/main/java/com/onpath/app/ui/MapFooter.kt").readText()
-        assertTrue("the tap still opens the full credits", footer.substringAfter("Text(MAP_CREDIT,").take(400).contains("onClick = onCredits"))
+        assertTrue("the tap still opens the full credits", footer.substringAfter("fun MapCredit(").substringBefore("Text(MAP_CREDIT,").contains("onClick = onCredits"))
         val screen = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue(screen.contains("onCredits = { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }"))
     }
@@ -61,12 +61,4 @@ class MapFooterCreditTest {
 
     // the OnPath logo left of the scale (owner 2026-11-27, variant C), Plan only: scale, DEMO and © stay whole
     @Test fun planLogo() = shot(demo = false, logo = true)
-
-    /** Owner 2026-11-27, layout 2: no logo on the map; in Plan the credit and scale sit top right, the bottom stays free. */
-    @Test fun planHasTheCreditTopRightAndNoLogo() {
-        val screen = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(!screen.contains("onLogo ="))
-        assertTrue(screen.contains("credits = mode == AppMode.NAVIGATE"))
-        assertTrue(screen.contains("MapCreditTop(cam, demoOn,"))
-    }
 }

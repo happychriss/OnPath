@@ -18,7 +18,7 @@ import java.util.Locale
 
 /**
  * The offline sign in the navigation (Chriss 2026-12-04 „offline A ist gewählt“): the Plan's sign ([OfflineSignSlot]) bottom
- * left over the scale and „© OpenStreetMap · OpenMapTiles“, always there – ready (grey ✓), loading (orange with the ring),
+ * left over the scale and „© OpenStreetMap · OpenMapTiles“, always there – ready (grey ✓), loading (green with the ring, what and how much),
  * incomplete (amber); with the card's bar open, paused and „Akku sparen“. The download ring under the status card is gone
  * in the navigation (one wait sign).
  */
@@ -32,7 +32,8 @@ abstract class NavOfflineSignShots(private val locale: Locale, fontScale: Float)
         elapsedS = 5025, activity = Activity.HIKE, arriveAt = "16:40")
 
     @Composable private fun Sign(st: OfflineReady.State) = OfflineSignSlot(st, {}, null, {},
-        if (st == OfflineReady.State.LOADING) ({ MapBackgroundLabel(MapBackground.label(st, null, trip = false, notice = false)!!, {}, still = 0.35f) }) else null)
+        if (st == OfflineReady.State.LOADING) ({ MapBackgroundLabel(MapBackground.label(st, null, trip = false, notice = false,
+            loads = OfflineReady.Loads.ROUTE, amount = LoadAmount(23L * 1_048_576, 8L * 1_048_576).signText)!!, {}, still = 0.35f) }) else null)
 
     private fun shot(st: OfflineReady.State, nav: NavUi = walking, open: Boolean = false) = paparazzi.snapshot {
         OnPathTheme {
