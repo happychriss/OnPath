@@ -58,7 +58,9 @@ which junctions count in `navigation-cues.md`.
 18. It speaks as navigation guidance: music ducks for the sentence and comes back; Bluetooth headsets work.
 19. Speech errors are reported, never a crash, never silent. The engine loads beside the app: a slow or hanging one never
     holds the screen; an engine that does not answer its start within 3 s is
-    started again and the turn vibrated; a slow one that answered is waited for (20 s), but a direction that waits for it more than 3 s is vibrated and not said late.
+    started again and the turn vibrated; a slow one that answered is waited for (20 s). The engine starts at the tap on
+    "Los geht's". What is due before it is ready is felt at once (a turn its own pattern, everything else one short pulse)
+    and its sentence waits: at most 8 s, a turn's 3 s – never said behind the rider.
 20. Phone setup plays a test sentence and asks whether it was heard; without an offline voice it offers to load one.
     The check runs again on every return.
 
