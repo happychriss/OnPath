@@ -230,6 +230,7 @@ class OneWait {
      * joined (the window is gone then) – and „Route berechnen“ once a run was seen in this wait; a failure keeps its face.
      */
     private fun mapWindow(m: MapLoadUi): WaitWindowUi {
+        if (m.firstMap) return FirstMapWhy.window(m)
         val w = m.window
         val title = buildTitle.of(m)
         // the server builds the area: title, one text, the bar – no step rows (owner, nachher2)

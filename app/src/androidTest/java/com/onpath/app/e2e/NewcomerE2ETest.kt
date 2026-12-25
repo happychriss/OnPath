@@ -24,7 +24,10 @@ import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.maps_first_offline
+import com.onpath.strings.maps_first_why_offline
+import com.onpath.strings.maps_first_why_sent
 import com.onpath.strings.maps_offline_text
+import com.onpath.strings.maps_card_offline
 import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
@@ -64,7 +67,7 @@ import kotlin.concurrent.thread
  * The NEWCOMER path (Chriss 2026-12-05: „vor allem neu-anfang, mit leeren karten, neue installation – dass bei den
  * einsteigern alles klappt, sonst verliert man vertrauen“): a fresh app – no map area, no routing data, no plan, no
  * tour, location NOT allowed – walked the way a person does it, with real taps on what the screen shows (UiAutomator on
- * visible texts, Android's real permission dialog), against the real TEST map server and brouter.de. One picture per
+ * visible texts, Android's real permission dialog), against the real TEST servers. One picture per
  * screen: /sdcard/e2e/neuanfang-<test>-<nn>-<screen>.png.
  *
  * What is not a person: the position comes from a test GPS provider (`cmd location`, one fix a second, Meran; the walk
@@ -124,7 +127,7 @@ class NewcomerE2ETest : E2EBase() {
         asGoal!!.click()
         waitUntil("„Als Ziel“: the plan from my position to the goal", 10_000, onTimeout = { n.pic("no-plan"); state() }) { waypointCount() == 2 }
 
-        // 4 · the route appears – along the ways once the routing data for here is there (loads by itself, brouter.de)
+        // 4 · the route appears – along the ways once the routing data for here is there (loads by itself)
         waitUntil("a route along the ways", 6 * 60_000L, onTimeout = { n.pic("no-route"); state() }) {
             n.read { v -> !v.planRun.routing && v.route?.legs?.let { l -> l.isNotEmpty() && l.none { it.straight } } == true }
         }
@@ -193,13 +196,29 @@ class NewcomerE2ETest : E2EBase() {
         }
         n.closeGuide()
 
+        // the first map's window says why it loads and that it comes with the network; „Weiter“ closes it for good
+        val why = By.textContains(Txt.s(Res.string.maps_first_why_sent))
+        if (findFresh(By.textContains(Txt.s(Res.string.maps_first_why_offline)), 60_000) == null || findFresh(why, 5_000) == null) {
+            n.pic("no-first-map-why"); fail("offline first start: the first map's window does not say why and when it loads – ${state()}")
+        }
+        n.pic("first-map-why-offline")
+        clickText(Txt.s(Res.string.setup_continue))
+        assertTrue("„Weiter“ closes the first map's window", goneFresh(why, 15_000))
+
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
         val own = CellId.at(meran) ?: error("no map area at Meran")
         val offlineSign = By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.maps_first_offline)) + "|" +
-            Pattern.quote(Txt.s(Res.string.maps_offline_text))))
+            Pattern.quote(Txt.s(Res.string.maps_offline_text)) + "|" + Pattern.quote(Txt.s(Res.string.maps_card_offline))))
         val sign = findFresh(offlineSign, 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.maps_first_offline)), 5_000)
         if (sign == null) { n.pic("no-offline-word"); fail("offline first start: no word that the map needs a connection – ${state()}") }
         n.pic("map-offline")
+
+        // the second start, still without a map: the first map's window does not come again, the offline word does
+        scenario.close()
+        hands.startActivity()
+        n.closeGuide()
+        if (findFresh(why, 10_000) != null) { n.pic("first-map-why-again"); fail("the first map's window came again at the second start – ${state()}") }
+        assertNotNull("second start offline: a word that the map needs a connection – ${state()}", findFresh(offlineSign, 20_000))
         pause(10_000, "proving nothing changes by itself while offline: no spinner forever, no error, no crash")
         val ui = n.loadUi()
         assertTrue("offline: no loading window that stands (${ui?.kind} ${ui?.percent}%)", ui == null || ui.kind == MapLoadUi.Kind.OFFLINE)

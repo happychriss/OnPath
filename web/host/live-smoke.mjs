@@ -27,7 +27,8 @@ await check('the routing engine (Wasm)', 'engine/onpath-web-engine.wasm', (r) =>
 await check('the world overview', 'overview/base.pmtiles', (r) => r.status === 200, { method: 'HEAD' });
 await check('the merged style', 'style/onpath-overview-packages.json', (r, b) => r.status === 200 && b.includes('detail-cover'));
 await check('a map cell from R2 (Meran)', 'data/cells/f2/10/543/361/current.json', (r, b) => r.status === 200 && /"version"/.test(b));
-await check('routing data with Range (brouter.de pass-through)', 'segments/E10_N45.rd5', (r) => r.status === 206, { headers: { Range: 'bytes=0-199' } });
+await check('routing data with Range, size and version (the app reads all three)', 'segments/E10_N45.rd5',
+  (r) => r.status === 206 && /^bytes 0-199\/\d+$/.test(r.headers.get('content-range') ?? '') && !!r.headers.get('etag'), { headers: { Range: 'bytes=0-199' } });
 await check('map areas on demand: status through the proxy (200, or 503 while the owner key step is open)', 'maps/v1/cells/status?ids=10-543-361',
   (r, b) => r.status === 200 ? /"state"/.test(b) : r.status === 503 && /no-key/.test(b));
 if (fails.length) { console.log(`\n${fails.length} live check(s) failed`); process.exit(1); }
