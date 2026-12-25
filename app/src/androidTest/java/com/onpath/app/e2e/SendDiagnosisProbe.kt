@@ -35,7 +35,7 @@ class SendDiagnosisProbe : E2EBase() {
         e2ePause(1000, "the page settles"); shot("2-page")
         assertNotNull("page", next)
         val t0 = System.currentTimeMillis(); next.click()
-        waitUntil(30_000, "a zip with the picture") {
+        waitUntil("a zip with the picture", 30_000) {
             dir.listFiles { f -> f.name.endsWith(".zip") }!!.any { f -> try { ZipFile(f).use { it.getEntry("screen.png") != null } } catch (_: Exception) { false } }
         }
         println("PROBE zip after ${System.currentTimeMillis() - t0} ms")
