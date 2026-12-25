@@ -30,7 +30,7 @@ import org.robolectric.annotation.SQLiteMode
 // plain Application: the app's own starts MapLibre (native); SDK 35 is enough for a receiver (compileSdk 36)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
-class TourInterruptedReceiverTest {
+open class TourInterruptedReceiverTest {
     private lateinit var app: Application
     private lateinit var nm: NotificationManager
 

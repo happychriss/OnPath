@@ -40,7 +40,7 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
-class DbTourStoreTripTest {
+open class DbTourStoreTripTest {
     private lateinit var app: Application
     private lateinit var store: DbTourStore
     private val db get() = TourDb.get(app)

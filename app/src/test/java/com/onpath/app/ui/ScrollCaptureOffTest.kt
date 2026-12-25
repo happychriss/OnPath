@@ -17,7 +17,7 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
-class ScrollCaptureOffTest {
+open class ScrollCaptureOffTest {
     @Test fun windowRootExcludesItselfAndItsViewsFromScrollCapture() {
         val root = View(RuntimeEnvironment.getApplication())
         ScrollCaptureOff.apply(root)

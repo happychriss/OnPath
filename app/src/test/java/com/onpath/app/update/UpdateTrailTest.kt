@@ -36,7 +36,7 @@ import kotlin.concurrent.thread
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
-class UpdateTrailTest {
+open class UpdateTrailTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(Job())
     private var allowed = true

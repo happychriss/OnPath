@@ -35,7 +35,7 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
-class PlanSyncDuringTourTest {
+open class PlanSyncDuringTourTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val secret = ByteArray(32) { (it * 3 + 5).toByte() }

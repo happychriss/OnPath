@@ -15,7 +15,7 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as UpdatePermissionBackTest: native SQLite breaks Paparazzi in the same test JVM
-class BrandPageTest {
+open class BrandPageTest {
     private val pkg = "com.onpath.app"
 
     @Test fun samsungOpensItsListOfAppsThatNeverSleep() {

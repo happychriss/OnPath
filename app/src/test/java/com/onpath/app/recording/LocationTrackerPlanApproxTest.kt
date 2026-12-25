@@ -30,7 +30,7 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
-class LocationTrackerPlanApproxTest {
+open class LocationTrackerPlanApproxTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val lm get() = app.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private val door = GeoPoint(51.2004, 6.8)

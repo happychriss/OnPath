@@ -25,7 +25,7 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
-class WalkRemindersTest {
+open class WalkRemindersTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private fun pi(code: Int) = PendingIntent.getActivity(app, code, Intent(), PendingIntent.FLAG_IMMUTABLE)
 

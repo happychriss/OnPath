@@ -22,7 +22,7 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
-class UpdatePermissionBackTest {
+open class UpdatePermissionBackTest {
 
     @Test
     fun fromTheActivityTheScreenJoinsOnPathsTask() {

@@ -24,7 +24,7 @@ import java.util.zip.ZipOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
-class SendDiagnosisTest {
+open class SendDiagnosisTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test fun aSharedScreenshotGoesWithTheDiagnosticsIntoOneMail() {
