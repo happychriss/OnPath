@@ -58,7 +58,7 @@ object RoutingTiles {
 }
 
 /**
- * Loads missing routing data from brouter.de by itself (owner): when a map area is loaded or a route is
+ * Loads missing routing data from our server by itself (owner): when a map area is loaded or a route is
  * planned where it is missing. On mobile data too, unless "Maps only on Wi-Fi" is set. The unit is a 1° part
  * ([RoutingTiles] keys, [Rd5PartStore]: HTTP range, resume, atomic rewrite, no mixed versions); a plain 5° file name
  * ("E10_N45.rd5") means the whole file. Failures go to Problems and are tried again

@@ -1,7 +1,10 @@
-// The host's routing: map files from R2 (with Range), rd5 passed through from brouter.de, the page from the assets.
+// The host's routing: map files from R2 (with Range), routing data from our copy of brouter.de's, the page from the assets.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
+import { handleSegments, keepWanted } from "../src/segments.js";
+import { purgeQuota } from "../src/maps.js";
+import { fakeD1 } from "./fake-d1.js";
 
 const files = { "cells/f2/10/543/361/current.json": '{"version":"2026-10-23-s4"}', "cells/f2/10/543/361/2026-10-23-s4/base.pmtiles": "0123456789",
   // a region package (z7 tile, map-cells.md): same layout as a cell
@@ -50,15 +53,86 @@ test("only cell files are readable from the bucket", async () => {
   assert.equal((await handle(new Request(H + "/data/cells/f2/10/543/361/current.json", { method: "PUT", body: "x" }), env)).status, 405);
 });
 
-test("rd5 passes through from brouter.de with Range", async () => {
-  let seen;
-  const fake = async (url, init) => { seen = { url, range: init.headers.get("range") };
-    return new Response("abc", { status: 206, headers: { "content-range": "bytes 0-2/200", "content-type": "application/octet-stream" } }); };
-  const r = await handle(new Request(H + "/segments/E10_N45.rd5", { headers: { range: "bytes=0-2" } }), env, fake);
-  assert.equal(seen.url, "https://brouter.de/brouter/segments4/E10_N45.rd5");
-  assert.equal(seen.range, "bytes=0-2");
-  assert.equal(r.status, 206);
-  assert.equal(r.headers.get("content-range"), "bytes 0-2/200");
+/** R2 as the routing data uses it: head / get with a range and a condition / put / delete / list. */
+function fakeR2() {
+  const m = new Map();
+  const meta = (k) => ({ key: k, size: m.get(k).data.length, etag: m.get(k).data, customMetadata: m.get(k).customMetadata });
+  return {
+    m, async head(k) { return m.has(k) ? meta(k) : null; },
+    async get(k, opts = {}) {
+      if (!m.has(k)) return null;
+      const all = m.get(k).data, r = opts.range;
+      if (opts.onlyIf && opts.onlyIf.etagMatches !== all) return meta(k); // R2: the object without a body
+      return { ...meta(k), body: new Response(r ? all.slice(r.offset, r.offset + r.length) : all).body };
+    },
+    async put(k, body, { customMetadata } = {}) { m.set(k, { data: await new Response(body).text(), customMetadata }); },
+    async delete(k) { m.delete(k); },
+    async list({ prefix, limit = 1000 }) { return { objects: [...m.keys()].filter((k) => k.startsWith(prefix)).slice(0, limit).map(meta) }; },
+  };
+}
+
+// Anna's phone needs Meran, later Ben's; brouter.de brings a new version, then it is down. What the phone reads (range, size,
+// ETag, date) is the same from the copy as from brouter.de, and brouter.de never learns who asked.
+test("routing data: passed through once, then from our copy; a new version comes within a day; brouter.de down does not matter", async () => {
+  const DAY = 86_400_000, T = Date.parse("2026-12-25T10:00:00Z"), TILE = "/segments/E10_N45.rd5";
+  let remote = { data: "0123456789", etag: '"v1"', modified: "Sat, 19 Dec 2026 02:00:00 GMT" }, down = false;
+  const asked = [];
+  const brouter = async (url, init) => {
+    asked.push({ url, method: init.method ?? "GET", headers: Object.fromEntries(new Headers(init.headers)) });
+    if (down) throw new Error("connect timeout");
+    const r = /^bytes=(\d+)-(\d+)$/.exec(new Headers(init.headers).get("range") ?? "");
+    const part = r ? remote.data.slice(Number(r[1]), Number(r[2]) + 1) : remote.data;
+    return new Response(init.method === "HEAD" ? null : part, { status: r ? 206 : 200, headers: { etag: remote.etag, "last-modified": remote.modified,
+      "content-length": String(part.length), ...(r ? { "content-range": `bytes ${r[1]}-${r[2]}/${remote.data.length}` } : {}) } });
+  };
+  const e = { MAPS: fakeR2(), SYNC: fakeD1(), MAP_KEY: "k" };
+  const phone = (at, headers = { range: "bytes=2-4" }, method = "GET") => handleSegments(new Request(H + TILE, { method, headers: {
+    "user-agent": "OnPath/0.18.25 (+https://onpath.earth)", "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "203.0.113.7",
+    "accept-language": "de-IT", cookie: "a=b", referer: H + "/", ...headers } }), e, brouter, at);
+  const reads = async (r, text, etag) => {
+    assert.equal(r.status, 206);
+    assert.equal(r.headers.get("content-range"), "bytes 2-4/10");
+    assert.equal(r.headers.get("etag"), etag);
+    assert.equal(await r.text(), text);
+  };
+  const quiet = console.warn, log = console.log; console.warn = console.log = () => {}; // the server's own lines
+  try {
+    // nobody asked before: brouter.de's answer at once, the copy with the next cron
+    await reads(await phone(T), "234", '"v1"');
+    await keepWanted(e, brouter, () => T + 60_000);
+    // the only things brouter.de saw: the file name, the range, our own fixed name
+    assert.deepEqual(asked, [
+      { url: "https://brouter.de/brouter/segments4/E10_N45.rd5", method: "GET", headers: { range: "bytes=2-4", "user-agent": "OnPath-server (+https://onpath.earth)" } },
+      { url: "https://brouter.de/brouter/segments4/E10_N45.rd5", method: "GET", headers: { "user-agent": "OnPath-server (+https://onpath.earth)" } }]);
+
+    // from now on the copy answers alone: a range, the date (HEAD), the whole file, a finished download asked on
+    asked.length = 0;
+    await reads(await phone(T + DAY / 2), "234", '"v1"');
+    const head = await phone(T + DAY / 2, {}, "HEAD");
+    assert.equal(head.headers.get("last-modified"), remote.modified);
+    assert.equal(head.headers.get("content-length"), "10");
+    assert.equal(await (await phone(T + DAY / 2, {})).text(), "0123456789");
+    assert.equal((await phone(T + DAY / 2, { range: "bytes=10-" })).status, 416);
+    assert.equal(asked.length, 0);
+
+    // a day later brouter.de is asked once whether there is a newer one – not again that day
+    await reads(await phone(T + 1.5 * DAY), "234", '"v1"');
+    await reads(await phone(T + 1.6 * DAY), "234", '"v1"');
+    assert.deepEqual(asked.map((a) => [a.method, Object.keys(a.headers)]), [["HEAD", ["user-agent"]]]);
+
+    // the weekly new version: the next asker gets it at once, the copy follows
+    remote = { data: "abcdefghij", etag: '"v2"', modified: "Sat, 26 Dec 2026 02:00:00 GMT" };
+    await reads(await phone(T + 3 * DAY), "cde", '"v2"');
+    await keepWanted(e, brouter, () => T + 3 * DAY + 60_000);
+
+    // brouter.de is down for days: the copy still answers, and brouter.de is tried once an hour, not by every phone
+    down = true; asked.length = 0;
+    await reads(await phone(T + 9 * DAY), "cde", '"v2"');
+    await reads(await phone(T + 9 * DAY + 1000), "cde", '"v2"');
+    assert.equal(asked.length, 1);
+    // a file never asked for before: said honestly
+    assert.equal((await handleSegments(new Request(H + "/segments/E5_N50.rd5"), e, brouter, T + 9 * DAY)).status, 502);
+  } finally { console.warn = quiet; console.log = log; }
 });
 
 test("only rd5 file names go upstream", async () => {
@@ -88,6 +162,19 @@ test("per-IP limits for /data/ and /segments/ (A-011): over the limit → 429 wi
   assert.equal((await get("/segments/E10_N45.rd5", "1.1.1.1")).status, 200, "segments count on their own");
   assert.equal((await get("/segments/E10_N45.rd5", "1.1.1.1")).status, 429);
   assert.equal((await get("/index.html", "1.1.1.1")).status, 200, "the page itself is not limited");
+
+  // routing data counts per day too, on its own: it takes nothing from the day's new map areas
+  const d = { ...env, MAPS: fakeR2(), SYNC: fakeD1(), MAP_KEY: "k", SEGMENTS_PER_IP_DAY: "2" }, noon = Date.parse("2026-12-25T12:00:00Z");
+  const rd5 = (ip, at) => handleSegments(new Request(H + "/segments/E10_N45.rd5", { headers: { "cf-connecting-ip": ip } }), d, async () => new Response("rd5"), at);
+  assert.deepEqual([(await rd5("1.1.1.1", noon)).status, (await rd5("1.1.1.1", noon)).status, (await rd5("2.2.2.2", noon)).status], [200, 200, 200]);
+  const full = await rd5("1.1.1.1", noon);
+  assert.equal(full.status, 429);
+  assert.equal(full.headers.get("retry-after"), String(12 * 3600), "until the next day (UTC)");
+  assert.equal((await rd5("1.1.1.1", noon + 86_400_000)).status, 200);
+  const rows = d.SYNC.sqlite.prepare("SELECT k FROM map_quota").all().map((x) => x.k);
+  assert.ok(rows.length === 3 && rows.every((k) => /^rd5:[0-9a-f]{32}$/.test(k)), "only daily hashes, no plain IP: " + rows);
+  await purgeQuota(d, noon + 86_400_000); // the app's privacy page: two days at most – the first day's hashes are gone the next day
+  assert.deepEqual(d.SYNC.sqlite.prepare("SELECT DISTINCT period FROM map_quota").all().map((x) => x.period), ["2026-12-26"]);
 });
 
 test("search engines kept out until launch: X-Robots-Tag on every answer; INDEXING = on drops it", async () => {

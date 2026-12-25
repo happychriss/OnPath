@@ -4,6 +4,7 @@
 // The page keeps its storage and its drawing; the decisions are the app's (web/engine/…/WebState.kt). Robust first:
 // until the instance is there, or when it cannot load, every call returns null – the caller keeps what it has and
 // loses nothing – and a failed call is reported, never thrown at the page.
+import * as maplibregl from 'maplibre-gl';
 import { problem } from './diag';
 import { sliceExports, waitEngineLoaded } from './waitengine';
 
@@ -25,6 +26,8 @@ interface Slices {
   saveConfirm(input: string, savedId: number): string;
   /** The app's LongRouteCancelCamera.after (WebRules): `[[lat, lon], …]` to fit, or null = the map stays. */
   cancelCamera(points: string, routeLine: string): string;
+  /** The app's MapFlight.ms (WebRules). */
+  flightMs(lat: number, lon: number, zoom: number, toLat: number, toLon: number, toZoom: number, view: number, base: number): string;
   /** The app's WholeRoute.SETTLE_MS (WebRules). */
   wholeRouteSettleMs(): string;
   /** The app's WholeRoute.fitsFirstRoute (mode Plan, nothing shown): `true` / `false`. */
@@ -77,6 +80,13 @@ export function slice<T>(fn: keyof Slices, ...args: (string | number | boolean)[
     problem('routes', `slice call ${fn} failed – nothing changed`, e);
     return null;
   }
+}
+
+/** The app's MapFlight.ms from the map's view to [center] (lon, lat) at [zoom]; [base] = a short move, also until the instance is there. */
+export function flightMs(map: maplibregl.Map, center: maplibregl.LngLatLike, zoom: number, base: number): number {
+  if (!sliceExports()) return base;
+  const c = map.getCenter(), to = maplibregl.LngLat.convert(center), box = map.getContainer();
+  return slice<number>('flightMs', c.lat, c.lng, map.getZoom(), to.lat, to.lng, zoom, Math.max(box.clientWidth, box.clientHeight), base) ?? base;
 }
 
 let settle: number | null = null;

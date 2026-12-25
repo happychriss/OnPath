@@ -588,7 +588,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.onpath.app.search.OnlineServices.main(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
             geocoder = com.onpath.app.search.AndroidPlaceGeocoder(getApplication()),
-            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.OnlineServices.standIn(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)), towns = com.onpath.app.search.AssetTowns(getApplication()), networkUp = { com.onpath.app.cells.AndroidNetworkStatus(getApplication()).connected() }) {
+            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.OnlineServices.standIn(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)), towns = com.onpath.app.search.AssetTowns(getApplication()), networkUp = { com.onpath.app.cells.AndroidNetworkStatus(getApplication()).connected() }, onlineNote = searchStore) {
             val loc = tracker.location.value
             val (cLat, cLon, _) = initialCamera()
             // Position when known and near what the user looks at, else the map centre.
@@ -1147,7 +1147,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var routingDataBusy = false
 
     /**
-     * Newer routing data (BRouter tiles from brouter.de, weekly) for the route's tiles: at most every
+     * Newer routing data (BRouter tiles from our server, new ones weekly) for the route's tiles: at most every
      * [ROUTING_CHECK_MS]; a tile older than [ROUTING_MAX_AGE_DAYS] days is downloaded again when the server has a
      * newer one – on mobile data too (owner), unless Settings says maps only on Wi-Fi. Never during a tour.
      */
