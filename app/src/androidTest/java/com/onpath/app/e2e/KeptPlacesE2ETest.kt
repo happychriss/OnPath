@@ -3,6 +3,7 @@ package com.onpath.app.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.Place
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
@@ -15,11 +16,13 @@ import com.onpath.strings.plan_hint_first_point_question
 import com.onpath.strings.search_favourites
 import com.onpath.strings.search_home
 import com.onpath.strings.search_placeholder
+import com.onpath.strings.suggest_ui_from_here
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.maplibre.android.geometry.LatLng
 
 /**
  * „Orte merken“ (owner 2026-11-15, F-PLAN-14): a picked place's menu keeps it as a favourite with one tap (the menu shows
@@ -62,8 +65,12 @@ class KeptPlacesE2ETest : E2EBase() {
      * the pin's name chip lay on the search page and took its taps (seen with the keyboard closed: open, it hides a chip
      * this low). The search covers the map with all its signs; „Cancel“ brings the map back as it was, the found place with
      * its chip included.
+     *
+     * Nor on a menu of the map (Chriss 2026-12-25, „Hotel Seaview“ on „Rundtour vorschlagen“): a hold just below the place opens
+     * its menu over the chip – a tap on the row there is the row's, and the place is still there once the menu closes.
      */
-    @Test fun theFoundPlacesChipIsNotOnTheSearchPage() {
+    @Test fun theFoundPlacesChipIsNeverOnTheSearchPageOrAMenu() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         launch()
         val olive = Place("olive-1", "Restaurant Olive", "restaurant", MERAN_LAT + 0.002, MERAN_LON)
         val chip = By.desc(Txt.s(Res.string.plan_pin_chip_desc, "Restaurant Olive"))
@@ -89,6 +96,34 @@ class KeptPlacesE2ETest : E2EBase() {
         assertNotNull("Cancel changes nothing: the found place is still there", findFresh(chip, 5_000))
         assertEquals("olive-1", read { it.searchFlow.searchMark?.id })
         shot("chip-4-back")
+
+        // the menu stands above the held spot (22 dp), its last row is 52 dp high: held 78 dp under the pin's tip, that row
+        // lies where the chip is (6 to 54 dp under the tip)
+        val at = GeoPoint(olive.lat, olive.lon)
+        showOnMap(at, at)
+        var tip = 0f to 0f
+        onMap { m -> m.projection.toScreenLocation(LatLng(olive.lat, olive.lon)).let { tip = it.x to it.y } }
+        val origin = IntArray(2)
+        scenario.onActivity { a -> mapView(a)!!.getLocationOnScreen(origin) }
+        val dp = ctx.resources.displayMetrics.density
+        val chipAt = findFresh(chip, 5_000)!!.visibleCenter
+        fun holdBelow() {
+            hold(origin[0] + tip.first, origin[1] + tip.second + 78 * dp, takeAddMenu = false)
+            waitUntil("the first-point menu", 5_000) { read { it.placeAdd.firstPointMenu } != null }
+        }
+        holdBelow()
+        shot("chip-5-hold-menu")
+        device.pressBack() // nothing chosen
+        waitUntil("the menu closed", 5_000) { read { it.placeAdd.firstPointMenu } == null }
+        assertNotNull("the found place keeps its chip after the menu", findFresh(chip, 5_000))
+
+        holdBelow()
+        val row = findFresh(By.text(Txt.s(Res.string.suggest_ui_from_here)), 5_000)!!.visibleBounds
+        assertTrue("the test's spot: the chip's place $chipAt lies on the row $row", chipAt.y in row.top..row.bottom)
+        device.click(chipAt.x, chipAt.y)
+        waitUntil("the tap is the menu row's, not the chip's under it", 5_000,
+            { "the place's menu open: ${read { it.placeMenus.poiMenu != null }}" }) { read { it.suggest.wishOpen } }
+        shot("chip-6-row-tapped")
     }
 
     private fun <T> read(f: (com.onpath.app.ui.AppViewModel) -> T): T {
