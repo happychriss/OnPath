@@ -468,9 +468,9 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         // Pair with browser (My routes, Settings), the first time (owner): the one step, then the camera
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
-        here?.let { hereAskMessage(it.bytes, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
+        here?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
         upd?.release?.version?.takeIf { rec == null && it != vm.updates.updateDismissed }?.let { v ->
-            updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v })
+            updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v }, size = upd.release.apkSize)
         },
         vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } },
         // a shared place with only namesakes elsewhere: no ring, the search with its name + town (field bug 0.13.2)
@@ -536,7 +536,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     }
     val lastRows = remember { arrayOfNulls<List<com.onpath.app.routing.PlanPointRow>>(1) }
     val rows = lastRows[0]?.takeIf { !legsReady } ?: vm.planPointRows().also { lastRows[0] = it }
-    vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.bytes, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
+    vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.amount, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
     // the ONE wait sign while the user waits for a plan or a day – maps, routing data, route (item route-not-ready, rule 3;
     // owner's variant A): one owner (OneWait) decides nothing / pill / box, one box with its steps; never over the setup or Settings
     com.onpath.app.ui.progress.PlanWaitHost(vm, com.onpath.app.ui.progress.RouteWait.legLabels(rows, vm.plan.points.size, vm.planRun.routeProgress?.second))

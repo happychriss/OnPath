@@ -295,6 +295,7 @@ class MapCells(
         if (!network.connected()) return null
         return try {
             val answer = cells.chunked(MAX_PER_CALL).map { a.status(it.map { c -> c.id }) }
+            answer.flatMap { it.cells }.forEach { s -> s.size?.takeIf { it > 0 }?.let { size -> cells.firstOrNull { it.id == s.id }?.let { sizes[it] = size } } } // the question says it
             val ready = answer.flatMap { it.cells }.filter { it.state == "ready" }.map { it.id }.toSet()
             cells.filter { it.id in ready }.toSet()
         } catch (e: Exception) {

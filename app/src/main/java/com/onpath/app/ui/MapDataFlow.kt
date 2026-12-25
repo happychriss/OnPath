@@ -246,7 +246,7 @@ class MapDataFlow(
     private var t3Pending by mutableStateOf(true)
 
     /** "Detailed map for here?" – asked in a question box when the app opens where there is no detailed map. */
-    data class HereAsk(val at: GeoPoint, val accuracyM: Float?, val own: com.onpath.app.cells.CellId, val regions: Int, val bytes: Long,
+    data class HereAsk(val at: GeoPoint, val accuracyM: Float?, val own: com.onpath.app.cells.CellId, val regions: Int, val amount: LoadAmount,
                        /** The server must build it first (a few minutes); false = status unknown. */
                        val mustBuild: Boolean = false)
     var hereAsk by mutableStateOf<HereAsk?>(null)
@@ -360,7 +360,7 @@ class MapDataFlow(
         }
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
-        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null)) }
+        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status)) }
             ?.copy(here = here, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false } // everything there
         return readyHold.next(ui, now, cells.generation.value)
@@ -514,7 +514,16 @@ class MapDataFlow(
     }
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */
-    data class LoadAsk(val at: GeoPoint, val regions: Int, val bytes: Long)
+    data class LoadAsk(val at: GeoPoint, val regions: Int, val amount: LoadAmount)
+
+    /** How much a map for [at] would load – [want], their region packages, the missing routing data – with the sizes known here (the server is not asked). */
+    private fun amountFor(at: GeoPoint, want: List<com.onpath.app.cells.CellId>): LoadAmount {
+        val packages = com.onpath.app.cells.CellId.packagesFor(want).filter { p -> cells.installed.value.none { it.id == p } }.map(cells::knownSize)
+        val names = com.onpath.app.data.RoutingTiles.forPoints(listOf(at)) + com.onpath.app.data.RoutingTiles.forCells(want)
+        return LoadAmount.of(want, cells.states.value, cells::knownSize) + LoadAmount(packages.sumOf { it ?: 0L },
+            unknownRest = packages.count { it == null } * LoadAmount.PACKAGE_MAX_BYTES, packages = packages.sumOf { it ?: LoadAmount.PACKAGE_MAX_BYTES }) +
+            routingData.amount(names.distinct())
+    }
     var loadAsk by mutableStateOf<LoadAsk?>(null); private set
 
     /** Short tap on the map (nothing else under the finger): asks before loading – never a silent download from a tap. */
@@ -522,7 +531,7 @@ class MapDataFlow(
         if (mode != AppMode.PLAN || !cells.downloadsAvailable) return
         safeCells("tap") {
             val want = cellTriggers.preview(p)
-            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }))
+            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, amountFor(p, want))
         }
     }
 
@@ -731,8 +740,7 @@ class MapDataFlow(
                         Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
-                        hereAsk = HereAsk(p, acc, own, want.size,
-                            MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }),
+                        hereAsk = HereAsk(p, acc, own, want.size, amountFor(p, want),
                             mustBuild = built != null)
                         Problems.trace("cells", "Asking whether to load the map for here (${want.size} area(s), " +
                             (if (built == null) "server status unknown" else "${want.size - built.size} to be built") + ")")
@@ -783,7 +791,7 @@ class MapDataFlow(
         }
         val eta = (MapUpdates.of(states, installed) as? MapUpdateUi.Preparing)?.minutes
         val groups = loadGroups(states, cellItems, installed, r)
-        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))?.let { val (done, all) = BackgroundAction.areas(states, installed, cells.holdUpdates, r != null); it.copy(areasDone = done, areasTotal = all) } // the window's and the notification's count
+        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))?.let { val (done, all) = BackgroundAction.areas(states, installed, cells.holdUpdates, r != null); it.copy(areasDone = done, areasTotal = all, amount = BackgroundAction.amount(states, installed, cells.holdUpdates, cells::knownSize, r, if (all > 0) emptySet() else cells.tourCells)) } // the window's and the notification's count
     } catch (e: Exception) {
         Problems.warn("cells", "Background download status unknown; strip hidden", e); null
     }

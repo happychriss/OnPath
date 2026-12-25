@@ -498,6 +498,13 @@
     "confidence": "sicher",
     "max": 34
   },
+  "settings_upd_downloading_mb": {
+    "area": "Update card",
+    "context": "Line on the update card while it downloads. %1$s = „12 of 48 MB“ (maps_bytes_count)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 34
+  },
   "settings_upd_kept": {
     "area": "Update card",
     "context": "Line on the update card",

@@ -4,6 +4,7 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.WaitStepState
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -62,25 +63,52 @@ class MapWaitCountTest {
         assertNull(ui.secondsLeft)
     }
 
-    private fun ui(regions: Int = 45, done: Int = 28, bytes: Long? = 470 * mb, got: Long? = 290 * mb, kind: MapLoadUi.Kind = MapLoadUi.Kind.LOADING) =
-        MapLoadUi(kind, 62, null, regions = regions, bytes = bytes, regionsDone = done, gotBytes = got, here = false)
+    private fun ui(regions: Int = 45, done: Int = 28, bytes: Long = 470 * mb, got: Long = 290 * mb, kind: MapLoadUi.Kind = MapLoadUi.Kind.LOADING) =
+        MapLoadUi(kind, 62, null, regions = regions, amount = LoadAmount(bytes, got), regionsDone = done, here = false)
 
     @Test fun theCountAndTheMegabytes() {
         assertEquals("28 of 45 map areas · 290 of 470 MB", ui().window.count)
-        assertEquals("a size is not known: no MB, never a guess", "28 of 45 map areas", ui(got = null).window.count)
         assertEquals("one area: only its MB", "12 of 28 MB", ui(1, 0, 28 * mb, 12 * mb).window.count)
         assertNull("failed: nothing is counted", ui(kind = MapLoadUi.Kind.FAILED).window.count)
         assertEquals("offline: what is there stays readable", "28 of 45 map areas · 290 of 470 MB", ui(kind = MapLoadUi.Kind.OFFLINE).window.count)
     }
 
-    @Test fun theMegabytesOnlyWhenTheServerNamedEverySize() {
+    private fun under(m: Int) = Txt.s(Res.string.maps_bytes_under, m)
+    private fun of(done: Int, all: Int) = Txt.s(Res.string.maps_bytes_count, done, all)
+
+    /**
+     * Chriss 2026-12-25, a first start in Uganda: the server builds the area, the window said no size at all. It says the most
+     * it can be from the first picture, the routing data counted, then what came, then the real sum – and never more came than it said.
+     */
+    @Test fun aNewAreaSaysTheMostItCanBeThenWhatCameThenTheRealSum() {
         val w = MapWait()
-        val some = { c: CellId -> if (c == all.last()) null else 10 * mb }
-        val open = w.update(all, states(9, 16), emptyMap(), null, null, 0, known = some)!!
-        assertNull(open.gotBytes)
-        assertEquals("9 of 45 map areas", open.count)
-        val told = w.update(all, states(9, 16), emptyMap(), null, null, 1_000, known = { 10 * mb })!!
-        assertEquals("9 of 45 map areas · 94 of 450 MB", told.count)
+        val c = all[0]
+        val pack = CellId.packageOf(c)
+        var at = 0L
+        fun tick(s: CellState, size: Long?, p: CellState, routing: com.onpath.app.data.RoutingDataLoader.Status?): MapLoadUi {
+            val states = mapOf(c to s, pack to p)
+            val known = { x: CellId -> if (x == c) size else if (x == pack) 2 * mb else null }
+            at += 1_000
+            return w.update(listOf(c), states, emptyMap(), null, null, at, known = known,
+                beside = MapBeside.loads(listOf(c), { states[it] ?: CellState.None }, known, routing))!!
+        }
+        fun routing(done: Long, all: Long, unsized: Int = 0) = com.onpath.app.data.RoutingDataLoader.Status(listOf("r"),
+            com.onpath.app.data.RoutingDataLoader.Phase.LOADING, done, all, null, unsized = unsized)
+        val building = CellState.Building("base", 0.1, 300)
+        assertEquals("the area alone, its package within", under(60), tick(building, null, CellState.Requested, null).window.count)
+        assertEquals("a part's size not read yet: the largest there is", under(80), tick(building, null, CellState.Requested, routing(0, 10 * mb, unsized = 1)).window.count)
+        assertEquals("read from the index", under(70), tick(building, null, CellState.Requested, routing(0, 8 * mb)).window.count)
+        assertEquals("bytes came, the sum is open", Txt.s(Res.string.maps_bytes_got, 8), tick(building, null, CellState.Ready("v"), routing(6 * mb, 8 * mb)).window.count)
+        assertEquals("built: area 13 + package 2 + routing 8, what came counts on", of(10, 23), tick(CellState.Queued(0, 1), 13 * mb, CellState.Ready("v"), null).window.count)
+        assertEquals(of(16, 23), tick(CellState.Downloading(6 * mb, 13 * mb), 13 * mb, CellState.Ready("v"), null).window.count)
+        assertEquals(of(23, 23), tick(CellState.Installing, 13 * mb, CellState.Ready("v"), null).window.count)
+    }
+
+    @Test fun severalNewAreasSayTheirMeasuredMostAndAKnownSizeIsSaidBeforeItLoads() {
+        assertEquals(listOf(60, 85, 110, 130, 160), (1..5).map { LoadAmount(0, unknownAreas = it).mostMb })
+        assertEquals("a known size beside it", under(105), LoadAmount(18 * mb, unknownAreas = 2).text)
+        assertEquals(Txt.s(Res.string.maps_bytes, 23), LoadAmount(22 * mb + 1).text)
+        assertNull(LoadAmount(0).text)
     }
 
     @Test fun theTitleSaysTheRouteOnlyForItsMaps() {

@@ -1640,7 +1640,7 @@ class ScreenshotTest {
 
     /** The app opened where there is no detailed map – the box asks, nothing loads by itself. */
     @Test fun hereAsk() = paparazzi.snapshot {
-        Frame(route = false, top = { MessageCard(hereAskMessage(21L * 1_048_576, {}, {})) }) { PlanPanel(planWithCard(n = 0), PlanCallbacks()) }
+        Frame(route = false, top = { MessageCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {})) }) { PlanPanel(planWithCard(n = 0), PlanCallbacks()) }
     }
 
 

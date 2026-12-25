@@ -85,6 +85,7 @@
     <string name="settings_pace_cycling">Cycling · %1$s</string>
     <string name="settings_upd_banner_title">OnPath %1$s is available</string>
     <string name="settings_upd_downloading">Downloading… %1$d%</string>
+    <string name="settings_upd_downloading_mb">Downloading… %1$s</string>
     <string name="settings_upd_kept">Your plans, tours and maps are kept.</string>
     <string name="settings_upd_later">Later</string>
     <string name="settings_upd_install">Install</string>

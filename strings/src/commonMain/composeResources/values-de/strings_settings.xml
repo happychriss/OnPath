@@ -84,6 +84,7 @@
     <string name="settings_pace_cycling">Radfahren · %1$s</string>
     <string name="settings_upd_banner_title">OnPath %1$s ist verfügbar</string>
     <string name="settings_upd_downloading">Wird geladen… %1$d %</string>
+    <string name="settings_upd_downloading_mb">Wird geladen… %1$s</string>
     <string name="settings_upd_kept">Deine Pläne, Touren und Karten bleiben erhalten.</string>
     <string name="settings_upd_later">Später</string>
     <string name="settings_upd_install">Installieren</string>

@@ -56,7 +56,7 @@ class MapBackgroundState(
         if (!MapBackground.hasWork(pending, r != null)) { rest(); return null }
         // what is there meanwhile stays in it ("3 of 9"), what was dropped leaves it – the notification counts the same
         focus = counted.background(states, sizes.keys, cells.holdUpdates, r != null)
-        return waits.tick(KEY, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L, held = cells.holdUpdates) }
+        return waits.tick(KEY, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L, held = cells.holdUpdates, beside = MapBeside.loads(focus, cells::state, cells::knownSize, r)) }
             ?.copy(here = here(), mobile = !cells.unmetered(), route = focus.count(ofRoute) * 2 > focus.size)
     }
 

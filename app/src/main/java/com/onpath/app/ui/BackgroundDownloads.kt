@@ -47,6 +47,8 @@ data class BackgroundDownloadUi(
     /** Map areas of the action counted: done (left it) and all seen – the sign's ring, the details' line (no percent, VISION). */
     val areasDone: Int = 0,
     val areasTotal: Int = 0,
+    /** How much all of it is – the same sum as the notification's ([BackgroundAction.amount]). */
+    val amount: LoadAmount? = null,
     /** What loads, by name ("around Bad Waldsee", "along your route to …"), most important first. */
     val groups: List<LoadGroup> = emptyList(),
     /** One line per load of the action with where it stands – the finished ones too ("fertig"). */
@@ -138,6 +140,19 @@ object BackgroundAction {
     fun areas(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean,
               action: ActionPercent = shared, counted: CountedAreas = this.counted): Pair<Int, Int> =
         counted.count(states, installed, held, routing).takeIf { it.second > 0 } ?: action.areas()
+
+    /**
+     * How much what loads now is, for the notification and the sheet: the areas the window counts that are not on the phone
+     * (else the newer versions that load, without [quiet]), their packages, the routing data – what is still to come and
+     * what of it is here.
+     */
+    fun amount(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?,
+               quiet: Set<CellId> = emptySet(), counted: CountedAreas = this.counted): LoadAmount {
+        val loading = states.filter { (c, s) -> !c.isPackage && BackgroundProgress.loading(s) }.keys
+        val areas = counted.waited(states, installed, held, routing != null).filter { it !in installed }.toSet().ifEmpty { loading - quiet }
+        val beside = MapBeside.loads(areas, { states[it] ?: CellState.None }, known, routing).filter { !it.done }
+        return LoadAmount.of(areas, states, known) + BesideSum().next(beside)
+    }
 }
 
 /**
@@ -157,7 +172,7 @@ fun BackgroundDownloadSheet(ui: BackgroundDownloadUi, onCancelAll: () -> Unit, o
 @Composable
 fun BackgroundDownloadDetailsContent(ui: BackgroundDownloadUi, onCancelAll: () -> Unit, onClose: () -> Unit) =
     BesideDetails(str(Res.string.maps_bg_dialog_title), BesideCount.fraction(ui.areasDone, ui.areasTotal),
-        BesideCount.line(ui.areasDone, ui.areasTotal), ui.rows, ui.notes, onCancelAll, onClose)
+        listOfNotNull(BesideCount.line(ui.areasDone, ui.areasTotal), ui.amount?.text).joinToString(" · ").ifEmpty { null }, ui.rows, ui.notes, onCancelAll, onClose)
 
 /** The strip appears only after a background download has run this long (owner: 2 s is too hectic). */
 const val BACKGROUND_SHOW_DELAY_MS = 10_000L
@@ -235,8 +250,8 @@ fun MapNoticePill(card: CellCardUi, modifier: Modifier = Modifier) {
 
 /** The app opened where there is no detailed map: the box asks instead of loading (e.g. in a car – owner). */
 @Composable
-fun hereAskMessage(bytes: Long, onLoad: () -> Unit, onNotNow: () -> Unit, mustBuild: Boolean = true): Message =
+fun hereAskMessage(amount: LoadAmount, onLoad: () -> Unit, onNotNow: () -> Unit, mustBuild: Boolean = true): Message =
     // short (owner): title ≤ 5 words, one detail line at most
-    Message(MessageKind.FRAGE, str(Res.string.maps_here_ask, mb(bytes)),
+    Message(MessageKind.FRAGE, listOfNotNull(str(Res.string.maps_here_ask), amount.text).joinToString(" · "),
         detail = if (mustBuild) str(Res.string.maps_here_ask_detail) else null,
         buttons = listOf(MessageButton(str(Res.string.common_not_now), onNotNow), MessageButton(str(Res.string.maps_btn_load), onLoad)))

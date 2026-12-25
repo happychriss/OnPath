@@ -26,6 +26,7 @@ import com.onpath.app.ui.MapControls
 import com.onpath.app.ui.MapFooter
 import com.onpath.app.ui.MapLoadCallbacks
 import com.onpath.app.ui.MapLoadPanel
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.MessagePlacement
@@ -70,7 +71,7 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
 
 
     /** The map and the routing data load (34 %): one row „lädt Karte + Routendaten“, never a 4th. */
-    @Test fun mapLoading() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 20, regions = 2, bytes = 27 * mb, routing = true))
+    @Test fun mapLoading() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 20, regions = 2, amount = LoadAmount(27 * mb, 9 * mb), routing = true))
 
 
 

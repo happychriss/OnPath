@@ -178,7 +178,7 @@ class ToursMapCount(
             }
             if (wait != null || t.stopsOnly) waits = true
             val stillNotAsked = c.missing(notOnPhone).count { it !in askedNow }
-            BrowserToursLoad.stateOf(areas.size, notOnPhone.size, stillNotAsked, wait)?.let { states[t.id] = it }
+            BrowserToursLoad.stateOf(areas.size, notOnPhone.size, stillNotAsked, wait)?.let { states[t.id] = it.copy(bytes = tourBytes) }
         }
         c.browserTours(keep.toSet(), wifi.toSet())
         waiting = waits

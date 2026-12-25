@@ -32,7 +32,7 @@ class MapWaitBuildNoticeTest {
         assertEquals("Detailed maps for this area", first.window.title)
         assertTrue("no step rows while built", first.window.steps.isEmpty())
         assertNull("no second number", first.window.line)
-        assertNull("no count either", first.window.count)
+        assertEquals("how much it is, not the areas", first.amount!!.text, first.window.count)
         val join = w.update(all, states(CellState.Installing, CellState.Building("base", 0.3, 400)), emptyMap(), null, null, 20_000, known = sizes)!!
         assertEquals(MapLoadUi.Kind.FINISHING, join.kind)
         assertEquals("the same text while the time falls", FEW, join.window.note)
