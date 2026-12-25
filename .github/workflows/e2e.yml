@@ -297,6 +297,17 @@ jobs:
       # a skipped test case would be green without testing anything (e.g. the key did not reach the build). The Android
       # test runner writes a skip (a failed assumption) into the JUnit XML as a <failure> with AssumptionViolatedException
       # while Gradle counts it as passed – both forms count as skipped here.
+      - name: Diagnosis in the log (helper branch only, never on main)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as E
+          for f in glob.glob('app/build/outputs/androidTest-results/connected/**/*.xml', recursive=True):
+              for c in E.parse(f).getroot().iter('testcase'):
+                  for x in c.findall('failure'): print('DIAG', c.get('classname'), c.get('name'), x.text[:6000])
+          PY
+          sed 's/^/DIAGLOG /' e2e-out/first-map.txt | cut -c1-6000 | tail -40 || true
+          grep -hE "Own area first|Joined [0-9]|Requested [0-9]|Download (start|finished)|Routing download|leg\(s\) wait|Loading window" e2e-out/logcat.txt | sed 's/^/DIAGCELL /' | cut -c1-300 | tail -60 || true
       - name: The first-map tests ran and were not skipped
         run: |
           python3 - <<'PY'
