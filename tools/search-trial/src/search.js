@@ -192,7 +192,7 @@ export async function search(text, near, reader, regionOf) {
           // one word that nobody knows may be missing beside a name that is said completely
           if (missing && (h.typos || h.begun || !(own2 & must) || bits(full) < 3 && !number || bits(missing) > 1)) continue;
           const dist = km(s.lat, s.lon, lat, lon);
-          const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (s.mask ? 0.12 * dist : 0.8 * Math.log10(1 + dist))
+          const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (!s.mask ? 0.8 * Math.log10(1 + dist) : (s.mask & said) === s.mask ? Math.min(1, 0.03 * dist) : 0.12 * dist)
             + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
           if (!best || v > best.value) best = { value: v, mask };
         }
