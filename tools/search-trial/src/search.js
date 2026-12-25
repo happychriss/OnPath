@@ -135,7 +135,9 @@ export async function search(text, near, reader) {
       mask |= s.mask; near2 = 1;
     }
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
-    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
+    // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
+    const shown = tokens(peaks.name(i)).join(""), other = h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
+    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
   }
 
   const loaded = await reader.step("areas", () => Promise.all([...cells].map(async ([c, from]) => [c, from, await reader.names(`cells/${c}.bin.gz`)])));

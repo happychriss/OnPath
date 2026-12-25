@@ -1,6 +1,7 @@
 // The hit rate of the search on a question list (questions.py): node ask_questions.mjs INDEX_DIR QUESTIONS.tsv [show]
 // Every group is counted twice: all questions, and those whose place is in the index at all ("in the data": the right name
-// within the distance that counts as found). A list of plain lines (examples.txt) is not counted, its first rows are printed. "show" prints the misses of the dev half; the test half is only ever counted.
+// within the distance that counts as found). "show" prints the misses of the dev half; the test half is only ever counted.
+// A list of plain lines (examples.txt) is not counted, its first rows are printed.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { queryWords } from "./src/names.js";
