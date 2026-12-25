@@ -164,7 +164,8 @@ class BrowserToursQueueTest {
         free = BrowserToursLoad.RESERVE_BYTES + 1
         q.afterPass(true)
         assertTrue(areas.requests.isEmpty())
-        assertEquals(BrowserToursLoad.TourMaps(Offline.MISSING, lowStorage = true), q.maps[id])
+        assertEquals("the box says how much it would be", BrowserToursLoad.TourMaps(Offline.MISSING, lowStorage = true,
+            bytes = corridor.size * com.onpath.app.cells.TourCorridor.CELL_BYTES), q.maps[id])
         q.load(id)
         assertTrue("a tap does not fill the phone either", areas.requests.isEmpty())
         free = 10L * 1024 * 1_048_576

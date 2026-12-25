@@ -77,6 +77,9 @@ class ReliefAutoTest {
     @Test fun onlyGesturesWithReliefOnCount() {
         assertNull(ReliefAuto.decide(listOf(g(100, 90, relief = false), g(100, 90)), true, fresh))
         assertFalse(ReliefAuto.counts(g(100, 90, relief = false)))
+        // … but the map stutters all the same: its flights are shorter then (domain/MapFlight)
+        assertTrue(ReliefAuto.stutters(listOf(g(100, 90, relief = false), g(100, 90))))
+        assertFalse(ReliefAuto.stutters(listOf(g(100, 5), g(100, 5))))
     }
 
     @Test fun theLastGesturesDecide() {

@@ -43,7 +43,7 @@ region (name, bbox, OSM URL)
   │                           └─ extract_addresses.py ─────► addresses.sqlite    (optional, offline address search)
   ├─ AWS Terrarium tiles ──── build_terrain.py ────────────► terrain.pmtiles     (required)
   │                           └─ build_contours.py ────────► contours.pmtiles    (optional)
-  ├─ brouter.de segments4 ─── download ────────────────────► segments/E10_N45.rd5 (required; phone can download)
+  ├─ brouter.de segments4 ─── download ────────────────────► segments/E10_N45.rd5 (required; phone loads it from our server)
   └─ tools/themes/*.json ──── make_style.py --all ─────────► styles/onpath*.json (optional override;
                                                                the same styles are bundled in the APK)
   → onpath-data/ + onpath-data-<region>.zip + manifest.json + SHA256SUMS
@@ -92,8 +92,9 @@ Map cells are built in the builder image `tools/cells/Dockerfile`, which pins th
 | POI pictograms | Maki (Mapbox), Temaki (Rapid) – copied in `tools/icons/` | CC0; `assets/sprites/LICENSE-icons.txt` |
 | Fonts | Noto Sans glyph PBFs in `app/src/main/assets/fonts/` | OFL |
 
-The app shows "© OpenStreetMap · OpenMapTiles" on the map (`ui/MapFooter.kt` `MAP_CREDIT`; two lines on a narrow
-phone, it grows with the font up to 1.3×); a tap opens Settings → About with the full list – "© OpenStreetMap
+The app shows "© OpenStreetMap · OpenMapTiles" on the map, always in a corner – Plan top left, Navigate bottom left –
+without a pill, dark with a light edge so it reads on every ground (`ui/MapFooter.kt` `MapCredit`; two lines where one is
+too narrow, it grows with the font up to 1.3×; the planner's line bottom left looks the same); a tap opens Settings → About with the full list – "© OpenStreetMap
 contributors", "© OpenMapTiles", the terrain line (Terrarium: Mapzen / AWS Terrain Tiles; SRTM, Copernicus and others)
 and the rest. Google content is never fetched, stored or drawn (link-out to Google Maps only).
 
@@ -286,7 +287,7 @@ How a region package reaches the phone (data folder `/sdcard/Android/data/com.on
    written to a temp file and renamed when complete, free space is checked first. Single files
    (e.g. just a new `pois.geojson` or a style override `onpath-<name>.json`) can be imported the same way.
 2. **adb push**: `adb push out/<region>/onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/`
-3. **Routing tiles from brouter.de on the phone**: missing-data screen → "Download routing data
+3. **Routing tiles from our server on the phone** (`/segments/` on the planner host, its copy of brouter.de's files: `web/host/src/segments.js`): missing-data screen → "Download routing data
    (≈ 200 MB, Wi-Fi)" (`data/SegmentDownloader.kt`, resumable). That is why `--no-segments` packages
    are fine and much smaller.
 

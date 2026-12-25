@@ -9,8 +9,8 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * Settings → Privacy by activity (captain 2026-12-04, design round): the whole page closed and with every row open, in
- * German, English and German at font size 2.0 – in phone-sized pieces from the top ([SettingsScreenshotTest.privacyByActionPart]).
+ * Settings → Privacy by what the user does (owner 2026-12-25): the whole page in German and its top at font size 2.0, in
+ * phone-sized pieces from the top ([SettingsScreenshotTest.privacyByActionPart]).
  */
 abstract class PrivacyByActionShots(private val locale: Locale, private val fontScale: Float) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, showSystemUi = false)
@@ -22,20 +22,14 @@ abstract class PrivacyByActionShots(private val locale: Locale, private val font
         it.javaClass.getDeclaredField("paparazzi").apply { isAccessible = true }.set(it, paparazzi)
         it.utc()
     }
-    protected fun closed(part: Int, height: Int) = shots().privacyByActionPart(open = false, height = height, part = part, fontScale = fontScale)
-    protected fun open(part: Int, height: Int) = shots().privacyByActionPart(open = true, height = height, part = part, fontScale = fontScale)
+    protected fun piece(part: Int, height: Int) = shots().privacyByActionPart(height = height, part = part, fontScale = fontScale)
 }
 
-abstract class PrivacyByActionNormalShots(locale: Locale) : PrivacyByActionShots(locale, 1f) {
-    @Test fun closed0() = closed(0, 3400)
-    fun closed1() = closed(1, 3400)
-    @Test fun open0() = open(0, 8800)
-    fun open1() = open(1, 8800)
+class PrivacyByActionGermanTest : PrivacyByActionShots(Locale.GERMANY, 1f) {
+    @Test fun top() = piece(0, 4400)
+    @Test fun bottom() = piece(1, 4400)
 }
-
-class PrivacyByActionGermanTest : PrivacyByActionNormalShots(Locale.GERMANY)
 
 class PrivacyByActionGermanLargeFontTest : PrivacyByActionShots(Locale.GERMANY, 2f) {
-    @Test fun open0() = open(0, 27400)
-    fun open1() = open(1, 27400)
+    @Test fun top() = piece(0, 10000)
 }

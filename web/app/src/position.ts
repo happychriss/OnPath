@@ -2,6 +2,7 @@
 // permission on the first use; nothing is sent anywhere.
 import * as maplibregl from 'maplibre-gl';
 import { t } from './i18n';
+import { flightMs } from './slices';
 
 /** The app's GpsStatus names (recording/LocationTracker.kt), plus UNKNOWN = not asked yet. */
 export type GpsState = 'UNKNOWN' | 'NO_PERMISSION' | 'OFF' | 'SEARCHING' | 'WEAK' | 'GOOD';
@@ -33,8 +34,30 @@ export class Position {
   locate() {
     this.following = true;
     this.start();
-    if (this.fix) this.map.easeTo({ center: [this.fix[1], this.fix[0]], zoom: Math.max(this.map.getZoom(), 15) }, { keepFollow: true });
+    if (this.fix) this.toMe();
     this.onChange();
+  }
+
+  /** The map flies to my position (which flight, 0 = none); a fix on the way does not start it again, it is followed after it ([late]). */
+  private flight = 0;
+  private flights = 0;
+  private late = false;
+
+  /** The map to my position: the arc of a found place's flight, its time by the way (the app's MapFlight). */
+  private toMe() {
+    const center: [number, number] = [this.fix![1], this.fix![0]], zoom = Math.max(this.map.getZoom(), 15);
+    const my = this.flight = ++this.flights;
+    this.late = false;
+    this.map.flyTo({ center, zoom, duration: flightMs(this.map, center, zoom, 500) }, { keepFollow: true });
+    if (!this.map.isMoving()) { this.flight = 0; return; } // reduced motion: there at once
+    this.map.once('moveend', () => { // asked for after flyTo: it ends an older move first
+      if (this.flight !== my) return; // another flight took over
+      this.flight = 0;
+      const c = this.map.getCenter();
+      if (Math.abs(c.lng - center[0]) + Math.abs(c.lat - center[1]) > 1e-4) { // a finger ended it on the way: following too
+        if (this.following) { this.following = false; this.onChange(); }
+      } else if (this.late && this.following) this.toMe();
+    });
   }
 
   /** The position once (for "Go here"): the last fix, or the next one within 20 s; null when there is none. */
@@ -67,7 +90,7 @@ export class Position {
       this.fix = [p.coords.latitude, p.coords.longitude];
       this.status = p.coords.accuracy <= 50 ? 'GOOD' : 'WEAK';
       this.draw();
-      if (this.following) this.map.easeTo({ center: [this.fix[1], this.fix[0]], zoom: Math.max(this.map.getZoom(), 15) }, { keepFollow: true });
+      if (this.following) { if (this.flight) this.late = true; else this.toMe(); }
       this.waiters.splice(0).forEach((w) => w(this.fix));
       this.onChange();
     }, (err) => {

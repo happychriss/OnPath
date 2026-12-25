@@ -294,9 +294,9 @@ class MapCells(
         if (cells.isEmpty()) return emptySet()
         if (!network.connected()) return null
         return try {
-            val answer = cells.chunked(MAX_PER_CALL).map { a.status(it.map { c -> c.id }) }
-            val ready = answer.flatMap { it.cells }.filter { it.state == "ready" }.map { it.id }.toSet()
-            cells.filter { it.id in ready }.toSet()
+            val answer = cells.chunked(MAX_PER_CALL).flatMap { part -> a.status(part.map { it.id }).cells }.associateBy { it.id }
+            for (c in cells) answer[c.id]?.size?.takeIf { it > 0 }?.let { sizes[c] = it } // the question says how much it loads
+            cells.filter { answer[it.id]?.state == "ready" }.toSet()
         } catch (e: Exception) {
             Problems.info("cells", "Map server status not available; asking the user instead", e); null
         }

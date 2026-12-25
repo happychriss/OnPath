@@ -17,6 +17,8 @@ import java.io.File
 object RoutingTiles {
     /** Size of a part when its tile's index has not been read yet (parts are 1–19 MB, median 8). */
     const val ESTIMATED_BYTES = 10L * 1_048_576
+    /** No part is larger (1–19 MB): what a part of unknown size is at most ([com.onpath.app.ui.LoadAmount]). */
+    const val MAX_BYTES = 20L * 1_048_576
 
     /** Parts within [marginM] of each point (a point set, the position, a search result) – not the line between. */
     fun forPoints(points: List<GeoPoint>, marginM: Double = Rd5Parts.POINT_MARGIN_M): List<String> =
@@ -58,7 +60,7 @@ object RoutingTiles {
 }
 
 /**
- * Loads missing routing data from brouter.de by itself (owner): when a map area is loaded or a route is
+ * Loads missing routing data from our server by itself (owner): when a map area is loaded or a route is
  * planned where it is missing. On mobile data too, unless "Maps only on Wi-Fi" is set. The unit is a 1° part
  * ([RoutingTiles] keys, [Rd5PartStore]: HTTP range, resume, atomic rewrite, no mixed versions); a plain 5° file name
  * ("E10_N45.rd5") means the whole file. Failures go to Problems and are tried again
@@ -102,6 +104,8 @@ class RoutingDataLoader(
         val writing: Boolean = false,
         /** While [writing]: how far the rewrite is, 0..1 (the bytes written – [Rd5PartStore.writing]); 0 = not reported yet. */
         val written: Double = 0.0,
+        /** Of [names]: size not known yet – [totalBytes] holds [RoutingTiles.ESTIMATED_BYTES] for each. */
+        val unsized: Int = 0,
     ) {
         /** The real bytes downloaded, 0..100. */
         val percent: Int get() = if (totalBytes <= 0) 0 else (doneBytes * 100 / totalBytes).toInt().coerceIn(0, 100)
@@ -140,7 +144,7 @@ class RoutingDataLoader(
         if (open.isEmpty()) return null
         val w = writing && p == Phase.LOADING
         val written = if (!w) 0.0 else store.writing?.let { (d, t) -> if (t > 0) (d.toDouble() / t).coerceIn(0.0, 1.0) else 0.0 } ?: 0.0
-        Status(open, p, open.sumOf { done[it] ?: partSize(it) }, open.sumOf { sizeOf(it) }, rate, writing = w, written = written)
+        Status(open, p, open.sumOf { done[it] ?: partSize(it) }, open.sumOf { sizeOf(it) }, rate, writing = w, written = written, unsized = open.count { knownSize(it) == null })
     }
 
     val loading: Boolean get() = status?.phase == Phase.LOADING
@@ -153,8 +157,26 @@ class RoutingDataLoader(
         ?: File(segmentsDir, ".$name.part").let { if (it.isFile) it.length() else 0L }
 
     /** Size for the modal: told by the download, else the server's index (read before loading), else an estimate. */
-    private fun sizeOf(name: String): Long = sizes[name] ?: Rd5Parts.Part.parse(name)?.let { store.knownSize(it) }
-        ?: RoutingTiles.ESTIMATED_BYTES
+    private fun sizeOf(name: String): Long = knownSize(name) ?: RoutingTiles.ESTIMATED_BYTES
+    private fun knownSize(name: String): Long? = sizes[name] ?: Rd5Parts.Part.parse(name)?.let { store.knownSize(it) }
+
+    /** How much the missing ones of [names] are, as far as known without asking the server (a question before the load). */
+    fun amount(names: Collection<String>): com.onpath.app.ui.LoadAmount {
+        val miss = missing(names)
+        val s = synchronized(lock) { miss.map(::knownSize) }
+        return com.onpath.app.ui.LoadAmount(s.sumOf { it ?: 0L }, unknownRest = s.count { it == null } * RoutingTiles.MAX_BYTES)
+    }
+
+    /** [name] as one load of its own (the sign's sum, [com.onpath.app.ui.SignAmount]); null = missing and not loading now. */
+    fun load(name: String): com.onpath.app.ui.BesideLoad? {
+        val here = exists(name)
+        return synchronized(lock) {
+            val size = knownSize(name)
+            if (here) com.onpath.app.ui.BesideLoad(name, size ?: 0L, size, 0L, done = true)
+            else if (phase != Phase.LOADING || name !in wanted) null
+            else com.onpath.app.ui.BesideLoad(name, partSize(name).coerceAtMost(size ?: Long.MAX_VALUE), size, RoutingTiles.MAX_BYTES)
+        }
+    }
 
     /** Background: real sizes of the wanted keys from the server's index (one small request per 5° file). */
     private fun readSizes() {
