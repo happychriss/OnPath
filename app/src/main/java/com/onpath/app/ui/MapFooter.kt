@@ -486,12 +486,23 @@ object CreditPlace {
     /** The sign's most lines: one, two only where a large font makes the longest („Loading surroundings · 4 of 12 MB“) wider than a phone. */
     const val SIGN_LINES = 2
 
+    /** Widths at font 1.0, rounded up: the credit on one line, the longest sign's words. */
+    private const val CREDIT_DP = 200
+    private const val SIGN_DP = 230
+    /** Beside them: 12 dp at each edge, the credit's padding and gap, the scale; the sign's circle and padding. */
+    private const val BESIDE_CREDIT_DP = 24 + 16 + 80
+    private const val BESIDE_SIGN_DP = 24 + 26
+
     /**
-     * The block's bottom below the status bar: top + scale (15 sp + 6 dp) + 4 dp + the sign (15 sp a line + 6 dp + 4 dp, always
-     * reserved so nothing moves when a route comes). The credit, two lines at most and capped, is never lower.
+     * The block's bottom below the status bar on a screen [widthDp] wide: top + the scale (15 sp + 6 dp) or the credit, where it
+     * needs two lines and is higher, + 4 dp + the sign (15 sp a line + 6 dp + 4 dp, always reserved so nothing moves when a
+     * route comes).
      */
-    fun blockDp(fontScale: Float): Int {
-        val lines = if (fontScale > CREDIT_MAX_FONT) SIGN_LINES else 1
-        return TOP_DP + 6 + 4 + 6 + 4 + kotlin.math.ceil(15f * fontScale * (1 + lines)).toInt()
+    fun blockDp(fontScale: Float, widthDp: Int): Int {
+        val credit = minOf(fontScale, CREDIT_MAX_FONT)
+        val creditLines = if (BESIDE_CREDIT_DP + CREDIT_DP * credit > widthDp) 2 else 1
+        val signLines = if (BESIDE_SIGN_DP + SIGN_DP * fontScale > widthDp) SIGN_LINES else 1
+        val row = maxOf(fontScale, creditLines * credit) + signLines * fontScale
+        return TOP_DP + 6 + 4 + 6 + 4 + kotlin.math.ceil(15f * row).toInt()
     }
 }

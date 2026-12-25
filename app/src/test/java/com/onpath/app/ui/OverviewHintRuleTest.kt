@@ -57,9 +57,13 @@ class OverviewHintRuleTest {
         assertEquals(null, OverviewHintRule.centre(listOf(51.0, 6.0)))
     }
 
-    // the pill covers nothing: beside the loading sign (at 12 dp), the same gap right, so it stays in the middle
-    @Test fun pillSitsBesideTheLoadingSign() {
-        assertTrue(OverviewPillPlace.SIDE_DP >= OverviewPillPlace.EDGE_DP + OverviewPillPlace.SIGN_DP)
+    // the pill covers nothing: it starts under the loading sign, whose block grows where the font or a narrow phone wraps it
+    @Test fun pillSitsUnderTheLoadingSign() {
+        for (w in listOf(320, 360, 412)) for (f in listOf(1f, 1.3f, 2f)) {
+            val signLines = if (w == 320 && f > 1.2f || f > 1.5f) 2 else 1
+            val signBottom = CreditPlace.TOP_DP + 15 * f + 6 + 4 + 15 * f * signLines + 6
+            assertTrue("$w dp, font $f", OverviewPillPlace.topDp(MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = CreditPlace.blockDp(f, w)), null) >= signBottom)
+        }
         assertTrue("a full tap target", OverviewPillPlace.HEIGHT_DP >= 48)
     }
 

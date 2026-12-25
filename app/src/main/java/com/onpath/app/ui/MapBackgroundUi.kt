@@ -55,7 +55,8 @@ fun MapBackgroundLabel(ui: MapBackground.Label, onOpen: () -> Unit, still: Float
             !orange && !ui.turning -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
         }
         if (ui.turning || !orange) Spacer(Modifier.width(4.dp))
-        Text(ui.text, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = CreditPlace.SIGN_LINES, fontWeight = if (ui.look != MapBackground.Look.GREY) FontWeight.SemiBold else null)
+        // a second line begins with the amount, never in the middle of it
+        Text(ui.text.substringBefore(" · ") + ui.text.substringAfter(" · ", "").let { if (it.isEmpty()) "" else " · " + it.replace(' ', '\u00A0') }, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = CreditPlace.SIGN_LINES, fontWeight = if (ui.look != MapBackground.Look.GREY) FontWeight.SemiBold else null)
     }
 }
 

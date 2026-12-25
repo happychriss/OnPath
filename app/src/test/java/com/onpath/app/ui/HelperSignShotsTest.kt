@@ -14,7 +14,7 @@ import java.util.Locale
 /** HELPER BRANCH ONLY – pictures of the loading sign for the owner, never to main. */
 class HelperSignShotsTest {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = cfg(1f), showSystemUi = false)
-    private fun cfg(f: Float) = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 900, xdpi = 480, ydpi = 480,
+    private fun cfg(f: Float) = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 1440, xdpi = 480, ydpi = 480,
         density = com.android.resources.Density.XXHIGH, fontScale = f)
 
     private fun shot(l: Locale, f: Float, loads: OfflineReady.Loads?, overview: Boolean = false, demo: Boolean = false) {

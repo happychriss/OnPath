@@ -39,10 +39,11 @@ class CellCardCallbacks(
  * ([OverviewPillPlace]) – Walnuss text, under it the blue action with how much it is ([amount], owner 2026-12-25). The whole pill is the button (48 dp target); it loads the map
  * centre's area at once ([onLoad]; owner, 2b). Persistent while the view is overview only.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
     val text = str(Res.string.maps_overview_only)
-    val action = amount?.text?.let { str(Res.string.maps_overview_load_size, it) } ?: str(Res.string.maps_overview_load)
+    val action = amount?.text?.let { str(Res.string.maps_overview_load_size, it.replace(' ', '\u00A0')) } ?: str(Res.string.maps_overview_load)
     // two lines, more at a large font: a rounded box, an oval cuts off the letters (as [QuietPill])
     val shape = RoundedCornerShape((OverviewPillPlace.HEIGHT_DP / 2).dp)
     Surface(onClick = onLoad, shape = shape,
