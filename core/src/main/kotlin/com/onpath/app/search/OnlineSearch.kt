@@ -202,9 +202,10 @@ object PhotonParser {
             val name = s("name") ?: street ?: continue
             val address = addressLine(name, kind, street, s("postcode"), s("city") ?: s("town") ?: s("village"),
                 s("district"), s("county"), s("state"), s("country"))
-            val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "${lat},${lon}")
+            val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "$lat,$lon,${SearchText.normalize(name)}")
             out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE, extent = if (kind == "park") extentOf(p) else null,
-                cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"))
+                cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"),
+                exact = s("exact")?.toBooleanStrictOrNull())
         }
         return dedupe(out)
     }
@@ -323,6 +324,8 @@ object PhotonParser {
 object OnlineRanking {
     fun rank(results: List<Place>, refLat: Double, refLon: Double, userCc: String?, queryTowns: Set<String>,
              query: String = ""): List<Place> {
+        // only the own search's rows: they come in their order ([SearchRanking.onlineHits] keeps it too)
+        if (results.isNotEmpty() && results.all { it.exact != null }) return results
         val q = SearchText.normalize(query)
         return results.withIndex().sortedByDescending { (i, p) ->
             val d = Geo.distance(refLat, refLon, p.lat, p.lon)
