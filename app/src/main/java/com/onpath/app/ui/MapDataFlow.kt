@@ -329,7 +329,8 @@ class MapDataFlow(
             " → shares ${progressMemory.shares.encode()}")
     })
     /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Abbrechen hides it ([firstMapHidden]). */
-    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); private val firstMapWhy = FirstMapReason({ cells.noMapYet() }, com.onpath.app.data.Prefs(app)); val firstMapStopped get() = firstMapWhy.stopped
+    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); var firstMapStopped by mutableStateOf(com.onpath.app.data.Prefs(app).firstMapStopped); private set
+    private val firstMapWhy = FirstMapReason({ cells.noMapYet() }, com.onpath.app.data.Prefs(app)) { firstMapStopped = it }
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
     /**
@@ -519,9 +520,7 @@ class MapDataFlow(
     }
 
     /** The tap question answered: Load → the regions load (modal), Not now → nothing. */
-    fun answerLoadAsk(load: Boolean) {
-        val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at)
-    }
+    fun answerLoadAsk(load: Boolean) { val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at) }
     /** The overview pill tapped (owner, 2b): loads at once; the loading window says the size, Abbrechen stops it. */
     fun loadArea(p: GeoPoint) {
         if (mode == AppMode.PLAN && cells.downloadsAvailable) safeCells("tap") { showCellJob(cellTriggers.pointSet(p, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, p))) }
