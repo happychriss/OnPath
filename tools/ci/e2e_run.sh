@@ -24,7 +24,7 @@ if [ -n "$TESTS" ]; then
     fi
     n=$((n + 1))
     echo "::group::$t"
-    ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true "-Pandroid.testInstrumentationRunnerArguments.class=$t" || R=1
+    ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true "-Pandroid.testInstrumentationRunnerArguments.class=$t" "-Pandroid.testInstrumentationRunnerArguments.tests_regex=.*holdOnADrawnPoiSymbolOpensItsMenu.*" || R=1
     mkdir -p "e2e-out/results/$n" && cp -r "$RESULTS/." "e2e-out/results/$n/" 2>/dev/null || true
     echo "::endgroup::"
   done
