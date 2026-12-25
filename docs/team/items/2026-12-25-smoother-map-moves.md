@@ -11,3 +11,8 @@ flights not measured on their own.
 Next: donald measures camera flights and zoom on a release-like build (Pixel 7), then a proposal (flight curve and
 duration, frame drops during flights, the sheet's long frame) with numbers. Parity: the planner's flights (MapLibre GL JS
 flyTo / easeTo) – same curve and duration where it makes sense.
+
+Far flights (Chriss 2026-12-25: Hilden → Hurghada „ein bisschen schicker“, small, fitted to the phone's power), branch
+feat/smoother-map-moves: the arc is MapLibre's own on both sides; new is its time by the length of the way
+(`core/…/domain/MapFlight.kt`), one function for search, locate and the whole route, a finger ends it, shorter on a phone
+whose map stutters (`ReliefAuto.stutters`, the measure that switches relief off). Not in it: measuring frames.

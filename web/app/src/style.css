@@ -154,8 +154,9 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 /* over the footer (scale + credits, z-index 1) where they still meet; the map's popups (menus, added later) stay over
    the chip, the sheet and the big profile (z-index 2, later in the page) over both */
 .pinchip, #map .maplibregl-popup { z-index: 2; }
+#map .maplibregl-popup.over { z-index: 6; } /* no room under a phone's search: over it (main.ts openMenu) */
 .menuhead .addr { display: block; }
-.placecard.pinmenucard { top: auto; bottom: 16px; padding: 0; gap: 0; overflow: hidden; }
+.placecard.pinmenucard { top: auto; bottom: 16px; padding: 0; gap: 0; overflow: hidden auto; }
 .placecard.pinmenucard .pointmenu { min-width: 0; }
 @media (max-width: 700px) { .placecard.pinmenucard { bottom: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); } }
 

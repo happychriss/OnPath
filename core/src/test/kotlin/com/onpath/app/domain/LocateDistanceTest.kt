@@ -13,13 +13,10 @@ class LocateDistanceTest {
     private val meran = LocateDistance.View(46.62, 11.10, 46.72, 11.22)
     private val hilden = GeoPoint(51.17, 6.94)
 
-    @Test fun farAwayInPlanShowsTheDistance() {
+    @Test fun farAwayInPlanShowsTheDistanceAndInViewNone() {
         val l = LocateDistance.label(plan = true, located = true, me = hilden, view = meran)
         assertNotNull(l)
         assertTrue("about 590 km Hilden → Meran (straight line): $l", l!!.endsWith(" km") && l.removeSuffix(" km").toInt() in 560..620)
-    }
-
-    @Test fun noLabelWhenIAmInView() {
         assertNull(LocateDistance.label(true, true, GeoPoint(46.67, 11.16), meran))
     }
 

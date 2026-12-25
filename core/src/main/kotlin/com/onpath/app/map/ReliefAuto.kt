@@ -61,7 +61,14 @@ object ReliefAuto {
      */
     fun decide(recent: List<Gesture>, reliefOn: Boolean, state: State): Verdict? {
         if (!mayDecide(reliefOn, state)) return null
-        val counted = recent.filter(::counts).takeLast(WINDOW)
+        return janky(recent.filter(::counts))
+    }
+
+    /** The map stutters on this phone, whatever relief is set to: its flights are shorter then (domain/MapFlight). */
+    fun stutters(recent: List<Gesture>): Boolean = janky(recent.filter { it.frames >= MIN_GESTURE_FRAMES }) != null
+
+    private fun janky(gestures: List<Gesture>): Verdict? {
+        val counted = gestures.takeLast(WINDOW)
         val v = Verdict(counted.size, counted.sumOf { it.frames }, counted.sumOf { it.janky })
         return v.takeIf { it.gestures >= MIN_GESTURES && it.frames >= MIN_FRAMES && it.share >= JANK_SHARE }
     }

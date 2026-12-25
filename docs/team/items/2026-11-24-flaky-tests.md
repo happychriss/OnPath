@@ -37,6 +37,9 @@ On `test/wobblers-since-1-12`: live-smoke „the tab comes back“ (waits for th
 „joined while that wait was still running“ (DOM observer, 47592798023) · WebImportTest (English before each test;
 WebWaitTest left German, 47550397407).
 
+On `feat/far-view-without-map`: LiveLaneTest `aNewProcessGoesOnWithTheStoredShare` (read the shown state right after the upload,
+before the lane shows it; waits for both now, 51798343095).
+
 ## Real, not flaky
 areas-smoke „while built … left“ (neighbour request) · areas/parity „2 h 15 min“ line break · GermanScreenshotTest
 2026-12-04 (text change) · web-build „app changed since the web mirror was checked“ (parity, real) · CorePoiTapE2ETest ·
