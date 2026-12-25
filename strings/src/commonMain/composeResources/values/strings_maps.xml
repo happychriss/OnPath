@@ -109,13 +109,16 @@
     <string name="maps_row_area_south_east">Area to the southeast</string>
     <string name="maps_overview_only">Overview map only</string>
     <string name="maps_to_background">Load in the background</string>
-    <string name="maps_sign_loading">Map loading …</string>
+    <string name="maps_sign_route">Loading route</string>
+    <string name="maps_sign_around">Loading surroundings</string>
+    <string name="maps_sign_loading">Loading map</string>
     <string name="maps_sign_done">Map loaded</string>
     <string name="maps_sign_wifi">Map is waiting for Wi-Fi</string>
     <string name="maps_sign_offline">Map is waiting for a connection</string>
     <string name="maps_sign_server">Map is waiting for the server</string>
     <string name="maps_sign_failed">Map not loaded</string>
     <string name="maps_overview_load">Load detailed map</string>
+    <string name="maps_overview_load_size">Load detailed map (%1$s)</string>
     <string name="maps_update_loading">Loading the newer map…</string>
     <string name="maps_update_preparing">Newer map for this area being prepared</string>
     <string name="maps_update_preparing_min">Newer map for this area being prepared · about %1$d min</string>
@@ -123,7 +126,7 @@
     <string name="maps_btn_load_now">Load now</string>
     <string name="maps_btn_allow_location">Allow location</string>
     <string name="maps_btn_load">Load</string>
-    <string name="maps_here_ask">Detailed map for here? · %1$d MB</string>
+    <string name="maps_here_ask">Detailed map for here?</string>
     <string name="maps_here_ask_detail">There is no OnPath map for this area yet. Making it takes a few minutes.</string>
     <string name="maps_build_areas_few">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes a few minutes.</string>
     <!-- The server builds at least one area (Chriss 2026-12-05, picture nachher2, title 13:07): title, one text, the bar – no step rows, no second number. The time left stands at the bar (wait_bar_min, Chriss 2026-12-06) -->
@@ -138,6 +141,9 @@
     <string name="maps_bg_chip_cd">Loading map: %1$s</string>
     <string name="maps_bg_areas_count">%1$d of %2$d map areas</string>
     <string name="maps_bytes_count">%1$d of %2$d MB</string>
+    <string name="maps_bytes">%1$d MB</string>
+    <string name="maps_bytes_under">under %1$d MB</string>
+    <string name="maps_bytes_got">%1$d MB downloaded</string>
     <string name="maps_bg_chip_click">Show background downloads</string>
     <string name="maps_bg_dialog_title">Loading in the background</string>
     <string name="maps_bg_newer_ready">Newer map ready in about %1$d min.</string>
@@ -206,8 +212,8 @@
     <string name="maps_change_setting">Change setting</string>
     <string name="maps_load_failed_retry">Something went wrong while preparing it. Please try again.</string>
     <plurals name="maps_ask_text">
-        <item quantity="one">%1$d map area · ≈ %2$d MB</item>
-        <item quantity="other">%1$d map areas · ≈ %2$d MB</item>
+        <item quantity="one">%1$d map area · %2$s</item>
+        <item quantity="other">%1$d map areas · %2$s</item>
     </plurals>
     <string name="maps_ask_title">Load the map for this area?</string>
     <string name="maps_notif_channel">Loading maps</string>

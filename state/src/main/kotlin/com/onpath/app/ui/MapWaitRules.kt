@@ -35,7 +35,8 @@ data class MapLoadUi(
     val retryable: Boolean = false,
     /** How many regions (map cells – never called that on screen) the window waits for; 0 = only routing data. */
     val regions: Int = 1,
-    val bytes: Long? = null,
+    /** How much all of it is, region packages and routing data too ([LoadAmount]); null = nothing to say. */
+    val amount: LoadAmount? = null,
     /** Routing data loads too: part of the loading step („lädt Karte + Routendaten“). */
     val routing: Boolean = false,
     /** Of [regions]: already on the phone. */
@@ -52,8 +53,6 @@ data class MapLoadUi(
     val building: Boolean = false,
     /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, owner) – its own line says so. */
     val multiDay: Boolean = false,
-    /** Of [bytes]: on the phone already; null = a size is not known (no MB shown, never a guess). */
-    val gotBytes: Long? = null,
     /** Of [regions]: could not be loaded – neither done nor counted ([count]). */
     val failed: Int = 0,
     /** With several areas: the steps finished for all of them (a batch is joined while more load); null = those before [step]. */
@@ -163,26 +162,25 @@ data class MapLoadUi(
             if (all[i] == now) r else r.copy(state = if (all[i] < now || past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
     }
 
-    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (owner, option 2): one area only its MB, MB only when known. */
+    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (owner, option 2): one area only its MB; a size not known yet: [LoadAmount]. */
     val count: String? get() {
         if (kind == Kind.FAILED) return null
         val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), (regions - failed).coerceAtLeast(0)) else null
-        val all = bytes
-        val got = gotBytes
-        val mb = if (all == null || got == null || all <= 0 || kind == Kind.PREPARING && regions <= 1) null
-            else Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, all) / MB).toInt(), ((all + MB - 1) / MB).toInt())
-        return listOfNotNull(areas, mb).joinToString(" · ").ifEmpty { null }
+        return listOfNotNull(areas, amount?.text).joinToString(" · ").ifEmpty { null }
     }
+
+    /** The window's line: [count]; while the server builds only how much it is (owner 2026-12-25), not the areas. */
+    val windowCount: String? get() = if (newBuild) amount?.text else count
 
     /** The window's look ([WaitWindowView]). */
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
-        // while the server builds: title, the one text, the bar – no step rows, no second number (owner)
+        // while the server builds: title, the one text, the bar, how much it is – no step rows (owner)
         if (newBuild) BUILD_TITLE else title, percent, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
         bar = kind != Kind.FAILED,
         note = if (newBuild) buildText else listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
             why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
-            .joinToString(" ").ifEmpty { null }, count = count.takeIf { !newBuild },
+            .joinToString(" ").ifEmpty { null }, count = windowCount,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null,
         barLabel = barLabel)
@@ -246,7 +244,6 @@ data class MapLoadUi(
         /** [buildNote]'s words – no time in them (owner, Fassung C: the time stands at the bar). */
         fun buildNoteOf(regions: Int, buildingAreas: Int): String =
             if (regions <= 1) BUILD_TEXT else Txt.s(Res.string.maps_build_areas_few, buildingAreas.coerceIn(1, regions), regions)
-        private const val MB = 1_048_576L
         val OFFLINE_TEXT: String get() = Txt.s(Res.string.maps_offline_text)
         val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
         /** „Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“ */
@@ -260,20 +257,16 @@ data class MapLoadUi(
 
 /** Sizes of map regions for the question before a tap's download, and for the windows. Pure. */
 object MapLoads {
-    /** "2 regions · ≈ 18 MB" (the tap question). */
-    fun askText(regions: Int, bytes: Long): String = Txt.p(Res.plurals.maps_ask_text, regions, regions, mb(bytes))
+    /** "2 regions · 18 MB" (the tap question). */
+    fun askText(regions: Int, amount: LoadAmount): String = Txt.p(Res.plurals.maps_ask_text, regions, regions, amount.text ?: "")
 
-    /** Size of a region when the server has not said it yet. */
+    /** Size of a region when the server has not said it yet – only for the bar's shares, never shown ([LoadAmount]). */
     const val ESTIMATED_REGION_BYTES = 9L * 1_048_576
 
     /** Known size of a region (installed, downloading, waiting for Wi-Fi), else null. */
     fun knownBytes(s: CellState?, installed: Long?): Long? = installed
         ?: (s as? CellState.Downloading)?.totalBytes?.takeIf { it > 0 }
         ?: (s as? CellState.WaitingForWifi)?.bytes
-
-    /** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */
-    fun estimate(cells: Collection<CellId>, states: Map<CellId, CellState>, sizes: Map<CellId, Long>): Long =
-        cells.sumOf { knownBytes(states[it], sizes[it]) ?: ESTIMATED_REGION_BYTES }
 }
 
 /**

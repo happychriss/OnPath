@@ -881,10 +881,8 @@ web/app/test/version-smoke.mjs	Reload to use it – your plan stays	1
 web/app/test/waitfaces-smoke.mjs	Im Hintergrund laden	2
 web/app/test/waitfaces-smoke.mjs	Karte für deine Gegend	1
 web/app/test/waitfaces-smoke.mjs	Karte geladen	2
-web/app/test/waitfaces-smoke.mjs	Karte lädt …	2
 web/app/test/waitfaces-smoke.mjs	Load in the background	1
 web/app/test/waitfaces-smoke.mjs	Map for your area	1
-web/app/test/waitfaces-smoke.mjs	Map loading …	1
 web/app/test/zuletzt-smoke.mjs	Deleted tours and plans stay here for	1
 web/app/test/zuletzt-smoke.mjs	Gelöschte Touren und Pläne bleiben	1
 web/app/test/zuletzt-smoke.mjs	Meine Touren	1

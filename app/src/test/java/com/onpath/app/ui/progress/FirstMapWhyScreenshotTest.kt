@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.OnPathTheme
@@ -31,9 +32,9 @@ abstract class FirstMapWhyShots(fontScale: Float) {
     private val mb = 1_048_576L
 
     @Test fun window() {
-        shot("loading", MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, bytes = 24 * mb, gotBytes = 8 * mb, asked = true))
-        shot("offline", MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, asked = true))
-        shot("building", MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, asked = true, building = true))
+        shot("loading", MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, amount = LoadAmount(24 * mb, 8 * mb), asked = true))
+        shot("offline", MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, amount = LoadAmount(0, unknownAreas = 1), asked = true))
+        shot("building", MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, amount = LoadAmount(0, unknownAreas = 1), asked = true, building = true))
     }
 
     private fun shot(name: String, m: MapLoadUi) = paparazzi.snapshot(name) {

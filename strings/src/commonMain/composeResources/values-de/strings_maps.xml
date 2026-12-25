@@ -107,13 +107,16 @@
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
     <string name="maps_to_background">Im Hintergrund laden</string>
-    <string name="maps_sign_loading">Karte lädt …</string>
+    <string name="maps_sign_route">Route lädt</string>
+    <string name="maps_sign_around">Umgebung lädt</string>
+    <string name="maps_sign_loading">Karte lädt</string>
     <string name="maps_sign_done">Karte geladen</string>
     <string name="maps_sign_wifi">Karte wartet auf WLAN</string>
     <string name="maps_sign_offline">Karte wartet auf Netz</string>
     <string name="maps_sign_server">Karte wartet auf Server</string>
     <string name="maps_sign_failed">Karte nicht geladen</string>
     <string name="maps_overview_load">Detailkarte laden</string>
+    <string name="maps_overview_load_size">Detailkarte laden (%1$s)</string>
     <string name="maps_update_loading">Neuere Karte wird geladen…</string>
     <string name="maps_update_preparing">Neuere Karte für dieses Gebiet wird vorbereitet</string>
     <string name="maps_update_preparing_min">Neuere Karte für dieses Gebiet wird vorbereitet · etwa %1$d min</string>
@@ -121,7 +124,7 @@
     <string name="maps_btn_load_now">Jetzt laden</string>
     <string name="maps_btn_allow_location">Standort erlauben</string>
     <string name="maps_btn_load">Laden</string>
-    <string name="maps_here_ask">Detailkarte für hier? · %1$d MB</string>
+    <string name="maps_here_ask">Detailkarte für hier?</string>
     <string name="maps_here_ask_detail">Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
     <string name="maps_build_areas_few">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
     <!-- Der Server baut mindestens ein Gebiet (Chriss 2026-12-05, Bild nachher2, Titel 13:07): Titel, ein Text, Balken – keine Schrittzeilen, keine zweite Zahl. Die Restzeit steht rechts am Balken (wait_bar_min, Chriss 2026-12-06) -->
@@ -136,6 +139,9 @@
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>
     <string name="maps_bg_areas_count">%1$d von %2$d Kartenbereichen</string>
     <string name="maps_bytes_count">%1$d von %2$d MB</string>
+    <string name="maps_bytes">%1$d MB</string>
+    <string name="maps_bytes_under">unter %1$d MB</string>
+    <string name="maps_bytes_got">%1$d MB geladen</string>
     <string name="maps_bg_chip_click">Downloads im Hintergrund anzeigen</string>
     <string name="maps_bg_dialog_title">Laden im Hintergrund</string>
     <string name="maps_bg_newer_ready">Neuere Karte in etwa %1$d min bereit.</string>
@@ -205,8 +211,8 @@
     <string name="maps_change_setting">Einstellung ändern</string>
     <string name="maps_load_failed_retry">Beim Vorbereiten ist etwas schiefgegangen. Bitte versuche es noch einmal.</string>
     <plurals name="maps_ask_text">
-        <item quantity="one">%1$d Kartengebiet · ≈ %2$d MB</item>
-        <item quantity="other">%1$d Kartengebiete · ≈ %2$d MB</item>
+        <item quantity="one">%1$d Kartengebiet · %2$s</item>
+        <item quantity="other">%1$d Kartengebiete · %2$s</item>
     </plurals>
     <string name="maps_ask_title">Karte für dieses Gebiet laden?</string>
     <string name="maps_notif_channel">Karten laden</string>

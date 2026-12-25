@@ -103,11 +103,12 @@ class PlanMenu(
 }
 
 /**
- * The credit block's height under the status bar (dp, follows the font – [CreditPlace.blockDp]): what Plan keeps free at the
- * top for the map credit over the scale (owner).
+ * The credit block's height under the status bar (dp, follows the font and the width – [CreditPlace.blockDp]): what Plan keeps free at the
+ * top for the map credit, the scale and the offline sign (owner).
  */
 @Composable
-fun creditBlockDp(): Int = CreditPlace.blockDp(androidx.compose.ui.platform.LocalDensity.current.fontScale)
+fun creditBlockDp(): Int = CreditPlace.blockDp(androidx.compose.ui.platform.LocalDensity.current.fontScale,
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp)
 
 /**
  * "PLANEN" / "ROUTE ÄNDERN" in white on [OnPathColors.PlanAccent] (white 5.7:1), over the search pill's top edge. With a

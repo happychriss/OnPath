@@ -136,9 +136,9 @@ class MapWaitTest {
         val ui = w.update(listOf(a, b), mapOf(a to CellState.Downloading(6 * mb, 12 * mb), b to CellState.Building("base", 0.0, 60)),
             emptyMap(), null, null, 0)!!
         assertEquals(2, ui.regions)
-        assertEquals(12 * mb + MapLoads.ESTIMATED_REGION_BYTES, ui.bytes)
+        assertEquals("the built area has no size yet", LoadAmount(12 * mb, 6 * mb, unknownAreas = 1), ui.amount)
         assertEquals("one region loads while the other is prepared: loading runs (Chriss 2026-11-29)", MapLoadUi.Kind.LOADING, ui.kind)
-        assertEquals("1 map area · ≈ 9 MB", MapLoads.askText(1, MapLoads.ESTIMATED_REGION_BYTES))
+        assertEquals("1 map area · 9 MB", MapLoads.askText(1, LoadAmount(9 * mb)))
         assertEquals(100, w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 1000)!!.percent)
         assertNull(w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 2000))
     }
@@ -148,7 +148,7 @@ class MapWaitTest {
         val w = MapWait()
         val ui = w.update(listOf(a), mapOf(a to CellState.Downloading(5 * mb, 10 * mb)), emptyMap(), routing(2 * mb, 10 * mb), null, 0)!!
         assertTrue(ui.routing)
-        assertEquals(20 * mb, ui.bytes)
+        assertEquals(LoadAmount(20 * mb, 7 * mb), ui.amount)
         assertEquals(listOf("prepared", "loading map + routing data", "add to the map"), ui.steps.map { it.label })
         assertEquals("loading", ui.steps[1].short)
         // the map is in, the routing file is still written: the join step

@@ -28,6 +28,8 @@ object MapLibreLogLevel {
         // a route's map picture (MapSnapshotter) is too small for MapLibre's credit line; the app shows the credit itself
         // (MapFooter, Settings → About) – it was a WARN on every picture (E2E first map)
         "could not generate attribution for snapshot",
+        // the same picture without any credit in its sources: the app's own credit covers it too
+        "attribution string is empty",
     )
 
     /** MapLibre errors after which (part of) the map is not shown / wrong. */

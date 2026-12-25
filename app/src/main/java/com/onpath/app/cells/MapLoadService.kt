@@ -76,7 +76,7 @@ class MapLoadService : Service() {
                 if (RecordingService.state.value != null) break // the tour keeps the app alive now
                 if (!busy) { if (idleSince == 0L) idleSince = now; if (now - idleSince >= IDLE_STOP_MS) break } else idleSince = 0L
                 if (now > until) { Problems.info("cells", "Map loading in the background stopped after ${MAX_MS / 60_000} min"); break }
-                try { nm().notify(NOTE_ID, note(actionPercent(cells)?.let { areas(cells) }, if (routingLoading()) null else held(states))) } catch (e: Exception) { Problems.warn("cells", "Map loading notification not updated", e) }
+                try { nm().notify(NOTE_ID, note(actionPercent(cells)?.let { areas(cells) }, amount(cells), if (routingLoading()) null else held(states))) } catch (e: Exception) { Problems.warn("cells", "Map loading notification not updated", e) }
                 delay(TICK_MS)
             }
             stopSelf()
@@ -124,10 +124,18 @@ class MapLoadService : Service() {
     private fun areas(cells: MapCells): Pair<Int, Int> =
         BackgroundAction.areas(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routingLoading())
 
+    /** How much it is, as the sheet says it ([BackgroundAction.amount]); null = not known. */
+    private fun amount(cells: MapCells): String? = try {
+        BackgroundAction.amount(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, cells::knownSize,
+            AppRouting.get(this).status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }).text
+    } catch (e: Exception) {
+        Problems.warn("cells", "Size of what loads unknown for the loading notification", e); null
+    }
+
     private fun nm() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     /** [areas] = the map areas counted as the window does (done, all); null = nothing measurable yet. [held]: nothing runs – title and reason ([held]), no bar. */
-    private fun note(areas: Pair<Int, Int>?, held: Pair<String, String>? = null): Notification {
+    private fun note(areas: Pair<Int, Int>?, amount: String? = null, held: Pair<String, String>? = null): Notification {
         if (Build.VERSION.SDK_INT >= 26) nm().createNotificationChannel(
             NotificationChannel(CHANNEL, Txt.s(Res.string.maps_notif_channel), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
@@ -135,7 +143,7 @@ class MapLoadService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(held?.first ?: Txt.s(Res.string.maps_load_loading))
-            .setContentText(held?.second ?: text(areas))
+            .setContentText(held?.second ?: text(areas, amount))
             .setStyle(held?.let { NotificationCompat.BigTextStyle().bigText(it.second) }) // the reason is a whole sentence
             .setProgress(if (held != null) 0 else areas?.second ?: 0, areas?.first ?: 0, held == null && (areas == null || areas.second <= 0))
             .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
@@ -157,10 +165,10 @@ class MapLoadService : Service() {
 
         /**
          * The notification's line: „3 von 7 Kartenbereichen“ (the areas counted – the sign's facts, VISION: no
-         * percent), "Wird vorbereitet" before one is counted (owner: no "put the phone aside").
+         * percent) and how much it is, "Wird vorbereitet" before one is counted (owner: no "put the phone aside").
          */
-        fun text(areas: Pair<Int, Int>?): String = areas?.takeIf { it.second > 0 }
-            ?.let { (d, a) -> Txt.s(Res.string.maps_bg_areas_count, d.coerceIn(0, a), a) } ?: Txt.s(Res.string.maps_notif_preparing)
+        fun text(areas: Pair<Int, Int>?, amount: String? = null): String = listOfNotNull(areas?.takeIf { it.second > 0 }
+            ?.let { (d, a) -> Txt.s(Res.string.maps_bg_areas_count, d.coerceIn(0, a), a) } ?: Txt.s(Res.string.maps_notif_preparing), amount).joinToString(" · ")
 
         /**
          * Why nothing runs ([MapBackground.holding]): the sign's words and the window's sentence („… weiter ab 9:14 Uhr …“); null =
