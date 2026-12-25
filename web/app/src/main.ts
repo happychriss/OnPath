@@ -3323,7 +3323,10 @@ placeCard = setupSearch({
   cardShown: (open) => document.body.classList.toggle('card-open', open),
   closeMapMenu: closeMenu,
   cancelled: () => backToPlanCamera('found place cancelled'),
-  placeShown: (lat, lon) => areas?.wantPoint(lat, lon, 'searched'), // T2
+  placeShown: (lat, lon) => {
+    lastPieceAt = performance.now(); // a found place asked to see: a route still coming does not take the map away from it
+    areas?.wantPoint(lat, lon, 'searched'); // T2
+  },
 }, $('searchbox'), $('placecard'));
 
 /**
