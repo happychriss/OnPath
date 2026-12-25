@@ -588,7 +588,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.onpath.app.search.OnlineServices.main(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)),
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
             geocoder = com.onpath.app.search.AndroidPlaceGeocoder(getApplication()),
-            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.OnlineServices.standIn(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)), towns = com.onpath.app.search.AssetTowns(getApplication()), networkUp = { com.onpath.app.cells.AndroidNetworkStatus(getApplication()).connected() }) {
+            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.OnlineServices.standIn(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)), towns = com.onpath.app.search.AssetTowns(getApplication()), networkUp = { com.onpath.app.cells.AndroidNetworkStatus(getApplication()).connected() }, onlineNote = searchStore) {
             val loc = tracker.location.value
             val (cLat, cLon, _) = initialCamera()
             // Position when known and near what the user looks at, else the map centre.

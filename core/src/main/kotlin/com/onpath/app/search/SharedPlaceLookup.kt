@@ -73,7 +73,11 @@ interface SharedPlaceFinder {
  * that town. Without any town in the share, a name counts only when all its namesakes are one place. Else [Result.Unsure]:
  * nothing is placed, the user searches ([Result.Unsure.searchText]). Pure (unit-tested, SharedPlaceLookupTest).
  */
-class SharedPlaceLookup(private val finder: SharedPlaceFinder) {
+class SharedPlaceLookup(
+    private val finder: SharedPlaceFinder,
+    /** The online search was not asked (its note is not read yet): nothing found is then [Result.Unsure], never [Result.NotFound]. */
+    private val onlineHeld: Boolean = false,
+) {
 
     sealed class Result {
         /** The place, how it was found ("offline" / "online" + "address" / "name in town" / "name"). */
@@ -144,7 +148,7 @@ class SharedPlaceLookup(private val finder: SharedPlaceFinder) {
         for (t in located) pick(finder.geocode(t))?.let { return Result.Found(atAddress(it), true, "phone address service, address") }
         if (nameInTown != null) pick(finder.geocode(nameInTown))?.let { return Result.Found(it, true, "phone address service, name in town") }
         if (area.isEmpty && placeName != null) pick(finder.geocode(placeName))?.let { return Result.Found(it, true, "phone address service, name") }
-        return if (seen) Result.Unsure(searchText) else Result.NotFound
+        return if (seen || onlineHeld) Result.Unsure(searchText) else Result.NotFound
     }
 
     companion object {
