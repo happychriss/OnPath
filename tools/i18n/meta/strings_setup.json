@@ -84,42 +84,21 @@
   },
   "welcome_yours": {
     "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: the big line of the green foot",
+    "context": "Welcome page, shown once at the very first start: the big line in the light green box",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Chriss 2026-12-25 (the German words are his)"
   },
   "welcome_free": {
     "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: a word with a tick in the green foot (short)",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Chriss 2026-12-25 (the German words are his)"
-  },
-  "welcome_no_ads": {
-    "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: a word with a tick in the green foot (short)",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Chriss 2026-12-25 (the German words are his)"
-  },
-  "welcome_no_tracking": {
-    "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: a word with a tick in the green foot (short)",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Chriss 2026-12-25 (the German words are his)"
-  },
-  "welcome_open_source": {
-    "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: a word with a tick in the green foot (short)",
+    "context": "Welcome page, shown once at the very first start: first line in the light green box, three words with a middle dot (one line)",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Chriss 2026-12-25 (the German words are his)"
   },
   "welcome_no_account": {
     "area": "Phone setup",
-    "context": "Welcome page, shown once at the very first start: a word with a tick in the green foot (short)",
+    "context": "Welcome page, shown once at the very first start: second line in the light green box",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Chriss 2026-12-25 (the German words are his)"
