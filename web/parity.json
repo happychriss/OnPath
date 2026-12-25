@@ -407,7 +407,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "978a306ec1c82458116bf9eed70131b7c3ce883d"
+      "blob": "b294a51a60890c154c33080680da15dcd289074d"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
