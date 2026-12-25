@@ -1,150 +1,17 @@
-# All JVM unit tests (incl. the screenshot tests) after every push to main that touches the app – beside the release,
-# not a gate (the release runs only the risk-based selection, tools/ci/risk_tests.py; owner). Like the E2E
-# run: a red run is fixed at once.
-#
-# Screenshots: the unit run is also the Paparazzi check – every snapshot compared with the images in
-# app/src/test/snapshots/images/ (verifyPaparazziDebug runs the same test task in verify mode, so the suite runs once).
-# A changed screen = record locally (./gradlew :app:recordPaparazziDebug), look at the images, commit them.
-#
-# Lint: its own job; a NEW finding of severity error fails it (owner 2026-11-18: „einfach einschalten“). Known findings
-# are in app/lint-baseline.xml, so the report and the job summary list only new issues.
-#
-# Actions pinned to a commit (# = its release), like maps-deploy.yml.
+# Helper branch only, never merge: the backup / sync hooks test many times under load, with the full failure text.
 name: Unit tests
-
 on:
-  push:
-    branches: [main]
-    paths:
-      - "app/**"
-      - "core/**"
-      - "state/**"
-      - "strings/**"
-      - "tools/ci/**"
-      - "*.gradle.kts"
-      - "gradle/**"
-      - ".github/workflows/unit.yml"
   workflow_dispatch:
-    inputs:
-      scope:
-        description: "full = every unit test + screenshots; gate = only what tools/ci/gate.sh picks for the change against base (a train, docs/team/testing.md)"
-        type: choice
-        options: [full, gate]
-        default: full
-      base:
-        description: "With scope gate: the commit the change is compared with (the train's main)"
-        required: false
-        default: ""
-
-# a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
-run-name: ${{ inputs.scope == 'gate' && 'Unit tests [partial run]' || github.workflow }}
-
-concurrency:
-  group: unit-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  # A push brings a commit a train already checked in full (fast-forward): skip, and name the runs that count
-  # (tools/ci/already_green.sh; green_run.sh and pruefschein.sh pass over this run for them).
-  already-green:
-    name: already green # tools/ci/ran.sh knows a skipped run by this name (test_ran.py checks both agree)
-    if: github.event_name == 'push'
+  hunt:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read # the train's runs on this commit
-    outputs:
-      runs: ${{ steps.look.outputs.runs }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: tools/ci
-      - id: look
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if RUNS=$(tools/ci/already_green.sh "$GITHUB_SHA"); then
-            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
-            echo "Already green in the train: $RUNS – nothing is checked twice" | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
-  unit:
-    needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: ${{ inputs.scope == 'gate' && '0' || '1' }} # the gate compares with the train's base
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-      # Every dependency of unit tests, Play variant and lint, read only: the warm-cache job on main fills the one entry (HTTP 429
-      # from Maven Central, 2026-11-30). A job that saved its own share under the same key would leave the others without theirs.
-      # The key hangs on the Gradle files; a branch that changes them takes main's last entry and loads only what is new.
-      - name: Restore the dependencies
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.m2/repository/org/robolectric
-          key: unit-deps-v2-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: unit-deps-v2-
-      - name: Mark the start
-        run: touch "$RUNNER_TEMP/unit-start"
-      - name: Risk selection + CI choice scripts
-        run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks test_ran
-      - name: All unit tests + screenshot check
-        if: inputs.scope != 'gate'
-        run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
-      # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
-      # production key's value does not matter here, only that a Play task runs at all.
-      - name: The Play variant
-        if: always()
-        run: >-
-          ./gradlew --no-daemon :app:testPlayUnitTest --tests '*PlayVariantTest'
-          -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false -Ponpath.mapKey.production=none
-      # the train's partial run: the gate's own selection (core packages always, the changed ones, rule tests; build files → all)
-      - name: The gate's selection for this change (partial run)
-        if: inputs.scope == 'gate'
-        env:
-          BASE: ${{ inputs.base }}
-        run: |
-          git fetch -q origin main
-          T=$(tools/ci/gate.sh --print-tasks --base "${BASE:-origin/main}" | sed -n 's/^TASKS: //p')
-          echo "### Partial run (gate) against ${BASE:-origin/main}: ${T:-nothing to run}" >> "$GITHUB_STEP_SUMMARY"
-          [ -n "$T" ] || { echo "nothing Gradle reads changed"; exit 0; }
-          ./gradlew --no-daemon --continue $T
-      - name: Loaded from the network in this run
-        if: always()
-        run: |
-          find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f \( -name '*.jar' -o -name '*.aar' \) -newer "$RUNNER_TEMP/unit-start" -printf '%f\n' 2>/dev/null | sort > "$RUNNER_TEMP/loaded"
-          echo "$(wc -l < "$RUNNER_TEMP/loaded") jar / aar file(s) loaded, $(find ~/.gradle/caches/modules-2/files-2.1 -type f -name '*.jar' | wc -l) jars in the cache"; head -40 "$RUNNER_TEMP/loaded"
-      - name: Test report + screenshot differences
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unit-report
-          path: |
-            app/build/reports/tests/
-            core/build/reports/tests/
-            state/build/reports/tests/
-            app/build/paparazzi/failures/
-          if-no-files-found: ignore
-          retention-days: 7
-
-  lint:
-    needs: already-green
-    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { load: 12, fork: 0, what: Hunt }
+          - { load: 4, fork: 0, what: Hunt }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
@@ -155,8 +22,6 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-      # the same entry as the unit job (it holds lint's own tools too). It replaces Gradle's index of loaded files, so an entry
-      # without them makes Gradle ask Maven Central for each again, even with the jars on the disk (429, run 51750248805)
       - name: Restore the dependencies
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -165,65 +30,11 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: unit-deps-v2-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: unit-deps-v2-
-      # abortOnError = true (app/build.gradle.kts): a new error-level finding fails this step
-      - name: Android lint (new findings only – the rest is in app/lint-baseline.xml)
-        run: ./gradlew --no-daemon :app:lintDebug
-      - name: Lint summary
-        if: always()
-        run: python3 tools/ci/lint_summary.py app/build/reports/lint-results-debug.xml >> "$GITHUB_STEP_SUMMARY"
-      - name: Lint report
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: lint-report
-          path: app/build/reports/lint-results-debug.*
-          if-no-files-found: ignore
-          retention-days: 14
-
-  # main keeps the unit and lint jobs' dependency cache filled. A train branch reads only main's cache entries and its own (GitHub's
-  # cache scope); since a push of an already-green commit skips the unit job, main never saved one, the entry aged out and
-  # Maven Central answered 429 again (2026-12-10). A hit costs about a minute; a miss (Gradle files changed, entry gone) runs
-  # the suite and lint once to load every jar – their result counts for nothing, the train's run is the check. On every push:
-  # the unit job saves nothing itself.
-  warm-cache:
-    if: github.event_name == 'push'
-    continue-on-error: true # a failed warm-up never turns main's run red; it only saves nothing
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Cache the dependencies
-        id: deps
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.m2/repository/org/robolectric
-          key: unit-deps-v2-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: unit-deps-v2-
-      - if: steps.deps.outputs.cache-hit != 'true'
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: "21"
-      - if: steps.deps.outputs.cache-hit != 'true'
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
-        with:
-          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
-      # cache-disabled: its own cache moves the jars out of modules-2 at the end of the job, before the step above saves it
-      - if: steps.deps.outputs.cache-hit != 'true'
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-        with:
-          cache-disabled: true
-      - name: Load every jar the unit and lint jobs need (only on a miss)
-        if: steps.deps.outputs.cache-hit != 'true'
-        # the entry stays until a Gradle file changes: only a fill that ran through is saved, a red job saves nothing (the next
-        # push to main tries again)
+      - name: Compile
+        run: ./gradlew --no-daemon -q :app:compileDebugUnitTestKotlin
+      - name: Hunt
+        env:
+          HUNT_FORK: ${{ matrix.fork }}
         run: |
-          set -eo pipefail
-          {
-            ./gradlew --no-daemon testDebugUnitTest verifyPaparazziDebug
-            ./gradlew --no-daemon :app:testPlayUnitTest --tests '*PlayVariantTest' -Pandroid.onlyEnableUnitTestForTheTestedBuildType=false -Ponpath.mapKey.production=none
-            ./gradlew --no-daemon :app:lintDebug
-          } 2>&1 | tee "$RUNNER_TEMP/warm.log"
-          if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi
+          for i in $(seq 1 ${{ matrix.load }}); do (while :; do :; done) & done
+          timeout 1000 ./gradlew --no-daemon --continue -I hunt.init.gradle -Ponpath.coreTests=explicit :app:testDebugUnitTest --tests '*.ui.${{ matrix.what }}*'

@@ -41,7 +41,7 @@ import java.util.concurrent.ExecutorService
 // queue, nothing is scheduled to run it), so the view model never goes on after its background work
 @LooperMode(LooperMode.Mode.PAUSED)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
-class BackupSyncHooksThroughViewModelTest {
+open class BackupSyncHooksThroughViewModelTest {
     private val app get() = RuntimeEnvironment.getApplication()
     private val backup get() = app.getSharedPreferences("backup", 0)
     private val hut = Place(id = "p1", name = "Hut", kind = "peak", lat = 46.67, lon = 11.17)
