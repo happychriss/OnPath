@@ -1205,7 +1205,7 @@
   },
   "maps_first_goes_on": {
     "area": "Map loading",
-    "context": "First start, the map sheet: small line above the button „Carry on“ (maps_to_background)",
+    "context": "First start, the map sheet: small line above the button „Continue“ (maps_to_background)",
     "priority": 1,
     "confidence": "sicher",
     "decided": "Owner 2026-12-25 (first map sheet)"

@@ -641,7 +641,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
     const m = /Detailed maps: (\d+) of (\d+) areas loaded\. The other (\d+) will follow\./.exec(t);
     return m && +m[2] === n && +m[1] === 12 && +m[3] === n - 12 ? m[0] : null; }, crossed, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `while some are missing: how many are there, the rest follows ("${said ?? (await strip(page)).slice(0, 120)}")`);
-  // sent to the background (the window's „Carry on“): its sign says it, the line goes – one message at a time
+  // sent to the background (the window's „Continue“): its sign says it, the line goes – one message at a time
   await page.evaluate(() => window.__areas.handOver());
   await page.waitForTimeout(500);
   const sign0 = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);

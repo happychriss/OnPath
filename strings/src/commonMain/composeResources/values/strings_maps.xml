@@ -108,7 +108,7 @@
     <string name="maps_row_area_south">Area to the south</string>
     <string name="maps_row_area_south_east">Area to the southeast</string>
     <string name="maps_overview_only">Overview map only</string>
-    <string name="maps_to_background">Carry on</string>
+    <string name="maps_to_background">Continue</string>
     <string name="maps_sign_route">Loading route</string>
     <string name="maps_sign_around">Loading surroundings</string>
     <string name="maps_sign_loading">Loading map</string>

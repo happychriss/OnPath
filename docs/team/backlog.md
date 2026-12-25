@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (cloud 2026-12-25, first map sheet, Chriss): parity reason (1) app only – the sheet and „Abbrechen“ of the first map (the planner keeps no maps); (3) shared – the wait window's button reads „Weitermachen“ / „Carry on“. Nothing to do.
+- → [hp] (cloud 2026-12-25, first map sheet, Chriss): parity reason (1) app only – the sheet and „Abbrechen“ of the first map (the planner keeps no maps); (3) shared – the wait window's button reads „Weitermachen“ / „Continue“. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/search-best-first, Chriss): parity reason (3) shared – ranking, country names, picked places searched; (4) planner changed the same – paste / Enter submits, one quick second try, „Weiter online suchen“ on top without a full match. After the merge: look at it on the TEST planner.
 - → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start and when an engine counts as silent; the planner has no voice. Nothing to do.
 - → [hp] (cloud 2026-12-25, whole size while the server builds, Chriss): parity reason (3) shared code – LoadAmount.kt names the most a load can be also once bytes are here. The planner shows no size for map areas and knows its routing data's. Nothing to do.
