@@ -13,7 +13,6 @@ import com.onpath.strings.*
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.outlined.LocationSearching
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -218,6 +219,19 @@ fun MapScreen(
         // Quiet update check (once a day, only when online; F-OFF-06).
         LaunchedEffect(Unit) { vm.updates.check(manual = false) }
 
+        // Plan ⇄ Navigate: the control layers slide / fade (≈250 ms, ModeSwitch); the map above is not touched.
+        ModeSwitch(vm.tourSession.mode,
+            plan = {
+                PlanMode(vm, rec, { footer(AppMode.PLAN) }, { controls(AppMode.PLAN) }, onStartNavigation, onRequestLocation,
+                    // during a tour the same check-and-switch sheet as Navigate: Take new route / Keep
+                    onActivity = { if (rec != null) vm.activityCheckSlice.openActivityCheck() else showActivity = true }, onEndTour = { vm.tourEnd.askEndTour() },
+                    onPanelHeight = { panelHeightPx = it },
+                    onActivityBox = { r, b -> planActivity[0] = r; planActivity[1] = b })
+            },
+            navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
+        )
+        // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
         val sharedLookup = vm.searchFlow.sharedLookup // the wait pill says it (WaitPillHost)
         // "Overview only – set a point and the detailed map follows" (Plan, z ≥ 10, a large part of the view without
         // detailed map – OverviewHintRule); persistent while true, no flash while panning (NoFlash)
@@ -239,42 +253,44 @@ fun MapScreen(
         val firstCardTarget by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
         val firstCard = rememberNoFlash(firstCardTarget?.takeIf { !vm.searchFlow.searchOpen && !sharedLookup },
             remember { NoFlash<FirstMapCard.Ui>(stepKey = { it::class }) })
-        // the map's own words (the first-map card or the overview pill, the quiet note): over the buttons, under every box, the
-        // sheet and the menus (PlanMode draws them)
-        val notes: @Composable BoxScope.(() -> Int) -> Unit = { sheetPx ->
-            var pillPx by remember { mutableIntStateOf(0) }
-            val pillSize = Modifier.onSizeChanged { pillPx = it.height }
-            if (firstCard != null) {
-                val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
-                FirstMapCardView(firstCard, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
-                    top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,
-                    start = OverviewPillPlace.startDp(activityButtonShown = false).dp,
-                    end = OverviewPillPlace.EDGE_DP.dp).then(pillSize))
-            }
-            // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
-            if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
-                vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
-                val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
-                OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
-                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
-                        top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize))
-            }
-            PlanNoteHost(vm, if (firstCard != null || overviewOnly) pillPx else 0, sheetPx)
+        if (firstCard != null) {
+            val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
+            FirstMapCardView(firstCard, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
+                top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,
+                start = OverviewPillPlace.startDp(activityButtonShown = false).dp,
+                end = OverviewPillPlace.EDGE_DP.dp))
         }
-
-        // Plan ⇄ Navigate: the control layers slide / fade (≈250 ms, ModeSwitch); the map above is not touched.
-        ModeSwitch(vm.tourSession.mode,
-            plan = {
-                PlanMode(vm, rec, { footer(AppMode.PLAN) }, { controls(AppMode.PLAN) }, notes, onStartNavigation, onRequestLocation,
-                    // during a tour the same check-and-switch sheet as Navigate: Take new route / Keep
-                    onActivity = { if (rec != null) vm.activityCheckSlice.openActivityCheck() else showActivity = true }, onEndTour = { vm.tourEnd.askEndTour() },
-                    onPanelHeight = { panelHeightPx = it },
-                    onActivityBox = { r, b -> planActivity[0] = r; planActivity[1] = b })
-            },
-            navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
-        )
-        // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
-        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
+        // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
+        if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
+            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
+            val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
+            OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
+                    top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp))
+        }
+        // Plan's only GPS words: a short neutral note after the user's own tap (owner, PlanGps)
+        vm.map.planGpsNote?.takeIf { vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen }?.let { note ->
+            val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
+            QuietPill(when (note) {
+                    PlanGps.Note.SEARCHING -> str(Res.string.plan_searching_gps)
+                    PlanGps.Note.TURN_NEEDS_POSITION -> str(Res.string.msg_no_position_turn)
+                    PlanGps.Note.ROUTE_BACK_NO_POSITION -> str(Res.string.msg_route_back_no_position)
+                    PlanGps.Note.ONE_POINT_NO_POSITION -> str(Res.string.msg_one_point_no_position)
+                }, androidx.compose.material.icons.Icons.Outlined.LocationSearching,
+                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
+                    top = PlanGps.noteTopDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,
+                    start = PlanGps.noteStartDp(activityButtonShown = false).dp, end = OverviewPillPlace.EDGE_DP.dp))
+        }
+        // A short INFO for the map (vm.say → NoticeSurface.MAP_LINE, e.g. "Relief off – the map runs smoother"): the quiet
+        // pill at the GPS note's place (PlanGps.noteTopDp / noteStartDp), after the GPS note (a tap of the user's) – goes
+        // by itself after MapNote.MS
+        vm.notices.mapNote?.takeIf { vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && vm.map.planGpsNote == null }?.let { note ->
+            val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
+            QuietPill(note.text, androidx.compose.material.icons.Icons.Outlined.Info,
+                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
+                    top = PlanGps.noteTopDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,
+                    start = PlanGps.noteStartDp(activityButtonShown = false).dp, end = OverviewPillPlace.EDGE_DP.dp))
+        }
         // Plan: menu of a held POI / route point, following the map.
         MapOverlayHost(vm, controller, { cam.tick }, topPx = freeTopPx, bottomPx = freeBottomPx, gps = gps)
         // the loop of a short wait (WaitForm), in the middle of the visible map; a box or a question goes first
@@ -321,8 +337,8 @@ fun MapScreen(
 /** Plan mode: top bar, POI card, tour bar and the plan (or shown track) panel. */
 @Composable
 private fun PlanMode(
-    vm: AppViewModel, rec: RecState?, footer: @Composable () -> Unit, controls: @Composable () -> Unit,
-    notes: @Composable BoxScope.(() -> Int) -> Unit, onStartNavigation: () -> Unit, onRequestLocation: () -> Unit, onActivity: () -> Unit, onEndTour: () -> Unit,
+    vm: AppViewModel, rec: RecState?, footer: @Composable () -> Unit, controls: @Composable () -> Unit, onStartNavigation: () -> Unit,
+    onRequestLocation: () -> Unit, onActivity: () -> Unit, onEndTour: () -> Unit,
     onPanelHeight: (Int) -> Unit, onActivityBox: (right: Int, bottom: Int) -> Unit = { _, _ -> },
 ) {
     val helpContext = androidx.compose.ui.platform.LocalContext.current
@@ -356,7 +372,9 @@ private fun PlanMode(
         // the map controls at their fixed place (owner, onpath.private#43) – under the boxes and the sheet;
         // the sheet's height is read while placing only (no recomposition while it moves)
         PlanControlsLayer({ sheetHeight.intValue }, topLimit, Modifier.modeEdge(ModeEdge.BOTTOM), controls)
-        notes { sheetHeight.intValue }
+        // background downloads (corridor, refresh, routing data): small blue chip under ☰ after 10 s, until all is done;
+        // tap → details with "Cancel all" (own composable: its per-second progress recomposes only the chip, not PlanMode)
+        PlanMessageHost(vm, rec, onRequestLocation)
         val panelHeight by rememberUpdatedState(onPanelHeight)
         LaunchedEffect(Unit) {
             snapshotFlow { sheetHeight.intValue }.collectLatest { delay(120); panelHeight(it) }
@@ -386,7 +404,6 @@ private fun PlanMode(
                 else PlanBottom(vm, rec, onStartNavigation, onActivity, onEndTour, onRequestLocation, menu)
             }
         })
-        PlanMessageHost(vm, rec, onRequestLocation) // over a sheet pulled up under it: its button always takes the tap
         com.onpath.app.ui.suggest.SuggestWishHost(vm); com.onpath.app.ui.suggest.SuggestBackToCards(vm) // the wish sheet while open; Back in the plan just after „Übernehmen“: the cards again
         // the round-trip search: the same wait window as a map load or a route (owner) – its steps, Abbrechen;
         // the map takes no press under it

@@ -1,16 +1,12 @@
 package com.onpath.app.ui
 
 import com.onpath.strings.*
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,25 +36,21 @@ class CellCardCallbacks(
  * ([OverviewPillPlace]) – Walnuss text, the blue action. The whole pill is the button (48 dp target); it loads the map
  * centre's area at once ([onLoad]; owner, 2b). Persistent while the view is overview only.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier) {
     val text = str(Res.string.maps_overview_only)
     val action = str(Res.string.maps_overview_load)
-    // one line: a pill; two lines (a large font): a rounded box – an oval cut off the letters (as [QuietPill])
-    val shape = RoundedCornerShape((OverviewPillPlace.HEIGHT_DP / 2).dp)
-    Surface(onClick = onLoad, shape = shape,
+    Surface(onClick = onLoad, shape = OnPathShapes.Pill,
         color = OnPathColors.Paper,
         modifier = modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, shape)) {
-        // no map sign: text + action fit on one line at normal font on a 390 dp phone; at a large font the action goes under
-        // the text, both whole
-        Box(contentAlignment = Alignment.Center) {
-            FlowRow(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut, modifier = Modifier.align(Alignment.CenterVertically))
-                Text(action, style = MaterialTheme.typography.labelLarge, color = OnPathColors.ActionEdit, modifier = Modifier.align(Alignment.CenterVertically))
-            }
+            .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, OnPathShapes.Pill)) {
+        // no map sign: text + action fit on one line at normal font on a 390 dp phone (both lines wrap at large font)
+        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut,
+                modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(8.dp))
+            Text(action, style = MaterialTheme.typography.labelLarge, color = OnPathColors.ActionEdit)
         }
     }
 }

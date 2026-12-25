@@ -61,10 +61,6 @@ class PlanGpsTest {
         val row = 80
         assertEquals(row + OverviewPillPlace.HEIGHT_DP + MessagePlacement.GAP_DP, PlanGps.noteTopDp(row, stripBottomDp = null))
         assertTrue("under the download strip too", PlanGps.noteTopDp(row, stripBottomDp = 200) > 200)
-        // a sheet that would cover it (a small phone, a large font): up, as far as there is room
-        assertEquals("room enough", 136, PlanGps.noteTopPx(136, highestPx = 80, heightPx = 40, sheetTopPx = 400, gapPx = 8))
-        assertEquals("over the sheet", 102, PlanGps.noteTopPx(136, highestPx = 80, heightPx = 40, sheetTopPx = 150, gapPx = 8))
-        assertEquals("never onto what stands above", 80, PlanGps.noteTopPx(136, highestPx = 80, heightPx = 90, sheetTopPx = 150, gapPx = 8))
     }
 
     @Test fun anEditWithoutAPositionIsANeutralNoteThatStaysLongerThanATapNote() {
