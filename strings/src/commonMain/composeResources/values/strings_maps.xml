@@ -160,7 +160,7 @@
     <string name="maps_first_why">To keep your location and movements on your phone, OnPath needs a local copy of the map.</string>
     <string name="maps_first_why_loading">It is downloading now.</string>
     <string name="maps_first_why_offline">OnPath downloads it as soon as you are online.</string>
-    <string name="maps_first_why_sent">This way you can be sure that only your approximate area is sent for this (at least about 5 × 5 km), never your exact location.</string>
+    <string name="maps_first_why_sent">This way you can be sure that only your approximate area is sent for this (at least about 5 × 5 km), never your exact location.</string>
     <string name="wait_title_map_place">Map for this place</string>
     <string name="wait_title_map_route">Maps along the route</string>
     <string name="wait_why_map_route">The new route still needs maps.</string>

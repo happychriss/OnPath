@@ -7,7 +7,7 @@ import com.onpath.strings.*
  * The first start's map window (owner 2026-12-25): right after the location was allowed, the wait window for the map of the
  * user's area also says why OnPath loads a map and what is sent for it – no extra page, the download runs behind it.
  * The middle sentence follows what really happens: loading now, waiting for the network or Wi-Fi, the server builds or holds.
- * The size in the last sentence is the smallest area one request can reveal (the neighbours asked for along, CellId.near).
+ * The size in the last sentence is the smallest area one request can reveal (the first map asks for CellId.nearBox).
  */
 object FirstMapWhy {
     /** [m]'s window with the reason as its text; a failure keeps its own face. */
