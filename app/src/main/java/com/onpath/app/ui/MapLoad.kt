@@ -14,6 +14,7 @@ import com.onpath.app.cells.MapCells
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.data.RoutingTiles
 import com.onpath.app.domain.CellProgress
+import com.onpath.app.routing.GeoPoint
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.OneBar
 import com.onpath.app.domain.PrepareProgress
@@ -353,6 +354,15 @@ object MapBeside {
         r == null -> BesideLoad(ROUTING, 0L, null, 0L, done = true)
         r.unsized == 0 -> BesideLoad(ROUTING, r.doneBytes.coerceIn(0L, r.totalBytes), r.totalBytes, 0L)
         else -> BesideLoad(ROUTING, r.doneBytes, null, r.totalBytes + r.unsized * (RoutingTiles.MAX_BYTES - RoutingTiles.ESTIMATED_BYTES))
+    }
+
+    /** How much a map for [at] would load – [want], their region packages, the missing routing data – with the sizes known here (the server is not asked). */
+    fun amountFor(at: GeoPoint, want: List<CellId>, cells: MapCells, routing: RoutingDataLoader): LoadAmount {
+        val packages = CellId.packagesFor(want).filter { p -> cells.installed.value.none { it.id == p } }.map(cells::knownSize)
+        return LoadAmount.of(want, cells.states.value, cells::knownSize) +
+            LoadAmount(packages.sumOf { it ?: 0L }, unknownRest = packages.count { it == null } * LoadAmount.PACKAGE_MAX_BYTES,
+                packages = packages.sumOf { it ?: LoadAmount.PACKAGE_MAX_BYTES }) +
+            routing.amount((RoutingTiles.forPoints(listOf(at)) + RoutingTiles.forCells(want)).distinct())
     }
     private const val ROUTING = "routing"
 }

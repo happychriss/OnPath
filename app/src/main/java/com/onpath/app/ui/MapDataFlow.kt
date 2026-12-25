@@ -515,15 +515,6 @@ class MapDataFlow(
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */
     data class LoadAsk(val at: GeoPoint, val regions: Int, val amount: LoadAmount)
-
-    /** How much a map for [at] would load – [want], their region packages, the missing routing data – with the sizes known here (the server is not asked). */
-    private fun amountFor(at: GeoPoint, want: List<com.onpath.app.cells.CellId>): LoadAmount {
-        val packages = com.onpath.app.cells.CellId.packagesFor(want).filter { p -> cells.installed.value.none { it.id == p } }.map(cells::knownSize)
-        val names = com.onpath.app.data.RoutingTiles.forPoints(listOf(at)) + com.onpath.app.data.RoutingTiles.forCells(want)
-        return LoadAmount.of(want, cells.states.value, cells::knownSize) + LoadAmount(packages.sumOf { it ?: 0L },
-            unknownRest = packages.count { it == null } * LoadAmount.PACKAGE_MAX_BYTES, packages = packages.sumOf { it ?: LoadAmount.PACKAGE_MAX_BYTES }) +
-            routingData.amount(names.distinct())
-    }
     var loadAsk by mutableStateOf<LoadAsk?>(null); private set
 
     /** Short tap on the map (nothing else under the finger): asks before loading – never a silent download from a tap. */
@@ -531,7 +522,7 @@ class MapDataFlow(
         if (mode != AppMode.PLAN || !cells.downloadsAvailable) return
         safeCells("tap") {
             val want = cellTriggers.preview(p)
-            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, amountFor(p, want))
+            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapBeside.amountFor(p, want, cells, routingData))
         }
     }
 
@@ -740,7 +731,7 @@ class MapDataFlow(
                         Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
-                        hereAsk = HereAsk(p, acc, own, want.size, amountFor(p, want),
+                        hereAsk = HereAsk(p, acc, own, want.size, MapBeside.amountFor(p, want, cells, routingData),
                             mustBuild = built != null)
                         Problems.trace("cells", "Asking whether to load the map for here (${want.size} area(s), " +
                             (if (built == null) "server status unknown" else "${want.size - built.size} to be built") + ")")
