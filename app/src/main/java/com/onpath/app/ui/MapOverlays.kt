@@ -288,7 +288,6 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
     val maxW = with(d) { 320.dp.roundToPx() }
     // 0 → 1 while it opens; read only in the layer, so nothing is measured or composed again per frame
     val opened = remember(key) { Animatable(if (opensSoftly) 0f else 1f) }
-    LaunchedEffect(key) { opened.animateTo(1f, tween(PIN_MENU_OPEN_MS, easing = LinearOutSlowInEasing)) }
     val rise = with(d) { PIN_MENU_CARD_RISE.toPx() }
     // decided once per opened menu (a plain holder: written while measuring, never recomposes)
     val decided = remember(key) { arrayOfNulls<PinMenuPlace.Decision>(1) }
@@ -297,6 +296,7 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
     val panOnce = remember(key) { PinMenuPlace.PanOnce() }
     var pan by remember(key) { mutableIntStateOf(0) }
     LaunchedEffect(key, pan) { panOnce.take().takeIf { it != 0 }?.let { onPan(it.toFloat()) } }
+    LaunchedEffect(key) { opened.animateTo(1f, tween(PIN_MENU_OPEN_MS, easing = LinearOutSlowInEasing)) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
         if (!MapGestures.anchorVisible(tip.x, tip.y, w, h)) {
