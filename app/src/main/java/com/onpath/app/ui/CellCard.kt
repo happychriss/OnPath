@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,10 +43,12 @@ class CellCardCallbacks(
 fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
     val text = str(Res.string.maps_overview_only)
     val action = amount?.text?.let { str(Res.string.maps_overview_load_size, it) } ?: str(Res.string.maps_overview_load)
-    Surface(onClick = onLoad, shape = OnPathShapes.Pill,
+    // two lines, more at a large font: a rounded box, an oval cuts off the letters (as [QuietPill])
+    val shape = RoundedCornerShape((OverviewPillPlace.HEIGHT_DP / 2).dp)
+    Surface(onClick = onLoad, shape = shape,
         color = OnPathColors.Paper,
         modifier = modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, OnPathShapes.Pill)) {
+            .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, shape)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut, textAlign = TextAlign.Center)
             Text(action, style = MaterialTheme.typography.labelMedium, color = OnPathColors.ActionEdit, textAlign = TextAlign.Center)
