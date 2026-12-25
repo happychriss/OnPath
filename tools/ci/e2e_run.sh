@@ -40,4 +40,16 @@ if [ $R != 0 ]; then
   adb logcat -d > e2e-out/logcat.txt || true
   python3 "$(dirname "$0")/e2e_failures.py" e2e-out || true
 fi
+# survey branch only: the pictures small into the job log (never on main)
+pip install -q pillow >/dev/null 2>&1 || pip install -q --break-system-packages pillow >/dev/null 2>&1
+adb pull /sdcard/e2e /tmp/e2e-pics >/dev/null 2>&1
+python3 - <<'P'
+import glob,base64,io
+from PIL import Image
+for f in sorted(glob.glob('/tmp/e2e-pics/**/*.png',recursive=True)):
+    try:
+        i=Image.open(f).convert('RGB'); i.thumbnail((432,960)); b=io.BytesIO(); i.save(b,'JPEG',quality=62)
+        print('PIC|'+f.split('/')[-1]+'|'+base64.b64encode(b.getvalue()).decode(),flush=True)
+    except Exception as e: print('PICERR',f,e)
+P
 exit $R
