@@ -18,7 +18,7 @@ import java.io.InputStream
 class Rd5PartStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** brouter.de stand-in: serves [file] by ranges; [breakAfter] bytes into a range the connection drops once. */
+    /** The server's stand-in: serves [file] by ranges; [breakAfter] bytes into a range the connection drops once. */
     class FakeRemote(var file: File, var etag: String) : Rd5Remote {
         var breakAfter: Long? = null
         var bytesServed = 0L
@@ -176,7 +176,7 @@ class Rd5PartStoreTest {
         assertFalse(local.exists()); assertFalse(File(seg, "E10_N45.parts.json").exists())
     }
 
-    /** Against brouter.de itself (only with ONPATH_LIVE=1; reads ~300 bytes): ranges, ETag, index + tail of E10_N45. */
+    /** Against the test server itself (only with ONPATH_LIVE=1; reads ~300 bytes): ranges, ETag, index + tail of E10_N45. */
     @Test fun liveBrouterDeIndex() {
         org.junit.Assume.assumeTrue(System.getenv("ONPATH_LIVE") == "1")
         val store = Rd5PartStore(tmp.newFolder("live"))

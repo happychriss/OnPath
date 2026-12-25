@@ -33,7 +33,7 @@ import com.onpath.strings.*
  * „Only when you start it“, one row per activity (title + what leaves, to whom); a tap opens only what the row does not
  * say (to whom exactly, server place, when, storage time). Below: device backup, IP
  * address and time, the full notice on the website. Checked against the code's network calls: CellApi (map server),
- * RoutingDataLoader / SegmentDownloader / Rd5PartStore (brouter.de), AppUpdater (GitHub, not in the Play build),
+ * RoutingDataLoader / SegmentDownloader / Rd5PartStore (our server), AppUpdater (GitHub, not in the Play build),
  * SuggestFetch (map server), OnlineSearch (Photon) + NominatimProvider (fallback), SharedPlace / ShortLinkResolver + AndroidPlaceGeocoder, plansync/HttpMailbox, live/HttpLiveBox,
  * link-outs, diagnostics share. Says the same as onpath.earth/datenschutz – keep in step.
  */
@@ -99,7 +99,7 @@ val PRIVACY_ACTIONS: List<PrivacyAction> get() = listOfNotNull(
     // cells/CellApi: the map areas around a point, the own position, a route corridor; region packages and newer versions
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_maps), Txt.s(Res.string.settings_privacy_act_maps_sum), true,
         Txt.s(Res.string.settings_privacy_det_maps)),
-    // data/RoutingDataLoader → SegmentDownloader / Rd5PartStore: rd5 tiles straight from brouter.de, with the maps;
+    // data/RoutingDataLoader → SegmentDownloader / Rd5PartStore: rd5 tiles from our server (web/host/src/segments.js), with the maps;
     // plansync/SyncRouting: a HEAD check for newer tiles when a synced plan opens
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_routing), Txt.s(Res.string.settings_privacy_act_routing_sum), true,
         Txt.s(Res.string.settings_privacy_det_routing)),

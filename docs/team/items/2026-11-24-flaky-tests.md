@@ -20,6 +20,7 @@ fixed pauses, a timeout prints the state; class 1 only with a finding, never loo
 | web sync-smoke „migration: the old phone's tour is in the list (waiting)“ (~869) | 47416429902 (same SHA green), 47419121375, 47412526101 | open since 2026-12-04, no red since |
 | web sync-smoke „Save with a new name renames the open route“ | 47653729683 (same SHA green), 48665254473 (fix/unsaved-plan-gaps 6cac4615c, green on the next run) | open, twice |
 | app `TourInterruptedReceiverTest` (initializationError, tracking) | 46564337733 attempt 1, green on rerun | open, once – class setup, not a test step |
+| app `BackupSyncHooksThroughViewModelTest` „a restore … and a GPX import tells it too“ (:59, a wait of 20 s ran out) | 51803714036 (2afc417ad, touches neither backup nor sync; not re-run) | repaired in the test, 0a5e64da9: it polled `PlanSync.busy()`, unpaired true for only 1.5 s, and a stalled test thread misses that; it now counts the asked passes. Proof with a 1.7 s stall: old test red at the same line (51808551006), new test green (51808553108). Which wait ran out in the first run is not in its log |
 
 ## Repaired on the test side (no red since)
 RealLifeTest:55 · PoiTilesRebuildTest:85 and :39 · CellReuseTest:181 and :189 (class 1, finding: the app's own retry before it was closed, resumed right – 49314646785; counts the tries) · MapAreaNetworkLostFlowTest:133 ·
@@ -39,6 +40,11 @@ WebWaitTest left German, 47550397407).
 
 On `feat/far-view-without-map`: LiveLaneTest `aNewProcessGoesOnWithTheStoredShare` (read the shown state right after the upload,
 before the lane shows it; waits for both now, 51798343095).
+
+Open: any test that ends with „no problems“ can go red on `MapLibre (Mbgl-MapRenderer): std::bad_alloc` (WARN, emulator, 1–8 s
+after a style load, native heap about 25 MB, the map goes on drawing). Runs 51796005718, 51725747634, 51702510516,
+51701435464, 51811186941 on five heads, four of them without the far flight; the first-map test then ran six times green
+(51813602281). Cause inside MapLibre not known, phones not checked for it. Nothing loosened.
 
 ## Real, not flaky
 areas-smoke „while built … left“ (neighbour request) · areas/parity „2 h 15 min“ line break · GermanScreenshotTest

@@ -74,6 +74,21 @@ const low = await page.evaluate(() => ({ prof: document.getElementById('bigProfi
   bar: document.getElementById('topbar').getBoundingClientRect().bottom }));
 inside(await menuAt(5, midX, Math.round((low.bar + low.prof) / 2)), `a low window (${Math.round(low.prof - low.bar)} px of map): a stop in the middle`);
 
+// a small phone, the sheet half up: the strip of map is lower than the menu – every row still shows and takes its tap, none
+// lies under the search (Chriss 2026-12-25: nothing on the map covers a menu)
+await page.keyboard.press('Escape');
+await page.setViewportSize({ width: 360, height: 640 });
+await page.waitForFunction(() => innerWidth === 360 && !document.getElementById('bigProfile').getBoundingClientRect().height, null, { timeout: 60_000 }).catch(() => {});
+await page.locator('.pin').nth(5).dispatchEvent('click');
+await page.waitForSelector('.holdpopup .pointmenu', { timeout: 10_000 });
+await page.waitForTimeout(300);
+await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
+const covered = await page.$$eval('.holdpopup .menuhead, .holdpopup .pointmenu button', (rows) => rows.filter((b) => {
+  const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !at?.closest('.holdpopup');
+}).map((b) => b.textContent.trim()));
+check(covered.length === 0, `a small phone: no row of the menu is covered (${covered.join(' · ') || 'none'})`);
+
 await browser.close(); server.close();
 if (errors.length) { console.log('errors:', errors); fails.push('page errors'); }
 process.exit(fails.length ? 1 : 0);

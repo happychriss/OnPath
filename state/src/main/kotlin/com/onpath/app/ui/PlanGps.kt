@@ -65,6 +65,13 @@ object PlanGps {
         OverviewPillPlace.topDp(rowTopDp, stripBottomDp) + OverviewPillPlace.HEIGHT_DP + MessagePlacement.GAP_DP
 
     /**
+     * The note's top (px): [topPx], or higher when the sheet's top edge [sheetTopPx] would cover its [heightPx] (a small phone,
+     * a large font) – up to [highestPx], under what stands above it. What still does not fit lies under the sheet.
+     */
+    fun noteTopPx(topPx: Int, highestPx: Int, heightPx: Int, sheetTopPx: Int, gapPx: Int): Int =
+        minOf(topPx, sheetTopPx - gapPx - heightPx).coerceAtLeast(highestPx)
+
+    /**
      * Where a note on the map starts: beside the activity button (its T badge under it is ≈ 1.5× since and a
      * note under the row covered it), at the screen edge when the button is not shown. One rule for every quiet note on
      * the Plan map (the GPS note, the map's INFO line `MapNote`) – they show one at a time, so they never stack.

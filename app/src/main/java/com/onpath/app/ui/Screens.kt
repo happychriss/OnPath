@@ -176,7 +176,7 @@ fun MissingDataScreen(
 
 /**
  * Getting map data onto the phone without a computer: import the onpath-data zip (or single files /
- * style files) from Downloads, and download routing data directly from brouter.de.
+ * style files) from Downloads, and download routing data from our server.
  */
 @Composable
 fun DataActions(routingMissing: Boolean, busy: String?, onImport: () -> Unit, onDownloadRouting: () -> Unit) {
