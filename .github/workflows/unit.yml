@@ -104,6 +104,18 @@ jobs:
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
         run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
+      - name: HELPER ONLY – record the pictures (never to main)
+        if: always()
+        run: |
+          ./gradlew --no-daemon --continue :app:recordPaparazziDebug -Ponpath.coreTests=explicit || true
+          git status --porcelain app/src/test/snapshots | awk '{print $2}' | tar czf "$RUNNER_TEMP/pics.tgz" -T -
+          ls -l "$RUNNER_TEMP/pics.tgz"
+      - name: HELPER ONLY – keep them
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pics
+          path: ${{ runner.temp }}/pics.tgz
       # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
       # production key's value does not matter here, only that a Play task runs at all.
       - name: The Play variant
