@@ -59,7 +59,7 @@ pack(out)
 });
 
 test("a restaurant with its town is found in every way to say it, also with typing mistakes", async () => {
-  for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
+  for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn", "Restaurnat Olive Hilden"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
 });
 
 test("an address: the house where the data has it, else the street in the right town – never the house of another town", async () => {

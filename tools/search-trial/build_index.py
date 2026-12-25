@@ -139,7 +139,8 @@ def build_towns(out, places):
         pop = r["population"] or 0
         imp = round(10 * math.log10(pop)) if pop > 10 else CLASS_IMP.get(r["class"], 25) - 5
         german = next((v for k, v in (r["names"]["common"] or []) if k == "de"), None)
-        shown = f"{german} / {name}" if german and german != name else name
+        own = " - ".join(n for n in name.split(" - ") if n != german)  # "Bolzano - Bozen"
+        shown = f"{german} / {own}" if german and own and german != name else name
         items.append({"name": shown, "words": words, "imp": min(255, imp), "kind": r["class"] or "town", "area": r["country"] or "", "full": full,
                       "lat": round(r["bbox"]["ymin"] * 1e5), "lon": round(r["bbox"]["xmin"] * 1e5)})
     if places:

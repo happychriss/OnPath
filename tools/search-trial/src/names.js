@@ -82,6 +82,13 @@ export class Names {
   }
 }
 
+/** Is [a] the word [b] with one typing mistake? */
+export function oneMistake(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  const code = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+  return a.length < 32 && distance(code(a), code(b), 0, b.length, 0, 1) === 1;
+}
+
 const rows = [new Uint8Array(40), new Uint8Array(40), new Uint8Array(40)];
 
 /** Optimal string alignment distance of [a] and the word at [o], both past their [same] equal first letters; max + 1 when over [max]. */

@@ -1,5 +1,5 @@
 // The search of the trial (README.md): towns from memory, then the names of the areas the query may mean, all at once.
-import { Names, queryWords, tokens } from "./names.js";
+import { Names, oneMistake, queryWords, tokens } from "./names.js";
 
 export const TOWNS_KEY = "towns.bin.gz";
 const PEAKS_KEY = "peaks.bin.gz"; // peaks and huts, kept in memory like the towns
@@ -21,6 +21,7 @@ const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao
 // kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos".split(" "));
 export const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
+const LONG_KINDS = [...KINDS.keys()].filter((w) => w.length > 5);
 
 // words that many peaks share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
 const COMMON = new Set("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti".split(" "));
@@ -64,6 +65,12 @@ function hits(names, words, last) {
     }
   });
   return found;
+}
+
+/** Does the shown name say none of the words that led to it? */
+function byOtherName(name, h, words) {
+  const shown = tokens(name).join("");
+  return h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
 }
 
 const bits = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
@@ -146,6 +153,8 @@ export async function search(text, near, reader, regionOf) {
   const { number, named } = parts(text);
   let core = named.filter((t) => !JOIN.has(t));
   if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
+  // "Bahnhfo Hünfeld": a mistyped kind is the kind, not a name
+  core = core.map((t) => (t.length < 6 || KIND.has(t) ? t : LONG_KINDS.find((k) => oneMistake(t, k)) ?? t));
   const words = core.length ? core : named;
   if (!words.length) return [];
   const last = words.length - 1, whole = (1 << words.length) - 1;
@@ -167,9 +176,10 @@ export async function search(text, near, reader, regionOf) {
   const rows = [], places = [];
   for (const [i, h] of hits(towns, words, last)) {
     const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = tokens(towns.name(i).split(" / ")[0]).length;
+    const other = byOtherName(towns.name(i), h, words); // "Brocken" is also one of Schierke's names
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
-    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)), exact: exact(h, h.mask), begun: h.begun, town: true });
+    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (other ? 2 : 0), exact: exact(h, h.mask), begun: h.begun, town: true });
     // the town usually ends the query, or begins it ("Hilden Olive")
     if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
   }
@@ -194,7 +204,7 @@ export async function search(text, near, reader, regionOf) {
     }
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
-    const shown = tokens(peaks.name(i)).join(""), other = h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
+    const other = byOtherName(peaks.name(i), h, words);
     rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(peaks.kindOf(i)) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
   }
 
