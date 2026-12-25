@@ -102,9 +102,7 @@ class MapWaitCountTest {
         assertEquals("built: area 13 + package 2 + routing 8, what came counts on", of(10, 23), tick(CellState.Queued(0, 1), 13 * mb, CellState.Ready("v"), null).window.count)
         assertEquals(of(16, 23), tick(CellState.Downloading(6 * mb, 13 * mb), 13 * mb, CellState.Ready("v"), null).window.count)
         assertEquals(of(23, 23), tick(CellState.Installing, 13 * mb, CellState.Ready("v"), null).window.count)
-    }
-
-    @Test fun severalNewAreasSayTheirMeasuredMostAndAKnownSizeIsSaidBeforeItLoads() {
+        // several new areas: their measured most, not a multiple of one
         assertEquals(listOf(60, 85, 110, 130, 160), (1..5).map { LoadAmount(0, unknownAreas = it).mostMb })
         assertEquals("a known size beside it", under(105), LoadAmount(18 * mb, unknownAreas = 2).text)
         assertEquals(Txt.s(Res.string.maps_bytes, 23), LoadAmount(22 * mb + 1).text)
