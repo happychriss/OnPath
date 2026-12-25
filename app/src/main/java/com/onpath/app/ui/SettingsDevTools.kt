@@ -162,7 +162,7 @@ internal fun DeveloperTools(
                     DayTableLayout.oneRow(), onChange = { DayTableLayout.set(ctx, it) })
                 SwitchRow("Wait box: longer sentence", "Maps along the route: „Die Route hat sich geändert. Dafür fehlen noch Karten.“",
                     RouteWhy.long(), onChange = { RouteWhy.set(ctx, it) })
-                // the updater also offers test builds (update/UpdateChoice, captain); off = only released versions
+                // the updater also offers test builds (update/UpdateChoice, captain); off = only released versions; a test build looks for them always
                 SwitchRow(str(Res.string.settings_dev_internal_updates), str(Res.string.settings_dev_internal_updates_sub),
                     InternalUpdatesSwitch.on(), onChange = { InternalUpdatesSwitch.set(ctx, it) })
                 // the voice says the street a turn goes onto ("rechts in die Laurinstraße", captain); the next line takes it

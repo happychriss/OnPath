@@ -318,7 +318,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
 
     /**
      * Developer tools → „Interne Updates“ (captain): the updater also offers test builds (`test-…` pre-releases,
-     * update/UpdateChoice); off (default) = only the released versions, as before.
+     * update/UpdateChoice); off (default) = only the released versions. A test build looks for them always.
      */
     var internalUpdates: Boolean
         get() = StoredState.internalUpdates(store)

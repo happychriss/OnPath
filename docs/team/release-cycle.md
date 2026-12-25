@@ -49,12 +49,12 @@ bad bug (the owner's word) goes out alone.
 
 ## Test builds through the updater
 
-„OnPath Test“ → Developer tools → „Interne Updates“ (default off; `app/…/update/UpdateChoice.kt`): with the switch on,
-the app also offers a `test-<hash>` pre-release; off = only releases.
+A test build always looks for newer test builds (Chriss 2026-12-25; `app/…/update/UpdateChoice.kt`). A release of
+„OnPath Test“ does so with Developer tools → „Interne Updates“ on (default off); off = only releases.
 - Every pre-release must carry the line `base: <versionName> (<versionCode>)` in its release text, for example
-  `base: 0.18.19 (1819)`; without it the app does not offer the build.
-- The app compares times, not commits (published later than the running APK's install time + 2 min): a newer build
-  installed by cable can still be offered an older pre-release that was published later.
+  `base: 0.18.19 (1819)`; without it the app does not offer the build and passes on to the next one.
+- The app finds its own tag (Settings → About) in the release list: every entry published after it is newer. A build
+  that is not in the list (made by hand, deleted) is offered the newest one.
 - An update stopped in Android's dialogs (Cancel, Play Protect „Nicht installieren“) is offered again at the next check.
 - Android may show Google Play Protect „App-Scan empfohlen“ for a test build. Its „Ohne Scan installieren“ takes no
   automated tap; the owner taps it himself. Never „App scannen“ (it uploads the APK to Google), never a way around it.

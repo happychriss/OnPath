@@ -144,6 +144,7 @@ class DiagnosticsRulesTest {
 
     @Test fun otherWarningsAreWarn() {
         assertEquals(Level.WARN, lvl(Priority.WARN, "Something unusual in the style"))
+        assertEquals("the app adds the memory to this line", Level.WARN, lvl(Priority.ERROR, "std::bad_alloc"))
         assertEquals(Level.WARN, lvl(Priority.WARN, "Failed to load style", t = true)) // a warning is never announced
     }
 
