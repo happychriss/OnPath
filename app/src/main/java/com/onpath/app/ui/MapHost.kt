@@ -166,6 +166,7 @@ fun MapHost(
                 // asked and done are both in the event log (a load that never finishes is visible there)
                 Problems.trace("map", "Style load #$n asked (${loadedFrom?.name ?: "data folder"})")
                 shownPois.styleChanged()
+                myCtrl[0]?.flights?.detail?.now() // no listener and no picture of the old style stays
                 map.setStyle(Style.Builder().fromJson(json)) { style ->
                     // each load in the event log with the native heap (it can grow per reload)
                     Problems.trace("map", "Style load #$n (${loadedFrom?.name ?: "data folder"}): " +
@@ -442,6 +443,7 @@ fun MapHost(
         }
         // only clear what is ours: another (short-lived) map host must never switch off this one
         onDispose {
+            myCtrl[0]?.flights?.detail?.now()
             idleListener?.let { mapView.removeOnDidBecomeIdleListener(it) }
             frameListener?.let { mapView.removeOnDidFinishRenderingFrameListener(it) }
             shownPois.dispose()

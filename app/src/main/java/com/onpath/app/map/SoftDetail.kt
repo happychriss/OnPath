@@ -88,25 +88,28 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
         }
         endPicture = end
         v.postDelayed({ if (picture == null) end() }, PICTURE_MS) // no picture came: the map must not stay without its details
-        guarded("not faded in") {
+        val failed = { e: Exception -> Problems.warn("map", "Detailed map not faded in, there at once", e); end() }
+        try {
             map.snapshot { bitmap: Bitmap ->
                 if (over) return@snapshot
-                val p = ImageView(v.context).apply {
-                    setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_XY
-                    importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
-                }
-                picture = p
-                v.addView(p, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-                show()
-                follow(p)
-                var fading = false
-                val fade = { if (!fading && !over) { fading = true; p.animate().alpha(0f).setDuration(FlightLook.FADE_MS.toLong()).withEndAction { end() }.start() } }
-                val l = MapView.OnDidBecomeIdleListener { fade() }
-                idle = l
-                v.addOnDidBecomeIdleListener(l)
-                v.postDelayed({ fade() }, FlightLook.WAIT_MS.toLong())
+                try { // called later by the map: the view may be gone, the style another one
+                    val p = ImageView(v.context).apply {
+                        setImageBitmap(bitmap); scaleType = ImageView.ScaleType.FIT_XY
+                        importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                    picture = p
+                    v.addView(p, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                    show()
+                    follow(p)
+                    var fading = false
+                    val fade = { if (!fading && !over) { fading = true; p.animate().alpha(0f).setDuration(FlightLook.FADE_MS.toLong()).withEndAction { end() }.start() } }
+                    val l = MapView.OnDidBecomeIdleListener { fade() }
+                    idle = l
+                    v.addOnDidBecomeIdleListener(l)
+                    v.postDelayed({ fade() }, FlightLook.WAIT_MS.toLong())
+                } catch (e: Exception) { failed(e) }
             }
-        }
+        } catch (e: Exception) { failed(e) }
     }
 
     /** The app pans a little (room for the place's menu): the picture goes along; another zoom: it no longer fits. */
