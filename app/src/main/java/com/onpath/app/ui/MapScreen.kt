@@ -686,7 +686,8 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         val t = try { c.map.cameraPosition.target } catch (e: Exception) {
             Problems.warn("map", "Camera position unreadable; shared place menu waits", e); null
         }
-        vm.searchFlow.openSharedMenuIfArrived(t?.latitude, t?.longitude, c.metersPerPixel(), c.dpToPx(SharedPlaceMenu.ARRIVED_DP).toDouble())
+        vm.searchFlow.openSharedMenuIfArrived(t?.latitude, t?.longitude, c.metersPerPixel(), c.dpToPx(SharedPlaceMenu.ARRIVED_DP).toDouble(),
+            flying = c.flights.flying)
     }
     // Marked route networks always show (owner): the band of the current activity.
     LaunchedEffect(c, vm.planRoute.activity, vm.planRoute.sac) { c.setOverlay(vm.planRoute.activity, true, vm.planRoute.sac) }

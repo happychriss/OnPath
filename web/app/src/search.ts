@@ -129,6 +129,12 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   let marker: maplibregl.Marker | null = null;
   let chip: maplibregl.Marker | null = null;
   let chipHit: Hit | null = null;
+  /** The menu is about to open by itself or being built: the pin alone, the name is the menu's title (the app's SharedPlaceMenu.nameHeld). */
+  let nameHeld = false;
+  const showChip = () => {
+    const el = chip?.getElement();
+    if (el) el.style.display = nameHeld || popup || !card.hidden ? 'none' : '';
+  };
   const removePin = () => {
     closeMenu(false);
     marker?.remove(); marker = null; chip?.remove(); chip = null; chipHit = null; setJoin(host.map, null);
@@ -386,6 +392,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     chipEl.addEventListener('click', (e) => { e.stopPropagation(); void openPinMenu(h); });
     chip = new maplibregl.Marker({ element: chipEl, anchor: 'top', offset: [0, CHIP_GAP] }).setLngLat([h.lon, h.lat]).addTo(host.map);
     chipHit = h;
+    nameHeld = !pinOnly; showChip();
     void updateJoin();
     if (fly) host.placeShown?.(h.lat, h.lon);
     if (pinOnly) return;
@@ -404,7 +411,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const arrived = () => {
       for (const e of events) map.off(e, hand);
       if (my !== picked || !marker) return; // a newer pick, a close or Cancel came first
-      if (byHand) { console.info('[search] found place: menu not opened – map moved by hand'); return; }
+      if (byHand) { nameHeld = false; showChip(); console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };
     // a park with its area (Photon's extent): the whole park in the free room (captain 2026-12-11 – who looks for a park
@@ -426,11 +433,12 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   const openPinMenu = async (h: Hit) => {
     closeMenu(false); host.closeMapMenu();
     const my = ++menuGen;
+    nameHeld = true; showChip();
     let rows: PinRows;
-    try { rows = await host.pinMenu(h); } catch (e) { console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
+    try { rows = await host.pinMenu(h); } catch (e) { if (my === menuGen) { nameHeld = false; showChip(); } console.warn('[Problems] WARN search: the found place\'s menu not built', e); return; }
     if (my !== menuGen || chipHit !== h) return; // closed, another pick or the pin removed meanwhile
     host.closeMapMenu(); // one opened while the rows were asked for
-    showMenu(h, rows, null);
+    try { showMenu(h, rows, null); } finally { nameHeld = false; showChip(); }
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
@@ -444,7 +452,6 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const { top, bottom } = host.menuRoom(at.x);
     const tip = at.y, head = tip - PIN_HEAD;
     menuAt = h;
-    chip?.getElement().style.setProperty('display', 'none'); // the menu has the name on top
     let decision: PinMenuDecision;
     if (decided?.kind === 'CARD') decision = decided;
     else {
@@ -462,7 +469,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     // B: the same rows as a card at the bottom, the name and address on top; the map moves up so the pin stays visible
     const addr = h.address ? `<span class="muted small addr">${esc(h.address)}</span>` : '';
     card.replaceChildren(holdMenu(rows.head.replace(/<\/span>$/, addr + '</span>'), items, close));
-    card.classList.add('pinmenucard');
+    card.classList.add('pinmenucard', 'opens');
     card.style.maxHeight = `${Math.max(120, c.clientHeight - top - 24)}px`; // a low window: it scrolls, never under the top bar
     const was = !card.hidden;
     card.hidden = false;
@@ -478,7 +485,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   /** The menu as a popup above the pin's head (A) or under its tip; it moves with the map. */
   const pinPopup = (el: HTMLElement, kind: 'ABOVE' | 'BELOW', h: Hit) =>
     new maplibregl.Popup({ anchor: kind === 'ABOVE' ? 'bottom' : 'top', offset: kind === 'ABOVE' ? [0, -(PIN_HEAD + pinSizes().gap)] : [0, pinSizes().gap],
-      closeButton: false, closeOnClick: false, maxWidth: '320px', className: 'holdpopup pinmenu' })
+      closeButton: false, closeOnClick: false, maxWidth: '320px', className: 'holdpopup pinmenu opens' })
       .setDOMContent(el).setLngLat([h.lon, h.lat]).addTo(host.map);
   // the place leaves the visible map: its menu closes (the app's onGone)
   host.map.on('move', () => {
@@ -503,9 +510,9 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     menuGen++; // a menu still being built must not open afterwards
     const shown = popup != null || !card.hidden;
     popup?.remove(); popup = null; menuAt = null;
-    chip?.getElement().style.removeProperty('display');
     const was = !card.hidden;
-    card.hidden = true; card.replaceChildren(); card.classList.remove('pinmenucard'); card.style.maxHeight = '';
+    card.hidden = true; card.replaceChildren(); card.classList.remove('pinmenucard', 'opens'); card.style.maxHeight = '';
+    nameHeld = false; showChip();
     if (was) host.cardShown?.(false);
     if (shown && clear) queueMicrotask(chipClear); // after the row's act: an add takes the pin away, nothing to move
   };

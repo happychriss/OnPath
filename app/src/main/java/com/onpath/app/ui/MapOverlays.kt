@@ -9,6 +9,9 @@ import com.onpath.app.map.CandidateMarker
 import com.onpath.app.poi.PoiIntents
 import com.onpath.app.recording.GpsStatus
 import com.onpath.strings.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,6 +60,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -98,7 +104,7 @@ fun stopLabel(i: Int, count: Int, name: String?): String = name?.takeIf { it.isN
  * It belongs to the map like the pin: MapScreen draws it right over the map, **under** every menu, sheet, box and button
  * ([MapOverlayHost] draws the menus over them) – so it never lies on one (Chriss 2026-12-25). Only where the plan can be
  * edited – nothing in Navigate or while a track is shown (the pin itself stays there, MapScreen hides it in Navigate).
- * Not while the pin's own menu is open (the name is its title), nor under the search page (no hidden button for TalkBack).
+ * Not while the pin's own menu is open or about to open (the name is its title; on the flight the pin alone), nor under the search page (no hidden button for TalkBack).
  */
 @Composable
 fun PinChipHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> Int, topPx: Int, bottomPx: Int) {
@@ -106,8 +112,10 @@ fun PinChipHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> 
     if (!vm.canEditMap || vm.searchFlow.searchOpen) return
     val m = vm.searchFlow.searchMark ?: return
     if (vm.placeMenus.poiMenu?.let(vm.searchFlow::isCandidate) == true) return
+    val at = GeoPoint(m.lat, m.lon)
+    if (vm.searchFlow.pinNameHeld || vm.placeAdd.holdMeasuring == at) return
     cameraTick() // re-read the projection on every camera move
-    val s = c.toScreen(GeoPoint(m.lat, m.lon)) ?: return
+    val s = c.toScreen(at) ?: return
     PinChipAt(Offset(s.x, s.y), topPx, bottomPx) { PinChip(m.title(), onClick = vm.placeMenus::openPinMenu) }
 }
 
@@ -157,7 +165,8 @@ fun MapOverlayHost(
             val s = c.toScreen(GeoPoint(poi.lat, poi.lon))
             if (s == null) LaunchedEffect(poi) { gone() }
             else PinMenuOverlay(poi, Offset(s.x, s.y), c.dpToPx(CandidateMarker.PIN_HEIGHT_DP), topPx, bottomPx,
-                onGone = gone, onPan = c::panBy, mayPan = !vm.map.followMe) { menu(it) }
+                onGone = gone, onPan = c::panBy, mayPan = !vm.map.followMe,
+                opensSoftly = android.animation.ValueAnimator.areAnimatorsEnabled()) { menu(it) }
         } else {
             Anchored(c, GeoPoint(poi.lat, poi.lon), cameraTick, topPx, bottomPx, onGone = gone) { menu(false) }
         }
@@ -266,15 +275,20 @@ fun PinChip(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
  * the bottom ([content] with `card = true`; the map moves up so the pin stays visible above it). Decided once per
  * opened menu ([key]): it never jumps between the two while the map moves. [tip] = the place (pixels in this box),
  * [pinPx] = the pin's height. [onGone] when the place leaves the box.
+ * [opensSoftly]: it grows out of the pin (the card comes up from the bottom), usable from the first frame; false = there at once.
  */
 @Composable
 internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bottomPx: Int, onGone: () -> Unit,
-                            onPan: (Float) -> Unit, mayPan: Boolean = true, content: @Composable (card: Boolean) -> Unit) {
+                            onPan: (Float) -> Unit, mayPan: Boolean = true, opensSoftly: Boolean = false, content: @Composable (card: Boolean) -> Unit) {
     val d = LocalDensity.current
     val margin = with(d) { 12.dp.roundToPx() }
     val gap = with(d) { PinMenuPlace.GAP_DP.dp.roundToPx() }
     val tipRoom = with(d) { PinMenuPlace.TIP_ROOM_DP.dp.roundToPx() }
     val maxW = with(d) { 320.dp.roundToPx() }
+    // 0 → 1 while it opens; read only in the layer, so nothing is measured or composed again per frame
+    val opened = remember(key) { Animatable(if (opensSoftly) 0f else 1f) }
+    LaunchedEffect(key) { opened.animateTo(1f, tween(PIN_MENU_OPEN_MS, easing = LinearOutSlowInEasing)) }
+    val rise = with(d) { PIN_MENU_CARD_RISE.toPx() }
     // decided once per opened menu (a plain holder: written while measuring, never recomposes)
     val decided = remember(key) { arrayOfNulls<PinMenuPlace.Decision>(1) }
     // the map moves once per opened menu (PanOnce): an effect launched before the move was wished and relaunched for
@@ -311,16 +325,38 @@ internal fun PinMenuOverlay(key: Any, tip: Offset, pinPx: Float, topPx: Int, bot
                 }.first().measure(loose)
                 // the pin stays visible above the card (once)
                 if (mayPan && !panOnce.asked) PinMenuPlace.cardPan(head, tip.y, h - card.height, topPx, tipRoom).takeIf { it != 0 }?.let { panOnce.want(it); pan = it }
-                return@SubcomposeLayout layout(w, h) { card.place((w - card.width) / 2, h - card.height) }
+                return@SubcomposeLayout layout(w, h) {
+                    card.placeWithLayer((w - card.width) / 2, h - card.height) { opening(opened.value); translationY = (1f - opened.value) * rise }
+                }
             }
             val m = menu ?: measureMenu()
             val x = (tip.x - m.width / 2f).toInt().coerceIn(margin, maxOf(margin, w - margin - m.width))
             val y = if (decision.kind == PinMenuPlace.Kind.BELOW) (tip.y + gap).toInt()
                 // above the head; while the map still moves it may reach over the top bar, never over the pin
                 else (head - gap - m.height).toInt().coerceAtLeast(margin)
-            layout(w, h) { m.place(x, y) }
+            // out of the pin: its head under the menu, its tip above it
+            val from = if (decision.kind == PinMenuPlace.Kind.BELOW) tip.y else head
+            layout(w, h) {
+                m.placeWithLayer(x, y) {
+                    opening(opened.value)
+                    transformOrigin = TransformOrigin((tip.x - x) / m.width.coerceAtLeast(1), (from - y) / m.height.coerceAtLeast(1))
+                    val s = PIN_MENU_FROM_SCALE + (1f - PIN_MENU_FROM_SCALE) * opened.value
+                    scaleX = s; scaleY = s
+                }
+            }
         }
     }
+}
+
+/** The found place's menu opens in this time (the planner's: style.css .pinmenu.opens). */
+private const val PIN_MENU_OPEN_MS = 220
+private const val PIN_MENU_FROM_SCALE = 0.7f
+private val PIN_MENU_CARD_RISE = 32.dp
+
+/** Fades in over the first half; each part by itself, so the shadow is not cut at the menu's edge. */
+private fun GraphicsLayerScope.opening(t: Float) {
+    alpha = (t * 2f).coerceIn(0f, 1f)
+    compositingStrategy = CompositingStrategy.ModulateAlpha
 }
 
 /**

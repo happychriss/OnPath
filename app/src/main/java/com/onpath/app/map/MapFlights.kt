@@ -25,7 +25,8 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
 
     /** Counts the flights and the starts of following: a callback of an older one does nothing. */
     private var no = 0
-    private var flying = false
+    var flying = false
+        private set
     /** The flight goes to my position, to follow it there ([toFollow]); a camera mode set on the way ends that plan. */
     private var followsThen = false
 
