@@ -13,6 +13,8 @@
 // E. a new generation while the page is open (current.json → v2, the v1 folder gone): the page reads current.json
 //    again once and draws from v2, no line.
 // F. current.json 503 for 8 s: grey line, current.json not asked on every tile (≤ 4 reads), then the cell draws.
+// F2. the same, but the map moves just before a late retry timer and that read fails too: its own next try still comes –
+//    the cell draws without another move (train run 51838987104: nobody asked again, the map stayed on the overview).
 // G. every /data answer 2 s slow: the wait window (form A, owner 2026-11-19) – "Map for your area", its bar and
 //    percent, the row "loading map" – while the page's first map comes, then the cell draws, nothing failed.
 // H. ?debug shows "Copy diagnostics"; window.__diag() returns the report with the problem lines.
@@ -45,11 +47,12 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
 } });
 const count = (re, since = 0) => hits.filter((h) => h.t >= since && re.test(h.key)).length;
 
-async function open(query = '') {
+async function open(query = '', before = null) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/status of (404|429|503)/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(() => { window.__gap = 0; let last = performance.now(); setInterval(() => { const n = performance.now(); window.__gap = Math.max(window.__gap, n - last - 100); last = n; }, 100); });
+  if (before) await page.addInitScript(before);
   await page.goto(url + `index.html?lang=en&at=${AT}${query}`);
   await page.waitForFunction(() => window.__map?.isStyleLoaded(), null, { timeout: 60_000 });
   return page;
@@ -206,6 +209,19 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   check(await waitBase(page, 45_000), 'F current.json busy: the cell draws once it answers');
   const n = count(new RegExp(CELL + 'current\\.json$'), since);
   check(n <= 5, `F current.json busy: not asked on every tile (${n} reads)`);
+  await page.close();
+}
+
+// ---- F2: a second failure just before the (late) retry timer ----
+{
+  let answers = 0;
+  fault = (key, req, res) => { if (key === CELL + 'current.json' && ++answers <= 2) { res.writeHead(503).end(); return true; } return false; };
+  // a slow page's timer comes late: the first try's one (5 s) by 3 s
+  const page = await open('', () => { const set = window.setTimeout; window.setTimeout = (f, ms, ...a) => set(f, ms >= 5_000 && ms <= 6_100 ? ms + 3_000 : ms, ...a); });
+  check(await waitStrip(page, MSG_BUSY), 'F2 second failure before the timer: grey line');
+  for (let i = 0; i < 60 && answers < 2; i++) { await page.evaluate((d) => window.__map.panBy([d, 0], { duration: 0 }), i % 2 ? -20 : 20); await page.waitForTimeout(200); }
+  check(answers === 2, `F2 second failure before the timer: the moved map asked again (${answers} reads)`);
+  check(await waitBase(page, 45_000), `F2 second failure before the timer: the next try still comes, the cell draws (${answers} reads)`);
   await page.close();
 }
 
