@@ -382,9 +382,9 @@ abstract class SearchState(
     fun onlineAnswer(s: Search, results: List<Place>, lat: Double, lon: Double, userCc: String?, named: List<AddressFile.Town>): OnlineAnswer {
         val towns = OnlineRanking.queryTowns(s.text, named)
         val ranked = OnlineRanking.rank(results, lat, lon, userCc, towns, s.text)
-        // of a long answer the full matches stay; OnPath's own search is short and keeps its order
-        val best = if (ranked.all { it.exact != null }) ranked else ranked.sortedBy { !SearchRanking.fullMatch(it, s.text) }
-        return OnlineAnswer(best.take(10), towns, lat, lon)
+        // of a long answer the full matches stay; the rows of OnPath's own search keep their order
+        val best = OnlineRanking.ownOrder(ranked.sortedBy { !SearchRanking.fullMatch(it, s.text) }, ranked).take(10)
+        return OnlineAnswer(best, towns, lat, lon)
     }
 
     /** The online answer (null = none: offline or the server unreachable) is there; the driver checked [current] and waited for the offline part. */

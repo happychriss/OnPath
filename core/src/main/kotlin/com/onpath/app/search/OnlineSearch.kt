@@ -200,12 +200,15 @@ object PhotonParser {
             val (kind, sub) = kindOf(key, value, s("type"))
             val street = listOfNotNull(s("street"), s("housenumber")).joinToString(" ").ifEmpty { null }
             val name = s("name") ?: street ?: continue
+            val exact = s("exact")?.toBooleanStrictOrNull()
+            // the own search sends a town's two names in one („Bozen / Bolzano“): each is its name, so it is one row with the town list's
+            val names = if (exact != null && kind == "place") name.split(" / ").map { it.trim() }.filter { it.isNotEmpty() && it != name } else emptyList()
             val address = addressLine(name, kind, street, s("postcode"), s("city") ?: s("town") ?: s("village"),
                 s("district"), s("county"), s("state"), s("country"))
             val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "$lat,$lon,${SearchText.normalize(name)}")
             out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE, extent = if (kind == "park") extentOf(p) else null,
                 cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"),
-                exact = s("exact")?.toBooleanStrictOrNull())
+                alt = names, exact = exact)
         }
         return dedupe(out)
     }
@@ -324,8 +327,6 @@ object PhotonParser {
 object OnlineRanking {
     fun rank(results: List<Place>, refLat: Double, refLon: Double, userCc: String?, queryTowns: Set<String>,
              query: String = ""): List<Place> {
-        // only the own search's rows: they come in their order ([SearchRanking.onlineHits] keeps it too)
-        if (results.isNotEmpty() && results.all { it.exact != null }) return results
         val q = SearchText.normalize(query)
         return results.withIndex().sortedByDescending { (i, p) ->
             val d = Geo.distance(refLat, refLon, p.lat, p.lon)
@@ -335,7 +336,13 @@ object OnlineRanking {
             // a town / city named exactly like the query is what was meant, however far ("New York"; owner)
             if (q.isNotEmpty() && p.kind == "place" && p.name != null && SearchText.normalize(p.name) == q) s += EXACT_PLACE_BONUS
             s
-        }.map { it.value }
+        }.map { it.value }.let { ownOrder(it, results) }
+    }
+
+    /** [sorted] with the rows of OnPath's own search ([Place.exact]) in the order they came in [answer]; every other row stays where it is. */
+    fun ownOrder(sorted: List<Place>, answer: List<Place>): List<Place> {
+        val own = answer.filter { it.exact != null }.iterator()
+        return sorted.map { if (it.exact != null) own.next() else it }
     }
 
     /** Larger than the distance penalty of the far side of the world (10 · ln(20 000 km) ≈ 99). */

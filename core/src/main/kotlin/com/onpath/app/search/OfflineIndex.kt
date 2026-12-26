@@ -384,7 +384,7 @@ object SearchRanking {
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
             if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
             SearchHit(p, score, tier, d, false, part = p.exact?.not() ?: (match == null))
-        }.let { if (places.all { p -> p.exact != null }) inOwnOrder(it) else it }
+        }.let { inOwnOrder(it) }
     }
 
     /**
@@ -394,9 +394,10 @@ object SearchRanking {
      */
     private fun inOwnOrder(hits: List<SearchHit>): List<SearchHit> {
         val out = hits.toMutableList()
-        for (i in out.lastIndex - 1 downTo 0) {
-            val next = out[i + 1]
-            if (ORDER.compare(out[i], next) >= 0) out[i] = out[i].copy(part = next.part, tier = next.tier, score = next.score + 0.001)
+        var next: SearchHit? = null // the own row behind; Photon's rows between them count for themselves
+        for (i in out.indices.reversed()) if (out[i].place.exact != null) {
+            next?.let { n -> if (ORDER.compare(out[i], n) >= 0) out[i] = out[i].copy(part = n.part, tier = n.tier, score = n.score + 0.001) }
+            next = out[i]
         }
         return out
     }

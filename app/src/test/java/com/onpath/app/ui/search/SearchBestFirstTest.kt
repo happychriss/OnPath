@@ -87,10 +87,15 @@ class SearchBestFirstTest {
         // OnPath's own search keeps its order: „Meraan“ is Meran, though a village in Tunisia is written just so
         val own = listOf(Place("o:meran", "Meran", "place", 46.67135, 11.16463, sub = "town", source = Place.Source.ONLINE, cc = "IT", exact = false),
             Place("o:tunisia", "المرعنية", "place", 34.72816, 10.49147, sub = "village", source = Place.Source.ONLINE, cc = "TN", exact = true))
-        val s = start(Service(own), Service(null))
-        s.on { onQuery("Meraan") }
-        waitFor("the own search answered") { s.ui.onlineState == OnlineState.DONE }
-        assertEquals(own.map { it.id }, s.ids().filter { it.startsWith("o:") })
+        // from outside Europe with Photon's rows: one that fits no word, or its own Meran (then the own copy is left out)
+        val far = Place("o:N1", "Bar Sport", "bar", 16.74, -22.94, source = Place.Source.ONLINE, cc = "CV")
+        val meran = own[0].copy(id = "o:N2", exact = null)
+        for ((answer, wanted) in listOf(own to own.map { it.id }, listOf(far) + own to own.map { it.id }, listOf(meran, own[1]) to listOf("o:N2", "o:tunisia"))) {
+            val s = start(Service(answer), Service(null))
+            s.on { onQuery("Meraan") }
+            waitFor("the own search answered") { s.ui.onlineState == OnlineState.DONE }
+            assertEquals(wanted, s.ids().filter { it in wanted })
+        }
     }
 
     @Test fun aPlacePickedOnceIsFoundAgainWithoutANetwork() = ended {

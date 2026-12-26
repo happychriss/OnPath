@@ -84,6 +84,11 @@ class OwnSearchTest {
             assertEquals(listOf("Mittelstraße 40, address, Hilden", "Restaurant Olive, restaurant, Hilden", "Meran, place, Italien"),
                 both.search("Mittelstraße 40 Hilden", 51.17, 6.93).map { "${it.name}, ${it.kind}, ${it.address}" })
 
+            // a town's two names in one: one row with the town list's
+            val bozen = PhotonParser.parse("""{"features":[{"geometry":{"coordinates":[11.35474,46.49848]},"properties":{"osm_key":"place","osm_value":"city","type":"city","exact":true,"name":"Bozen / Bolzano","countrycode":"IT"}}]}""").single()
+            assertEquals("Bozen / Bolzano", bozen.name)
+            assertTrue(SearchMerge.sameTown(bozen, Place("x", "Bozen", "place", 46.49067, 11.33982, sub = "town")))
+
             photon = 503 to "busy"
             own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false)) }
             assertEquals("Photon down: the own rows stay", listOf("Rosengarten"), ask())
