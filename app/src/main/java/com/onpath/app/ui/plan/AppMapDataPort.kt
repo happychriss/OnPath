@@ -8,7 +8,7 @@ import com.onpath.app.ui.AppViewModel
 /** The app's [MapDataPort]: the plan's route run hands its results to the map data flow. */
 class AppMapDataPort(private val vm: AppViewModel) : MapDataPort {
     override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): MapDataPort.PostRoute =
-        vm.mapData.postRoute(r, pts, activity).let { MapDataPort.PostRoute(it.routingKeys, it.tilesMissing, it.cells) }
+        vm.mapData.postRoute(r, pts, activity).let { MapDataPort.PostRoute(it.routingKeys, it.tilesMissing, it.cells) { l -> it.missingOn(l.points, l.straight) } }
     override fun routingForLine(keys: List<String>) { vm.mapData.routingForLine(keys) }
     override val routingLoading: Boolean get() = vm.mapData.routingLoading; override val routingComing: Boolean get() = vm.mapData.routingComing
     override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = vm.mapData.corridorFollowsPlan(line, activity)

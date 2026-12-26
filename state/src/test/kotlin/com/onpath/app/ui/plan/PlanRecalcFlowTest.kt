@@ -917,28 +917,47 @@ class PlanRecalcFlowTest {
         assertNull(recalc.detourText())
     }
 
+    /** W1 (Pixel 7, 2026-11-30): online, the part arrived (nothing loads any more), the plan not computed again yet – never „when online“. */
     @Test fun routingDataMissingUnderTheRouteGivesTheNoticeInPlainWordsAndASaneNoticeOtherwiseTheRoutersError() {
         plan(a, b); create()
-        tilesMissing = true; loadingNow = true
-        recalcNow(); finishRun()
-        assertEquals(RoutingDataNotice.LOADING, errorNow)
-        tilesMissing = true; loadingNow = false
-        recalcNow(); finishRun()
-        assertEquals(RoutingDataNotice.NOT_YET, errorNow)
-        tilesMissing = false
-        recalcNow(); finishRun()
+        engine.noRouteFor = { true }; tilesMissing = true
+        for ((loading, coming, notice) in listOf(Triple(true, null, RoutingDataNotice.LOADING), Triple(false, null, RoutingDataNotice.NOT_YET),
+                Triple(false, true, RoutingDataNotice.LOADING), Triple(false, false, RoutingDataNotice.NOT_YET))) {
+            loadingNow = loading; comingNow = coming
+            recalcNow(); finishRun()
+            assertEquals("loading $loading, coming $coming", notice, errorNow)
+        }
+        engine.noRouteFor = { false }; tilesMissing = false
+        ui { planRoute.dropEngine() }; recalcNow(); finishRun()
         assertNull("no notice, no error", errorNow)
     }
 
-    /** W1 (Pixel 7, 2026-11-30): online, the part arrived (nothing loads any more), the plan not computed again yet. */
-    @Test fun onlineWithNothingLoadingIsNeverWhenOnline() {
+    /**
+     * Chriss 2026-12-25 (the own area first, the rest after it): a route into the area beside it while the routing data on the way
+     * there still loads. The router answers from what is on the phone – „no way“, or a way round what is missing: neither is
+     * the answer. The leg keeps the waiting look until the data is there, then the route comes once.
+     */
+    @Test fun aRouteIntoTheAreaBesideIsNeverRedAndNeverJumpsWhileItsDataLoads() {
         plan(a, b); create()
-        tilesMissing = true; loadingNow = false; comingNow = true
+        fun look() = PlanGapLine.look(routeNow!!.legs.single())
+        fun computeAgain() { ui { planRoute.dropEngine() }; recalcNow(); finishRun() }
+        tilesMissing = true; loadingNow = true
+        engine.noRouteFor = { true }
         recalcNow(); finishRun()
+        assertEquals("„no way“ from a half map is not said", PlanGapLine.WAITING_COLOR, look())
         assertEquals(RoutingDataNotice.LOADING, errorNow)
-        comingNow = false
-        recalcNow(); finishRun()
-        assertEquals("the load really waits", RoutingDataNotice.NOT_YET, errorNow)
+        engine.noRouteFor = { false }; engine.wayKm = { _, _, _ -> 40.0 }
+        computeAgain()
+        assertEquals("a way round the missing part is not drawn", PlanGapLine.WAITING_COLOR, look())
+        assertEquals(RoutingDataNotice.LOADING, errorNow)
+        // the load stopped (no network, the server failed): what the phone can route is the best there is
+        loadingNow = false
+        computeAgain()
+        assertNull("the way there is, drawn", look())
+        assertNull(errorNow)
+        tilesMissing = false; engine.wayKm = null
+        computeAgain()
+        assertNull(look()); assertNull(errorNow)
     }
 
     @Test fun aMultiDayTourLetsTheCorridorFollowThePlansLineInsteadOfRouteComputed() {

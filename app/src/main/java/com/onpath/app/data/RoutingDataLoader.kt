@@ -91,6 +91,8 @@ class RoutingDataLoader(
      * installed ([onInstalled], the plan is computed again) and only the really missing ones load.
      */
     private val storage: StorageGate = StorageGate.ALWAYS,
+    /** The first map of the user's own area is on its way ([com.onpath.app.cells.MapCells.ownAreaComing]): parts asked for [ensure] afterMap wait for it. */
+    private val mapFirst: () -> Boolean = { false },
 ) {
     enum class Phase { LOADING, OFFLINE, WIFI, FAILED }
 
@@ -116,6 +118,8 @@ class RoutingDataLoader(
     private val wanted = LinkedHashSet<String>()
     /** Of [wanted]: asked for only by the plan's route corridor ([ensure] with corridor = true). */
     private val corridorOnly = HashSet<String>()
+    /** Of [wanted]: may wait for the own area's map ([mapFirst]) – no route needs them now. Counted and shown as loading meanwhile. */
+    private val afterMap = HashSet<String>()
     private val sizes = HashMap<String, Long>()
     private val done = HashMap<String, Long>()
     private var phase: Phase? = null
@@ -191,8 +195,24 @@ class RoutingDataLoader(
         onChange()
     }
 
-    /** Loads the missing tiles of [names] (already loading ones are not asked twice). Returns the missing ones. */
-    fun ensure(names: Collection<String>, ignoreWifiOnly: Boolean = false, corridor: Boolean = false): List<String> {
+    /** [names] that wait for the own area's map now ([lock] held). */
+    private fun held(names: Collection<String>): Set<String> =
+        if (names.none { it in afterMap } || !mapFirst()) emptySet() else names.filterTo(HashSet()) { it in afterMap }
+
+    /** Everything still wanted waits for the own area's map: the wait window need not wait for it. */
+    val waitsForMap: Boolean get() = synchronized(lock) { wanted.isNotEmpty() && held(wanted).size == wanted.size }
+
+    /** The map areas' states changed: the own area is here (or does not come now) – the parts that waited for it load. Cheap, any thread. */
+    fun mapChanged() {
+        val go = synchronized(lock) { !running && phase == Phase.LOADING && wanted.any { it in afterMap } && held(wanted).size < wanted.size }
+        if (go) start()
+    }
+
+    /**
+     * Loads the missing tiles of [names] (already loading ones are not asked twice). Returns the missing ones.
+     * [afterMap]: no route needs them now – they give way to the first map of the user's own area ([mapFirst]).
+     */
+    fun ensure(names: Collection<String>, ignoreWifiOnly: Boolean = false, corridor: Boolean = false, afterMap: Boolean = false): List<String> {
         if (ignoreWifiOnly) wifiOverride = true
         val miss = missing(names)
         if (miss.isEmpty()) return miss
@@ -201,6 +221,7 @@ class RoutingDataLoader(
             // asked for by a point / region as well: kept
             if (corridor) miss.filter { it !in wanted }.forEach { corridorOnly += it } else corridorOnly -= miss.toSet()
             val added = miss.filter { wanted.add(it) }
+            if (afterMap) this.afterMap += added else this.afterMap -= miss.toSet()
             if (added.isNotEmpty()) Problems.info("routing", "Routing data missing for ${added.joinToString()}; loading it")
             !running || phase != Phase.LOADING
         }
@@ -262,7 +283,7 @@ class RoutingDataLoader(
     fun cancel() {
         synchronized(lock) {
             if (wanted.isEmpty()) return
-            cancelled = true; wanted.clear(); corridorOnly.clear(); phase = null; wifiOverride = false
+            cancelled = true; wanted.clear(); corridorOnly.clear(); afterMap.clear(); phase = null; wifiOverride = false
         }
         Problems.info("routing", "Routing data download stopped by the user (partial file kept)")
         onChange()
@@ -318,9 +339,10 @@ class RoutingDataLoader(
      */
     private fun nextBatch(): List<String>? = synchronized(lock) {
         if (cancelled) return null
-        val first = wanted.firstOrNull() ?: return null
+        val open = held(wanted).let { h -> wanted.filter { it !in h } }
+        val first = open.firstOrNull() ?: return null
         val tile = Rd5Parts.Part.parse(first)?.tile ?: return listOf(first)
-        wanted.filter { Rd5Parts.Part.parse(it)?.tile == tile }
+        open.filter { Rd5Parts.Part.parse(it)?.tile == tile }
     }
 
     private fun runQueue() {
@@ -366,8 +388,9 @@ class RoutingDataLoader(
             // asked again while a cancelled run was ending: go on
             val again = synchronized(lock) {
                 running = false; writing = false
+                afterMap.retainAll(wanted)
                 if (wanted.isEmpty()) { phase = null; wifiOverride = false }
-                wanted.isNotEmpty() && phase == Phase.LOADING && !cancelled
+                phase == Phase.LOADING && !cancelled && held(wanted).size < wanted.size // what waits for the map: [mapChanged]
             }
             onChange()
             if (got.isNotEmpty()) onInstalled(got)

@@ -21,6 +21,13 @@ class MapReadyHoldTest {
         assertEquals(100, h.next(null, 3_000, behind = true)!!.percent)
         assertNull("drawn: the window goes", h.next(null, 3_500, behind = false))
         assertNull("and stays away", h.next(null, 4_000, behind = true))
+        // by the map store's generations: the own area came with 1, its neighbours are joined as 2 meanwhile
+        val g = MapReadyHold()
+        g.next(loading, 0, newest = 0)
+        assertEquals(100, g.next(null, 1_000, newest = 1)!!.percent)
+        assertEquals("not drawn yet", 100, g.next(null, 2_000, newest = 2)!!.percent)
+        g.styled(1); g.idle()
+        assertNull("the own area is drawn: the neighbours do not hold it", g.next(null, 2_500, newest = 2))
     }
 
     @Test fun neverHeldLongerThanTheLimit() {

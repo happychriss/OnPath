@@ -34,5 +34,6 @@ class AppMapDataHost(private val vm: AppViewModel) : MapDataFlow.Host {
     override suspend fun offlineIndex() = vm.search.offlineIndex()
     override fun invalidateEngine() { vm.planRoute.dropEngine() }
     override fun routingDataArrived(names: List<String>) = vm.routingDataArrived(names)
+    override fun routingDataStopped() { if (vm.planRecalc.waitsForData && !vm.planRun.routing && RoutingLoads.recalcOnArrival(mode, recState.value != null, vm.plan.points.size)) vm.recalc() }
     override fun say(text: String, kind: NoticeKind, place: NoticePlace) = vm.notices.say(text, kind, place)
 }
