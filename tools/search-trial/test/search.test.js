@@ -37,6 +37,7 @@ write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
     item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
+    item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
@@ -58,6 +59,7 @@ far = "7\\t0\\t0".encode()
 piece = "90\\t0\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
     item("Randweg", 51.1, 6.9, 5, "street", "Weitstadt"),
+    item("Teichweg", 51.1, 6.95, 5, "street", "Burg"),
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
     item("Schloss Gruiten", 51.191, 7.011, 27, "castle", "Haan"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
@@ -85,6 +87,7 @@ test("an address: the house where the data has it, else the street in the right 
 test("a street at the far edge of a large town is found, also with a word nobody knows; without the street the town is shown", async () => {
   const far = { lat: 48, lon: 11 };
   for (const q of ["Randweg 3, Weitstadt", "Randweg Weitstadt K", "Randweg 3, Weitstadt Kreisfrei"]) assert.equal((await ask(q, new Map(), far)).rows[0]?.name, "Randweg", q);
+  assert.deepEqual((await ask("Teichweg 3, Burg", new Map(), far)).rows.map((r) => [r.name, r.area])[0], ["Teichweg", "Burg"], "Burg is a town here, not a castle");
   assert.deepEqual((await ask("Qqqstraße 3, Weitstadt", new Map(), far)).rows.map((r) => r.name), ["Weitstadt"]);
 });
 

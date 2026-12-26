@@ -36,7 +36,7 @@ under 50 ms of computing per question.
 and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik's country extracts. The questions come from
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
-(`questions_sights.py`), also with a typing mistake and without the
+(`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
 town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer OpenStreetMap does not have.
 

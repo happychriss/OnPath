@@ -71,6 +71,12 @@ export class Names {
   }
 
   name(i) { return dec.decode(this.names.subarray(this.nameOff[i], this.nameOff[i + 1])); }
+  /** How many words the name has, of a name in two languages its first half; counted once, for the lists in memory. */
+  wordsIn(i) {
+    this.counted ??= new Uint8Array(this.head.items);
+    return this.counted[i] ||= Math.min(255, tokens(this.name(i).split(" / ")[0]).length);
+  }
+
   kindOf(i) { return this.head.kinds[this.kind[i]]; }
   areaOf(i) { return this.head.areas[this.area[i]]; }
 

@@ -18,10 +18,10 @@ async function ask(path) {
   return { ms, text, ok: r.ok, at: r.headers?.get("cf-placement") };
 }
 
-function line(name, list) {
+function line(name, list, there = true) {
   if (!list.length) return console.log(`${name.padEnd(34)}no answer`);
   const v = list.toSorted((a, b) => a - b);
-  const way = roundTrip && list !== wayAlone ? `, 9 of 10 without the way under ${Math.max(0, v[Math.floor(v.length * 0.9)] - roundTrip).toFixed(0)} ms` : "";
+  const way = there && roundTrip && list !== wayAlone ? `, 9 of 10 without the way under ${Math.max(0, v[Math.floor(v.length * 0.9)] - roundTrip).toFixed(0)} ms` : "";
   console.log(`${name.padEnd(34)}${String(v.length).padStart(4)}  median ${v[v.length >> 1].toFixed(0)} ms, 9 of 10 under ${v[Math.floor(v.length * 0.9)].toFixed(0)} ms, most ${v.at(-1).toFixed(0)} ms, under 1 s ${Math.round(100 * v.filter((ms) => ms < 1000).length / v.length)} %${way}`);
 }
 
@@ -42,6 +42,15 @@ for (const [name, more] of [["the app's question", ""], ["the same, everything r
     groups.set(group.split(",")[0], [...groups.get(group.split(",")[0]) ?? [], a.ms]);
   }
   line(name, all);
+  if (!more) { // a worker's clock stands still while it computes: what it counts itself is the storage alone
+    const storage = [];
+    for (const [, , text, , , lat, lon] of questions.filter((_, i) => i % 3 === 1)) {
+      const a = await ask(`/search?q=${encodeURIComponent(text)}&lat=${lat}&lon=${lon}`);
+      if (a.ok) storage.push([JSON.parse(a.text).trial.ms, a.ms - roundTrip]);
+    }
+    line("  waiting for the storage", storage.map(([s]) => s), false);
+    line("  computing", storage.map(([s, all]) => Math.max(0, all - s)), false);
+  }
   if (!more) for (const [group, ms] of [...groups].sort()) line(`  ${group}`, ms);
 }
 for (const q of ["Restaurant Olive in Hilden", "Mittelstraße 40 Hilden", "Meraan"]) console.log(`${q}: ${(await ask(`/api/?q=${encodeURIComponent(q)}${HILDEN}`)).text.slice(0, 2500)}`);
