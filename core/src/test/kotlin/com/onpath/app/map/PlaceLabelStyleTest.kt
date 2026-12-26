@@ -40,7 +40,7 @@ class PlaceLabelStyleTest {
     private fun check(layer: String, f: Map<String, Any>, de: String, en: String) =
         assertEquals("$layer ${f["name"]}", listOf(de, en), listOf(drawn(layer, f, "de"), drawn(layer, f, "en")))
 
-    @Test fun townsAndPeaksShowTheLocalNameAndBelowItTheOwnOne() {
+    @Test fun theLocalNameIsLargeAndOnlyTownsAndPeaksShowTheOwnOneBelow() {
         // the own name is one half of the sign: only that half
         check("place-town", meran, "Meran", "Merano")
         check("place-city", bozen, "Bozen", "Bolzano")
@@ -54,9 +54,8 @@ class PlaceLabelStyleTest {
         check("peak-label", tags("peak", "Cima Bianca Grande - Hohe Weiße", de = "Hohe Weiße", ele = 3281), "▲\nHohe Weiße\n3281 m", "▲\nCima Bianca Grande - Hohe Weiße\n3281 m")
         check("peak-label", tags("peak", "Sněžka", de = "Schneekoppe", ele = 1603), "▲\nSněžka\nSchneekoppe\n1603 m", "▲\nSněžka\n1603 m")
         check("peak-label", tags("peak", "Triglav"), "▲\nTriglav\n", "▲\nTriglav\n")
-    }
 
-    @Test fun everythingElseShowsTheLocalNameAlone() {
+        // everything else: the local name alone
         for (l in listOf("place-village", "place-hamlet", "place-suburb", "water-label", "pass-label")) {
             check(l, tags("village", "Vrchlabí", de = "Hohenelbe"), "Vrchlabí", "Vrchlabí")
             check(l, dubrovsky, "Дубровский\nDubrovskiy", "Дубровский\nDubrovskiy")

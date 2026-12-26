@@ -467,9 +467,8 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val firstCard by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
     val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
     // the recording shows on Plan's tab (owner, „● PLANEN · 0:42 ■“), no pill at the top any more
-    val placed = PlanTop.of(vm.tourSession.startBox != null, message, pill)
-    val atTop = placed.boxStands && vm.tourSession.startBox == null // the start's box stands at the lower edge: nothing moves down for it
-    LaunchedEffect(placed.boxStands, atTop) { vm.mapData.backgroundStripShown = atTop; vm.mapData.topBoxShown = placed.boxStands }
+    val low = vm.tourSession.startBox != null; val placed = PlanTop.of(low, message, pill) // low: that box moves nothing down
+    LaunchedEffect(placed.boxStands, low) { vm.mapData.backgroundStripShown = placed.boxStands && !low; vm.mapData.topBoxShown = placed.boxStands }
     val density = LocalDensity.current
     fun Modifier.measured(topDp: Int) = // the bottom below the status bar: top + measured height (hints under the search bar go below it)
         onSizeChanged { vm.mapData.backgroundStripBottomDp = topDp + with(density) { it.height.toDp().value.toInt() } }
