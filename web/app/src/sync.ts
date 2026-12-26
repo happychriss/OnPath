@@ -38,7 +38,8 @@ export interface SavedPlan {
   days?: number | null;
 }
 /**
- * A saved route in this browser's recycle bin (deleted while no phone was paired, owner 2026-11-15): the whole item, so
+ * A saved route in this browser's recycle bin (deleted while no phone was paired, owner 2026-11-15, or deleted by the paired
+ * phone, captain 2026-12-26): the whole item, so
  * Wiederherstellen brings it back as it was. [at] = when it was saved last, [folder] = where it was.
  */
 export interface BinnedRoute {
@@ -401,9 +402,7 @@ export class PlanSync {
   async toBin(p: SavedPlan, folder = this.dir.open, now = Date.now()) {
     await this.locked(async () => {
       const bin = await this.readBin();
-      const e: BinnedRoute = { id: p.id, kind: p.kind, title: p.title, plan: p.plan, track: p.track, favourite: !!p.favourite,
-        routing: p.routing ?? null, routingData: p.routingData ?? null, at: p.updatedAt, deletedAt: now, folder };
-      await this.writeBin([e, ...bin.filter((x) => x.id !== p.id)]);
+      await this.writeBin([this.binned(p, folder, now), ...bin.filter((x) => x.id !== p.id)]);
       await this.setLedgerOf(folder, await this.call('syncDelete', await this.ledgerOf(folder), p.id, now, await this.device()));
       await this.unmark(folder, p.id);
     });
@@ -874,12 +873,36 @@ export class PlanSync {
       const out = await this.call('syncApply', pre, pair, lines, body.rev);
       const cut = out.lastIndexOf('#bad ');
       await this.notePlaces(pre, out.slice(0, cut)); // first: a stop in between never leaves a place unimported
+      await this.binPhoneDeletes(pre, out.slice(0, cut)); // likewise first: in the bin before it leaves the folder
       await this.setLedger(out.slice(0, cut));
       const bad = Number(out.slice(cut + 5));
       if (bad > 0) this.say(t('web_sync_unreadable', bad), 'warning');
       if (was) await this.markPhoneChanges(was);
       if (!body.more) break;
     }
+  }
+
+  /**
+   * What the phone deleted goes into this browser's recycle bin, never away for good (captain 2026-12-26, after a phone had deleted
+   * 27 plans by mistake); what the phone brings back leaves the bin. A second item of a tour that is still there
+   * (a reinstalled phone's duplicate) is no loss and does not go in.
+   */
+  private async binPhoneDeletes(before: string, after: string, now = Date.now()) {
+    const dev = await this.device();
+    const had = JSON.parse(await this.call('syncList', before, dev)) as SavedPlan[];
+    const live = JSON.parse(await this.call('syncList', after, dev)) as SavedPlan[];
+    const ids = new Set(live.map((p) => p.id));
+    const gone = had.filter((p) => !ids.has(p.id) && !live.some((l) => l.kind === p.kind && l.title === p.title && l.plan === p.plan && l.track === p.track));
+    const bin = await this.readBin(), goneIds = new Set(gone.map((p) => p.id));
+    const keep = bin.filter((e) => !ids.has(e.id) && !goneIds.has(e.id));
+    if (!gone.length && keep.length === bin.length) return;
+    await this.writeBin([...gone.map((p) => this.binned(p, this.dir.open, now)), ...keep]);
+    if (gone.length) console.info(`[Problems] TRACE routes: ${gone.length} saved route(s) deleted on the phone → recycle bin`);
+  }
+
+  private binned(p: SavedPlan, folder: string, now: number): BinnedRoute {
+    return { id: p.id, kind: p.kind, title: p.title, plan: p.plan, track: p.track, favourite: !!p.favourite,
+      routing: p.routing ?? null, routingData: p.routingData ?? null, at: p.updatedAt, deletedAt: now, folder };
   }
 
   /** Pushes the open folder's changes ([only] = one item id, "" = all); 409 = someone wrote first → read again. */

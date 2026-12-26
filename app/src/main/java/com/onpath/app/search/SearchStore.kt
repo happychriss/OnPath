@@ -47,6 +47,9 @@ class SearchStore(context: Context) : OnlineNote {
             decode(l) ?: null.also { Problems.warn("search", "A favourite place could not be read – left out") }
         }))
 
+    /** No place was ever written ([write] always leaves the list, an empty one too) – a new or lost file. */
+    fun neverKept(): Boolean = !places.contains("favourites") && !places.contains("home")
+
     fun save(s: SavedPlaces) {
         @Suppress("NAME_SHADOWING") val s = homeAsFavourite(s)
         try { synchronized(LOCK) { write(s, durable = false) } } catch (e: Exception) {

@@ -178,6 +178,13 @@ class CorePlanSyncTest {
         store.update(t) { it.copy(deletedMs = null) }
         phoneSync(); browserSync()
         assertEquals(listOf("Algunder Waalweg"), browser.plans().map { it.title })
+        // deleted, then the bin emptied before any pass (no network, a phone paired again later): the note tells the browser
+        val quick = store.savePlanned("Kurz", listOf(a, c))
+        phoneSync(); browserSync()
+        assertEquals(2, browser.plans().size)
+        store.update(quick) { it.copy(deletedMs = clock) }; store.deleteForGood(quick)
+        phoneSync(); browserSync()
+        assertEquals(listOf("Algunder Waalweg"), browser.plans().map { it.title })
         // recycle bin emptied (deleted for good): stays deleted, the link goes
         store.update(t) { it.copy(deletedMs = clock) }; phoneSync()
         store.deleteForGood(t); phoneSync(); browserSync()
@@ -514,10 +521,11 @@ class CorePlanSyncTest {
         val noTours = object : TourStore {
             override fun tours() = error("tour data read during a tour")
             override fun segments(id: Long) = error("tour data read during a tour")
+            override fun deletedForGood() = store.deletedForGood()
             override fun count() = store.count() // the one thing allowed: how many, no tour read
-            override fun addPlan(name: String, plan: PlanContent) = error("tour written during a tour")
+            override fun addPlan(name: String, plan: PlanContent, uuid: String?) = error("tour written during a tour")
             override fun replacePlan(t: com.onpath.app.data.Tour, plan: PlanContent) = error("tour written during a tour")
-            override fun addTrack(name: String, track: TrackContent) = error("tour written during a tour")
+            override fun addTrack(name: String, track: TrackContent, uuid: String?) = error("tour written during a tour")
             override fun replaceTrack(t: com.onpath.app.data.Tour, track: TrackContent) = error("tour written during a tour")
             override fun rename(t: com.onpath.app.data.Tour, name: String) = error("tour written during a tour")
             override fun setFavourite(t: com.onpath.app.data.Tour, favourite: Boolean) = error("tour written during a tour")

@@ -53,7 +53,8 @@ A phone that was offline for days syncs when it is back.
 18. A star never makes a copy: a star meets a newer edit and both are kept.
 19. The same place kept on two devices is one place; when two devices set a new Zuhause at once, the first stays
     Zuhause and the other stays as a favourite.
-20. A tour deleted from outside goes to the phone's recycle bin, never gone for good.
+20. A tour deleted from outside goes to the phone's or the browser's recycle bin, never gone for good. The phone reports as
+    deleted only what its user deleted; a tour that is merely missing there comes back from the browser.
 21. A reinstalled phone that brings back its own tours never gets them twice.
     The conflict rules are tested automatically over many sequences, including a device that was offline for days.
 

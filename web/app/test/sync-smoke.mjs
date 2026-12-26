@@ -528,6 +528,8 @@ await phone.remove(await phone.idOf('Vom Handy'));
 await phone.round();
 await syncNow(A);
 check(!(await titles(A)).includes('Vom Handy'), 'deleted on the phone → gone in the browser');
+const inBin = await A.evaluate(async () => (await window.__sync.binnedRoutes()).map((x) => [x.title, x.plan.length > 0]));
+check(JSON.stringify(inBin) === '[["Vom Handy",true]]', `deleted on the phone → whole in this browser's recycle bin, not gone for good (${JSON.stringify(inBin)})`);
 
 // ---- 8. GPX is one way into a plan: Save sends the plan, never a track; a track from the phone is a track row ----
 await newPlan(A); // an empty map: only the file is new

@@ -102,6 +102,17 @@ class CorePlaceSyncTest {
         assertTrue(files.links().pending.isEmpty())
     }
 
+    /** The places file lost, the pairing not (the kept places' side of the emptied phone, 2026-12-26): no delete, they come back. */
+    @Test fun lostPlacesComeBackInsteadOfBeingDeletedInTheBrowser() {
+        places.s = SavedPlaces(null, listOf(hut, peak))
+        phoneSync(); browserSync()
+        places.s = SavedPlaces(); places.lost = true
+        phoneSync(); browserSync()
+        assertEquals(ids(listOf(hut, peak)), ids(webPlaces.favourites))
+        assertEquals(ids(listOf(hut, peak)), ids(places.s.favourites))
+        assertEquals(0, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
+    }
+
     /**
      * Captain 2026-11-28 (Zuhause out of the app, the format unchanged): the planner's home item is read and left alone –
      * set, replaced and cleared in the browser, it never reaches the phone, never crashes it, never costs another place,
@@ -259,11 +270,14 @@ class CorePlaceSyncTest {
         var s = SavedPlaces()
         var failUpdates = 0
         var failReads = 0
+        /** The file is gone, never written since ([SearchStore.neverKept]). */
+        var lost = false
+        override fun lost() = lost
         override fun read(): SavedPlaces { if (failReads > 0) { failReads--; error("places file unreadable") }; return s }
         override fun update(change: (SavedPlaces) -> SavedPlaces): Boolean {
             if (failUpdates > 0) { failUpdates--; error("places not written") }
             val next = change(read())
-            return (next != s).also { s = next }
+            return (next != s).also { if (it) lost = false; s = next }
         }
     }
 }

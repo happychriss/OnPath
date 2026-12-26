@@ -87,6 +87,7 @@ class SchemaUpgradeFlowTest(private val version: Int, private val quirk: String)
             (if (acc) ", acc REAL" else "") + (if (version >= 13) ", way TEXT" else "") + ")")
         c.exec("CREATE INDEX points_tour ON points(tour_id, seq)")
         if (version >= 6) c.exec(if (version >= 10) TourSchema.CREATE_PLAN else TourSchema.CREATE_PLAN.replace(", anchors TEXT)", ")"))
+        if (version >= 15) c.exec(TourSchema.CREATE_DELETED)
     }
 
     /** `TourDb.onUpgrade` + `onOpen` (the same order and skips) with the real [TourSchema] statements. */
@@ -103,6 +104,7 @@ class SchemaUpgradeFlowTest(private val version: Int, private val quirk: String)
         val ids = c.createStatement().use { s -> s.executeQuery("SELECT id FROM tours WHERE uuid IS NULL OR uuid=''").use { r -> buildList { while (r.next()) add(r.getLong(1)) } } }
         ids.forEach { c.exec("UPDATE tours SET uuid='${java.util.UUID.randomUUID()}' WHERE id=$it") }
         c.exec(TourSchema.CREATE_PLAN)
+        c.exec(TourSchema.CREATE_DELETED)
         TourSchema.stepsFrom(9).forEach { if (it.column !in c.columns(it.table)) c.exec(it.sql) }
     }
 
@@ -151,7 +153,7 @@ class SchemaUpgradeFlowTest(private val version: Int, private val quirk: String)
         if (version != TourSchema.VERSION) return
         val a = DriverManager.getConnection("jdbc:sqlite::memory:"); val b = DriverManager.getConnection("jdbc:sqlite::memory:")
         createOld(a, TourSchema.VERSION); TourSchema.CREATE.forEach { b.exec(it) }
-        for (t in listOf("tours", "points", "tour_plan")) assertEquals(t, b.columns(t), a.columns(t))
+        for (t in listOf("tours", "points", "tour_plan", "deleted_tours")) assertEquals(t, b.columns(t), a.columns(t))
         a.close(); b.close()
     }
 

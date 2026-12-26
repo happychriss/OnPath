@@ -64,7 +64,7 @@ class TourDbMigrationTest {
             assertEquals(12.5, acc[1]!!, 0.01)
             assertNull(acc[2])
             assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
-            assertEquals(14, TourSchema.VERSION) // a new schema version gets its own case here (14: tours.draft_of, NULL for every existing row – checked below)
+            assertEquals(15, TourSchema.VERSION) // a new schema version gets its own case here (15: deleted_tours; 14: tours.draft_of, NULL for every existing row – checked below)
             val t = tdb.getTour(1)!!
             assertEquals("u1", t.uuid)
             assertNull(t.rides)
@@ -77,6 +77,15 @@ class TourDbMigrationTest {
             assertNull(saved.draftOf)
             val entwurf = tdb.insertTour(TourKind.PLANNED, "Entwurf", "HIKE", 3, 1.0, 0.0, 0.0, 1.0, emptyList(), draft = true, draftOf = 2L)
             assertEquals(2L, tdb.getTour(entwurf)!!.draftOf)
+            // 15: deleted_tours – empty after the update; only a tour deleted from the recycle bin leaves its note
+            assertTrue(tdb.deletedForGood().isEmpty())
+            val kept = tdb.getTour(entwurf)!!.uuid
+            tdb.deleteTour(entwurf)
+            assertTrue("removed from outside the bin: no note ($kept)", tdb.deletedForGood().isEmpty())
+            val binned = tdb.insertTour(TourKind.PLANNED, "Binned", "HIKE", 3, 1.0, 0.0, 0.0, 1.0, emptyList(), uuid = "u-binned")
+            tdb.setDeleted(binned, 1L)
+            tdb.deleteTour(binned)
+            assertEquals(setOf("u-binned"), tdb.deletedForGood())
             // 7: tours.difficulty – an old route has none; a new one stores it, an overwrite replaces it
             assertNull(saved.difficulty)
             val rated = tdb.insertTour(TourKind.PLANNED, "Rated", "HIKE", 3, 9600.0, 1350.0, 1350.0, 5.0, emptyList(), difficulty = "DIFFICULT")
