@@ -32,7 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
@@ -160,8 +159,7 @@ class MainActivity : ComponentActivity() {
                 // with the overview in the APK and map downloads, a fresh install opens on the map (DataFiles.blocking)
                 val needData = vm.blockingMissing.isNotEmpty() && !vm.dataScreenDismissed
 
-                // a wait window is up: TalkBack reads and taps nothing behind it either
-                Box(Modifier.fillMaxSize().then(if (com.onpath.app.ui.common.Floats.blocks) Modifier.clearAndSetSemantics {} else Modifier)) {
+                Box(with(com.onpath.app.ui.common.Floats) { Modifier.fillMaxSize().quietBehind() }) {
                     if (needData) {
                         MissingDataScreen(
                             checks = vm.dataFiles.check(),

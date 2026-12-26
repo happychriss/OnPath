@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -73,6 +74,8 @@ object Floats {
 
     /** Nothing else on screen answers now. */
     val blocks: Boolean by derivedStateOf { drawn?.blocks == true }
+    /** On what lies behind the cards: while one [blocks], TalkBack reads and taps nothing there either. */
+    fun Modifier.quietBehind(): Modifier = if (blocks) clearAndSetSemantics {} else this
     /** The card under it is hidden: from the moment the paper over it is opaque. */
     internal val covers: Boolean by derivedStateOf { drawn != null && (takesOver != null || progress >= FADE) }
 
