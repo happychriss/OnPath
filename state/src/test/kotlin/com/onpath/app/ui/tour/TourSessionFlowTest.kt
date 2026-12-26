@@ -278,6 +278,8 @@ class TourSessionFlowTest {
 
     private var mapsMissingNow = false
     private var mapsHold = false
+    private var inFront = true
+    private var mapsLoading = true
     private var mapsDone: ((Boolean) -> Unit)? = null
     private val mapsAsked = ArrayList<String>()
     private val mapsFresh = ArrayList<Boolean>()
@@ -298,6 +300,9 @@ class TourSessionFlowTest {
             assertMain("closeMenusForNavigate")
             log += "closeMenus [followMe=${map.followMe} zoom=${session.navStartZoom}]"
         }
+        override val inFront: Boolean get() = this@TourSessionFlowTest.inFront
+        override val mapsLoading: Boolean get() = this@TourSessionFlowTest.mapsLoading
+        override fun startedWithoutMaps() { assertMain("startedWithoutMaps"); log += "startedWithoutMaps" }
         override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) { assertMain("loadMissingMaps"); log += "loadMissingMaps(${ids(line)})" }
         override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) {
             mapsAsked += ids(line); mapsFresh += fresh
@@ -762,43 +767,67 @@ class TourSessionFlowTest {
         assertEquals(listOf("START"), actions())
     }
 
-    /** Loading finishes while the box is open: the tour the user tapped for starts, without a second tap (Chriss 2026-12-26). */
+    /**
+     * „Los geht's“ while maps load (owner): the recording begins with the tap, the tour by itself once the maps are here – also with
+     * the phone in the pocket at once and the maps two minutes later. Maps that do not come cost no tour: from behind it starts
+     * without them and says so. Abbrechen, another route: nothing starts, the recording goes.
+     */
     @Test fun loadedWhileTheBoxIsOpenStartsTheTourOnce() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
-        var inFront = true
-        fun look() = ui { session.recheckMaps { inFront } }
+        var t = 1_000_000L; session.clock = { t }
+        fun pass(s: Int) = repeat(s / 2) { t += 2_000; advance(2_000) }
+        fun since(from: Int) = actions().drop(from)
         ui { session.startNavigation() }
-        look()
-        assertEquals("the start takes what Plan knows, the open box looks again", listOf(false, true), mapsFresh)
-        assertEquals("still loading: the box stays", StartBox(straight = false, mapsMissing = true), session.startBox)
-        mapsMissingNow = false; inFront = false
-        look()
-        assertEquals("the phone is locked: it waits", emptyList<String>(), actions())
-        assertEquals("… with its box", true, session.startBox?.mapsMissing)
-        // the user cancels: nothing starts, then or later
-        ui { session.startCancelled() }; inFront = true
-        look()
-        assertEquals(emptyList<String>(), actions())
-        // an edit and its Undo: the same points, but the tap is over
-        mapsMissingNow = true; ui { session.startNavigation() }
-        assertEquals(true, session.startBox?.mapsMissing)
-        ui { planEdit.removePoint(3) }; ui { planEdit.undoStep() }; routeNow = routeFor(plan.points.toList()); mapsMissingNow = false
-        look()
-        assertNull(session.startBox)
-        assertEquals("the route was changed: nothing starts", emptyList<String>(), actions())
-        // straight parts came into the route meanwhile: their question, no start
-        mapsMissingNow = true; ui { session.startNavigation() }
-        routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = false
-        look()
-        assertEquals(StartBox(straight = true, mapsMissing = false), session.startBox)
-        assertEquals(emptyList<String>(), actions())
-        ui { session.startCancelled() }; routeNow = routeFor(plan.points.toList())
-        // back in front with everything here: it starts, once
-        mapsMissingNow = true; ui { session.startNavigation() }; mapsMissingNow = false
-        look(); look()
-        assertNull(session.startBox)
-        assertEquals(listOf("START"), actions())
+        assertEquals("recorded from the tap on", listOf("WAIT"), actions())
+        assertEquals("nothing followed before the tour", "-", filesNow())
+        inFront = false
+        pass(120)
+        assertEquals("the start takes what Plan knows, the wait looks again", listOf(false, true), mapsFresh.take(2))
+        assertEquals("still loading: it waits", listOf("WAIT"), actions())
+        mapsMissingNow = false
+        pass(4)
+        assertEquals("the maps came behind the lock screen: the tour starts, once", listOf("WAIT", "START"), actions())
         assertEquals("the plan is followed", "abcde", filesNow())
+        assertNull(session.startBox)
+        assertFalse("nothing is missing", "startedWithoutMaps" in log)
+
+        // a box that ends without a tour: the user cancels / changes the route (an edit and its Undo: the tap is over)
+        for (end in listOf({ session.startCancelled() }, { planEdit.removePoint(3); planEdit.undoStep(); routeNow = routeFor(plan.points.toList()) })) {
+            inFront = true; mapsMissingNow = true
+            val from = actions().size
+            ui { session.startNavigation() }; pass(4)
+            assertEquals(true, session.startBox?.mapsMissing)
+            ui { end() }; mapsMissingNow = false; pass(10)
+            assertNull(session.startBox)
+            assertEquals(listOf("WAIT", "DROP_WAIT"), since(from))
+        }
+
+        // straight parts came into the route meanwhile: their question first, the recording goes on under it
+        mapsMissingNow = true
+        var from = actions().size
+        ui { session.startNavigation() }
+        routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = false; pass(4)
+        assertEquals(StartBox(straight = true, mapsMissing = false), session.startBox)
+        ui { session.startConfirmed() }; pass(4)
+        assertEquals(listOf("WAIT", "START"), since(from))
+
+        // the maps do not come: in front the box stays, from behind the tour starts a minute later without them
+        routeNow = routeFor(plan.points.toList()); mapsMissingNow = true; mapsLoading = false
+        from = actions().size
+        ui { session.startNavigation() }; pass(300)
+        assertEquals("in front the user decides", listOf("WAIT"), since(from))
+        inFront = false; pass(50)
+        assertEquals(listOf("WAIT"), since(from))
+        pass(20)
+        assertEquals(listOf("WAIT", "START"), since(from))
+        assertTrue("a notification says that maps are missing", "startedWithoutMaps" in log)
+
+        // they load and load: ten minutes behind the lock screen are enough
+        mapsLoading = true; from = actions().size
+        ui { session.startNavigation() }; pass(590)
+        assertEquals(listOf("WAIT"), since(from))
+        pass(20)
+        assertEquals(listOf("WAIT", "START"), since(from))
     }
 
     /** The plan changed under the open box, or while the maps were looked up: the old answer never counts. */

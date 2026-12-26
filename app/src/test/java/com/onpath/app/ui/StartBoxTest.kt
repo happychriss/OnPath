@@ -57,9 +57,7 @@ class StartBoxTest {
     @Test fun whileTheMapsLoadTheBoxShowsTheirProgress() {
         val loading = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, "3 von 7 Kartenbereichen", false, null))
         assertEquals(Txt.s(Res.string.plan_maps_loading), loading.title)
-        assertEquals("the start is not promised here", Txt.s(Res.string.plan_maps_loading_why), loading.detail)
-        val starts = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, false, null))
-        assertEquals(Txt.s(Res.string.plan_maps_loading_why), starts.detail)
+        assertEquals(Txt.s(Res.string.plan_maps_loading_why), loading.detail)
         val stopped = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, null))
         assertEquals("failed or held: as before", Txt.s(Res.string.plan_maps_not_all), stopped.title)
         assertNull(stopped.detail)
