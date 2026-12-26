@@ -23,6 +23,7 @@ import com.onpath.app.setup.CheckId
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.common_cancel
 import com.onpath.strings.common_ok
 import com.onpath.strings.maps_first_offline
 import com.onpath.strings.maps_first_goes_on
@@ -256,6 +257,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             if (System.currentTimeMillis() > end || service.state.value != null) { pic("no-start-box"); fail("„Los geht's“ with maps missing: no waiting start – ${state()}") }
             if (read { it.setup.setupOpen }) answerGuideBeforeTour() else pause(300, "poll interval until the start waits")
         }
+        moreTapsOnLosGehtsChangeNothing()
         val tap = System.currentTimeMillis()
         assertTrue("the box shows that maps are missing", read { it.tourSession.startBox?.mapsMissing } == true)
         pic("start-box-maps-missing")
@@ -273,6 +275,51 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         android.util.Log.i("NewcomerE2E", "started in the pocket ${(System.currentTimeMillis() - tap) / 1000} s after the tap, first point ${first - tap} ms after it; ${trail()}")
         h.wakeScreen()
         waitUntil("Navigate when the phone is taken out", 15_000, onTimeout = { pic("no-navigate"); state() }) { read { it.tourSession.mode == AppMode.NAVIGATE } }
+    }
+
+    /**
+     * Chriss 2026-12-26: the box before the start takes the place of the card „Los geht’s“ was tapped on. A double tap there must
+     * neither cancel nor confirm it: the box stays, no tour starts. The finger goes on tapping until the box has been there for
+     * 400 ms, so some taps meet its button however slow the emulator is.
+     */
+    private fun moreTapsOnLosGehtsChangeNothing() {
+        val service = com.onpath.app.recording.RecordingService
+        fun box() = read { it.tourSession.startBox != null }
+        val before = read { it.plan.points.toList() }
+        pause(1_000, "the box takes no tap in its first half second")
+        clickText(Txt.s(Res.string.common_cancel))
+        waitUntil("„Abbrechen“ closes the box", 5_000, onTimeout = { state() }) { !box() && !service.waiting }
+        pause(500, "the plan's card is back")
+        val word = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*" // the plan's button carries TalkBack's „Let’s go · <goal>“
+        val button = findFresh(By.text(Pattern.compile(word)), 3_000) ?: findFresh(By.desc(Pattern.compile(word)), 10_000)
+        if (button == null) { pic("no-go-button"); fail("„Abbrechen“ in the box: no „Los geht's“ on the plan – ${state()}") }
+        val go = button!!.visibleCenter
+        val hands = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun tap() {
+            val down = SystemClock.uptimeMillis()
+            for ((action, at) in listOf(android.view.MotionEvent.ACTION_DOWN to down, android.view.MotionEvent.ACTION_UP to down + 40)) {
+                pause((at - SystemClock.uptimeMillis()).coerceAtLeast(0), "a finger's tap")
+                val e = android.view.MotionEvent.obtain(down, at, action, go.x.toFloat(), go.y.toFloat(), 0)
+                e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+                hands.injectInputEvent(e, false); e.recycle()
+            }
+        }
+        var seen = false
+        var end = SystemClock.uptimeMillis() + 15_000
+        while (SystemClock.uptimeMillis() <= end) {
+            tap()
+            pause(60, "a double tap's pause")
+            if (!seen && (box() || service.state.value != null)) { seen = true; end = SystemClock.uptimeMillis() + 360 }
+        }
+        pause(1_000, "proving the taps did nothing to the box")
+        if (!box() || !service.waiting || service.state.value != null) { pic("double-tap"); fail("more taps on „Los geht's“ changed the box: there ${box()}, waiting ${service.waiting}, tour started ${service.state.value != null} – ${trail()}") }
+        assertTrue("the plan stays", read { it.plan.points.toList() } == before)
+        // the case is real: the box's own „Los geht’s“ (the one beside „Abbrechen“) is where that finger was
+        val cancel = findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000)!!.visibleBounds
+        val under = device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).map { it.visibleBounds }.minByOrNull { kotlin.math.abs(it.centerY() - cancel.centerY()) }!!
+        assertTrue("under the finger lies the box's own „Los geht’s“, never „Abbrechen“ (finger $go, Los geht's $under, Abbrechen $cancel)",
+            go.y in under.top - 60..under.bottom + 60 && go.x > cancel.right)
+        android.util.Log.i("NewcomerE2E", "double tap: finger $go, Los geht's $under, Abbrechen $cancel; ${trail()}")
     }
 
     private fun trail() = Problems.events().filter { it.area == "tour" || it.area == "recording" || it.area == "cells" }.take(25).joinToString(" | ") { it.message }
