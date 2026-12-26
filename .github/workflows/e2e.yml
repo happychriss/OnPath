@@ -221,6 +221,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download 51878283189 -R "$GITHUB_REPOSITORY" -n e2e-report-first-map -D a
+          pip install -q --break-system-packages pillow
           for f in 14-tour-guide-notifications 15-notifications-dialog 16-start-box-maps-loading 17-no-navigate; do
             convert "a/e2e-out/e2e/neuanfang-newcomerPath-$f.png" -resize 540x -quality 70 o.jpg 2>/dev/null || python3 -c "from PIL import Image;Image.open('a/e2e-out/e2e/neuanfang-newcomerPath-$f.png').convert('RGB').resize((540,1200)).save('o.jpg',quality=70)"
             echo "IMG begin $f"; base64 -w 3000 o.jpg | sed 's/^/IMG /'; echo "IMG end"
