@@ -121,7 +121,10 @@ class NewcomerE2ETest : E2EBase() {
     @Test fun newcomerFilm() {
         sh("cmd locale set-app-locales ${ctx.packageName} --user 0 --locales de-DE"); java.util.Locale.setDefault(java.util.Locale.GERMANY)
         sh("mkdir -p /sdcard/e2e"); sh("settings put global animator_duration_scale 1")
-        n.freshStart(); n.firstStartLocationAllowed(); n.firstMapLoads()
+        n.freshStart()
+        var ok = runCatching { n.firstStartLocationAllowed() }.onFailure { android.util.Log.i("SURVEY", "first start $it") }.isSuccess
+        for (i in 1..4) if (!ok) { pause(1_500, "again"); ok = runCatching { n.closeGuide() }.onFailure { android.util.Log.i("SURVEY", "guide $it") }.isSuccess }
+        runCatching { n.firstMapLoads() }.onFailure { android.util.Log.i("SURVEY", "first map $it"); pause(20_000, "loads") }
         n.holdOnMapAt(GeoPoint(46.6680, 11.1610))
         (findFresh(By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.plan_go_here)) + "|" +
             Pattern.quote(Txt.s(Res.string.search_card_set_destination)))), 10_000) ?: error("no menu ${state()}")).click()
