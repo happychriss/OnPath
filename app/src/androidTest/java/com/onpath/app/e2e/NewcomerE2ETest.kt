@@ -136,56 +136,38 @@ class NewcomerE2ETest : E2EBase() {
         pause(1_500, "camera fits the new route: no observable idle signal")
         n.pic("route")
 
-        // 5 · „Los geht's“ while maps are missing → (setup steps before a tour, answered as a person would) → the phone in the
-        // pocket, the maps come later: the app starts the tour by itself (owner 2026-12-26)
-        n.mapsOfTheRouteMissing()
-        // the button carries TalkBack's words „Let’s go · <goal>“ (primaryLabel), its shown word is „Let’s go“
+        // PROOF (throwaway branch, never merged): what the map shows on a route without its map and without a network
+        n.pic("proof-before-with-map")
+        n.network(false)
+        n.read { v -> v.cells.installed.value.map { it.id }.also { v.cells.delete(it, "proof: no map at all on the route") } }
+        waitUntil("Plan knows", 60_000, onTimeout = { state() }) {
+            n.read { v -> v.offlineReady?.let { it.state == com.onpath.app.domain.OfflineReady.State.MISSING && it.missingMapM > 100 } == true && v.cells.installed.value.isEmpty() }
+        }
+        pause(4_000, "the map redraws without the areas")
+        n.pic("proof-plan-without-map")
         val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
-        val go = findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000)
-        if (go == null) { n.pic("no-go-button"); fail("no „${Txt.s(Res.string.plan_bar_go)}“ button – ${state()}") }
-        go!!.click()
-        n.theTourStartsInThePocket()
-        val tourId = com.onpath.app.recording.RecordingService.state.value!!.tourId
-        n.pic("navigate")
-
-        // 6 · a short walk along the route (~150 m at 2 m/s): a real tour, not a 0 m start by mistake
-        n.walkAlongRoute(150.0)
-        waitUntil("metres recorded", 60_000, onTimeout = { n.pic("nothing-recorded"); state() }) {
-            (com.onpath.app.recording.RecordingService.state.value?.distanceM ?: 0.0) > 80
+        (findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000) ?: error("no go – ${state()}")).click()
+        val stop = System.currentTimeMillis() + 90_000
+        while (!com.onpath.app.recording.RecordingService.waiting) {
+            if (System.currentTimeMillis() > stop) { n.pic("proof-no-box"); fail("no box – ${state()}") }
+            if (n.read { it.setup.setupOpen }) n.answerGuideBeforeTour() else pause(300, "poll")
         }
-        n.pic("walked")
-
-        // 7 · end: hold Stop (the hold lock) → End tour → Save tour
-        holdButton(Txt.s(Res.string.nav_action_pause))
-        val end = findFresh(By.text(Txt.s(Res.string.nav_end_tour)), 10_000)
-        if (end == null) { n.pic("no-end-button"); fail("no „End tour“ after holding Stop – ${state()}") }
-        n.pic("stopped")
-        end!!.click()
-        assertNotNull("„End tour?“ sheet", findFresh(By.text(Txt.s(Res.string.nav_end_tour_title)), 10_000))
-        n.pic("end-sheet")
-        pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the sheet ignores a press in its first half second (a person looks first)")
-        clickText(Txt.s(Res.string.nav_save_recording))
-        val db = TourDb.get(ctx)
-        waitUntil("tour saved", 30_000, onTimeout = { n.pic("not-saved"); state() }) {
-            com.onpath.app.recording.RecordingService.state.value == null && db.getTour(tourId)?.state == "done"
+        pause(3_000, "the box stands")
+        n.pic("proof-box")
+        clickText(Txt.s(Res.string.plan_bar_go))
+        waitUntil("Navigate", 30_000, onTimeout = { n.pic("proof-no-nav"); state() }) { com.onpath.app.recording.RecordingService.state.value != null && n.read { it.tourSession.mode == AppMode.NAVIGATE } }
+        pause(6_000, "Navigate's map settles")
+        n.pic("proof-navigate")
+        n.walkAlongRoute(60.0)
+        n.pic("proof-navigate-walked")
+        for (z in listOf(14.0, 12.0, 9.5, 7.5)) {
+            onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(46.6690, 11.1600), z)) }
+            pause(3_000, "draws")
+            var ids = ""
+            onMap { m -> ids = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, 1080f, 1800f)).size.toString() }
+            android.util.Log.i("NewcomerE2E", "PROOF z$z features $ids")
+            n.pic("proof-zoom-$z")
         }
-        assertNotNull("the box „Tour saved“", findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000))
-        n.pic("tour-saved")
-
-        // 8 · „In Meine Touren ›“ → the tour is listed, marked as just saved
-        clickText(Txt.s(Res.string.routes_saved_open))
-        waitUntil("Meine Touren open on Done", 10_000, onTimeout = { n.pic("no-my-tours"); state() }) {
-            n.read { it.routes.open && it.routes.tab == RoutesTab.DONE }
-        }
-        val name = n.settledName(db, tourId)
-        var listed = findFresh(By.text(name), 10_000)
-        if (listed == null) listed = findFresh(By.text(db.getTour(tourId)!!.name), 5_000)
-        if (listed == null) { n.pic("tour-not-listed"); fail("the tour „$name“ is not listed in Meine Touren – ${state()}") }
-        assertNotNull("marked as just saved", findFresh(By.text(Txt.s(Res.string.routes_just_saved)), 5_000))
-        n.pic("my-tours")
-
-        assertTrue("the update check asked the stand-in, not GitHub", updateAsked)
-        n.assertNoProblems()
     }
 
     @Test fun newcomerStartOffline() {
