@@ -6,7 +6,7 @@ import type { StyleSpecification, GeoJSONSource } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 import { Cells } from '../cells';
-import { overviewStyle, followCover, followPackages } from '../overview';
+import { overviewStyle, styleOf, followCover, followPackages } from '../overview';
 import type { Chunk } from './engine';
 
 // The app's map colours 1:1 (owner 2026-11-29: „wie aus einem Guss“ – ui/Theme OnPathColors, map/MapController):

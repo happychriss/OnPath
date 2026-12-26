@@ -42,7 +42,7 @@ import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
 import { PLAN_LINE, TRACK_UNDER } from './trackcolours';
-import { overviewStyle, followCover, followPackages } from './overview';
+import { overviewStyle, styleOf, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { RubberBand, bandNeighbours } from './rubberband';
 import { MapNotices } from './mapnotice';
