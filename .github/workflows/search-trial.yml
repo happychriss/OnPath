@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · back = the version online before, with its index · remove = delete the worker and its bucket · quality = count the hits for all of Europe · time = how long the worker online takes to answer"
+        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · back = the version online before, with its index · remove = delete the worker and its bucket · quality = count the hits for all of Europe · questions = only the question lists · time = how long the worker online takes to answer"
         type: choice
-        options: [deploy, back, remove, quality, time]
+        options: [deploy, back, remove, quality, questions, time]
         default: deploy
       reuse:
         description: "quality: number of an earlier run whose country names are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index goes online"
@@ -28,7 +28,7 @@ permissions:
   actions: read # the artifacts of an earlier run
 
 concurrency:
-  group: search-trial
+  group: search-trial-${{ contains(fromJSON('["deploy","back","remove"]'), inputs.action) && 'online' || inputs.action }} # a build never holds up what is online
   cancel-in-progress: false
 
 env:
@@ -173,7 +173,7 @@ jobs:
           compression-level: 0
 
   questions:
-    if: inputs.action == 'quality'
+    if: inputs.action == 'quality' || inputs.action == 'questions'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

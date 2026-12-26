@@ -11,6 +11,7 @@ import math
 import random
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -22,8 +23,8 @@ SORTS = {
     "church": ("Q2977 Q16970 Q163687 Q44613 Q160742 Q120560 Q56242215", 15, 40), "sight": ("Q4989906 Q570116 Q12518 Q839954 Q43501 Q194195 Q153562 Q12280 Q39715 Q82117", 15, 50),
     "stadium or airport": ("Q483110 Q1248784 Q1154710 Q644371", 15, 20), "hotel": ("Q27686", 3, 60),
 }
-ASK = """SELECT ?i ?c ?land WHERE {{ ?i wdt:P31 wd:{of}; wikibase:sitelinks ?n. FILTER(?n >= {least}) ?i wdt:P625 ?c; wdt:P17/wdt:P297 ?land.
-FILTER NOT EXISTS {{ ?i wdt:P576 ?gone }} }}"""  # one class at a time: more together take longer than Wikidata allows
+ASK = """SELECT ?i ?c ?land WHERE {{ hint:Query hint:optimizer "None". ?i wdt:P31 wd:{of}. ?i wikibase:sitelinks ?n. FILTER(?n >= {least}) ?i wdt:P625 ?c. ?i wdt:P17 ?l. ?l wdt:P297 ?land.
+FILTER NOT EXISTS {{ ?i wdt:P576 ?gone }} }}"""  # one class at a time and in this order, else it takes longer than Wikidata allows
 NAMES = """SELECT ?i ?name WHERE {{ VALUES ?i {{ {items} }} ?i rdfs:label ?name FILTER(LANG(?name) = "{lang}") }}"""
 
 def ask(query):
@@ -33,7 +34,8 @@ def ask(query):
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "place-search-question-list/1.0"}), timeout=90) as r:
                 return json.load(r)["results"]["bindings"]
         except (OSError, ValueError) as e:
-            print(f"Wikidata, try {turn + 1}: {e}", file=sys.stderr)
+            said = [l for l in e.read().decode(errors="replace").splitlines() if "xception" in l][:1] if isinstance(e, urllib.error.HTTPError) else ""
+            print(f"Wikidata, try {turn + 1}: {e} {said}", file=sys.stderr)
             time.sleep(30)
     sys.exit("Wikidata does not answer")
 
