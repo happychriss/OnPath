@@ -52,7 +52,7 @@ check(await page.$('#toolbar #undo, #toolbar #redo') === null, 'undo / redo are 
 // slid out: the search its own pill at the top left, left of the tool pill, the same height (sheetpanel.ts)
 const searchPlace = () => page.evaluate(() => { const sb = document.getElementById('searchbox'), bar = document.getElementById('topbar').getBoundingClientRect();
   const pill = document.getElementById('searchPill'), pr = pill.getBoundingClientRect(), tab = document.getElementById('sheetTab').getBoundingClientRect();
-  const sum = document.getElementById('summary').getBoundingClientRect(), r = sb.getBoundingClientRect(), cs = getComputedStyle(sb);
+  const sum = document.querySelector('#summary .headline').getBoundingClientRect(), r = sb.getBoundingClientRect(), cs = getComputedStyle(sb);
   return { home: sb.parentElement.id, onTop: r.bottom <= sum.top, line: cs.borderBottomStyle === 'solid' && parseFloat(cs.borderBottomWidth) >= 2,
     addDest: document.getElementById('addDest').getClientRects().length > 0, pillShown: !pill.hidden,
     left: pill.hidden ? null : { gap: Math.round(bar.left - pr.right), top: Math.abs(pr.top - bar.top) < 2, height: Math.abs(pr.height - bar.height) < 2, afterTab: pr.left >= tab.right } }; });

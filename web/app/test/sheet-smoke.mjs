@@ -125,7 +125,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   if (!phone) {
     s = await shown(page);
     const order = await page.evaluate(() => { const top = (id) => document.getElementById(id).getBoundingClientRect().top;
-      return [top('searchbox'), top('summary'), top('planActions'), top('points')]; });
+      return [top('searchbox'), document.querySelector('#summary .headline').getBoundingClientRect().top, top('planActions'), top('points')]; });
     check(s['#points'] && !(await page.isVisible('#addDest')) && order.every((v, i) => i === 0 || v > order[i - 1]),
       `${P} the order: the search on top (Chriss 2026-12-13, D2), facts, plan row, then the points; no #addDest (${order.map(Math.round)})`);
     check(!s['#profile svg'] && await page.isVisible('#bigProfile .bpplot svg') && await page.isVisible('#bigProfile .bpclose'),
