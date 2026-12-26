@@ -33,21 +33,37 @@ const over = (m, max) => { let n = 0; for (; m; m &= m - 1) if (++n > max) retur
 const padded = (length) => length + ((4 - (length % 4)) % 4);
 
 /** A names file from its stream into one buffer of the right size, which its first line tells: the big ones fit into a
- *  worker's memory once, not twice. */
+ *  worker's memory once, not twice. The stream writes into the buffer itself: a worker's streams hand over 4 kB at a time,
+ *  and taking each piece here takes twice as long. */
 export async function unpack(stream) {
-  let start = new Uint8Array(0), all = null, at = 0;
-  for await (const part of stream) {
-    if (all) { all.set(part, at); at += part.length; continue; }
-    const more = new Uint8Array(start.length + part.length);
-    more.set(start); more.set(part, start.length);
-    start = more;
-    const end = start.indexOf(10) + 1;
-    if (!end) continue;
-    all = new Uint8Array(JSON.parse(dec.decode(start.subarray(0, end))).sections.reduce((n, [, length]) => n + padded(length), end));
-    all.set(start); at = start.length;
+  let reader;
+  try { reader = stream.getReader({ mode: "byob" }); } catch { // expected: Node's streams cannot do that
+    return new Response(stream).arrayBuffer();
   }
-  if (!all || at !== all.length) throw new Error("a names file is cut off");
-  return all.buffer;
+  /** Fills [buffer] from [at] on, until it is full, [enough] or the stream ends; a read hands the buffer back as a new one. */
+  const fill = async (buffer, at, enough = () => false) => {
+    while (at < buffer.byteLength && !enough(buffer, at)) {
+      const { value, done } = await reader.read(new Uint8Array(buffer, at));
+      if (value) { buffer = value.buffer; at += value.byteLength; }
+      if (done) break;
+    }
+    return [buffer, at];
+  };
+  let start = new ArrayBuffer(65536), at = 0, end = 0;
+  for (;;) { // the first line names the sections; a big area's list of towns can be long
+    [start, at] = await fill(start, at, (b, n) => (end = new Uint8Array(b, 0, n).indexOf(10) + 1) > 0);
+    if (end || at < start.byteLength) break;
+    const more = new Uint8Array(start.byteLength * 2);
+    more.set(new Uint8Array(start));
+    start = more.buffer;
+  }
+  if (!end) throw new Error("a names file is cut off");
+  const all = new Uint8Array(JSON.parse(dec.decode(new Uint8Array(start, 0, end))).sections.reduce((n, [, length]) => n + padded(length), end));
+  if (at > all.length) throw new Error("a names file is longer than it says");
+  all.set(new Uint8Array(start, 0, at));
+  const [buffer, filled] = await fill(all.buffer, at);
+  if (filled < buffer.byteLength) throw new Error("a names file is cut off");
+  return buffer;
 }
 
 export class Names {
