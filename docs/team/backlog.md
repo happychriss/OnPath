@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-25, feat/pin-menu-soft, Chriss): parity reason (4) planner changed the same – no name chip on the flight to a found place, the menu grows out of the pin in 220 ms (off with reduced motion). Nothing to do.
 - → [hp] (cloud 2026-12-25, first map sheet, Chriss): parity reason (1) app only – the sheet and „Abbrechen“ of the first map (the planner keeps no maps); (3) shared – the wait window's button reads „Weitermachen“ / „Continue“. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/search-best-first, Chriss): parity reason (3) shared – ranking, country names, picked places searched; (4) planner changed the same – paste / Enter submits, one quick second try, „Weiter online suchen“ on top without a full match. After the merge: look at it on the TEST planner.
 - → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start and when an engine counts as silent; the planner has no voice. Nothing to do.
@@ -36,6 +37,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **found place: the pin flies alone, its menu opens softly out of it** (Chriss 2026-12-25), branch `feat/pin-menu-soft` (on train 6): SharedPlaceMenu, SearchFlow, MapOverlays, MapScreen, MapFlights, search.ts, style.css – since 2026-12-25
 - [cloud] **welcome page at the very first start** (Chriss 2026-12-25, his picture and words; no merge before the captain's go), branch `feat/welcome-page`: ui/setup/WelcomePage.kt (new), PhoneSetupState, SetupGuideScreen, MainActivity, Prefs, StoredState, strings_setup, NewcomerSteps, FirstStartE2ETest. Parity: app only (reason 1, the planner has no phone setup) – since 2026-12-25
 - [cloud] **first map as a sheet from the bottom: „Weitermachen“ / „Abbrechen“ (really stops, also after a restart), no „im Hintergrund“ to the user** (Chriss 2026-12-25), branch claude/project-thread-dt6lv3: FirstMapSheet, FirstMapWhy, FirstMapCard, PlanWait, MapDataFlow, strings_maps – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25

@@ -109,7 +109,7 @@ class SearchFlow(
         searchMark = p
         // every pick in the event log: a later "the destination was forgotten" shows what happened to its pin
         Problems.trace("search", "Search pick: \"${p.title()}\" – pin set (plan ${waypoints.size} points, ${mode.name.lowercase()})")
-        sharedMenuWaiting = sharedMenu.arrived(SharedPlaceMenu.key(p.lat, p.lon, p.name))
+        menuWaits(p)
         flyToPlace(p)
     }
 
@@ -221,7 +221,7 @@ class SearchFlow(
         search.remember(p.copy(shared = true))
         host.stopFollowing()
         // Google Maps place → go there (owner): the ring's menu opens by itself once the map is there – on every share
-        sharedMenuWaiting = sharedMenu.arrived(SharedPlaceMenu.key(p.lat, p.lon, p.name))
+        menuWaits(p)
         // outside the downloaded map the ring still shows (on an empty map) – the overview zoom makes that clear
         flyToPlace(p)
     }
@@ -229,11 +229,18 @@ class SearchFlow(
     private val sharedMenu = SharedPlaceMenu()
     /** The map moved by hand during the flight to a shared place: its menu no longer opens by itself. */
     fun mapMovedByHand() {
-        if (sharedMenu.cancel()) { sharedMenuWaiting = false; Problems.trace("plan", "Found place: menu not opened – map moved by hand") }
+        if (sharedMenu.cancel()) { sharedMenuWaiting = false; pinNameHeld = false; Problems.trace("plan", "Found place: menu not opened – map moved by hand") }
     }
     /** The shared place's menu waits for the camera to arrive ([openSharedMenuIfArrived], asked by MapScreen). */
     var sharedMenuWaiting by mutableStateOf(false)
         private set
+    /** The pin flies without its name while its menu is about to open by itself ([SharedPlaceMenu.nameHeld]). */
+    var pinNameHeld by mutableStateOf(false)
+        private set
+    private fun menuWaits(p: Place) {
+        sharedMenuWaiting = sharedMenu.arrived(SharedPlaceMenu.key(p.lat, p.lon, p.name))
+        pinNameHeld = sharedMenu.nameHeld
+    }
     /**
      * Bumped on a camera stop while the shared place's menu waits (MapHost): MapScreen then asks [openSharedMenuIfArrived].
      * Only then: while following, MapLibre reports a camera stop on every frame, and each bump recomposed the map's
@@ -245,14 +252,16 @@ class SearchFlow(
 
     /**
      * The camera stopped with a shared place's menu waiting: opens the ring's POI menu when the map is there – same
-     * menu and rules as holding the ring ([SharedPlaceMenu]). [cameraLat] / [cameraLon] = camera centre.
+     * menu and rules as holding the ring ([SharedPlaceMenu]). [cameraLat] / [cameraLon] = camera centre,
+     * [flying] = the flight there still runs.
      */
-    fun openSharedMenuIfArrived(cameraLat: Double?, cameraLon: Double?, metersPerPx: Double, arrivedPx: Double) {
+    fun openSharedMenuIfArrived(cameraLat: Double?, cameraLon: Double?, metersPerPx: Double, arrivedPx: Double, flying: Boolean) {
         val m = searchMark
         val off = if (m != null && cameraLat != null && cameraLon != null && metersPerPx > 0)
             Geo.distance(m.lat, m.lon, cameraLat, cameraLon) / metersPerPx else null
         val step = sharedMenu.check(m?.let { SharedPlaceMenu.key(it.lat, it.lon, it.name) }, off, arrivedPx, canEditMap,
-            elsewhere = mapOverlayOpen || searchOpen || routesOpen || showSettings, loading = loadModalOpen)
+            elsewhere = mapOverlayOpen || searchOpen || routesOpen || showSettings, loading = loadModalOpen, flying = flying)
+        pinNameHeld = sharedMenu.nameHeld
         when (step) {
             SharedPlaceMenu.Step.OPEN -> {
                 sharedMenuWaiting = false
