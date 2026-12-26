@@ -292,7 +292,7 @@ class TourDbMigrationTest {
     }
 
     /** 12 → 13 (Chriss 2026-12-02 22:08): `points.way` comes empty (null) for every existing point, nothing else changes. */
-    @Test fun version12DatabaseGetsTheWayColumnEmpty() {
+    @Test fun version12DatabaseGetsTheWayColumnEmptyAndVersion14TheDeleteNotes() {
         writeOld(10)
         SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             db.execSQL("ALTER TABLE tour_plan ADD COLUMN day INTEGER")
@@ -308,5 +308,20 @@ class TourDbMigrationTest {
             }
             assertEquals("u1", tdb.getTour(1)!!.uuid); assertEquals("Saved route", tdb.getTour(2)!!.name)
         } finally { tdb.close() }
+        // 14 → 15 (release 0.18.23 has 14): the table of the delete notes comes empty, every tour – one in the recycle bin too – stays
+        writeOld(10)
+        SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            for (c in listOf("tour_plan ADD COLUMN day INTEGER", "tours ADD COLUMN trails INTEGER", "tour_plan ADD COLUMN trails INTEGER",
+                "points ADD COLUMN way TEXT", "tours ADD COLUMN draft_of INTEGER")) db.execSQL("ALTER TABLE $c")
+            db.execSQL("INSERT INTO tours(id, kind, name, created, state, uuid, deleted_at) VALUES (3, 'PLANNED', 'Binned', 2, 'done', 'u3', 5)")
+            db.version = 14
+        }
+        val from14 = TourDb(ctx, name)
+        try {
+            assertEquals(TourSchema.VERSION, from14.readableDatabase.version)
+            assertTrue(from14.deletedForGood().isEmpty())
+            assertEquals(setOf("u1", "u2"), from14.listTours().mapTo(HashSet()) { it.uuid })
+            assertEquals(listOf("u3"), from14.listDeleted().map { it.uuid })
+        } finally { from14.close() }
     }
 }

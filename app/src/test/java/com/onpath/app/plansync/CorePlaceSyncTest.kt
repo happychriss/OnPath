@@ -102,17 +102,6 @@ class CorePlaceSyncTest {
         assertTrue(files.links().pending.isEmpty())
     }
 
-    /** The places file lost, the pairing not (the kept places' side of the emptied phone, 2026-12-26): no delete, they come back. */
-    @Test fun lostPlacesComeBackInsteadOfBeingDeletedInTheBrowser() {
-        places.s = SavedPlaces(null, listOf(hut, peak))
-        phoneSync(); browserSync()
-        places.s = SavedPlaces(); places.lost = true
-        phoneSync(); browserSync()
-        assertEquals(ids(listOf(hut, peak)), ids(webPlaces.favourites))
-        assertEquals(ids(listOf(hut, peak)), ids(places.s.favourites))
-        assertEquals(0, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
-    }
-
     /**
      * Captain 2026-11-28 (Zuhause out of the app, the format unchanged): the planner's home item is read and left alone –
      * set, replaced and cleared in the browser, it never reaches the phone, never crashes it, never costs another place,
@@ -189,7 +178,7 @@ class CorePlaceSyncTest {
         assertTrue(files.links().pending.isEmpty())
     }
 
-    @Test fun anUnreadablePlacesFileDeletesNothing() {
+    @Test fun anUnreadableOrLostPlacesFileDeletesNothing() {
         webPlaces = SavedPlaces(home, listOf(peak))
         browserSync()
         places.s = SavedPlaces(null, listOf(hut))
@@ -198,6 +187,13 @@ class CorePlaceSyncTest {
         phoneSync(); browserSync()
         assertEquals(home, webPlaces.home)
         assertEquals(setOf(hut.id, peak.id), ids(webPlaces.favourites))
+        // the file lost, the pairing not (the kept places' side of the emptied phone, 2026-12-26): no delete, they come back
+        places.failReads = 0; phoneSync(); browserSync()
+        places.s = SavedPlaces(); places.lost = true
+        phoneSync(); browserSync()
+        assertEquals(setOf(hut.id, peak.id), ids(webPlaces.favourites))
+        assertEquals(setOf(hut.id, peak.id), ids(places.s.favourites))
+        assertEquals(0, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
     }
 
     @Test fun placesFromTheBrowserWaitForTheTourEnd() {

@@ -27,6 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 import kotlin.random.Random
 
 /**
@@ -165,7 +166,7 @@ class CorePlanSyncTest {
         assertEquals("nothing came back", code, browserPlan("Etsch").plan)
     }
 
-    @Test fun renameAndDeleteOnThePhoneReachTheBrowser() {
+    @Test fun renameAndDeleteOnThePhoneReachTheBrowserALostTourComesBack() {
         val t = store.savePlanned("Waalweg", listOf(a, b))
         phoneSync(); browserSync()
         store.update(t) { it.copy(name = "Algunder Waalweg") }
@@ -190,14 +191,9 @@ class CorePlanSyncTest {
         store.deleteForGood(t); phoneSync(); browserSync()
         assertTrue(browser.plans().isEmpty())
         assertTrue(files.links().all.isEmpty())
-    }
-
-    /**
-     * Field case 2026-12-26: the phone's tours were gone (a test had emptied the database), the pairing and the sync files were
-     * still there – the next pass sent a delete for all 27 plans. A tour that is only missing here was not deleted by the user:
-     * the browser keeps it, and the phone gets it back.
-     */
-    @Test fun anEmptiedPhoneGetsItsRoutesBackAndDeletesNothingInTheBrowser() {
+        // field case 2026-12-26: the phone's tours were gone (a test had emptied the database), the pairing and the sync files were
+        // still there – the next pass sent a delete for all 27 plans. Only missing here = not deleted by the user: the browser
+        // keeps them, the phone gets them back
         store.savePlanned("Waalweg", listOf(a, b, c), names = mapOf(1 to "Leiter Alm"))
         store.savePlanned("Ifinger", listOf(a, c))
         store.saveImported("Ultental GPX", listOf(listOf(TrackPoint(46.6, 11.1, 600.0), TrackPoint(46.61, 11.11, 620.0))))
@@ -206,11 +202,11 @@ class CorePlanSyncTest {
         store.update(binned) { it.copy(deletedMs = clock) }
         phoneSync(); browserSync()
         val had = setOf("Waalweg", "Ifinger", "Ultental GPX")
-        assertEquals(had, (browser.plans() + browser.tracks()).mapTo(HashSet()) { it.title })
-        // the database is new and empty, files/sync is as it was
-        store.list.clear(); store.lines.clear()
+        fun inBrowser() = (browser.plans() + browser.tracks()).mapTo(HashSet()) { it.title }
+        assertEquals(had, inBrowser())
+        store.list.clear(); store.lines.clear() // the database is new and empty, files/sync is as it was
         phoneSync(); browserSync(); phoneSync(); browserSync()
-        assertEquals("nothing deleted in the browser", had, (browser.plans() + browser.tracks()).mapTo(HashSet()) { it.title })
+        assertEquals("nothing deleted in the browser", had, inBrowser())
         assertEquals("back on the phone, once each; what was in the bin stays deleted", had.sorted(), store.live().map { it.name }.sorted())
         assertEquals(listOf(a, b, c), store.byName("Waalweg").waypoints.map { GeoPoint(it.lat, it.lon) })
         assertEquals(0, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
@@ -957,7 +953,7 @@ class CorePlanSyncTest {
      * Schema 11 → 12 (Chriss 2026-11-29, found before the first start on a phone): the update of the app is no edit – the plans
      * saved before keep an unknown marked-trails level, the first sync after it sends nothing. Filling the level in sent them all.
      */
-    @Test fun theUpdateToTheMarkedTrailsColumnSendsNoPlan() {
+    @Test fun anUpdateOfTheTourDatabaseSendsNoPlan() {
         val file = tmp.newFile("onpath.db").also { it.delete() }
         val old = java.sql.DriverManager.getConnection("jdbc:sqlite:${file.path}")
         fun x(sql: String) = old.createStatement().use { it.execute(sql) }
@@ -990,5 +986,91 @@ class CorePlanSyncTest {
         store.list.replaceAll { it.copy(trails = 1) }
         assertEquals(2, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
         upgraded.close()
+        theUpdateFrom01823LosesNothingAndSendsNothing()
+    }
+
+    /**
+     * The database as release 0.18.23 made it (schema 14, its statements word for word) → 15 (`deleted_tours`): the real tables under the
+     * pass, with tours, the recycle bin, a draft, a recording and the links. Nothing is lost, nothing is sent; then every way a tour's
+     * row goes on the phone says the right thing.
+     */
+    private fun theUpdateFrom01823LosesNothingAndSendsNothing() {
+        val path = File(tmp.root, "v01823.db").path
+        val old = java.sql.DriverManager.getConnection("jdbc:sqlite:$path")
+        fun x(sql: String) = old.createStatement().use { it.execute(sql) }
+        fun dump() = listOf("tours", "points", "tour_plan").associateWith { t -> old.createStatement().use { s -> s.executeQuery("SELECT * FROM $t ORDER BY rowid").use { r ->
+            buildList { while (r.next()) add((1..r.metaData.columnCount).map { r.getString(it) }) } } } }
+        x("""CREATE TABLE tours(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL, name TEXT NOT NULL, created INTEGER NOT NULL,
+            activity TEXT, sac INTEGER NOT NULL DEFAULT 3,
+            distance REAL NOT NULL DEFAULT 0, ascent REAL NOT NULL DEFAULT 0,
+            descent REAL NOT NULL DEFAULT 0, duration REAL NOT NULL DEFAULT 0,
+            state TEXT NOT NULL DEFAULT 'done', waypoints TEXT,
+            uuid TEXT, pinned TEXT, deleted_at INTEGER, rides TEXT, draft INTEGER NOT NULL DEFAULT 0, difficulty TEXT,
+            favourite INTEGER NOT NULL DEFAULT 0, days TEXT, anchors TEXT, trails INTEGER, draft_of INTEGER)""")
+        x("CREATE INDEX tours_uuid ON tours(uuid)")
+        x("""CREATE TABLE points(
+            tour_id INTEGER NOT NULL, seq INTEGER NOT NULL, seg INTEGER NOT NULL,
+            lat REAL NOT NULL, lon REAL NOT NULL, ele REAL, time INTEGER, acc REAL, way TEXT)""")
+        x("CREATE INDEX points_tour ON points(tour_id, seq)")
+        x("""CREATE TABLE IF NOT EXISTS tour_plan(
+            tour_id INTEGER PRIMARY KEY, name TEXT, activity TEXT NOT NULL, sac INTEGER NOT NULL,
+            waypoints TEXT NOT NULL, pinned TEXT, line TEXT,
+            distance REAL NOT NULL DEFAULT 0, ascent REAL NOT NULL DEFAULT 0, descent REAL NOT NULL DEFAULT 0,
+            duration REAL NOT NULL DEFAULT 0, source_uuid TEXT, updated INTEGER NOT NULL, anchors TEXT, day INTEGER, trails INTEGER)""")
+        val wps = com.onpath.app.data.TourJson.waypointsToJson(listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) })
+        fun row(id: Int, kind: String, name: String, more: String = "0, 0, NULL") {
+            x("INSERT INTO tours(id, kind, name, created, activity, sac, uuid, waypoints, pinned, draft, favourite, trails) VALUES ($id, '$kind', '$name', $id, 'HIKE', 2, 'v$id', '$wps', '[]', $more)")
+            listOf(a, b, c).forEachIndexed { i, p -> x("INSERT INTO points(tour_id, seq, seg, lat, lon, ele) VALUES ($id, $i, 0, ${p.lat}, ${p.lon}, 600)") }
+        }
+        row(1, "PLANNED", "Waalweg", "0, 1, 1"); row(2, "PLANNED", "Ifinger"); row(3, "IMPORTED", "Ultental GPX")
+        row(4, "PLANNED", "Im Papierkorb"); row(5, "PLANNED", "Entwurf", "1, 0, NULL"); row(6, "RECORDED", "Gefahren")
+        x("INSERT INTO tour_plan(tour_id, name, activity, sac, waypoints, updated) VALUES (6, 'Waalweg', 'HIKE', 2, '$wps', 1)")
+
+        val secret2 = ByteArray(32) { (it * 5 + 1).toByte() }
+        val keys2 = SyncKeys(secret2)
+        val files2 = SyncFiles(tmp.newFolder("sync01823")).also { it.savePairing(secret2, clock) }
+        val browser2 = SyncLedger.empty()
+        fun browserSees(): List<String?> {
+            assertTrue(SyncRound(keys2, server.box(keys2), { ByteArray(12) { (n++).toByte() } }).run(browser2) is SyncRound.Outcome.Done)
+            return (browser2.plans() + browser2.tracks()).map { it.title }.sortedBy { it }
+        }
+        fun <T> app(f: (com.onpath.app.testkit.JdbcTours, () -> Int) -> T): T = com.onpath.app.testkit.JdbcTours(path).use { db ->
+            val pass = PlanSyncPass(files2, JdbcTourStore(db) { clock }, { server.box(it) }, { k -> rnd.nextBytes(k) }, { clock }, "Pixel 8",
+                { if (it == SyncItem.TRACK) "Track" else "Route" }, AesGcm)
+            f(db) { clock += 1000; (pass.run { false }!!.outcome as SyncRound.Outcome.Done).pushed }
+        }
+        // 0.18.23: everything synced, one tour in the recycle bin
+        app { db, sync -> sync(); db.setDeleted(4, clock); sync(); assertEquals("settled", 0, sync()) }
+        val saved = listOf("Ifinger", "Ultental GPX", "Waalweg")
+        assertEquals(saved, browserSees())
+        val rows = dump(); val links = files2.links().all.toMap()
+        assertEquals(6, rows["tours"]!!.size); assertEquals(18, rows["points"]!!.size); assertEquals(4, links.size)
+
+        // the update
+        com.onpath.app.data.TourSchema.tablesFrom(14).forEach { x(it) }
+        com.onpath.app.data.TourSchema.stepsFrom(14).forEach { x(it.sql) }
+        app { db, sync ->
+            val items = files2.ledger().entries.mapValues { it.value.item }
+            assertEquals("nothing sent", 0, sync())
+            assertEquals("no item changed", items, files2.ledger().entries.mapValues { it.value.item })
+            assertEquals("no tour, point or plan copy lost or changed", rows, dump())
+            assertEquals(links, files2.links().all.toMap())
+            assertEquals(saved, browserSees())
+            // rows that go without the recycle bin are never synced ones (a draft replaced by its saved route, a dropped start): nothing said
+            db.deleteTour(5); db.deleteTour(6)
+            assertEquals(0, sync())
+            // binned before the update, the bin emptied after it: deleted already, stays deleted
+            db.deleteTour(4)
+            assertEquals(0, sync()); assertEquals(0, sync())
+            // deleted by the user, the bin emptied before any pass: told once, never back
+            db.setDeleted(2, clock); db.deleteTour(2)
+            assertEquals(1, sync())
+            assertEquals(listOf("Ultental GPX", "Waalweg"), browserSees())
+            assertEquals(0, sync())
+            assertEquals(listOf("Ultental GPX", "Waalweg"), db.listTours().map { it.name }.sorted())
+        }
+        old.close()
     }
 }
