@@ -239,6 +239,23 @@ class CellTriggers(
         return if (load) routeComputed(a.line, a.corridor, a.activity) else null
     }
 
+    /** What of [line]'s corridor is neither on the phone nor asked for, in bytes ("Later", cancelled, failed): only the user brings it. Null = nothing. */
+    fun routeLoad(line: List<GeoPoint>, activity: Activity?): Long? {
+        if (!cells.downloadsAvailable || line.size < 2) return null
+        return needed(corridorOf(line, activity)).takeIf { it.isNotEmpty() }?.let(::bytesOf)
+    }
+
+    /** The user wants [line]'s maps now: an earlier "Later" no longer holds them, the next [routeComputed] asks for all of them. */
+    fun allowRoute(line: List<GeoPoint>, activity: Activity?) {
+        if (line.size >= 2) answered = corridorOf(line, activity).toSet() to true
+    }
+
+    /** The question opens again because the user tapped the sign – whatever was answered before, whatever the size. Null = nothing to load. */
+    fun askRoute(line: List<GeoPoint>, activity: Activity?): RouteAsk? {
+        val bytes = routeLoad(line, activity) ?: return null
+        return RouteAsk(line, corridorOf(line, activity), activity, bytes).also { routeAsk = it }
+    }
+
     /**
      * The plan's route settled without a corridor to load ([line] null: cleared, long-route question, Cancel, not
      * routed, routing failed) or with [line]: corridor requests outside it are dropped – nothing new is requested.

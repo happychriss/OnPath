@@ -79,6 +79,7 @@
     <string name="plan_start_goes_on">“Let’s go” starts right away, the maps keep loading.</string>
     <string name="plan_maps_ask_title">Load the maps for the tour?</string>
     <string name="plan_maps_ask_text">Without maps the tour does not work offline on the way. About %1$s.</string>
+    <string name="plan_maps_load_size">Load maps (about %1$s)</string>
     <string name="plan_offline_pill_loading">Offline: loading …</string>
     <string name="plan_offline_pill_missing">Offline: incomplete</string>
     <string name="map_tip_locate">My location</string>

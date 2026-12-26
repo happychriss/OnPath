@@ -56,5 +56,14 @@ class StartBoxLoadTest {
         assertNull("paused: no time", l.barLabel)
     }
 
+    @Test fun waitingForWifiIsSaidSoTheBoxCanOfferMobileData() {
+        val l = StartBoxLoad.of(ui(MapLoadUi.Kind.WIFI, 10, null))!!
+        assertTrue(l.waitsForWifi && l.paused && !l.loading)
+        assertTrue(!StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 10, null))!!.waitsForWifi)
+    }
+
+    @Test fun aFailureSaysWhy() =
+        assertEquals("Kein Platz", StartBoxLoad.of(ui(MapLoadUi.Kind.FAILED, 10, null).copy(reason = "Kein Platz"))!!.line)
+
     @Test fun nothingLoadingIsNoProgress() = assertNull(StartBoxLoad.of(null))
 }

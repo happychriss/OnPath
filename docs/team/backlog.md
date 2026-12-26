@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-26, route maps load by hand, Chriss): parity reason (1) app only – the box before the start and the offline sign (the planner keeps no maps); shared file CellTriggers.kt got three functions, unused there. Nothing to do.
 - → [hp] (cloud 2026-12-26, feat/floating-window, Chriss): parity reason (4) planner changed the same – every wait on one floating card (floatcard.ts), on a computer in the middle of the browser window. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/flat-by-plus, Chriss): parity reason (4) planner changed the same – round-trip wish, ascent: „egal“ → + → „möglichst eben“ → + → 50 m …, − the same way back, rests at „egal“. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/no-position-to-others, Chriss): parity reason (3) shared – Photon and Nominatim get text and language only, 20 rows, nearness ranked in the engine; (4) planner changed the same – `photonUrls` / `nominatimUrl` take no position. Nothing to do.
@@ -44,6 +45,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **missing route maps are no dead end** (Chriss 2026-12-26): branch `wip/cloud-2026-12-26-route-maps-load`: CellTriggers, StartBoxLoad, StartBox, MapDataFlow, MapBackgroundUi, AppViewModel, RouteDialogs, strings_plan. No Android SDK in this session: gate and a look at the box still open – since 2026-12-26
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
 - [cloud] **own search for the world** (Chriss 2026-12-26): the service tells the app what it covers (feat/search-coverage), small index pieces, regions freed one by one, only on search-test – since 2026-12-26

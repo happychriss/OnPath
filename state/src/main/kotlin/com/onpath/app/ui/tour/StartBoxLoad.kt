@@ -14,7 +14,9 @@ data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean
                         /** „Mobilfunk“ beside the amount; null = not on it. */
                         val network: String? = null,
                         /** The maps are on their way now, none of them failed: only then the box says they load. */
-                        val loading: Boolean = !paused) {
+                        val loading: Boolean = !paused,
+                        /** They wait for Wi-Fi: the box offers mobile data. */
+                        val waitsForWifi: Boolean = false) {
     companion object {
         fun of(ui: MapLoadUi?): StartBoxLoad? {
             ui ?: return null
@@ -24,7 +26,8 @@ data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean
             if (ui.kind == MapLoadUi.Kind.OFFLINE) return StartBoxLoad(percent, null, true,
                 Txt.s(Res.string.plan_maps_offline_count, ui.regionsDone.coerceIn(0, ui.regions), ui.regions))
             val paused = ui.paused || ui.kind == MapLoadUi.Kind.FAILED
-            return StartBoxLoad(percent, ui.count, paused, null, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0)
+            return StartBoxLoad(percent, ui.count ?: ui.reason.takeIf { ui.kind == MapLoadUi.Kind.FAILED }, paused, null, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0,
+                waitsForWifi = ui.kind == MapLoadUi.Kind.WIFI)
         }
     }
 }

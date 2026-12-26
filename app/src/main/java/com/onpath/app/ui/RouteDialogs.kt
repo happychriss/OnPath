@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 fun RouteDialogs(vm: AppViewModel) {
     vm.save.ask?.let { ask -> SaveNameDialog(ask.kind, ask.name, onSave = vm.save::confirm, onCancel = vm.save::cancel) }
     StartBoxHost(vm)
+    RouteAskHost(vm)
     // a save problem is a HINWEIS, not a decision: the red box (⚠, OK) of the screen shown, the text as it is (captain, ui-style.md)
     vm.save.problem?.let { msg -> LaunchedEffect(msg) { vm.notices.errorCard = msg; vm.save.problem = null } }
 }

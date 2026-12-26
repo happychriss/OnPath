@@ -407,6 +407,44 @@ class CellTriggersTest {
         }
     }
 
+    /** Field, Chriss 2026-12-26: „Später“ was kept for good and no place loaded the maps any more – a dead end before the start. */
+    @Test fun laterIsNeverADeadEnd() {
+        var kept: String? = null
+        val memory = object : RouteAnswers { override var stored: String? get() = kept
+            set(v) { kept = v } }
+        CellTriggers(FakeCells(), answers = memory).also { it.routeComputed(far); it.answerRouteAsk(false) }
+        val f = FakeCells()
+        val t = CellTriggers(f, answers = memory) // started again
+        val corridor = t.corridorOf(far, null)
+        assertNull("Los geht's alone loads nothing", t.routeComputed(far))
+        assertEquals("what the button names", corridor.size * TourCorridor.CELL_BYTES, t.routeLoad(far, null))
+        t.allowRoute(far, null) // „Karten laden“
+        assertNotNull(t.routeComputed(far))
+        assertEquals("all of it", corridor.toSet(), f.queued.keys.toSet())
+        assertNull("on its way: no button", t.routeLoad(far, null))
+        f.queued.clear()
+        assertNotNull("the yes holds after a restart", CellTriggers(f, answers = memory).routeComputed(far))
+    }
+
+    @Test fun theSignOpensTheQuestionAgainWhateverWasAnswered() {
+        val f = FakeCells()
+        val t = CellTriggers(f)
+        t.routeComputed(far); t.answerRouteAsk(load = false)
+        assertNotNull(t.askRoute(far, null))
+        assertNotNull(t.routeAsk)
+        assertTrue("asking loads nothing", f.requests.isEmpty())
+        assertNotNull(t.answerRouteAsk(load = true))
+        assertTrue(f.queued.isNotEmpty())
+        assertNull("nothing left to ask for", t.askRoute(far, null))
+        val small = FakeCells()
+        val s = CellTriggers(small)
+        val line = listOf(GeoPoint(46.67, 11.16), GeoPoint(46.70, 11.16))
+        assertNotNull("a small route whose load was cancelled or failed", s.askRoute(line, null))
+        s.answerRouteAsk(load = true)
+        assertTrue(small.queued.isNotEmpty())
+        assertNull("a build that cannot load", CellTriggers(FakeCells(downloadsAvailable = false)).routeLoad(far, null))
+    }
+
     @Test fun anUnreadableStoredAnswerIsNoAnswer() {
         for (bad in listOf("", "later", "later|x,10-1", "whatever|10-543-361")) {
             val t = CellTriggers(FakeCells(), answers = object : RouteAnswers { override var stored: String? = bad })

@@ -46,7 +46,8 @@ How the server builds and serves the areas: `map-hosting.md`. File formats and h
    change on the way – a hut, a detour – works offline. Areas the route crosses count as the user's wait; the margin
    loads quietly.
 9. Before a route loads a large amount of missing map (the owner's limit: 300 MB), the app asks once; "later" loads
-   nothing now. A multi-day trip is never asked.
+   nothing now and is no dead end: the box before the start has „Karten laden“, a tap on „Offline: unvollständig“ (Plan and
+   Navigate) asks again. A multi-day trip is never asked.
 10. Starting a tour asks again, quietly, for the route's areas and routing data that are still missing.
 11. Before a tour starts, the app checks that map and routing data of the whole margin are on the phone; when something
     is missing, one box says so and the user can still go.

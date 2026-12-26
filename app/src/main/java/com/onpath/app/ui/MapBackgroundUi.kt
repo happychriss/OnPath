@@ -108,7 +108,16 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
 internal fun navOfflineSign(vm: AppViewModel, mode: AppMode): (@Composable () -> Unit)? {
     if (mode != AppMode.NAVIGATE) return null
     val sign = mapBackgroundLabel(vm)
-    return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.tapped("Navigate") }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
+    return { OfflineSignSlot(vm.offlineReady?.state, { missingTapped(vm) }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
+}
+
+/** Navigate, the route's own sign tapped: nothing loads and maps are missing → the question to load them, else the window. */
+private fun missingTapped(vm: AppViewModel) {
+    fun line() = vm.tourFollow.followLine ?: vm.route?.points
+    val window = { vm.mapData.background.tapped("Navigate") }
+    val l = line()
+    if (l == null || vm.offlineReady?.state != OfflineReady.State.MISSING) window()
+    else vm.mapData.askRoute(l, vm.planRoute.activity, still = { line() === l && vm.tourSession.mode == AppMode.NAVIGATE }, nothing = window)
 }
 
 /** The sign tapped: the same wait window with where the loading stands; „OK“ closes it, the loading goes on. */

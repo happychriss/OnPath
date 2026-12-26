@@ -78,6 +78,26 @@ class StartBoxTest {
         assertNull("all there: no bar", startCard(StartBox(true, false), {}, {}, StartBoxLoad(100, null, false, null)).ui.bar)
     }
 
+    /** Field, Chriss 2026-12-26 („ohne Karten ist ja eine Sackgasse“): what does not come by itself has a button in the box. */
+    @Test fun mapsThatDoNotComeByThemselvesHaveAButton() {
+        var loads = 0; var mobile = 0
+        fun card(load: StartBoxLoad?, toLoad: Long?, box: StartBox = StartBox(false, true)) =
+            startCard(box, {}, {}, load, toLoad = toLoad, onLoad = { loads++ }, onMobile = { mobile++ })
+        val later = card(null, 420L * 1_048_576)
+        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", later.ui.title)
+        assertEquals("Los geht’s stays the last", listOf("Abbrechen", "Karten laden (etwa 420 MB)", "Los geht’s"), later.buttons.map { it.label })
+        later.buttons[1].onClick(); assertEquals(1, loads)
+        assertEquals("with straight parts too", 3, card(null, 1, StartBox(true, true)).buttons.size)
+        val other = card(StartBoxLoad(43, null, false, null), 1)
+        assertEquals("something else loads, the route's maps do not", Txt.s(Res.string.plan_maps_not_all), other.ui.title)
+        val wifi = card(StartBoxLoad(10, null, true, null, waitsForWifi = true), null)
+        assertEquals(Txt.s(Res.string.maps_load_on_mobile), wifi.buttons[1].label)
+        assertEquals("Karte wartet auf WLAN", wifi.ui.hint)
+        wifi.buttons[1].onClick(); assertEquals(1, mobile)
+        assertEquals("they load: no button", 2, card(StartBoxLoad(43, null, false, null), null).buttons.size)
+        assertEquals("no maps missing", 2, card(null, 1, StartBox(true, false)).buttons.size)
+    }
+
     @Test fun theLargeRoutesQuestionNamesTheSize() {
         val m = routeAskMessage(420L * 1_048_576, {}, {})
         assertEquals("Karten für die Tour laden?", m.title)
@@ -169,6 +189,8 @@ class StartBoxTest {
         val ui = "src/main/java/com/onpath/app/ui"
         assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
         assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
+        assertTrue("Navigate asks too", File("$ui/RouteDialogs.kt").readText().contains("RouteAskHost(vm)"))
+        assertTrue("the sign opens the question", File("$ui/AppViewModel.kt").readText().contains("mapData.askRoute(line, planRoute.activity"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
         assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers("))
