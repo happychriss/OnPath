@@ -23,7 +23,7 @@ import os
 import re
 import sys
 from array import array
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
 EUROPE = tuple(map(float, os.environ["BOX"].split())) if "BOX" in os.environ else (-25.0, 34.0, 40.0, 71.0)
@@ -442,10 +442,13 @@ def write_shard(job):
 JOIN = set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split())
 
 
+COMMON = 300  # so many names have a common word
+
+
 def build_shards(out):
     from multiprocessing import Pool
     items = read_names(os.path.join(out, "towns.bin.gz")) + read_names(os.path.join(out, "peaks.bin.gz"))
-    shards = defaultdict(list)
+    shards, count = defaultdict(list), Counter(w for it in items for w in it["words"])
     for n, it in enumerate(items):
         by, begins = defaultdict(list), {n.split()[0] for n in map(normalize, it["name"].split(" / ")) if n.split()}
         for w in it["words"]:
@@ -453,7 +456,10 @@ def build_shards(out):
                 continue
             for k in shard_keys(w):
                 by[k].append(w)
+        # a common word that only another of its names says ("Hotel"): in all its pieces, for the search does not load that word's own
+        alias = {w for w in it["words"] if count[w] > COMMON and w not in JOIN} - words_of(it["name"])
         for k, words in by.items():
+            words = {*words, *alias}
             shards[k].append({**it, "words": words, "id": n})
     keys, where, sizes, at = sorted(shards), {}, [], 0
     with open(os.path.join(out, "shards.bin"), "wb") as f, Pool() as pool:

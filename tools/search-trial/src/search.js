@@ -208,16 +208,18 @@ export async function search(text, near, reader, regionOf) {
   await reader.step("mistakes", () => load((w, b) => (open[b] && !known[b] ? piecesOf(w).near : [])));
   const rows = await look();
   // no name is exactly that: perhaps the word that is another name was meant differently ("Coma" for "Cima")
-  const sure = rows.some((r) => r.exact && (!r.begun || r.imp + FAMOUS.begun >= GREAT));
+  const sure = rows.some((r) => r.exact && (r.begun ? r.imp + FAMOUS.begun >= GREAT : !r.town || r.imp + FAMOUS.whole >= GREAT));
   if (sure || !words.some((w, b) => open[b] && known[b] && piecesOf(w).near.length)) return finish(rows, number, reader);
   await reader.step("mistakes", () => load((w, b) => (open[b] && known[b] ? piecesOf(w).near : [])));
   return finish(await look(), number, reader);
 
   async function look() {
     const found = [...hits(files, words, last).values()];
+    // the pieces hold a common word also with the names that have it only among their other names
+    const alias = dull.map((d, b) => new Set(some && d ? files.flat().flatMap((names) => [...names.match(words[b], b === last, true).keys()].flatMap((w) => [...names.post.subarray(names.postOff[w], names.postOff[w + 1])].map((i) => names.id[i]))) : []));
     if (some && dull.includes(true)) for (const h of found) {
       const said = tokens(h.names.name(h.i));
-      dull.forEach((d, b) => { if (d && said.some((t) => t === words[b] || b === last && t.startsWith(words[b]))) h.mask |= 1 << b; });
+      dull.forEach((d, b) => { if (d && (alias[b].has(h.names.id[h.i]) || said.some((t) => t === words[b] || b === last && t.startsWith(words[b])))) h.mask |= 1 << b; });
     }
 
     // with a house number a street is meant, unless the number belongs to the name
