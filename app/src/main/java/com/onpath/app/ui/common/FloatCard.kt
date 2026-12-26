@@ -63,8 +63,11 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.onpath.app.debug.Problems
@@ -138,10 +141,10 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
             ui.bar?.let { Bar(it, Modifier.padding(top = 10.dp)) }
             if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 8.dp else 0.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                Row(Modifier.align(Alignment.CenterVertically)) {
-                    ui.status?.let { Text(it, style = type.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink) }
-                    ui.network?.let { Text(if (ui.status == null) it else " · $it", style = type.bodyMedium, color = OnPathColors.InkMuted) }
-                }
+                Text(buildAnnotatedString {
+                    ui.status?.let { withStyle(SpanStyle(OnPathColors.Ink, fontWeight = FontWeight.SemiBold)) { append(it) } }
+                    ui.network?.let { append(if (ui.status == null) it else " · $it") }
+                }, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically))
                 if (onChange != null) TextButton(onClick = onChange, contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(str(Res.string.maps_change_setting), color = OnPathColors.ActionEdit)
                 }
@@ -191,7 +194,8 @@ private fun Bar(bar: FloatBar, modifier: Modifier) {
     }
 }
 
-/** The way out left, the main one right, 43 : 57; one alone full width; under each other, the main one on top, when a label does not fit its part. */
+/** The way out left, the main one right, 43 : 57; one alone full width; under each other, the main one on top, when a label
+ * does not fit its part – [guarded]: at the bottom, so that the way out never lies where „Los geht’s“ was tapped. */
 @Composable
 private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier) {
     val buttons = all.sortedBy { it.tone != FloatTone.WAY_OUT } // the main one last
@@ -204,7 +208,7 @@ private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier
             val h = placed.maxOf { it.height }
             layout(c.maxWidth, h) { var x = 0; placed.forEach { p -> p.placeRelative(x, (h - p.height) / 2); x += p.width + gap } }
         } else {
-            val placed = items.reversed().map { it.measure(Constraints.fixedWidth(c.maxWidth)) }
+            val placed = (if (guarded) items else items.reversed()).map { it.measure(Constraints.fixedWidth(c.maxWidth)) }
             layout(c.maxWidth, placed.sumOf { it.height } + gap * (placed.size - 1)) { var y = 0; placed.forEach { p -> p.placeRelative(0, y); y += p.height + gap } }
         }
     }
