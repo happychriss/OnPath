@@ -108,6 +108,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 32. The same three words everywhere: preparing, loading N %, almost done.
 33. A percent never goes back and never stands still: each step owns a learned share of the bar, measures itself and
     creeps on by time between measurements; 100 only at the end.
+    A route's bar shows only what the router measured and is full only with the route; nothing measured (also „prüfen“): the
+    calm running bar, with animations off a stripe in the middle – never something that looks like „done“ (Chriss 2026-12-26).
 34. The notification shows the same number as the sign in the app.
 
 **Tags**

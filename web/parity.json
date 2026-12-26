@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754"
+      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -416,7 +416,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "895c8393b14278a4b943dd849c0b6fbd3808391d"
+      "blob": "2d16e734fbc30f491c747bcc82cae07236ebedf4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -435,7 +435,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "82e7fb3c6adce0210d3b6f8b528aad81a2f18058"
+      "blob": "e85311738cc60dc1981eb41989665e4e2a4296f6"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -1284,7 +1284,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754",
+      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
@@ -3985,7 +3985,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "82e7fb3c6adce0210d3b6f8b528aad81a2f18058",
+      "blob": "e85311738cc60dc1981eb41989665e4e2a4296f6",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",

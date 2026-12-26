@@ -118,7 +118,16 @@ class PlanStatusTest {
     /** The legs' share moves within one long leg and never goes back (owner 2026-11-05); every leg routed = 1 ([PercentStallTest]). */
     @Test fun theWaitBarMovesWithinALegAndNeverBack() {
         val one = WaitBar()
-        assertEquals(0f, one.next(0, 1, null)!!, 0.0001f)
+        assertNull("the router said nothing yet: no measure, the calm bar runs", one.next(0, 1, null))
+        // Villingen → Villingen-Schwenningen as measured (2026-12-26): the island check starts at the goal, the bar stood full at once
+        val s = com.onpath.app.domain.SearchShare()
+        assertNull("the island check is no progress", s.next(guide = false, way = 1.0))
+        assertNull("its frontier still stands as the guide pass begins", s.next(guide = true, way = 0.999))
+        assertEquals(0.17, s.next(guide = true, way = 0.85)!!, 1e-9)
+        assertEquals("the guide pass at the goal", 0.2, s.next(guide = true, way = 1.0)!!, 1e-9)
+        assertNull("the guide pass' frontier is not the exact pass'", s.next(guide = false, way = 1.0))
+        assertEquals(0.28, s.next(guide = false, way = 0.1)!!, 1e-9)
+        assertEquals(0.96, s.next(guide = false, way = 0.95)!!, 1e-9)
         assertEquals(0.4f, one.next(0, 1, 0.4)!!, 0.0001f)
         assertEquals("a retry inside the leg starts its search again: the bar stays", 0.4f, one.next(0, 1, 0.1)!!, 0.0001f)
         assertEquals("the leg is routed: the legs' part is full, the check follows", 1f, one.next(1, 1, null)!!, 0.0001f)
