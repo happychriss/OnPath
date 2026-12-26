@@ -8,8 +8,10 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.onpath.app.ui.tour.StartBox
-import com.onpath.app.ui.tour.StartMaps
 import com.onpath.app.ui.tour.StartBoxLoad
 import androidx.compose.runtime.getValue
 import com.onpath.strings.*
@@ -17,15 +19,12 @@ import kotlinx.coroutines.delay
 
 /**
  * The ONE box before a tour starts (owner): maps of the route or its margin missing, straight parts in
- * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything came
- * while it was open: it says so, with the plan's blue „Los geht’s“ – the tour never starts by itself.
+ * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything
+ * came while it was open: the box goes and the tour starts, without a second tap ([com.onpath.app.ui.tour.TourSession.recheckMaps]).
  */
 fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null): Message {
     val go = Txt.s(Res.string.plan_bar_go)
-    // everything came while it was open (owner, sentence A): the plan's blue „Los geht’s“ – never a start by itself
-    if (!box.straight && box.maps == StartMaps.READY) return Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_all_here),
-        buttons = listOf(MessageButton(go, onGo)), tone = ButtonTone.EDIT)
-    val missing = box.maps == StartMaps.MISSING
+    val missing = box.mapsMissing
     // the maps load (variant 1A): the bar and line of the map wait behind the orange sign; without a network its own sentence
     val maps = if (missing) load?.offlineTitle ?: Txt.s(Res.string.plan_maps_not_all) else null
     val progress = load?.takeIf { missing }?.let { MessageProgress(it.percent, it.line, it.paused, it.barLabel) }
@@ -43,12 +42,20 @@ fun routeAskMessage(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit): Messa
 /** The box where every Plan box stands, above whatever page „Los geht’s“ was tapped on. */
 @Composable
 fun StartBoxHost(vm: AppViewModel) {
+    val about = vm.tourSession.startAbout
+    LaunchedEffect(about) { vm.tourSession.dropStaleStart() }
     val box = vm.tourSession.startBox ?: return
     BackHandler { vm.tourSession.startCancelled() }
-    LaunchedEffect(box.maps) { while (box.maps == StartMaps.MISSING) { delay(2_000); vm.tourSession.recheckMaps() } }
+    // only while the app is in front: maps that came behind a locked screen start the tour when the user is back
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(box.mapsMissing, lifecycle) {
+        if (box.mapsMissing) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) { delay(2_000); vm.tourSession.recheckMaps { lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) } }
+        }
+    }
     // the progress of the map wait behind the orange sign, every second while the maps are missing (the sign itself hides meanwhile)
-    val load by androidx.compose.runtime.produceState<StartBoxLoad?>(null, box.maps) {
-        while (box.maps == StartMaps.MISSING) {
+    val load by androidx.compose.runtime.produceState<StartBoxLoad?>(null, box.mapsMissing) {
+        while (box.mapsMissing) {
             value = StartBoxLoad.of(vm.mapData.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis())); delay(1_000)
         }
         value = null

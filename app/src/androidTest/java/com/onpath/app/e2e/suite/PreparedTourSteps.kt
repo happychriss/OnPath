@@ -31,7 +31,6 @@ import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_close_plan
-import com.onpath.strings.plan_maps_all_here
 import com.onpath.strings.plan_maps_not_all
 import com.onpath.strings.plan_menu
 import com.onpath.strings.plan_menu_my_routes
@@ -209,8 +208,8 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
 
     /**
      * „Los geht's“ in the plan sheet, then as a person answers what comes until Navigate records: the map wait →
-     * „Weitermachen“ ([tappedBackground]); the box „not all maps loaded“ ([sawWarning]) → its ⚠ „Los geht's“; all
-     * maps came meanwhile → its „Los geht's“; the setup guide before a tour → answered as a newcomer.
+     * „Weitermachen“ ([tappedBackground]); the box „not all maps loaded“ ([sawWarning]) → its ⚠ „Los geht's“ (the
+     * maps came meanwhile: the tour starts by itself); the setup guide before a tour → answered as a newcomer.
      */
     fun goAsAPerson() {
         // opening a tour / a day: its maps load in a wait box over the plan („Preparing day 1“) – to the background first
@@ -222,7 +221,6 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         go.click()
         val background = Txt.s(Res.string.maps_to_background)
         val notAll = Txt.s(Res.string.plan_maps_not_all)
-        val allHere = Txt.s(Res.string.plan_maps_all_here)
         val end = System.currentTimeMillis() + 20_000L // measured ≤ 9 s from the tap to Navigate (runs 20261211-193212/-194151) × 2
         var taps = 0
         h.pause(1_500, "the guide, a box or Navigate comes after the tap")
@@ -234,11 +232,6 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
                 h.device.findObject(By.text(background)) != null -> {
                     h.shot("$flow-map-wait"); tappedBackground = true
                     h.device.findObject(By.text(background))?.click(); h.pause(1_000, "the window goes")
-                }
-                h.device.findObject(By.text(allHere)) != null -> {
-                    if (taps++ > 3) { h.shot("$flow-box-go-nothing"); red("„Los geht's“ in „$allHere“ starts nothing – ${h.state()}") }
-                    h.device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).minByOrNull { it.visibleBounds.top }?.click()
-                    h.pause(1_500, "the tour starts after the tap")
                 }
                 boxOpen -> {
                     // the box before the start: maps missing (its sentence, or the offline one) – ⚠ „Los geht's“ goes anyway

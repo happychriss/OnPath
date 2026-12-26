@@ -77,11 +77,8 @@ interface TourSessionHost {
     fun prepareVoice() = Unit
 }
 
-/** The maps in the box before the start: some are missing, or all came while it was open. */
-enum class StartMaps { MISSING, READY }
-
-/** The ONE box before the start (owner): straight parts in the route ([straight]) and / or the [maps]. */
-data class StartBox(val straight: Boolean, val maps: StartMaps?)
+/** The ONE box before the start (owner): straight parts in the route ([straight]) and / or maps still missing ([mapsMissing]). */
+data class StartBox(val straight: Boolean, val mapsMissing: Boolean)
 
 /**
  * The tour's session: the mode (Plan / Navigate) and what entering one does, Start ("Los geht's":
@@ -160,14 +157,18 @@ class TourSession(
     /** The question still holds: the plan has straight parts now (its data may have come while it was open, Pixel). */
     val straightOpen: Boolean get() = straightAsk && planHasStraightLegs()
 
-    /** The maps' part of the box, and the route / track it was looked up for: another one closes it. */
-    private var mapsAsk by mutableStateOf<StartMaps?>(null)
+    /** The maps' part of the box (some are missing), and the route / track it was looked up for: another one closes it. */
+    private var mapsAsk by mutableStateOf(false)
     private var mapsFor: Any? = null
+    /** The tap was on a route without straight parts: it starts by itself once the maps are there ([recheckMaps]). */
+    private var startsWhenLoaded = false
     /**
-     * What the start's check and box are about: a shown track by itself, a plan by its points and activity – not the route object, which
-     * a new routing (maps or ways arriving) replaces with the same plan (captain: the box hid, the tap did nothing).
+     * What the start's check and box are about: a shown track by itself, a plan by its edits and what it is routed for – not the route
+     * object or the points' snap, which a new routing (maps or ways arriving) replaces with the same plan (captain: the box hid, the
+     * tap did nothing). An edit taken back with Undo is another plan here: the old tap's box and start do not come back.
      */
-    private fun startKey(): Any? = shown ?: startRoute?.let { waypoints.toList() to activity }
+    private fun planKey(): Any = shown ?: listOf(plan.edits, activity, sac, planRoute.trails)
+    private fun startKey(): Any? = shown ?: startRoute?.let { planKey() }
     /** The running map check before the start: a token of its own per tap, so an answer that never came blocks no later tap. */
     private var mapsChecking: Any? = null
     /** A map check before the start runs: the button says it is busy, a second tap asks again. */
@@ -179,8 +180,8 @@ class TourSession(
     private val CHECK_HANG_MS = 4_000L
     /** The box before the start; null = none. */
     val startBox: StartBox? get() {
-        val maps = mapsAsk?.takeIf { recState.value == null && mapsFor == startKey() }
-        return if (straightOpen || maps != null) StartBox(straightOpen, maps) else null
+        val maps = mapsAsk && recState.value == null && mapsFor == startKey()
+        return if (straightOpen || maps) StartBox(straightOpen, maps) else null
     }
 
     /**
@@ -202,26 +203,44 @@ class TourSession(
             mapsChecking = null; startChecking = false
             if (recState.value != null) return@mapsMissing
             if (of != startKey()) { Problems.trace("tour", "Los geht's: the plan changed during the map check – checked again"); checkStart(); return@mapsMissing }
-            straightAsk = straight; mapsAsk = if (missing) StartMaps.MISSING else null; mapsFor = of
+            straightAsk = straight; mapsAsk = missing; mapsFor = of; startsWhenLoaded = !straight
             if (missing || straight) Problems.trace("tour", "Los geht's: box before the start (${if (missing) "maps missing" else ""}${if (missing && straight) ", " else ""}${if (straight) "straight parts" else ""})")
             if (missing) host.loadMissingMaps(line, activity)
             if (!straight && !missing) startNavigation(force = true)
         }
     }
 
-    /** While the box is open (about every 2 s): everything came meanwhile → it says so; nothing starts by itself. */
-    fun recheckMaps() {
+    /**
+     * While the box is open (about every 2 s): everything came meanwhile → the box goes and the tour the user tapped for starts (owner:
+     * no second tap). [inFront]: the app is on the screen – Android refuses a recording started from behind a locked screen, so the
+     * box waits until the user is back; Save's name dialog is not cut off either. A route with straight parts, at the tap or since,
+     * never starts without its own answer.
+     */
+    fun recheckMaps(inFront: () -> Boolean) {
         val of = mapsFor
         val line = shown?.points ?: startRoute?.points ?: return
-        if (startBox?.maps != StartMaps.MISSING) return
-        host.mapsMissing(line, activity, fresh = true) { missing -> if (!missing && mapsFor == of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
+        if (startBox?.mapsMissing != true) return
+        host.mapsMissing(line, activity, fresh = true) { missing ->
+            if (missing || startBox?.mapsMissing != true || mapsFor != of || !inFront() || save.ask != null) return@mapsMissing
+            if ((shown?.points ?: startRoute?.points) != line) return@mapsMissing // routed again meanwhile: the next look checks the new line
+            mapsAsk = false
+            when {
+                shown == null && planHasStraightLegs() -> straightAsk = true
+                startsWhenLoaded -> { Problems.trace("tour", "Los geht's: all maps are here – the tour starts"); startNavigation(force = true) }
+                else -> Problems.trace("tour", "Los geht's: all maps are here, the straight parts were routed meanwhile – the route is the user's to check")
+            }
+        }
     }
 
+    /** What the box is about, as state: when it changes, [dropStaleStart] forgets the tap – going back to the old choice starts nothing. */
+    val startAbout: Any? get() = if (mapsAsk) planKey() else null
+    fun dropStaleStart() { if (mapsAsk && mapsFor != planKey()) mapsAsk = false }
+
     /** „Los geht's“ in the box. */
-    fun startConfirmed() { mapsAsk = null; straightConfirmed() }
+    fun startConfirmed() { mapsAsk = false; straightConfirmed() }
 
     /** „Abbrechen“: stays in Plan, the loading goes on. */
-    fun startCancelled() { mapsAsk = null; straightAsk = false }
+    fun startCancelled() { mapsAsk = false; straightAsk = false }
 
     private var startJob: Job? = null
     /** The start's reads of the active tour both failed: not known whether an interrupted tour waits ([readBeforeNewTour]). */

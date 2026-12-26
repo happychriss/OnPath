@@ -30,10 +30,10 @@ abstract class StartBoxProgressGallery(fontScale: Float = 1f, private val boxWid
 
     private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null, bar: String? = null) =
         com.onpath.app.ui.tour.StartBoxLoad(percent, line, paused, offline, bar)
-    private fun box(maps: com.onpath.app.ui.tour.StartMaps, straight: Boolean = false, l: com.onpath.app.ui.tour.StartBoxLoad? = null) =
+    private fun box(maps: Boolean, straight: Boolean = false, l: com.onpath.app.ui.tour.StartBoxLoad? = null) =
         startMessage(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l)
     private fun count(done: Int, all: Int) = Txt.s(Res.string.maps_bg_areas_count, done, all)
-    private val missing = com.onpath.app.ui.tour.StartMaps.MISSING
+    private val missing = true
 
     /** Loading with the time (at the bar's right end, Fassung C), without a reliable time, with the straight parts too. */
     @Test fun loading() = paparazzi.snapshot {

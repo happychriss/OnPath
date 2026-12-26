@@ -686,7 +686,7 @@ class TourSessionFlowTest {
     @Test fun missingMapsAskBeforeTheStartAndLosGehtsStarts() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
         ui { session.startNavigation() }
-        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
         assertEquals(listOf("a.b.c.d.e"), mapsAsked)
         assertTrue("what is missing is asked for while the box is open", log.any { it.startsWith("loadMissingMaps(a.b.c.d.e") })
         assertEquals("nothing sent", emptyList<String>(), actions())
@@ -720,7 +720,7 @@ class TourSessionFlowTest {
         assertEquals("an old answer starts nothing", emptyList<String>(), actions())
         mapsMissingNow = true
         ui { newest(true) }
-        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
         assertFalse(session.startChecking)
     }
 
@@ -733,10 +733,10 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         routeNow = routeFor(plan.points.toList())
         ui { mapsDone!!(true) }
-        assertEquals("the box for the same plan", StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals("the box for the same plan", StartBox(straight = false, mapsMissing = true), session.startBox)
         assertEquals("asked once, not again for the new object", 1, mapsAsked.size)
         routeNow = routeFor(plan.points.toList())
-        assertEquals("routed again while it is open: the box stays", StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals("routed again while it is open: the box stays", StartBox(straight = false, mapsMissing = true), session.startBox)
         ui { session.startCancelled() }
         mapsHold = true
         ui { session.startNavigation() }
@@ -756,7 +756,7 @@ class TourSessionFlowTest {
     @Test fun straightPartsAndMissingMapsAreOneBox() {
         create(); routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = true
         ui { session.startNavigation() }
-        assertEquals(StartBox(straight = true, maps = StartMaps.MISSING), session.startBox)
+        assertEquals(StartBox(straight = true, mapsMissing = true), session.startBox)
         ui { session.startConfirmed() }
         assertNull("no second box", session.startBox)
         assertEquals(listOf("START"), actions())
@@ -765,14 +765,40 @@ class TourSessionFlowTest {
     /** Loading finishes while the box is open: the tour the user tapped for starts, without a second tap (Chriss 2026-12-26). */
     @Test fun loadedWhileTheBoxIsOpenStartsTheTourOnce() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        var inFront = true
+        fun look() = ui { session.recheckMaps { inFront } }
         ui { session.startNavigation() }
-        ui { session.recheckMaps() }
+        look()
         assertEquals("the start takes what Plan knows, the open box looks again", listOf(false, true), mapsFresh)
-        assertEquals("still loading: nothing starts", emptyList<String>(), actions())
-        mapsMissingNow = false
-        ui { session.recheckMaps() }
-        assertNull("the box goes", session.startBox)
-        assertEquals("and the tour starts by itself", listOf("START"), actions())
+        assertEquals("still loading: the box stays", StartBox(straight = false, mapsMissing = true), session.startBox)
+        mapsMissingNow = false; inFront = false
+        look()
+        assertEquals("the phone is locked: it waits", emptyList<String>(), actions())
+        assertEquals("… with its box", true, session.startBox?.mapsMissing)
+        // the user cancels: nothing starts, then or later
+        ui { session.startCancelled() }; inFront = true
+        look()
+        assertEquals(emptyList<String>(), actions())
+        // an edit and its Undo: the same points, but the tap is over
+        mapsMissingNow = true; ui { session.startNavigation() }
+        assertEquals(true, session.startBox?.mapsMissing)
+        ui { planEdit.removePoint(3) }; ui { planEdit.undoStep() }; routeNow = routeFor(plan.points.toList()); mapsMissingNow = false
+        look()
+        assertNull(session.startBox)
+        assertEquals("the route was changed: nothing starts", emptyList<String>(), actions())
+        // straight parts came into the route meanwhile: their question, no start
+        mapsMissingNow = true; ui { session.startNavigation() }
+        routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = false
+        look()
+        assertEquals(StartBox(straight = true, mapsMissing = false), session.startBox)
+        assertEquals(emptyList<String>(), actions())
+        ui { session.startCancelled() }; routeNow = routeFor(plan.points.toList())
+        // back in front with everything here: it starts, once
+        mapsMissingNow = true; ui { session.startNavigation() }; mapsMissingNow = false
+        look(); look()
+        assertNull(session.startBox)
+        assertEquals(listOf("START"), actions())
+        assertEquals("the plan is followed", "abcde", filesNow())
     }
 
     /** The plan changed under the open box, or while the maps were looked up: the old answer never counts. */
@@ -796,7 +822,7 @@ class TourSessionFlowTest {
         shownNow = ShownTrack(null, "Shown track", listOf(listOf(far, a, b)), emptyList(), 1.0, 0.0, 0.0, 1.0)
         ui { session.startNavigation() }
         assertEquals(listOf("fab"), mapsAsked)
-        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
         assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadMissingMaps(") })
         ui { session.startConfirmed() }
         assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })
