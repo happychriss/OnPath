@@ -22,7 +22,7 @@ const store = {
     return { size: length, body: new Blob([b]).stream() };
   },
 };
-const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2 }, WRONG_KM = 10, STREET_KM = 1;
+const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5 }, WRONG_KM = 10, STREET_KM = 1;
 const memory = new Map(), counts = new Map(), costs = new Map();
 await search("x", HILDEN, new Reader(store, memory)); // the towns and peaks into memory
 const kept = [...memory].filter(([k]) => !k.startsWith("cell ")), tables = kept.map(([, v]) => v).filter((v) => v?.head), where = memory.get("cells.json.gz");
@@ -43,12 +43,14 @@ function named(names, name, p, within) {
 
 /** Does the index hold the right answer near [p]? */
 async function known(kind, name, p, within) {
-  if (kind !== "address" && kind !== "restaurant") return tables.some((names) => named(names, name, p, within).some((i) => kind !== "station" || names.kindOf(i) === "train"));
+  const poi = ["restaurant", "sight", "hotel"].includes(kind);
+  if (kind !== "address" && kind !== "restaurant" && tables.some((names) => named(names, name, p, within).some((i) => kind !== "station" || names.kindOf(i) === "train"))) return true;
+  if (kind !== "address" && !poi) return false;
   const { number, named: words } = parts(name), reader = new Reader(store, new Map(kept));
   for (const c of cellsAround(p.lat, p.lon)) {
     const names = await reader.area(c);
     if (!names) continue;
-    if (kind === "restaurant") { if (named(names, name, p, within).length) return true; continue; }
+    if (poi) { if (named(names, name, p, within).length) return true; continue; }
     for (const i of named(names, words.join(" "), p, 5)) {
       if (!names.houseLen[i]) continue;
       const from = at(names, i), houses = (await reader.houses(c, names.houseOff[i], names.houseLen[i])).split("\n").map((l) => l.split("\t"));

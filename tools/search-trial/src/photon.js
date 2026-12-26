@@ -3,6 +3,7 @@ const TAGS = {
   street: ["highway", "residential"], address: ["place", "house"], peak: ["natural", "peak"], hut: ["tourism", "alpine_hut"], train: ["railway", "station"],
   restaurant: ["amenity", "restaurant"], cafe: ["amenity", "cafe"], bar: ["amenity", "bar"], fast_food: ["amenity", "fast_food"], hotel: ["tourism", "hotel"],
   guest_house: ["tourism", "guest_house"], hostel: ["tourism", "hostel"], museum: ["tourism", "museum"], camping: ["tourism", "camp_site"], castle: ["historic", "castle"],
+  attraction: ["tourism", "attraction"], church: ["amenity", "place_of_worship"], airport: ["aeroway", "aerodrome"],
 };
 const TYPE = { street: "street", address: "house", place: "city" };
 

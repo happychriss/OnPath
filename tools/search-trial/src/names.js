@@ -30,6 +30,26 @@ const LEFT_OUT = 0.6;
 const lettersOf = (code) => code.reduce((m, c) => m | 1 << (c >= 97 ? c - 97 : 26), 0);
 const over = (m, max) => { let n = 0; for (; m; m &= m - 1) if (++n > max) return true; return false; };
 
+const padded = (length) => length + ((4 - (length % 4)) % 4);
+
+/** A names file from its stream into one buffer of the right size, which its first line tells: the big ones fit into a
+ *  worker's memory once, not twice. */
+export async function unpack(stream) {
+  let start = new Uint8Array(0), all = null, at = 0;
+  for await (const part of stream) {
+    if (all) { all.set(part, at); at += part.length; continue; }
+    const more = new Uint8Array(start.length + part.length);
+    more.set(start); more.set(part, start.length);
+    start = more;
+    const end = start.indexOf(10) + 1;
+    if (!end) continue;
+    all = new Uint8Array(JSON.parse(dec.decode(start.subarray(0, end))).sections.reduce((n, [, length]) => n + padded(length), end));
+    all.set(start); at = start.length;
+  }
+  if (!all || at !== all.length) throw new Error("a names file is cut off");
+  return all.buffer;
+}
+
 export class Names {
   constructor(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -39,7 +59,7 @@ export class Names {
     for (const [name, length] of this.head.sections) {
       const V = VIEW[name] ?? Uint8Array;
       this[name] = new V(buffer, at, length / V.BYTES_PER_ELEMENT);
-      at += length + ((4 - (length % 4)) % 4);
+      at += padded(length);
     }
     this.groups = [];
     let first = 0, offset = 0;
