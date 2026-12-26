@@ -77,6 +77,13 @@ class OwnSearchTest {
             assertEquals(listOf("Rose", "Rosen"), hits.map { it.place.name })
             assertTrue(hits.none { it.part })
 
+            // recorded from the service (2026-12-26, asked from Hilden)
+            own = { 200 to """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[6.93646,51.16914]},"properties":{"osm_key":"place","osm_value":"house","type":"house","exact":true,"street":"Mittelstraße","housenumber":"40","city":"Hilden"}},
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[6.93204,51.16826]},"properties":{"osm_key":"amenity","osm_value":"restaurant","type":"other","exact":true,"name":"Restaurant Olive","city":"Hilden"}},
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[11.16463,46.67135]},"properties":{"osm_key":"place","osm_value":"town","type":"city","exact":false,"name":"Meran","countrycode":"IT","country":"Italien"}}]}""" }
+            assertEquals(listOf("Mittelstraße 40, address, Hilden", "Restaurant Olive, restaurant, Hilden", "Meran, place, Italien"),
+                both.search("Mittelstraße 40 Hilden", 51.17, 6.93).map { "${it.name}, ${it.kind}, ${it.address}" })
+
             photon = 503 to "busy"
             own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false)) }
             assertEquals("Photon down: the own rows stay", listOf("Rosengarten"), ask())

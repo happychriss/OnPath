@@ -389,13 +389,14 @@ object SearchRanking {
 
     /**
      * OnPath's own search ([OwnSearchFirst]) has weighed town, distance and house number already: its rows keep their order
-     * among each other – a row ranks at least as high as the ones behind it, on the shared scale.
+     * among each other – a row ranks at least as high as the ones behind it, on the shared scale. Also one that is only near the
+     * text before one that fits it: „Meraan“ is Meran, not the village in Tunisia with that name.
      */
     private fun inOwnOrder(hits: List<SearchHit>): List<SearchHit> {
         val out = hits.toMutableList()
         for (i in out.lastIndex - 1 downTo 0) {
             val next = out[i + 1]
-            if (out[i].part == next.part && ORDER.compare(out[i], next) >= 0) out[i] = out[i].copy(tier = next.tier, score = next.score + 0.001)
+            if (ORDER.compare(out[i], next) >= 0) out[i] = out[i].copy(part = next.part, tier = next.tier, score = next.score + 0.001)
         }
         return out
     }

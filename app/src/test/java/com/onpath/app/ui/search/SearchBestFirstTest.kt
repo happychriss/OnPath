@@ -84,6 +84,13 @@ class SearchBestFirstTest {
             assertEquals("$text: ${s.ids()}", airport.id, s.ids().first())
             assertTrue("the streets stay below it: ${s.ids()}", s.ids().size >= 3)
         }
+        // OnPath's own search keeps its order: „Meraan“ is Meran, though a village in Tunisia is written just so
+        val own = listOf(Place("o:meran", "Meran", "place", 46.67135, 11.16463, sub = "town", source = Place.Source.ONLINE, cc = "IT", exact = false),
+            Place("o:tunisia", "المرعنية", "place", 34.72816, 10.49147, sub = "village", source = Place.Source.ONLINE, cc = "TN", exact = true))
+        val s = start(Service(own), Service(null))
+        s.on { onQuery("Meraan") }
+        waitFor("the own search answered") { s.ui.onlineState == OnlineState.DONE }
+        assertEquals(own.map { it.id }, s.ids().filter { it.startsWith("o:") })
     }
 
     @Test fun aPlacePickedOnceIsFoundAgainWithoutANetwork() = ended {
