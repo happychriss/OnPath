@@ -10,7 +10,7 @@ let fresh = true;
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url), headers = { "cache-control": "no-store", "content-type": "application/json", "x-robots-tag": "noindex" };
+    const url = new URL(request.url), headers = { "cache-control": "no-store", "content-type": "application/json", "x-robots-tag": "noindex", "x-version": env.VERSION?.id ?? "" };
     const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
     if (request.method !== "GET" || !["/", "/ping", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
     if (env.RATE && !(await env.RATE.limit({ key: "all" })).success) return answer({ error: "too many requests" }, 429);

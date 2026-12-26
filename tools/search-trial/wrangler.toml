@@ -17,6 +17,10 @@ region = "aws:eu-central-1"
 enabled = true
 invocation_logs = false
 
+# every answer names its version (x-version): a new one is measured beside the one online before it takes over
+[version_metadata]
+binding = "VERSION"
+
 [[r2_buckets]]
 binding = "INDEX"
 bucket_name = "onpath-search-trial"
