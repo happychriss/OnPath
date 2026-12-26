@@ -2897,7 +2897,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "fdbbb1e15c5b6764312f7ad323f6e5f9f7753a4e",
+      "blob": "3bf662201bfbefb26517ecb42216741473cf4974",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
@@ -2918,7 +2918,8 @@
         "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang\"",
         "fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =",
         "urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
-        "const val PLACES_LIMIT = 5"
+        "const val PLACES_LIMIT = 5",
+        "answer.indexOfFirst { it.id == row.id || SearchMerge.samePlace(it, row) }.let { if (it < 0) Int.MAX_VALUE else it }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {

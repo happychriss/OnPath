@@ -339,10 +339,18 @@ object OnlineRanking {
         }.map { it.value }.let { ownOrder(it, results) }
     }
 
-    /** [sorted] with the rows of OnPath's own search ([Place.exact]) in the order they came in [answer]; every other row stays where it is. */
+    /**
+     * [sorted] with its rows of OnPath's own search ([Place.exact]) in the order they came in [answer]; every other row stays
+     * where it is. Only moved, never added or lost: a row that [answer] does not have comes after the others.
+     */
     fun ownOrder(sorted: List<Place>, answer: List<Place>): List<Place> {
-        val own = answer.filter { it.exact != null }.iterator()
-        return sorted.map { if (it.exact != null) own.next() else it }
+        val slots = sorted.indices.filter { sorted[it].exact != null }
+        val rows = slots.map { sorted[it] }.sortedBy { row ->
+            answer.indexOfFirst { it.id == row.id || SearchMerge.samePlace(it, row) }.let { if (it < 0) Int.MAX_VALUE else it }
+        }
+        val out = sorted.toMutableList()
+        slots.forEachIndexed { i, at -> out[at] = rows[i] }
+        return out
     }
 
     /** Larger than the distance penalty of the far side of the world (10 · ln(20 000 km) ≈ 99). */

@@ -77,6 +77,12 @@ class OwnSearchTest {
             assertEquals(listOf("Rose", "Rosen"), hits.map { it.place.name })
             assertTrue(hits.none { it.part })
 
+            // two of its rows became one, and one it never sent: the rows left keep their place in its order, none comes back or is lost
+            val (a, b, c) = listOf("a" to 46.1, "b" to 46.2, "c" to 46.3).map { (n, lat) -> Place(n, n, "cafe", lat, 11.0, exact = true) }
+            val photons = Place("p", "p", "cafe", 46.4, 11.0)
+            assertEquals(listOf("a", "p", "c"), OnlineRanking.ownOrder(listOf(c, photons, a), listOf(a, b, c)).map { it.id })
+            assertEquals(listOf("a", "p", "b", "c"), OnlineRanking.ownOrder(listOf(c, photons, b, a), listOf(a, b)).map { it.id })
+
             // recorded from the service (2026-12-26, asked from Hilden)
             own = { 200 to """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[6.93646,51.16914]},"properties":{"osm_key":"place","osm_value":"house","type":"house","exact":true,"street":"Mittelstraße","housenumber":"40","city":"Hilden"}},
                 {"type":"Feature","geometry":{"type":"Point","coordinates":[6.93204,51.16826]},"properties":{"osm_key":"amenity","osm_value":"restaurant","type":"other","exact":true,"name":"Restaurant Olive","city":"Hilden"}},
