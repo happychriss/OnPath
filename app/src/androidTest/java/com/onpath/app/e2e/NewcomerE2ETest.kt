@@ -118,7 +118,7 @@ class NewcomerE2ETest : E2EBase() {
         sh("settings put global animator_duration_scale 1")
     }
 
-    @Test fun newcomerFilm() {
+    fun newcomerFilm() {
         sh("cmd locale set-app-locales ${ctx.packageName} --user 0 --locales de-DE"); java.util.Locale.setDefault(java.util.Locale.GERMANY)
         sh("mkdir -p /sdcard/e2e"); sh("settings put global animator_duration_scale 1")
         n.freshStart()
@@ -247,7 +247,7 @@ class NewcomerE2ETest : E2EBase() {
         n.assertNoProblems()
     }
 
-    fun newcomerStartOffline() {
+    @Test fun newcomerStartOffline() {
         n.freshStart(online = false)
 
         // the first page works without a network: Continue → Android's dialog → allow. After newcomerPath in the same
@@ -291,11 +291,13 @@ class NewcomerE2ETest : E2EBase() {
         if (findFresh(goOn, 60_000) == null) { n.pic("no-window-offline"); fail("„Detailkarte laden“ offline: no window – ${state()}") }
         clickText(Txt.s(Res.string.maps_to_background))
         assertTrue("„OK“ closes the window", goneFresh(goOn, 15_000))
+        n.pic("after-ok")
 
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
         val offlineSign = By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.maps_first_offline)) + "|" +
             Pattern.quote(Txt.s(Res.string.maps_offline_text)) + "|" + Pattern.quote(Txt.s(Res.string.maps_sign_offline)) + ".*|" + Pattern.quote(Txt.s(Res.string.maps_card_offline))))
         val sign = findFresh(offlineSign, 60_000) ?: findFresh(By.descContains(Txt.s(Res.string.maps_first_offline)), 5_000)
+        android.util.Log.i("SURVEY", "sign ${sign?.text} own ${n.ownState(own)} ui ${n.loadUi()} floats ${com.onpath.app.ui.common.Floats.blocks} top ${n.read { it.mapData.topBoxShown }} strip ${n.read { it.mapData.backgroundStripShown }} areas ${n.read { v -> v.cells.states.value.toString().take(900) }}")
         if (sign == null) { n.pic("no-offline-word"); fail("offline first start: no word that the map needs a connection – ${state()}") }
         n.pic("map-offline")
 
