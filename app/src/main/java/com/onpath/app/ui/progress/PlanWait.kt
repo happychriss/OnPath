@@ -38,8 +38,9 @@ object PlanWait {
 /**
  * The ONE wait sign while the user waits for a plan or a day (item route-not-ready, rule 3; owner's variant A): the map
  * wait and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
- * the flow and the map „Im Hintergrund laden“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
- * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). Never over the phone setup or Settings.
+ * the flow and the map „Weitermachen“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
+ * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). The phone's first map is
+ * the same box as a sheet from the bottom ([FirstMapSheet]), its „Abbrechen“ stops the load. Never over the phone setup or Settings.
  */
 @Composable
 fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
@@ -90,12 +91,13 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
         else -> {
             val m = shown.map
             val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { stop(); vm.mapData.hideLoadModal() },
-                onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting)
+                onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting, onStop = { stop(); vm.mapData.stopFirstMap() })
             if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb)
             else listOf(WaitButton(str(Res.string.maps_to_background), toBackground))
         }
     }
-    WaitWindowDialog(window, buttons, onSetting)
+    val firstMap = shown.content == OneWait.Content.MAP && shown.map?.let { it.firstMap && it.kind != MapLoadUi.Kind.FAILED } == true
+    if (firstMap) FirstMapSheet(window, buttons, onSetting) else WaitWindowDialog(window, buttons, onSetting)
 }
 
 /** How often the owner looks (the route's bar creeps smoothly between the router's reports). */

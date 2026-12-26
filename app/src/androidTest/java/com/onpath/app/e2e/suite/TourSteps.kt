@@ -128,7 +128,7 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
     /**
      * Walking along the route (test GPS), then in Plan during the tour a point ahead held → Delete: no question, the
      * passed start stays, the point is gone, the route follows from the position to the rest, the recording goes on;
-     * „Carry on“ → Navigate again.
+     * „Continue“ → Navigate again.
      */
     fun removePointOnTheWay() {
         tourRuns()

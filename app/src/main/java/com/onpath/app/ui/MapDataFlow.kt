@@ -284,7 +284,7 @@ class MapDataFlow(
             ?.takeIf { !(it is CellCardUi.Done && jobWaited) }
             ?: CellCards.firstStart(cellJob, cells.downloadsAvailable,
                 noDetailedMap = installed.isEmpty() && host.missing.any { !it.name.startsWith("segments") },
-                waitingForPosition = t3Pending && mode == AppMode.PLAN, hidden = firstStartHidden,
+                waitingForPosition = t3Pending && mode == AppMode.PLAN, hidden = firstStartHidden || firstMapStopped,
                 permission = tracker.hasPermission())
 
     private fun builtCard(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>,
@@ -293,7 +293,7 @@ class MapDataFlow(
             settings.mapsWifiOnly, mobileDeclined)
 
     private fun showCellJob(j: com.onpath.app.cells.CellJob?) {
-        j ?: return
+        j ?: return; firstMapWhy.asked(j.why)
         if (j.cells.isEmpty()) return // only a route's margin: quiet (the background chip shows it), no card
         val waits = MapLoadWait.waits(j, viewWithoutDetail) // never the map for here
         routingForCells(j.cells, wait = waits) // routing data comes with the map
@@ -327,7 +327,8 @@ class MapDataFlow(
             " → shares ${progressMemory.shares.encode()}")
     })
     /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Abbrechen hides it ([firstMapHidden]). */
-    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); private val firstMapWhy = FirstMapReason({ cells.noMapYet() }, com.onpath.app.data.Prefs(app))
+    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); var firstMapStopped by mutableStateOf(com.onpath.app.data.Prefs(app).firstMapStopped); private set
+    private val firstMapWhy = FirstMapReason({ cells.noMapYet() }, com.onpath.app.data.Prefs(app)) { firstMapStopped = it }
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
     /**
@@ -502,9 +503,8 @@ class MapDataFlow(
     }
 
     /**
-     * The window's „Abbrechen“ (owner: „dann lädt es halt im Hintergrund weiter“): only the window goes. Map areas,
-     * a trip's other days and routing data load on, the found place and the points stay; another place may show it again. (Cancel does not stop the loads: on the Pixel 7 nothing came any more
-     * and the box before the start stayed.)
+     * The window's „Weitermachen“: only the window goes. Map areas, a trip's other days and routing data load on, the
+     * found place and the points stay; another place may show it again.
      */
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
@@ -527,9 +527,7 @@ class MapDataFlow(
     }
 
     /** The tap question answered: Load → the regions load (modal), Not now → nothing. */
-    fun answerLoadAsk(load: Boolean) {
-        val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at)
-    }
+    fun answerLoadAsk(load: Boolean) { val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at) }
     /** The overview pill tapped (owner, 2b): loads at once; the loading window says the size, Abbrechen stops it. */
     fun loadArea(p: GeoPoint) {
         if (mode == AppMode.PLAN && cells.downloadsAvailable) safeCells("tap") { showCellJob(cellTriggers.pointSet(p, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, p))) }
@@ -594,11 +592,12 @@ class MapDataFlow(
     /** Card → OK / Not now / ×: the card goes; cells still loading go on (Settings → Offline maps shows them). */
     fun closeCellCard() { if (cellJob == null) firstStartHidden = true; cellJob = null; mobileDeclined = false }
 
+    /** The first map's „Abbrechen“ (owner 2026-12-25): it really stops, the routing data beside it too, also after a restart ([FirstMapReason.stop]). */
+    fun stopFirstMap() { firstMapWhy.stop(); if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading(); hideLoadModal() }
     /** Overlay → Cancel: stop loading the areas of this job (installed ones stay; setting a point there asks again). */
     fun cancelCellLoading() {
-        val job = cellJob ?: return
-        val inst = cells.installed.value.map { it.id }.toSet()
-        safeCells("cancel") { cells.cancel(job.cells.filter { it !in inst || job.why == com.onpath.app.cells.CellWhy.UPDATE }) }
+        val job = cellJob ?: return; Problems.trace("cells", "Loading of ${job.cells.size} region(s) stopped by the user")
+        safeCells("cancel") { cells.cancel(if (job.why == com.onpath.app.cells.CellWhy.UPDATE) job.cells else FirstMapReason.dropped(job, cells.installed.value.mapTo(HashSet()) { it.id }, cells.states.value.keys)) }
         closeCellCard()
     }
 
@@ -616,7 +615,7 @@ class MapDataFlow(
         val all = cells.clearAll()
         if (all.isNotEmpty()) removeRoutingParts(all, emptyList())
         cleanupPreview = null
-        closeCellCard(); t3Pending = true
+        closeCellCard(); t3Pending = true; firstMapWhy.asked()
         // the user confirmed it on the Offline maps page: the result is a plain line there, nothing on the map (owner)
         offlineResult = OfflineResult.removed(all.size, bytes, afterTour = false)
     }
@@ -724,7 +723,7 @@ class MapDataFlow(
                 val want = cellTriggers.preview(p, com.onpath.app.cells.CellWhy.HERE)
                 val own = want.firstOrNull()
                 if (own == null) { hereAsk = null; return@safeCells }
-                if (!cells.downloadsAvailable || own in hereDeclined) return@safeCells
+                if (!cells.downloadsAvailable || own in hereDeclined || firstMapStopped) return@safeCells
                 scope.launch {
                     val built = try { hereChecking = true; withContext(Dispatchers.IO) { cells.builtOnServer(want) } } finally { hereChecking = false }
                     if (cellTriggers.hereUnasked(want, built)) {

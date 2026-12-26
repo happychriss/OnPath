@@ -160,6 +160,17 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .menuhead .addr { display: block; }
 .placecard.pinmenucard { top: auto; bottom: 16px; padding: 0; gap: 0; overflow: hidden auto; }
 .placecard.pinmenucard .pointmenu { min-width: 0; }
+/* the found place's menu grows out of its pin, as a card it comes up from the bottom (the app's PinMenuOverlay: 220 ms, from
+   0.7); popup and tip share the pin's end as their origin – the popup itself carries the map's own transform */
+@keyframes pinmenuopens { from { opacity: 0; transform: scale(.7); } 50% { opacity: 1; } }
+@keyframes pincardopens { from { opacity: 0; transform: translateY(32px); } 50% { opacity: 1; } }
+.pinmenu.opens > * { animation: pinmenuopens .22s cubic-bezier(0, 0, .2, 1); }
+.pinmenu.opens.maplibregl-popup-anchor-bottom > .maplibregl-popup-content { transform-origin: 50% calc(100% + 10px); }
+.pinmenu.opens.maplibregl-popup-anchor-bottom > .maplibregl-popup-tip { transform-origin: 50% 100%; }
+.pinmenu.opens.maplibregl-popup-anchor-top > .maplibregl-popup-content { transform-origin: 50% -10px; }
+.pinmenu.opens.maplibregl-popup-anchor-top > .maplibregl-popup-tip { transform-origin: 50% 0; }
+.placecard.pinmenucard.opens { animation: pincardopens .22s cubic-bezier(0, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .pinmenu.opens > *, .placecard.pinmenucard.opens { animation: none; } }
 @media (max-width: 700px) { .placecard.pinmenucard { bottom: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); } }
 
 /* ---- menus (☰, ⋯) ---- */

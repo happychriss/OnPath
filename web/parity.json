@@ -14,13 +14,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
-      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan and map stay, Back the same (LongLegAsk.kt cancelFoundPlace – in a tour the map back to my position, app only; search.ts showMenu, Escape in main.ts; Chriss 2026-12-25, reason 4: planner changed alike); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
+      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan and map stay, Back the same (LongLegAsk.kt cancelFoundPlace – in a tour the map back to my position, app only; search.ts showMenu, Escape in main.ts; Chriss 2026-12-25, reason 4: planner changed alike); no name chip on the flight and while the menu is built (SharedPlaceMenu.nameHeld – search.ts nameHeld), the menu grows out of the pin / the card comes up in 220 ms, at once without animations (style.css .opens; Chriss 2026-12-25, reason 4: planner changed alike); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "d0d90f8b9757b67a73d84f4764a7d6218f340a3a"
+      "blob": "f134630c6844a0c9a2b9396e3aeffef06aa5ac7c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "af3eb41c5b29f99f35c65332d0b52033473aa130"
+      "blob": "ab466a7109b7f0336976c271e833f7d29d5903ea"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "4d5c5ea837c8cf5011beba1993271bd3502f4272"
+      "blob": "2ffbaf78662766619a83becb261f4ce9fdf1eccf"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „Weitermachen“ are shared",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "b384a6f27dd4fa7b61aa00da622eacae67b62643"
+      "blob": "cb964dd9288a42c52ebcdbe31488aa4c07de9d29"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -407,7 +407,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "6cac766a1fc747faf99453ee2e5c699d957fa668"
+      "blob": "b294a51a60890c154c33080680da15dcd289074d"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
@@ -417,7 +417,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "fd6c6103157150aa21c6d20c3496386ea3dfa524"
+      "blob": "442a130af1f552f3f56b26813f9296e782bdba5b"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -491,7 +491,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "c84eb815c93aa49e90842dfbc25ea938c1cac867"
+      "blob": "8efb6b9555f1ad3205ae63c184dc700f3631e2a2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -508,7 +508,7 @@
         "web/app/src/activity.ts",
         "web/app/src/style.css"
       ],
-      "blob": "b2315adea7e26296f9f643b4c1d4b54c0050f4a5"
+      "blob": "3981fe1b2e1916aa9a0fa4b3dbbfbc850d3e79bc"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ThumbCard.kt",
@@ -3968,7 +3968,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "fd6c6103157150aa21c6d20c3496386ea3dfa524",
+      "blob": "442a130af1f552f3f56b26813f9296e782bdba5b",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4001,7 +4001,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "b384a6f27dd4fa7b61aa00da622eacae67b62643",
+      "blob": "cb964dd9288a42c52ebcdbe31488aa4c07de9d29",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4033,7 +4033,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "af3eb41c5b29f99f35c65332d0b52033473aa130",
+      "blob": "ab466a7109b7f0336976c271e833f7d29d5903ea",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",

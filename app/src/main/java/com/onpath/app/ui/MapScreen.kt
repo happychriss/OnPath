@@ -182,7 +182,7 @@ fun MapScreen(
                 cam.hintKey = try {
                     val b = map.projection.visibleRegion.latLngBounds
                     listOf(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast).map { kotlin.math.round(it * 1000) / 1000 } +
-                        (if (map.cameraPosition.zoom >= OverviewHintRule.MIN_ZOOM) 1.0 else 0.0)
+                        OverviewHintRule.nearness(map.cameraPosition.zoom)
                 } catch (e: Exception) {
                     Problems.warn("map", "Visible map area unknown; overview hint hidden", e); null
                 }
@@ -225,11 +225,11 @@ fun MapScreen(
         // the view key is followed here, not read by the screen: a pan changes it many times a second (smooth map)
         var viewMissing by remember { mutableStateOf(emptySet<com.onpath.app.cells.CellId>()) }; var viewAmount by remember { mutableStateOf<LoadAmount?>(null) } // OverviewHintRule.coming, the pill's size
         val overviewView by produceState(false, generation) {
-            snapshotFlow { cam.hintKey }.collectLatest { k ->
+            snapshotFlow { cam.hintKey to vm.mapData.firstMapStopped }.collectLatest { (k, stopped) ->
                 val m = if (k == null) null else withContext(Dispatchers.IO) { vm.mapData.overviewOnly(k[0], k[1], k[2], k[3]) }
                 viewMissing = m.orEmpty()
                 vm.mapData.viewWithoutDetail = m != null // a route computed while the view has no detailed map is waited for (modal)
-                value = m != null && k!![4] > 0; viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.target(k, m)) }
+                value = m != null && OverviewHintRule.near(k!![4], stopped); viewAmount = if (m == null) null else withContext(Dispatchers.IO) { vm.mapData.areaAmount(OverviewHintRule.target(k, m)) }
             }
         }
         val viewComing = rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }.value || vm.mapData.hereChecking || vm.planRun.routing // a route brings its maps
@@ -686,7 +686,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         val t = try { c.map.cameraPosition.target } catch (e: Exception) {
             Problems.warn("map", "Camera position unreadable; shared place menu waits", e); null
         }
-        vm.searchFlow.openSharedMenuIfArrived(t?.latitude, t?.longitude, c.metersPerPixel(), c.dpToPx(SharedPlaceMenu.ARRIVED_DP).toDouble())
+        vm.searchFlow.openSharedMenuIfArrived(t?.latitude, t?.longitude, c.metersPerPixel(), c.dpToPx(SharedPlaceMenu.ARRIVED_DP).toDouble(), c.flights.flying)
     }
     // Marked route networks always show (owner): the band of the current activity.
     LaunchedEffect(c, vm.planRoute.activity, vm.planRoute.sac) { c.setOverlay(vm.planRoute.activity, true, vm.planRoute.sac) }

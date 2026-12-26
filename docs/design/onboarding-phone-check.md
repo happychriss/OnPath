@@ -44,8 +44,8 @@ same texts everywhere.
     it; the website's help is only a small link under them.
 
 **Ways in**
-14. First start: the guide opens on the first missing step, with the welcome on its first page; nothing missing → no
-    page. The step count never changes under a page.
+14. First start: the welcome page once, then the guide on the first missing step; nothing missing → neither. The step
+    count never changes under a page.
 15. Before a tour: a missing required item opens the guide and the tour starts at its end; missing recommended items
     never block, and "Later" keeps them quiet for a while.
 16. Tapping locate without location access opens the location steps.

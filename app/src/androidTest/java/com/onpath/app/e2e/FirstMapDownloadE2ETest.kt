@@ -147,7 +147,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         shot("planned")
 
-        // „Abbrechen“ in the loading window only hides it: the map loads on in the background (Chriss 2026-11-29 22:10; Pixel 7
+        // „Weitermachen“ in the loading window only hides it: the map loads on (Chriss 2026-11-29 22:10; Pixel 7
         // 2026-11-30 01:34: after it nothing came any more, also with a network)
         val trento = GeoPoint(46.0700, 11.1200)
         val there = CellId.at(trento)!!
@@ -157,8 +157,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
         waitUntil("the loading window for the second area", 20_000L, onTimeout = { shot("no-second-window"); state() }) { window() != null }
         scenario.onActivity { vm(it).mapData.cancelLoadModal() }
-        assertTrue("Abbrechen closes the window", window() == null)
-        waitUntil("the second area loads on after Abbrechen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        assertTrue("Weitermachen closes the window", window() == null)
+        waitUntil("the second area loads on after Weitermachen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
         // from here with the system's animations on (the job turns them off; not during the load: they keep the software
         // renderer busy): the style with the new area, asked 2 s after the join, comes in softly, and the far flight below
         device.executeShellCommand("settings put global animator_duration_scale 1")

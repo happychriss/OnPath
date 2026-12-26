@@ -47,7 +47,7 @@ data class MapLoadUi(
     val late: Boolean = false,
     /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner: Madrid is not „deine Gegend“). */
     val here: Boolean = true,
-    /** The phone's very first map: the window says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „Weiter“ closes it. */
+    /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „Weitermachen“ closes it, „Abbrechen“ stops the load. */
     val firstMap: Boolean = false,
     /** The server builds the map for this place first (queued / building): the window says so (owner, Hinweistext 12). */
     val building: Boolean = false,
@@ -248,7 +248,7 @@ data class MapLoadUi(
         val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
         /** „Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“ */
         val BUILD_TEXT: String get() = Txt.s(Res.string.maps_here_ask_detail)
-        /** „Weitere Kartendaten lade ich im Hintergrund.“ (MD-11, owner) */
+        /** „Die übrigen Karten laden, während du weitermachst.“ (MD-11, owner) */
         val MULTIDAY_TEXT: String get() = Txt.s(Res.string.multiday_maps_rest)
         /** One-time load over mobile data while "Maps only on Wi-Fi" waits (window and question box; setting unchanged). */
         val LOAD_ON_MOBILE: String get() = Txt.s(Res.string.maps_load_on_mobile)

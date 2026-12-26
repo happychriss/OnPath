@@ -1,5 +1,6 @@
-# Search trial (tools/search-trial/README.md): builds the small search index and puts the trial's worker online with a bucket
-# of its own, only by hand. "remove" deletes both again. Touches no planner, no map server, no map files and no production.
+# Search trial (tools/search-trial/README.md): puts the trial's worker online with a bucket of its own,
+# only by hand; "remove" deletes both again. Touches no planner, no map server, no map
+# files and no production.
 # "quality" uses no key and puts nothing online: it builds the index of Europe's towns, peaks and huts and counts the hits.
 name: Search trial
 
@@ -7,12 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = build the index and put the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe"
+        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe"
         type: choice
         options: [deploy, remove, quality]
         default: deploy
       reuse:
-        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew)"
+        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew) · deploy: the quality run whose index goes online"
+        required: false
+      countries:
+        description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
         required: false
 
 permissions:
@@ -26,41 +30,12 @@ concurrency:
 env:
   WRANGLER: wrangler@4.141.0
   WRANGLER_SEND_METRICS: "false"
-  # Hilden, Meran, Colmar
-  CELLS: 10/531/342 10/543/361 10/532/355
 
 jobs:
-  build:
-    if: inputs.action == 'deploy'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: "24"
-      - name: Tests
-        working-directory: tools/search-trial
-        run: node --test
-      - name: Index
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          # shellcheck disable=SC2086
-          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns | tee -a "$GITHUB_STEP_SUMMARY"
-          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index $CELLS | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: search-trial-index
-          path: index
-          retention-days: 3
-
   cloud:
-    needs: build
-    if: ${{ !cancelled() && inputs.action != 'quality' && (needs.build.result == 'success' || inputs.action == 'remove') }}
+    if: inputs.action != 'quality'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     environment: test
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -74,8 +49,10 @@ jobs:
       - if: inputs.action == 'deploy'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: search-trial-index
+          name: search-index
           path: index
+          run-id: ${{ inputs.reuse }}
+          github-token: ${{ github.token }}
       - name: Own bucket with the index, worker online
         if: inputs.action == 'deploy'
         run: |
@@ -86,7 +63,9 @@ jobs:
           (cd index && find . -type f | sed 's|^\./||') | while read -r f; do
             npx --yes "$WRANGLER" r2 object put "$BUCKET/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null
           done
-          cd tools/search-trial && npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
+          cd tools/search-trial
+          node --test
+          npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Delete worker and bucket
         if: inputs.action == 'remove'
         run: |
@@ -95,49 +74,60 @@ jobs:
           out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/onpath-search-trial")
           jq -e '.success or any(.errors[]?; .code == 10007)' <<<"$out" > /dev/null || { jq -c .errors <<<"$out"; exit 1; }
-          files="towns.bin.gz"
-          for c in $CELLS; do n=${c#*/}; n=${n/\//-}; files="$files cells/$n.bin.gz cells/$n.houses"; done
-          for f in $files; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
+          for f in towns.bin.gz peaks.bin.gz cells.json.gz pack-{0..11}.bin; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
           npx --yes "$WRANGLER" r2 bucket delete "$BUCKET" --jurisdiction eu
 
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 2 # gentle to the download server, and leaves runners for everyone else
+      max-parallel: 3 # gentle to the download server, and leaves runners for everyone else
       matrix:
-        include:
-          - { part: germany, countries: "DE:germany" }
-          - { part: france, countries: "FR:france" }
-          - { part: italy, countries: "IT:italy SI:slovenia HR:croatia MT:malta" }
-          - { part: iberia, countries: "ES:spain PT:portugal AD:andorra" }
-          - { part: islands, countries: "GB:great-britain IE:ireland-and-northern-ireland IS:iceland" }
-          - { part: middle, countries: "PL:poland CZ:czech-republic SK:slovakia" }
-          - { part: alps, countries: "AT:austria CH:switzerland LI:liechtenstein HU:hungary BE:belgium LU:luxembourg" }
-          - { part: north, countries: "NL:netherlands DK:denmark NO:norway SE:sweden FI:finland" }
-          - { part: balkans, countries: "AL:albania BA:bosnia-herzegovina BG:bulgaria GR:greece XK:kosovo ME:montenegro MK:macedonia RS:serbia RO:romania MD:moldova CY:cyprus" }
-          - { part: east, countries: "UA:ukraine EE:estonia LV:latvia LT:lithuania BY:belarus" }
+        part: ${{ fromJSON(inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Peaks and huts from the OpenStreetMap extracts
+      - name: Names from the OpenStreetMap extracts
         env:
-          COUNTRIES: ${{ matrix.countries }}
+          PART: ${{ matrix.part }}
+          TRY: ${{ inputs.countries }}
         run: |
           set -euo pipefail
+          case "$PART" in
+            try) countries="$TRY" ;;
+            germany) countries="DE:germany" ;;
+            france) countries="FR:france" ;;
+            italy) countries="IT:italy SI:slovenia HR:croatia MT:malta" ;;
+            iberia) countries="ES:spain PT:portugal AD:andorra" ;;
+            islands) countries="GB:great-britain IE:ireland-and-northern-ireland IS:iceland" ;;
+            poland) countries="PL:poland" ;;
+            middle) countries="CZ:czech-republic SK:slovakia HU:hungary" ;;
+            alps) countries="AT:austria CH:switzerland LI:liechtenstein BE:belgium LU:luxembourg" ;;
+            north) countries="NL:netherlands DK:denmark NO:norway SE:sweden FI:finland" ;;
+            balkans) countries="AL:albania BA:bosnia-herzegovina BG:bulgaria GR:greece XK:kosovo ME:montenegro MK:macedonia RS:serbia RO:romania MD:moldova CY:cyprus" ;;
+            east) countries="UA:ukraine EE:estonia LV:latvia LT:lithuania BY:belarus" ;;
+          esac
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q osmium-tool > /dev/null
-          mkdir names
-          for c in $COUNTRIES; do
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "osmium==4.4.0" "shapely==2.2.0" "scipy==1.18.1" "numpy==2.5.3"
+          mkdir names cells
+          for c in $countries; do
+            cc=${c%%:*}
             curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/map.osm.pbf" "https://download.geofabrik.de/europe/${c#*:}-latest.osm.pbf"
-            python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/${c%%:*}.tsv"
-            rm -f "$RUNNER_TEMP/map.osm.pbf" names/*.osm.pbf
+            python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
+            /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
+            tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
+            mv "cells/$cc.stations.tsv" "cells/$cc.places.tsv" names/
+            rm -rf "$RUNNER_TEMP/map.osm.pbf" names/*.osm.pbf "cells/$cc"
           done
+          ls -l names
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: search-names-${{ matrix.part }}
           path: names
           retention-days: 30
+          compression-level: 0
 
   questions:
     if: inputs.action == 'quality' && inputs.reuse == ''
@@ -145,7 +135,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Question list from GeoNames
+      - name: Question lists from GeoNames and Overture
         run: |
           set -euo pipefail
           mkdir geonames questions
@@ -153,7 +143,9 @@ jobs:
             curl -fsSL --retry 3 -o "geonames/$f.zip" "https://download.geonames.org/export/dump/$f.zip"
           done
           python3 tools/search-trial/questions.py geonames questions/questions.tsv
-          cat questions/questions.tsv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
+          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/questions_overture.py questions/overture.tsv
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: search-questions
@@ -164,7 +156,7 @@ jobs:
     needs: [names, questions]
     if: ${{ !cancelled() && inputs.action == 'quality' && (inputs.reuse != '' || (needs.names.result == 'success' && needs.questions.result == 'success')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -172,7 +164,7 @@ jobs:
           node-version: "24"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: search-*
+          pattern: search-[nq]*
           path: data
           merge-multiple: true
           run-id: ${{ inputs.reuse || github.run_id }}
@@ -182,8 +174,26 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns
-          python3 tools/search-trial/build_index.py index peaks data/??.tsv
-          node tools/search-trial/ask_questions.mjs index data/questions.tsv show | tee hits.txt
-          grep -v " · " hits.txt >> "$GITHUB_STEP_SUMMARY"
-          node tools/search-trial/ask_questions.mjs index tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv
+          mkdir parts
+          for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
+          python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf parts
+          "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
+          ask data/questions.tsv show > hits-1.txt & one=$!
+          ask data/overture.tsv show > hits-2.txt
+          wait $one
+          { grep " · " hits-1.txt hits-2.txt || true; } | sed 's/^hits-.[.]txt://'
+          grep -hv " · " hits-1.txt hits-2.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          ask data/overture.tsv regions | tee -a "$GITHUB_STEP_SUMMARY"
+          ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: inputs.countries == ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: search-index
+          path: |
+            index/*.gz
+            index/pack-*.bin
+          retention-days: 14
+          compression-level: 0

@@ -326,7 +326,7 @@ for (const height of [760, 640]) {
 }
 
 // 7. a link opened while the engine still loads (Chriss 2026-12-06 „Nur ein Fenster“): ONE wait window from the start – the
-// route's („Map for this place“, „Cancel“), never the map's own („Load in the background“), never two one after the other;
+// route's („Map for this place“, „Cancel“), never the map's own („Continue“), never two one after the other;
 // its Cancel stops the calculation also when pressed before the engine has read the link. Phone and wide; the engine file
 // and the routing data held back; the window sampled every 16 ms.
 for (const vp of ['phone', 'wide']) {
@@ -363,7 +363,8 @@ for (const vp of ['phone', 'wide']) {
   await page.waitForTimeout(1500);
   const W = await page.evaluate(() => window.__wins);
   const log = await page.evaluate(() => window.__log);
-  check(!W.seen.some((k) => /Load in the background/.test(k)), `${vp}, link: never a window with „Load in the background“ (${JSON.stringify(W.seen)})`);
+  const loadsOn = await page.evaluate(() => window.__t('maps_to_background'));
+  check(!W.seen.some((k) => k.includes(loadsOn)), `${vp}, link: never a window with „Continue“ (${JSON.stringify(W.seen)})`);
   check(W.sessions === 1, `${vp}, link: one window, not two one after the other (${W.sessions} windows: ${JSON.stringify(W.seen)})`);
   check(log.maxWaits <= 1, `${vp}, link: never more than one wait at a time (${JSON.stringify(log.many)})`);
   check(await overlayGone(page), `${vp}, link: after Cancel the window is gone and stays gone`);
@@ -372,7 +373,7 @@ for (const vp of ['phone', 'wide']) {
 
 // 8. the link's wait ends also when its plan never runs (captain 2026-12-06): a link beyond the 1500 km limit – early Cancel in
 // the one window, then the refusal's OK. Afterwards the user's own next run routes as ever (no early Cancel left over to stop
-// it) and a map-only window would say „Load in the background“ again.
+// it) and a map-only window would say „Continue“ again.
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
   const page = await ctx.newPage();

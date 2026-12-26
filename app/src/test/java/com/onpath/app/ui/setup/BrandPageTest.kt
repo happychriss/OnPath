@@ -9,13 +9,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
 
 /** The brand page: the steps stand in the app, the button opens the brand's page or App info (captain 2026-12-12). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as UpdatePermissionBackTest: native SQLite breaks Paparazzi in the same test JVM
 class BrandPageTest {
     private val pkg = "com.onpath.app"

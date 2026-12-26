@@ -55,8 +55,6 @@ import com.onpath.app.ui.warmShadow
 
 /** At this font scale and above the line gets its own row and the step rows take their short labels. */
 const val WAIT_WINDOW_LARGE_FONT = 1.5f
-/** A longer button label („Im Hintergrund laden“) leaves the line beside it no room: the line gets its own row. */
-private const val LONG_BUTTON = 15
 
 /** The window's content (also drawn by the screenshot tests, which cannot show a Dialog window). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -66,10 +64,11 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
     val large = LocalDensity.current.fontScale >= WAIT_WINDOW_LARGE_FONT
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper,
         modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
-        // at the largest font the window is taller than the screen (S10: „Im Hintergrund laden“ cut off): what it says
+        // at the largest font the window is taller than the screen (S10: „Weitermachen“ cut off): what it says
         // scrolls, a fade at its lower edge while more follows (captain); the buttons stand under it and are never cut
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 6.dp)) {
-            val lineBeside = !(large || buttons.size > 1 || ui.line != null && buttons.any { it.label.length > LONG_BUTTON })
+            // a map's line is a whole sentence (offline, the server's limit): its own row, never squeezed beside the button
+            val lineBeside = !(large || buttons.size > 1 || ui.line != null && ui.sign != WaitSign.ROUTE)
             Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.Paper, above = false).verticalScroll(scroll)) {
                 Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val (icon, tint) = when (ui.sign) {

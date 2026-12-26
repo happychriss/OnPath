@@ -373,6 +373,8 @@ class MapLoadCallbacks(
     val onLoadOnMobile: () -> Unit = {},
     /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
     val onSetting: () -> Unit = {},
+    /** The phone's first map: „Abbrechen“ really stops it. */
+    val onStop: () -> Unit = {},
 )
 
 
@@ -380,13 +382,14 @@ class MapLoadCallbacks(
 @Composable
 fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
-/** „Im Hintergrund laden“ – the window goes, nothing stops (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
+/** „Weitermachen“ – the window goes, nothing stops (the phone's first map: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
 internal fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
     listOfNotNull(WaitButton(str(Res.string.common_close), cb.onClose),
         if (ui.retryable) WaitButton(str(Res.string.common_try_again), cb.onRetry) else null)
-else listOfNotNull(WaitButton(str(if (ui.firstMap) Res.string.setup_continue else Res.string.maps_to_background), cb.onCancel),
-    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, cb.onLoadOnMobile) else null)
+else listOfNotNull(WaitButton(str(Res.string.maps_to_background), cb.onCancel),
+    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, cb.onLoadOnMobile) else null,
+    if (ui.firstMap) WaitButton(str(Res.string.common_cancel), cb.onStop) else null)
 
 /** A tap on the world map where there is no detailed map: never a silent download from a tap (owner). */
 @Composable

@@ -24,7 +24,7 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The fullest map window at the largest font on a Samsung S10 (360 dp): taller than the screen, „Im Hintergrund laden“ was cut
+ * The fullest map window at the largest font on a Samsung S10 (360 dp): taller than the screen, „Weitermachen“ was cut
  * off or gone (donald 2026-12-05). What it says scrolls – a fade at the lower edge while more follows –, every button stands whole under it – upright and on its side.
  */
 abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val heightPx: Int) {

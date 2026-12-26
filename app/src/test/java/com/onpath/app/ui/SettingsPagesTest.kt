@@ -41,7 +41,6 @@ import com.onpath.strings.setup_vib_none
 import com.onpath.strings.setup_vib_not_felt
 import com.onpath.strings.setup_vib_sound_settings
 import com.onpath.strings.setup_vib_why
-import com.onpath.strings.setup_welcome_text
 import com.onpath.strings.sync_card_off
 import com.onpath.strings.sync_card_on
 import com.onpath.strings.sync_paired_plan
@@ -523,15 +522,11 @@ class SettingsPagesTest {
         }
         texts()
         assertTrue(Txt.s(Res.string.setup_bat_do).contains("Unrestricted"))
-        // owner-chosen words (2026-11-08 evening): the welcome has no "or later"
-        assertFalse(Txt.s(Res.string.setup_welcome_text).contains("later"))
         val old = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
             texts()
             assertTrue(Txt.s(Res.string.setup_bat_do).contains("„Uneingeschränkt“"))
-            // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays
-            assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.", Txt.s(Res.string.setup_welcome_text))
         } finally { Locale.setDefault(old) }
     }
 }
