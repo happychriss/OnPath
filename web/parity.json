@@ -253,7 +253,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "308401c930813603199e621490495949ef189bce"
+      "blob": "f270fde78c880e6e881d9879a245e3ab6018a337"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -811,7 +811,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "308401c930813603199e621490495949ef189bce",
+      "blob": "f270fde78c880e6e881d9879a245e3ab6018a337",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
