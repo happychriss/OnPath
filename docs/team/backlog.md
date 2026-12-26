@@ -49,6 +49,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **open place menu keeps its room when the detailed map comes** (Pixel 7 check, captain 2026-12-26), branch `fix/place-menu-after-map`: MapOverlays, MapScreen, PlaceMenusState, FitPadding. Parity: app only (reason 1, the planner keeps no map areas) – since 2026-12-26
 - [donald] **Map loading, round-trip search: the bar shows only what is measured** (captain 2026-12-26), branch fix/map-bar-measured (on fix/route-bar-measured); no merge before the captain's go
 - [donald] **„Route wird berechnet“ stood full from the first moment** (Chriss 2026-12-26), branch fix/route-bar-measured: SearchShare + WaitBar (PlanStatus.kt), BRouterEngine.searchProgress, WaitRules, FloatCard, WebWait, style.css; no merge before the captain's go
 - [donald] **the offline line says the true reason** (Chriss 2026-12-26), branch fix/map-missing-reason, on fix/one-window-at-a-time – since 2026-12-26
