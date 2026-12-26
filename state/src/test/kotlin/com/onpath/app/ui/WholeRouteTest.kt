@@ -72,6 +72,9 @@ class WholeRouteTest {
         // map button column not measured yet: a MAP_FAB column (56 dp, owner 2026-11-03) beside, no room above it
         val p = FitPaddingRule.of(plan, d, status, planTopDp = 0, sheetPx = 800, navTopDp = 0, navBottomDp = 0)
         assertEquals(FitPadding(60, status + 40, (MAP_FAB_DP * d).toInt() + 80, 800 + 120), p)
+        // the middle of a room moves by the menu's move: the map centres a found place again while its menu is open (Pixel 7, 2026-12-26)
+        fun middle(r: FitPadding) = (r.top + 2400 - r.bottom) / 2
+        for (px in listOf(267, 0, -163)) assertEquals("$px", middle(p) + px, middle(p.middleMovedDown(px)))
         val withBox = FitPaddingRule.of(plan, d, status, planTopDp = 180, sheetPx = 800, navTopDp = 0, navBottomDp = 0)
         assertEquals(status + ((180 + 16) * d).toInt(), withBox.top)
         // Navigate: below the turn / status column (or the box under it), above the slider, clear of the big buttons
@@ -246,10 +249,4 @@ class WholeRouteTest {
         assertTrue(make.contains("uptimeMs = { android.os.SystemClock.uptimeMillis() }, elapsedMs = { android.os.SystemClock.elapsedRealtime() }"))
     }
 
-    /** Pixel 7, 2026-12-26: the map centres a found place again while its menu is open – it keeps the place the menu moved it to. */
-    @Test fun theMiddleOfARoomMovesByTheMenusMove() {
-        fun middle(r: FitPadding, h: Int) = (r.top + h - r.bottom) / 2
-        val room = FitPadding(63, 276, 180, 512)
-        for (px in listOf(267, 0, -163)) assertEquals("$px", middle(room, 2400) + px, middle(room.middleMovedDown(px), 2400))
-    }
 }

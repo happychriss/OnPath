@@ -61,28 +61,6 @@ class KeptPlacesE2ETest : E2EBase() {
     }
 
     /**
-     * Pixel 7, 2026-12-26 (Brno, Olomouc): the menu of a found place was open when its detailed map came; the map centred the place
-     * again ([com.onpath.app.ui.MapViewSlice.mapLoaded]), the room made for the menu was lost and the name lay under the clock.
-     */
-    @Test fun theOpenMenuKeepsItsRoomWhenTheMapCentresThePlaceAgain() {
-        launch()
-        val kept = Place("room-1", "Café Room", "cafe", MERAN_LAT + 0.002, MERAN_LON)
-        scenario.onActivity { vm(it).searchFlow.pickSearchResult(kept) }
-        waitUntil("the picked place's menu", 20_000) { read { it.placeMenus.poiMenu } != null }
-        pause(1_000, "the menu rests where the map put it")
-        var y = 0f
-        fun pinY(): Float { onMap { m -> y = m.projection.toScreenLocation(LatLng(kept.lat, kept.lon)).y }; return y }
-        val before = pinY()
-        assertTrue("the map made room for the menu (else this proves nothing)", read { it.placeMenus.pinMenuMove } > 0)
-        // what mapLoaded() sends once the detailed map is there
-        scenario.onActivity { vm(it).events.add(com.onpath.app.ui.UiEvent.CenterOn(GeoPoint(kept.lat, kept.lon), 14.0)) }
-        pause(2_000, "the flight nearer has ended")
-        shot("menu-after-nearer")
-        assertEquals("the pin, and with it the menu above it, stays where it was", before, pinY(), 6f)
-        assertNotNull("the menu is still open", read { it.placeMenus.poiMenu })
-    }
-
-    /**
      * Field bug (Chriss 2026-12-24, „Restaurant Olive“): a found place looked at, nothing chosen, the search tapped again –
      * the pin's name chip lay on the search page and took its taps (seen with the keyboard closed: open, it hides a chip
      * this low). The search covers the map with all its signs; „Cancel“ brings the map back as it was, the found place with
@@ -107,6 +85,17 @@ class KeptPlacesE2ETest : E2EBase() {
             onMap { m -> m.projection.toScreenLocation(LatLng(olive.lat, olive.lon)).let { tip = it.x to it.y } }
             scenario.onActivity { a -> mapView(a)!!.getLocationOnScreen(origin) }
         }
+        // Pixel 7, 2026-12-26 (Brno, Olomouc): the detailed map came while the menu was open, the map centred the place again
+        // (what [com.onpath.app.ui.MapViewSlice.mapLoaded] sends) and the room made for the menu was lost, its name under the clock
+        pinTip()
+        val rests = tip.second
+        assertTrue("the map made room for the menu (else this proves nothing)", read { it.placeMenus.pinMenuMove } > 0)
+        scenario.onActivity { vm(it).events.add(com.onpath.app.ui.UiEvent.CenterOn(GeoPoint(olive.lat, olive.lon), 14.0)) }
+        pause(2_000, "the flight nearer has ended")
+        pinTip()
+        shot("chip-1b-menu-after-nearer")
+        assertEquals("the pin, and with it the menu above it, stays where it was", rests, tip.second, 6f)
+        assertNotNull("the menu is still open", read { it.placeMenus.poiMenu })
         // nothing chosen: a tap on the map beside the pin closes only the menu (Back is its „Abbrechen“, the pin goes)
         pinTip()
         device.click((origin[0] + 40 * dp).toInt(), (origin[1] + tip.second).toInt())
