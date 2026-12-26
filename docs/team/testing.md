@@ -74,6 +74,10 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 - **A Robolectric test with `@Config(sdk = …)` never shares a fork with Paparazzi:** it breaks layoutlib („Failed to
   init Bridge“) and turns hundreds of picture tests red. Write logic tests as plain JVM tests with injected functions.
 - **On a device only the affected flows.**
+- **A test that empties the app from inside** (`suite_wipe`, all tours deleted, the sync folder left) first checks whether the app is
+  paired with a browser: the app would send the missing tours as deleted. Paired = red, „App ist mit einem Browser gekoppelt,
+  erst von Hand trennen“; the test never unpairs itself (`WipeGuard.kt`). `pm clear` and a reinstall take the pairing along
+  and stay allowed (captain 2026-12-26).
 - **Never push docs to `main` while a train is in CI** (it breaks the fast-forward).
 - What needs the owner's word: `CLAUDE.md` „Standing approvals“.
 

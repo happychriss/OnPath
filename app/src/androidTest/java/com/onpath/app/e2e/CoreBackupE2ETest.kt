@@ -37,6 +37,7 @@ class CoreBackupE2ETest : E2EBase() {
     private fun sh(cmd: String): String = device.executeShellCommand(cmd)
 
     @Before fun setUp() {
+        WipeGuard.check()
         sh("appops set com.android.shell android:mock_location allow")
         for (p in PROVIDERS) {
             sh("cmd location providers add-test-provider $p")
