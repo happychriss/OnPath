@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "18f26d4ba0f0342b3f7fa52d90f2a31d605ae912"
+      "blob": "f9826e91b688f0bb4dda339b345f9e18d48f08de"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -2878,7 +2878,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "a90c6d8f3bbfc8119edabf1f110c15296ee4d506",
+      "blob": "14c5b59d99812a8191cf687e30e7e1569bfa2be3",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2897,7 +2897,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "2fc18ec8c584ffa3392a4587493c0b1b2a499f44",
+      "blob": "beba1ebb34ea02320784b4ede1a398ddd02ebbe0",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
@@ -2922,7 +2922,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "7ce88d4395d3e79ee658a7160f2cc744c74d390a",
+      "blob": "1dbbb916da316e71139bab193f457288677de92f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
@@ -4552,7 +4552,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
-      "blob": "5580d9e8e50670ed2fce5cff5cc2c45994640395",
+      "blob": "d19b3cf1cadca7880ddbd66ed01a0247a8004dcb",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
@@ -4594,6 +4594,19 @@
       "perf": [
         "const val FADE_MS = 600",
         "const val WAIT_MS = 2_000"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
+      "blob": "bb772559595e6e55aea75850797625a8e8382a3b",
+      "perf": [
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
+        "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
+        "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =",
+        "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
+        "const val TIMEOUT_MS = 2_500"
       ]
     }
   },

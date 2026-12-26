@@ -149,6 +149,8 @@ class SearchPlacesSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
             asked.incrementAndGet()
             val q = Regex("[?&]q=([^&]*)").find(req.url)?.let { URLDecoder.decode(it.groupValues[1], "UTF-8") }.orEmpty()
             return when {
+                // OnPath's own search („OnPath Test“ asks it first) is down too: Photon's turn by itself
+                com.onpath.app.search.OwnSearch.url()?.let { it in req.url } == true -> throw IOException("test: connection refused")
                 "photon.komoot.io" in req.url && !photonUp -> throw IOException("test: connection refused")
                 // the normal request finds the restaurant; „places only“ and „parks only“ find nothing
                 "photon.komoot.io" in req.url && "&layer=" !in req.url && "&osm_tag=" !in req.url && q == "Restaurant Olive Hilden" -> ok("olive-hilden-rebuilt")

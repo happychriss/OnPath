@@ -52,6 +52,11 @@ data class Place(
      * the device – never in the backup or the sync.
      */
     val searched: String? = null,
+    /**
+     * OnPath's own search says itself whether the row fits every typed word (true) or is only near it (false) – it knows more
+     * than it sends, e.g. the postcode. Null for every other source: the app looks at the words ([SearchRanking.fullMatch]).
+     */
+    val exact: Boolean? = null,
 ) {
     enum class Source { POI, MAP, TRAIL, ONLINE }
 

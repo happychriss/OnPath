@@ -383,12 +383,25 @@ object SearchRanking {
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
             if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
-            SearchHit(p, score, tier, d, false, part = match == null)
-        }
+            SearchHit(p, score, tier, d, false, part = p.exact?.not() ?: (match == null))
+        }.let { if (places.all { p -> p.exact != null }) inOwnOrder(it) else it }
     }
 
-    /** Every word of [text] is in the place's name, other names, town, address, postcode or country. */
-    fun fullMatch(p: Place, text: String): Boolean = textMatch(SearchText.tokens(text), SearchText.normalize(text), onlineEntry(p)) != null
+    /**
+     * OnPath's own search ([OwnSearchFirst]) has weighed town, distance and house number already: its rows keep their order
+     * among each other – a row ranks at least as high as the ones behind it, on the shared scale.
+     */
+    private fun inOwnOrder(hits: List<SearchHit>): List<SearchHit> {
+        val out = hits.toMutableList()
+        for (i in out.lastIndex - 1 downTo 0) {
+            val next = out[i + 1]
+            if (out[i].part == next.part && ORDER.compare(out[i], next) >= 0) out[i] = out[i].copy(tier = next.tier, score = next.score + 0.001)
+        }
+        return out
+    }
+
+    /** The own search says so ([Place.exact]), else: every word of [text] is in the place's name, other names, town, address, postcode or country. */
+    fun fullMatch(p: Place, text: String): Boolean = p.exact ?: (textMatch(SearchText.tokens(text), SearchText.normalize(text), onlineEntry(p)) != null)
 
     /**
      * The offline [hits] with the places picked before and the favourites ([kept]) that fit every typed word, on the same
