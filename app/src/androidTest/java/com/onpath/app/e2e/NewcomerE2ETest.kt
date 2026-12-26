@@ -153,6 +153,8 @@ class NewcomerE2ETest : E2EBase() {
         }
         pause(3_000, "the box stands")
         n.pic("proof-box")
+        device.findObject(By.text(Txt.s(Res.string.maps_to_background)))?.click(); pause(2_000, "a window goes")
+        n.pic("proof-box-after-ok")
         clickText(Txt.s(Res.string.plan_bar_go))
         waitUntil("Navigate", 30_000, onTimeout = { n.pic("proof-no-nav"); state() }) { com.onpath.app.recording.RecordingService.state.value != null && n.read { it.tourSession.mode == AppMode.NAVIGATE } }
         pause(6_000, "Navigate's map settles")
