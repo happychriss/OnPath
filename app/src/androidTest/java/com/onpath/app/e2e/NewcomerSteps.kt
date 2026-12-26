@@ -471,10 +471,12 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         AppRouting::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(AppRouting, null)
     }
 
-    /** Wi-Fi + mobile data on/off (airplane mode, emulator). */
+    /** Wi-Fi + mobile data on/off (airplane mode, emulator). Off is off: Android may keep a Wi-Fi switched on by hand in airplane mode. */
     fun network(on: Boolean) {
         device.executeShellCommand("cmd connectivity airplane-mode ${if (on) "disable" else "enable"}")
-        if (on) { device.executeShellCommand("svc wifi enable"); device.executeShellCommand("svc data enable") }
+        for (s in listOf("wifi", "data")) device.executeShellCommand("svc $s ${if (on) "enable" else "disable"}")
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        if (!on) waitUntil("the phone is offline", 30_000) { cm.activeNetwork == null }
         pause(3_000, "the phone's network change reaches the app")
     }
 
