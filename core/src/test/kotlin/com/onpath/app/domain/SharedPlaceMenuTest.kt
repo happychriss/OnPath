@@ -21,13 +21,14 @@ class SharedPlaceMenuTest {
     private val arrivedPx = 63.0 // 24 dp at 420 dpi
 
     private fun SharedPlaceMenu.at(offPx: Double?, mark: String? = key, canEdit: Boolean = true,
-                                   elsewhere: Boolean = false, loading: Boolean = false) =
-        check(mark, offPx, arrivedPx, canEdit, elsewhere, loading)
+                                   elsewhere: Boolean = false, loading: Boolean = false, flying: Boolean = false) =
+        check(mark, offPx, arrivedPx, canEdit, elsewhere, loading, flying)
 
     @Test fun opensOnceWhenTheCameraHasArrived() {
         val m = SharedPlaceMenu()
         assertTrue(m.arrived(key))
-        assertEquals(Step.WAIT, m.at(4_000.0)) // still flying
+        assertEquals(Step.WAIT, m.at(4_000.0, flying = true))
+        assertTrue("on the way the pin alone, no name", m.nameHeld)
         assertEquals(Step.WAIT, m.at(null)) // camera unknown
         assertEquals(Step.OPEN, m.at(0.0)) // flyTo centres exactly on the ring
         assertEquals(Step.NONE, m.at(0.0)) // a later camera stop opens nothing
@@ -51,6 +52,7 @@ class SharedPlaceMenuTest {
     @Test fun notOpenedYetMeansAnotherTry() {
         val m = SharedPlaceMenu()
         m.arrived(key); assertTrue(m.cancel()); assertFalse(m.cancel())
+        assertFalse("moved by hand: the pin's name is the way to the menu", m.nameHeld)
         assertEquals(Step.NONE, m.at(0.0))
         assertTrue(m.arrived(key)); assertEquals(Step.OPEN, m.at(0.0))
     }
@@ -69,6 +71,7 @@ class SharedPlaceMenuTest {
         val m = SharedPlaceMenu()
         m.arrived(key)
         assertEquals(Step.WAIT, m.at(0.0, loading = true))
+        assertFalse("the map stands still without the menu: the name shows", m.nameHeld)
         assertEquals(Step.OPEN, m.at(0.0))
     }
 

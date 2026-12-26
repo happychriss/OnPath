@@ -11,6 +11,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## For the roles
 - → [hp] (cloud 2026-12-25, own map area first, Chriss): parity reason (1) app only – the order of the map store's joins, the window that waits for the own area, routing data after it; the planner has no map store. Nothing to do.
 - → [donald] (cloud 2026-12-25, own map area first, Chriss): on return – Pixel 7, fresh install, 2.6 Mbit/s, Innsbruck: `tools/dev/measure_map_load.sh` before (217aa1aa6) / after; on the JVM own area 142 → 54 s, all 162 s both.
+- → [hp] (cloud 2026-12-25, feat/pin-menu-soft, Chriss): parity reason (4) planner changed the same – no name chip on the flight to a found place, the menu grows out of the pin in 220 ms (off with reduced motion). Nothing to do.
 - → [hp] (cloud 2026-12-25, first map sheet, Chriss): parity reason (1) app only – the sheet and „Abbrechen“ of the first map (the planner keeps no maps); (3) shared – the wait window's button reads „Weitermachen“ / „Continue“. Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/search-best-first, Chriss): parity reason (3) shared – ranking, country names, picked places searched; (4) planner changed the same – paste / Enter submits, one quick second try, „Weiter online suchen“ on top without a full match. After the merge: look at it on the TEST planner.
 - → [hp] (cloud 2026-12-25, fix/newcomer-speech-wait): parity reason (1) app only – when the spoken directions start and when an engine counts as silent; the planner has no voice. Nothing to do.
@@ -18,8 +19,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [hp] (captain 2026-12-25): 17 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
 - → [hp] (cloud 2026-12-25, fix/update-finds-test-build, Chriss): parity reason (1) app only – a test build always finds the next test build (its own tag in the release list, no switch). Nothing to do.
 - → [hp] (cloud 2026-12-25, fix/onboarding-without-always, Chriss): parity reason (1) app only – the location step says „bleiben auf deinem Handy“ (without „immer“); the planner has no such step. Nothing to do.
-- → [hp] (captain 2026-12-25): 16 parity notes to read → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
-- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust). Report to the captain.… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel.md) And on the newest test build: load a fresh area on the Pixel 7 and plan a route there (routing data now through our server). And: CorePlanE2ETest + CorePoiTapE2ETest on the Pixel 7, then search its log for MapLibre „std::bad_alloc“ (report: /mnt/project-files/speicherfehler-karte/bericht.md).
+- → [donald] (captain 2026-12-25): on return – Pixel 7 smoke of the place menus (Abbrechen, Als Start far away) on test-582b68f8a, and slow mode of the smokes changed since 24.12. (import, noway, search, sheet, robust).… → [detail](items/2026-12-25-captain-to-donald-on-return-pixel-2.md)
 - → [laptop|donald] (cloud 2026-12-13, fix/hold-own-position-first, Chriss tester feedback 1): parity reason (4) planner changed the same – a hold / click with the finger on my position dot is my position's, never a POI's beside it; a route point… → [detail](items/2026-12-13-cloud-to-laptop-donald-parity-reason-4.md)
 - → [donald] (cloud 2026-12-13, claude/project-thread-raci47, Chriss „ja“): parity reason (4) the planner now does what the app does – a plan from the phone gets its line and numbers in Meine Touren without being opened… → [detail](items/2026-12-13-cloud-to-donald-parity-reason-4.md)
 - → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
@@ -40,16 +40,10 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
+- [cloud] **found place: the pin flies alone, its menu opens softly out of it** (Chriss 2026-12-25), branch `feat/pin-menu-soft` (on train 6): SharedPlaceMenu, SearchFlow, MapOverlays, MapScreen, MapFlights, search.ts, style.css – since 2026-12-25
+- [cloud] **welcome page at the very first start** (Chriss 2026-12-25, his picture and words; no merge before the captain's go), branch `feat/welcome-page`: ui/setup/WelcomePage.kt (new), PhoneSetupState, SetupGuideScreen, MainActivity, Prefs, StoredState, strings_setup, NewcomerSteps, FirstStartE2ETest. Parity: app only (reason 1, the planner has no phone setup) – since 2026-12-25
 - [cloud] **first map as a sheet from the bottom: „Weitermachen“ / „Abbrechen“ (really stops, also after a restart), no „im Hintergrund“ to the user** (Chriss 2026-12-25), branch claude/project-thread-dt6lv3: FirstMapSheet, FirstMapWhy, FirstMapCard, PlanWait, MapDataFlow, strings_maps – since 2026-12-25
-- [cloud] **search: best match on top, picked places found again** (Chriss 2026-12-25, captain: train 6), branch `fix/search-best-first`: core search/, SearchState / Session / Screen / Store, WebSearch, WebKept, search.ts – since 2026-12-25
-- [cloud] fix/newcomer-speech-wait (captain): the voice starts at the tap on „Los geht's“, a due sentence waits up to 8 s, vibration at once, an answer behind a busy app is no silence; holds fix/newcomer-notifications-ok (test only) – since 2026-12-25
-- [cloud] **memory in the log when MapLibre reports std::bad_alloc** (captain 2026-12-25, thread „Speicherfehler der Karte klären (Cloud)“), branch claude/project-thread-5dizqn: OnPathApp.kt, DiagnosticsRulesTest – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
-- [cloud] **„Nur Übersichtskarte“ flashes beside the turning sign** (Chriss), claude/project-thread-apqg0y: OverviewHintRule, MapScreen, MapDataFlow – since 2026-12-25
-- [cloud] **calmer map loading: green sign „Route / Umgebung lädt · x von y MB“, credit without a pill**, claude/project-thread-apqg0y – since 2026-12-25
-- [cloud] **the whole size also while the server builds: „4 MB geladen, insgesamt unter 60 MB“, on the sign „unter 60 MB“** (Chriss 2026-12-25, train 5, no merge before the captain's go), claude/project-thread-hi2n1a: LoadAmount.kt, SignAmount.kt, strings_maps – since 2026-12-25
-- [cloud] **every download says its size** (Chriss, after first-map-why), claude/project-thread-hi2n1a: LoadAmount, MapWaitRules, MapLoad, MapDataFlow – since 2026-12-25
-- [cloud] **note before the first online search** (Chriss), feat/search-location-note: SearchState / Session / Screen / Store, strings_search – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest, SuggestSheet.kt, suggest.ts – since 2026-12-20
 - [donald] **A town's middle as start: no false „nicht erreichbar“**, fix/town-middle-reachable: core PlanReach.kt (shared – parity: the planner has it with the next build, no page change)
 - [donald] **„Meine Touren“ fetches during a tour** (Chriss 2026-12-13, 0.18.23), feat/sync-on-tour-state: SyncPoll, SyncDriver, PlanSync, AppViewModel
@@ -220,10 +214,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- [app] **First route's fit pulls the map off a place picked meanwhile** (read only, cloud 2026-12-25): not after Undo / Redo (`PlanEditState.step` sends no FitNext), but a search pick while the FIRST route (or a place's route, a loaded route) is still calculating is not counted as a touch in `MapViewSlice.fitFirstRoute`; the place's menu then closes (onGone). The planner counts it since `fix/search-best-first` (`placeShown` in main.ts).
-- „Nur Übersichtskarte“ can still show briefly after the app's start, while it waits for the first position (whether one comes is not known yet; cloud 2026-12-25)
+- [app] `UpdateTrailTest` cannot be repeated in one process (cloud 2026-12-25): from the 2nd time on „installer opened“ times out, with the old looper too – Android's `FileProvider` keeps the first test app's folder. Cleared before each round on `survey/looper-load-update`: 160 of 160 green under load (51851830011). Build it only when load runs need this test again.
+- [app] **First route's fit pulls the map off a place…** → [detail](items/2026-12-25-first-route-s-fit-pulls-the-map-off-a-pl.md)
+- „Nur Übersichtskarte“ can still show briefly → [detail](items/2026-12-25-nur-ubersichtskarte-can-still-show-brief.md)
 - (captain 2026-12-25) prerelease.yml „Changes since“ takes the first test build of GitHub's unsorted release list – sort by published_at.
-- (captain 2026-12-25) Loads still without an exact size: the weekly routing data refresh (silent), „Karten jetzt aktualisieren“ (size only while loading), the ask from 300 MB (an estimate). Rule: docs of LoadAmount (data-size branch).
+- (captain 2026-12-25) Loads still without an exact → [detail](items/2026-12-25-captain-2026-12-25-loads-still-without-a.md)
 - **Smoother map moves (owner, low priority, structural changes need his word)** – [cloud] far flights on feat/smoother-map-moves (core MapFlight.kt) → [detail](items/2026-12-25-smoother-map-moves.md)
 - [pixel] Main thread blocked 762 ms when a far plan's route arrives – measure with the smoother map moves → [detail](items/2026-12-25-main-thread-at-route-arrival.md)
 - NotRoutedBar grey, not red as the concept's „nicht berechnet“ – compare with the planner, ask the owner with a picture.

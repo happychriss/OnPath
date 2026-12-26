@@ -19,14 +19,20 @@ class SharedPlaceMenu {
     /** Key of the shared place whose menu waits for the camera; null = nothing waits. */
     var waiting: String? = null
         private set
+    /**
+     * The pin's name waits: the menu, with the name on top, is about to open by itself, so the flight shows the pin alone.
+     * It ends with the wait, or once the map stands still and the menu cannot open yet: the name is then the way to it.
+     */
+    var nameHeld: Boolean = false
+        private set
     /** A shared place is shown: its menu waits for the camera. Always true (kept for the caller's trace). */
     fun arrived(key: String): Boolean {
-        waiting = key
+        waiting = key; nameHeld = true
         return true
     }
 
     /** The user does something else (moved the map by hand …): the menu no longer opens by itself. */
-    fun cancel(): Boolean = (waiting != null).also { waiting = null }
+    fun cancel(): Boolean = (waiting != null).also { waiting = null; nameHeld = false }
 
     /**
      * The camera stopped (or a screen state changed) – what to do with the waiting menu.
@@ -36,8 +42,10 @@ class SharedPlaceMenu {
      * @param canEdit the map can be edited ([AppViewModel.canEditMap]); hold menus work only then
      * @param elsewhere another menu, the search, My routes or Settings is open – the user went on
      * @param loading the map-download modal for the place is open: wait until it is gone
+     * @param flying the map is still on its way there
      */
-    fun check(markKey: String?, offPx: Double?, arrivedPx: Double, canEdit: Boolean, elsewhere: Boolean, loading: Boolean): Step {
+    fun check(markKey: String?, offPx: Double?, arrivedPx: Double, canEdit: Boolean, elsewhere: Boolean, loading: Boolean,
+              flying: Boolean = false): Step {
         val w = waiting ?: return Step.NONE
         val step = when {
             markKey != w || !canEdit || elsewhere -> Step.DROP
@@ -45,6 +53,7 @@ class SharedPlaceMenu {
             else -> Step.OPEN
         }
         if (step != Step.WAIT) waiting = null
+        if (step != Step.WAIT || !flying) nameHeld = false
         return step
     }
 

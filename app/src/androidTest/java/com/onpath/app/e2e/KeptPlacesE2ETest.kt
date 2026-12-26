@@ -78,7 +78,16 @@ class KeptPlacesE2ETest : E2EBase() {
         waitUntil("the picked place's menu", 20_000) { read { it.placeMenus.poiMenu } != null }
         pause(1_000, "the menu rests where the map put it")
         shot("chip-1-menu")
-        device.pressBack() // nothing chosen
+        val dp = ctx.resources.displayMetrics.density
+        var tip = 0f to 0f
+        val origin = IntArray(2)
+        fun pinTip() {
+            onMap { m -> m.projection.toScreenLocation(LatLng(olive.lat, olive.lon)).let { tip = it.x to it.y } }
+            scenario.onActivity { a -> mapView(a)!!.getLocationOnScreen(origin) }
+        }
+        // nothing chosen: a tap on the map beside the pin closes only the menu (Back is its „Abbrechen“, the pin goes)
+        pinTip()
+        device.click((origin[0] + 40 * dp).toInt(), (origin[1] + tip.second).toInt())
         assertNotNull("the menu closed, the place keeps its chip", findFresh(chip, 5_000))
         shot("chip-2-map")
 
@@ -102,11 +111,7 @@ class KeptPlacesE2ETest : E2EBase() {
         // lies where the chip is (6 to 54 dp under the tip)
         val at = GeoPoint(olive.lat, olive.lon)
         showOnMap(at, at)
-        var tip = 0f to 0f
-        onMap { m -> m.projection.toScreenLocation(LatLng(olive.lat, olive.lon)).let { tip = it.x to it.y } }
-        val origin = IntArray(2)
-        scenario.onActivity { a -> mapView(a)!!.getLocationOnScreen(origin) }
-        val dp = ctx.resources.displayMetrics.density
+        pinTip()
         val chipAt = findFresh(chip, 5_000)!!.visibleCenter
         fun holdBelow() {
             hold(origin[0] + tip.first, origin[1] + tip.second + 78 * dp, takeAddMenu = false)
