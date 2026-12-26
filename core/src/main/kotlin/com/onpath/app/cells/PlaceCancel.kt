@@ -6,13 +6,6 @@ package com.onpath.app.cells
  * mobile data unasked; what [here] says the own position needs stays as it is. Returns the areas that load on.
  */
 fun MapCells.cancelPlace(areas: Set<CellId>, here: (CellId) -> Boolean): Set<CellId> {
-    val needed = planCorridor.orEmpty() + tourCells + browser.keep
-    val stay = synchronized(queue) {
-        val s = areas.filterTo(HashSet()) { it in queue && (here(it) || it in needed) }
-        for (c in s) if (!here(c)) queue[c]?.let { queue[c] = it.copy(reason = CellReason.CORRIDOR, ownPoint = false, approvedMobile = false, confirmed = true) }
-        saveQueue()
-        s
-    }
-    cancel(areas - stay)
-    return stay
+    cancel(areas) // RED PROOF: as before
+    return emptySet()
 }
