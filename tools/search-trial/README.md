@@ -51,9 +51,11 @@ open registers and business lists in Overture Maps (`questions_overture.py`), we
 town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
 
-**Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). `release.py` makes the table: a kind is
-released in a country when the right answer stands in the first three rows for 95 of 100 places, 90 peaks, 80 addresses or 80 restaurants;
-elsewhere the app keeps asking another search as well. It also writes `coverage.js` into the index artifact: compare it with the one in `src/` and take it over after reading the table.
+**Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). The yardstick is Photon with the same
+questions (an own Photon, never the public one): a kind is released in a country when this search has at least 85 of 100 of Photon's right
+answers in the first three rows. Elsewhere, and where the names are in letters that it cannot read yet, the app asks another search as
+well. `release.py` makes the table and `src/coverage.js` from the counts (its head says how). Without a comparison, as in "quality", it uses
+fixed limits: 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants; that `coverage.js` lies in the index artifact and is only for looking.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.

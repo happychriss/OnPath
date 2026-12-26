@@ -168,7 +168,7 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   const around = async (lon, lat) => (await (await get(`/api/?q=Hilden&lat=${lat}&lon=${lon}`, store)).json()).coverage;
   const covers = async (lon, lat) => (await around(lon, lat)).some((r) => r.kinds.join() === "place,peak,address,poi" && r.boxes.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n));
   for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [28.1, -15.4], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(await covers(lon, lat), `${lat}, ${lon}`);
-  for (const [lat, lon] of [[16.73, -22.94], [55.75, 37.6], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!await covers(lon, lat), `${lat}, ${lon}`);
+  for (const [lat, lon] of [[16.73, -22.94], [55.75, 37.6], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [30, 31.2], [70.5, -22]]) assert.ok(!await covers(lon, lat), `${lat}, ${lon}`);
   assert.ok(JSON.stringify(await around(6.94, 51.17)).length < 1500 && (await around(-179.9, -38)).length); // only what lies around, also across the date line
   const town = async (lang) => (await api("Bolzano", lang))[0].properties;
   assert.deepEqual([(await town("de")).name, (await town("it")).name, (await town("de")).osm_value, (await town("de")).country], ["Bozen", "Bolzano", "city", "Italien"]);
