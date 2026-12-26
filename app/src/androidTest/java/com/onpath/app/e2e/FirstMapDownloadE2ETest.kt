@@ -196,6 +196,18 @@ class FirstMapDownloadE2ETest : E2EBase() {
             val far = GeoPoint(27.26, 33.81)
             val drawn = java.util.Collections.synchronizedList(ArrayList<String>()); val f0 = SystemClock.uptimeMillis()
             onMap { m -> m.addOnCameraMoveListener { drawn += "${SystemClock.uptimeMillis() - f0}:${"%.1f".format(java.util.Locale.ROOT, m.cameraPosition.zoom)}" } }
+            Thread {
+                fun cpu() = File("/proc/self/task").listFiles().orEmpty().mapNotNull { t -> runCatching { val x = File(t, "stat").readText(); val r = x.substringAfterLast(')').trim().split(' ')
+                    (t.name + ":" + x.substringAfter('(').substringBeforeLast(')')) to r[11].toLong() + r[12].toLong() }.getOrNull() }.toMap()
+                fun all() = File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ').let { it[11].toLong() + it[12].toLong() }
+                val c0 = cpu(); val a0 = all(); val main = android.os.Looper.getMainLooper().thread; val seen = ArrayList<String>()
+                while (SystemClock.uptimeMillis() < f0 + 2_000) { val st = main.stackTrace
+                    seen += "${SystemClock.uptimeMillis() - f0}:" + (st.firstOrNull()?.let { it.className.substringAfterLast('.') + "." + it.methodName } ?: "-") + "<" + (st.firstOrNull { it.className.startsWith("com.onpath") || it.className.startsWith("org.maplibre") }?.let { it.className.substringAfterLast('.') + "." + it.methodName } ?: "-")
+                    Thread.sleep(100) }
+                val c1 = cpu(); val ms = SystemClock.uptimeMillis() - f0
+                android.util.Log.i("DIAGFLY", "cpu in $ms ms (ticks of 10 ms, all ${all() - a0}): " + c1.map { (k, v) -> k to v - (c0[k] ?: 0L) }.filter { it.second > 3 }.sortedByDescending { it.second }.take(12))
+                android.util.Log.i("DIAGFLY", "main $seen")
+            }.start()
             Thread { Thread.sleep(6_000); android.util.Log.i("DIAGFLY", "drawn ${drawn.toList()}") }.start()
             scenario.onActivity { it.let(::vm).events.add(com.onpath.app.ui.UiEvent.CenterOn(far, 14.0)) }
             waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}" }) {
