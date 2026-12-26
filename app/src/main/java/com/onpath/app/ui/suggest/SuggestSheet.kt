@@ -114,7 +114,7 @@ fun hoursText(h: Double): String =
 fun kmText(km: Double): String =
     if (km <= 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_km, km.roundToInt().toString())
 
-/** Ascent text of the wish: „etwa 400 m“, „egal“, below it „möglichst eben“ (owner 2026-12-20). */
+/** Ascent text of the wish: „etwa 400 m“, „egal“, the first + „möglichst eben“ (owner 2026-12-26). */
 fun ascentText(up: Double): String =
     if (up < 0.0) Txt.s(Res.string.suggest_ui_ascent_flat) else if (up == 0.0) Txt.s(Res.string.suggest_ui_ascent_any) else Txt.s(Res.string.suggest_ui_about_ascent, up.roundToInt().toString())
 
