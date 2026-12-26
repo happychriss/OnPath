@@ -54,6 +54,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
+- [app] **after „OK“ no sign while a tour's route still computes** (cloud 2026-12-26, older than the OK button): the maps are there, the route computes, after „OK“ nothing shows the computing; the sign top right should say it.
 - [donald] **far flight without the overview: Pixel 7 measurement before a release** → [detail](items/2026-12-26-far-flight-without-the-overview.md)
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[hp] Planner: round-trip drag like the app** → [detail](items/2026-12-12-planner-round-trip-drag-like-the-app.md)
