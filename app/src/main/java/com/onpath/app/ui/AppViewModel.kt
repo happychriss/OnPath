@@ -585,7 +585,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
     val search by lazy {
         com.onpath.app.ui.search.SearchSession(helperScope, dataFiles.dir, getApplication<Application>().filesDir, searchStore,
-            com.onpath.app.search.OnlineServices.main(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME), com.onpath.app.search.OwnSearch.url()),
+            com.onpath.app.search.OnlineServices.main(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME), com.onpath.app.search.OwnSearch.url()) { listOfNotNull(tracker.location.value?.let { it.latitude to it.longitude }, initialCamera().let { it.first to it.second }) },
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
             geocoder = com.onpath.app.search.AndroidPlaceGeocoder(getApplication()),
             storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.OnlineServices.standIn(com.onpath.app.net.UserAgent.of(com.onpath.app.BuildConfig.VERSION_NAME)), towns = com.onpath.app.search.AssetTowns(getApplication()), networkUp = { com.onpath.app.cells.AndroidNetworkStatus(getApplication()).connected() }, onlineNote = searchStore) {
