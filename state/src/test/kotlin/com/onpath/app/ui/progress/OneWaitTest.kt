@@ -44,7 +44,7 @@ class OneWaitTest {
         assertFalse("after the wait the chip takes over", after.chipSilent)
     }
 
-    /** „Weitermachen“: the box goes, loading and routing go on – and the chip takes over at once. */
+    /** „OK“: the box goes, loading and routing go on – and the chip takes over at once. */
     @Test fun toTheBackgroundTheChipTakesOver() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading), 0)

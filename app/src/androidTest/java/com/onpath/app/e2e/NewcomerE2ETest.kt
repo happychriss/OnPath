@@ -225,12 +225,12 @@ class NewcomerE2ETest : E2EBase() {
         assertTrue("after „Abbrechen“ the map loads by itself: ${n.ownState(own).label()}", n.ownState(own) == CellState.None)
         n.network(false)
 
-        // the offer taken without a network: the window says it waits for it, „Weitermachen“ closes it
+        // the offer taken without a network: the window says it waits for it, „OK“ closes it
         (findFresh(pill, 10_000) ?: error("the pill is gone – ${state()}")).click()
         val goOn = By.text(Txt.s(Res.string.maps_to_background))
         if (findFresh(goOn, 60_000) == null) { n.pic("no-window-offline"); fail("„Detailkarte laden“ offline: no window – ${state()}") }
         clickText(Txt.s(Res.string.maps_to_background))
-        assertTrue("„Weitermachen“ closes the window", goneFresh(goOn, 15_000))
+        assertTrue("„OK“ closes the window", goneFresh(goOn, 15_000))
 
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
         val offlineSign = By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.maps_first_offline)) + "|" +

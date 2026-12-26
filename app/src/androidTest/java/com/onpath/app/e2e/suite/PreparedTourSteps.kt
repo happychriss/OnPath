@@ -53,7 +53,7 @@ import java.util.regex.Pattern
 /**
  * A tour prepared in the browser and gone on the phone (flows 2 and 4 of the full suite, Chriss 2026-12-11): the phone's
  * side of the pairing link, the seed when no browser ran before (a real plan link opened as the camera opens it),
- * My tours by taps, „Los geht's“ as a person answers what comes (the map wait „Weitermachen“, the box „not all
+ * My tours by taps, „Los geht's“ as a person answers what comes (the map wait „OK“, the box „not all
  * maps“, the setup guide), the end by taps, the row's numbers, the plan sync's own items. Real taps; the view model and
  * the database only read, to wait and to check. The GPS from [n]'s feeder ([NewcomerSteps.fix]).
  */
@@ -63,7 +63,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
     private fun <T> read(f: (com.onpath.app.ui.AppViewModel) -> T): T = h.read(f)
     private fun rec() = RecordingService.state.value
 
-    /** What the start showed: the map wait's „Weitermachen“ tapped, the box „not all maps“ seen. */
+    /** What the start showed: the map wait's „OK“ tapped, the box „not all maps“ seen. */
     var tappedBackground = false; private set
     var sawWarning = false; private set
     /** The route's maps were not all on the phone when „Los geht's“ was tapped (asked as the start asks). */
@@ -209,7 +209,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
 
     /**
      * „Los geht's“ in the plan sheet, then as a person answers what comes until Navigate records: the map wait →
-     * „Weitermachen“ ([tappedBackground]); the box „not all maps loaded“ ([sawWarning]) → its ⚠ „Los geht's“; all
+     * „OK“ ([tappedBackground]); the box „not all maps loaded“ ([sawWarning]) → its ⚠ „Los geht's“; all
      * maps came meanwhile → its „Los geht's“; the setup guide before a tour → answered as a newcomer.
      */
     fun goAsAPerson() {
@@ -295,7 +295,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
     /** Where the last walk of this flow ended (the memo), else [or]. */
     fun lastPlace(or: GeoPoint): GeoPoint = memo().let { m -> m.getProperty("lat")?.let { GeoPoint(it.toDouble(), m.getProperty("lon").toDouble()) } ?: or }
 
-    /** The map wait's „Weitermachen“ when it shows within [ms]: tapped ([tappedBackground]); rc = it showed. */
+    /** The map wait's „OK“ when it shows within [ms]: tapped ([tappedBackground]); rc = it showed. */
     fun mapWaitToBackground(ms: Long): Boolean {
         val b = h.findFresh(By.text(Txt.s(Res.string.maps_to_background)), ms) ?: return false
         h.shot("$flow-map-wait"); tappedBackground = true
@@ -304,7 +304,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         return true
     }
 
-    /** The map wait's window leaves the screen after „Weitermachen“ (was a fixed pause). */
+    /** The map wait's window leaves the screen after „OK“ (was a fixed pause). */
     private fun windowGone() {
         if (!h.goneFresh(By.text(Txt.s(Res.string.maps_to_background)), 15_000)) red("the map wait's window stays after „${Txt.s(Res.string.maps_to_background)}“ – ${seenTexts()}")
     }

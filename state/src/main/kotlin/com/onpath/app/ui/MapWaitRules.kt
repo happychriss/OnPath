@@ -47,7 +47,7 @@ data class MapLoadUi(
     val late: Boolean = false,
     /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner: Madrid is not „deine Gegend“). */
     val here: Boolean = true,
-    /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „Weitermachen“ closes it, „Abbrechen“ stops the load. */
+    /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „OK“ closes it, „Abbrechen“ stops the load. */
     val firstMap: Boolean = false,
     /** A place's map nothing else needs: the window has „Abbrechen“ too ([MapLoadWait.stoppable]). */
     val stoppable: Boolean = false,
@@ -289,7 +289,7 @@ object MapLoadWait {
 
     /**
      * „Abbrechen“ may stop [job]'s load (owner 2026-12-26): a searched or tapped place while no plan and no tour is there. A
-     * route's maps are never stopped here – the way would run over a hole; there „Weitermachen“ is the way out.
+     * route's maps are never stopped here – the way would run over a hole; there „OK“ is the way out.
      */
     fun stoppable(job: CellJob?, planned: Boolean, touring: Boolean): Boolean =
         job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned && !touring

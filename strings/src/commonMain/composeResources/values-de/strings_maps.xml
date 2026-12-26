@@ -106,7 +106,7 @@
     <string name="maps_row_area_south">Gebiet im Süden</string>
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
-    <string name="maps_to_background">Weitermachen</string>
+    <string name="maps_to_background">OK</string>
     <string name="maps_sign_route">Route lädt</string>
     <string name="maps_sign_around">Umgebung lädt</string>
     <string name="maps_sign_loading">Karte lädt</string>
