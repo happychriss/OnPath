@@ -46,9 +46,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## In progress
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
-- [cloud] **one floating window for all windows, part 1** (Chriss 2026-12-26 „Ja, das gefällt mir gut“; concept /mnt/project-files/wartefenster/gesamtkonzept.md): branch feat/floating-window – shared FloatCard (app) / floatcard.ts (planner), WaitWindow, StartBox, loadoverlay. Planner on a computer: loading windows and questions in the optical centre of the whole browser window (Chriss 2026-12-26), a deliberate parity difference – since 2026-12-26
-- [cloud] **ascent: „möglichst eben“ by +** (Chriss 2026-12-26): branch fix/flat-by-plus – since 2026-12-26
-- [cloud] **no position to outside services** (Chriss 2026-12-26: Photon and Nominatim get only the text): branch fix/no-position-to-others – since 2026-12-26
 - [cloud] **own search for the world** (Chriss 2026-12-26): the service tells the app what it covers (feat/search-coverage), small index pieces, regions freed one by one, only on search-test – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
@@ -61,6 +58,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [cloud] **std::bad_alloc rate since the floating window**: 2 of 3 Newcomer/FirstMap runs on feat/floating-window were red with it (the train on 09fa79247 was clean). Compare 5 runs before (a8cb4b7fa) and after on GitHub, emulator memory in the job log; if the rate rose, look at FloatLayer keeping the covered card composed.
 - [cloud] **floating window part 2**: the 48 small adjustments from the concept, after part 1.
 - [donald] **map labels stage 2, with the next due rebuild** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German today), plus the local name in the world overview.
 - [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
