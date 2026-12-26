@@ -378,15 +378,6 @@ class MapLoadFlowTest {
         assertTrue(MapLoadWait.waits(CellJob(listOf(own), own, CellWhy.PLANNED), viewWithoutDetail = false))
         assertTrue(MapLoadWait.waits(CellJob(listOf(own), own, CellWhy.SEARCHED), viewWithoutDetail = false))
         assertTrue(MapLoadWait.waits(CellJob(listOf(own), own, CellWhy.TAPPED), viewWithoutDetail = false))
-        // „Abbrechen“ stops a place's map only (owner 2026-12-26): never one a plan or a running tour needs, never a route's
-        for (why in listOf(CellWhy.SEARCHED, CellWhy.TAPPED)) {
-            val place = CellJob(listOf(own), own, why)
-            assertTrue("$why", MapLoadWait.stoppable(place, planned = false, touring = false))
-            assertFalse("$why, a plan is there", MapLoadWait.stoppable(place, planned = true, touring = false))
-            assertFalse("$why, on tour", MapLoadWait.stoppable(place, planned = false, touring = true))
-        }
-        assertFalse(MapLoadWait.stoppable(CellJob(listOf(own), own, CellWhy.PLANNED), planned = false, touring = false))
-        assertFalse(MapLoadWait.stoppable(CellJob(listOf(own), null, CellWhy.SEARCHED), planned = false, touring = false))
     }
 
     @Test fun aRouteComputedWhileTheViewHasNoDetailedMapStillWaits() {

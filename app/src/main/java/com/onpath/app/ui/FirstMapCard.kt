@@ -81,7 +81,7 @@ object FirstMapCard {
 
 /**
  * Whether the wait for the first map is the sheet that also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only
- * for the phone's very first map ([noMapYet]) and until „OK“ or „Abbrechen“ closed it once ([closed], kept in
+ * for the phone's very first map ([noMapYet]) and until „Weitermachen“ or „Abbrechen“ closed it once ([closed], kept in
  * [prefs]). After „Abbrechen“ ([stop]) no map for here comes by itself, also after a restart, until the user asks for a map
  * ([asked]: the pill „Detailkarte laden“, a point, a route, a search); [onStopped] tells the screen. Main thread.
  */

@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "0de87e21c082e7e40f6579a876f817a728940a54"
+      "blob": "863bb383f2aff771f43f97f8e4c56b431959181e"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „Weitermachen“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "fdee497edfc29c2c556a4128bca0b65c6ac69c16"
+      "blob": "9bde604d405eabafdce8b2456c9df07faf128895"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -407,7 +407,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "774994af22681cadedaed4880f5fc7b7fb8a4c08"
+      "blob": "b294a51a60890c154c33080680da15dcd289074d"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
@@ -417,7 +417,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "20a221b003c8a4f505cd658549a8fc33caf121d7"
+      "blob": "442a130af1f552f3f56b26813f9296e782bdba5b"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -491,7 +491,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "64bb11db4934d51c2166ff16de41a9d8ae9300c3"
+      "blob": "8efb6b9555f1ad3205ae63c184dc700f3631e2a2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -554,7 +554,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "b40793cc356dde561df5d39032dbf4f4858bebed"
+      "blob": "3485ebc193b9f722b8efac7aae97b8d0118deee8"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -572,7 +572,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "7ef27aa2565969a1765aa4f80f421c593fc6d4cc"
+      "blob": "7057eff4de92c61aff3feaaddbbae72b671fb47b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -3970,7 +3970,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "20a221b003c8a4f505cd658549a8fc33caf121d7",
+      "blob": "442a130af1f552f3f56b26813f9296e782bdba5b",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4003,7 +4003,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "fdee497edfc29c2c556a4128bca0b65c6ac69c16",
+      "blob": "9bde604d405eabafdce8b2456c9df07faf128895",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4580,7 +4580,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": {
-      "blob": "b4b7355b46a49a2af80e9dbe3d9fd86aaec90294",
+      "blob": "da9885f3e57c21e77735c809ce7affc26b831c3f",
       "perf": [
         "const val MAX_MS = 3_500",
         "const val MAX_SLOW_MS = 1_200",
@@ -4592,7 +4592,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": {
-      "blob": "9d3e7f67b2b280eb271b0c9309f1c4d6b11eeddf",
+      "blob": "74c5bd418ccba6e14c3b9286ae81aa99b2dc9655",
       "perf": [
         "const val FADE_MS = 600",
         "const val WAIT_MS = 2_000"
@@ -4614,10 +4614,6 @@
         "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
         "const val TIMEOUT_MS = 2_500"
       ]
-    },
-    "core/src/main/kotlin/com/onpath/app/cells/PlaceCancel.kt": {
-      "blob": "02d252dcf93e921c590ff21ef965c8c13224692d",
-      "perf": []
     }
   },
   "refs": {
@@ -4843,7 +4839,7 @@
       "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
     },
     "web/app/src/softdetail.ts": {
-      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt"
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt · the details also go by the flight's clock when no frame is drawn (FlightLook.StepBack; the time from the engine, WebRules.flightAboveMs) – same on both sides"
     }
   }
 }

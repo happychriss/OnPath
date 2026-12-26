@@ -23,4 +23,27 @@ object FlightLook {
         "regionbase", "regionoverlays") // the last two: the planner's region view
 
     fun overviewOnly(from: GeoPoint, to: GeoPoint): Boolean = Geo.distance(from, to) >= FAR_M
+
+    /**
+     * When the detailed map goes in a far flight: at the first drawn frame above [HIDE_BELOW_ZOOM], or when the flight's clock says it
+     * is above it ([MapFlight.aboveMs]), whichever comes first – a phone that draws its first frame late would else keep the detailed
+     * map on the way and miss its soft return. [later] runs something after so many ms, on the thread that calls the rest.
+     */
+    class StepBack(private val later: (Int, () -> Unit) -> Unit, private val hide: () -> Unit) {
+        private var flight = 0
+        private var due = false
+
+        fun starts(aboveMs: Int?) {
+            val mine = ++flight
+            due = true
+            if (aboveMs != null) later(aboveMs) { if (mine == flight) now() }
+        }
+
+        fun camera(zoom: Double) { if (zoom < HIDE_BELOW_ZOOM) now() }
+
+        /** Arrived, stopped or replaced: what comes later hides nothing any more. */
+        fun ends() { due = false }
+
+        private fun now() { if (due) { due = false; hide() } }
+    }
 }

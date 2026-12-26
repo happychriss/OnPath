@@ -50,8 +50,8 @@ class DayWindowPicturesTest {
             OnPathTheme {
                 Box(Modifier.fillMaxSize()) {
                     MapPlaceholder(Modifier.fillMaxSize())
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
-                    Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                         WaitWindowView(window, listOf(WaitButton(str(Res.string.maps_to_background)) {}))
                     }
                 }

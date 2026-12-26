@@ -4,7 +4,9 @@
   extract_cells.py COUNTRY.osm.pbf OUT_DIR CC      # needs osmium-tool and pip install osmium shapely scipy numpy
 
 Writes OUT_DIR/CC/X-Y.tsv, one line each: kind, name, other names (|), area, importance, latitude and longitude (1e-5 degrees),
-house numbers ("40:12:-30|…", the position relative to the street). And OUT_DIR/CC.stations.tsv in extract_osm.py's format, and
+house numbers ("40:12:-30|…", the position relative to the street). And in extract_osm.py's format OUT_DIR/CC.stations.tsv and
+OUT_DIR/CC.sights.tsv: castles, museums, churches, hotels and other sights with an entry in Wikidata or Wikipedia, with the
+number of languages their name is written in instead of a height (how well known a place is). And
 OUT_DIR/CC.places.tsv: kind, name, all other names (|), latitude, longitude, inhabitants of towns, villages and districts.
 
 Which town a street belongs to: OpenStreetMap's boundaries mean different things in every country (a municipality is level 8
@@ -36,8 +38,21 @@ ROAD = ("motorway trunk primary secondary tertiary unclassified residential livi
         "bridleway").split()
 AMENITY = {"restaurant": "restaurant", "cafe": "cafe", "ice_cream": "cafe", "bar": "bar", "pub": "bar", "biergarten": "bar", "fast_food": "fast_food"}
 TOURISM = {"hotel": "hotel", "motel": "hotel", "guest_house": "guest_house", "hostel": "hostel", "museum": "museum", "camp_site": "camping"}
-IMP = {"train": 25, "hamlet": 15, "museum": 20, "castle": 22, "hotel": 12, "camping": 12}
+IMP = {"train": 25, "hamlet": 15, "museum": 20, "castle": 22, "hotel": 12, "camping": 12, "attraction": 18, "church": 14}
+SIGHT = ("castle", "museum", "attraction", "church", "hotel")
+# a sight by itself, and what is one only when Wikidata or Wikipedia knows it
+ATTRACTION = {"tourism": ("attraction", "zoo", "theme_park", "aquarium", "gallery")}
+KNOWN = {"historic": ("monument", "fort", "ruins", "archaeological_site", "city_gate", "aqueduct", "tower", "palace", "manor"),
+         "amenity": ("theatre",), "leisure": ("stadium",), "man_made": ("tower", "lighthouse", "bridge", "observatory"), "aeroway": ("aerodrome",)}
+CHURCH = {"amenity": ("place_of_worship", "monastery"), "historic": ("church", "monastery"), "building": ("cathedral", "church", "basilica")}
+# places to go drawn as several outlines (relations): the ways of the kinds above
+OUTLINES = [("railway", "station"), ("historic", "castle"), *(("tourism", v) for v in TOURISM), *(("amenity", v) for v in AMENITY),
+            *((k, v) for d in (ATTRACTION, KNOWN, CHURCH) for k, vs in d.items() for v in vs)]
 SAME_STREET = 0.02  # degrees: houses without their street in the same town join the street of that name this close
+
+
+def known(t):
+    return "wikidata" in t or "wikipedia" in t
 
 
 def kind_of(t):
@@ -45,7 +60,13 @@ def kind_of(t):
         return "train"
     if t.get("historic") == "castle":
         return "castle"
-    return TOURISM.get(t.get("tourism")) or AMENITY.get(t.get("amenity"))
+    kind = TOURISM.get(t.get("tourism")) or AMENITY.get(t.get("amenity"))
+    if kind:
+        return kind
+    is_in = lambda d: any(t.get(k) in v for k, v in d.items())
+    if known(t) and is_in(CHURCH):
+        return "church"
+    return "attraction" if is_in(ATTRACTION) or known(t) and is_in(KNOWN) else None
 
 
 def all_names(t):
@@ -69,11 +90,12 @@ class Ids(dict):
 def read(pbf):
     """One pass over the country: roads, addresses, places and boundaries as arrays."""
     text = Ids()
-    road, house, poi, place, bounds, towns = [array("i") for _ in range(3)], [array("i") for _ in range(5)], [], [], [], []
+    road, house, poi, place, bounds, towns, sights = [array("i") for _ in range(3)], [array("i") for _ in range(5)], [], [], [], [], []
     make = osmium.geom.WKBFactory()
     fp = (osmium.FileProcessor(pbf).with_locations()
-          .with_areas(TagFilter(("boundary", "administrative")))
-          .with_filter(KeyFilter("addr:housenumber", "highway", "amenity", "tourism", "railway", "historic", "place", "boundary")))
+          .with_areas(TagFilter(("boundary", "administrative"), *OUTLINES))
+          .with_filter(KeyFilter("addr:housenumber", "highway", "amenity", "tourism", "railway", "historic", "place", "boundary", "building",
+                                 "leisure", "man_made", "aeroway")))
     for o in fp:
         t = o.tags
         if o.is_area():
@@ -83,8 +105,13 @@ def read(pbf):
                     bounds.append((t["name"], shapely.simplify(wkb.loads(make.create_multipolygon(o), hex=True), 0.0002)))
                 except Exception as e:  # a broken boundary, e.g. cut at the edge of the extract
                     print(f"skip boundary {t['name']}: {e}", file=sys.stderr)
-            continue
-        if o.is_node():
+            if o.from_way() or not ("name" in t and kind_of(t)):
+                continue
+            rim = [n.location for ring in o.outer_rings() for n in ring]
+            if not rim:  # an outline that does not close
+                continue
+            la, lo = ((min(v) + max(v)) / 2 for v in ([p.lat for p in rim], [p.lon for p in rim]))
+        elif o.is_node():
             at = o.location
             if not at.valid():
                 continue
@@ -115,8 +142,12 @@ def read(pbf):
                 a.append(v)
         kind = (kind_of(t) or ("hamlet" if t.get("place") == "hamlet" and o.is_node() else None)) if "name" in t else None
         if kind:
-            poi.append((kind, t["name"], others(t), IMP.get(kind, 10) + (5 if "wikidata" in t or "wikipedia" in t else 0), x, y))
-    return list(text), [np.array(a, dtype=np.int64) for a in road], [np.array(a, dtype=np.int64) for a in house], poi, place, bounds, towns
+            poi.append((kind, t["name"], others(t), IMP.get(kind, 10) + 5 * known(t), x, y))
+            if kind in SIGHT and known(t):
+                sort = "r" if o.is_area() else "n" if o.is_node() else "w"
+                sights.append((kind, f"{sort}{o.orig_id() if o.is_area() else o.id}", t["name"], others(t), f"{la:.5f}", f"{lo:.5f}",
+                               str(sum(bool(re.fullmatch("name:[a-z]{2,3}", x.k)) for x in t)), str(1 + ("wikidata" in t and "wikipedia" in t))))
+    return list(text), [np.array(a, dtype=np.int64) for a in road], [np.array(a, dtype=np.int64) for a in house], poi, place, bounds, towns, sights
 
 
 class Where:
@@ -170,15 +201,16 @@ def main(pbf, out, cc):
     small = os.path.join(out, cc + ".small.osm.pbf")
     os.makedirs(os.path.join(out, cc), exist_ok=True)
     subprocess.run(["osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, pbf, "nwr/addr:housenumber", "w/highway=" + ",".join(ROAD + [r + "_link" for r in ROAD[:5]]),
-                    "nwr/amenity=" + ",".join(AMENITY), "nwr/tourism=" + ",".join(TOURISM), "nwr/historic=castle", "nw/railway=station,halt",
+                    *(f"nwr/{k}={v}" for k, v in OUTLINES), "nw/railway=halt",
                     "r/boundary=administrative", "n/place=" + ",".join(PLACE + DISTRICT)], check=True)
     said(f"filtered: {os.path.getsize(small) / 1e6:.0f} of {os.path.getsize(pbf) / 1e6:.0f} MB")
-    text, road, house, poi, place, bounds, towns = read(small)
+    text, road, house, poi, place, bounds, towns, sights = read(small)
     os.remove(small)
-    with open(os.path.join(out, cc + ".places.tsv"), "w", encoding="utf-8") as f:
-        f.writelines("\t".join(" ".join(v.split()) for v in l) + "\n" for l in towns)
+    for ending, lines in ((".places.tsv", towns), (".sights.tsv", sights)):
+        with open(os.path.join(out, cc + ending), "w", encoding="utf-8") as f:
+            f.writelines("\t".join(" ".join(v.split()) for v in l) + "\n" for l in lines)
     where = Where(place, bounds)
-    said(f"read: {len(road[0])} roads, {len(house[0])} addresses, {len(poi)} places to go, {len(place)} places, {len(bounds)} boundaries, {len(where.towns)} of them towns")
+    said(f"read: {len(road[0])} roads, {len(house[0])} addresses, {len(poi)} places to go, {len(sights)} of them known sights, {len(place)} places, {len(bounds)} boundaries, {len(where.towns)} of them towns")
 
     keys = Ids()
     key = np.array([keys[normalize(s[0])] if s[1] is not None else -1 for s in text], dtype=np.int64)  # equal names, however written

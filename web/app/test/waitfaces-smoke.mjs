@@ -55,7 +55,7 @@ try {
     check(s.every((x) => !x.pill && !x.box), `${lang}: a wait of 0.25 s shows nothing (${s.length} looks: ${[...new Set(s.map((x) => `${x.pill}|${x.box}`))].join(', ')})`);
 
     // 2. a map the user waits for (the window's map, the app's MapLoadUi.asked – WaitForm.MAP_MS): nothing up to
-    // 1 s, then the box at once, no pill before it (WaitForm.of(…, map = true)); its button „OK“ (the
+    // 1 s, then the box at once, no pill before it (WaitForm.of(…, map = true)); its button „Weitermachen“ (the
     // window goes, the map loads on – F-PLAN-33)
     await p.evaluate(sampler);
     await p.evaluate(() => window.__wait.overlay().job('held', 30, 100, 'map', true));
@@ -70,7 +70,7 @@ try {
     check(s.every((x) => !x.pill), `${lang}: a map – no pill before its box (${[...new Set(s.map((x) => x.pill))].join(', ')})`);
     check(mapBox >= 950 && mapBox <= 1_500, `${lang}: a map – the box at 1 s (at ${mapBox} ms)`);
     check(s.filter((x) => x.box).every((x) => x.title === mapWords), `${lang}: a map – the box's words „${mapWords}“`);
-    check(button === (await p.evaluate(() => window.__t('maps_to_background'))), `${lang}: a map – the button „OK“ („${button}“)`);
+    check(button === (await p.evaluate(() => window.__t('maps_to_background'))), `${lang}: a map – the button „Weitermachen“ („${button}“)`);
     check(s.every((x) => x.old.length === 0), `${lang}: none of the old signs (run bar, ring, sign beside, wait line, spinners) – ${[...new Set(s.flatMap((x) => x.old))].join(', ') || 'none'}`);
     await p.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});
     check(await p.evaluate(() => !document.getElementById('waitwin') && (() => { const e = document.getElementById('waitpill'); return e && !e.hidden && e.getClientRects().length ? e.textContent : ''; })() === ''), `${lang}: the wait over – no sign left`);
@@ -108,7 +108,7 @@ try {
     check(s.filter((x) => x.ms < 950).every((x) => !x.pill && !x.box), `${lang}: paused – up to 1 s nothing`);
     check(s.every((x) => !x.pill), `${lang}: paused – no pill`);
     check(pBox >= 950 && pBox <= 1_500, `${lang}: paused – the box at 1 s (at ${pBox} ms)`);
-    // 5. a map sent to the background („OK“): the app's MapBackground sign top right on the map – green
+    // 5. a map sent to the background („Weitermachen“): the app's MapBackground sign top right on the map – green
     // and turning while it loads, then with a ✓ „Karte geladen“ once there, nothing over the search card or a note (Chriss 2026-12-02,
     // captain 2026-12-04); a note that says it already: no sign; a tap while it loads brings the window back
     await p.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});

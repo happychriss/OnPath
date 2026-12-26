@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** The first start's map sheet ([WaitWindowView], owner 2026-12-25): loading (German, English), folded out while the server builds, slow, offline. */
+/** The first start's map sheet ([FirstMapSheetView], owner 2026-12-25): loading (German, English), folded out while the server builds, slow, offline. */
 abstract class FirstMapWhyShots(fontScale: Float) {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale), showSystemUi = false)
@@ -47,7 +47,7 @@ abstract class FirstMapWhyShots(fontScale: Float) {
                 MapPlaceholder(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
                 Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
-                    WaitWindowView(FirstMapWhy.window(m), mapLoadButtons(m.copy(firstMap = true), MapLoadCallbacks()), unfolded = unfolded)
+                    FirstMapSheetView(FirstMapWhy.window(m), mapLoadButtons(m.copy(firstMap = true), MapLoadCallbacks()), unfolded = unfolded)
                 }
             }
         }

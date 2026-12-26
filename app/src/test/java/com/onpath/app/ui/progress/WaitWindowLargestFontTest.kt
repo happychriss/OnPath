@@ -24,7 +24,7 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The fullest map window at the largest font on a Samsung S10 (360 dp): taller than the screen, „OK“ was cut
+ * The fullest map window at the largest font on a Samsung S10 (360 dp): taller than the screen, „Weitermachen“ was cut
  * off or gone (donald 2026-12-05). What it says scrolls – a fade at the lower edge while more follows –, every button stands whole under it – upright and on its side.
  */
 abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val heightPx: Int) {
@@ -51,7 +51,7 @@ abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val 
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
                     WaitWindowView(m.window, mapLoadButtons(m, MapLoadCallbacks()), scroll = scroll)
                 }
             }

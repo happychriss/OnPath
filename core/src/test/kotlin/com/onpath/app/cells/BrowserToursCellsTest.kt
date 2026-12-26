@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -35,8 +34,8 @@ class BrowserToursCellsTest {
         val end = System.currentTimeMillis() + 15_000
         while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what"); Thread.sleep(20) }
     }
-    private fun cells(online: () -> Boolean = { true }, unmetered: () -> Boolean = { true }) = MapCells(CellStore(data), CellApi(server.url, server.key, "0.8.0", 2000, 2000),
-        object : NetworkStatus { override fun connected() = online(); override fun unmetered() = unmetered() }, scope, "0.8.0",
+    private fun cells(unmetered: () -> Boolean = { true }) = MapCells(CellStore(data), CellApi(server.url, server.key, "0.8.0", 2000, 2000),
+        object : NetworkStatus { override fun connected() = true; override fun unmetered() = unmetered() }, scope, "0.8.0",
         pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false)
 
     @Test fun aPlansCorridorDoesNotDropTheBrowserToursAreas() {
@@ -48,40 +47,28 @@ class BrowserToursCellsTest {
         waitFor("the browser tour's areas") { listOf(b, c).all { mc.state(it) == CellState.Ready("v1") } }
     }
 
-    @Test fun aLargeToursAreasWaitForWifiThoughTheSettingAllowsMobileData_untilTapped() {
+    @Test fun aLargeToursAreasWaitForWifiThoughTheSettingAllowsMobileData() {
         var wifi = false
         val mc = cells { wifi }
         mc.wifiOnly = false
         mc.start()
-        mc.browserTours(setOf(a, b, c), wifiOnly = setOf(a, c))
-        mc.request(listOf(a, b, c), CellReason.CORRIDOR, ownPoint = false)
+        mc.browserTours(setOf(a, b), wifiOnly = setOf(a))
+        mc.request(listOf(a, b), CellReason.CORRIDOR, ownPoint = false)
         waitFor("the small one on mobile data") { mc.state(b) == CellState.Ready("v1") }
-        waitFor("the large tours' wait for Wi-Fi") { listOf(a, c).all { mc.state(it) is CellState.WaitingForWifi } }
-        assertTrue(server.log.none { it.contains("/cells/${a.path}/manifest") || it.contains("/cells/${c.path}/manifest") })
-        mc.browserTours(setOf(a, b, c), wifiOnly = setOf(c)) // „Karten laden“ tapped
-        waitFor("the tapped tour's on mobile data") { mc.state(a) == CellState.Ready("v1") }
-        assertTrue(mc.state(c) is CellState.WaitingForWifi)
+        waitFor("the large tour's waits for Wi-Fi") { mc.state(a) is CellState.WaitingForWifi }
+        assertTrue(server.log.none { it.contains("/cells/${a.path}/manifest") })
         wifi = true
         mc.networkChanged()
-        waitFor("loaded on Wi-Fi") { mc.state(c) == CellState.Ready("v1") }
+        waitFor("loaded on Wi-Fi") { mc.state(a) == CellState.Ready("v1") }
     }
 
-    /**
-     * „Abbrechen“ at a searched place (captain 2026-12-26): the place's own area stops; the one a browser tour needs too loads on, as the
-     * tour's – and the one of the own position. Before, all of the window's areas went.
-     */
-    @Test fun abbrechenAtAPlaceLetsABrowserToursAreaLoadOn() {
-        var online = false
-        val mc = cells(online = { online }) { true }
+    @Test fun tappedNoLongerHeldToWifi() {
+        val mc = cells { false }
         mc.start()
-        mc.request(listOf(a), CellReason.POINT, ownPoint = true)
-        mc.request(listOf(b, c), CellReason.NEAR, ownPoint = false)
-        mc.browserTours(setOf(b), emptySet()) // the tour came after the search: its area is asked for already
-        assertEquals(setOf(b, c), mc.cancelPlace(setOf(a, b, c), here = { it == c }))
-        assertEquals(CellState.None, mc.state(a))
-        online = true
-        mc.networkChanged()
-        waitFor("the browser tour's and the own position's area") { listOf(b, c).all { mc.state(it) == CellState.Ready("v1") } }
-        assertEquals("the place's stays stopped", CellState.None, mc.state(a))
+        mc.browserTours(setOf(a), wifiOnly = setOf(a))
+        mc.request(listOf(a), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("waits for Wi-Fi") { mc.state(a) is CellState.WaitingForWifi }
+        mc.browserTours(setOf(a), wifiOnly = emptySet()) // „Karten laden“ tapped
+        waitFor("loads on mobile data") { mc.state(a) == CellState.Ready("v1") }
     }
 }

@@ -108,7 +108,7 @@
     <string name="maps_row_area_south">Area to the south</string>
     <string name="maps_row_area_south_east">Area to the southeast</string>
     <string name="maps_overview_only">Overview map only</string>
-    <string name="maps_to_background">OK</string>
+    <string name="maps_to_background">Continue</string>
     <string name="maps_sign_route">Loading route</string>
     <string name="maps_sign_around">Loading surroundings</string>
     <string name="maps_sign_loading">Loading map</string>
@@ -166,7 +166,7 @@
     <string name="maps_first_note">Available offline afterwards.</string>
     <string name="maps_first_ask_why">Why is OnPath downloading the map?</string>
     <string name="maps_first_ask_longer">Why is it taking longer?</string>
-    <string name="maps_first_goes_on">After OK, the map keeps loading.</string>
+    <string name="maps_first_goes_on">The map keeps loading.</string>
     <string name="maps_first_why_slow">The data is coming in slowly right now.</string>
     <string name="maps_first_why_loading">To keep your location on your phone, we are now downloading the map.</string>
     <string name="maps_first_why_offline">To keep your location on your phone, OnPath downloads the map as soon as you are online.</string>

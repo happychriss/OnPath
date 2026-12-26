@@ -142,6 +142,7 @@ class WebStateTest {
     @Test fun theFirstRouteFitWaitsTheAppsSettleTime() {
         assertEquals(com.onpath.app.ui.WholeRoute.SETTLE_MS.toString(), WebRules.settleMs())
         assertTrue(WebRules.flightMs(51.17, 6.94, 14.0, 27.26, 33.81, 14.0, 900.0, 700).toInt() > 2_000) // Hilden → Hurghada (MapFlightTest)
+        assertTrue(WebRules.flightAboveMs(51.17, 6.94, 14.0, 27.26, 33.81, 14.0, 900.0, 3_500).toInt() in 100..900)
     }
 
     // ---------------- Zuletzt: where a keep put the plan (RoutesState.keptAs) ----------------

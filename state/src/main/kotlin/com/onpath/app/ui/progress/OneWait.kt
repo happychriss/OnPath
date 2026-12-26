@@ -88,7 +88,7 @@ class OneWait {
     /** A wait is on (or its last picture still stands): the caller keeps ticking. */
     val busy: Boolean get() = start >= 0 || shown.sign != Sign.NONE
 
-    /** „OK“: the box goes for this wait; loading and routing go on, the chip takes over. */
+    /** „Weitermachen“: the box goes for this wait; loading and routing go on, the chip takes over. */
     fun toBackground() { hidden = true }
 
     /** „Abbrechen“ / „Schließen“: the wait is over, its box goes at once (nothing of it is held). */

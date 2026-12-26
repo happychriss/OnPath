@@ -71,7 +71,7 @@ class FlowDayTourE2ETest : SuiteFlow() {
             p.seedByLink(cfgPoint("flow2.home"), SharedPlan(listOf(start, cfgPoint("flow2.goal")), Activity.HIKE, 2, title = tourName))
         }
         // at the place: the tour's start – the person travelled there with the app closed and opens it there; the maps of
-        // the place are not on the phone yet: they load („OK“)
+        // the place are not on the phone yet: they load („Weitermachen“)
         val at = tour.waypoints.firstOrNull()?.let { GeoPoint(it.lat, it.lon) } ?: start
         scenario.close()
         n.fix = at; n.feedGps()

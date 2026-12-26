@@ -123,7 +123,7 @@ class MapCells(
     @Volatile var tourCells: Set<CellId> = emptySet()
         set(v) { field = v; wake() }
 
-    internal val browser = BrowserTourCells { wake() }; override fun browserTours(keep: Set<CellId>, wifiOnly: Set<CellId>) = browser.set(keep, wifiOnly) // [BrowserToursLoad]
+    private val browser = BrowserTourCells { wake() }; override fun browserTours(keep: Set<CellId>, wifiOnly: Set<CellId>) = browser.set(keep, wifiOnly) // [BrowserToursLoad]
     /** Wi-Fi / Ethernet / unmetered now (a multi-day tour's map question says whether it waits for Wi-Fi). */
     fun unmetered(): Boolean = try { network.unmetered() } catch (e: Exception) {
         Problems.warn("cells", "Network kind unknown – taken as mobile data", e); false
@@ -509,14 +509,14 @@ class MapCells(
      * [confirmed] false: a CORRIDOR request restored at start – it waits (not sent, not downloaded) until the restored
      * plan's route says it still needs it ([keepCorridor]).
      */
-    internal data class Pending(val id: CellId, val reason: CellReason, val ownPoint: Boolean, val at: Long,
+    private data class Pending(val id: CellId, val reason: CellReason, val ownPoint: Boolean, val at: Long,
                                val approvedMobile: Boolean, val confirmed: Boolean = true)
 
     /** The server refused package calls (not a connection problem): no more package requests in this run. */
     @Volatile private var packagesRefused = false
 
     /** Corridor of the current plan's route as last told ([keepCorridor]); null = not told in this run. */
-    @Volatile internal var planCorridor: Set<CellId>? = null
+    @Volatile private var planCorridor: Set<CellId>? = null
     @Volatile private var planOwn: Set<CellId> = emptySet() // the open plan's own corridor (keepCorridor's keep, without the trip)
     private fun rank(p: Pending, w: Set<CellId>) = CellLoadOrder.rank(p.id, p.reason, p.ownPoint, w, planOwn, tourCells) // [CellLoadOrder]
     private fun waitedFor(): Set<CellId> = try { relevance?.waiting() ?: emptySet() } catch (e: Exception) {
@@ -554,7 +554,7 @@ class MapCells(
     /** [start] found the storage not ready: the store is not read yet, requests wait in [held]. */
     @Volatile private var closed = false
 
-    internal val queue = LinkedHashMap<CellId, Pending>()
+    private val queue = LinkedHashMap<CellId, Pending>()
     private val usage = HashMap<CellId, Long>()
     /** Cells whose request was sent in this run (a request is sent once per run, then only status is polled). */
     private val sent = java.util.Collections.synchronizedSet(HashSet<CellId>())
@@ -1173,7 +1173,7 @@ class MapCells(
 
     // ------------------------------------------------------------------------------------------- persistence
 
-    internal fun saveQueue() = writeAtomic(queueFile, JSONObject().put("cells", JSONArray(queue.values.map { p ->
+    private fun saveQueue() = writeAtomic(queueFile, JSONObject().put("cells", JSONArray(queue.values.map { p ->
         JSONObject().put("id", p.id.id).put("reason", p.reason.name).put("own", p.ownPoint).put("at", p.at).put("mobileOk", p.approvedMobile)
     })).toString())
 

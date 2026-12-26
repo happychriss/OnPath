@@ -18,7 +18,7 @@ import kotlin.random.Random
  * one place that decides is [OneWait] (the app's PlanWaitHost feeds it, PlanWait hands its `chipSilent` to the top-right
  * signs). Checked here as a rule over long random days of waiting – maps of every kind (preparing, loading, joining, offline,
  * Wi-Fi, server busy, failed; a place, a route, a trip day), route runs, gaps, questions, the setup / Settings over the map,
- * „OK“, „Abbrechen“ – at every tick what the user can see:
+ * „Weitermachen“, „Abbrechen“ – at every tick what the user can see:
  * - the box and the pill never together, each with its own content only;
  * - while the box or the pill shows, the top-right signs are silent (they would be the second sign);
  * - with a question open, or the setup / Settings over the map, no wait sign at all.
