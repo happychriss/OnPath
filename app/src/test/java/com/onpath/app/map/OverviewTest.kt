@@ -146,25 +146,22 @@ class OverviewTest {
         assertEquals(5.625, mp.getJSONArray("coordinates").getJSONArray(0).getJSONArray(0).getJSONArray(0).getDouble(0), 1e-9)
         assertEquals(8.0, layer(out, "place-town~overview~outside").getDouble("minzoom"), 0.0)
         assertFalse("place-town~overview" in ids(out)) // starts at z8: nothing to draw below z7
-    }
 
-    /** Chriss 2026-12-26: past z9 the packages' map goes on, paler, under the cover; its names stay whole and out of the detailed areas. */
-    @Test fun regionMapGoesOnWhereNoDetailedMapIs() {
-        val merged = Overview.merge(regionStyle, files, listOf(cell), listOf(pkg))
-        val out = RegionView.add(merged, listOf(cell), listOf(pkg))
-        val ids = ids(out)
-        assertEquals(ids(merged), ids.filterNot { it.endsWith(RegionView.SUFFIX) })
+        // Chriss 2026-12-26: past z9 the packages' map goes on, paler, under the cover; its names stay whole and out of the detailed areas
+        val on = RegionView.add(out, listOf(cell), listOf(pkg))
+        val ids = ids(on)
+        assertEquals(ids(out), ids.filterNot { it.endsWith(RegionView.SUFFIX) })
         assertEquals(listOf("region-relief~region", "water~region", "rail~region"), ids.subList(ids.indexOf("rail~under") + 1, ids.indexOf("detail-cover")))
         assertEquals("place-town~region", ids[ids.indexOf("place-town") + 1])
-        val src = JSONObject(out).getJSONObject("sources").getJSONObject("regionbase")
+        val src = JSONObject(on).getJSONObject("sources").getJSONObject("regionbase")
         assertEquals("pmtiles://file:///d/base.pmtiles", src.getString("url")); assertEquals(9, src.getInt("maxzoom"))
-        val water = layer(out, "water~region")
+        val water = layer(on, "water~region")
         assertEquals("regionbase", water.getString("source")); assertEquals(10.0, water.getDouble("minzoom"), 0.0)
         assertEquals(RegionView.GONE, water.getDouble("maxzoom"), 0.0)
-        val o = water.getJSONObject("paint").getJSONArray("fill-opacity")
-        assertEquals(RegionView.OPACITY, o.getDouble(4), 1e-9); assertEquals(0.0, o.getDouble(6), 0.0)
-        assertEquals("within", layer(out, "place-town~region").getJSONArray("filter").getJSONArray(2).getJSONArray(1).getString(0))
-        assertEquals("without packages nothing changes", merged, RegionView.add(merged, listOf(cell), emptyList()))
+        val fade = water.getJSONObject("paint").getJSONArray("fill-opacity")
+        assertEquals(RegionView.OPACITY, fade.getDouble(4), 1e-9); assertEquals(0.0, fade.getDouble(6), 0.0)
+        assertEquals("within", layer(on, "place-town~region").getJSONArray("filter").getJSONArray(2).getJSONArray(1).getString(0))
+        assertEquals("without packages nothing changes", out, RegionView.add(out, listOf(cell), emptyList()))
     }
 
     /** Without packages nothing changes: detailed layers from z10, the packages' relief stays where the style has it. */
