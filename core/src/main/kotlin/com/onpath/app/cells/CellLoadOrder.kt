@@ -19,6 +19,12 @@ package com.onpath.app.cells
  */
 internal object CellLoadOrder {
     const val URGENT_HOLD_BATCHES = 3
+    /** The rest must need at least this much longer, else everything comes in one join. */
+    const val OWN_FIRST_MIN_MS = 3_000L
+    /** Pace of a join before one was measured on this phone. */
+    const val JOIN_BPS = 20_000_000.0
+    /** Less is too short to tell a pace from. */
+    private const val PACE_MIN_BYTES = 1_000L
 
     /** [plan] = the open plan's own corridor (without the trip's other days), [trip] = the trip's areas, [waiting] = the window's. */
     fun rank(id: CellId, reason: CellReason, ownPoint: Boolean, waiting: Set<CellId>, plan: Set<CellId>, trip: Set<CellId>): Int = when {
@@ -29,6 +35,19 @@ internal object CellLoadOrder {
         reason == CellReason.CORRIDOR -> 4
         else -> 5
     }
+
+    /**
+     * The user's own new area is downloaded: does it go on the map now, before its neighbours and region packages (owner
+     * 2026-12-25)? Yes when these [restBytes] at the measured [loadBps] take longer than the join it costs more (the whole
+     * store, [storeBytes] at [joinBps]) and longer than [minMs]. No measured pace: no, they come together.
+     */
+    fun ownFirst(restBytes: Long, loadBps: Double?, storeBytes: Long, joinBps: Double, minMs: Long): Boolean {
+        val restMs = restBytes * 1000.0 / (loadBps ?: return false)
+        return restBytes > 0 && restMs >= minMs && restMs > storeBytes * 1000.0 / joinBps
+    }
+
+    /** Bytes per second, null when it was too little to tell. */
+    fun bps(bytes: Long, ms: Long): Double? = if (bytes < PACE_MIN_BYTES || ms <= 0) null else bytes * 1000.0 / ms
 
     /** An area on its way to the phone: sent, building, ready on the server or downloading (not held by a server limit). */
     fun onWay(s: CellState) = s == CellState.Requested || s is CellState.Building || s is CellState.Downloading || (s is CellState.Queued && s.wait == null)

@@ -285,6 +285,9 @@ object MapLoadWait {
     fun waits(job: CellJob, viewWithoutDetail: Boolean): Boolean =
         job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
 
+    /** Of [job] the areas the modal waits for: at a point its own area, the neighbours come behind it (owner 2026-12-25); a route's all. */
+    fun areas(job: CellJob, onPhone: (CellId) -> Boolean): Set<CellId> = job.own?.let { if (onPhone(it)) emptySet() else setOf(it) } ?: job.cells.toSet()
+
     /** The modal to show: none while the phone setup (welcome page / guide) is open – the map loads on behind it. */
     fun shown(ui: MapLoadUi?, setupOpen: Boolean): MapLoadUi? = if (setupOpen) null else ui
 }

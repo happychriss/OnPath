@@ -17,68 +17,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Why cells are requested (map-cells.md `reason`, §9 triggers). */
-enum class CellReason(val api: String) {
-    /** T1 / T3: the user's point or own position – highest priority. */
-    POINT("point"),
-    /** Close neighbours of a point; T5: the next cell ahead on a tour. */
-    NEAR("near"),
-    /** T4: cells along a computed route. */
-    CORRIDOR("corridor"),
-    /** Newer version of an installed cell – checked after a route was computed there. */
-    REFRESH("refresh"),
-    /**
-     * An installed cell built for an older style (content schema below [CellApi.CELL_SCHEMA], e.g. without small
-     * streets): rebuilt and loaded at once, also on mobile data – the map is incomplete until then.
-     */
-    UPDATE("point"),
-    /**
-     * A region package (z7, map zooms 7–9, map-cells.md) for the cells installed or asked for – asked for by the app
-     * itself, quietly: no card, no modal, never dropped as stale; the server builds it at refresh priority.
-     */
-    PACKAGE("refresh"),
-}
-
-/** What the phone knows about one cell – the card and the Settings list show this. */
-sealed interface CellState {
-    /** Not on the phone, not asked for. */
-    data object None : CellState
-    /** Asked for, no answer from the server yet. */
-    data object Requested : CellState
-    data class Queued(val position: Int?, val etaS: Int?, val wait: String? = null, val retryAtMs: Long? = null) : CellState // wait: CellApi.CellStatus.wait
-    data class Building(val step: String, val progress: Double, val etaS: Int?) : CellState
-    /** Ready on the server, waiting for Wi-Fi (or the user's yes to mobile data, [MapCells.approveMobile]). */
-    data class WaitingForWifi(val bytes: Long?) : CellState
-    data class Downloading(val doneBytes: Long, val totalBytes: Long) : CellState {
-        val percent: Int get() = if (totalBytes <= 0) 0 else (doneBytes * 100 / totalBytes).toInt().coerceIn(0, 100)
-    }
-    /** Joining the downloaded cell into the map. */
-    data object Installing : CellState
-    /** Downloaded during a tour ([MapCells.holdUpdates]): joined into the map after the tour / back in Plan. */
-    data object Downloaded : CellState
-    data class Ready(val version: String) : CellState
-    /** No connection / server not reachable: retried by itself; [message] plain language. [serverSide]: busy / 5xx – online. */
-    data class Offline(val message: String, val serverSide: Boolean = false) : CellState
-    /** [retryable]: asking again later may work (server failed to build, damaged download); false: e.g. app too old. */
-    data class Failed(val message: String, val retryable: Boolean = true) : CellState
-}
-
-/** Short plain-language line for a state ("building – base 40 %", "downloading 60 %") – debug list, card rows. */
-fun CellState.label(): String = when (this) {
-    CellState.None -> Txt.s(Res.string.maps_state_not_on_phone)
-    CellState.Requested -> Txt.s(Res.string.maps_state_waiting)
-    is CellState.Queued -> etaS?.let { Txt.s(Res.string.maps_state_waiting_min, (it + 59) / 60) } ?: Txt.s(Res.string.maps_state_waiting)
-    is CellState.Building -> etaS?.let { Txt.s(Res.string.maps_state_building_min, (progress * 100).toInt(), (it + 59) / 60) }
-        ?: Txt.s(Res.string.maps_state_building, (progress * 100).toInt())
-    is CellState.WaitingForWifi -> bytes?.let { Txt.s(Res.string.maps_state_wifi_mb, it / 1_048_576) } ?: Txt.s(Res.string.maps_state_wifi)
-    is CellState.Downloading -> if (totalBytes <= 0) Txt.s(Res.string.maps_state_downloading) else Txt.s(Res.string.maps_state_downloading_pct, percent)
-    CellState.Installing -> Txt.s(Res.string.maps_state_installing)
-    CellState.Downloaded -> Txt.s(Res.string.maps_state_downloaded)
-    is CellState.Ready -> Txt.s(Res.string.maps_state_ready, version)
-    is CellState.Offline -> message
-    is CellState.Failed -> message
-}
-
 /** Network as the download rules see it (Android: [AndroidNetworkStatus]). */
 interface NetworkStatus {
     fun connected(): Boolean
@@ -140,6 +78,8 @@ class MapCells(
      * is ready the store is not read, nothing is joined, removed or downloaded and requests wait in memory ([closed]).
      */
     private val storage: com.onpath.app.data.StorageGate = com.onpath.app.data.StorageGate.ALWAYS,
+    /** The user's own new area is joined before its neighbours only when those need at least this much longer ([CellLoadOrder.ownFirst]). */
+    private val ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS,
 ) : CellSource {
     private val routerClasses = routerClassHash?.let { RouterClassCheck(it) }
 
@@ -589,8 +529,22 @@ class MapCells(
     private val finished = LinkedHashMap<CellId, CellStore.Download>()
     /** Installed areas to remove in the next generation ([delete], [removeIfDue]). */
     private val toRemove = LinkedHashSet<CellId>()
+    private val ownDone = HashSet<CellId>() // of [urgentDone]: the area of the user's own point, not on the map yet ([ownFirst])
+    private var loadBps: Double? = null; private var joinBps = CellLoadOrder.JOIN_BPS // measured at the last download / join; worker only
     private var firstFinishedAt = 0L
     private var lastFinishedAt = 0L
+
+    /**
+     * The first map of the user's own point is on its way to the phone now (asked for or downloading, not being built, not waiting):
+     * what can come after it waits ([com.onpath.app.data.RoutingDataLoader]). Changes show in [states].
+     */
+    fun ownAreaComing(): Boolean {
+        if (api == null || holdUpdates || !network.connected()) return false
+        val inst = _installed.value.map { it.id }.toSet()
+        return synchronized(queue) { queue.values.toList() }.any { p -> ownPoint(p) && p.confirmed && p.id !in inst && allowed(p) &&
+            state(p.id).let { it == CellState.Requested || it is CellState.Downloading } }
+    }
+    private fun ownPoint(p: Pending) = p.ownPoint && p.reason == CellReason.POINT
 
     private fun isFinished(c: CellId) = synchronized(finished) { c in finished }
 
@@ -892,7 +846,7 @@ class MapCells(
      * Finished downloads are joined into the map together: when nothing more is about to download and either nothing is still being
      * built or [batchMs] passed since the last one finished (at most [maxBatchMs] after the first), never while [userBusy]. Region
      * packages ready on the server (or not asked yet, briefly) are waited for too: every generation rewrites the whole store
-     * (map-cells.md). Null = nothing waits to be joined; else ms until it should be checked again.
+     * (map-cells.md). The one exception: the user's own new area goes first when the rest takes longer than a join ([ownFirst]). Null = nothing waits to be joined; else ms until it should be checked again.
      */
     private fun joinIfDue(): Long? {
         val done = synchronized(finished) { finished.values.toList() }
@@ -922,15 +876,26 @@ class MapCells(
         val urgentOnWay = !urgent && all.any { p -> !p.id.isPackage && rank(p, w) <= 1 && allowed(p) && CellLoadOrder.onWay(state(p.id)) }
         val holdLeft = CellLoadOrder.URGENT_HOLD_BATCHES * maxBatchMs - (t - firstFinishedAt)
         if (urgentOnWay && holdLeft > 0) return if (more) 0L else minOf(batchMs, holdLeft).coerceAtLeast(1L)
-        val due = (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
+        val due = ownFirst(done, all, w, t) || (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
         if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)
         if (userBusy) return BUSY_RECHECK_MS
         join(done)
         return null
     }
 
+    /** The own area is downloaded and what comes with it ([all], urgent or a package, ready on the server) needs longer than one more join ([CellLoadOrder.ownFirst]). */
+    private fun ownFirst(done: List<CellStore.Download>, all: List<Pending>, w: Set<CellId>, t: Long): Boolean {
+        if (synchronized(finished) { ownDone.retainAll(finished.keys); ownDone.isEmpty() }) return false
+        val rest = all.filter { p -> (p.id.isPackage || rank(p, w) <= 1) && allowed(p) }.sumOf { p ->
+            (state(p.id) as? CellState.Downloading)?.let { ((sizes[p.id] ?: 0L) - it.doneBytes).coerceAtLeast(0L) } ?: 0L }
+        val store = (_installed.value + _packages.value).sumOf { it.totalBytes } + done.sumOf { it.manifest.totalSize }
+        return CellLoadOrder.ownFirst(rest, loadBps, store, joinBps, ownFirstMinMs).also {
+            if (it && !userBusy) Problems.trace("cells", "Own area first: ${mbOf(rest)} more to load, joined together after it (${t - firstFinishedAt} ms waited)") }
+    }
+
     private fun join(done: List<CellStore.Download>) {
         val ids = done.map { it.manifest.cell }
+        val from = now()
         try {
             ids.forEach { set(it, CellState.Installing) }
             val (gen, joined) = applyDownloads(done) ?: return
@@ -939,6 +904,7 @@ class MapCells(
             synchronized(finished) { inIt.forEach { finished.remove(it) } }
             publish(gen)
             joined.forEach { set(it.manifest.cell, CellState.Ready(it.manifest.version)) }
+            CellLoadOrder.bps(gen.cells.sumOf { it.totalBytes }, now() - from)?.let { joinBps = it }
             Problems.trace("cells", "Joined ${inIt.size} region(s) into the map in one update (generation ${gen.number}): ${inIt.joinToString { it.id }}")
             ensurePackages() // a package dropped meanwhile (e.g. during a tour) is asked for again
         } catch (e: Exception) {
@@ -1143,7 +1109,7 @@ class MapCells(
             Problems.trace("cells", "Download start: $c (${p.reason.name.lowercase()}${if (p.ownPoint) ", own" else ""}), ${mbOf(total)}" +
                 (if (reusedFiles > 0) " (reused $reusedFiles files, ${mbOf(reusedBytes)})" else "") +
                 (if (network.unmetered()) "" else " on mobile data"))
-            var before = 0L
+            var before = 0L; val from = now()
             set(c, CellState.Downloading(0, total))
             for (f in m.files.filter { it.name !in skip }) {
                 if (!queued(c)) throw Cancelled() else if (!stillAllowed(c, p)) throw WifiRule.NoWifi() // dropped since the worker took its list / the Wi-Fi went: no file (the check below fires only every 256 KB)
@@ -1178,7 +1144,8 @@ class MapCells(
             dequeue(c); damaged -= c
             set(c, CellState.Installing)
             val t = now()
-            val urgent = !c.isPackage && rank(p, waitedFor()) <= 1; synchronized(finished) { if (finished.isEmpty()) firstFinishedAt = t; finished[c] = CellStore.Download(m, complete, kept); if (urgent) urgentDone += c }
+            val urgent = !c.isPackage && rank(p, waitedFor()) <= 1; synchronized(finished) { if (finished.isEmpty()) firstFinishedAt = t; finished[c] = CellStore.Download(m, complete, kept); if (urgent) urgentDone += c; if (ownPoint(p) && store.current()?.cell(c) == null) ownDone += c }
+            CellLoadOrder.bps(before, t - from)?.let { loadBps = it }
             lastFinishedAt = t
             Problems.trace("cells", "Download finished: $c (${p.reason.name.lowercase()}), ${mbOf(total)}" +
                 if (reusedFiles > 0) " (reused $reusedFiles files, ${mbOf(reusedBytes)})" else "")
