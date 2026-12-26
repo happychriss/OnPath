@@ -50,7 +50,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         ctx.getSharedPreferences("backup", 0).edit().putBoolean("restoreOffered", true).commit()
         dataDir.deleteRecursively(); dataDir.mkdirs()
         Problems.clear()
-        gpsAt(meran.lat, meran.lon)
+        gpsAt(meran.lat, meran.lon); networkPositionAt(meran.lat, meran.lon)
         wakeScreen()
         dismissSystemDialogs()
         val t0 = SystemClock.uptimeMillis()

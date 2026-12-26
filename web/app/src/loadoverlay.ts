@@ -99,6 +99,8 @@ export class LoadOverlay {
   private serverPause = false;
   /** The highest percent this wait's window drew – what may never be undercut (the engine may come while it waits). */
   private drawn = 0;
+  /** The most the bar showed of the map part ([loaded]). */
+  private gotMax = 0;
   private since = 0;
   /** The engine's WebWait got this wait's learned shares (the engine may load while a first wait runs). */
   private started = false;
@@ -145,6 +147,11 @@ export class LoadOverlay {
     if (!j || j.total <= 0 || j.done >= j.total) return '';
     const all = Math.ceil(j.total / 1_048_576);
     return j.done > 0 ? t('maps_bytes_count', Math.floor(j.done / 1_048_576), all) : t('maps_bytes', all);
+  }
+  /** Of the routing data ([size]): how much is here, 0..99; null = nothing of it loads. */
+  private loaded(): number | null {
+    const j = this.jobs.get('route');
+    return !j || j.total <= 0 || j.done <= 0 || j.done >= j.total ? null : Math.min(99, Math.floor(j.done * 100 / j.total));
   }
   /** The page opens with a plan link (#p=): until its route run starts ([plan]) the window is that run's. */
   linkOpening() { this.linkWait = true; this.update(); }
@@ -357,7 +364,7 @@ export class LoadOverlay {
     this.active = true;
     this.since = performance.now();
     // a carried window keeps its picture and its number until the new wait's first tick (never back from it)
-    if (!carry) { this.ui = null; this.drawn = this.resumed(); }
+    if (!carry) { this.ui = null; this.drawn = this.resumed(); if (!this.drawn) this.gotMax = 0; }
     this.fallbackPct = this.drawn; this.started = false;
     this.tick();
     this.tickTimer = window.setInterval(() => this.tick(), TICK_MS);
@@ -497,9 +504,16 @@ export class LoadOverlay {
     const stops = !!this.planIn || this.linkWait;
     const now = u.steps.length > 1 ? u.steps.find((r) => r.state === 'now')?.label : undefined;
     const loads = this.active && !stops && !u.paused;
+    // the map part: the routing data's bytes as the line says them, else the calm bar – never a bar moved by time (captain
+    // 2026-12-26, the app's MapLoadUi.loaded); the last picture is full
+    const mapPart = this.active && !u.pieces;
+    const got = this.loaded();
+    if (got != null) this.gotMax = Math.max(this.gotMax, got);
+    const bar = !mapPart ? { percent: u.percent, paused: u.paused, pieces: u.pieces, filled: u.filled, running: u.running }
+      : u.paused || got != null ? { percent: this.gotMax, paused: u.paused } : { percent: 0, pieces: 1, filled: 0, running: 0 };
     c.set({
       title: u.title, sign: u.paused && !this.serverPause ? OFFLINE : undefined, time: u.barLabel ?? undefined,
-      bar: { percent: u.percent, paused: u.paused, pieces: u.pieces, filled: u.filled, running: u.running },
+      bar,
       status: this.size() || now, text: u.line ?? undefined,
       // the server builds the map first: why it takes longer folds out
       question: u.note ? t('maps_first_ask_longer') : undefined, answer: u.note ?? undefined,

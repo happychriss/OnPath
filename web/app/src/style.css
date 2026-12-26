@@ -549,7 +549,7 @@ dialog.pair .check b { letter-spacing: .08em; }
   .waitwin { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: none; width: auto; }
   body.floatover #sheet { opacity: 0; } /* only covered: it keeps its points, its scroll and its open row */
 }
-@media (prefers-reduced-motion: reduce) { .waitwin .wwbar i { transition: none; } .waitwin .wwbar.pieces .pc.run::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .waitwin .wwbar i { transition: none; } /* standing still, the stripe lies in the middle: neither a beginning nor an end */ .waitwin .wwbar.pieces .pc.run::after { animation: none; left: 35%; width: 30%; } }
 /* one wait at a time (onewait.ts, owner 2026-11-13): body[data-wait] names the one that shows – the others step back */
 body[data-wait]:not([data-wait=""]):not([data-wait="strip"]) #mapnotes .mapnote.busy,
 #mapnotes .mapnote.busy ~ .mapnote.busy,

@@ -26,11 +26,11 @@ data class RouteWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsL
                        val estimateS: Double? = null,
                        /** The bar's pieces: the plan's legs as the router reports them (visible legs; support points inside one leg make it fill evenly, not more pieces). */
                        val pieces: Int = 1,
-                       /** The pieces finished (legs routed; all of them while „prüfen“ runs). */
+                       /** The pieces finished (legs routed; while „prüfen“ runs all but the last: full only once the route is there). */
                        val piecesDone: Int = 0,
                        /**
                         * The part of the whole bar that is really done (0..1): finished legs + the router's own share of the
-                        * running one; 1 while „prüfen“ runs; < 0 = the router reports nothing for the running leg (it then
+                        * running one, never quite its end; < 0 = nothing is measured (the running leg, „prüfen“: it then
                         * shows Android's calm indeterminate bar). Never the time-driven [percent] (review step 6, finding 1).
                         */
                        val pieceFill: Float = -1f) {
@@ -136,13 +136,10 @@ class RouteWait(private val memory: ProgressMemory) {
         val left = if (checking || share != null) TimeLeft.seconds(bar.measured, gone, null) else null
         return RouteWaitUi(pct, WaitSteps.of(rows, if (checking) total else done), left, bar.late,
             elapsedS = ((now - waitStartMs) / 1000).toInt(), afterMap = afterMap, estimateS = RouteEstimate.of(gen), pieces = total,
-            piecesDone = if (checking) total else done,
-            // real progress only: every leg while „prüfen“ runs; else finished legs + the router's share of the running one
-            pieceFill = when {
-                checking -> 1f
-                share != null -> ((share * total).coerceIn(done.toFloat(), (done + 1).toFloat()) / total).coerceIn(0f, 1f)
-                else -> -1f
-            })
+            piecesDone = if (checking) total - 1 else done,
+            // real progress only: finished legs + the router's share of the running one, open at its end until the leg is
+            // there; „prüfen“ measures nothing – the last piece runs, the bar is full only with the route (captain 2026-12-26)
+            pieceFill = if (checking || share == null) -1f else (share * total).coerceIn(done.toFloat(), done + LEG_OPEN) / total)
     }
 
     /** The run ended: its legs' and check's times teach the check's share; the next run starts afresh. */
@@ -160,6 +157,8 @@ class RouteWait(private val memory: ProgressMemory) {
     companion object {
         /** A new run this soon after the last continues the same wait (its time goes on). */
         const val GOES_ON_MS = 60_000L
+        /** A leg still searched fills its piece at most this far. */
+        const val LEG_OPEN = 0.96f
 
         /**
          * The legs' names "Algund → Leiter Alm" from the Points list [rows] when the router works on every leg of the
@@ -206,7 +205,7 @@ data class WaitWindowUi(
     val piecesDone: Int = 0,
     /**
      * With [pieces]: the part of the bar really done (0..1) – finished legs + the router's own share of the running one, 1
-     * while „prüfen“ runs; < 0 = the router reports nothing for the running leg: no creep, Android's calm indeterminate bar
+     * only once the route is there; < 0 = nothing is measured (the running leg, „prüfen“): no creep, Android's calm indeterminate bar
      * in that piece (owner / VISION: never a made-up progress). Never the time-driven [percent].
      */
     val pieceFill: Float = 1f,

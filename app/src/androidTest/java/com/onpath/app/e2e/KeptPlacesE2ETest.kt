@@ -85,6 +85,17 @@ class KeptPlacesE2ETest : E2EBase() {
             onMap { m -> m.projection.toScreenLocation(LatLng(olive.lat, olive.lon)).let { tip = it.x to it.y } }
             scenario.onActivity { a -> mapView(a)!!.getLocationOnScreen(origin) }
         }
+        // Pixel 7, 2026-12-26 (Brno, Olomouc): the detailed map came while the menu was open, the map centred the place again
+        // (what [com.onpath.app.ui.MapViewSlice.mapLoaded] sends) and the room made for the menu was lost, its name under the clock
+        pinTip()
+        val rests = tip.second
+        assertTrue("the map made room for the menu (else this proves nothing)", read { it.placeMenus.pinMenuMove } > 0)
+        scenario.onActivity { vm(it).events.add(com.onpath.app.ui.UiEvent.CenterOn(GeoPoint(olive.lat, olive.lon), 14.0)) }
+        pause(2_000, "the flight nearer has ended")
+        pinTip()
+        shot("chip-1b-menu-after-nearer")
+        assertEquals("the pin, and with it the menu above it, stays where it was", rests, tip.second, 6f)
+        assertNotNull("the menu is still open", read { it.placeMenus.poiMenu })
         // nothing chosen: a tap on the map beside the pin closes only the menu (Back is its „Abbrechen“, the pin goes)
         pinTip()
         device.click((origin[0] + 40 * dp).toInt(), (origin[1] + tip.second).toInt())

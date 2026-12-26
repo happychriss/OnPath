@@ -125,7 +125,7 @@ class MapCells(
 
     internal val browser = BrowserTourCells { wake() }; override fun browserTours(keep: Set<CellId>, wifiOnly: Set<CellId>) = browser.set(keep, wifiOnly) // [BrowserToursLoad]
     /** Wi-Fi / Ethernet / unmetered now (a multi-day tour's map question says whether it waits for Wi-Fi). */
-    fun unmetered(): Boolean = try { network.unmetered() } catch (e: Exception) {
+    fun connected(): Boolean = network.connected(); fun unmetered(): Boolean = try { network.unmetered() } catch (e: Exception) {
         Problems.warn("cells", "Network kind unknown – taken as mobile data", e); false
     }
 

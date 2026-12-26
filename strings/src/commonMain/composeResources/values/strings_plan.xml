@@ -70,8 +70,13 @@
     <string name="plan_offline_ready">Available offline: map, directions, plan changes and a new route if you stray – around this route.</string>
     <string name="plan_offline_loading_mb">Map and trail data for this route are loading (%1$s).</string>
     <string name="plan_offline_loading">Map and trail data for this route are loading.</string>
-    <string name="plan_offline_missing_map">The map is missing for %1$s of this route – it loads once you’re online.</string>
-    <string name="plan_offline_missing_ways">Trail data for this route is not all on the phone yet – it loads once you’re online.</string>
+    <string name="plan_offline_missing_map">The map is missing for %1$s of this route.</string>
+    <string name="plan_offline_missing_map_mb">The map is missing for %1$s of this route (about %2$s).</string>
+    <string name="plan_offline_missing_ways">Trail data for this route is not all on the phone yet.</string>
+    <string name="plan_offline_why_wifi">Loading waits for Wi-Fi.</string>
+    <string name="plan_offline_why_offline">No connection. Loading goes on once you’re online.</string>
+    <string name="plan_offline_why_server">Loading waits for the server.</string>
+    <string name="plan_offline_why_failed">Loading failed.</string>
     <string name="plan_maps_not_all">Not all maps for this route are loaded yet.</string>
     <string name="plan_maps_loading">The maps for your route are still loading.</string>
     <string name="plan_maps_loading_why">So you can navigate safely offline on the way.</string>

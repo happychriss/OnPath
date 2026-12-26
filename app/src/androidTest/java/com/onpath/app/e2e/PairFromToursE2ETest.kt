@@ -2,7 +2,9 @@ package com.onpath.app.e2e
 
 import android.content.Intent
 import android.net.Uri
+import androidx.test.core.app.ActivityScenario
 import androidx.test.uiautomator.By
+import com.onpath.app.data.TourDb
 import com.onpath.app.domain.RoutesTab
 import com.onpath.app.plansync.PlanSync
 import com.onpath.app.sync.PairCode
@@ -16,6 +18,8 @@ import com.onpath.strings.routes_browser_plan
 import com.onpath.strings.sync_open_camera
 import com.onpath.strings.sync_pair
 import com.onpath.strings.sync_paired_plan
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -39,7 +43,10 @@ class PairFromToursE2ETest : E2EBase() {
     @Before fun setUp() {
         mailbox = RundgangMailbox()
         PlanSync.mailboxForTests = { mailbox.box(it) }
-        java.io.File(ctx.filesDir, com.onpath.app.plansync.SyncFiles.DIR).deleteRecursively()
+        val sync = java.io.File(ctx.filesDir, com.onpath.app.plansync.SyncFiles.DIR)
+        // the tours are emptied here: never in an app paired with a real browser (the rule of WipeGuard, docs/team/testing.md)
+        assertFalse("App ist mit einem Browser gekoppelt, erst von Hand trennen", java.io.File(sync, "pair.txt").exists())
+        sync.deleteRecursively()
         launch()
     }
     private lateinit var mailbox: RundgangMailbox
@@ -81,7 +88,7 @@ class PairFromToursE2ETest : E2EBase() {
         }
     }
 
-    @Test fun pairedInMeineTourenTheBrowsersToursAppearThere() {
+    @Test fun pairedInMeineTourenTheBrowsersToursAppearThereAndComeBackWhenLost() {
         val secret = ByteArray(PairCode.SECRET_BYTES).also { java.security.SecureRandom().nextBytes(it) }
         val keys = SyncKeys(secret)
         val n = java.util.concurrent.atomic.AtomicInteger()
@@ -120,11 +127,34 @@ class PairFromToursE2ETest : E2EBase() {
             // the page stays open: a later one comes too
             send(40, "A later one")
             waitUntil("a later one too", 40_000) { device.findObject(By.text("A later one")) != null }
+            // field case 2026-12-26: the tours gone while the pairing stayed, then the app starts – first emptied tables, then a damaged
+            // database (TourDb moves it aside and starts with an empty one). The browser keeps both, the phone gets them back, once each
+            val both = listOf("A later one", "From the browser")
+            val db = TourDb.get(ctx)
+            fun lostAndBack(what: String, lose: () -> Unit) {
+                scenario.close()
+                lose()
+                assertEquals("$what: no tour on the phone", 0, db.countAll())
+                val before = System.currentTimeMillis()
+                scenario = ActivityScenario.launch(com.onpath.app.MainActivity::class.java)
+                waitUntil("$what: the app start's pass is over", 60_000) { read { it.sync.state.value.let { s -> !s.running && s.checkedMs > before } } }
+                assertTrue(browserRound(browser) is SyncRound.Outcome.Done)
+                assertEquals("$what: the browser keeps them", both, browser.plans().map { it.title }.sortedBy { it })
+                waitUntil("$what: back on the phone, once each", 60_000) { db.listTours().map { it.name }.sorted() == both }
+            }
+            lostAndBack("emptied") { (db.listTours() + db.listDeleted()).forEach { db.deleteTour(it.id) } }
+            lostAndBack("damaged") {
+                db.close()
+                val file = ctx.getDatabasePath("onpath.db")
+                listOf("-wal", "-shm").forEach { java.io.File(file.path + it).delete() }
+                file.writeBytes(ByteArray(64 * 1024) { 0x5a })
+            }
         } finally {
             val done = CountDownLatch(1)
             scenario.onActivity { vm(it).sync.unpair { done.countDown() } }
             done.await(10, TimeUnit.SECONDS)
             PlanSync.mailboxForTests = null
+            ctx.getDatabasePath("onpath.db").parentFile?.listFiles()?.filter { ".corrupt-" in it.name }?.forEach { it.delete() }
         }
     }
 }

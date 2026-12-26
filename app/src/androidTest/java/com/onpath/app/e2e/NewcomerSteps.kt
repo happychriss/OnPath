@@ -121,6 +121,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         // a real phone only when the runner says it is a pure test phone (full-suite.sh --device pixel: the Pixel 7, Chriss 2026-12-11)
         val testPhone = InstrumentationRegistry.getArguments().getString("suite_wipe") == "1"
         if (!emulator && !testPhone) fail("${h.testClass} wipes the app's data: emulator or the test Pixel (-e suite_wipe 1) only")
+        WipeGuard.check()
         if (BuildConfig.MAP_SERVER_KEY.isEmpty()) fail("needs a build with the TEST map key (onpath.mapKey.test) – the first map loads from the real server")
         ctx.getSharedPreferences("onpath", 0).edit().clear().commit()
         ctx.getSharedPreferences("onpath-search", 0).edit().clear().commit()
@@ -134,6 +135,12 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         network(online)
         fix = meran
         feedGps()
+        h.networkPositionAt(meran.lat, meran.lon)
+        h.voiceQuietButOn()
+        // a phone asked before: after one "Don't allow" Android's dialog has another button (…deny_and_dont_ask_again_button) and
+        // a second refusal is final – a fresh app was never asked (Pixel 7, 2026-12-26). The grant itself stays as it is.
+        for (p in listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"))
+            device.executeShellCommand("pm clear-permission-flags ${ctx.packageName} android.permission.$p user-set user-fixed")
         h.wakeScreen()
         h.dismissSystemDialogs()
         h.startActivity()

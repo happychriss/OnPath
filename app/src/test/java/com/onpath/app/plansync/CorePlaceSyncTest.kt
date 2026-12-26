@@ -178,7 +178,7 @@ class CorePlaceSyncTest {
         assertTrue(files.links().pending.isEmpty())
     }
 
-    @Test fun anUnreadablePlacesFileDeletesNothing() {
+    @Test fun anUnreadableOrLostPlacesFileDeletesNothing() {
         webPlaces = SavedPlaces(home, listOf(peak))
         browserSync()
         places.s = SavedPlaces(null, listOf(hut))
@@ -187,6 +187,13 @@ class CorePlaceSyncTest {
         phoneSync(); browserSync()
         assertEquals(home, webPlaces.home)
         assertEquals(setOf(hut.id, peak.id), ids(webPlaces.favourites))
+        // the file lost, the pairing not (the kept places' side of the emptied phone, 2026-12-26): no delete, they come back
+        places.failReads = 0; phoneSync(); browserSync()
+        places.s = SavedPlaces(); places.lost = true
+        phoneSync(); browserSync()
+        assertEquals(setOf(hut.id, peak.id), ids(webPlaces.favourites))
+        assertEquals(setOf(hut.id, peak.id), ids(places.s.favourites))
+        assertEquals(0, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
     }
 
     @Test fun placesFromTheBrowserWaitForTheTourEnd() {
@@ -259,11 +266,14 @@ class CorePlaceSyncTest {
         var s = SavedPlaces()
         var failUpdates = 0
         var failReads = 0
+        /** The file is gone, never written since ([SearchStore.neverKept]). */
+        var lost = false
+        override fun lost() = lost
         override fun read(): SavedPlaces { if (failReads > 0) { failReads--; error("places file unreadable") }; return s }
         override fun update(change: (SavedPlaces) -> SavedPlaces): Boolean {
             if (failUpdates > 0) { failUpdates--; error("places not written") }
             val next = change(read())
-            return (next != s).also { s = next }
+            return (next != s).also { if (it) lost = false; s = next }
         }
     }
 }

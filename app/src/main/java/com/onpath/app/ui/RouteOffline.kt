@@ -3,17 +3,22 @@ package com.onpath.app.ui
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.CellTriggers
 import com.onpath.app.cells.MapCells
+import com.onpath.app.cells.TourCorridor
+import com.onpath.app.data.AppRouting
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.data.RoutingTiles
 import com.onpath.app.debug.Problems
+import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.OfflineReady
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.OfflineCorridor
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -36,11 +41,54 @@ object RouteOffline {
             val st = routing.status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
             val cellBytes = along.sumOf { c -> (states[c] as? CellState.Downloading)?.let { (it.totalBytes - it.doneBytes).coerceAtLeast(0) } ?: 0L }
             val routingBytes = st?.let { (it.totalBytes - it.doneBytes).coerceAtLeast(0) } ?: 0L
+            val gone = map.filterValues { it == OfflineReady.Cell.MISSING }.keys
+            val why = if (!cells.downloadsAvailable) null else OfflineReady.why(gone.map { states[it] }, waysWhy(routing, parts), cells.connected())
             OfflineReady.of(line, map, parts, routing::exists, st?.names?.toSet() ?: emptySet(), cellBytes + routingBytes,
-                cutOff = along.size >= CellTriggers.CORRIDOR_LIMIT)
+                cutOff = along.size >= CellTriggers.CORRIDOR_LIMIT, why = why,
+                missingBytes = gone.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES })
         } catch (e: Exception) {
             Problems.warn("cells", "Offline state of the route unknown; the plan's label shows none, the box asks before a tour", e)
             null
+        }
+    }
+
+    /** Why routing parts of the route do not load; null = all there or loading. */
+    private fun waysWhy(routing: RoutingDataLoader, parts: List<String>): OfflineReady.Why? {
+        val st = routing.status
+        val open = parts.filter { !routing.exists(it) }
+        return when {
+            open.isEmpty() -> null
+            st == null || open.any { it !in st.names } -> OfflineReady.Why.ASK
+            else -> when (st.phase) {
+                RoutingDataLoader.Phase.LOADING -> null
+                RoutingDataLoader.Phase.WIFI -> OfflineReady.Why.WIFI
+                RoutingDataLoader.Phase.OFFLINE -> OfflineReady.Why.OFFLINE
+                RoutingDataLoader.Phase.FAILED -> OfflineReady.Why.FAILED
+            }
+        }
+    }
+
+    /**
+     * The button under the plan's offline line ([OfflineReady.button]): the route's missing map and ways load now – a „Später“ to the
+     * large route's question is taken back; [OfflineReady.Why.WIFI]: once over mobile data, the setting stays.
+     */
+    fun load(vm: AppViewModel) {
+        val line = vm.route?.points ?: return
+        val why = vm.offlineReady?.why ?: return
+        val activity = vm.planRoute.activity
+        Problems.info("cells", "Offline line of the route: load tapped ($why)")
+        try {
+            vm.mapData.loadMissingMaps(line, activity, yes = true)
+            val routing = AppRouting.get(vm.getApplication())
+            if (why == OfflineReady.Why.WIFI) {
+                val along = vm.cells.cellsAlong(line, OfflineCorridor.marginM(activity)).toSet()
+                vm.cells.approveMobile(vm.cells.waitingForMobileApproval().map { it.first }.filter { it in along })
+                routing.loadOnMobileOnce()
+            } else routing.retry(force = true)
+        } catch (e: Exception) { Problems.error("cells", "The route's missing maps could not be asked for; planning goes on", e) }
+        vm.viewModelScope.launchSafe("cells", "offline line after its button") {
+            val r = withContext(Dispatchers.IO) { vm.computeOfflineReady(line) }
+            if (vm.route?.points === line) vm.offlineReady = r
         }
     }
 

@@ -100,12 +100,43 @@ object PlanStatus {
  */
 class WaitBar {
     private var last = 0f
+    private var measured = false
 
-    /** The legs' share 0..1, or null = nothing to measure (no legs to route). */
+    /** The legs' share 0..1, or null = nothing measured (no legs to route, or the router has not said anything yet). */
     fun next(done: Int, total: Int, leg: Double?): Float? {
         if (total <= 0) return null
+        if (leg != null || done >= total) measured = true
+        if (!measured) return null
         val v = ((done.coerceIn(0, total) + (if (done >= total) 0.0 else (leg ?: 0.0).coerceIn(0.0, 1.0))) / total).toFloat()
         last = maxOf(last, v.coerceIn(0f, 1f))
         return last
+    }
+}
+
+/**
+ * One router search's share 0..1 from how far its frontier is on the way to the goal (`BRouterEngine.searchProgress`): the
+ * guide pass fills 0..[GUIDE], the exact pass the rest. Before the guide pass BRouter searches a little way back from the goal
+ * (its island check), and between two passes the last one's frontier still lies at the goal: there the nearest node says
+ * „arrived“ although nothing is searched yet (Chriss 2026-12-26: Villingen → Villingen-Schwenningen, the bar full from the
+ * first moment). So a pass counts only once its frontier was seen away from the goal. One per search; one poller.
+ */
+class SearchShare {
+    private var guidePass: Boolean? = null
+    private var left = false
+
+    /** [guide]: the guide pass runs; [way] = 1 − (frontier node nearest the goal ÷ straight distance). Null = no measure yet. */
+    fun next(guide: Boolean, way: Double): Double? {
+        if (guidePass != guide) { guidePass = guide; left = false }
+        val w = way.coerceIn(0.0, 1.0)
+        if (w < AT_GOAL) left = true
+        if (!left) return null
+        return if (guide) w * GUIDE else GUIDE + w * (1.0 - GUIDE)
+    }
+
+    companion object {
+        /** The guide pass is this share of a search's time, the exact pass the rest. */
+        const val GUIDE = 0.2
+        /** A pass whose first frontier is nearer the goal than this has not begun: it is another search's. */
+        const val AT_GOAL = 0.9
     }
 }

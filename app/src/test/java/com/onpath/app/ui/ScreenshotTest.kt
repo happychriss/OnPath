@@ -286,10 +286,10 @@ class ScreenshotTest {
         Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
-    /** Something missing, nothing loading: "PLANEN · Offline: unvollständig ⚠", "Für 3,0 km dieser Route fehlt die Karte …". */
+    /** Something missing, never asked for (Chriss 2026-12-26): "Für 298 km dieser Route fehlt die Karte (etwa 370 MB)." with „Laden“. */
     fun planOfflineMissing() = paparazzi.snapshot {
-        val r = OfflineReady.Result(OfflineReady.State.MISSING, 3_000.0, false, 0)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
+        val r = OfflineReady.Result(OfflineReady.State.MISSING, 298_000.0, false, 0, why = OfflineReady.Why.ASK, missingBytes = 370L * 1_048_576)
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offlineButton = OfflineReady.button(r), offline = r.state), PlanCallbacks()) }
     }
 
     /** A long press on a map control names it (owner 2026-11-03): the eye's tooltip open. */

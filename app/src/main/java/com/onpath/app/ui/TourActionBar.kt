@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.app.domain.tour.UnlockWindow
 
 /**
- * Navigate without a recording: ONE big blue "Planen" (56 dp, full width) – opens the plan. Locked ([hold]): held ~1 s
+ * Navigate without a recording: ONE big blue "Planen" (56 dp, full width) – opens the plan. Locked ([hold]): held
  * it fills and fires ([HoldButton], owner variant A of the hold lock); the lock off: a plain tap.
  */
 @Composable

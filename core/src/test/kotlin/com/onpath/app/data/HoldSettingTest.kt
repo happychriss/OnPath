@@ -38,8 +38,8 @@ class HoldSettingTest {
 
     @Test fun theOldSwitchMigrates() {
         assertEquals(0, HoldSetting.fromPrefs(storedMs = null, oldLock = false))
-        assertEquals(1_000, HoldSetting.fromPrefs(storedMs = null, oldLock = true))
-        assertEquals(1_000, HoldSetting.fromPrefs(storedMs = null, oldLock = null))
+        assertEquals(500, HoldSetting.fromPrefs(storedMs = null, oldLock = true))
+        assertEquals(500, HoldSetting.fromPrefs(storedMs = null, oldLock = null))
     }
 
     @Test fun theValueReadsInTheLanguage() {

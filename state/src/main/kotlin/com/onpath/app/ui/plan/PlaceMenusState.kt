@@ -77,6 +77,12 @@ open class PlaceMenusState(
     /** POI held on the map in Plan: its menu "Add to route · Open in Google Maps". */
     var poiMenu by mutableStateOf<Poi?>(null)
 
+    private var pinMoved: Pair<Poi, Int>? = null
+    /** The map moved [px] down (negative: up) so that the found place's menu fits; it counts while that menu is open. */
+    fun pinMenuMoved(poi: Poi, px: Int) { pinMoved = poi to px }
+    /** How far the found place stands below the middle for its open menu; 0 = no such menu, or it fitted at once. */
+    val pinMenuMove: Int get() = pinMoved?.takeIf { it.first === poiMenu }?.second ?: 0
+
     /** The route point whose point menu is open (hold on its marker, MapGestures): index when opened + position. */
     var pointMenuTarget by mutableStateOf<PointMenuTarget?>(null)
         private set

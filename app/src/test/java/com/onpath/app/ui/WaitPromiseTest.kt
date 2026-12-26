@@ -116,6 +116,9 @@ class WaitPromiseTest {
         assertTrue("not at 99 after 2 minutes of joining: ${shown[150]}", shown[150] < 99)
         assertStandsAtMost("long join", shown.take(200), 45)
         assertEquals("taking a bit longer…", uis[200].line)
+        // the bar itself: the bytes, then – nothing of the join is measured – the calm running bar (captain 2026-12-26)
+        assertEquals("15 of 30 MB", 0 to 50, uis[15].window.pieces to uis[15].window.percent)
+        assertTrue("the join runs", uis.drop(30).all { it.window.pieces == 1 && it.window.pieceFill < 0f })
     }
 
     /** Ten minutes offline count into no step: no "about 25 minutes left" afterwards, nothing learned from it. */
@@ -237,8 +240,9 @@ class WaitPromiseTest {
         assertEquals(20, many.shownPieces); assertEquals(15, many.doneShown)
     }
 
-    /** Review step 6, finding 1: the filled pieces never run behind the finished legs, and „prüfen“ shows them all full. */
-    @Test fun filledPiecesAreRealLegsAndAllFullWhileChecking() {
+    /** Review step 6, finding 1: the filled pieces never run behind the finished legs, and never all full before the
+     * route is there (Chriss 2026-12-26, „Fortschritt nicht korrekt“): a search at its goal leaves its piece open, „prüfen“ runs. */
+    @Test fun filledPiecesAreRealLegsAndNeverFullBeforeTheRoute() {
         val mem = ProgressMemory.InMemory().apply { routeCheck = 0.3 }
         val rw = RouteWait(mem)
         for ((t, share) in listOf(1_000L to 0.05f, 2_000L to 0.4f, 3_000L to 0.62f, 4_000L to 0.9f)) {
@@ -248,6 +252,9 @@ class WaitPromiseTest {
             assertTrue("t=$t: never past the router's own share", w.filledPieces <= share * 10 + 1e-3f)
         }
         val checking = rw.update(true, 10 to 10, null, null, 5_000L, gen = 3)!!.window
-        assertEquals("prüfen: every leg is routed – all pieces full", checking.shownPieces.toFloat(), checking.filledPieces, 0f)
+        assertEquals("prüfen: nothing is measured – the last piece runs", 9, checking.runningPiece)
+        assertEquals(9f, checking.filledPieces, 0f)
+        val atGoal = RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, 1f, null, 0L, gen = 4)!!.window
+        assertTrue("one long leg, its search at the goal: open at the end, not ${atGoal.filledPieces}", atGoal.filledPieces in 0.9f..0.97f)
     }
 }

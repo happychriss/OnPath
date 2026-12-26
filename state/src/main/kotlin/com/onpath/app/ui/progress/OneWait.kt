@@ -24,7 +24,7 @@ import com.onpath.strings.*
  * then. The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
- * entlang der Route“), ONE bar that never goes back, exactly two rows „Karte laden · Route berechnen“ (owner:
+ * entlang der Route“), one bar in two pieces that never goes back, exactly two rows „Karte laden · Route berechnen“ (owner:
  * „Im Prinzip reicht es doch Karte laden und Route berechnen.“) – preparing, downloading, routing data and the join into the
  * map store all count to „Karte laden“, ticked only once everything is joined (rule 4). Maps alone ([Content.MAP]) keep their
  * window, its rows the same words: „Karte laden“ (+ „Route berechnen“ once a run is on); a route alone ([Content.ROUTE]) its own.
@@ -74,7 +74,7 @@ class OneWait {
     private var boxed = false
     private var flow = false
     private var phase = 0
-    private var pct = 0
+    private var fill = 0f
     private var lastMap: MapLoadUi? = null
     private var lastRoute: RouteWaitUi? = null
     private var lastContent: Content? = null
@@ -169,7 +169,7 @@ class OneWait {
 
     private fun end() {
         start = -1L; lastOn = -1L; sawMap = false; sawRoute = false; multiDay = false; day = null; hidden = false; boxed = false; flow = false
-        phase = 0; pct = 0; lastMap = null; lastRoute = null; lastContent = null; askedAt = -1L; buildTitle.end()
+        phase = 0; fill = 0f; lastMap = null; lastRoute = null; lastContent = null; askedAt = -1L; buildTitle.end()
     }
 
     private fun pillText(map: MapLoadUi?, day: Int?): String = when {
@@ -178,7 +178,7 @@ class OneWait {
         else -> Txt.s(Res.string.wait_title_route)
     }
 
-    /** The flow's box: maps (with their join) → route, one bar that never goes back, the rows only forward (rules 4, 5). */
+    /** The flow's box: maps (with their join) → route, a piece each, never back, the rows only forward (rules 4, 5). */
     private fun flowWindow(map: MapLoadUi?, route: RouteWaitUi?, day: Int?, on: Boolean): WaitWindowUi {
         // rule 4: the map part is done only when its window is gone – everything joined (MapWait ends only then); the join
         // counts to „Karte laden“ (owner), so its tick waits for it
@@ -194,14 +194,11 @@ class OneWait {
             }
             WaitStep(label, state)
         }
-        val mapPct = (map?.percent ?: 100).coerceIn(0, 100)
-        val routePct = when {
-            route != null -> if (route.pieceFill >= 0f) (route.pieceFill * 100).toInt() else route.percent
-            routeDone -> 100
-            else -> 0
-        }.coerceIn(0, 100)
-        val raw = if (allDone) 100 else ((MAP_SHARE * mapPct + (1 - MAP_SHARE) * routePct).toInt()).coerceAtMost(99)
-        pct = maxOf(pct, raw)
+        // one piece per row, each filled by its own measure – how long the maps take beside the route nobody knows, so no share
+        // of one bar is made up for them (captain 2026-12-26); nothing measured: the running piece's calm bar
+        val part = if (phase == 0) map?.loaded?.let { it / 100f } else route?.pieceFill?.takeIf { it >= 0f }
+        fill = maxOf(fill, if (allDone) 1f else (phase + (part ?: 0f)) / 2)
+        val paused = map?.paused == true
         // the server builds an area: the route flow says so like the map window (owner) – a day too (16:51), its
         // „Tag N wird vorbereitet“ comes back once nothing is built any more
         val built = map?.newBuild == true && !allDone
@@ -213,7 +210,8 @@ class OneWait {
             else -> null
         }
         val mapWin = map?.window
-        return WaitWindowUi(WaitSign.MAP, title, pct, if (built) emptyList() else steps, line, paused = map?.paused == true,
+        return WaitWindowUi(WaitSign.MAP, title, (fill * 100).toInt(), if (built) emptyList() else steps, line, paused = paused,
+            pieces = 2, piecesDone = if (allDone) 2 else phase, pieceFill = if (allDone || paused || part != null) fill else -1f,
             // the map window's sentences as they are: the rest in the background, then the build notice (server builds an area)
             note = if (built) map?.buildText else
                 listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
@@ -250,7 +248,5 @@ class OneWait {
         const val ROUTE_HOLD_MS = 600L
         /** The box waits this long at most for the map server's first answer (rule 6; captain: 3 s – longer without any sign is too long). */
         const val ANSWER_MS = 3_000L
-        /** The maps' part of the flow's bar (they take minutes, the day's route seconds). */
-        private const val MAP_SHARE = 0.75
     }
 }
