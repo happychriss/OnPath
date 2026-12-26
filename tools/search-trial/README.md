@@ -17,7 +17,7 @@ letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scrip
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) and kinds that the
-service knows itself (`src/coverage.js`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
+service knows itself (`src/coverage.js`, written by `release.py`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
 
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen). And small places on another continent do not hide the similar
@@ -53,7 +53,7 @@ town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets 
 
 **Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). `release.py` makes the table: a kind is
 released in a country when the right answer stands in the first three rows for 95 of 100 places, 90 peaks, 80 addresses or 80 restaurants;
-elsewhere the app keeps asking another search as well. It also draws the areas for `coverage`.
+elsewhere the app keeps asking another search as well. It also writes `coverage.js` into the index artifact: compare it with the one in `src/` and take it over after reading the table.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.

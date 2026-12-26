@@ -32,7 +32,7 @@ PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
 # countries where a town with a German name shows that first ("Bozen / Bolzano"); elsewhere the local name stands first ("京都市 / Kyoto")
-GERMAN_FIRST = set("AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK".split())
+GERMAN_FIRST = set("AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK".split())
 
 
 def normalize(s):

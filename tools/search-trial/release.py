@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Which countries the search may answer alone: a table from the counted questions, and the map areas for src/coverage.js.
+"""Which countries the search may answer alone: a table from the counted questions, and the map areas for src/coverage.js, which the captain reads before it is used.
 
-  release.py HITS.txt COUNTRIES.tsv OUT.json      # HITS: what ask_questions.mjs printed for questions_world.py's list;
+  release.py HITS.txt COUNTRIES.tsv OUT.js      # HITS: what ask_questions.mjs printed for questions_world.py's list;
                                                   # COUNTRIES: written by build_index.py "towns" (needs numpy, scipy)
 
 A kind is released in a country when enough of its questions have the right answer in the first three rows, in every script asked;
@@ -11,6 +11,8 @@ import json
 import re
 import sys
 from collections import defaultdict
+
+from build_index import GERMAN_FIRST as EUROPE  # measured by itself with all the other question lists: every kind is released
 
 LEAST = {"place": 95, "peak": 90, "address": 80, "poi": 80}  # of 100 (the captain, 2026-12-26)
 KIND = {"town": "place", "village": "place", "peak": "peak", "address": "address", "restaurant": "poi"}
@@ -82,16 +84,18 @@ def main(hits, countries, out):
     for c, d, i in zip(grid, far, at):
         if np.isfinite(d):
             of[c].add(towns[i][0])
-    by = defaultdict(list)
-    for kinds in {tuple(k for k in LEAST if k in v) for v in may.values()} - {()}:
-        for kind in kinds:
-            by[kind] = boxes([c for c, some in of.items() if all(kind in may.get(x, ()) for x in some)])
-    same = defaultdict(list)
-    for kind, b in by.items():
-        same[json.dumps(b)].append(kind)
-    result = [{"kinds": [k for k in LEAST if k in kinds], "boxes": json.loads(b)} for b, kinds in same.items()]
+    may |= {c: set(LEAST) for c in EUROPE}
+    same = defaultdict(list)  # the kinds that all countries of a cell have: its region
+    for c, some in of.items():
+        same[tuple(k for k in LEAST if all(k in may.get(x, ()) for x in some))].append(c)
+    result = [{"kinds": list(kinds), "boxes": boxes(cells)} for kinds, cells in sorted(same.items()) if kinds]
     with open(out, "w", encoding="utf-8") as f:
-        json.dump(result, f, separators=(",", ":"))
+        f.write("// Written by release.py from the counted questions. What this service knows itself, said in every answer to the app: where it need\n"
+                "// not ask another search as well. Boxes: west, south, east, north; a cell on a border has only the kinds of all its countries.\n"
+                "export const COVERAGE = [\n")
+        for r in result:
+            f.write(f"  {json.dumps(r, separators=(',', ':'))},\n")
+        f.write("];\n")
     print("\nFlächen: " + ", ".join(f"{'+'.join(r['kinds'])} {len(r['boxes'])}" for r in result))
 
 

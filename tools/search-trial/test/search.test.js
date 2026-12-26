@@ -167,8 +167,8 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   // where the app may take this answer alone, by town (longitude, latitude)
   const { coverage } = await (await get("/api/?q=Hilden", store)).json();
   const covers = (lon, lat) => coverage.some((r) => r.kinds.join() === "place,peak,address,poi" && r.boxes.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n));
-  for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(covers(lon, lat), `${lat}, ${lon}`);
-  for (const [lat, lon] of [[16.73, -22.94], [28.1, -15.4], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!covers(lon, lat), `${lat}, ${lon}`);
+  for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [28.1, -15.4], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(covers(lon, lat), `${lat}, ${lon}`);
+  for (const [lat, lon] of [[16.73, -22.94], [55.75, 37.6], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!covers(lon, lat), `${lat}, ${lon}`);
   const town = async (lang) => (await api("Bolzano", lang))[0].properties;
   assert.deepEqual([(await town("de")).name, (await town("it")).name, (await town("de")).osm_value, (await town("de")).country], ["Bozen", "Bolzano", "city", "Italien"]);
   assert.equal((await api("Kyoto"))[0].properties.name, "京都市 / Kyoto");
