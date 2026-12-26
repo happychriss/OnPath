@@ -1,27 +1,30 @@
 // How long the service online takes to answer, as the app asks it (one after the other, at most 4 a second):
 //   node time_service.mjs https://search-test.free-your-pictures.org QUESTIONS.tsv [COUNT]
+// VERSION = the id of a version that only waits beside the one online (deploy): it is asked instead, and nothing else may answer.
 // "from" is where the asking machine reaches the network, "runs in" where the service works (beside its storage in Europe).
 // "way alone" is an empty answer, there and back. After that three answers in full, as an example for the app.
 import { readFile } from "node:fs/promises";
 
 const [url, list, count = "150"] = process.argv.slice(2), wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const VERSION = process.env.VERSION, headers = VERSION ? { "Cloudflare-Workers-Version-Overrides": `onpath-search-trial="${VERSION}"` } : {};
 const HILDEN = "&lat=51.17&lon=6.93&limit=10&lang=de";
 let failed = 0, roundTrip = 0;
 const wayAlone = [];
 
 async function ask(path) {
   const t = performance.now();
-  const r = await fetch(url + path).catch((e) => ({ ok: false, status: e.cause?.code ?? e.message }));
+  const r = await fetch(url + path, { headers }).catch((e) => ({ ok: false, status: e.cause?.code ?? e.message }));
   const text = r.ok ? await r.text() : "", ms = performance.now() - t;
   if (!r.ok) { failed++; console.log(`failed: ${r.status}`); }
+  if (r.ok && VERSION && r.headers.get("x-version") !== VERSION) { console.log("another version answered"); process.exit(1); }
   await wait(Math.max(0, 260 - ms));
   return { ms, text, ok: r.ok, at: r.headers?.get("cf-placement") };
 }
 
-function line(name, list) {
+function line(name, list, there = true) {
   if (!list.length) return console.log(`${name.padEnd(34)}no answer`);
   const v = list.toSorted((a, b) => a - b);
-  const way = roundTrip && list !== wayAlone ? `, 9 of 10 without the way under ${Math.max(0, v[Math.floor(v.length * 0.9)] - roundTrip).toFixed(0)} ms` : "";
+  const way = there && roundTrip && list !== wayAlone ? `, 9 of 10 without the way under ${Math.max(0, v[Math.floor(v.length * 0.9)] - roundTrip).toFixed(0)} ms` : "";
   console.log(`${name.padEnd(34)}${String(v.length).padStart(4)}  median ${v[v.length >> 1].toFixed(0)} ms, 9 of 10 under ${v[Math.floor(v.length * 0.9)].toFixed(0)} ms, most ${v.at(-1).toFixed(0)} ms, under 1 s ${Math.round(100 * v.filter((ms) => ms < 1000).length / v.length)} %${way}`);
 }
 
@@ -42,6 +45,15 @@ for (const [name, more] of [["the app's question", ""], ["the same, everything r
     groups.set(group.split(",")[0], [...groups.get(group.split(",")[0]) ?? [], a.ms]);
   }
   line(name, all);
+  if (!more) { // a worker's clock stands still while it computes: what it counts itself is the storage alone
+    const storage = [];
+    for (const [, , text, , , lat, lon] of questions.filter((_, i) => i % 3 === 1)) {
+      const a = await ask(`/search?q=${encodeURIComponent(text)}&lat=${lat}&lon=${lon}`);
+      if (a.ok) storage.push([JSON.parse(a.text).trial.ms, a.ms - roundTrip]);
+    }
+    line("  waiting for the storage", storage.map(([s]) => s), false);
+    line("  computing", storage.map(([s, all]) => Math.max(0, all - s)), false);
+  }
   if (!more) for (const [group, ms] of [...groups].sort()) line(`  ${group}`, ms);
 }
 for (const q of ["Restaurant Olive in Hilden", "Mittelstraße 40 Hilden", "Meraan"]) console.log(`${q}: ${(await ask(`/api/?q=${encodeURIComponent(q)}${HILDEN}`)).text.slice(0, 2500)}`);

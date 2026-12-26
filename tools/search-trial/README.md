@@ -16,9 +16,10 @@ property more: `exact` is false when the row is only similar. Nothing found: 200
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen).
 
 **Run it.** Tests: `node --test`. The index: Actions → Search trial → quality (about an hour, on GitHub alone). Online:
-deploy with `reuse` = the number of that run. That makes a bucket and a worker of its own, both named `onpath-search-trial`,
+deploy with `reuse` = the number of that run; the new version then waits beside the one online, `time` with `version` measures it,
+and `switch` puts it online. The first deploy makes a bucket and a worker of its own, both named `onpath-search-trial`,
 at search-test.free-your-pictures.org; remove deletes both again.
-Every index lies in a folder named after its run: a new one goes online only when it is complete and answers, and `back` puts
+Every index lies in a folder named after its run, so the version online keeps its own, and `back` puts
 the version before online again within seconds. To measure, open the address on a phone in Germany and leave it open
 for about a minute: it asks fixed questions, sends no position, stores nothing, and shows a result to copy.
 
@@ -36,7 +37,7 @@ under 50 ms of computing per question.
 and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik's country extracts. The questions come from
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
-(`questions_sights.py`), also with a typing mistake and without the
+(`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
 town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer OpenStreetMap does not have.
 

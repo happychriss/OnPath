@@ -26,7 +26,8 @@ const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos".split(" "));
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
-const LONG_KINDS = [...KINDS].filter(([w, k]) => w.length > 5 && !/^(castle|church)/.test(k)).map(([w]) => w); // Klosters and Kirchen are towns
+const alsoTown = (w) => /^(castle|church)/.test(KINDS.get(w) ?? ""); // Burg, Klosters and Kirchen are towns
+const LONG_KINDS = [...KINDS.keys()].filter((w) => w.length > 5 && !alsoTown(w));
 
 // words that many peaks and sights share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
 const COMMON = new Set(("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti "
@@ -54,14 +55,18 @@ function cellsOf(s) {
 /** How many words of [name] the query does not say; of a name in two languages the better half counts. */
 const unsaid = (name, words) => Math.min(...name.split(/ [-/] /).map((n) => tokens(n).filter((t) => !words.includes(t) && !JOIN.has(t) && !KIND.has(t)).length));
 
-/** Items of [names] whose words match the query words: item → { mask of matched words, cost }. */
-function hits(names, words, last) {
-  const found = new Map();
-  words.forEach((q, bit) => {
+/** Items of [names] whose words match the query words: item → { mask of matched words, cost }. [telling]: only items that
+ *  match one of these words (a mask); thousands of names say "Hotel" or "Saint" and are not worth looking at. */
+function hits(names, words, last, telling = 0) {
+  const found = new Map(), order = words.map((q, bit) => [q, bit]);
+  if (telling) order.sort((a, b) => (telling >> b[1] & 1) - (telling >> a[1] & 1));
+  for (const [q, bit] of order) {
+    const only = telling && !(telling >> bit & 1);
     const best = new Map();
     for (const [w, cost] of names.match(q, bit === last, KIND.has(q))) {
       for (let k = names.postOff[w]; k < names.postOff[w + 1]; k++) {
         const i = names.post[k];
+        if (only && !found.has(i)) continue;
         if (!(best.get(i) <= cost)) best.set(i, cost);
       }
     }
@@ -69,7 +74,7 @@ function hits(names, words, last) {
       const f = found.get(i);
       if (f) { f.mask |= 1 << bit; f.cost += cost; f.typos += cost && cost !== 0.5 ? 1 : 0; f.begun ||= cost === 0.5; } else found.set(i, { mask: 1 << bit, cost, typos: cost && cost !== 0.5 ? 1 : 0, begun: cost === 0.5 });
     }
-  });
+  }
   return found;
 }
 
@@ -180,12 +185,14 @@ export async function search(text, near, reader, regionOf) {
   // with a house number a street is meant, unless the number belongs to the name
   const noStreet = (name) => (number && !tokens(name).includes(number) ? 5 : 0);
   const rows = [], places = [];
-  for (const [i, h] of hits(towns, words, last)) {
-    const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = tokens(towns.name(i).split(" / ")[0]).length;
-    const other = byOtherName(towns.name(i), h, words); // "Brocken" is also one of Schierke's names
+  // the words that decide which names are looked at; 0: all of them, the query has nothing better
+  const telling = (dull) => { const m = words.reduce((m, w, b) => (dull(w) ? m : m | 1 << b), 0); return m & full ? m : 0; };
+  for (const [i, h] of hits(towns, words, last, telling((w) => KIND.has(w) && !alsoTown(w)))) {
+    const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = towns.wordsIn(i);
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
-    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (other ? 2 : 0), exact: exact(h, h.mask), begun: h.begun, town: true });
+    // "Brocken" is also one of Schierke's names
+    if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (byOtherName(towns.name(i), h, words) ? 2 : 0), exact: exact(h, h.mask), begun: h.begun, town: true });
     // the town usually ends the query, or begins it ("Hilden Olive")
     if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) });
   }
@@ -198,8 +205,8 @@ export async function search(text, near, reader, regionOf) {
   // a town that is named beside words nobody knows: shown when nothing else matches
   for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
   const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
-  if (peaks) for (const [i, h] of hits(peaks, words, last)) {
-    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length, kind = peaks.kindOf(i), station = kind === "train";
+  if (peaks) for (const [i, h] of hits(peaks, words, last, telling((w) => KIND.has(w) || COMMON.has(w)))) {
+    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], kind = peaks.kindOf(i), station = kind === "train";
     let mask = h.mask, near2 = 0;
     if ((mask & full) !== full) {
       if (words.every((w, b) => !(mask & 1 << b) || KIND.has(w) || COMMON.has(w))) continue;
@@ -211,6 +218,7 @@ export async function search(text, near, reader, regionOf) {
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
     const other = byOtherName(peaks.name(i), h, words);
+    const own = peaks.wordsIn(i);
     rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(kind) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
   }
 
