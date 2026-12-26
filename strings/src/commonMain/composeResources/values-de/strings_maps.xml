@@ -162,14 +162,21 @@
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>
     <string name="maps_first_note">Danach auch ohne Netz verfügbar.</string>
-    <string name="maps_first_ask_why">Warum lädt OnPath die Karte?</string>
+    <string name="maps_first_ask_why">Warum wird die Karte geladen?</string>
+    <string name="maps_ask_why_many">Warum werden Karten geladen?</string>
+    <string name="maps_ask_why_routing">Warum werden Routendaten geladen?</string>
     <string name="maps_first_ask_longer">Warum dauert es länger?</string>
-    <string name="maps_first_goes_on">Nach OK lädt die Karte weiter.</string>
+    <string name="maps_first_goes_on">Nach „OK“ lädt die Karte im Hintergrund weiter.</string>
+    <string name="maps_goes_on_many">Nach „OK“ laden die Karten im Hintergrund weiter.</string>
+    <string name="maps_goes_on_routing">Nach „OK“ laden die Routendaten im Hintergrund weiter.</string>
     <string name="maps_first_why_slow">Die Daten kommen gerade langsam an.</string>
     <string name="maps_first_why_loading">Damit dein Standort auf deinem Handy bleibt, laden wir jetzt die Karte herunter.</string>
     <string name="maps_first_why_offline">Damit dein Standort auf deinem Handy bleibt, lädt OnPath die Karte herunter, sobald du online bist.</string>
     <string name="maps_first_why_sent">Übertragen wird dabei nur deine ungefähre Gegend (größer als 5 × 5 km), niemals dein genauer Standort.</string>
+    <string name="maps_why_one">Die Karte fehlt noch auf deinem Handy. Einmal geladen, kannst du sie auch ohne Netz nutzen.</string>
+    <string name="maps_why_routing">Mit den Routendaten berechnet OnPath deine Route direkt auf dem Handy, auch ohne Netz.</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>
+    <string name="wait_title_routing">Routendaten für diese Gegend</string>
     <string name="wait_title_map_route">Karten entlang der Route</string>
     <string name="wait_why_map_route">Für die neue Route fehlen noch Karten.</string>
     <string name="wait_why_map_route_long">Die Route hat sich geändert. Dafür fehlen noch Karten.</string>
@@ -187,7 +194,10 @@
     <!-- Chriss 2026-12-05: die Box hat genau zwei Schritte – Karte laden · Route berechnen -->
     <string name="wait_step_load_map">Karte laden</string>
     <!-- Die Restzeit steht nur rechts am Ende des Balkens, nie in einem Satz (Chriss 2026-12-06, Fassung C): aufgerundet auf ganze Minuten, mindestens 1 -->
-    <string name="wait_bar_min">%1$d Min.</string>
+    <string name="wait_bar_min">Noch ca. %1$d Min.</string>
+    <string name="wait_build_min">Etwa %1$d Min.</string>
+    <string name="wait_build_few">Ein paar Minuten</string>
+    <string name="wait_build_late">Dauert noch etwas</string>
     <string name="wait_late">dauert etwas länger…</string>
     <string name="wait_step_map_loaded">Karte geladen</string>
     <string name="maps_phase_done">fertig</string>
@@ -212,8 +222,8 @@
         <item quantity="one">%1$d von %2$d Kartenbereichen konnte nicht geladen werden</item>
         <item quantity="other">%1$d von %2$d Kartenbereichen konnten nicht geladen werden</item>
     </plurals>
-    <string name="maps_on_mobile_now">Lädt über Mobilfunk.</string>
-    <string name="maps_change_setting">Einstellung ändern</string>
+    <string name="maps_on_mobile_now">Mobilfunk</string>
+    <string name="maps_change_setting">Ändern</string>
     <string name="maps_load_failed_retry">Beim Vorbereiten ist etwas schiefgegangen. Bitte versuche es noch einmal.</string>
     <plurals name="maps_ask_text">
         <item quantity="one">%1$d Kartengebiet · %2$s</item>

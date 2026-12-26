@@ -220,14 +220,14 @@ class OneWaitTest {
         val s = w.next(OneWait.In(map = building, day = 1), 1_000).window!!
         assertEquals("Detailkarten für diese Gegend", s.title)
         assertEquals("one text, no number in it (Fassung C)", MapLoadUi.BUILD_NEW_TEXT, s.note)
-        assertEquals("the countdown at the bar's right end", "10 Min.", s.barLabel)
+        assertEquals("the countdown at the bar's right end", "Etwa 10 Min.", s.barLabel)
         assertNull(s.line)
         assertEquals(emptyList<WaitStep>(), s.steps)
         val late = building.copy(late = true, failed = 1, mobile = true)
         val l = w.next(OneWait.In(map = late, day = 1), 1_000).window!!
         assertNull(l.line)
         assertEquals(late.buildText, l.note)
-        assertEquals("late: the server's build time at the bar", "9 Min.", l.barLabel)
+        assertEquals("late: words, no number it cannot keep", "Dauert noch etwas", l.barLabel)
         assertEquals(late.window.hint, l.hint)
         assertEquals(late.window.mobileLine, l.mobileLine)
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
@@ -237,7 +237,7 @@ class OneWaitTest {
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, p.note)
         assertEquals(emptyList<WaitStep>(), p.steps)
         assertEquals(null, p.line)
-        assertNull("no estimate – no label at the bar", p.barLabel)
+        assertEquals("no estimate: words, never nothing (Chriss 2026-12-26)", "Ein paar Minuten", p.barLabel)
     }
 
     /** A searched place, then „Hierhin“: the map's own window, then the route's – one box on, never a flow title for a place. */
@@ -363,7 +363,7 @@ class OneWaitTest {
         // the app folds that text behind the question of the first map (owner 2026-12-26); every other window stays as it is
         val folded = FirstMapWhy.folded(s.window!!)
         assertEquals(listOf(null, "Warum dauert es länger?", MapLoadUi.BUILD_NEW_TEXT), listOf(folded.note, folded.question, folded.answer))
-        assertEquals("12 Min.", s.window!!.barLabel)
+        assertEquals("Etwa 12 Min.", s.window!!.barLabel)
         assertEquals("no step rows while built", emptyList<WaitStep>(), s.window!!.steps)
         assertNull(s.window!!.line)
         assertEquals("with a run seen too", emptyList<WaitStep>(), w.next(OneWait.In(map = built, route = route()), 1_000).window!!.steps)

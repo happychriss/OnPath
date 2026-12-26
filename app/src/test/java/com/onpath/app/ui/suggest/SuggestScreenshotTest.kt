@@ -134,7 +134,7 @@ abstract class SuggestScreenshotTest {
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5, showSystemUi = false)
 
     @Test fun wishSheet() = SuggestShots.dialog(paparazzi)
-    /** „möglichst eben“ below „egal“ on the ascent, − resting there (owner 2026-12-20); time and length „egal“, their − open. */
+    /** „möglichst eben“, one + above „egal“ on the ascent (owner 2026-12-26); time and length „egal“, every − open. */
     @Test fun wishSheetFlat() = SuggestShots.dialog(paparazzi, SuggestShots.flat())
     @Test fun waiting() = SuggestShots.panel(paparazzi, SuggestPhase.WAIT)
     @Test fun cards() = SuggestShots.panel(paparazzi, SuggestPhase.CARDS)

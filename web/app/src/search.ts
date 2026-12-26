@@ -295,7 +295,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       const byEnter = () => submitted === my;
       try {
         // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
-        const answer = await Promise.race([host.engine.searchOnlineFetch(text, c.lat, c.lng, category, byEnter),
+        const answer = await Promise.race([host.engine.searchOnlineFetch(text, category, byEnter),
           // each request has its own 6 s; one second more for reading what did come
           new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS + 1000))]);
         // a newer search (a chip clicked, a key typed) came meanwhile: this answer must not reach the engine's list
@@ -310,12 +310,12 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       if (down && Date.now() - asked < QUICK_FAIL_MS && !byEnter()) {
         await new Promise((ok) => setTimeout(ok, RETRY_MS));
         if (my !== gen) return;
-        if (!byEnter()) try { mixed = await host.engine.searchOnlineFetch(text, c.lat, c.lng, category, byEnter, true); down = mixed == null; }
+        if (!byEnter()) try { mixed = await host.engine.searchOnlineFetch(text, category, byEnter, true); down = mixed == null; }
           catch { /* expected: still unreachable – the line and „Weiter online suchen“ say it */ }
         if (my !== gen) return;
       }
-      if (down) failed = { my, text, c, offline };
-      if (down && submitted === my) { mixed = await askStandIn(my, text, c); if (my !== gen) return; }
+      if (down) failed = { my, text, offline };
+      if (down && submitted === my) { mixed = await askStandIn(my, text); if (my !== gen) return; }
       spin(false);
       if (mixed) answered = my;
       end(offline, mixed);
@@ -336,20 +336,20 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   let submitted = -1;
   /** The search whose online answer is on screen: Enter ranks that list afresh once (SearchState.rankAfresh). */
   let answered = -1;
-  let failed: { my: number; text: string; c: { lat: number; lng: number }; offline: Hit[] } | null = null;
+  let failed: { my: number; text: string; offline: Hit[] } | null = null;
   /** Nominatim for [text] (Chriss 2026-12-09), with the same 6 s limit; null = no answer. */
-  const standIn = async (my: number, text: string, c: { lat: number; lng: number }): Promise<Hit[] | null> => {
+  const standIn = async (my: number, text: string): Promise<Hit[] | null> => {
     try {
-      const answer = await Promise.race([host.engine.searchNominatimFetch(text, c.lat, c.lng, category),
+      const answer = await Promise.race([host.engine.searchNominatimFetch(text, category),
         new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
       return my === gen ? answer : null;
     } catch { return null; } // expected: the stand-in is down too – the line stays
   };
   /** [standIn] once at a time: Enter and „Weiter online suchen“ both lead here. */
   let asking = false;
-  const askStandIn = async (my: number, text: string, c: { lat: number; lng: number }) => {
+  const askStandIn = async (my: number, text: string) => {
     asking = true;
-    try { return await standIn(my, text, c); } finally { asking = false; }
+    try { return await standIn(my, text); } finally { asking = false; }
   };
   /** Enter in the field, „Weiter online suchen“ or a pasted text: a submitted search – never while typing (Nominatim's policy). */
   const submit = async () => {
@@ -365,7 +365,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     if (asking) return;
     spin(true);
     results.querySelector('.searchagain')?.remove();
-    const mixed = await askStandIn(f.my, f.text, f.c);
+    const mixed = await askStandIn(f.my, f.text);
     if (f.my !== gen) return;
     spin(false);
     if (mixed) answered = f.my;

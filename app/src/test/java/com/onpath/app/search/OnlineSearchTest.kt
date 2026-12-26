@@ -55,46 +55,44 @@ class OnlineSearchTest {
     }
 
     @Test fun urlAndUserAgent() {
-        val u = PhotonProvider("x").url("Meraner Hütte", 46.67312, 11.15771, 10)
-        assertEquals("https://photon.komoot.io/api/?q=Meraner+H%C3%BCtte&lat=46.68&lon=11.16&zoom=12&location_bias_scale=0.3&limit=10&lang=en", u)
+        val u = PhotonProvider.urlOf(PhotonProvider.BASE_URL, "Meraner Hütte")
+        assertEquals("https://photon.komoot.io/api/?q=Meraner+H%C3%BCtte&limit=20&lang=en", u)
         // the names come in the app's language (captain 2026-12-09), not always German
-        assertTrue(com.onpath.app.poi.inGerman { PhotonProvider("x").url("Rom", 46.67, 11.15, 10) }.endsWith("&lang=de"))
-        assertTrue(PhotonProvider.requests("Rom", 46.67, 11.15).all { it.contains("&lang=en") })
+        assertTrue(com.onpath.app.poi.inGerman { PhotonProvider.urlOf(PhotonProvider.BASE_URL, "Rom") }.endsWith("&lang=de"))
+        assertTrue(PhotonProvider.requests("Rom").all { it.contains("&lang=en") })
         assertEquals("OnPath/0.6.0 (+https://onpath.earth)", com.onpath.app.net.UserAgent.of("0.6.0"))
         assertEquals("https://www.google.com/maps/search/?api=1&query=Spar%20Algund", GoogleSearchLink.url(" Spar Algund "))
     }
 
     @Test fun requestSendsOnlyARoughPosition() {
-        // never the exact GPS fix: a 0.03° grid (~3 km, Chriss 2026-12-04), written with at most 2 decimals
-        val p = PhotonProvider("x")
+        // OnPath's own search, the only one that gets a position, never gets the exact GPS fix: a 0.03° grid (~3 km, Chriss
+        // 2026-12-04), written with at most 2 decimals. What Photon gets: OwnSearchTest, Nominatim: NominatimRulesTest
         val precise = Regex("""[?&](lat|lon)=(-?\d+)(?:\.(\d+))?""")
         for ((lat, lon) in listOf(46.684213 to 11.144987, -33.868820 to 151.209290, 46.675 to 11.165, 0.0 to -0.004999, 89.999999 to 179.999999)) {
-            val u = p.url("Laurinstraße 5", lat, lon, 10)
-            val found = precise.findAll(u).toList()
+            val found = precise.findAll(OwnSearchProvider.urlOf("https://own/api/", "Laurinstraße 5", lat, lon)).toList()
             assertEquals(2, found.size)
             for (m in found) {
                 assertTrue("too precise: ${m.value}", (m.groupValues[3]).length <= 2)
                 val v = m.value.substringAfter('=').toDouble()
                 val exact = if (m.groupValues[1] == "lat") lat else lon
-                assertTrue("off by more than half a grid cell: ${m.value}", kotlin.math.abs(v - exact) <= PhotonProvider.GRID_DEG / 2 + 1e-9)
-                assertEquals("on the grid: ${m.value}", 0.0, kotlin.math.abs(v / PhotonProvider.GRID_DEG - Math.round(v / PhotonProvider.GRID_DEG)), 1e-6)
+                assertTrue("off by more than half a grid cell: ${m.value}", kotlin.math.abs(v - exact) <= OwnSearchProvider.GRID_DEG / 2 + 1e-9)
+                assertEquals("on the grid: ${m.value}", 0.0, kotlin.math.abs(v / OwnSearchProvider.GRID_DEG - Math.round(v / OwnSearchProvider.GRID_DEG)), 1e-6)
             }
         }
-        assertTrue(!p.url("x", 46.684213, 11.144987, 10).contains("46.684"))
     }
 
     @Test fun aGridCellIsAtLeast3SquareKilometresFrom35To71North() {
         // a cell: 0.03° latitude × 0.03° longitude × cos(latitude); 1° ≈ 111.32 km (WGS84 mean, enough here)
-        fun areaKm2(lat: Double) = (PhotonProvider.GRID_DEG * 111.32) * (PhotonProvider.GRID_DEG * 111.32 * kotlin.math.cos(Math.toRadians(lat)))
+        fun areaKm2(lat: Double) = (OwnSearchProvider.GRID_DEG * 111.32) * (OwnSearchProvider.GRID_DEG * 111.32 * kotlin.math.cos(Math.toRadians(lat)))
         for (lat in 35..71) assertTrue("at $lat°: ${areaKm2(lat.toDouble())} km²", areaKm2(lat.toDouble()) >= 3.0)
         assertEquals(9.13, areaKm2(35.0), 0.01)
         assertEquals(3.63, areaKm2(71.0), 0.01)
         // the limit: above about 74.4° a cell is smaller than 3 km²
-        val limit = Math.toDegrees(kotlin.math.acos(3.0 / (PhotonProvider.GRID_DEG * 111.32).let { it * it }))
+        val limit = Math.toDegrees(kotlin.math.acos(3.0 / (OwnSearchProvider.GRID_DEG * 111.32).let { it * it }))
         assertEquals(74.4, limit, 0.1)
         assertTrue(areaKm2(75.0) < 3.0)
         // a neighbour 1 km away often gets the same cell: Meran's centre and 1 km east
-        assertEquals(PhotonProvider.coarse(11.16), PhotonProvider.coarse(11.17))
+        assertEquals(OwnSearchProvider.coarse(11.16), OwnSearchProvider.coarse(11.17))
     }
 
     @Test fun deduplicatesOnlineAgainstOffline() {
@@ -138,6 +136,13 @@ class OnlineSearchTest {
         val de = pl("d", "Hauptstraße 10", "Peißenberg", "DE", 47.8, 11.07)
         val it = pl("i", "Hauptstraße 10", "Terlan", "IT", 46.53, 11.25)
         assertEquals("i", OnlineRanking.rank(listOf(de, it), 46.67, 11.16, "IT", emptySet()).first().id)
+        // Photon knows no position (Chriss 2026-12-26): its answer comes by importance, the namesake nearby may be its last
+        // row – 60 km away it still leads the ones 500 km away, in the provider's order and as shown (near Hilden)
+        val far = (1..19).map { pl("f$it", "Schloss Burg", "Ort $it", "DE", 47.5 + it * 0.01, 11.0, "castle") }
+        val near = pl("n", "Schloss Burg", "Solingen", "DE", 51.17, 7.80, "castle")
+        val ranked = OnlineRanking.rank(far + near, 51.17, 6.94, "DE", emptySet(), "Schloss Burg")
+        assertEquals("n", ranked.first().id)
+        assertEquals("n", SearchRanking.mix(emptyList(), SearchRanking.onlineHits(ranked.take(10), SearchQuery("Schloss Burg", null, 51.17, 6.94, null))).first().place.id)
     }
 
     @Test fun streetPiecesAreOneResult() {

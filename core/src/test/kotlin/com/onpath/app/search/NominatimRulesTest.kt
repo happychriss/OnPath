@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Nominatim, the stand-in when Photon does not answer (Chriss 2026-12-09, „Perth“): the usage policy (one request a
- * second, answers kept, the position only on the ~3 km grid) and its answer read like Photon's.
+ * second, answers kept), no position in the request and its answer read like Photon's.
  */
 class NominatimRulesTest {
     // recorded 2026-12-09 (format=jsonv2&addressdetails=1&accept-language=de, q=Perth), shortened
@@ -36,18 +36,15 @@ class NominatimRulesTest {
         assertTrue(NominatimParser.parse("{\"error\":\"x\"}").isEmpty())
     }
 
-    @Test fun positionGoesOutOnlyOnTheGrid() {
-        val u = NominatimProvider.urlOf(NominatimProvider.BASE_URL, " Perth ", 51.16834, 6.93777)
-        assertTrue(u, u.startsWith("https://nominatim.openstreetmap.org/search?q=Perth&format=jsonv2&addressdetails=1"))
-        // centre 51.18 / 6.93 (the 0.03° grid), half a degree either way; never the exact fix
-        assertTrue(u, u.endsWith("&viewbox=6.43,51.68,7.43,50.68"))
-        assertFalse(u, u.contains("51.168") || u.contains("6.937"))
-        assertFalse(u, u.contains("bounded"))
+    @Test fun noPositionGoesOut() {
+        // the text, the form of the answer and the language – no viewbox, no position (Chriss 2026-12-26)
+        assertEquals("https://nominatim.openstreetmap.org/search?q=Perth&format=jsonv2&addressdetails=1&accept-language=en&limit=20",
+            NominatimProvider.urlOf(NominatimProvider.BASE_URL, " Perth "))
     }
 
     @Test fun namesInTheAppsLanguage() {
-        assertTrue(NominatimProvider.urlOf("b", "Rom", 51.0, 7.0, 10, "en").contains("&accept-language=en&"))
-        assertTrue(NominatimProvider.urlOf("b", "Rom", 51.0, 7.0, 10, "de").contains("&accept-language=de&"))
+        assertTrue(NominatimProvider.urlOf("b", "Rom", 10, "en").contains("&accept-language=en&"))
+        assertTrue(NominatimProvider.urlOf("b", "Rom", 10, "de").contains("&accept-language=de&"))
     }
 
     @Test fun oneRequestASecond() {
@@ -80,7 +77,7 @@ class NominatimRulesTest {
         val g = NominatimGate { t }
         val slept = ArrayList<Long>()
         val p = NominatimProvider("ua", "http://127.0.0.1:9/none", 200, g) { slept += it; t += it }
-        val u = NominatimProvider.urlOf("http://127.0.0.1:9/none", "Perth", 51.17, 6.94, 20)
+        val u = NominatimProvider.urlOf("http://127.0.0.1:9/none", "Perth", 20)
         g.remember(u, perth)
         assertEquals(3, p.search("Perth", 51.17, 6.94, 20).size)
         assertTrue("no wait for a kept answer", slept.isEmpty())

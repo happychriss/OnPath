@@ -141,12 +141,14 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
             // the categories always – while typing too: a category filters the typed text, a second tap undoes it, nothing to
             // clear first (owner)
             CategoryRow(ui.category, actions.onCategory)
-            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
-                // before the first online search: what it sends; it scrolls with the list, so a large font hides nothing
-                if (ui.onlineNote) item { OnlineNote(actions.onNoteOk) }
-                // only the very first time (no index yet); later a new index is built while the old one answers
-                if (ui.indexing) item { Preparing() }
-                if (!ui.active) recentSection(ui, actions) else resultSections(ui, actions)
+            Column(Modifier.fillMaxWidth().weight(1f)) {
+                // before the first online search: what it sends; at a large font its text scrolls, OK is always in sight
+                if (ui.onlineNote) OnlineNote(actions.onNoteOk)
+                LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+                    // only the very first time (no index yet); later a new index is built while the old one answers
+                    if (ui.indexing) item { Preparing() }
+                    if (!ui.active) recentSection(ui, actions) else resultSections(ui, actions)
+                }
             }
             // the online search did not answer, the list has a full match: its row stands fixed under the list, seen without
             // scrolling (captain 2026-12-24); the list gets shorter at its lower end, so no hit moves and the last one can
@@ -165,7 +167,7 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
 @Composable
 private fun OnlineNote(onOk: () -> Unit) {
     MessageCard(Message(MessageKind.HINWEIS, str(Res.string.search_online_note), buttons = listOf(MessageButton(str(Res.string.common_ok), onOk))),
-        Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        Modifier.padding(horizontal = 12.dp, vertical = 8.dp), scrollText = true)
 }
 
 /**

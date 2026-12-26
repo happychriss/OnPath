@@ -6,6 +6,8 @@ import com.onpath.app.domain.WaitStepState
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.maps_build_new_few
+import com.onpath.strings.wait_build_few
+import com.onpath.strings.wait_build_late
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -127,8 +129,11 @@ class WebWaitTest {
     private fun claimedS(u: WebWait.Ui): Int? {
         assertFalse("no time left in the line (Fassung C): ${u.line}", u.line?.contains(" left") == true)
         assertFalse("no time left in the note (Fassung C): ${u.note}", u.note?.let { Regex("\\d+ min").containsMatchIn(it) } == true)
-        assertEquals("the label and its seconds come together: ${u.barLabel} / ${u.barLeftS}", u.barLabel == null, u.barLeftS == null)
-        return u.barLabel?.let { Regex("^(\\d+) min$").find(it)!!.groupValues[1].toInt() * 60 }
+        val label = u.barLabel
+        // words while the server builds without a time or past it (Chriss 2026-12-26): no seconds with them
+        if (label == Txt.s(Res.string.wait_build_few) || label == Txt.s(Res.string.wait_build_late)) { assertNull("$label", u.barLeftS); return null }
+        assertEquals("the label and its seconds come together: $label / ${u.barLeftS}", label == null, u.barLeftS == null)
+        return label?.let { Regex("^About (\\d+) min( left)?$").find(it)!!.groupValues[1].toInt() * 60 }
     }
 
     /**
@@ -190,7 +195,7 @@ class WebWaitTest {
         WebWait.estimate(90.0)
         try {
             val u = fresh().let { w -> w.tick(WebWait.Tick(0, route = WebWait.Route(0, 1, false, null))); w.tick(WebWait.Tick(42_000, route = WebWait.Route(0, 1, false, null))) }
-            assertEquals("the time left at the bar: 93 s → 2 min", "2 min", u.barLabel)
+            assertEquals("the time left at the bar: 93 s → 2 min", "About 2 min left", u.barLabel)
             assertEquals(93, u.barLeftS)
             assertFalse("no number in the line: ${u.line}", u.line?.contains(Regex("\\d")) == true)
             // a short run (4 s estimate): no time anywhere
@@ -493,7 +498,7 @@ class WebWaitTest {
         val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 600, "hour", nineFourteen, 60)), map = true))
         assertEquals("Detailkarten für diese Gegend", u.title)
         assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
-        assertTrue("the server's time at the bar, in German: ${u.barLabel}", u.barLabel!!.matches(Regex("\\d+ Min\\.")) && u.barLeftS!! >= 600)
+        assertTrue("the server's time at the bar, in German: ${u.barLabel}", u.barLabel!!.matches(Regex("Etwa \\d+ Min\\.")) && u.barLeftS!! >= 600)
         assertFalse(u.paused); assertNull(u.line); assertNull(u.serverHold)
     }
 

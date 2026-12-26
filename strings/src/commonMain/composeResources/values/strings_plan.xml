@@ -75,6 +75,8 @@
     <string name="plan_maps_not_all">Not all maps for this route are loaded yet.</string>
     <string name="plan_maps_loading">The maps for your route are still loading.</string>
     <string name="plan_maps_loading_why">So you can navigate safely offline on the way.</string>
+    <string name="plan_maps_box_title">Maps for your route</string>
+    <string name="plan_start_goes_on">“Let’s go” starts right away, the maps keep loading.</string>
     <string name="plan_maps_ask_title">Load the maps for the tour?</string>
     <string name="plan_maps_ask_text">Without maps the tour does not work offline on the way. About %1$s.</string>
     <string name="plan_offline_pill_loading">Offline: loading …</string>

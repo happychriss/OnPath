@@ -44,12 +44,15 @@ class OwnSearchTest {
             assertEquals(listOf("Rose"), ask())
             assertFalse("a full match: Photon is not asked", photonAsked())
             assertEquals("one request", 1, asked.size)
-            assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${PhotonProvider.coarse(46.684213)}&lon=${PhotonProvider.coarse(11.144987)}&"))
+            assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${OwnSearchProvider.coarse(46.684213)}&lon=${OwnSearchProvider.coarse(11.144987)}"))
 
             // from outside Europe Photon is asked as well (owner on Sal, Cape Verde), also with a full match
             asked.clear()
             assertEquals(listOf("Gasthof Rose", "Rose"), both.search("Rose Meran", 16.73, -22.94).map { it.name })
             assertTrue(photonAsked() && asked.any { it.startsWith("/own/") })
+            // Photon gets the text and the language, nothing of where the user is (Chriss 2026-12-26)
+            for (r in asked.filter { it.startsWith("/api/") })
+                assertEquals(r, emptySet<String>(), Regex("[?&]([^=&]+)=").findAll(r).map { it.groupValues[1] }.toSet() - setOf("q", "limit", "lang", "layer", "osm_tag"))
             // the user is there, the search is centred on a town in Europe that the text names
             near = listOf(16.73 to -22.94, 46.68 to 11.14)
             assertEquals(listOf("Gasthof Rose", "Rose"), ask())

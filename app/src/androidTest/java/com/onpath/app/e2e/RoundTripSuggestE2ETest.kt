@@ -89,9 +89,9 @@ class RoundTripSuggestE2ETest : E2EBase() {
         waitUntil("− = 7,5 h", 3_000) { read { it.suggest.wish!!.hours } == 7.5 }
         tapDesc(Res.string.suggest_ui_time_more)
         waitUntil("the first tap on + after the hold counts: 8 h", 3_000) { read { it.suggest.wish!!.hours } == SuggestAbout.H_MAX }
-        // the flat value below „egal“ (owner 2026-12-20), then holding + counts up from there
-        tapDesc(Res.string.suggest_ui_up_less)
-        waitUntil("− on the „egal“ ascent = FLAT", 3_000) { read { it.suggest.wish!!.ascent } == SuggestAbout.FLAT }
+        // the first + on the „egal“ ascent = the flat value (owner 2026-12-26), then holding + counts up from there
+        tapDesc(Res.string.suggest_ui_up_more)
+        waitUntil("+ on the „egal“ ascent = FLAT", 3_000) { read { it.suggest.wish!!.ascent } == SuggestAbout.FLAT }
         assertNotNull("the flat text shown", findFresh(By.text(Txt.s(Res.string.suggest_ui_ascent_flat)), 3_000))
         holdDesc(Res.string.suggest_ui_up_more, 300) // about 1.5 s
         waitUntil("holding counts on: several 50-m steps", 3_000) { read { it.suggest.wish!!.ascent } >= 3 * 50 }

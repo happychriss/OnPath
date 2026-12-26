@@ -14,7 +14,7 @@ import com.onpath.app.time.Clocks
  * „Perth“: Photon timed out, Nominatim answered). Asked only for a SUBMITTED search (the keyboard's search key / Enter),
  * never while typing. The usage policy (https://operations.osmfoundation.org/policies/nominatim/) is kept here:
  * at most one request a second ([NominatimGate]), an own User-Agent (the planner: the browser's Referer), answers kept
- * a while, the position on the same ~3 km grid as Photon ([PhotonProvider.coarse]).
+ * a while. Like Photon it gets the text and the language, never a position (owner 2026-12-26).
  */
 class NominatimProvider(
     private val userAgent: String,
@@ -26,7 +26,7 @@ class NominatimProvider(
     override val attribution = "Nominatim · © OpenStreetMap"
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-        val u = urlOf(baseUrl, query, lat, lon, limit)
+        val u = urlOf(baseUrl, query, limit)
         gate.cached(u)?.let { return NominatimParser.parse(it) }
         val wait = gate.reserve()
         if (wait > 0) sleep(wait)
@@ -44,21 +44,15 @@ class NominatimProvider(
     companion object {
         const val BASE_URL = "https://nominatim.openstreetmap.org/search"
 
-        /** Half the side of the preferred box around the rough position, in degrees (a preference, not a limit). */
-        const val BOX_DEG = 0.5
-
         /**
-         * THE request (app and planner alike; the planner fetches it itself, WebApi.nominatimUrl). The position goes out
-         * only on Photon's ~3 km grid, as the centre of a preferred viewbox (not `bounded`: far places still come). Names
-         * in the app's / planner's language ([lang], captain).
+         * THE request (app and planner alike; the planner fetches it itself, WebApi.nominatimUrl). No position
+         * and no viewbox; the answers are ranked by nearness here ([OnlineRanking]). Names in the app's / planner's language
+         * ([lang], captain).
          */
-        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT,
+        fun urlOf(base: String, query: String, limit: Int = PhotonProvider.LIMIT,
                   lang: String = com.onpath.strings.Txt.language()): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
-            val la = PhotonProvider.coarse(lat).toDouble(); val lo = PhotonProvider.coarse(lon).toDouble()
-            fun d(v: Double) = String.format(java.util.Locale.ROOT, "%.2f", v)
-            val box = "${d(lo - BOX_DEG)},${d(la + BOX_DEG)},${d(lo + BOX_DEG)},${d(la - BOX_DEG)}"
-            return "$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit&viewbox=$box"
+            return "$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit"
         }
     }
 }

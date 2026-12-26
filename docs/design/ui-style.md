@@ -57,7 +57,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 
 **Buttons**
 16. Buttons say the verb ("Take new route", "Load", "Try again"), not "Yes" / "No".
-17. One primary (filled) button per box or sheet; the others are text buttons.
+17. One primary (filled) button per box or sheet; the others are text buttons – on a floating card (rule 31) the way out
+    is a grey button.
 18. An icon row always shows a short label beside each icon, never icons only; a label is never cut – the row wraps at
     a large font. A button that cannot be used is greyed.
 19. A dot on ☰: green while the plan has unsaved changes, amber (wins) when the browser sync needs a look.
@@ -77,7 +78,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     the map for short states like offline or waiting for GPS); it goes when the state no longer holds.
 25. A map ANZEIGE is a card only while the map itself is missing and cannot load.
 26. One box at a time: a FRAGE wins over a HINWEIS; the others wait and come next.
-27. Boxes sit a fixed small gap under the top element of the screen and never cover the primary button; while a box
+27. Boxes (not floating cards, rule 31) sit a fixed small gap under the top element of the screen and never cover the primary button; while a box
     shows in Plan, the download sign and the quiet pill wait.
 28. A result is said where the user acted: a grey or red line at the top of My routes or the open Settings page (gone
     when the screen is left); an error with no such place becomes a red HINWEIS; a map info becomes the quiet pill. A
@@ -89,8 +90,11 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 
 **Waiting and progress**
 31. One progress design in two forms, in doubt the first: **A – must wait**: one sheet from the bottom, the same frame
-    always – title (a sign when offline or failed), one bar over the whole action with its number, at most three step rows with ticks, the time
-    left once it can be estimated, Cancel. **B – can go on**, in two places (the one description of the loading
+    always, the floating card (`FloatCard`, planner `floatcard.ts`; the box before the start is one too) – a title that
+    says what loads (a sign only when offline or failed) with the time beside it, one bar over the whole action, one
+    status line (MB or the step that runs), Cancel. While the server builds a map the time still says something („Etwa
+    12 Min.“, „Ein paar Minuten“, „Dauert noch etwas“). It covers the plan's card completely, comes from its height in
+    250 ms and goes the same way back; on a computer the planner's stands in the middle of the whole browser window. **B – can go on**, in two places (the one description of the loading
     signs; other files point here): a map whose window the user left with „OK“ has one sign
     top right in Plan under the scale, at the place of the route's offline state – green and turning while it loads, green
     with ✓ for 10 s when it is done, then grey; orange only when nothing runs; a tap opens the same window again
@@ -99,7 +103,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     versions – have no sign over the Plan map: Settings → Offline maps shows them,
     once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
     with one line per load and „Alle abbrechen“, and the notification says the same.
-    A wait's „OK“ is the filled button, „Abbrechen“ a text button beside it; why it takes longer folds out.
+    A wait's „OK“ is the green button on the right (43 : 57), „Abbrechen“ grey on the left; why it takes longer folds
+    out. Where a second tap could hit a button by mistake (the box before the start), they take none in the first half second.
 32. The same three words everywhere: preparing, loading N %, almost done.
 33. A percent never goes back and never stands still: each step owns a learned share of the bar, measures itself and
     creeps on by time between measurements; 100 only at the end.

@@ -236,7 +236,7 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   const page = await open();
   await page.evaluate(() => window.__map.jumpTo({ zoom: 13.5 }));
   const w = await page.waitForFunction(() => { const e = document.getElementById('waitwin');
-    return e && !/\d+ %/.test(e.textContent) && [...e.querySelectorAll('.wwsteps li')].some((l) => /loading map/.test(l.textContent))
+    return e && !/\d+ %/.test(e.textContent) && (window.__wait.overlay().now?.steps ?? []).some((l) => /loading map/.test(l.label))
       ? e.querySelector('.wwtitle').textContent : null; }, null, { timeout: 30_000 }).then((h) => h.jsonValue(), () => null);
   check(w === 'Map for your area', `G slow: the wait window "Map for your area" – no percent (VISION 2026-11-27) – and "loading map" while the tiles come (${w})`);
   check(await waitBase(page, 45_000), 'G slow: the cell draws');

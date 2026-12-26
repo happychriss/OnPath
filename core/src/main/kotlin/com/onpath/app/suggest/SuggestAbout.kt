@@ -21,7 +21,7 @@ object SuggestAbout {
     const val UP_MAX = 1500.0
     const val UP_STEP = 50.0
     /**
-     * The ascent's „möglichst eben“ (owner 2026-12-20, card „Minus ab egal“): − on „egal“ goes here, + back to „egal“.
+     * The ascent's „möglichst eben“ (owner 2026-12-26): the first + on „egal“ goes here, the next to 50 m, − back to „egal“.
      * Not a number of metres: the search limits the ascent relative to the way and the steepest stretch (Character).
      */
     const val FLAT = -1.0
@@ -84,13 +84,13 @@ object SuggestAbout {
     fun stepKm(v: Double, dir: Int, a: Activity): Double = step(v, dir, kmStart(a), kmStep(a), kmMin(a), kmMax(a))
 
     /**
-     * One tap on − or + on the ascent, one scale „möglichst eben“ ([FLAT], the bottom) · „egal“ (0, the start) · 50 m …
-     * [UP_MAX]: + counts up from „egal“ (how much is too much differs a lot), − goes down to „möglichst eben“.
+     * One tap on − or + on the ascent, one scale „egal“ (0, the start and the bottom: − rests) · „möglichst eben“ ([FLAT]) ·
+     * 50 m … [UP_MAX]; − goes the same way back (owner 2026-12-26: one reaches for + first).
      */
     fun stepAscent(v: Double, dir: Int): Double = when {
-        v < 0.0 -> if (dir > 0) 0.0 else FLAT
-        v == 0.0 -> if (dir > 0) UP_STEP else FLAT
-        else -> (v + dir * UP_STEP).let { if (it < UP_STEP) 0.0 else min(UP_MAX, it) }
+        v == 0.0 -> if (dir > 0) FLAT else 0.0
+        v < 0.0 -> if (dir > 0) UP_STEP else 0.0
+        else -> (v + dir * UP_STEP).let { if (it < UP_STEP) FLAT else min(UP_MAX, it) }
     }
 
     /** The wished length [km] when the activity changes: kept on the same scale (bike → MTB), else what is usual there. */

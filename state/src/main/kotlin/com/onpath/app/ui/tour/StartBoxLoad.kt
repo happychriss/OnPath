@@ -11,6 +11,8 @@ import com.onpath.strings.*
 data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean, val offlineTitle: String?,
                         /** The time left at the bar's right end, „7 Min.“ (owner, Fassung C) – never in [line]. */
                         val barLabel: String? = null,
+                        /** „Mobilfunk“ beside the amount; null = not on it. */
+                        val network: String? = null,
                         /** The maps are on their way now, none of them failed: only then the box says they load. */
                         val loading: Boolean = !paused) {
     companion object {
@@ -22,7 +24,7 @@ data class StartBoxLoad(val percent: Int, val line: String?, val paused: Boolean
             if (ui.kind == MapLoadUi.Kind.OFFLINE) return StartBoxLoad(percent, null, true,
                 Txt.s(Res.string.plan_maps_offline_count, ui.regionsDone.coerceIn(0, ui.regions), ui.regions))
             val paused = ui.paused || ui.kind == MapLoadUi.Kind.FAILED
-            return StartBoxLoad(percent, ui.count, paused, null, barLabel = ui.barLabel, loading = !paused && ui.failed == 0)
+            return StartBoxLoad(percent, ui.count, paused, null, barLabel = ui.barLabel, network = ui.window.mobileLine, loading = !paused && ui.failed == 0)
         }
     }
 }

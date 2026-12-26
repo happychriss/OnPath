@@ -63,7 +63,7 @@ class WaitPromiseTest {
             val rw = RouteWait(ProgressMemory.InMemory())
             rw.update(true, 0 to 1, null, null, 0L, gen = 7)
             val w = rw.update(true, 0 to 1, null, null, 42_000L, gen = 7)!!.window
-            assertEquals("70 s × 1.5 = 105 s, 42 s run: 63 s left", "2 min", w.barLabel)
+            assertEquals("70 s × 1.5 = 105 s, 42 s run: 63 s left", "About 2 min left", w.barLabel)
             assertNull("no number in the line", w.line)
             val other = RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 8)!!.window
             assertNull("another run: no estimate", other.barLabel)

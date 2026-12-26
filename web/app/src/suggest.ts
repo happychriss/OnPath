@@ -70,8 +70,6 @@ export interface SuggestHost {
   loopChanged?(): void;
   /** The page's three faces of waiting (waitfaces.ts): the search's pill and box. */
   faces?: WaitFaces;
-  /** The middle of the free map (the box's centre). */
-  waitAt?(): { x: number; y: number };
 }
 /** The suggestion's map drawings – what the eye hides while held (main.ts peek). */
 export const SUGGEST_LAYERS = ['suggest-loop-casing', 'suggest-loop', 'suggest-start'] as const;
@@ -105,12 +103,12 @@ export const kmMax = (a: Activity) => isHike(a) ? 30 : 120;
 /** One tap on a scale that starts at „egal“ (0): the first + jumps to [start], the first − one step below it, at [least] − rests (SuggestAbout.step). */
 const step = (v: number, dir: number, start: number, by: number, least: number, most: number) =>
   v <= 0 ? (dir > 0 ? start : Math.max(least, start - by)) : v + dir * by < least ? least : Math.min(most, v + dir * by);
-/** The ascent's „möglichst eben“ (SuggestAbout.FLAT): − on „egal“ goes here, + back to „egal“; the engine limits the rest. */
+/** The ascent's „möglichst eben“ (SuggestAbout.FLAT): the first + on „egal“ goes here, the next to 50 m, − back to „egal“ (rests there); the engine limits the rest. */
 export const FLAT = -1;
 export const stepHours = (v: number, dir: number) => step(v, dir, HOURS_START, H_STEP, H_MIN, H_MAX);
 export const stepKm = (v: number, dir: number, a: Activity) => step(v, dir, kmStart(a), kmStep(a), kmMin(a), kmMax(a));
 export const stepAscent = (v: number, dir: number) =>
-  v < 0 ? (dir > 0 ? 0 : FLAT) : v === 0 ? (dir > 0 ? UP_STEP : FLAT) : v + dir * UP_STEP < UP_STEP ? 0 : Math.min(UP_MAX, v + dir * UP_STEP);
+  v === 0 ? (dir > 0 ? FLAT : 0) : v < 0 ? (dir > 0 ? UP_STEP : 0) : v + dir * UP_STEP < UP_STEP ? FLAT : Math.min(UP_MAX, v + dir * UP_STEP);
 /** The wished length when the activity changes: kept on the same scale (bike → MTB), else what is usual there (SuggestAbout.kmFor). */
 export const kmFor = (km: number, from: Activity, to: Activity) => km <= 0 || isHike(from) === isHike(to) ? km : kmStart(to);
 /** Enough for a search: a time or a length (SuggestAbout.valid – owner: „Länge oder Zeit festlegen“). */
@@ -186,7 +184,7 @@ export function setupSuggest(host: SuggestHost) {
   }
 
   /** The search's wait: the map takes no press; the faces bring the pill, then the box (Cancel = close). */
-  const box = new SuggestWaitBox(() => map.getContainer(), () => host.waitAt?.() ?? { x: innerWidth / 2, y: innerHeight / 2 });
+  const box = new SuggestWaitBox(() => map.getContainer());
   function waiting(mine: number) {
     box.begin();
     host.faces?.start('suggest', {

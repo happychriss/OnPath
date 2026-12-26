@@ -771,8 +771,10 @@ function placeBgSign(el: HTMLElement) {
 // When it comes: the three faces of waiting (waitfaces.ts, the app's WaitForm, Chriss 2026-11-29 – F-PLAN-32): nothing
 // under 0.4 s, the white pill in the box's words up to 5 s, then the box; never two signs at once. Background loads (map
 // areas along the route) show no sign on the map (nobody waits for them).
-const faces = new WaitFaces(() => { const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
-  return { x: m.x, top: bar.bottom, bottom: phoneWidth() ? Math.min(sh.top, st.bottom) : st.bottom }; },
+// on a computer the pill stands where its box will: in the middle of the browser window (owner 2026-12-26); at phone width over the free map
+const faces = new WaitFaces(() => { if (!phoneWidth()) return { x: innerWidth / 2, top: 0, bottom: innerHeight };
+  const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
+  return { x: m.x, top: bar.bottom, bottom: Math.min(sh.top, st.bottom) }; },
 () => { // the own position on screen (the pill never covers it – the app's WaitPillPlace)
   let fix: [number, number] | null | undefined;
   try { fix = position.fix as [number, number] | null; } catch { return null; } // expected: a wait of the page's first moments, before the position exists
@@ -790,9 +792,7 @@ const overlay = new LoadOverlay(faces, TEST_BOX_MS, (on) => {
   document.body.dataset.loadover = on ? '1' : '';
   notices.cover(on);
   waits.set('load', on);
-}, () => { const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
-  return { ...m, top: bar.bottom, bottom: phoneWidth() ? Math.min(sh.top, st.bottom) : st.bottom }; },
-() => { areas?.handOver(); });
+}, () => { areas?.handOver(); });
 // the window is due (its delay runs) while two other waits want to show: it comes at once and carries them
 waits.loadDue = () => overlay.due;
 waits.loadNow = () => overlay.showNow();
@@ -4085,7 +4085,6 @@ if (suggestOn()) {
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),
       faces,
-      waitAt: () => mapMiddle(),
     });
     document.body.dataset.suggest = 'on';
   } catch (e) { problem('suggest', 'round-trip suggestions not set up', e); }

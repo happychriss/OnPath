@@ -214,7 +214,9 @@ class CellStoreTest {
 
     /**
      * The current generation is kept in memory (the map asks for it on the main thread): a new generation, a removal
-     * and a rollback followed by a new generation with the SAME number are all seen by every instance at once.
+     * and a rollback followed by a new generation are all seen by every instance at once. A number never comes back while the
+     * app runs, not even with a wiped store: MapLibre keeps an archive's index by its path, another file under the same path
+     * is read at the old file's offsets („unknown pbf field type“).
      */
     @Test fun cachedGenerationFollowsEveryChange() {
         val data = tmp.newFolder("data")
@@ -226,11 +228,13 @@ class CellStoreTest {
         assertTrue(store.rollback(g2.number))
         assertEquals(g1.number, CellStore(data).current()!!.number)
         val again = store.apply(add = listOf(download(store, b, "v2")))
-        assertEquals(g2.number, again.number) // the set-aside number is used again
+        assertTrue("${again.number} after ${g2.number}", again.number > g2.number)
         assertEquals("v2", CellStore(data).current()!!.cell(b)!!.version)
         // a generation removed behind the store's back (not by this process) is noticed too
         again.dir.deleteRecursively()
         assertEquals(g1.number, CellStore(data).current()!!.number)
+        store.root.deleteRecursively()
+        assertTrue("after a wipe", CellStore(data).let { it.apply(add = listOf(download(it, a, "v1"))) }.number > again.number)
     }
 
     @Test fun lowStorageChangesNothing() {

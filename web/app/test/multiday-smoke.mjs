@@ -543,7 +543,7 @@ async function run(lang, viewport, shotPrefix) {
   await page.evaluate(() => { window.__progSeen = []; new MutationObserver(() => { const w = document.getElementById('waitwin');
     // each window its own session (the last wait's full bar may still show for a moment when the next begins)
     if (w && !w.dataset.sess) w.dataset.sess = String((window.__wwSess = (window.__wwSess ?? 0) + 1));
-    const s = w && `${w.dataset.pct}|${w.querySelectorAll('.wwsteps li').length}|${w.dataset.sess}`;
+    const s = w && `${w.dataset.pct}|${(window.__wait.overlay().now?.steps ?? []).length}|${w.dataset.sess}`;
     if (s && window.__progSeen.at(-1) !== s) window.__progSeen.push(s); }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); });
   await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, (la + window.__state.points[0][0]) / 2], zoom: 6.5 }), far);
   await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});

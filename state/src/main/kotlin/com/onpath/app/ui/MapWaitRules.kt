@@ -9,6 +9,7 @@ import com.onpath.app.domain.TimeLeft
 import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
+import com.onpath.app.ui.progress.WaitLoads
 import com.onpath.app.ui.progress.WaitSign
 import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.strings.*
@@ -101,6 +102,7 @@ data class MapLoadUi(
         kind == Kind.FAILED && regionsDone > 0 && failed > 0 -> Txt.p(Res.plurals.maps_areas_failed_of, failed, failed, regions)
         kind == Kind.FAILED -> Txt.s(if (here) Res.string.maps_load_failed else Res.string.maps_load_failed_place)
         route && regions > 1 -> Txt.s(Res.string.wait_title_map_route)
+        regions == 0 -> Txt.s(Res.string.wait_title_routing)
         else -> Txt.s(if (here) Res.string.wait_title_map else Res.string.wait_title_map_place)
     }
 
@@ -125,18 +127,19 @@ data class MapLoadUi(
 
     /**
      * The seconds the bar's label says (owner, Fassung C): while the wait runs – the countdown of the whole
-     * wait ([secondsLeft]); past it, or before it, while the server builds, the server's own time for the build
-     * ([buildEtaS]). Null = none (paused, failed, not estimable).
+     * wait ([secondsLeft]); before it, while the server builds, the server's own time for the build ([buildEtaS]).
+     * Null = none (paused, failed, not estimable, past it).
      */
     val barSeconds: Int? get() = when {
         kind != Kind.PREPARING && kind != Kind.LOADING && kind != Kind.FINISHING || paused -> null
-        !late && secondsLeft != null -> secondsLeft
+        late -> null
+        secondsLeft != null -> secondsLeft
         newBuild -> buildEtaS?.takeIf { it > 0 }
         else -> null
     }
 
-    /** „7 Min.“ at the right end of the bar – the only running number of the window ([barSeconds]). */
-    val barLabel: String? get() = barSeconds?.let(TimeLeft::barLabel)
+    /** „Noch ca. 7 Min.“ beside the title – the only running number of the window ([barSeconds]); while the server builds always a word ([TimeLeft.buildLabel]). */
+    val barLabel: String? get() = if (newBuild) TimeLeft.buildLabel(barSeconds, late) else barSeconds?.let(TimeLeft::barLabel)
 
     /**
      * The step rows: „vorbereitet · lädt Karte + Routendaten · einfügen“ (routing data only: „lädt Routendaten ·
@@ -164,15 +167,16 @@ data class MapLoadUi(
             if (all[i] == now) r else r.copy(state = if (all[i] < now || past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
     }
 
-    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (owner, option 2): one area only its MB; a size not known yet: [LoadAmount]. */
-    val count: String? get() {
-        if (kind == Kind.FAILED) return null
-        val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), (regions - failed).coerceAtLeast(0)) else null
-        return listOfNotNull(areas, amount?.text).joinToString(" · ").ifEmpty { null }
-    }
+    /** „290 von 470 MB“, never the areas beside it (owner 2026-12-26: „Ja, weglassen“); a size not known yet: [LoadAmount]. */
+    val count: String? get() = if (kind == Kind.FAILED) null else amount?.text
 
-    /** The window's line: [count]; while the server builds only how much it is (owner 2026-12-25), not the areas. */
-    val windowCount: String? get() = if (newBuild) amount?.text else count
+    /** What loads, for the window's „Warum …?“; null = nothing does (failed). */
+    val loads: WaitLoads? get() = when {
+        kind == Kind.FAILED -> null
+        regions == 0 -> WaitLoads.ROUTING
+        multiDay || route && regions > 1 -> WaitLoads.MAPS
+        else -> WaitLoads.MAP
+    }
 
     /** The window's look ([WaitWindowView]). */
     val window: WaitWindowUi get() = WaitWindowUi(
@@ -182,10 +186,10 @@ data class MapLoadUi(
         bar = kind != Kind.FAILED,
         note = if (newBuild) buildText else listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
             why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
-            .joinToString(" ").ifEmpty { null }, count = windowCount,
+            .joinToString(" ").ifEmpty { null }, count = count,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null,
-        barLabel = barLabel)
+        barLabel = barLabel, loads = loads)
 
     /**
      * The build notice from the first picture, in every running step (owner „das weiß man doch vorher“): one

@@ -41,13 +41,11 @@ class ParkSearchTest {
         assertNull(PhotonParser.parse(answer(feature(5, "X", "highway", "residential", 7.0, 51.0, extent = "[6.9,51.1,7.1,50.9]"))).single().extent)
     }
 
-    @Test fun theParksRequestAsksOnlyForParksOnTheSameGrid() {
-        val (mainUrl, _, parksUrl) = PhotonProvider.requests("Yosemite", 50.9417, 6.9583)
+    @Test fun theParksRequestAsksOnlyForParks() {
+        val (mainUrl, _, parksUrl) = PhotonProvider.requests("Yosemite")
         for (t in PhotonProvider.PARK_TAGS) assertTrue(parksUrl, parksUrl.contains("&osm_tag=$t"))
-        assertTrue(parksUrl, parksUrl.contains("limit=${PhotonProvider.PARKS_LIMIT}") && parksUrl.contains("zoom=${PhotonProvider.PLACES_ZOOM}"))
-        // the same rounded position as the normal request (~3 km grid)
-        val pos = Regex("lat=[^&]+&lon=[^&]+")
-        assertEquals(pos.find(mainUrl)!!.value, pos.find(parksUrl)!!.value)
+        assertTrue(parksUrl, parksUrl.contains("limit=${PhotonProvider.PARKS_LIMIT}&"))
+        assertTrue(mainUrl, !mainUrl.contains("osm_tag="))
     }
 
     /** What the page and the app show: merged, ranked, the first ten, scored as rows (SearchState.onlineAnswer / onlineDone). */

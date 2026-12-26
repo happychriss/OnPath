@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -32,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -87,14 +88,7 @@ data class Message(
      * the navigation (every Navigate question), [ButtonTone.EDIT] blue – it plans, [ButtonTone.NEUTRAL] walnut.
      */
     val tone: ButtonTone = if (navigate) ButtonTone.GO else ButtonTone.NEUTRAL,
-    /** A wait the box shows itself (the start box while the route's maps load, owner): bar and / or line. */
-    val progress: MessageProgress? = null,
 )
-
-/** [percent] 0..100 = a bar (null = none), [line] under it (count, time left). The numbers come from the map wait, never made up. */
-data class MessageProgress(val percent: Int?, val line: String?, val paused: Boolean = false,
-                           /** The time left at the bar's right end, „7 Min.“ (owner, Fassung C) – never in [line]. */
-                           val barLabel: String? = null)
 
 /** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, owner). */
 enum class ButtonTone { GO, EDIT, NEUTRAL, WARN }
@@ -165,9 +159,10 @@ fun BoxScope.MessageSlot(message: Message?, topDp: Int, modifier: Modifier = Mod
  * The one message box (style B, owner): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
  * kind's colour, ⚠ for attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
  * (own row at a large font); two or more get their own row, right-aligned, last = primary (filled green).
+ * [scrollText]: where the height is limited the text scrolls and the buttons stay in sight (needs a bounded height).
  */
 @Composable
-fun MessageCard(message: Message, modifier: Modifier = Modifier) {
+fun MessageCard(message: Message, modifier: Modifier = Modifier, scrollText: Boolean = false) {
     // Navigate's questions have a green edge (owner: "in der Navigation sind alle Meldungen grün")
     val edge = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionEdge else message.kind.edge()
     val large = LocalDensity.current.fontScale > LARGE_FONT
@@ -175,7 +170,7 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper, contentColor = OnPathColors.Ink, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
         Box(Modifier.drawBehind { drawRect(edge, size = Size(EDGE_DP.dp.toPx(), size.height)) }) {
             Column(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = if (beside) 12.dp else 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(if (scrollText) Modifier.weight(1f, fill = false) else Modifier, verticalAlignment = Alignment.CenterVertically) {
                     val tap = message.onTap
                     Row(Modifier.weight(1f)
                         .then(if (tap == null) Modifier
@@ -189,25 +184,12 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                                 tint = edge, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(12.dp))
                         }
-                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)
+                            .then(if (scrollText) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
                             Text(message.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                                 color = OnPathColors.Ink)
                             message.detail?.let {
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted)
-                            }
-                            message.progress?.let { p ->
-                                p.percent?.let { pc ->
-                                    Row(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        androidx.compose.material3.LinearProgressIndicator(progress = { pc / 100f },
-                                            color = if (p.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.weight(1f).clip(androidx.compose.foundation.shape.CircleShape))
-                                        // the time left only here, at the bar's right end (owner, Fassung C)
-                                        p.barLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
-                                            maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp)) }
-                                    }
-                                }
-                                p.line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
-                                    modifier = Modifier.padding(top = if (p.percent != null) 6.dp else 2.dp)) }
                             }
                         }
                     }

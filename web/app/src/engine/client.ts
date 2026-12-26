@@ -309,10 +309,10 @@ export class EngineClient {
    * The online search (the app's PhotonProvider.search): the shared code's requests fetched here, each with the app's 6 s,
    * then read, merged and ranked in the engine (OnlineServices). The normal or the places-only answer is enough.
    * null = the service did not answer. [again]: once more after it failed at once – the normal request alone (the app's
-   * searchAgain). [submitted] is asked when the answer is there: true = the list is ranked afresh once with it.
+   * searchAgain). Photon gets no position: nearness is ranked in the engine, by the last [search]. [submitted] is asked when the answer is there: true = the list is ranked afresh once with it.
    */
-  async searchOnlineFetch(text: string, lat: number, lon: number, category = '', submitted = () => false, again = false): Promise<Hit[] | null> {
-    const urls = (JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[]).slice(0, again ? 1 : undefined);
+  async searchOnlineFetch(text: string, category = '', submitted = () => false, again = false): Promise<Hit[] | null> {
+    const urls = (JSON.parse(await this.call('photonUrls', text)) as string[]).slice(0, again ? 1 : undefined);
     const failed: string[] = [];
     const bodies = await Promise.all(urls.map((u, i) => fetch(u, { signal: AbortSignal.timeout(ONLINE_TIMEOUT_MS) })
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
@@ -324,11 +324,11 @@ export class EngineClient {
 
   /**
    * The stand-in for a SUBMITTED search when Photon did not answer (Chriss 2026-12-09; the app's NominatimProvider): the
-   * shared code's request, kept on Nominatim's policy – one request a second ([nominatimNext]), answers kept 10 minutes,
-   * the position on the same ~3 km grid; the browser sends the page's origin as Referer. null = no answer.
+   * shared code's request, kept on Nominatim's policy – one request a second ([nominatimNext]), answers kept 10 minutes;
+   * no position goes out; the browser sends the page's origin as Referer. null = no answer.
    */
-  async searchNominatimFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
-    const url = await this.call('nominatimUrl', text, lat, lon);
+  async searchNominatimFetch(text: string, category = ''): Promise<Hit[] | null> {
+    const url = await this.call('nominatimUrl', text);
     let body = nominatimKept.get(url);
     if (!body || Date.now() - body.at > NOMINATIM_KEEP_MS) {
       const now = Date.now(), at = Math.max(now, nominatimNext);

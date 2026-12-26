@@ -5,8 +5,8 @@ import com.onpath.strings.*
 
 /**
  * The first start's map sheet (owner 2026-12-25): once the location is allowed and the setup is closed, the wait for the
- * phone's very first map ([MapLoadUi.firstMap]) comes up from the bottom – title, that the map works offline afterwards, the
- * bar, how much it is, and one line that folds out why OnPath loads a map and what is sent for it. The line asks what the
+ * phone's very first map ([MapLoadUi.firstMap]) comes up from the bottom – title, the bar, how much it is, and one line that
+ * folds out why OnPath loads a map, what is sent for it and that it works offline afterwards. The line asks what the
  * user wonders about now: why at all, or why it takes longer (the server builds the map; the data comes slowly – whether
  * the phone's network or the server is slow is not known, so it blames neither).
  * The size in the last sentence is the smallest area one request can reveal (the first map asks for CellId.nearBox).
@@ -25,15 +25,21 @@ object FirstMapWhy {
             else -> Txt.s(Res.string.maps_first_why_loading)
         }
         return w.copy(title = m.title, steps = emptyList(),
-            // offline the line under the bar says when it comes, and nothing loads that could go on
-            note = if (offline) null else Txt.s(Res.string.maps_first_note),
+            note = null,
             line = w.line.takeIf { !slow },
             question = Txt.s(if (!offline && (m.newBuild || slow)) Res.string.maps_first_ask_longer else Res.string.maps_first_ask_why),
-            answer = why + " " + Txt.s(Res.string.maps_first_why_sent),
+            // offline the line under the bar says when it comes, and nothing loads that could go on
+            answer = listOfNotNull(why, Txt.s(Res.string.maps_first_why_sent), if (offline) null else Txt.s(Res.string.maps_first_note)).joinToString(" "),
             goesOn = if (offline) null else Txt.s(Res.string.maps_first_goes_on))
     }
 
-    /** Any wait window while the server builds the map (owner 2026-12-26): why it takes longer folds out here too, the sentence as it is. */
-    fun folded(w: WaitWindowUi): WaitWindowUi = if (w.question != null || w.note != MapLoadUi.BUILD_NEW_TEXT) w
-        else w.copy(note = null, question = Txt.s(Res.string.maps_first_ask_longer), answer = w.note)
+    /** Any other wait window that loads (owner 2026-12-26): why folds out, its notes with it; while the server builds the map, why it takes longer. */
+    fun folded(w: WaitWindowUi): WaitWindowUi {
+        val loads = w.loads
+        if (w.question != null || loads == null) return w
+        val builds = w.note == MapLoadUi.BUILD_NEW_TEXT
+        return w.copy(note = null, question = if (builds) Txt.s(Res.string.maps_first_ask_longer) else loads.ask,
+            answer = if (builds) w.note else listOfNotNull(loads.why, w.note).joinToString(" "),
+            goesOn = if (w.paused || !w.loading) null else loads.goesOn)
+    }
 }

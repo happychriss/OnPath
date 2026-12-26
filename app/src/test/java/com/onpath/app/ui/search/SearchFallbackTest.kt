@@ -31,7 +31,7 @@ class SearchFallbackTest {
         source = Place.Source.ONLINE, cc = "AU", town = "Perth")
 
     /** Photon: a timeout, after [gate] opens (so a test can submit while it is still asking). */
-    private class Down(private val gate: CountDownLatch = CountDownLatch(0)) : SearchProvider {
+    private class Down(private val gate: CountDownLatch = CountDownLatch(0), override val sendsPosition: Boolean = false) : SearchProvider {
         val asked = AtomicInteger()
         override val attribution = "down"
         override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
@@ -126,22 +126,32 @@ class SearchFallbackTest {
     /**
      * Someone opens the search for the first time (Chriss 2026-12-25): a note says what the online search sends. Before its
      * OK nothing goes out – not while typing, not by the search key, not for a shared place – while the phone's own search
-     * answers. OK searches the typed text online; the note never comes back, also not after a restart.
+     * answers. OK searches the typed text online; the note never comes back, also not after a restart. Without OnPath's own
+     * search no position goes out (Chriss 2026-12-26): no note, the text goes online at once.
      */
     @Test fun nothingGoesOnlineBeforeTheFirstNoteIsRead() = withScope { scope ->
         val prefs = HashMap<String, android.content.SharedPreferences>()
         fun store() = SearchStore(object : android.content.ContextWrapper(null) {
             override fun getSharedPreferences(name: String, mode: Int) = prefs.getOrPut(name) { com.onpath.app.data.MapPrefs() }
         })
-        val photon = Down(); val nominatim = Answers(listOf(perth))
+        val nominatim = Answers(listOf(perth))
+        val photonAlone = com.onpath.app.search.OnlineServices.main("test"); val withOwn = com.onpath.app.search.OnlineServices.main("test", "http://127.0.0.1:9/own/")
+        assertEquals("only the own search gets a position", listOf(false, true), listOf(photonAlone.sendsPosition, withOwn.sendsPosition))
+        val photon = Down(sendsPosition = withOwn.sendsPosition); val alone = Down(sendsPosition = photonAlone.sendsPosition)
         val towns = com.onpath.app.search.TownList.EMPTY
-        fun start(): SearchSession {
+        fun start(online: SearchProvider = photon): SearchSession {
             val data = tmp.newFolder(); val st = store()
             java.io.File(data, "pois.geojson").writeText("""{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":"n1","kind":"restaurant","name":"Perth Stube"},"geometry":{"type":"Point","coordinates":[6.94,51.17]}}]}""")
-            return SearchSession(scope, data, tmp.newFolder(), st, photon, areaPlan = { AreaPlan.of(data) },
+            return SearchSession(scope, data, tmp.newFolder(), st, online, areaPlan = { AreaPlan.of(data) },
                 openIndex = com.onpath.app.search.JdbcSearchDb.opener, fallback = nominatim, towns = { towns }, onlineNote = st,
                 context = { SearchContext(51.17, 6.94, null) })
         }
+        val textOnly = start(alone)
+        textOnly.onOpen()
+        assertFalse("no position goes out: no note", textOnly.ui.onlineNote)
+        textOnly.onQuery("Perth")
+        waitFor("online without an OK") { alone.asked.get() > 0 }
+
         val s = start()
         s.onOpen()
         assertTrue(s.ui.onlineNote)

@@ -159,8 +159,7 @@ class CellStore(
      *
      * Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its
      * rename, so only the folder names are listed each time (a generation removed by anyone is noticed at once) and
-     * only a new name is read. A number comes back only after [rollback] – which, like [apply], starts a new [epochs]
-     * count, so nothing read before is reused.
+     * only a new name is read. [apply] and [rollback] start a new [epochs] count, so nothing read before is reused.
      */
     private fun generations(): List<Generation> {
         val key = storeDir.absolutePath
@@ -266,8 +265,9 @@ class CellStore(
         val allIds = keptIds + addIds
         val region = if (allIds.isEmpty()) emptyMap() else regionFiles()
         val hasPackages = allIds.any { it.isPackage }
-        // above every folder number on disk (also unreadable ones), so the rename below never meets an old folder
-        val number = maxOf(cur?.number ?: 0, storeDir.listFiles().orEmpty().maxOfOrNull { f ->
+        // above every folder number on disk (also unreadable ones), so the rename below never meets an old folder – and above
+        // every number this process wrote ([numbers]): the map engine keeps an archive's index by its path until the app ends
+        val number = maxOf(cur?.number ?: 0, numbers[storeDir.absolutePath] ?: 0, storeDir.listFiles().orEmpty().maxOfOrNull { f ->
             GEN.matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0 } ?: 0) + 1
         val tmp = File(storeDir, "%s%06d.tmp".format("g", number))
         val final = File(storeDir, "%s%06d".format("g", number))
@@ -386,6 +386,7 @@ class CellStore(
             val f0 = Clocks.nowMs()
             AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
+            numbers[storeDir.absolutePath] = number
             committed = gen to f0
         } catch (e: StoreException) {
             tmp.deleteRecursively(); throw e
@@ -527,7 +528,7 @@ class CellStore(
         val aside = File(storeDir, bad.dir.name + ".bad")
         aside.deleteRecursively()
         if (!bad.dir.renameTo(aside)) { Problems.error("cells", "Broken map store ${bad.dir.name} could not be set aside"); return false }
-        changed() // its number is used again by the next generation
+        changed()
         Problems.error("cells", "Map store ${bad.dir.name} did not load; went back to the previous one " +
             "(cells ${bad.cellIds - gens[gens.size - 2].cellIds} must be loaded again)")
         aside.deleteRecursively()
@@ -719,6 +720,8 @@ class CellStore(
         /** [generations] per store folder (absolute path), for the whole process – every instance on a folder shares it. */
         private val cache = java.util.concurrent.ConcurrentHashMap<String, Snapshot>()
         private val epochs = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
+        /** The highest generation number this process wrote per store folder: never given twice, not after a [rollback] either. */
+        private val numbers = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
         /**
          * Hash of the tiles [cell] owns in archive [f] (tile id + stored bytes, in tile-id order): the same for the

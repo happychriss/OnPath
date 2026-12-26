@@ -1091,7 +1091,7 @@
   },
   "wait_bar_min": {
     "area": "Wait window / background loads",
-    "context": "Wait window: the time left at the right end of the progress bar, rounded up to whole minutes (short, like \"7 min\")",
+    "context": "Wait window: the measured time left, beside the title, rounded up to whole minutes",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -1216,5 +1216,65 @@
     "priority": 1,
     "confidence": "sicher",
     "decided": "Owner 2026-12-25 (first map sheet)"
+  },
+  "maps_ask_why_many": {
+    "area": "Wait window / background loads",
+    "context": "Wait window for a route's maps: the line that folds out why they load (plan_maps_loading_why)",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "maps_ask_why_routing": {
+    "area": "Wait window / background loads",
+    "context": "Wait window for routing data: the line that folds out why it loads (maps_why_routing)",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "maps_why_one": {
+    "area": "Wait window / background loads",
+    "context": "Folded out under maps_first_ask_why for the map of a place",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "maps_why_routing": {
+    "area": "Wait window / background loads",
+    "context": "Folded out under maps_ask_why_routing",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "maps_goes_on_many": {
+    "area": "Wait window / background loads",
+    "context": "Above „OK“ while a route's maps load",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "maps_goes_on_routing": {
+    "area": "Wait window / background loads",
+    "context": "Above „OK“ while routing data loads",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "wait_title_routing": {
+    "area": "Wait window / background loads",
+    "context": "Wait window title while only routing data loads",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "wait_build_min": {
+    "area": "Wait window / background loads",
+    "context": "Beside the title while the server builds the map: its estimate, minutes rounded up – not measured, so no „left“",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "wait_build_few": {
+    "area": "Wait window / background loads",
+    "context": "The same place while the server gave no estimate",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "wait_build_late": {
+    "area": "Wait window / background loads",
+    "context": "The same place once the estimate is past",
+    "priority": 2,
+    "confidence": "unsicher"
   }
 }

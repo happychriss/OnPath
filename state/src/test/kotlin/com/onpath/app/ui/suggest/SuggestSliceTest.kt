@@ -288,7 +288,7 @@ class SuggestSliceTest {
         assertEquals(listOf(0.0, 8.0), listOf(length.hours, length.km))
         assertEquals(listOf(2.0, 0.0), length.stepHours(+1).let { listOf(it.hours, it.km) })
         assertEquals("− on the „egal“ time: 1,5 h (owner 2026-12-20), the length „egal“", listOf(1.5, 0.0), length.stepHours(-1).let { listOf(it.hours, it.km) })
-        assertEquals("the ascent is a wish of its own", listOf(8.0, 50.0), length.stepAscent(+1).let { listOf(it.km, it.ascent) })
+        assertEquals("the ascent is a wish of its own", listOf(8.0, SuggestAbout.FLAT), length.stepAscent(+1).let { listOf(it.km, it.ascent) })
         assertEquals("on wheels the usual length there", 25.0, length.withActivity(Activity.MTB).km, 0.0)
     }
 

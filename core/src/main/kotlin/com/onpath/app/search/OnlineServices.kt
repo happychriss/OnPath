@@ -15,7 +15,7 @@ object OnlineServices {
     // The planner's page fetches by itself: the same requests, and the same reading of their answers.
 
     /** The main service's requests, in the order [mainAnswer] takes the answers. */
-    fun mainRequests(query: String, lat: Double, lon: Double): List<String> = PhotonProvider.requests(query, lat, lon)
+    fun mainRequests(query: String): List<String> = PhotonProvider.requests(query)
 
     /** The places in the main service's answers ("" = that request failed); null = the service did not answer. */
     fun mainAnswer(query: String, answers: List<String>): List<Place>? {
@@ -23,6 +23,6 @@ object OnlineServices {
         return PhotonProvider.merged(query, read(0), read(1), read(2).orEmpty())
     }
 
-    fun standInRequest(query: String, lat: Double, lon: Double): String = NominatimProvider.urlOf(NominatimProvider.BASE_URL, query, lat, lon)
+    fun standInRequest(query: String): String = NominatimProvider.urlOf(NominatimProvider.BASE_URL, query)
     fun standInAnswer(json: String): List<Place> = NominatimParser.parse(json)
 }

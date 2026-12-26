@@ -66,14 +66,15 @@ class MapWaitCountTest {
     private fun ui(regions: Int = 45, done: Int = 28, bytes: Long = 470 * mb, got: Long = 290 * mb, kind: MapLoadUi.Kind = MapLoadUi.Kind.LOADING) =
         MapLoadUi(kind, 62, null, regions = regions, amount = LoadAmount(bytes, got), regionsDone = done, here = false)
 
-    @Test fun theCountAndTheMegabytes() {
-        assertEquals("28 of 45 map areas · 290 of 470 MB", ui().window.count)
+    /** Never the areas beside it (Chriss 2026-12-26: „Ja, weglassen“). */
+    @Test fun onlyTheMegabytes() {
+        assertEquals("290 of 470 MB", ui().window.count)
         assertEquals("one area: only its MB", "12 of 28 MB", ui(1, 0, 28 * mb, 12 * mb).window.count)
         // Chriss 2026-12-26: a full bar over „1 von 2 MB“ – an area of 1.6 MB, all of it here
         assertEquals("all of it is the whole", "2 of 2 MB", ui(1, 0, 16 * mb / 10, 16 * mb / 10).window.count)
         assertEquals("1 of 2 MB", ui(1, 0, 16 * mb / 10, 15 * mb / 10).window.count)
         assertNull("failed: nothing is counted", ui(kind = MapLoadUi.Kind.FAILED).window.count)
-        assertEquals("offline: what is there stays readable", "28 of 45 map areas · 290 of 470 MB", ui(kind = MapLoadUi.Kind.OFFLINE).window.count)
+        assertEquals("offline: what is there stays readable", "290 of 470 MB", ui(kind = MapLoadUi.Kind.OFFLINE).window.count)
     }
 
     private fun under(m: Int) = Txt.s(Res.string.maps_bytes_under, m)
@@ -155,7 +156,6 @@ class MapWaitCountTest {
             val u = w.update(five, five.associateWith { CellState.Installing }, emptyMap(), null, null, t * 1000L)!!
             assertEquals("second $t", MapLoadUi.Kind.FINISHING, u.kind)
             assertEquals("second $t: downloaded areas count", 5, u.regionsDone)
-            assertTrue("second $t: ${u.count}", u.count!!.startsWith("5 of 5 map areas"))
             if (u.late) { late = true; assertEquals(com.onpath.app.domain.TimeLeft.LATE, u.line) }
         }
         assertTrue("a join past its time says it takes longer", late)
@@ -172,7 +172,7 @@ class MapWaitCountTest {
     /** Chriss 2026-11-29 20:31: an area that could not be loaded is named, while the rest loads and at the end. */
     @Test fun aFailedAreaIsNamed() {
         val run = ui(done = 28).copy(failed = 1, route = true)
-        assertEquals("28 of 44 map areas · 290 of 470 MB", run.window.count)
+        assertEquals("290 of 470 MB", run.window.count)
         assertEquals("1 map area could not be loaded", run.window.hint)
         assertEquals("2 map areas could not be loaded", run.copy(failed = 2).window.hint)
         assertNull("none failed: nothing", ui().window.hint)
@@ -186,7 +186,7 @@ class MapWaitCountTest {
     /** Chriss 2026-11-29 20:31 („2“): on mobile data the window says so and leads to the setting. */
     @Test fun onMobileDataTheWindowLeadsToTheSetting() {
         val on = ui().copy(mobile = true)
-        assertEquals("Loading over mobile data.", on.window.mobileLine)
+        assertEquals("Mobile data", on.window.mobileLine)
         assertNull("on Wi-Fi: nothing", ui().window.mobileLine)
         for (k in listOf(MapLoadUi.Kind.WIFI, MapLoadUi.Kind.OFFLINE, MapLoadUi.Kind.FAILED)) assertNull("$k", ui(kind = k).copy(mobile = true).window.mobileLine)
         val flow = java.io.File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()

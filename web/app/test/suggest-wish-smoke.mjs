@@ -89,9 +89,9 @@ try {
     check(look.sizes.length === 6 && look.sizes.every(([w, h]) => w === 48 && h === 48), `${lang}: six 48 px buttons (${look.sizes.map((s) => s.join('×')).join(', ')})`);
     check(JSON.stringify(look.labels) === JSON.stringify([W.less[0], W.more[0], W.less[1], W.more[1], W.less[2], W.more[2]]), `${lang}: the buttons say what they do (${look.labels.join(' · ')})`);
     const all = async () => [await val(page, 'sgTime'), await val(page, 'sgKm'), await val(page, 'sgUp')];
-    // all three start „egal“; − works there too (owner 2026-12-20: „müsste 1,5 Stunden anzeigen“)
+    // all three start „egal“; − works there on time and length (owner 2026-12-20: „müsste 1,5 Stunden anzeigen“), on the ascent it rests
     check(JSON.stringify(await all()) === JSON.stringify([W.egal, W.egal, W.egal]) && !(await btn(page, 'sgTime', -1).isDisabled())
-      && !(await btn(page, 'sgKm', -1).isDisabled()) && !(await btn(page, 'sgUp', -1).isDisabled()), `${lang}: all three start „${W.egal}“, − works there (${(await all()).join(' / ')})`);
+      && !(await btn(page, 'sgKm', -1).isDisabled()) && await btn(page, 'sgUp', -1).isDisabled(), `${lang}: all three start „${W.egal}“, − works on time and length, rests on the ascent (${(await all()).join(' / ')})`);
 
     // OK with neither a time nor a length: both rows red, the hint under them, no search
     await page.click('#sgOk');
@@ -160,17 +160,17 @@ try {
     check(await reads(page, 'sgTime', W.h8), `${lang}: and + again = ${W.h8}`);
     for (let i = 0; i < 20 && await val(page, 'sgTime') !== W.h15; i++) await btn(page, 'sgTime', -1).click();
 
-    // the ascent down: „egal“, then „möglichst eben“ – the bottom, − rests there; + goes back to „egal“ (owner 2026-12-20)
-    for (let i = 0; i < 40 && await val(page, 'sgUp') !== W.egal; i++) await btn(page, 'sgUp', -1).click();
-    check(await val(page, 'sgUp') === W.egal, `${lang}: − on the ascent comes down to „${W.egal}“`);
+    // the ascent down: 50 m, „möglichst eben“, „egal“ – the bottom, − rests there; + goes the same way up (owner 2026-12-26)
+    for (let i = 0; i < 40 && await val(page, 'sgUp') !== W.flat; i++) await btn(page, 'sgUp', -1).click();
+    check(await val(page, 'sgUp') === W.flat, `${lang}: − on the ascent comes down to „${W.flat}“`);
     await btn(page, 'sgUp', -1).click();
-    check(await reads(page, 'sgUp', W.flat) && await btn(page, 'sgUp', -1).isDisabled() && !(await btn(page, 'sgUp', 1).isDisabled()),
-      `${lang}: below „${W.egal}“ „${W.flat}“, the bottom – − rests there`);
+    check(await reads(page, 'sgUp', W.egal) && await btn(page, 'sgUp', -1).isDisabled() && !(await btn(page, 'sgUp', 1).isDisabled()),
+      `${lang}: below „${W.flat}“ „${W.egal}“, the bottom – − rests there`);
+    await btn(page, 'sgUp', 1).click();
+    check(await reads(page, 'sgUp', W.flat), `${lang}: the ascent's first + = „${W.flat}“`);
     if (shots && lang === 'de') await page.locator('#suggestPanel').screenshot({ path: path.join(shots, 'wish-de-flat.png') });
     await btn(page, 'sgUp', 1).click();
-    check(await reads(page, 'sgUp', W.egal), `${lang}: + from „${W.flat}“ = „${W.egal}“`);
-    await btn(page, 'sgUp', 1).click();
-    check(await reads(page, 'sgUp', W.up50), `${lang}: the ascent's first + = ${W.up50}`);
+    check(await reads(page, 'sgUp', W.up50), `${lang}: + from „${W.flat}“ = ${W.up50}`);
     if (shots && lang === 'de') await page.locator('#suggestPanel').screenshot({ path: path.join(shots, 'wish-de-1280.png') });
 
     // OK sends the one values (the engine makes the span)
@@ -184,8 +184,7 @@ try {
     check(JSON.stringify(await all()) === JSON.stringify([W.h15, W.egal, W.up50]), `${lang}: „change wish“ keeps ${(await all()).join(' / ')}`);
     // „möglichst eben“ goes to the engine as the ascent -1 (SuggestAbout.FLAT: relative to the way, no steep stretch)
     await btn(page, 'sgUp', -1).click();
-    await btn(page, 'sgUp', -1).click();
-    check(await reads(page, 'sgUp', W.flat), `${lang}: 50 m → − → „${W.egal}“ → − → „${W.flat}“`);
+    check(await reads(page, 'sgUp', W.flat), `${lang}: 50 m → − → „${W.flat}“`);
     await page.evaluate(() => { window.__sentWish = null; });
     await page.click('#sgOk');
     await waitTrue(page, () => !!window.__sentWish, null, 10_000, 50).catch(() => {}); // expected: checked on the next line

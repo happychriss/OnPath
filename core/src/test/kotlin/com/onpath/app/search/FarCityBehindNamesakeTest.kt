@@ -11,7 +11,7 @@ import java.io.File
  * italien“. Photon's answers recorded 2026-12-06 from a rough position in the middle of Germany (Kassel, 51.30 / 9.51):
  * with the places request biased like the normal one (zoom 12), the five place rows are all German („Rom“ hamlet, Romrod,
  * Rommerode …) – Rome itself is not in either answer, so no ranking can bring it back. The places request is there for far
- * cities (owner 2026-11-27, „Berlin“ near Hilden): it asks with a weak bias (a far zoom), and Rome comes. Since 2026-12-23
+ * cities (owner 2026-11-27, „Berlin“ near Hilden). Since 2026-12-26 no request carries a position. Since 2026-12-23
  * (captain, with the world's towns in the app): a place within 30 km leads its namesakes, farther away the larger one does.
  */
 class FarCityBehindNamesakeTest {
@@ -26,12 +26,12 @@ class FarCityBehindNamesakeTest {
         return SearchRanking.mix(emptyList(), SearchRanking.onlineHits(ranked.take(10), q)).map { it.place }
     }
 
-    @Test fun thePlacesRequestAsksWithAWeakBias() {
-        val u = PhotonProvider.placesUrlOf(PhotonProvider.BASE_URL, "Rom", kassel.first, kassel.second, PhotonProvider.PLACES_LIMIT)
-        val zoom = Regex("[?&]zoom=(\\d+)").find(u)?.groupValues?.get(1)?.toInt()
-        assertTrue("the places request may not centre on the town nearby, it is for far cities ($u)", zoom != null && zoom <= 5)
-        // the normal request keeps its bias: nearby first
-        assertTrue(PhotonProvider.urlOf(PhotonProvider.BASE_URL, "Rom", kassel.first, kassel.second, 10).contains("zoom=12"))
+    @Test fun thePlacesRequestAsksForPlacesOnlyAndForEnoughOfThem() {
+        val u = PhotonProvider.placesUrlOf(PhotonProvider.BASE_URL, "Rom")
+        for (l in PhotonProvider.PLACE_LAYERS) assertTrue(u, u.contains("&layer=$l"))
+        // without a position the answer comes by importance: room for the namesake nearby behind the large ones
+        assertTrue(u, u.contains("&limit=${PhotonProvider.LIMIT}&"))
+        assertFalse(PhotonProvider.urlOf(PhotonProvider.BASE_URL, "Rom").contains("layer="))
     }
 
     @Test fun romFromGermanyShowsTheNearbyRomAndRome() {

@@ -184,7 +184,7 @@ await ctx.close();
 check(errors.length === 0, `no page error (${errors.join(' | ')})`);
 
 // ---- 7: the route's wait (owner 2026-11-02; 2026-11-19 one design, form A): after ~1 s – at once with the map of a
-//      new place – ONE window in the middle of the free map: title, one bar with its percent, at most 3 step rows, Cancel ----
+//      new place – ONE window in the middle of the browser window: title, one bar, one status line, Cancel ----
 {
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   // a slow routing-data server, so the plan takes a few seconds
@@ -201,13 +201,12 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   const box = await p.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel' && document.body.dataset.planning === '1',
     null, { timeout: 30_000 }).then(() => true, () => false);
   const at = Date.now() - t0;
-  const card = box ? await p.evaluate(() => { const c = document.getElementById('waitwin'); if (!c) return null; const r = c.getBoundingClientRect(),
-    sheet = document.getElementById('sheet').getBoundingClientRect();
-    return { text: c.textContent, bar: !!c.querySelector('.wwbar > i, .wwbar .pc'), pct: /\d+ %/.test(c.textContent) ? 'a percent' : 'no number', rows: c.querySelectorAll('.wwsteps li').length,
-      cx: r.left + r.width / 2, sheetRight: sheet.right, w: innerWidth, clock: document.getElementById('status').classList.contains('busy') }; }) : null;
+  const card = box ? await p.evaluate(() => { const c = document.getElementById('waitwin'); if (!c) return null; const r = c.getBoundingClientRect();
+    return { text: c.textContent, bar: !!c.querySelector('.wwbar > i, .wwbar .pc'), pct: /\d+ %/.test(c.textContent) ? 'a percent' : 'no number', rows: (window.__wait.overlay().now?.steps ?? []).length,
+      dx: r.left + r.width / 2 - innerWidth / 2, dy: r.top + r.height / 2 - innerHeight / 2, clock: document.getElementById('status').classList.contains('busy') }; }) : null;
   check(box && !!card && card.bar && card.pct === 'no number' && card.rows <= 3 && /Cancel/.test(card.text) && /Calculating the route|Map for your area|Map for this place/.test(card.text),
     `the wait window: title, bar, "${card?.pct}", ${card?.rows} rows, Cancel ("${card?.text}")`);
-  check(box && !!card && card.cx > card.sheetRight && !card.clock, 'in the free map beside the sheet; no small spinner in the sheet');
+  check(box && !!card && Math.abs(card.dx) <= 1 && Math.abs(card.dy) <= 1 && !card.clock, 'in the middle of the whole browser window; no small spinner in the sheet');
   // modal like the app's window (owner 2026-11-24): a tap on the map, a drag, a key and Escape change nothing – Cancel is the way out
   if (box) {
     const before = await p.evaluate(() => ({ pts: window.__state.points.length, c: window.__map.getCenter().toArray().join() }));
@@ -291,7 +290,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
       const strip = [...document.querySelectorAll('#mapnotes .mapnote.busy')].some((n) => n.getClientRects().length && getComputedStyle(n).display !== 'none');
       const last = window.__card.at(-1);
       const now = el ? { pct: Number(el.dataset.pct), num: el.querySelector('.wwpct')?.textContent ?? '', title: el.querySelector('.wwtitle')?.textContent ?? '',
-        rows: [...el.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.querySelector('.lab').textContent),
+        rows: (window.__wait.overlay().now?.steps ?? []).map((l) => l.state + ':' + l.label),
         line: el.querySelector('.wwline')?.textContent ?? '', left: el.querySelector('.wwleft')?.textContent ?? '', size: el.querySelector('.wwsize')?.textContent ?? '', other: !!box || strip } : null;
       const key = JSON.stringify(now);
       if (!last || last.key !== key) window.__card.push({ key, t: performance.now(), ...(now ?? { gone: true }) });
@@ -317,8 +316,8 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   check(open.some((x) => /Map for (your area|this place)/.test(x.title)) && open.some((x) => /Calculating the route/.test(x.title)),
     `long plan: the map's step, then the route's – one window (${[...new Set(open.map((x) => x.title))].join(' → ')})`);
   // the routing data says how much it is while it loads (owner 2026-12-25), one sum that never changes, nothing once it is there
-  const sizes = [...new Set(open.map((x) => x.size))].filter(Boolean);
-  check(sizes.length > 0 && new Set(sizes.map((x) => x.match(/(\d+) MB$/)?.[1])).size === 1 && open.at(-1).size === '',
+  const sizes = [...new Set(open.map((x) => x.size))].filter((x) => /MB$/.test(x ?? ''));
+  check(sizes.length > 0 && new Set(sizes.map((x) => x.match(/(\d+) MB$/)?.[1])).size === 1 && !/MB$/.test(open.at(-1).size),
     `long plan: the routing data's megabytes while it loads (${sizes.join(' → ')})`);
   check(open.every((x) => x.rows.length <= 3), `long plan: never more than 3 rows (${Math.max(...open.map((x) => x.rows.length))})`);
   const sections = [...new Set(open.flatMap((x) => x.rows).map((r) => r.match(/^now:Section (\d)$/)?.[1]).filter(Boolean))];
@@ -343,10 +342,10 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   // stands at the bar's right end and only counts down; past it the number goes and the line says „taking a bit longer…“
   const routeRows = open.filter((x) => /Calculating the route/.test(x.title));
   check(routeRows.length > 0 && routeRows.every((x) => !/\d/.test(x.line ?? '')), `long plan: the route's line carries no number (${[...new Set(routeRows.map((x) => x.line))].join(' · ')})`);
-  const routeLeft = routeRows.map((x) => (x.left ?? '').match(/^(\d+) min$/)).filter(Boolean).map((m) => Number(m[1]));
+  const routeLeft = routeRows.map((x) => (x.left ?? '').match(/^About (\d+) min( left)?$/)).filter(Boolean).map((m) => Number(m[1]));
   check(routeLeft.every((v, i) => i === 0 || v <= routeLeft[i - 1]), `long plan: a time left at the route's bar only counts down (${routeLeft.join(' → ')})`);
   // the time left stands at the bar's right end since 2026-12-06 („7 min“, Fassung C)
-  const secsOf = (l) => { const m = (l ?? '').match(/^(\d+) min$/); return m ? Number(m[1]) * 60 : null; };
+  const secsOf = (l) => { const m = (l ?? '').match(/^About (\d+) min( left)?$/); return m ? Number(m[1]) * 60 : null; };
   const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.left)).filter((v) => v != null);
   check(mapLeft.every((v, i) => i === 0 || v <= mapLeft[i - 1]), `long plan: a time left in the map's step only counts down (${mapLeft.join(' → ')})`);
   check(open.every((x) => !x.other), 'long plan: one wait – no wait box, no busy strip beside the window');
@@ -394,7 +393,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     window.__card = [];
     setInterval(() => {
       const el = document.getElementById('waitwin');
-      const now = el ? { pct: Number(el.dataset.pct), rows: [...el.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.querySelector('.lab').textContent),
+      const now = el ? { pct: Number(el.dataset.pct), rows: (window.__wait.overlay().now?.steps ?? []).map((l) => l.state + ':' + l.label),
         line: el.querySelector('.wwline')?.textContent ?? '' } : null;
       const key = JSON.stringify(now);
       const last = window.__card.at(-1);

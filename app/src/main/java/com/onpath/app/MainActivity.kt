@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                 // with the overview in the APK and map downloads, a fresh install opens on the map (DataFiles.blocking)
                 val needData = vm.blockingMissing.isNotEmpty() && !vm.dataScreenDismissed
 
-                Box(Modifier.fillMaxSize()) {
+                Box(with(com.onpath.app.ui.common.Floats) { Modifier.fillMaxSize().quietBehind() }) {
                     if (needData) {
                         MissingDataScreen(
                             checks = vm.dataFiles.check(),
@@ -402,7 +402,7 @@ class MainActivity : ComponentActivity() {
                     ScreenMessageHost(vm); com.onpath.app.ui.TestPillLayer(Modifier.align(androidx.compose.ui.Alignment.TopEnd)) // „OnPath Test“ only
                 }
 
-                RouteDialogs(vm)
+                RouteDialogs(vm); com.onpath.app.ui.common.FloatLayer()
                 if (vm.setup.setupOpen && !vm.setup.welcomeOpen) BackHandler { vm.setup.closeSetup() } // on the welcome page Back leaves the app
                 PageFade(vm.setup.setupOpen) {
                     com.onpath.app.ui.setup.FirstStart(vm.setup.welcomeOpen, vm.setup::welcomeDone) { com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest) }

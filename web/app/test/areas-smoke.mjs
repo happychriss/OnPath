@@ -66,7 +66,7 @@ async function open(ctxOpts, at, serverOpts, before = null) {
       const ot = o && `[busy] ${o.querySelector('.wwtitle')?.textContent} · ${o.dataset.pct} %`;
       if (ot && window.__statusLog.at(-1) !== ot) window.__statusLog.push(ot);
       if (!o && window.__statusLog.length && window.__statusLog.at(-1) !== '[gone]' && window.__statusLog.at(-1).includes(' %')) window.__statusLog.push('[gone]');
-      const rows = o && [...o.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent).join(', ') + ' | ' + o.querySelector('.wwline')?.textContent;
+      const rows = o && (window.__wait.overlay().now?.steps ?? []).map((l) => l.state + ':' + l.label).join(', ') + ' | ' + o.querySelector('.wwline')?.textContent;
       if (rows && window.__winLog.at(-1) !== rows) window.__winLog.push(rows);
     }).observe(document.body, { subtree: true, childList: true, characterData: true }));
   });
@@ -150,16 +150,16 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.evaluate(() => { window.__lines = []; window.__lTimer = setInterval(() => {
     const w = document.getElementById('waitwin');
     if (w || window.__lines.length) window.__lines.push({ t: performance.now(), line: w?.querySelector('.wwline')?.textContent ?? '',
-      rows: w ? [...w.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent).join(', ') + ' ' + w.dataset.pct + ' %' : '' });
+      rows: w ? (window.__wait.overlay().now?.steps ?? []).map((l) => l.state + ':' + l.label).join(', ') + ' ' + w.dataset.pct + ' %' : '' });
   }, 50); });
   await page.click('#locate');
   // what the page did meanwhile, for a failure message (CI: the window late on two cores)
   await page.evaluate(() => { window.__bLog = []; const t0 = performance.now(); window.__bTimer = setInterval(() => {
     const w = document.getElementById('waitwin');
-    const s = `win=${!!w} rows=${w?.querySelectorAll('.wwsteps li').length ?? 0} title=${w?.querySelector('.wwtitle')?.textContent ?? ''} engine=${window.__wait.ready()}/${window.__wait.loadMs()} strip=${document.getElementById('mapnotes').innerText.slice(0, 40)} moving=${window.__map.isMoving()}`;
+    const s = `win=${!!w} rows=${(window.__wait.overlay().now?.steps ?? []).length ?? 0} title=${w?.querySelector('.wwtitle')?.textContent ?? ''} engine=${window.__wait.ready()}/${window.__wait.loadMs()} strip=${document.getElementById('mapnotes').innerText.slice(0, 40)} moving=${window.__map.isMoving()}`;
     if (window.__bLog.at(-1)?.s !== s) window.__bLog.push({ t: Math.round(performance.now() - t0), s }); }, 100); });
   const win = () => page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { title: w.querySelector('.wwtitle').textContent, pct: +w.dataset.pct,
-    rows: [...w.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent), line: w.querySelector('.wwline').textContent } : null; });
+    rows: (window.__wait.overlay().now?.steps ?? []).map((l) => l.state + ':' + l.label), line: w.querySelector('.wwline').textContent } : null; });
   // this area's window, by its own first row: the page's first map may still have a window of its own that is closing
   // (CI 2026-11-21: a window was there, one call later none, then this one)
   // since 2026-12-11 (Chriss / captain: one window, one title) the window waits for the map server's answer and comes with
@@ -178,10 +178,10 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^OnPath is free and open source, so we build maps when they are needed\. /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
   // the server's estimate at the bar's right end: waited for (the window now opens with the server's answer – its time
   // follows on the next tick), never read at one fixed moment (testing.md)
-  await page.waitForFunction(() => /^\d+ min$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 5_000 }).catch(() => {});
-  const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '', left: w.querySelector('.wwleft')?.textContent ?? '' } : null; });
+  await page.waitForFunction(() => /^About \d+ min$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 5_000 }).catch(() => {});
+  const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: (window.__wait.overlay().now?.steps ?? []).length, line: w.querySelector('.wwline')?.textContent ?? '', left: w.querySelector('.wwleft')?.textContent ?? '' } : null; });
   // since 2026-12-06 (Fassung C) the build text carries no number – the server's estimate stands at the bar's right end
-check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(bw?.left ?? ''), `while built: the build text without a number, the server's estimate at the bar, no rows, no time line (${JSON.stringify(bw)})`);
+check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^About \d+ min$/.test(bw?.left ?? ''), `while built: the build text without a number, the server's estimate at the bar, no rows, no time line (${JSON.stringify(bw)})`);
   {
     const at = answeredAt;
     const lines = await page.evaluate(() => window.__lines); // the sampler runs on to the window's end (checked below)
@@ -254,14 +254,14 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
   // 1 MB a second of 150 MB: about 2–3 minutes left once the rate is measured
   await page.evaluate(() => { let d = 0; window.__rdTimer = setInterval(() => { d += 250_000; window.__wait.overlay().job('rd-test', d, 150_000_000, 'routing'); }, 250); });
-  // the time left stands at the bar's right end, „3 min“ (Chriss 2026-12-06, Fassung C) – no sentence with a running number
-  const said = await page.waitForFunction(() => /^\d+ min$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
-  const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (!w) return null; const bar = w.querySelector('.wwbar').getBoundingClientRect(), left = w.querySelector('.wwleft')?.getBoundingClientRect() ?? { left: -1, top: 0, bottom: 0 };
-    return { title: w.querySelector('.wwtitle')?.textContent, rows: w.querySelectorAll('.wwsteps li').length, left: w.querySelector('.wwleft')?.textContent,
-      line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.hidden ? null : w.querySelector('.wwnote')?.textContent ?? null,
-      beside: left.left >= bar.right - 1 && Math.abs((left.top + left.bottom) / 2 - (bar.top + bar.bottom) / 2) < 12 }; });
+  // the time left stands beside the title, „About 3 min left“ (Chriss 2026-12-26) – no sentence with a running number
+  const said = await page.waitForFunction(() => /^About \d+ min left$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
+  const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (!w) return null; const head = w.querySelector('.wwtitle').getBoundingClientRect(), left = w.querySelector('.wwleft')?.getBoundingClientRect() ?? { left: -1, top: 0, bottom: 0 };
+    return { title: w.querySelector('.wwtitle')?.textContent, rows: (window.__wait.overlay().now?.steps ?? []).length, left: w.querySelector('.wwleft')?.textContent,
+      line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.textContent || null,
+      beside: left.left >= head.right - 1 && Math.abs((left.top + left.bottom) / 2 - (head.top + head.bottom) / 2) < 12 }; });
   check(said && ow?.title !== 'Detailed maps for this area' && ow.rows > 0 && !ow.note && ow.beside && !/\d/.test(ow.line ?? ''),
-    `no area built: the old window, the time left at the bar's right end, no number in the line (${JSON.stringify(ow)})`);
+    `no area built: the old window, the time left beside the title, no number in the line (${JSON.stringify(ow)})`);
   await page.evaluate(() => { clearInterval(window.__rdTimer); window.__wait.overlay().finish('rd-test'); });
   await ctx.close(); server.close();
 }
@@ -306,7 +306,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
       if (!w) { if (!b.closed) b.gaps++; return; }
       if (w !== b.el) b.other++;
       b.pcts.push(+w.dataset.pct);
-      const rows = [...w.querySelectorAll('.wwsteps li')].map((li) => li.className + ':' + li.textContent).join('|');
+      const rows = (window.__wait.overlay().now?.steps ?? []).map((li) => li.state + ':' + li.label).join('|');
       if (rows !== b.lastRows) { (b.rowlog ??= []).push(`${Date.now()} ${w.querySelector('.wwtitle')?.textContent ?? ''} [${rows || 'no rows'}]`); b.lastRows = rows; }
     }, 25);
     // the join's "being prepared" row can pass within a frame on a loaded runner: a DOM observer sees every state of it
@@ -315,7 +315,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
     // flake of 48694601044 / 48747917399)
     // … and every number the window shows: a slow page's last number (100) can stand shorter than one 25 ms sample (6×
     // slow mode: „100 at the end (39)“ – the 100 came and went between two samples)
-    const seen = () => { const r = document.querySelector('#waitwin .wwsteps li'); if (r?.className === 'now' && r.textContent === 'being prepared' && !window.__b2.prepared) {
+    const seen = () => { const r = window.__wait.overlay().now?.steps[0]; if (r?.state === 'now' && r.label === 'being prepared' && !window.__b2.prepared) {
       window.__b2.prepared = true; window.__b2.preparedTitle = document.querySelector('#waitwin .wwtitle')?.textContent; }
       const w = document.getElementById('waitwin'); if (w && w === window.__b2.el && w.dataset.pct != null && window.__b2.pcts.at(-1) !== +w.dataset.pct) window.__b2.pcts.push(+w.dataset.pct); };
     window.__b2o = new MutationObserver(seen); window.__b2o.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
@@ -364,11 +364,11 @@ for (const [name, place, cell, want] of [
   await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
   await page.evaluate(() => document.getElementById('locate').click());
   const said = await page.waitForFunction((w) => { const e = document.getElementById('waitwin'); if (!e) return false;
-    return w.title ? e.querySelector('.wwtitle')?.textContent === w.title && !e.querySelector('.wwnote').hidden : e.querySelector('.wwline')?.textContent === w.line; },
+    return w.title ? e.querySelector('.wwtitle')?.textContent === w.title && !!e.querySelector('.wwnote').textContent : e.querySelector('.wwline')?.textContent === w.line; },
   { title: want.title ?? null, line: want.line ?? null }, { timeout: 30_000 }).then(() => true, () => false);
   const w = await page.evaluate(() => { const e = document.getElementById('waitwin'); return e ? { title: e.querySelector('.wwtitle')?.textContent,
-    note: e.querySelector('.wwnote')?.hidden ? null : e.querySelector('.wwnote')?.textContent, line: e.querySelector('.wwline')?.textContent,
-    paused: e.classList.contains('paused'), sign: e.querySelector('.wwsign')?.dataset.sign, rows: e.querySelectorAll('.wwsteps li').length } : null; });
+    note: e.querySelector('.wwnote')?.textContent || null, line: e.querySelector('.wwline')?.textContent,
+    paused: e.classList.contains('paused'), sign: e.querySelector('.wwsign')?.hidden === false ? 'offline' : null, rows: (window.__wait.overlay().now?.steps ?? []).length } : null; });
   const ok = said && w && w.paused === want.paused && w.sign !== 'offline'
     && (want.note ? want.note.test(w.note ?? '') && w.rows === 0 && !w.line : w.line === want.line && !w.note && w.title !== 'Detailkarten für diese Gegend');
   check(ok, `B3 ${name}: the server's limit in the window as the app's (${JSON.stringify(w)})`);

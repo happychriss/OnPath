@@ -164,14 +164,21 @@
     <string name="maps_phase_waiting">waiting</string>
     <string name="wait_title_map">Map for your area</string>
     <string name="maps_first_note">Available offline afterwards.</string>
-    <string name="maps_first_ask_why">Why is OnPath downloading the map?</string>
+    <string name="maps_first_ask_why">Why is the map downloading?</string>
+    <string name="maps_ask_why_many">Why are maps downloading?</string>
+    <string name="maps_ask_why_routing">Why is routing data downloading?</string>
     <string name="maps_first_ask_longer">Why is it taking longer?</string>
-    <string name="maps_first_goes_on">After OK, the map keeps loading.</string>
+    <string name="maps_first_goes_on">After “OK”, the map keeps downloading in the background.</string>
+    <string name="maps_goes_on_many">After “OK”, the maps keep downloading in the background.</string>
+    <string name="maps_goes_on_routing">After “OK”, the routing data keeps downloading in the background.</string>
     <string name="maps_first_why_slow">The data is coming in slowly right now.</string>
     <string name="maps_first_why_loading">To keep your location on your phone, we are now downloading the map.</string>
     <string name="maps_first_why_offline">To keep your location on your phone, OnPath downloads the map as soon as you are online.</string>
     <string name="maps_first_why_sent">Only your approximate area (larger than 5 × 5 km) is sent for this, never your exact location.</string>
+    <string name="maps_why_one">The map is not on your phone yet. Once downloaded, you can use it without a network too.</string>
+    <string name="maps_why_routing">With the routing data, OnPath calculates your route right on the phone, without a network too.</string>
     <string name="wait_title_map_place">Map for this place</string>
+    <string name="wait_title_routing">Routing data for this area</string>
     <string name="wait_title_map_route">Maps along the route</string>
     <string name="wait_why_map_route">The new route still needs maps.</string>
     <string name="wait_why_map_route_long">The route changed. It still needs maps.</string>
@@ -188,7 +195,10 @@
     <string name="wait_step_route">Calculating route</string>
     <string name="wait_step_load_map">Loading map</string>
     <!-- The time left stands only at the right end of the bar, never in a sentence (Chriss 2026-12-06, version C): rounded up to whole minutes, at least 1 -->
-    <string name="wait_bar_min">%1$d min</string>
+    <string name="wait_bar_min">About %1$d min left</string>
+    <string name="wait_build_min">About %1$d min</string>
+    <string name="wait_build_few">A few minutes</string>
+    <string name="wait_build_late">Taking a bit longer</string>
     <string name="wait_late">taking a bit longer…</string>
     <string name="wait_step_map_loaded">Map loaded</string>
     <string name="maps_phase_done">done</string>
@@ -213,8 +223,8 @@
         <item quantity="one">%1$d of %2$d map areas could not be loaded</item>
         <item quantity="other">%1$d of %2$d map areas could not be loaded</item>
     </plurals>
-    <string name="maps_on_mobile_now">Loading over mobile data.</string>
-    <string name="maps_change_setting">Change setting</string>
+    <string name="maps_on_mobile_now">Mobile data</string>
+    <string name="maps_change_setting">Change</string>
     <string name="maps_load_failed_retry">Something went wrong while preparing it. Please try again.</string>
     <plurals name="maps_ask_text">
         <item quantity="one">%1$d map area · %2$s</item>

@@ -65,13 +65,12 @@ class SuggestAboutTest {
 
     /**
      * At the least time or length − rests (no way round: „egal“ → − → 1,5 h … ½ h → − → „egal“ → − … would turn in a
-     * circle while held); the other one set makes it „egal“. The ascent's − from 50 m is „egal“, then „möglichst eben“.
+     * circle while held); the other one set makes it „egal“. The ascent's − rests at „egal“.
      */
     @Test fun atTheLeastValueMinusRests() {
         assertEquals(SuggestAbout.H_MIN, SuggestAbout.stepHours(SuggestAbout.H_MIN, -1), 0.0)
         for (a in Activity.entries) assertEquals(SuggestAbout.kmMin(a), SuggestAbout.stepKm(SuggestAbout.kmMin(a), -1, a), 0.0)
-        assertEquals(0.0, SuggestAbout.stepAscent(50.0, -1), 0.0)
-        assertEquals(50.0, SuggestAbout.stepAscent(100.0, -1), 0.0)
+        assertEquals(0.0, SuggestAbout.stepAscent(0.0, -1), 0.0)
     }
 
     /**
@@ -85,12 +84,11 @@ class SuggestAboutTest {
         for (a in listOf(Activity.MTB, Activity.EMTB)) assertEquals(a.name, 20.0, SuggestAbout.stepKm(0.0, -1, a), 0.0)
     }
 
-    /** „möglichst eben“ (owner 2026-12-20, card „Minus ab egal“): − on „egal“ goes there, + from there back to „egal“. */
-    @Test fun flatIsBelowEgalOnTheAscent() {
-        assertEquals(SuggestAbout.FLAT, SuggestAbout.stepAscent(0.0, -1), 0.0)
-        assertEquals("the bottom: − rests", SuggestAbout.FLAT, SuggestAbout.stepAscent(SuggestAbout.FLAT, -1), 0.0)
-        assertEquals("one step back", 0.0, SuggestAbout.stepAscent(SuggestAbout.FLAT, +1), 0.0)
-        assertEquals(50.0, SuggestAbout.stepAscent(0.0, +1), 0.0)
+    /** The ascent's scale (owner 2026-12-26): „egal“ · „möglichst eben“ · 50 m · 100 m … 1500 m with +, the same way back with −. */
+    @Test fun flatIsTheFirstPlusOnTheAscent() {
+        val scale = listOf(0.0, SuggestAbout.FLAT) + (1..30).map { it * 50.0 }
+        assertEquals("up", scale, generateSequence(0.0) { v -> SuggestAbout.stepAscent(v, +1).takeIf { it != v } }.take(40).toList())
+        assertEquals("down", scale.reversed(), generateSequence(SuggestAbout.UP_MAX) { v -> SuggestAbout.stepAscent(v, -1).takeIf { it != v } }.take(40).toList())
     }
 
     /** The first + on „egal“ jumps to what is usual: 2 h, on foot 8 km (owner 2026-12-13); about 2 h at each bike's pace. */
@@ -99,7 +97,6 @@ class SuggestAboutTest {
         assertEquals(8.0, SuggestAbout.stepKm(0.0, +1, Activity.HIKE), 0.0)
         for (a in listOf(Activity.BIKE_TOURING, Activity.EBIKE, Activity.BIKE_TREKKING)) assertEquals(a.name, 35.0, SuggestAbout.stepKm(0.0, +1, a), 0.0)
         for (a in listOf(Activity.MTB, Activity.EMTB)) assertEquals(a.name, 25.0, SuggestAbout.stepKm(0.0, +1, a), 0.0)
-        assertEquals("the ascent counts up from the bottom", 50.0, SuggestAbout.stepAscent(0.0, +1), 0.0)
     }
 
     /** Another activity keeps the length while its scale is the same, else the length is that activity's usual one. */

@@ -39,7 +39,7 @@ interface WasmEngine {
   searchTowns(data: Int8Array): void;
   search(text: string, lat: number, lon: number, route: string, category: string): string;
   searchOnline(text: string, photonJson: string, category: string, placesJson: string, parksJson: string): string;
-  nominatimUrl(text: string, lat: number, lon: number): string;
+  nominatimUrl(text: string): string;
   searchNominatim(text: string, json: string, category: string): string;
   searchCategories(): string;
   searchReset(): void;
