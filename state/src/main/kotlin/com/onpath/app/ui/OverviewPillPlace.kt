@@ -6,7 +6,7 @@ package com.onpath.app.ui
  */
 object OverviewPillPlace {
     /** One line: the action with how much it is, and ×. */
-    const val HEIGHT_DP = 48
+    const val HEIGHT_DP = 50
     const val EDGE_DP = 12
     /** The activity button: 48 dp at [EDGE_DP], plus a gap. */
     const val BESIDE_ACTIVITY_DP = EDGE_DP + 48 + 10

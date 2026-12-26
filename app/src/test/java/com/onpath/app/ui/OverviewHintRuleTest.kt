@@ -100,11 +100,11 @@ class OverviewHintRuleTest {
     /** Chriss 2026-12-26: × puts the pill away for this area; a small pan does not bring it back, another area has its own. */
     @Test fun closedForThisAreaOnly() {
         val far = CellId(cell.x + 3, cell.y)
-        val closed = OverviewHintRule.around(setOf(cell))
-        assertFalse(OverviewHintRule.closed(setOf(cell), emptySet()))
-        assertTrue(OverviewHintRule.closed(setOf(cell, CellId(cell.x + 1, cell.y - 1)), closed))
-        assertFalse(OverviewHintRule.closed(setOf(cell, far), closed))
-        assertEquals("the edge of the grid", 6, OverviewHintRule.around(setOf(CellId(0, 0))).size)
+        val closed = OverviewClosed()
+        assertFalse(closed.covers(setOf(cell)))
+        closed.close(setOf(cell))
+        assertTrue(closed.covers(setOf(cell, CellId(cell.x + 1, cell.y - 1))))
+        assertFalse(closed.covers(setOf(cell, far)))
     }
 
     @Test fun pillGoesBelowTheDownloadStrip() {

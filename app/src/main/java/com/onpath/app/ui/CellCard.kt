@@ -41,7 +41,7 @@ class CellCardCallbacks(
  * "Detailkarte laden · unter 60 MB" ×: one paper button in one line, top centre at a fixed place ([OverviewPillPlace]; Chriss
  * 2026-12-26: two lines looked half sign, half button; the paler map says itself that it is only an overview). A tap loads the
  * map centre's area at once ([onLoad]; owner, 2b), [amount] = how much that is. × ([onClose]) puts it away for this
- * area ([OverviewHintRule.closed]). Persistent while the view has no detailed map.
+ * area ([OverviewClosed]). Persistent while the view has no detailed map.
  */
 @Composable
 fun OverviewPill(onLoad: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, amount: LoadAmount? = null) {
@@ -62,6 +62,10 @@ fun OverviewPill(onLoad: () -> Unit, onClose: () -> Unit, modifier: Modifier = M
         }
     }
 }
+
+/** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
+internal fun MapDataFlow.overviewOnly(south: Double, west: Double, north: Double, east: Double) =
+    OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
 
 /** How much [MapDataFlow.loadArea] would load at [at] – the pill's amount; null = nothing to load there, or it cannot tell. Off the main thread. */
 internal fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? = try {
