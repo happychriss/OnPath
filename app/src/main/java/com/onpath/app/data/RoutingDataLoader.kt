@@ -120,6 +120,8 @@ class RoutingDataLoader(
     private val corridorOnly = HashSet<String>()
     /** Of [wanted]: may wait for the own area's map ([mapFirst]) – no route needs them now. Counted and shown as loading meanwhile. */
     private val afterMap = HashSet<String>()
+    /** Of [wanted]: asked for only by a searched or tapped place's window ([ensure] with place = true) – its „Abbrechen“ stops these alone ([cancelPlace]). */
+    private val placeOnly = HashSet<String>()
     private val sizes = HashMap<String, Long>()
     private val done = HashMap<String, Long>()
     private var phase: Phase? = null
@@ -212,7 +214,7 @@ class RoutingDataLoader(
      * Loads the missing tiles of [names] (already loading ones are not asked twice). Returns the missing ones.
      * [afterMap]: no route needs them now – they give way to the first map of the user's own area ([mapFirst]).
      */
-    fun ensure(names: Collection<String>, ignoreWifiOnly: Boolean = false, corridor: Boolean = false, afterMap: Boolean = false): List<String> {
+    fun ensure(names: Collection<String>, ignoreWifiOnly: Boolean = false, corridor: Boolean = false, afterMap: Boolean = false, place: Boolean = false): List<String> {
         if (ignoreWifiOnly) wifiOverride = true
         val miss = missing(names)
         if (miss.isEmpty()) return miss
@@ -221,6 +223,7 @@ class RoutingDataLoader(
             // asked for by a point / region as well: kept
             if (corridor) miss.filter { it !in wanted }.forEach { corridorOnly += it } else corridorOnly -= miss.toSet()
             val added = miss.filter { wanted.add(it) }
+            if (place) placeOnly += added else placeOnly -= miss.toSet()
             if (afterMap) this.afterMap += added else this.afterMap -= miss.toSet()
             if (added.isNotEmpty()) Problems.info("routing", "Routing data missing for ${added.joinToString()}; loading it")
             !running || phase != Phase.LOADING
@@ -238,8 +241,7 @@ class RoutingDataLoader(
         val drop = synchronized(lock) {
             val d = corridorOnly.filter { it !in k && it in wanted }
             corridorOnly.removeAll { it !in k }
-            wanted.removeAll(d.toSet()); d.forEach { done.remove(it) }
-            if (wanted.isEmpty() && !running) phase = null
+            dropWanted(d)
             d
         }
         if (drop.isNotEmpty()) {
@@ -248,6 +250,26 @@ class RoutingDataLoader(
         }
         return drop
     }
+
+    /** Drops [names] from the queue; a running download of one stops, its partial file stays ([lock] held). */
+    private fun dropWanted(names: List<String>) {
+        wanted.removeAll(names.toSet()); names.forEach { done.remove(it) }
+        if (wanted.isEmpty() && !running) phase = null
+    }
+
+    /** „Abbrechen“ at a place: the parts only its window asked for go, but those in [keep]. Returns them. */
+    fun cancelPlace(keep: Collection<String>): List<String> {
+        val k = keep.toSet()
+        val drop = synchronized(lock) { placeOnly.filter { it !in k && it in wanted }.also { dropWanted(it); placeOnly.clear() } }
+        if (drop.isNotEmpty()) {
+            Problems.info("routing", "Routing data for the place stopped by the user (partial file kept): ${drop.joinToString()}")
+            onChange()
+        }
+        return drop
+    }
+
+    /** The place's window went without „Abbrechen“: its parts load on, a later „Abbrechen“ elsewhere does not touch them. */
+    fun placeKept() = synchronized(lock) { placeOnly.clear() }
 
     /**
      * "Load now over mobile data" while "Maps only on Wi-Fi" holds the download (owner): the tiles wanted
@@ -283,7 +305,7 @@ class RoutingDataLoader(
     fun cancel() {
         synchronized(lock) {
             if (wanted.isEmpty()) return
-            cancelled = true; wanted.clear(); corridorOnly.clear(); afterMap.clear(); phase = null; wifiOverride = false
+            cancelled = true; wanted.clear(); corridorOnly.clear(); placeOnly.clear(); afterMap.clear(); phase = null; wifiOverride = false
         }
         Problems.info("routing", "Routing data download stopped by the user (partial file kept)")
         onChange()

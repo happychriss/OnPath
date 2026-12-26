@@ -192,10 +192,8 @@ class MapDataFlow(
 
     /** A searched / shared place flown to in Plan: without a detailed map there its regions and routing data load in the modal. */
     fun placeSearched(at: GeoPoint, name: String) {
-        safeCells("search") {
-            showCellJob(cellTriggers.pointSet(at, com.onpath.app.cells.CellWhy.SEARCHED).tagged(LoadTag(LoadWhy.POINT, at, name)))
-        }
-        routingFor(listOf(at), wait = true)
+        safeCells("search") { showPlaceJob(cellTriggers.pointSet(at, com.onpath.app.cells.CellWhy.SEARCHED).tagged(LoadTag(LoadWhy.POINT, at, name))) }
+        routingFor(listOf(at), wait = true, place = true)
     }
 
     /** The user drags the map (true) / the map came to rest (false): new map areas are not joined meanwhile. */
@@ -270,7 +268,7 @@ class MapDataFlow(
 
     /** The map for here in the background (no loading window – the user only opened the app). */
     private fun loadHere(at: GeoPoint, accuracyM: Float?) {
-        safeCells("position") { showCellJob(cellTriggers.appOpened(at, accuracyM)?.copy(own = null)?.tagged(LoadTag(LoadWhy.POINT))) }
+        placeLoad.here = at; safeCells("position") { showCellJob(cellTriggers.appOpened(at, accuracyM)?.copy(own = null)?.tagged(LoadTag(LoadWhy.POINT))) }
         routingFor(listOf(at), wait = false)
     }
     /** The first-start card ("Allow location to get the detailed map …") was hidden with × (this app run). */
@@ -294,11 +292,12 @@ class MapDataFlow(
         CellCards.build(cellJob, states, installed.associate { it.id to it.totalBytes }, cells.downloadsAvailable,
             settings.mapsWifiOnly, mobileDeclined)
 
-    private fun showCellJob(j: com.onpath.app.cells.CellJob?) {
+    private fun showPlaceJob(j: com.onpath.app.cells.CellJob?) { placeLoad.asked(j); showCellJob(j, place = true) }
+    private fun showCellJob(j: com.onpath.app.cells.CellJob?, place: Boolean = false) {
         j ?: return; firstMapWhy.asked(j.why)
         if (j.cells.isEmpty()) return // only a route's margin: quiet (the background chip shows it), no card
         val waits = MapLoadWait.waits(j, viewWithoutDetail) // never the map for here
-        routingForCells(j.cells, wait = waits) // routing data comes with the map
+        routingForCells(j.cells, wait = waits, place = place) // routing data comes with the map
         if (!cells.downloadsAvailable) {
             if (notAvailableShown) return
             notAvailableShown = true; cellJob = j; return
@@ -365,16 +364,16 @@ class MapDataFlow(
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around)) }
-            ?.copy(here = here, firstMap = first && why, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
-        if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done() } // everything waited for is there
+            ?.copy(here = here, firstMap = first && why, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
+        if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done(); placeLoad.kept() } // everything waited for is there
         return readyHold.next(ui, now, cells.generation.value)
     }
 
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
-    fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop(); ownFirst.clear() }
+    fun hideLoadModal() { placeLoad.kept(); loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop(); ownFirst.clear() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
     /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
-    private val ownFirst = OwnFirstWait(background)
+    private val ownFirst = OwnFirstWait(background); private val placeLoad = PlaceLoad(cellsOf) { routingData } // a searched or tapped place's own load
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
@@ -397,9 +396,9 @@ class MapDataFlow(
     private val noRouteWaits: Boolean get() = mode == AppMode.PLAN && recState.value == null && waypoints.size < 2
 
     /** Routing data for [points] (a point, a position, a route): missing tiles load; [wait] = in the modal. */
-    private fun routingFor(points: List<GeoPoint>, wait: Boolean, ways: List<Pair<GeoPoint, GeoPoint>> = emptyList()) = safeRouting("trigger") {
+    private fun routingFor(points: List<GeoPoint>, wait: Boolean, ways: List<Pair<GeoPoint, GeoPoint>> = emptyList(), place: Boolean = false) = safeRouting("trigger") {
         val miss = routingData.ensure((com.onpath.app.data.RoutingTiles.forPoints(points) +
-            ways.flatMap { (a, b) -> com.onpath.app.data.RoutingTiles.forLine(listOf(a, b), 0.0) }).distinct(), afterMap = noRouteWaits && ways.isEmpty())
+            ways.flatMap { (a, b) -> com.onpath.app.data.RoutingTiles.forLine(listOf(a, b), 0.0) }).distinct(), afterMap = noRouteWaits && ways.isEmpty(), place = place)
         if (wait && miss.isNotEmpty() && !routingData.waitsForMap && routingData.status != null && mode == AppMode.PLAN) routingModal = true
     }
 
@@ -459,8 +458,8 @@ class MapDataFlow(
     }
 
     /** Routing data under these map regions (a region load is a trigger too). */
-    private fun routingForCells(c: Collection<com.onpath.app.cells.CellId>, wait: Boolean) = safeRouting("regions") {
-        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forCells(c), afterMap = noRouteWaits)
+    private fun routingForCells(c: Collection<com.onpath.app.cells.CellId>, wait: Boolean, place: Boolean) = safeRouting("regions") {
+        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forCells(c), afterMap = noRouteWaits, place = place)
         if (wait && miss.isNotEmpty() && !routingData.waitsForMap && routingData.status != null && mode == AppMode.PLAN) routingModal = true
     }
 
@@ -496,7 +495,7 @@ class MapDataFlow(
     }
 
     /**
-     * The window's „Weitermachen“: only the window goes. Map areas, a trip's other days and routing data load on, the
+     * The window's „OK“: only the window goes. Map areas, a trip's other days and routing data load on, the
      * found place and the points stay; another place may show it again.
      */
     fun cancelLoadModal() {
@@ -523,7 +522,7 @@ class MapDataFlow(
     fun answerLoadAsk(load: Boolean) { val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at) }
     /** The overview pill tapped (owner, 2b): loads at once; the loading window says the size, Abbrechen stops it. */
     fun loadArea(p: GeoPoint) {
-        if (mode == AppMode.PLAN && cells.downloadsAvailable) safeCells("tap") { showCellJob(cellTriggers.pointSet(p, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, p))) }
+        if (mode == AppMode.PLAN && cells.downloadsAvailable) safeCells("tap") { showPlaceJob(cellTriggers.pointSet(p, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, p))) }
     }
 
     /**
@@ -587,8 +586,9 @@ class MapDataFlow(
     /** Card → OK / Not now / ×: the card goes; cells still loading go on (Settings → Offline maps shows them). */
     fun closeCellCard() { if (cellJob == null) firstStartHidden = true; cellJob = null; mobileDeclined = false }
 
-    /** The first map's „Abbrechen“ (owner 2026-12-25): it really stops, the routing data beside it too, also after a restart ([FirstMapReason.stop]). */
-    fun stopFirstMap() { firstMapWhy.stop(); if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading(); hideLoadModal() }
+    /** „Abbrechen“ (owner 2026-12-25): the [first] map really stops, its routing data and after a restart too; a place's only what its window alone asked for. */
+    fun stopMap(first: Boolean) { if (first) stopFirstMap() else { safeCells("cancel") { placeLoad.stop() }; closeCellCard() }; hideLoadModal() }
+    private fun stopFirstMap() { firstMapWhy.stop(); placeLoad.here = null; if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading() }
     /** Overlay → Cancel: stop loading the areas of this job (installed ones stay; setting a point there asks again). */
     fun cancelCellLoading() {
         val job = cellJob ?: return; Problems.trace("cells", "Loading of ${job.cells.size} region(s) stopped by the user")
@@ -717,7 +717,7 @@ class MapDataFlow(
             safeCells("position") {
                 val want = cellTriggers.preview(p, com.onpath.app.cells.CellWhy.HERE)
                 val own = want.firstOrNull()
-                if (own == null) { hereAsk = null; return@safeCells }
+                if (own == null) { hereAsk = null; if (!firstMapStopped) placeLoad.here = p; return@safeCells } // there, or asked for already
                 if (!cells.downloadsAvailable || own in hereDeclined || firstMapStopped) return@safeCells
                 scope.launch {
                     val built = try { hereChecking = true; withContext(Dispatchers.IO) { cells.builtOnServer(want) } } finally { hereChecking = false }
@@ -839,7 +839,7 @@ class MapDataFlow(
     fun cancelAllDownloads() {
         safeCells("cancel all") { cells.cancelAll() }
         safeRouting("cancel all") { routingData.cancel() }
-        loadModalFor = emptySet(); routingModal = false; multiDayModal = false; background.clear()
+        loadModalFor = emptySet(); routingModal = false; multiDayModal = false; background.clear(); placeLoad.kept(); placeLoad.here = null
         cellJob = null
     }
 

@@ -125,7 +125,7 @@ fun SuggestWaitWindow(memory: ProgressMemory, s: SuggestSlice) {
     if (!searching) return
     // the loop first, the box after a few seconds ([WaitForm]); the map takes no press either way
     if (WaitForm.of(waited) != WaitForm.BOX) { PressBlocker(); return }
-    WaitWindowDialog(shown.window, listOf(WaitButton(str(Res.string.common_cancel), s::cancel)))
+    WaitWindowDialog(shown.window, listOf(WaitButton(str(Res.string.common_cancel), main = false, onClick = s::cancel)))
 }
 
 /** How often the window moves (its bar creeps smoothly between the phases). */

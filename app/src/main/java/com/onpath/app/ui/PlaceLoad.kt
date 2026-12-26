@@ -1,0 +1,37 @@
+package com.onpath.app.ui
+
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellJob
+import com.onpath.app.cells.CellTriggers
+import com.onpath.app.cells.MapCells
+import com.onpath.app.cells.cancelPlace
+import com.onpath.app.data.RoutingDataLoader
+import com.onpath.app.data.RoutingTiles
+import com.onpath.app.debug.Problems
+import com.onpath.app.routing.GeoPoint
+
+/**
+ * What a searched or tapped place's wait window asked for, so its „Abbrechen“ stops that alone: what a browser tour, a route or
+ * the own position ([here]) needs loads on ([cancelPlace], [RoutingDataLoader.cancelPlace]).
+ */
+internal class PlaceLoad(private val cells: () -> MapCells, private val routing: () -> RoutingDataLoader) {
+    /** Where the map for the own position was asked for; null = not wanted. */
+    var here: GeoPoint? = null
+    private var open = false
+    private var areas = emptySet<CellId>()
+
+    /** The window asks for [job] (null = only routing data is missing there). */
+    fun asked(job: CellJob?) { open = true; if (job != null) areas = areas + job.cells + job.margin }
+
+    /** The window went by „OK“ or because all is there: what still loads is no longer its own. */
+    fun kept() { if (!open) return; open = false; areas = emptySet(); routing().placeKept() }
+
+    /** „Abbrechen“ at the place. */
+    fun stop() {
+        val at = listOfNotNull(here)
+        val stay = cells().cancelPlace(areas) { CellTriggers.nearAny(it, at) }
+        routing().cancelPlace(RoutingTiles.forPoints(at) + RoutingTiles.forCells(stay))
+        Problems.trace("cells", "Loading of the place stopped by the user: ${areas.size - stay.size} region(s); ${stay.size} load on for others")
+        open = false; areas = emptySet()
+    }
+}
