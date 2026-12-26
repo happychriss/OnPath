@@ -368,12 +368,12 @@ def pack(out):
     folder, where, packs = os.path.join(out, "cells"), {}, 0
     names = sorted(f[:-7] for f in os.listdir(folder) if f.endswith(".bin.gz"))
     for ending in (".bin.gz", ".houses"):
-        f, size = None, PACK
+        f, size = None, 0
         for name in names:
             with open(os.path.join(folder, name + ending), "rb") as c:
                 data = c.read()
             os.remove(os.path.join(folder, name + ending))
-            if size + len(data) > PACK:
+            if not f or size + len(data) > PACK:
                 if f:
                     f.close()
                 f, size, packs = open(os.path.join(out, f"pack-{packs}.bin"), "wb"), 0, packs + 1

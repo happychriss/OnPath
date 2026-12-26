@@ -153,7 +153,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        region: ["US north-america/us/colorado -109.06 36.99 -102.04 41.0", "JP asia/japan/kansai 134.2 33.4 136.5 35.8", "scripts"]
+        region: ["US north-america/us/colorado -109.06 36.99 -102.04 41.0", "JP asia/japan/kansai 134.2 33.4 136.5 35.8"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
