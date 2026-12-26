@@ -1,0 +1,33 @@
+// The rows in the form of Photon's answer (GeoJSON), which the app already reads; "exact" is ours: false = only similar.
+const TAGS = {
+  street: ["highway", "residential"], address: ["place", "house"], peak: ["natural", "peak"], hut: ["tourism", "alpine_hut"], train: ["railway", "station"],
+  restaurant: ["amenity", "restaurant"], cafe: ["amenity", "cafe"], bar: ["amenity", "bar"], fast_food: ["amenity", "fast_food"], hotel: ["tourism", "hotel"],
+  guest_house: ["tourism", "guest_house"], hostel: ["tourism", "hostel"], museum: ["tourism", "museum"], camping: ["tourism", "camp_site"], castle: ["historic", "castle"],
+};
+const TYPE = { street: "street", address: "house", place: "city" };
+
+function country(code, lang) {
+  if (!/^[A-Z]{2}$/.test(code) || code === "XX") return {};
+  return { countrycode: code, country: new Intl.DisplayNames([lang], { type: "region" }).of(code) };
+}
+
+export function photon(rows, language, limit) {
+  const lang = /^[a-z]{2}$/.test(language ?? "") ? language : "en";
+  return {
+    type: "FeatureCollection",
+    features: rows.slice(0, Math.max(1, limit)).map((r) => {
+      const place = r.kind === "place" || r.kind === "hamlet", [osm_key, osm_value] = place ? ["place", r.sub === "area" ? "locality" : r.sub] : TAGS[r.kind] ?? ["other", r.kind];
+      // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own
+      const both = r.kind === "place" ? r.name.split(" / ") : [r.name], name = lang === "de" ? both[0] : both.at(-1);
+      const properties = { osm_key, osm_value, type: TYPE[r.kind] ?? "other", exact: r.exact };
+      if (r.kind === "address") Object.assign(properties, { street: r.street, housenumber: r.number }); else properties.name = name;
+      if (/^[A-Z]{2}$/.test(r.area)) Object.assign(properties, country(r.area, lang));
+      else { // the nearest place, the town, the town of the addresses
+        const [near, town = near] = r.area.split(", ");
+        if (town) properties.city = town;
+        if (near && near !== town) properties.district = near;
+      }
+      return { type: "Feature", geometry: { type: "Point", coordinates: [+r.lon.toFixed(5), +r.lat.toFixed(5)] }, properties };
+    }),
+  };
+}

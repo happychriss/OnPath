@@ -14,13 +14,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
-      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan and map stay, Back the same (LongLegAsk.kt cancelFoundPlace – in a tour the map back to my position, app only; search.ts showMenu, Escape in main.ts; Chriss 2026-12-25, reason 4: planner changed alike); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
+      "what": "stopLabel; FirstPointMenu / PointMenu / PoiMenu look (the likelier add row tinted – HoldMenuItem strong, menus.ts / style.css); the found place's name chip „Name ›“ and its menu at the pin (PinMenuOverlay, search.ts; the chip lies under every menu, sheet and box – PinChipHost right over the map, here a map marker under the popups, style.css z-index; Chriss 2026-12-25, planner unchanged); PoiMenu FAVOURITE / HOME rows (☆ Merken / ★ Gemerkt gold, ⌂ Als Zuhause festlegen / Zuhause entfernen, a thin line before, the menu stays open – main.ts keepRows, menus.ts; HOME hidden while HOME_ROW_SHOWN is off – shownMenuRows, pinmenu.ts); the found place's menu ends with „Abbrechen“: pin gone, plan and map stay, Back the same (LongLegAsk.kt cancelFoundPlace – in a tour the map back to my position, app only; search.ts showMenu, Escape in main.ts; Chriss 2026-12-25, reason 4: planner changed alike); no name chip on the flight and while the menu is built (SharedPlaceMenu.nameHeld – search.ts nameHeld), the menu grows out of the pin / the card comes up in 220 ms, at once without animations (style.css .opens; Chriss 2026-12-25, reason 4: planner changed alike); PinMenuOverlay moves the map once per opened menu (PanOnce – the planner pans only for a first decision, search.ts showMenu)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "d0d90f8b9757b67a73d84f4764a7d6218f340a3a"
+      "blob": "f134630c6844a0c9a2b9396e3aeffef06aa5ac7c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "41a7660dc48a4172526ad154675bf4212886cb7d"
+      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "18f26d4ba0f0342b3f7fa52d90f2a31d605ae912"
+      "blob": "f9826e91b688f0bb4dda339b345f9e18d48f08de"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "2ffbaf78662766619a83becb261f4ce9fdf1eccf"
+      "blob": "863bb383f2aff771f43f97f8e4c56b431959181e"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „Weitermachen“ are shared",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „Weitermachen“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "cb964dd9288a42c52ebcdbe31488aa4c07de9d29"
+      "blob": "9bde604d405eabafdce8b2456c9df07faf128895"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "41a7660dc48a4172526ad154675bf4212886cb7d"
+      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
+      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · „Umgebung lädt“ while the neighbours of the own area load: app only · the ring is hidden while the map flies far: app only (the browser turns it apart from the map)",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "59dca9297d1032a6c0775a9b86a0fe786b598165"
+      "blob": "7057eff4de92c61aff3feaaddbbae72b671fb47b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -855,15 +855,16 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "9be823f67eac1e91c90535bf58d7234283b67402",
+      "blob": "d140cd403ef99d92413c76741017881512da095b",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
         "private val maxBatchMs: Long = MAX_BATCH_MS,",
         "private val freshMs: Long = FRESH_MS,",
         "* is ready the store is not read, nothing is joined, removed or downloaded and requests wait in memory ([closed]).",
+        "private val ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS,",
         "/** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */",
-        "val answer = cells.chunked(MAX_PER_CALL).map { a.status(it.map { c -> c.id }) }",
+        "val answer = cells.chunked(MAX_PER_CALL).flatMap { part -> a.status(part.map { it.id }).cells }.associateBy { it.id }",
         "// storage not ready: the request waits in memory and is asked again once the store is read ([start])",
         "// wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found, flaky test)",
         "* [PACKAGE_CHECK_MS] is asked for again (the server answers \"ready\" with the same version when nothing is newer).",
@@ -2878,7 +2879,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "a90c6d8f3bbfc8119edabf1f110c15296ee4d506",
+      "blob": "0ae7b8f3a88122a58eeef8a90ddcb554445e1950",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2897,7 +2898,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "2fc18ec8c584ffa3392a4587493c0b1b2a499f44",
+      "blob": "3bf662201bfbefb26517ecb42216741473cf4974",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
@@ -2918,11 +2919,12 @@
         "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang\"",
         "fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =",
         "urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
-        "const val PLACES_LIMIT = 5"
+        "const val PLACES_LIMIT = 5",
+        "answer.indexOfFirst { it.id == row.id || SearchMerge.samePlace(it, row) }.let { if (it < 0) Int.MAX_VALUE else it }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "7ce88d4395d3e79ee658a7160f2cc744c74d390a",
+      "blob": "1dbbb916da316e71139bab193f457288677de92f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
@@ -3954,7 +3956,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "41a7660dc48a4172526ad154675bf4212886cb7d",
+      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
@@ -4001,7 +4003,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "cb964dd9288a42c52ebcdbe31488aa4c07de9d29",
+      "blob": "9bde604d405eabafdce8b2456c9df07faf128895",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4552,7 +4554,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
-      "blob": "5580d9e8e50670ed2fce5cff5cc2c45994640395",
+      "blob": "d19b3cf1cadca7880ddbd66ed01a0247a8004dcb",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
@@ -4595,6 +4597,23 @@
         "const val FADE_MS = 600",
         "const val WAIT_MS = 2_000"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/CellState.kt": {
+      "blob": "870e6da16d0e8f81b7f38619002a7bf71fe53caa",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
+      "blob": "bb772559595e6e55aea75850797625a8e8382a3b",
+      "perf": [
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
+        "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
+        "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =",
+        "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
+        "const val TIMEOUT_MS = 2_500"
+      ]
     }
   },
   "refs": {
@@ -4605,7 +4624,8 @@
     "web/app/src/areas.ts": {
       "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy",
-      "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)"
+      "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)",
+      "core/src/main/kotlin/com/onpath/app/cells/CellState.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)"
     },
     "web/app/src/cells.ts": {
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"

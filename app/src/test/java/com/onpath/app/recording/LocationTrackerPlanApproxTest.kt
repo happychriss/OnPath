@@ -18,7 +18,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
 import java.time.Duration
 
@@ -30,7 +29,6 @@ import java.time.Duration
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
 class LocationTrackerPlanApproxTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()

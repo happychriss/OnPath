@@ -51,7 +51,7 @@ abstract class WaitWindowLargestFontShots(private val widthPx: Int, private val 
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
                     WaitWindowView(m.window, mapLoadButtons(m, MapLoadCallbacks()), scroll = scroll)
                 }
             }

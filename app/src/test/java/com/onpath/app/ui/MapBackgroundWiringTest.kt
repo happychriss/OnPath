@@ -14,8 +14,8 @@ class MapBackgroundWiringTest {
     /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27); the day's / map's box sends to the background (variant A 2026-12-04). */
     @Test fun theRouteWindowStillCancels() {
         val host = src("progress/PlanWait.kt")
-        assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel)) { stop(); vm.planRun.cancelRouting() })"))
-        assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), toBackground)"))
+        assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), main = false) { stop(); vm.planRun.cancelRouting() })"))
+        assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), onClick = toBackground)"))
         assertTrue("the box goes, the maps load on", host.contains("val toBackground = { owner.toBackground(); shown = OneWait.Shown.NONE; vm.mapData.cancelLoadModal() }"))
     }
 
@@ -86,11 +86,7 @@ class MapBackgroundWiringTest {
         val screen = src("MapScreen.kt")
         assertTrue(screen.contains("PlanWait.quiet(vm.offlineReady?.state)") && screen.contains("PlanWait.quiet(vm.multiDay.tripMaps)") &&
             screen.contains("PlanWait.quiet(mapBackgroundLabel(vm))"))
+        assertTrue("one label top right", src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
         assertFalse("one box, not two", screen.contains("MapLoadModal(") || screen.contains("RouteWaitWindow("))
-    }
-
-    @Test fun oneLabelTopRight() {
-        assertTrue(src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
-        assertTrue(src("MapBackgroundUi.kt").contains("WaitMotion.othersMove()"))
     }
 }

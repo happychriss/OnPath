@@ -360,6 +360,9 @@ class OneWaitTest {
         assertEquals(OneWait.Content.MAP, s.content)
         assertEquals("Detailkarten für diese Gegend", s.window!!.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, s.window!!.note)
+        // the app folds that text behind the question of the first map (owner 2026-12-26); every other window stays as it is
+        val folded = FirstMapWhy.folded(s.window!!)
+        assertEquals(listOf(null, "Warum dauert es länger?", MapLoadUi.BUILD_NEW_TEXT), listOf(folded.note, folded.question, folded.answer))
         assertEquals("12 Min.", s.window!!.barLabel)
         assertEquals("no step rows while built", emptyList<WaitStep>(), s.window!!.steps)
         assertNull(s.window!!.line)

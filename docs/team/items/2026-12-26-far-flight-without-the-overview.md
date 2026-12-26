@@ -1,0 +1,3 @@
+# far flight without the overview
+
+- [donald] **far flight without the overview** (cloud 2026-12-26, before any release): on a slow graphics chip the first drawn frame of a far flight came only 1.8–2.2 s after its start; the flight runs by the clock, so the overview part was never drawn. Cause in the emulator: the turning ring of the „Umgebung lädt“ sign, drawn on every frame. On main since 0dde3a40d (own area first): the ring is hidden during a far flight (`WaitMotion.mapFlies`), the join behind the own area runs at background priority. Emulator, 12 turns each (run 51888978489): main 2 flight reds, own area first forced 2, natural 1. Open: measure on the Pixel 7 – first frame of a far flight 5 s after a new area, with the area's neighbours still loading.

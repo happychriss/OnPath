@@ -8,18 +8,17 @@ import com.onpath.app.BuildConfig
 import com.onpath.app.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
 
 /** The Play app as it is built (testPlayUnitTest, docs/play-build.md): no way to send a diagnosis, no updater, its own names. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY)
 class PlayVariantTest {
     @Test fun thePlayAppSendsNoDiagnosisAndUpdatesOnlyThroughPlay() {
@@ -40,5 +39,8 @@ class PlayVariantTest {
         assertEquals("plan.onpath.earth", BuildConfig.PLANNER_HOST)
         assertEquals("https://plan.onpath.earth/segments/", com.onpath.app.data.SegmentDownloader.BASE_URL)
         assertEquals("production", BuildConfig.MAP_SERVER_ENV)
+        // OnPath's own search is on trial in „OnPath Test“ only: this app asks Photon alone, as before
+        assertEquals(null, com.onpath.app.search.OwnSearch.url())
+        assertTrue(com.onpath.app.search.OnlineServices.main("x", com.onpath.app.search.OwnSearch.url()) is com.onpath.app.search.PhotonProvider)
     }
 }

@@ -92,8 +92,10 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val open = focus.filter { !ready(st(it)) }
         if (open.isEmpty() && routing == null) {
             ended = true
-            // the end: the last picture at 100 % (the window does not linger at 97–99 %)
-            return last?.copy(kind = MapLoadUi.Kind.FINISHING, percent = bar.next(1.0, 1.0, null, now, finished = true),
+            // the end: the last picture at 100 % (the window does not linger at 97–99 %), and as much is here
+            focus.forEach { c -> (MapLoads.knownBytes(states[c], sizes[c]) ?: known(c))?.let { seen[c] = it } }
+            val bytes = focus.sumOf { seen[it] ?: 0L }
+            return last?.copy(amount = LoadAmount(bytes, bytes, focus.count { it !in seen }) + besideSum.next(beside), kind = MapLoadUi.Kind.FINISHING, percent = bar.next(1.0, 1.0, null, now, finished = true),
                 secondsLeft = null, late = false, at = null)
         }
         val map = focus.isNotEmpty()
@@ -337,10 +339,10 @@ object MapBeside {
             }.coerceAtLeast(0L)
         } + (routing?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }?.let { it.totalBytes - it.doneBytes } ?: 0L).coerceAtLeast(0L)
 
-    /** The same loads one by one, for the sum the window says ([BesideSum]): the packages of [focus] and the routing data. */
-    fun loads(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?): List<BesideLoad> =
-        CellId.packagesFor(focus).mapNotNull { p ->
-            fun load(got: Long = 0L, total: Long? = known(p), done: Boolean = false) = BesideLoad(p.id, got, total, LoadAmount.PACKAGE_MAX_BYTES, done, pack = true)
+    /** The same loads one by one, for the sum the window says ([BesideSum]): the packages of [focus] and the routing data, and the areas [around] it that nobody waits for. */
+    fun loads(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?, around: Collection<CellId> = emptyList()): List<BesideLoad> =
+        (around - focus.toSet() + CellId.packagesFor(focus + around)).mapNotNull { p ->
+            fun load(got: Long = 0L, total: Long? = known(p), done: Boolean = false) = BesideLoad(p.id, got, total, LoadAmount.PACKAGE_MAX_BYTES, done, pack = p.isPackage, area = !p.isPackage)
             when (val s = state(p)) {
                 is CellState.Downloading -> load(s.doneBytes, s.totalBytes.takeIf { it > 0 } ?: known(p))
                 CellState.Requested, is CellState.Queued, is CellState.Building, is CellState.WaitingForWifi, is CellState.Offline -> load()
@@ -373,7 +375,7 @@ class MapLoadCallbacks(
     val onLoadOnMobile: () -> Unit = {},
     /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
     val onSetting: () -> Unit = {},
-    /** The phone's first map: „Abbrechen“ really stops it. */
+    /** The phone's first map, a place's map: „Abbrechen“ really stops it. */
     val onStop: () -> Unit = {},
 )
 
@@ -382,14 +384,14 @@ class MapLoadCallbacks(
 @Composable
 fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
-/** „Weitermachen“ – the window goes, nothing stops (the phone's first map: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
+/** „Weitermachen“ – the window goes, nothing stops (the phone's first map, a place's map: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
 internal fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
-    listOfNotNull(WaitButton(str(Res.string.common_close), cb.onClose),
-        if (ui.retryable) WaitButton(str(Res.string.common_try_again), cb.onRetry) else null)
-else listOfNotNull(WaitButton(str(Res.string.maps_to_background), cb.onCancel),
-    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, cb.onLoadOnMobile) else null,
-    if (ui.firstMap) WaitButton(str(Res.string.common_cancel), cb.onStop) else null)
+    listOfNotNull(WaitButton(str(Res.string.common_close), main = !ui.retryable, onClick = cb.onClose),
+        if (ui.retryable) WaitButton(str(Res.string.common_try_again), onClick = cb.onRetry) else null)
+else listOfNotNull(WaitButton(str(Res.string.maps_to_background), onClick = cb.onCancel),
+    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, main = false, onClick = cb.onLoadOnMobile) else null,
+    if (ui.firstMap || ui.stoppable) WaitButton(str(Res.string.common_cancel), main = false, onClick = cb.onStop) else null)
 
 /** A tap on the world map where there is no detailed map: never a silent download from a tap (owner). */
 @Composable

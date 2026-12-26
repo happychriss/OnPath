@@ -1,0 +1,105 @@
+package com.onpath.app.search
+
+import com.sun.net.httpserver.HttpServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.util.concurrent.CopyOnWriteArrayList
+
+/**
+ * OnPath's own search before Photon (owner 2026-12-25, „OnPath Test“ only) against a local server that plays both: with a
+ * full match Photon is not asked; nothing, only a part of the words, an error or no answer in time asks Photon by itself.
+ */
+class OwnSearchTest {
+    /** [exact]: what the own search says of its row; null = Photon's row, with its OSM number. */
+    private fun place(id: Int, name: String, city: String, lat: Double, exact: Boolean? = null) = """{"type":"Feature","geometry":{"type":"Point","coordinates":[11.16,$lat]},
+        "properties":{${if (exact == null) "\"osm_type\":\"N\",\"osm_id\":$id" else "\"exact\":$exact"},"osm_key":"amenity","osm_value":"restaurant","name":"$name","city":"$city","countrycode":"IT"}}"""
+    private fun answer(vararg f: String) = """{"type":"FeatureCollection","features":[${f.joinToString(",")}]}"""
+
+    @Test fun theOwnSearchFirstAndPhotonByItselfWhenItHasNoFullMatch() {
+        val asked = CopyOnWriteArrayList<String>()
+        var own: () -> Pair<Int, String> = { 200 to answer() }
+        var photon = 200 to answer(place(2, "Gasthof Rose", "Meran", 46.68))
+        val pool = java.util.concurrent.Executors.newCachedThreadPool()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.executor = pool
+        server.createContext("/") { ex ->
+            asked += ex.requestURI.toString()
+            val (code, body) = if (ex.requestURI.path == "/own/") own() else photon
+            val b = body.toByteArray()
+            try { ex.sendResponseHeaders(code, b.size.toLong()); ex.responseBody.use { it.write(b) } } catch (_: IOException) { /* expected: the phone gave up waiting */ }
+        }
+        server.start()
+        try {
+            val base = "http://127.0.0.1:${server.address.port}"
+            var near = listOf(46.68 to 11.14)
+            val both = OwnSearchFirst(OwnSearchProvider("OnPath-test", "$base/own/", 400), PhotonProvider("OnPath-test", "$base/api/")) { near }
+            fun ask(): List<String?> { asked.clear(); return both.search("Rose Meran", 46.684213, 11.144987).map { it.name } }
+            fun photonAsked() = asked.any { it.startsWith("/api/") }
+
+            own = { 200 to answer(place(1, "Rose", "Meran", 46.67, true)) }
+            assertEquals(listOf("Rose"), ask())
+            assertFalse("a full match: Photon is not asked", photonAsked())
+            assertEquals("one request", 1, asked.size)
+            assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${PhotonProvider.coarse(46.684213)}&lon=${PhotonProvider.coarse(11.144987)}&"))
+
+            // from outside Europe Photon is asked as well (owner on Sal, Cape Verde), also with a full match
+            asked.clear()
+            assertEquals(listOf("Gasthof Rose", "Rose"), both.search("Rose Meran", 16.73, -22.94).map { it.name })
+            assertTrue(photonAsked() && asked.any { it.startsWith("/own/") })
+            // the user is there, the search is centred on a town in Europe that the text names
+            near = listOf(16.73 to -22.94, 46.68 to 11.14)
+            assertEquals(listOf("Gasthof Rose", "Rose"), ask())
+            assertTrue("where the user is goes to nobody: $asked", asked.none { "16.7" in it || "22.9" in it })
+            near = listOf(46.68 to 11.14)
+            for ((lat, lon) in listOf(51.17 to 6.94, 46.67 to 11.16, 36.01 to -5.60, 37.6 to 15.1, 35.5 to 12.6, 34.9 to 33.6, 64.1 to -21.9, 38.5 to -28.6, 71.0 to 25.8))
+                assertTrue("in Europe: $lat, $lon", OwnSearchArea.contains(lat, lon))
+            for ((lat, lon) in listOf(16.73 to -22.94, 28.1 to -15.4, 35.77 to -5.8, 36.75 to 3.06, 36.8 to 10.18, 33.9 to 35.5, 40.7 to -74.0, 70.5 to -22.0, -33.9 to 18.4))
+                assertFalse("outside: $lat, $lon", OwnSearchArea.contains(lat, lon))
+
+            own = { 200 to answer() }
+            assertEquals("nothing found", listOf("Gasthof Rose"), ask())
+            own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false), place(2, "Gasthof Rose", "Bozen", 46.68, false)) }
+            assertEquals("only a part fits: both, the same place once", listOf("Gasthof Rose", "Rosengarten"), ask())
+            own = { 503 to "busy" }
+            assertEquals("down", listOf("Gasthof Rose"), ask())
+            own = { Thread.sleep(1_500); 200 to answer(place(1, "Rose", "Meran", 46.67, true)) }
+            assertEquals("too slow", listOf("Gasthof Rose"), ask())
+
+            // two rows it calls exact: a postcode it does not send is no missing word, its order stays, the nearer row does not pass
+            own = { 200 to answer(place(5, "Rose", "Meran", 46.9, true), place(6, "Rosen", "Meran", 46.68, true)) }
+            val two = both.search("Rose 39012 Meran", 46.684213, 11.144987)
+            val ranked = OnlineRanking.rank(two, 46.68, 11.14, "IT", setOf("meran"), "Rose 39012 Meran")
+            val hits = SearchRanking.onlineHits(ranked, SearchQuery("Rose 39012 Meran", null, 46.68, 11.14, null)).sortedWith(SearchRanking.ORDER)
+            assertEquals(listOf("Rose", "Rosen"), hits.map { it.place.name })
+            assertTrue(hits.none { it.part })
+
+            // two of its rows became one, and one it never sent: the rows left keep their place in its order, none comes back or is lost
+            val (a, b, c) = listOf("a" to 46.1, "b" to 46.2, "c" to 46.3).map { (n, lat) -> Place(n, n, "cafe", lat, 11.0, exact = true) }
+            val photons = Place("p", "p", "cafe", 46.4, 11.0)
+            assertEquals(listOf("a", "p", "c"), OnlineRanking.ownOrder(listOf(c, photons, a), listOf(a, b, c)).map { it.id })
+            assertEquals(listOf("a", "p", "b", "c"), OnlineRanking.ownOrder(listOf(c, photons, b, a), listOf(a, b)).map { it.id })
+
+            // recorded from the service (2026-12-26, asked from Hilden)
+            own = { 200 to """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[6.93646,51.16914]},"properties":{"osm_key":"place","osm_value":"house","type":"house","exact":true,"street":"Mittelstraße","housenumber":"40","city":"Hilden"}},
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[6.93204,51.16826]},"properties":{"osm_key":"amenity","osm_value":"restaurant","type":"other","exact":true,"name":"Restaurant Olive","city":"Hilden"}},
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[11.16463,46.67135]},"properties":{"osm_key":"place","osm_value":"town","type":"city","exact":false,"name":"Meran","countrycode":"IT","country":"Italien"}}]}""" }
+            assertEquals(listOf("Mittelstraße 40, address, Hilden", "Restaurant Olive, restaurant, Hilden", "Meran, place, Italien"),
+                both.search("Mittelstraße 40 Hilden", 51.17, 6.93).map { "${it.name}, ${it.kind}, ${it.address}" })
+
+            // a town's two names in one: one row with the town list's
+            val bozen = PhotonParser.parse("""{"features":[{"geometry":{"coordinates":[11.35474,46.49848]},"properties":{"osm_key":"place","osm_value":"city","type":"city","exact":true,"name":"Bozen / Bolzano","countrycode":"IT"}}]}""").single()
+            assertEquals("Bozen / Bolzano", bozen.name)
+            assertTrue(SearchMerge.sameTown(bozen, Place("x", "Bozen", "place", 46.49067, 11.33982, sub = "town")))
+
+            photon = 503 to "busy"
+            own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false)) }
+            assertEquals("Photon down: the own rows stay", listOf("Rosengarten"), ask())
+            own = { 503 to "busy" }
+            assertTrue("both down: the search failed, as today", try { ask(); false } catch (_: IOException) { true })
+        } finally { server.stop(0); pool.shutdownNow() }
+    }
+}

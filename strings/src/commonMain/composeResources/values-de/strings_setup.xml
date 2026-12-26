@@ -2,7 +2,20 @@
 <!-- Phone setup: welcome, step-by-step guide, Settings → Phone setup (ui/setup/). Context: tools/i18n/meta/strings_setup.json -->
 <resources>
     <string name="setup_welcome_title">Willkommen bei OnPath</string>
-    <string name="setup_welcome_text">OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.</string>
+    <string name="welcome_sub">Deine Tour. Einfach.</string>
+    <string name="welcome_change_title">Route spontan ändern – auch offline</string>
+    <string name="welcome_change_text">Mit Offline-Karten auch ohne Mobilfunknetz neue Wege planen.</string>
+    <string name="welcome_round_title">Rundtouren nach Wunsch</string>
+    <string name="welcome_round_text">Bis zu 5 Routenvorschläge für deine Zeit, Höhenmeter und Ziele.</string>
+    <string name="welcome_computer_title">Am Computer planen</string>
+    <string name="welcome_computer_text">Tages- und Mehrtagestouren im Webplaner erstellen und direkt aufs Handy übertragen.</string>
+    <string name="welcome_safety_title">Mehr Sicherheit unterwegs</string>
+    <string name="welcome_safety_text">Live-Tracking für Familie und Freunde. Warnungen bei knappem Akku und Routenabweichungen. Hinweise auf schwierige Stellen.</string>
+    <string name="welcome_voice_title">Sprachansagen und Vibration</string>
+    <string name="welcome_voice_text">Mit Straßennamen und eigener Lenkeransicht fürs Rad.</string>
+    <string name="welcome_yours">Deine Touren gehören dir.</string>
+    <string name="welcome_free">Kostenlos · Werbefrei · Open Source</string>
+    <string name="welcome_no_account">Kein Konto. Keine Nutzungsanalyse.</string>
     <string name="setup_first_loc_why">Für deine Position auf der Karte. Dein genauer Standort und deine Touren bleiben auf deinem Handy. Du entscheidest, was du teilst, zum Beispiel geplante Touren mit dem Browser, um am Computer weiterzuplanen.</string>
     <string name="setup_later">Später</string>
     <string name="setup_step_of">Schritt %1$d von %2$d</string>

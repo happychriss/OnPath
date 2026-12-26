@@ -65,6 +65,8 @@ class MapDataFlow(
         fun invalidateEngine()
         /** Main thread: routing data arrived – the plan follows (the ViewModel's routingDataArrived). */
         fun routingDataArrived(names: List<String>)
+        /** Main thread: missing routing data does not come now (no network, failed): a plan waiting for it takes what there is. */
+        fun routingDataStopped()
         fun say(text: String, kind: NoticeKind, place: NoticePlace)
     }
 
@@ -310,7 +312,7 @@ class MapDataFlow(
         if (waits) {
             jobWaited = true
             if (loadModalFor.isEmpty()) mapWaits.drop()
-            loadModalFor = loadModalFor + j.cells
+            loadModalFor = loadModalFor + ownFirst.asked(j) { it in cells.installedAmong(listOf(it)) }
         }
     }
 
@@ -349,8 +351,9 @@ class MapDataFlow(
         val job = cellJob; val why = firstMapWhy.of(job)
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
             FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden, why)
-        firstMapWait = first
-        val focus = if (first) job!!.cells.toSet() else if (cells.downloadsAvailable) loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None } else emptyList()
+        firstMapWait = first; ownFirst.firstMap(job?.takeIf { first }) { it in sizes }; ownFirst.follow()
+        val around = ownFirst.around
+        val focus = if (first) setOf(job!!.cells.first()) else if (cells.downloadsAvailable) loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None } else emptyList()
         // routing data in the same window: its bytes in the loading step, its rewrite in the join step
         val r = if (routingModal) routingData.status.also { if (it == null) routingModal = false } else null
         // one wait per job: the first map's job, or what the modal waits for; none = the window is away (the wait kept)
@@ -361,16 +364,17 @@ class MapDataFlow(
         }
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
-        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status)) }
-            ?.copy(here = here, firstMap = first && why, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
-        if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false } // everything there
+        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around)) }
+            ?.copy(here = here, firstMap = first && why, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
+        if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done() } // everything waited for is there
         return readyHold.next(ui, now, cells.generation.value)
     }
 
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
-    fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop() }
+    fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop(); ownFirst.clear() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
     /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
+    private val ownFirst = OwnFirstWait(background)
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
@@ -389,10 +393,14 @@ class MapDataFlow(
     /** Settings → "Download routing data" tapped: its progress shows in the data line. */
     private var manualRouting: String? = null
 
+    /** No route is planned and no tour runs: routing data may come after the first map of the own area (owner 2026-12-25). */
+    private val noRouteWaits: Boolean get() = mode == AppMode.PLAN && recState.value == null && waypoints.size < 2
+
     /** Routing data for [points] (a point, a position, a route): missing tiles load; [wait] = in the modal. */
-    private fun routingFor(points: List<GeoPoint>, wait: Boolean) = safeRouting("trigger") {
-        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forPoints(points))
-        if (wait && miss.isNotEmpty() && routingData.status != null && mode == AppMode.PLAN) routingModal = true
+    private fun routingFor(points: List<GeoPoint>, wait: Boolean, ways: List<Pair<GeoPoint, GeoPoint>> = emptyList()) = safeRouting("trigger") {
+        val miss = routingData.ensure((com.onpath.app.data.RoutingTiles.forPoints(points) +
+            ways.flatMap { (a, b) -> com.onpath.app.data.RoutingTiles.forLine(listOf(a, b), 0.0) }).distinct(), afterMap = noRouteWaits && ways.isEmpty())
+        if (wait && miss.isNotEmpty() && !routingData.waitsForMap && routingData.status != null && mode == AppMode.PLAN) routingModal = true
     }
 
     /**
@@ -435,25 +443,9 @@ class MapDataFlow(
         routingData.ensure(keys, corridor = true)
     }
 
-    /**
-     * What a computed route needs for its corridor – pure geometry and file checks, computed off the main thread (several
-     * corridor walks per long route would hitch the UI). Null parts = that check failed (reported); the route stays.
-     */
-    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<com.onpath.app.cells.CellId>?)
-
-    fun postRoute(r: com.onpath.app.routing.PlannedRoute, pts: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): PostRoute {
-        val line = if (r.points.size >= 2) r.points else pts
-        val keys = try { com.onpath.app.data.RoutingTiles.forLine(line, activity) } catch (e: Exception) {
-            Problems.error("routing", "Routing data corridor of the route unknown; nothing loads for it", e); null
-        }
-        val missing = try { routingData.missing(com.onpath.app.data.RoutingTiles.forPoints(pts, 0.0)).isNotEmpty() } catch (e: Exception) {
-            Problems.warn("routing", "Routing data check failed; notice not adjusted", e); false
-        }
-        val corridor = try { cellTriggers.corridorOf(r.points, activity) } catch (e: Exception) {
-            Problems.error("cells", "Map corridor of the route unknown; computed on the main thread", e); null
-        }
-        return PostRoute(keys, missing, corridor)
-    }
+    /** What a computed route needs for its corridor ([RoutePost]); blocking, off the main thread. */
+    fun postRoute(r: com.onpath.app.routing.PlannedRoute, pts: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): RoutePost =
+        RoutePost.of(r, pts, activity, routingData) { cellTriggers.corridorOf(r.points, activity) }
 
     /**
      * The plan's route settled without a corridor ([line] null: cleared, long-route question, Cancel, not routed, routing
@@ -468,8 +460,8 @@ class MapDataFlow(
 
     /** Routing data under these map regions (a region load is a trigger too). */
     private fun routingForCells(c: Collection<com.onpath.app.cells.CellId>, wait: Boolean) = safeRouting("regions") {
-        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forCells(c))
-        if (wait && miss.isNotEmpty() && routingData.status != null && mode == AppMode.PLAN) routingModal = true
+        val miss = routingData.ensure(com.onpath.app.data.RoutingTiles.forCells(c), afterMap = noRouteWaits)
+        if (wait && miss.isNotEmpty() && !routingData.waitsForMap && routingData.status != null && mode == AppMode.PLAN) routingModal = true
     }
 
     /** Routing data triggers never break planning. */
@@ -480,6 +472,7 @@ class MapDataFlow(
     /** Main thread: progress / phase changed – the plan's notice follows (loading ↔ not yet). */
     private fun routingDataChanged() {
         val s = routingData.status
+        if (s != null && s.phase != com.onpath.app.data.RoutingDataLoader.Phase.LOADING) host.routingDataStopped()
         if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(routingData.coming)
         val name = manualRouting ?: return
         when {
@@ -509,7 +502,7 @@ class MapDataFlow(
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        if (firstMapWait) firstMapWhy.closed(); background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        if (firstMapWait) firstMapWhy.closed(); background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); ownFirst.hidden(); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 
@@ -539,7 +532,9 @@ class MapDataFlow(
      */
     fun pointsSet(before: List<GeoPoint>, after: List<GeoPoint>) {
         val fresh = com.onpath.app.cells.CellTriggers.newPoints(before, after)
-        if (fresh.isNotEmpty()) routingFor(fresh, wait = fresh.size <= 3)
+        // with the way to the new point: else the first route could only go round what is missing (or find none)
+        val ways = after.zipWithNext().filter { (a, b) -> a in fresh || b in fresh }
+        if (fresh.isNotEmpty()) routingFor(if (after.size == 2) after else fresh, wait = fresh.size <= 3, ways = if (fresh.size <= 3) ways else emptyList())
         if (fresh.size > 3) return // a whole route loaded / restored: T4 covers its corridor
         for (p in fresh) safeCells("point") {
             val j = cellTriggers.pointSet(p)
@@ -592,8 +587,8 @@ class MapDataFlow(
     /** Card → OK / Not now / ×: the card goes; cells still loading go on (Settings → Offline maps shows them). */
     fun closeCellCard() { if (cellJob == null) firstStartHidden = true; cellJob = null; mobileDeclined = false }
 
-    /** The first map's „Abbrechen“ (owner 2026-12-25): it really stops, the routing data beside it too, also after a restart ([FirstMapReason.stop]). */
-    fun stopFirstMap() { firstMapWhy.stop(); if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading(); hideLoadModal() }
+    /** „Abbrechen“ (owner 2026-12-25): it really stops, the routing data beside it too; the [first] map also after a restart ([FirstMapReason.stop]). */
+    fun stopMap(first: Boolean) { if (first) firstMapWhy.stop(); if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading(); hideLoadModal() }
     /** Overlay → Cancel: stop loading the areas of this job (installed ones stay; setting a point there asks again). */
     fun cancelCellLoading() {
         val job = cellJob ?: return; Problems.trace("cells", "Loading of ${job.cells.size} region(s) stopped by the user")

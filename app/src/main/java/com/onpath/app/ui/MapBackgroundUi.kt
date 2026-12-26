@@ -51,6 +51,7 @@ fun MapBackgroundLabel(ui: MapBackground.Label, onOpen: () -> Unit, still: Float
         val m = Modifier.size(12.dp)
         when {
             ui.turning && still != null -> CircularProgressIndicator(progress = { still }, modifier = m, color = ink, strokeWidth = 2.dp)
+            ui.turning && WaitMotion.mapFlies -> Spacer(m) // the map moves: the ring's place stays, so the words do not jump
             ui.turning && WaitMotion.othersMove() -> CircularProgressIndicator(m, color = ink, strokeWidth = 2.dp) // one thing moves
             !orange && !ui.turning -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
         }
@@ -98,7 +99,7 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
     }
     // the box before „Los geht’s“ shows the loading itself (owner, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
-    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads, amount?.takeIf { it.first == loads }?.second) ?: return null
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads ?: data.background.around, amount?.takeIf { it.first == loads }?.second) ?: return null
     return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 
@@ -137,9 +138,9 @@ internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
 /** OK; waiting for Wi-Fi also „Jetzt über Mobilfunk laden“, failed „Erneut versuchen“. */
 @Composable
 internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> Unit, onLoadOnMobile: () -> Unit): List<WaitButton> = listOfNotNull(
-    WaitButton(str(Res.string.common_ok), onOk),
-    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, onLoadOnMobile) else null,
-    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onRetry) else null)
+    WaitButton(str(Res.string.common_ok), main = !(ui.kind == MapLoadUi.Kind.FAILED && ui.retryable), onClick = onOk),
+    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, main = false, onClick = onLoadOnMobile) else null,
+    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onClick = onRetry) else null)
 
 /**
  * "Offline verfügbar / lädt / unvollständig" (owner): recomputed off the main thread when the line changes, every 3 s while

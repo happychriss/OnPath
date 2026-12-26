@@ -9,12 +9,15 @@ answer, latitude and longitude of the person asking (about 30 km away). The same
 import io
 import math
 import random
+import re
 import sys
 import zipfile
 from pathlib import Path
 
 EUROPE = "AD AL AT BA BE BG BY CH CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MD ME MK MT NL NO PL PT RO RS SE SI SK UA XK".split()
-COUNT = {"village": 200, "peak": 200, "hut": 400}  # few of GeoNames' huts are mountain huts
+COUNT = {"village": 200, "peak": 200, "hut": 400, "town": 120, "station": 200}  # few of GeoNames' huts are mountain huts
+STATION = {"DE": "Bahnhof {}", "AT": "Bahnhof {}", "CH": "{} Bahnhof", "FR": "Gare de {}", "IT": "Stazione {}", "ES": "Estación de {}"}
+STATION_WORD = re.compile("bahnhof|bhf|gare|stazione|estaci|station|nádraží|stanica|dworzec|gara|halt|stasjon", re.I)
 KEYS = ["qwertzuiop", "asdfghjkl", "yxcvbnm"]
 
 
@@ -41,14 +44,18 @@ def mistake(rnd, name):
 
 
 def main(src, out):
-    src, found = Path(src), {"village": [], "peak": [], "hut": []}
+    src, found = Path(src), {g: [] for g in COUNT}
     for f in lines(src / "cities500.zip", "cities500.txt"):
         if f[8] in EUROPE and 500 <= int(f[14] or 0) < 5000 and f[7] in ("PPL", "PPLA3", "PPLA4", "PPLA5"):
             found["village"].append(f)
+        elif f[8] in EUROPE and int(f[14] or 0) >= 15000 and f[7] != "PPLX":
+            found["town"].append(f)
     for z in sorted(src.glob("??.zip")):
         for f in lines(z, z.stem + ".txt"):
-            kind = {"PK": "peak", "MT": "peak", "HUT": "hut", "HUTS": "hut"}.get(f[7])
+            kind = {"PK": "peak", "MT": "peak", "HUT": "hut", "HUTS": "hut", "RSTN": "station"}.get(f[7])
             if kind and len(f[1]) >= 5:
+                if kind == "station" and not STATION_WORD.search(f[1]):
+                    f[1] = STATION.get(f[8], "{} station").format(f[1])
                 found[kind].append(f)
     rnd = random.Random(20261225)
     with open(out, "w", encoding="utf-8") as o:

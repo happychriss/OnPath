@@ -4,8 +4,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -49,10 +54,10 @@ class MapsLoadOrderTest {
         val end = System.currentTimeMillis() + timeoutMs
         while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what – log ${server.log}"); Thread.sleep(20) }
     }
-    private fun cells(batchMs: Long = MapCells.BATCH_MS, maxBatchMs: Long = MapCells.MAX_BATCH_MS) = MapCells(CellStore(data),
+    private fun cells(batchMs: Long = MapCells.BATCH_MS, maxBatchMs: Long = MapCells.MAX_BATCH_MS, ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS, dir: File = data, packages: Boolean = false, on: CoroutineScope = scope) = MapCells(CellStore(dir),
         CellApi(server.url, server.key, "0.8.0", 2000, 2000),
-        object : NetworkStatus { override fun connected() = online; override fun unmetered() = true }, scope, "0.8.0",
-        pollDelayMs = { 30L }, backgroundPollMs = 30L, batchMs = batchMs, maxBatchMs = maxBatchMs, regionPackages = false)
+        object : NetworkStatus { override fun connected() = online; override fun unmetered() = true }, on, "0.8.0",
+        pollDelayMs = { 30L }, backgroundPollMs = 30L, batchMs = batchMs, maxBatchMs = maxBatchMs, regionPackages = packages, ownFirstMinMs = ownFirstMinMs)
 
     /**
      * What the app asks while the worker cannot send (offline, or busy in a long join): the saved and browser tours first
@@ -103,5 +108,54 @@ class MapsLoadOrderTest {
         waitFor("the rest of the trip downloaded", timeoutMs = 20_000) {
             (tripOrder.drop(1) + saved + browser).all { c -> server.log.any { it.contains("/cells/${c.path}/manifest") } }
         }
+    }
+
+    /**
+     * Owner 2026-12-25 („Ja, so bauen“): the own area is on the map as soon as it is downloaded, its neighbours and region packages
+     * come together in one more join – when they take longer than that join. When everything is quick there is one join, as before.
+     * The app ending between the two joins loses neither the own area nor what is still to come.
+     */
+    @Test fun theOwnAreaIsOnTheMapFirstAndItsNeighboursFollowTogether() {
+        val near = listOf(CellId(401, 300), CellId(400, 301), CellId(401, 301))
+        val all = near + own
+        near.forEach { server.publish(it, "v1") }
+        val packs = CellId.packagesFor(all).toSet().onEach { server.publishPackage(it, "v1") }
+        online = true
+        for ((slow, joins) in listOf(true to 2, false to 1)) {
+            server.slowMs = if (slow) 30L else 0L
+            val dir = tmp.newFolder("near-$slow")
+            val mc = cells(ownFirstMinMs = if (slow) 0L else CellLoadOrder.OWN_FIRST_MIN_MS, dir = dir, packages = true)
+            val seen = java.util.Collections.synchronizedList(ArrayList<Pair<Set<CellId>, Boolean>>())
+            val pace = java.util.Collections.synchronizedList(ArrayList<Int>()) // the joining thread's priority, per join
+            scope.launch(Dispatchers.Unconfined) { mc.generation.collect { if (it > 0) pace += Thread.currentThread().priority } }
+            scope.launch(Dispatchers.Unconfined) { mc.generation.collect { if (it > 0) seen += mc.installed.value.map { c -> c.id }.toSet() to mc.ownAreaComing() } }
+            mc.start()
+            assertFalse("nothing asked for", mc.ownAreaComing())
+            mc.request(listOf(own), CellReason.POINT)
+            assertTrue("routing data gives way to the own area", mc.ownAreaComing())
+            mc.request(near, CellReason.NEAR, ownPoint = false)
+            waitFor("all on the map") { all.all { mc.state(it) == CellState.Ready("v1") } && mc.packages.value.map { it.id }.toSet().containsAll(packs) }
+            assertEquals("slow network $slow: ${seen.toList()}", joins, seen.size)
+            assertEquals(if (slow) setOf(own) else all.toSet(), seen.first().first)
+            assertTrue("the own area is here: nothing gives way any more", seen.none { it.second })
+            assertEquals("the own area joins at full pace, what comes behind it gives way to the map", if (slow) listOf(5, 4) else listOf(5), pace.toList())
+        }
+        // the app ends between the two joins and starts without a network: the own area is there, the rest comes with the network
+        server.slowMs = 200L
+        val dir = tmp.newFolder("ended"); val first = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val before = cells(ownFirstMinMs = 0L, dir = dir, packages = true, on = first)
+        before.start()
+        before.request(listOf(own), CellReason.POINT); before.request(near, CellReason.NEAR, ownPoint = false)
+        waitFor("the first join") { before.state(own) == CellState.Ready("v1") }
+        // a dead process writes nothing more: its running download breaks off and its worker is gone before the next start opens the folder
+        online = false; server.cutAfter = 0L
+        runBlocking { first.coroutineContext.job.cancelAndJoin() }; server.cutAfter = null
+        assertEquals("ended between the joins", listOf(own), before.installed.value.map { it.id })
+        val after = cells(ownFirstMinMs = 0L, dir = dir, packages = true)
+        after.start()
+        assertTrue("usable at once, without a network", after.state(own) == CellState.Ready("v1") && after.hasDetailedMap(own.center) && after.mapDir() != null)
+        assertTrue("the rest is still wanted", near.all { after.state(it) != CellState.None && after.state(it) !is CellState.Ready })
+        server.slowMs = 0L; online = true; after.networkChanged()
+        waitFor("the rest after the restart") { all.all { after.state(it) == CellState.Ready("v1") } && after.packages.value.map { it.id }.toSet().containsAll(packs) }
     }
 }

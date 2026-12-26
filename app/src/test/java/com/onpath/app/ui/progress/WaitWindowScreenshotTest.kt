@@ -80,7 +80,7 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
 
 
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */
-    @Test fun route() = shot(points = 5) { Window(routeUi.window, listOf(WaitButton(str(Res.string.common_cancel)) {})) }
+    @Test fun route() = shot(points = 5) { Window(routeUi.window, listOf(WaitButton(str(Res.string.common_cancel), main = false) {})) }
 
 
 
@@ -104,12 +104,12 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
 
     private fun map(ui: MapLoadUi) = shot(points = 0) { Window(ui) }
 
-    @Composable private fun Window(ui: MapLoadUi) = Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+    @Composable private fun Window(ui: MapLoadUi) = Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
         MapLoadPanel(ui, MapLoadCallbacks())
     }
 
     @Composable private fun Window(ui: WaitWindowUi, buttons: List<WaitButton>) =
-        Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) { WaitWindowView(ui, buttons) }
+        Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) { WaitWindowView(ui, buttons) }
 
     /** The plan screen (as the app draws it, the map a placeholder), dimmed as Android's dialog does, then [over]. */
     private fun shot(points: Int, dim: Boolean = true, over: @Composable () -> Unit) = paparazzi.snapshot {
@@ -128,7 +128,7 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
                                 activity = Activity.HIKE, size = PlanSize.COMPACT), PlanCallbacks())
                         } })
                 }
-                if (dim) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                if (dim) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
                 over()
             }
         }
