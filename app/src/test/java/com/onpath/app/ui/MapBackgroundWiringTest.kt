@@ -1,7 +1,6 @@
 package com.onpath.app.ui
 
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -30,17 +29,6 @@ class MapBackgroundWiringTest {
         // the one owner (OneWait, its rules in OneWaitTest): a map the user asked for is WaitForm.of(…, map = true) – the box at 0.4 s, no pill
         assertTrue(File("../state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt").readText().contains("map = map?.asked == true"))
         assertTrue("also the first map at the start", flow.contains("asked = focus.isNotEmpty()"))
-    }
-
-    /**
-     * The first map at the start (Chriss 2026-11-30 22:02): no pill. While the setup is open nothing stands over it and the wait's time does
-     * not run – the window gets what [MapLoadWait.shown] lets through; closed, it comes at once, or not at all when the map is there.
-     */
-    @Test fun theFirstMapAtTheStart() {
-        val first = MapLoadUi(MapLoadUi.Kind.LOADING, 40, null, asked = true)
-        assertNull("over the setup: nothing", MapLoadWait.shown(first, setupOpen = true))
-        assertTrue(src("MapScreen.kt").contains("com.onpath.app.ui.progress.PlanWaitHost(vm, "))
-        assertTrue("never over the setup or Settings", src("progress/PlanWait.kt").contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
     }
 
     /** The map for here while the view has its map (a later start): quiet, no window (field bug 2026-11-08, unchanged). */

@@ -1,8 +1,7 @@
 package com.onpath.app.navigation
 
-import com.onpath.app.cells.CellId
+import com.onpath.app.cells.Mvt
 import com.onpath.app.cells.PmTiles
-import com.onpath.app.cells.ProtoReader
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
@@ -106,67 +105,11 @@ object StreetNames {
     /** The named lines of one MVT tile's layer [LAYER] (decompressed bytes) whose name [pick] says in [lang]. */
     fun decode(tile: ByteArray, z: Int, x: Int, y: Int, lang: String): List<Line> {
         val out = ArrayList<Line>()
-        val r = ProtoReader(tile, 0, tile.size)
-        while (r.more()) {
-            val (field, wire) = r.key()
-            if (field != 3 || wire != 2) { r.skip(wire); continue }
-            val (start, end) = r.slice()
-            var name: String? = null
-            val keys = ArrayList<String>(); val values = ArrayList<Any?>()
-            val feats = ArrayList<Long>()
-            var extent = 4096
-            val lr = ProtoReader(tile, start, end)
-            while (lr.more()) {
-                val (f, w) = lr.key()
-                when {
-                    f == 1 && w == 2 -> name = lr.string()
-                    f == 2 && w == 2 -> { val (s, e) = lr.slice(); feats += (s.toLong() shl 32) or e.toLong() }
-                    f == 3 && w == 2 -> keys += lr.string()
-                    f == 4 && w == 2 -> { val (s, e) = lr.slice(); values += value(tile, s, e) }
-                    f == 5 && w == 0 -> extent = lr.varint().toInt()
-                    else -> lr.skip(w)
-                }
-            }
-            if (name != LAYER) continue
-            for (fe in feats) {
-                val fr = ProtoReader(tile, (fe ushr 32).toInt(), (fe and 0xffffffffL).toInt())
-                var type = 0; var tags: IntArray? = null; var geom: IntArray? = null
-                while (fr.more()) {
-                    val (f, w) = fr.key()
-                    when {
-                        f == 2 && w == 2 -> tags = fr.packed()
-                        f == 3 && w == 0 -> type = fr.varint().toInt()
-                        f == 4 && w == 2 -> geom = fr.packed()
-                        else -> fr.skip(w)
-                    }
-                }
-                if (type != 2 || geom == null) continue
-                val props = HashMap<String, Any?>()
-                tags?.let { t -> var i = 0; while (i + 1 < t.size) { keys.getOrNull(t[i])?.let { k -> props[k] = values.getOrNull(t[i + 1]) }; i += 2 } }
-                val said = pick(props, lang) ?: continue
-                for (part in parts(geom)) {
-                    if (part.size < 2) continue
-                    val lat = DoubleArray(part.size) { CellId.latOf(y + part[it].second.toDouble() / extent, z) }
-                    val lon = DoubleArray(part.size) { CellId.lonOf(x + part[it].first.toDouble() / extent, z) }
-                    out += Line(said, lat, lon)
-                }
-            }
-        }
-        return out
-    }
-
-    /** Every part (MoveTo … LineTo) of an MVT line geometry, in tile coordinates. */
-    private fun parts(geom: IntArray): List<List<Pair<Int, Int>>> {
-        val out = ArrayList<ArrayList<Pair<Int, Int>>>()
-        var i = 0; var cx = 0; var cy = 0
-        while (i < geom.size) {
-            val cmd = geom[i] and 7; val count = geom[i] ushr 3; i++
-            if (cmd != 1 && cmd != 2) break
-            repeat(count) {
-                if (i + 1 >= geom.size) return out // truncated geometry
-                cx += ProtoReader.zigzag(geom[i]); cy += ProtoReader.zigzag(geom[i + 1]); i += 2
-                if (cmd == 1) out += ArrayList<Pair<Int, Int>>()
-                out.lastOrNull()?.add(cx to cy)
+        Mvt.features(tile, setOf(LAYER), Mvt.LINE) { f ->
+            val said = pick(f.props, lang) ?: return@features
+            for (part in f.parts()) {
+                if (part.size < 2) continue
+                out += Line(said, DoubleArray(part.size) { f.lat(part[it].second, y, z) }, DoubleArray(part.size) { f.lon(part[it].first, x, z) })
             }
         }
         return out
@@ -178,21 +121,6 @@ object StreetNames {
         val r = Math.toRadians(lat.coerceIn(-85.0, 85.0))
         val y = floor((1 - ln(tan(r) + 1 / cos(r)) / PI) / 2 * n).toInt().coerceIn(0, n - 1)
         return x to y
-    }
-
-    private fun value(b: ByteArray, s: Int, e: Int): Any? {
-        val r = ProtoReader(b, s, e)
-        var v: Any? = null
-        while (r.more()) {
-            val (field, wire) = r.key()
-            v = when {
-                field == 1 && wire == 2 -> r.string()
-                field in 4..6 && wire == 0 -> r.varint()
-                field == 7 && wire == 0 -> r.varint() != 0L
-                else -> { r.skip(wire); v }
-            }
-        }
-        return v
     }
 }
 

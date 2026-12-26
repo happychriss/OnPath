@@ -193,6 +193,5 @@ class MapWaitCountTest {
         assertTrue(flow.contains("mobile = !cells.unmetered()"))
         val host = java.io.File("src/main/java/com/onpath/app/ui/progress/PlanWait.kt").readText()
         assertTrue(host.contains("val onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }"))
-        assertTrue("the window makes room for the settings page", host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
     }
 }

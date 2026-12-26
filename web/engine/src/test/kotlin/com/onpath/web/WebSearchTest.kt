@@ -104,7 +104,7 @@ class WebSearchTest {
         assertEquals("the city Berlin on top ($with)", "Berlin", with.firstOrNull())
     }
 
-    /** Owner 2026-11-27: „Paris“ near Hilden – the city goes above the fuzzy rows (since 2026-12-23 over the hairdresser „Paris“ too). */
+    /** Owner 2026-11-27: „Paris“ near Hilden – the city goes above the fuzzy rows, over the hairdresser „Paris“ too. */
     @Test fun parisFromHildenPutsTheCityAboveFuzzyRows() {
         area()
         val main = File("../app/test/fixtures/photon-paris-hilden.json").readText()

@@ -15,14 +15,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.net.SocketTimeoutException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Field case 2026-12-09 (Chriss, „Perth“ on the Pixel): Photon did not answer (6 s timeout), the search showed only the
- * map's places. Now a SUBMITTED search (the keyboard's search key) asks the stand-in (Nominatim) once – never while
- * typing; when that does not answer either, the line „Die Online-Suche antwortet gerade nicht …“ shows ([SearchUi.onlineDown]).
+ * map's places. A SUBMITTED search (the keyboard's search key) asks the stand-in (Nominatim) – when it does not and what goes
+ * out before the first note is read: here; that it does, once, and both down: [SearchBestFirstTest], [TownFirstSearchTest].
  */
 class SearchFallbackTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -30,12 +28,12 @@ class SearchFallbackTest {
     private val perth = Place("o:N29277817", "Perth", "place", -31.9559, 115.8606, sub = "city", address = "Westaustralien",
         source = Place.Source.ONLINE, cc = "AU", town = "Perth")
 
-    /** Photon: a timeout, after [gate] opens (so a test can submit while it is still asking). */
-    private class Down(private val gate: CountDownLatch = CountDownLatch(0), override val sendsPosition: Boolean = false) : SearchProvider {
+    /** A service that does not answer in time. */
+    private class Down(override val sendsPosition: Boolean = false) : SearchProvider {
         val asked = AtomicInteger()
         override val attribution = "down"
         override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-            asked.incrementAndGet(); gate.await(10, TimeUnit.SECONDS); throw SocketTimeoutException("timeout")
+            asked.incrementAndGet(); throw SocketTimeoutException("timeout")
         }
     }
 
@@ -63,46 +61,6 @@ class SearchFallbackTest {
     private fun withScope(block: (CoroutineScope) -> Unit) {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try { block(scope) } finally { scope.cancel() }
-    }
-
-    @Test fun photonTimeoutThenSubmitShowsTheStandInsHit() = withScope { scope ->
-        val photon = Down(); val nominatim = Answers(listOf(perth))
-        val s = session(scope, photon, nominatim)
-        s.onQuery("Perth")
-        waitFor("Photon failed") { s.ui.onlineState == OnlineState.FAILED }
-        assertEquals("typing alone never asks the stand-in", 0, nominatim.asked.get())
-        assertTrue(s.ui.onlineDown)
-
-        s.submit()
-        waitFor("stand-in answered") { s.ui.onlineState == OnlineState.DONE }
-        assertEquals(listOf("Perth"), s.ui.results.map { it.place.name })
-        assertFalse(s.ui.onlineDown)
-        assertEquals(1, nominatim.asked.get())
-    }
-
-    @Test fun submitWhilePhotonStillAsksTakesTheStandInWhenItFails() = withScope { scope ->
-        val hold = CountDownLatch(1)
-        val photon = Down(hold); val nominatim = Answers(listOf(perth))
-        val s = session(scope, photon, nominatim)
-        s.onQuery("Perth")
-        waitFor("Photon asked") { photon.asked.get() == 1 }
-        s.submit()
-        hold.countDown()
-        waitFor("stand-in answered") { s.ui.onlineState == OnlineState.DONE }
-        assertEquals(listOf("Perth"), s.ui.results.map { it.place.name })
-        assertEquals(1, nominatim.asked.get())
-    }
-
-    @Test fun bothDownShowTheLine() = withScope { scope ->
-        val nominatim = Down()
-        val s = session(scope, Down(), nominatim)
-        s.onQuery("Perth")
-        waitFor("Photon failed") { s.ui.onlineState == OnlineState.FAILED }
-        s.submit()
-        waitFor("stand-in asked") { nominatim.asked.get() == 1 }
-        waitFor("both failed") { s.ui.onlineState == OnlineState.FAILED }
-        assertTrue(s.ui.onlineDown)
-        assertTrue(s.ui.results.isEmpty())
     }
 
     @Test fun theStandInIsNotAskedWhenPhotonAnswersNorForAShortText() = withScope { scope ->
