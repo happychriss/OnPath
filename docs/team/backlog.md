@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-26, feat/search-coverage, Chriss): parity reason (3) shared – one request of the online search reads its answer in two steps; (4) no change in the planner – what OnPath's own search covers comes with its answer, „OnPath Test“ only. Nothing to do.
 - → [hp] (cloud 2026-12-26, feat/floating-window, Chriss): parity reason (4) planner changed the same – every wait on one floating card (floatcard.ts), on a computer in the middle of the browser window. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/flat-by-plus, Chriss): parity reason (4) planner changed the same – round-trip wish, ascent: „egal“ → + → „möglichst eben“ → + → 50 m …, − the same way back, rests at „egal“. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/no-position-to-others, Chriss): parity reason (3) shared – Photon and Nominatim get text and language only, 20 rows, nearness ranked in the engine; (4) planner changed the same – `photonUrls` / `nominatimUrl` take no position. Nothing to do.
