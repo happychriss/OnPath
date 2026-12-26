@@ -4,16 +4,24 @@ T=app/src/androidTest/java/com/onpath/app/e2e/FirstMapDownloadE2ETest.kt
 build() { ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest -Ponpath.e2e=true > /tmp/b.txt 2>&1 || { echo "DIAG build $1 failed"; tail -30 /tmp/b.txt; }
   mkdir -p /tmp/apk/$1; find app/build/outputs/apk -name '*.apk' -exec cp {} /tmp/apk/$1/ \; ; ls /tmp/apk/$1 | sed "s/^/DIAG apk $1 /"; }
 L=core/src/main/kotlin/com/onpath/app/cells/CellLoadOrder.kt
-U=app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt
 cp $T /tmp/T.kt
+build own
 sed -i 's/return restBytes > 0 \&\& restMs >= minMs.*/return restBytes > 0/' $L
 grep -c "return restBytes > 0$" $L | sed 's/^/DIAG forced /'
 build real
-cp $U /tmp/U.kt
-sed -i 's/ui.turning \&\& WaitMotion.mapFlies ->/false ->/' $U; grep -c "false -> Spacer" $U | sed 's/^/DIAG own /'
-build own
-cp /tmp/U.kt $U
-sed -i 's/ui.turning \&\& WaitMotion.mapFlies ->/ui.turning ->/' $U; grep -c "ui.turning -> Spacer" $U | sed 's/^/DIAG low /'
+python3 - <<'P'
+p='app/src/main/java/com/onpath/app/ui/search/SearchSession.kt'
+s=open(p).read()
+a='val built = withContext(Dispatchers.IO) { areas.build(plan) }'
+assert s.count(a)==1
+s=s.replace(a,"""val built = withContext(Dispatchers.IO) {
+                val t = android.os.Process.myTid(); val was = android.os.Process.getThreadPriority(t)
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                try { areas.build(plan) } finally { android.os.Process.setThreadPriority(was) }
+            }""")
+open(p,'w').write(s)
+print("DIAG low 1")
+P
 build low
 git fetch -q --depth 1 origin main
 git checkout -q FETCH_HEAD -- app core state strings
