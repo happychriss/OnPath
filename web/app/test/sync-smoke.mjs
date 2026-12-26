@@ -1106,7 +1106,7 @@ check(!!after && JSON.stringify(after) !== JSON.stringify(before) && (await owne
 await O.click('#saveMore');
 await O.click('#saveAsItem');
 await O.waitForSelector('dialog.savename[open] #saveTitle');
-check((await O.textContent('dialog.savename h2')) === 'Save as …' && (await O.inputValue('#saveTitle')) === 'Meine Runde (2)', 'Save ▾ → Save as: its own dialog, "Meine Runde (2)" proposed');
+check((await O.textContent('dialog.savename[open] h2')) === 'Save as …' && (await O.inputValue('#saveTitle')) === 'Meine Runde (2)', 'Save ▾ → Save as: its own dialog, "Meine Runde (2)" proposed');
 await sendMark(O);
 await answerSave(O, 'Andere Runde');
 await sent(O);
