@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Well-known places to go for the question list, from Wikidata (https://www.wikidata.org, CC0) – not from the index's own data.
+
+  questions_sights.py OUT.tsv      # format: questions.py
+
+How well known a place is: the number of Wikipedias (and sisters) that write about it. A sample of every sort, so that the
+many churches do not decide the result. Wikidata changes daily: another day gives a slightly different list.
+"""
+import json
+import math
+import random
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+from questions import EUROPE, mistake
+
+# sort → its classes in Wikidata, the fewest articles, how many questions
+SORTS = {
+    "castle": ("Q23413 Q751876 Q16560 Q57831 Q879050 Q17715832", 12, 50), "museum": ("Q33506 Q207694 Q17431399 Q16735822 Q588140 Q2087181", 12, 40),
+    "church": ("Q2977 Q16970 Q163687 Q44613 Q160742 Q120560 Q56242215", 15, 40), "sight": ("Q4989906 Q570116 Q12518 Q839954 Q43501 Q194195 Q153562 Q12280 Q39715 Q82117", 15, 50),
+    "stadium or airport": ("Q483110 Q1248784 Q1154710 Q644371", 15, 20), "hotel": ("Q27686", 3, 60),
+}
+ASK = """SELECT ?i ?de ?en ?c ?n ?land WHERE {{ VALUES ?k {{ {classes} }} ?i wdt:P31 ?k; wikibase:sitelinks ?n; wdt:P625 ?c; wdt:P17/wdt:P297 ?land.
+FILTER(?n >= {least}) FILTER NOT EXISTS {{ ?i wdt:P576 ?gone }} OPTIONAL {{ ?i rdfs:label ?de FILTER(LANG(?de) = "de") }} OPTIONAL {{ ?i rdfs:label ?en FILTER(LANG(?en) = "en") }} }}"""
+
+
+def ask(query):
+    url = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(query)
+    for turn in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "place-search-question-list/1.0"}), timeout=90) as r:
+                return json.load(r)["results"]["bindings"]
+        except (OSError, ValueError) as e:
+            print(f"Wikidata, try {turn + 1}: {e}", file=sys.stderr)
+            time.sleep(30)
+    sys.exit("Wikidata does not answer")
+
+
+def main(out):
+    rnd, seen = random.Random(20261226), set()
+    with open(out, "w", encoding="utf-8") as o:
+        for sort, (classes, least, count) in SORTS.items():
+            found = {}
+            for b in ask(ASK.format(classes=" ".join("wd:" + c for c in classes.split()), least=least)):
+                v = {k: x["value"] for k, x in b.items()}
+                name, at = v.get("de") or v.get("en"), v["c"].removeprefix("Point(").removesuffix(")").split()
+                if v["land"] in EUROPE and name and len(at) == 2 and sum(c.isalpha() for c in name) >= 5:
+                    found.setdefault(v["i"], (name, float(at[1]), float(at[0])))
+            pool = sorted((i, f) for i, f in found.items() if i not in seen and 34 < f[1] < 71 and -25 < f[2] < 40)
+            print(f"{sort}: {len(pool)} in Wikidata")
+            time.sleep(3)
+            group = "hotel" if sort == "hotel" else "sight"
+            for k, (i, (name, lat, lon)) in enumerate(rnd.sample(pool, min(count, len(pool)))):
+                seen.add(i)
+                turn = rnd.random() * 2 * math.pi
+                me = lat + 0.27 * math.sin(turn), lon + 0.27 * math.cos(turn) / math.cos(math.radians(lat))
+                for g, text in [(group, name)] + ([(group + ", one mistake", mistake(rnd, name))] if k % 2 == 0 else []):
+                    o.write("\t".join([g, "dev" if k % 4 < 2 else "test", text, f"{lat:.5f}", f"{lon:.5f}", f"{me[0]:.4f}", f"{me[1]:.4f}"]) + "\n")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)
