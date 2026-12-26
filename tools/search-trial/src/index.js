@@ -18,7 +18,7 @@ export default {
     if (url.pathname === "/ping") return answer({});
     const q = (url.searchParams.get("q") ?? "").slice(0, 120), num = (k, d, max) => { const v = Number(url.searchParams.get(k) ?? d); return Math.abs(v) <= max ? v : d; };
     if (url.searchParams.has("cold")) memory.clear(); // measure as after a start: everything is read again
-    const started = fresh, t = Date.now(), reader = new Reader({ get: (k, o) => env.INDEX.get(k, o) }, memory);
+    const started = fresh, t = Date.now(), reader = new Reader({ get: (k, o) => env.INDEX.get((env.INDEX_DIR ?? "") + k, o) }, memory);
     fresh = false;
     try {
       const rows = await search(q, { lat: num("lat", 51.17, 85), lon: num("lon", 6.93, 180) }, reader);

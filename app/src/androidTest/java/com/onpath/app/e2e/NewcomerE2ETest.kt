@@ -184,6 +184,7 @@ class NewcomerE2ETest : E2EBase() {
         assertNotNull("marked as just saved", findFresh(By.text(Txt.s(Res.string.routes_just_saved)), 5_000))
         n.pic("my-tours")
 
+        assertTrue("the update check asked the stand-in, not GitHub", updateAsked)
         n.assertNoProblems()
     }
 

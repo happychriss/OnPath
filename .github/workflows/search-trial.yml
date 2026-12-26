@@ -9,15 +9,18 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe · time = how long the worker online takes to answer"
+        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · back = the version online before, with its index · remove = delete the worker and its bucket · quality = count the hits for all of Europe · questions = only the question lists · time = how long the worker online takes to answer"
         type: choice
-        options: [deploy, remove, quality, time]
+        options: [deploy, back, remove, quality, questions, time]
         default: deploy
       reuse:
-        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index goes online"
+        description: "quality: number of an earlier run whose country names are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index goes online"
         required: false
       countries:
         description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
+        required: false
+      before:
+        description: "quality: the quality run of an earlier index, asked the same questions with main's search, for comparison"
         required: false
 
 permissions:
@@ -25,7 +28,7 @@ permissions:
   actions: read # the artifacts of an earlier run
 
 concurrency:
-  group: search-trial
+  group: search-trial-${{ contains(fromJSON('["deploy","back","remove"]'), inputs.action) && 'online' || inputs.action }} # a build never holds up what is online
   cancel-in-progress: false
 
 env:
@@ -34,7 +37,7 @@ env:
 
 jobs:
   cloud:
-    if: inputs.action == 'deploy' || inputs.action == 'remove'
+    if: contains(fromJSON('["deploy","back","remove"]'), inputs.action)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: test
@@ -56,6 +59,8 @@ jobs:
           github-token: ${{ github.token }}
       - name: Own bucket with the index, worker online
         if: inputs.action == 'deploy'
+        env:
+          DIR: ${{ inputs.reuse }}
         run: |
           set -euo pipefail
           # the name must be free or already this worker's: never takes over an address that something else uses
@@ -66,22 +71,34 @@ jobs:
           if ! out=$(npx --yes "$WRANGLER" r2 bucket create "$BUCKET" --jurisdiction eu 2>&1); then
             echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
           fi
+          # every index in a folder of its own: the worker online keeps reading the old one until the new one is complete
           (cd index && find . -type f | sed 's|^\./||') | while read -r f; do
-            put() { npx --yes "$WRANGLER" r2 object put "$BUCKET/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null; }
+            put() { npx --yes "$WRANGLER" r2 object put "$BUCKET/$DIR/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null; }
             put || { sleep 20; put; } # Cloudflare's upload fails now and then
           done
           cd tools/search-trial
           node --test
-          npx --yes "$WRANGLER" deploy | tee -a "$GITHUB_STEP_SUMMARY"
+          npx --yes "$WRANGLER" deploy --var "INDEX_DIR:$DIR/" | tee -a "$GITHUB_STEP_SUMMARY"
+          for turn in 1 2 3 4 5 6; do
+            sleep 10
+            curl -sS -m 20 "https://$host/search?q=Meran&lat=51.17&lon=6.93" | grep -q '"Meran' && { echo "online with the index of run $DIR"; exit 0; }
+          done
+          echo "::error::the new version does not find Meran: the one before is put back"
+          npx --yes "$WRANGLER" rollback --name onpath-search-trial --message "does not answer" --yes
+          exit 1
+      - name: The version before, with its index
+        if: inputs.action == 'back'
+        run: npx --yes "$WRANGLER" rollback --name onpath-search-trial --message "by hand" --yes | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Delete worker and bucket
         if: inputs.action == 'remove'
         run: |
           set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
           # not "wrangler delete": it also lists KV namespaces, which this key may not read. Gone already (10007) is fine.
-          out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/onpath-search-trial")
+          out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/onpath-search-trial")
           jq -e '.success or any(.errors[]?; .code == 10007)' <<<"$out" > /dev/null || { jq -c .errors <<<"$out"; exit 1; }
-          for f in towns.bin.gz peaks.bin.gz cells.json.gz pack-{0..11}.bin; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "cf-r2-jurisdiction: eu" "$api/r2/buckets/$BUCKET/objects?per_page=1000" | jq -r '.result[].key' |
+            while read -r f; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu < /dev/null; done
           npx --yes "$WRANGLER" r2 bucket delete "$BUCKET" --jurisdiction eu
 
   time:
@@ -144,7 +161,7 @@ jobs:
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
             /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
             tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
-            mv "cells/$cc.stations.tsv" "cells/$cc.places.tsv" names/
+            mv "cells/$cc.stations.tsv" "cells/$cc.places.tsv" "cells/$cc.sights.tsv" names/
             rm -rf "$RUNNER_TEMP/map.osm.pbf" names/*.osm.pbf "cells/$cc"
           done
           ls -l names
@@ -156,12 +173,12 @@ jobs:
           compression-level: 0
 
   questions:
-    if: inputs.action == 'quality' && inputs.reuse == ''
+    if: inputs.action == 'quality' || inputs.action == 'questions'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Question lists from GeoNames and Overture
+      - name: Question lists from GeoNames, Overture and Wikidata
         run: |
           set -euo pipefail
           mkdir geonames questions
@@ -172,6 +189,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/questions_overture.py questions/overture.tsv
+          python3 tools/search-trial/questions_sights.py questions/sights.tsv
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: search-questions
@@ -180,7 +198,7 @@ jobs:
 
   quality:
     needs: [names, questions]
-    if: ${{ !cancelled() && inputs.action == 'quality' && (inputs.reuse != '' || (needs.names.result == 'success' && needs.questions.result == 'success')) }}
+    if: ${{ !cancelled() && inputs.action == 'quality' && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -190,29 +208,45 @@ jobs:
           node-version: "24"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: search-[nq]*
+          pattern: search-names-*
           path: data
           merge-multiple: true
           run-id: ${{ inputs.reuse || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: search-questions
+          path: data
+      - if: inputs.before != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: search-index
+          path: before
+          run-id: ${{ inputs.before }}
           github-token: ${{ github.token }}
       - name: Index of Europe, then the questions
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv
           mkdir parts
           for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
           python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv data/??.sights.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
-          ask data/overture.tsv show > hits-2.txt
-          wait $one
-          { grep " · " hits-1.txt hits-2.txt || true; } | sed 's/^hits-.[.]txt://'
-          grep -hv " · " hits-1.txt hits-2.txt | tee -a "$GITHUB_STEP_SUMMARY"
-          ask data/overture.tsv regions | tee -a "$GITHUB_STEP_SUMMARY"
+          ask data/overture.tsv show > hits-2.txt & two=$!
+          ask data/sights.tsv show > hits-3.txt
+          wait $one $two
+          { grep -h " · " hits-?.txt || true; }
+          grep -hv " · " hits-?.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -d before ]; then
+            echo "The index before, with the same questions and the search of main:" | tee -a "$GITHUB_STEP_SUMMARY"
+            git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
+            for list in questions overture sights; do node "$RUNNER_TEMP/main/tools/search-trial/ask_questions.mjs" before "data/$list.tsv" | tee -a "$GITHUB_STEP_SUMMARY"; done
+          fi
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: inputs.countries == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
