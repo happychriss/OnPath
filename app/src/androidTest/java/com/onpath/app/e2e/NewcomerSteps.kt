@@ -234,6 +234,49 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             Problems.events().filter { it.area == "tour" || it.area == "setup" }.take(12).joinToString(" | ") { it.message })
     }
 
+    /** Maps of the route are missing and no network is there (all areas but the one the phone is in are taken off the phone again). */
+    fun mapsOfTheRouteMissing() {
+        network(false)
+        val own = CellId.at(meran)
+        val gone = read { v -> v.cells.installed.value.map { it.id }.filter { it != own }.also { v.cells.delete(it, "test: maps of the route missing") } }
+        waitUntil("Plan knows that maps of the route are missing", 60_000, onTimeout = { pic("maps-not-missing"); "removed $gone; ${state()}" }) {
+            read { v -> v.offlineReady?.state.let { it != null && it != com.onpath.app.domain.OfflineReady.State.READY } && v.cells.installed.value.none { it.id in gone } }
+        }
+        android.util.Log.i("NewcomerE2E", "taken off the phone: $gone")
+    }
+
+    /**
+     * After „Los geht's“ with maps missing: the box, then the phone goes into the pocket (screen off, locked) and the network comes
+     * back later. The APP starts the tour once the maps are here – nobody touches the phone – and the track begins with the tap.
+     */
+    fun theTourStartsInThePocket() {
+        val service = com.onpath.app.recording.RecordingService
+        val end = System.currentTimeMillis() + 90_000
+        while (!service.waiting) {
+            if (System.currentTimeMillis() > end || service.state.value != null) { pic("no-start-box"); fail("„Los geht's“ with maps missing: no waiting start – ${state()}") }
+            if (read { it.setup.setupOpen }) answerGuideBeforeTour() else pause(300, "poll interval until the start waits")
+        }
+        val tap = System.currentTimeMillis()
+        assertTrue("the box shows that maps are missing", read { it.tourSession.startBox?.mapsMissing } == true)
+        pic("start-box-maps-missing")
+        device.sleep()
+        waitUntil("the app is behind the lock screen", 15_000) { !com.onpath.app.recording.AppVisibility.visible }
+        pause(20_000, "in the pocket without a network, longer than Android counts the app as just seen")
+        assertTrue("it waits and records", service.waiting && service.state.value == null)
+        network(true)
+        waitUntil("the app starts the tour by itself once the maps are here", 4 * 60_000L, onTimeout = { trail() }) { service.state.value != null }
+        assertTrue("nobody woke the phone", !device.isScreenOn && !com.onpath.app.recording.AppVisibility.visible)
+        assertTrue("it started because the maps came, not without them: ${trail()}", Problems.events().any { it.area == "tour" && "all maps are here" in it.message })
+        val id = service.state.value!!.tourId
+        val first = TourDb.get(ctx).loadSegments(id).first().first().timeMs!!
+        assertTrue("the track begins with the tap (${first - tap} ms after it)", first - tap < 15_000)
+        android.util.Log.i("NewcomerE2E", "started in the pocket ${(System.currentTimeMillis() - tap) / 1000} s after the tap, first point ${first - tap} ms after it; ${trail()}")
+        h.wakeScreen()
+        waitUntil("Navigate when the phone is taken out", 15_000, onTimeout = { pic("no-navigate"); state() }) { read { it.tourSession.mode == AppMode.NAVIGATE } }
+    }
+
+    private fun trail() = Problems.events().filter { it.area == "tour" || it.area == "recording" || it.area == "cells" }.take(25).joinToString(" | ") { it.message }
+
     /** Before a tour: notifications allowed in Android's dialog, every other step put off („Later“), as a newcomer would. */
     fun answerGuideBeforeTour() {
         val end = System.currentTimeMillis() + 60_000

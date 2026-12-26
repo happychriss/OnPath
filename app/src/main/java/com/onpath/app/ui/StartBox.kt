@@ -19,8 +19,11 @@ import kotlinx.coroutines.delay
  * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything
  * came while it was open: the box goes and the tour starts, without a second tap, also behind the lock screen ([com.onpath.app.ui.tour.TourSession]).
  */
-fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null): Message {
+fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null, ready: Boolean = true): Message {
     val go = Txt.s(Res.string.plan_bar_go)
+    // the route changed while the start waits: what is recorded stays in sight, the start is the user's (its button waits for the new route)
+    if (!box.straight && !box.mapsMissing) return Message(MessageKind.FRAGE, Txt.s(Res.string.nav_notif_wait_title), null,
+        listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel), MessageButton(go, onGo).apply { busy = !ready }), tone = ButtonTone.GO)
     val missing = box.mapsMissing
     // the maps load (variant 1A): the bar and line of the map wait behind the orange sign; without a network its own sentence
     // they load: what and why (owner); stopped, failed or nothing known: only that some are missing
@@ -46,9 +49,9 @@ internal fun boxLoad(vm: AppViewModel): StartBoxLoad? =
 @Composable
 fun StartBoxHost(vm: AppViewModel) {
     val about = vm.tourSession.startAbout
-    LaunchedEffect(about) { vm.tourSession.dropStaleStart() }
+    LaunchedEffect(about) { vm.tourSession.aboutChanged() }
     val box = vm.tourSession.startBox ?: return
-    BackHandler { vm.tourSession.startCancelled() }
+    BackHandler(enabled = !vm.tourSession.waiting) { vm.tourSession.startCancelled() } // a track is dropped only by „Abbrechen“ itself
     // the progress of the map wait behind the orange sign, every second while the maps are missing (the sign itself hides meanwhile)
     val load by androidx.compose.runtime.produceState(if (box.mapsMissing) boxLoad(vm) else null, box.mapsMissing) {
         while (box.mapsMissing) {
@@ -59,7 +62,7 @@ fun StartBoxHost(vm: AppViewModel) {
     Box(Modifier.fillMaxSize()) {
         // a large track's question comes first, in the same place ([MapDataFlow.routeAsk]); a route's was asked when it was planned
         val ask = vm.mapData.routeAsk
-        MessageSlot(if (ask != null) routeAskMessage(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) else startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled, load),
+        MessageSlot(if (ask != null) routeAskMessage(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) else startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled, load, vm.tourSession.startBoxGoes),
             MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()), Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
     }
 }

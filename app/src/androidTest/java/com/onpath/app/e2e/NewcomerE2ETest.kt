@@ -136,13 +136,15 @@ class NewcomerE2ETest : E2EBase() {
         pause(1_500, "camera fits the new route: no observable idle signal")
         n.pic("route")
 
-        // 5 · „Los geht's“ → (setup steps before a tour, answered as a person would) → Navigate
+        // 5 · „Los geht's“ while maps are missing → (setup steps before a tour, answered as a person would) → the phone in the
+        // pocket, the maps come later: the app starts the tour by itself (owner 2026-12-26)
+        n.mapsOfTheRouteMissing()
         // the button carries TalkBack's words „Let’s go · <goal>“ (primaryLabel), its shown word is „Let’s go“
         val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
         val go = findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000)
         if (go == null) { n.pic("no-go-button"); fail("no „${Txt.s(Res.string.plan_bar_go)}“ button – ${state()}") }
         go!!.click()
-        n.startTourAsAPerson()
+        n.theTourStartsInThePocket()
         val tourId = com.onpath.app.recording.RecordingService.state.value!!.tourId
         n.pic("navigate")
 

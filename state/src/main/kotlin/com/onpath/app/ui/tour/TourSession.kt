@@ -84,7 +84,8 @@ interface TourSessionHost {
 }
 
 /**
- * The ONE box before the start (owner): straight parts in the route ([straight]) and / or maps still missing ([mapsMissing]).
+ * The ONE box before the start (owner): straight parts in the route ([straight]) and / or maps still missing ([mapsMissing]);
+ * neither: the start waits after its route changed – the box says that the track is recorded ([TourSession.waiting]).
  */
 data class StartBox(val straight: Boolean, val mapsMissing: Boolean)
 
@@ -173,7 +174,12 @@ class TourSession(
      * by itself once the maps are there ([recheckMaps]). The service has to start with the tap: Android gives no recording to an app
      * that is behind the lock screen.
      */
-    private var waiting by mutableStateOf(false)
+    var waiting by mutableStateOf(false); private set
+    /**
+     * The route (or track, activity …) changed while the start waits: the recording goes on and belongs to the tour that starts next,
+     * but nothing starts by itself any more. The box stays, so no recording runs unseen; „Los geht's“ starts, „Abbrechen“ drops it.
+     */
+    private var changed = false
     private var watchJob: Job? = null
     /**
      * What the start's check and box are about: a shown track by itself, a plan by its edits and what it is routed for – not the route
@@ -194,7 +200,7 @@ class TourSession(
     /** The box before the start; null = none. */
     val startBox: StartBox? get() {
         val maps = mapsAsk && recState.value == null && mapsFor == startKey()
-        return if (straightOpen || maps) StartBox(straightOpen, maps) else null
+        return if (straightOpen || maps || waiting) StartBox(straightOpen, maps) else null
     }
 
     /** „Los geht's“ in the box can be tapped: a changed plan's new route is there (or there is none to wait for). */
@@ -205,7 +211,7 @@ class TourSession(
      * parts and maps of the whole margin. All fine → the start; else the box. Never holds a tour up: one tap more.
      */
     private fun checkStart() {
-        dropStaleStart()
+        aboutChanged()
         val of: Any? = startKey()
         val line = shown?.points ?: startRoute?.points
         val straight = shown == null && planHasStraightLegs()
@@ -220,7 +226,7 @@ class TourSession(
             mapsChecking = null; startChecking = false
             if (recState.value != null) return@mapsMissing
             if (of != startKey()) { Problems.trace("tour", "Los geht's: the plan changed during the map check – checked again"); checkStart(); return@mapsMissing }
-            straightAsk = straight; mapsAsk = missing; mapsFor = of
+            straightAsk = straight; mapsAsk = missing; mapsFor = of; changed = false
             if (missing || straight) Problems.trace("tour", "Los geht's: box before the start (${if (missing) "maps missing" else ""}${if (missing && straight) ", " else ""}${if (straight) "straight parts" else ""})")
             if (missing) {
                 if (!straight && !waiting) { waiting = true; recording.waitForMaps(activity.name, sac) }
@@ -239,9 +245,9 @@ class TourSession(
             while (mapsAsk || waiting) {
                 delay(LOOK_MS)
                 try {
-                    dropStaleStart()
-                    // a route being worked out (its maps just came) is on its way too
-                    if (waiting && wait.over(clock(), host.inFront, host.mapsLoading || startKey() == null)) startWithoutMaps() else recheckMaps()
+                    aboutChanged()
+                    // a route being worked out (its maps just came) is on its way too; after a change nothing is waited for but the user
+                    if (waiting && wait.over(clock(), host.inFront, changed || host.mapsLoading || startKey() == null)) startWithoutMaps() else recheckMaps()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -259,6 +265,7 @@ class TourSession(
         val of = mapsFor
         val line = shown?.points ?: startRoute?.points ?: return
         if (host.inFront && save.ask != null) return
+        if (waiting && changed) { newRouteLook(of, line); return }
         if (waiting && !mapsAsk && !straightOpen) { startNavigation(force = true); return } // the straight parts were routed: nothing left to ask
         if (startBox?.mapsMissing != true) return
         host.mapsMissing(line, activity, fresh = true) { missing ->
@@ -273,28 +280,46 @@ class TourSession(
         }
     }
 
+    /** The changed route in the box: its missing maps load, its straight parts are said – the start is the user's. */
+    private fun newRouteLook(of: Any?, line: List<GeoPoint>) = host.mapsMissing(line, activity, fresh = true) { missing ->
+        if (!waiting || !changed || mapsFor != of || (shown?.points ?: startRoute?.points) != line) return@mapsMissing
+        if (missing && !mapsAsk) host.loadMissingMaps(line, activity)
+        mapsAsk = missing; straightAsk = shown == null && planHasStraightLegs()
+    }
+
     /** The user is away and the maps do not come ([MapWait]), or the app is closed: the tour starts as with the box's own „Los geht's“. */
     private fun startWithoutMaps() {
-        Problems.info("tour", "Los geht's: the maps of the route did not come while the app was away – the tour starts without them")
         val missing = mapsAsk
-        startConfirmed()
+        Problems.info("tour", "Los geht's: the app is away and the start still waits${if (missing) ", maps of the route are missing" else ""} – the tour starts")
+        mapsAsk = false; straightConfirmed()
         if (missing) host.startedWithoutMaps()
     }
 
-    /** What the box is about, as state: when it changes, [dropStaleStart] forgets the tap – going back to the old choice starts nothing. */
+    /** What the box is about, as state: when it changes, [aboutChanged] forgets the tap – going back to the old choice starts nothing. */
     val startAbout: Any? get() = if (mapsAsk || waiting) planKey() else null
-    fun dropStaleStart() { if ((mapsAsk || waiting) && mapsFor != planKey()) { mapsAsk = false; if (waiting) straightAsk = false; dropWait() } }
+    fun aboutChanged() {
+        if (!mapsAsk && !waiting || mapsFor == planKey()) return
+        mapsAsk = false
+        if (waiting) {
+            Problems.trace("tour", "Los geht's: the route changed while the start waits – the recording goes on, the start is the user's")
+            changed = true; straightAsk = false; mapsFor = planKey()
+        }
+    }
 
-    /** „Los geht's“ in the box. */
-    fun startConfirmed() { mapsAsk = false; straightConfirmed() }
+    /** „Los geht's“ in the box; a changed route is looked at first, as with the plan sheet's button. */
+    fun startConfirmed() {
+        if (waiting && !startBoxGoes) return
+        if (waiting && startBox == StartBox(straight = false, mapsMissing = false)) { checkStart(); return }
+        mapsAsk = false; straightConfirmed()
+    }
 
     /** „Abbrechen“: stays in Plan, the loading goes on; what was recorded since the tap goes. */
     fun startCancelled() { mapsAsk = false; straightAsk = false; dropWait() }
 
-    private fun dropWait() { if (waiting) { waiting = false; recording.dropWait() } }
+    private fun dropWait() { if (waiting) { waiting = false; changed = false; recording.dropWait() } }
 
     /** The app is closed (swiped away) while the start waits: nobody can answer any more, the tour begins. */
-    fun close() { dropStaleStart(); if (waiting) startWithoutMaps() }
+    fun close() { aboutChanged(); if (waiting) startWithoutMaps() }
 
     private var startJob: Job? = null
     /** The start's reads of the active tour both failed: not known whether an interrupted tour waits ([readBeforeNewTour]). */
@@ -395,7 +420,7 @@ class TourSession(
                 try {
                     if (why != null) {
                         recording.startFailedSeen()
-                        if (waiting) { waiting = false; mapsAsk = false; straightAsk = false }
+                        if (waiting) { waiting = false; changed = false; mapsAsk = false; straightAsk = false }
                         // saying the reason fails: reported, and the mode step below still runs (never Navigate with no recording)
                         try {
                             sayError(why, NoticePlace.BACKGROUND)
@@ -593,7 +618,7 @@ class TourSession(
     fun startRecording() {
         Problems.trace("tour", "Tour start (${activity.name}, plan ${waypoints.size} points, " +
             (if (followLine != null) "following ${followName ?: "a route"}" else "nothing followed") + ")")
-        waiting = false; mapsAsk = false
+        waiting = false; changed = false; mapsAsk = false
         tour.start(activity.name, sac)
         // no followMe here: in Plan it briefly turned the map with the compass before Navigate took over (owner:
         // the map never turns by itself) – entering Navigate starts the following

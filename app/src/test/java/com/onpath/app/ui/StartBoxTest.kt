@@ -66,6 +66,9 @@ class StartBoxTest {
         assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", off.title)
         assertEquals(MessageProgress(43, null, paused = true), off.progress)
         assertEquals(listOf("Abbrechen", "Los geht’s"), off.buttons.map { it.label })
+        val changed = startMessage(StartBox(false, false), {}, {}, null, ready = false)
+        assertEquals("the route changed while the start waits: it says that it records", Txt.s(Res.string.nav_notif_wait_title), changed.title)
+        assertEquals("Los geht’s waits for the new route, Abbrechen never", listOf(false, true), changed.buttons.map { it.busy })
         assertNull("all there: no bar", startMessage(StartBox(true, false), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(100, null, false, null)).progress)
     }
 
@@ -179,17 +182,17 @@ open class StartBoxScreenshotTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428, density = Density.create(420)),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 3400, xdpi = 428, ydpi = 428, density = Density.create(420)),
         showSystemUi = false,
     )
 
     @Test fun boxes() {
-        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428,
+        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 3400, xdpi = 428, ydpi = 428,
             density = Density.create(420), fontScale = scale) })
         paparazzi.snapshot {
             OnPathTheme {
                 Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (b in listOf(StartBox(false, true), StartBox(true, true)))
+                    for (b in listOf(StartBox(false, true), StartBox(true, true), StartBox(false, false)))
                         MessageCard(startMessage(b, {}, {}))
                     MessageCard(routeAskMessage(420L * 1_048_576, {}, {}))
                 }
