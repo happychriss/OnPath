@@ -4,10 +4,14 @@
 export async function measure(ask, wait, say) {
   const QUESTIONS = ["Bozn", "Meraan", "Olive Hilden", "Restaurant Olive in Hilden", "Mittelstraße 40 Hilden", "Laurinstraße 5 Algund", "Rue des Clefs Colmar", "Insbruck"];
   const ROUNDS = 3, PAUSE = 8000, GAP = 200, PINGS = 5;
-  const net = [], cold = [], warm = [], all = ROUNDS * (PINGS + 2 * QUESTIONS.length);
+  const net = [], cold = [], warm = [], why = {}, all = ROUNDS * (PINGS + 2 * QUESTIONS.length);
   let done = 0, failed = 0, place = "?";
   const one = async (path, keep) => {
-    try { keep(await ask(path)); } catch { failed++; }
+    try { keep(await ask(path)); } catch (e) { // the service's own errors by their number, the rest is the way there
+      failed++;
+      const reason = /^\d{3}$/.test(e?.message) ? "Dienst " + e.message : e?.name === "TimeoutError" ? "Zeitlimit" : e?.name === "TypeError" ? "Netz" : "Antwort unlesbar";
+      why[reason] = (why[reason] ?? 0) + 1;
+    }
     say(++done, all);
     await wait(GAP);
   };
@@ -25,7 +29,7 @@ export async function measure(ask, wait, say) {
     const way = at(net, 0.5), ms = list.map((x) => x.ms);
     return { half: at(ms, 0.5), most: at(ms, 0.9), storage: at(list.map((x) => x.storage), 0.5), rest: at(list.map((x) => Math.max(0, x.ms - way - x.storage)), 0.5) };
   };
-  return { net: at(net, 0.5), cold: line(cold), warm: line(warm), fresh: [...cold, ...warm].filter((x) => x.fresh).length, count: cold.length + warm.length, failed, place };
+  return { net: at(net, 0.5), cold: line(cold), warm: line(warm), fresh: [...cold, ...warm].filter((x) => x.fresh).length, count: cold.length + warm.length, failed, why, place };
 }
 
 /** The result as text; the limits are the trial's (README.md). */
@@ -36,7 +40,7 @@ export function report(r) {
   return `Suche auf Abruf, ${r.count} Suchen über ${r.place}
 ${part("Alles neu gelesen", r.cold, 1000)}
 ${part("Orte schon im Speicher", r.warm, 500)}
-Frisch gestartet: ${r.fresh}, Fehler: ${r.failed}`;
+Frisch gestartet: ${r.fresh}, Fehler: ${r.failed}${r.failed ? ` (${Object.entries(r.why).map(([k, n]) => `${n} × ${k}`).join(", ")})` : ""}`;
 }
 
 export const PAGE = `<!DOCTYPE html>
@@ -65,8 +69,9 @@ let hidden = document.hidden;
 document.addEventListener("visibilitychange", () => { hidden ||= document.hidden; });
 navigator.wakeLock?.request("screen").catch(() => {}); // expected: not every browser keeps the screen on
 const ask = async (path) => {
-  const t = performance.now(), r = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(15000) }), body = await r.json();
-  if (!r.ok) throw new Error(r.status);
+  const t = performance.now(), r = await fetch(path, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(r.status); // before the body: Cloudflare's own error pages are not JSON
+  const body = await r.json();
   return { ms: performance.now() - t, body };
 };
 const r = await measure(ask, (ms) => new Promise((ok) => setTimeout(ok, ms)), (n, all) => { el("bar").value = n / all; });

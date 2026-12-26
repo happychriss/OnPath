@@ -193,4 +193,5 @@ test("the page's measurement splits network and storage, and counts failures ins
   assert.deepEqual([r.net, r.failed, r.count, r.fresh, r.place], [40, 1, 47, 1, "DUS"]);
   assert.deepEqual(r.cold, { half: 1200, most: 1200, storage: 1000, rest: 160 });
   assert.match(report(r), /Alles neu gelesen: Ziel verfehlt[^]*Orte schon im Speicher: Ziel erreicht/);
+  assert.match(report(r), /Fehler: 1 \(1 × [^)]+\)$/);
 });
