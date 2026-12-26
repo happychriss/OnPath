@@ -282,8 +282,18 @@ object TimeLeft {
      */
     fun minutes(s: Int): Int = ((s.coerceAtLeast(0) + 59) / 60).coerceAtLeast(1)
 
-    /** „7 Min.“ / "7 min" ([minutes]). */
+    /** „Noch ca. 7 Min.“ / "About 7 min left" ([minutes]): the phone measures it. */
     fun barLabel(s: Int): String = Txt.s(Res.string.wait_bar_min, minutes(s))
+
+    /**
+     * While the map server builds, nothing is measured, but the user is never left without a word (owner 2026-12-26): the
+     * server's estimate ([s] seconds) as „Etwa 12 Min.“, „Ein paar Minuten“ without one, „Dauert noch etwas“ once it is past ([late]).
+     */
+    fun buildLabel(s: Int?, late: Boolean): String = when {
+        late -> Txt.s(Res.string.wait_build_late)
+        s == null -> Txt.s(Res.string.wait_build_few)
+        else -> Txt.s(Res.string.wait_build_min, minutes(s))
+    }
 }
 
 /**

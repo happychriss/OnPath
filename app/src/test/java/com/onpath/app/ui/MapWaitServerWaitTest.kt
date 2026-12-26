@@ -73,7 +73,7 @@ class MapWaitServerWaitTest {
         assertEquals(MapLoadUi.BUILD_TITLE, u.window.title)
         assertEquals(Txt.s(Res.string.maps_build_new_few), u.window.note)
         // the server's time only at the bar's right end (Chriss 2026-12-06, Fassung C)
-        assertEquals(com.onpath.app.domain.TimeLeft.barLabel(u.secondsLeft!!), u.window.barLabel)
+        assertEquals(com.onpath.app.domain.TimeLeft.buildLabel(u.secondsLeft!!, false), u.window.barLabel)
         assertTrue("at least the server's 10 minutes: ${u.window.barLabel}", com.onpath.app.domain.TimeLeft.minutes(u.secondsLeft!!) >= 10)
         assertNull(u.window.line)
     }

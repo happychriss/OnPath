@@ -5,7 +5,7 @@
 // own rule and limits (WaitForm, WaitPillPlace – web-ready, asked through the engine: waitengine.ts). The page holds no
 // number of its own: what shows and where the pill stands come from the engine.
 import { waitForm, waitLimits, waitPillTop } from './waitengine';
-import { ICON } from './loadoverlay';
+import { FloatCard, blockTaps, cancelButton } from './floatcard';
 
 /** One thing the user waits for on the map. */
 export interface WaitSource {
@@ -120,72 +120,49 @@ export class WaitFaces {
 
 /**
  * The round-trip search's box (the app's SuggestWaitWindow: from the faces' 5 s, „Rundtouren werden gesucht“, Cancel – owner
- * 2026-11-19 „könnte auch als Overlay kommen mit der Option Abbrechen“) in the wait window's look (loadoverlay.ts, style.css
- * .waitwin): the sign, the title, ONE bar – the routing data's bytes while they load (the app's line „Wegedaten werden
- * geladen …“), else the calm running bar (the page measures no phase of the search: no number) –, Cancel. Modal like the
- * app's dialog. Before it, from the search's start, the map takes no press (the app's PressBlocker).
+ * 2026-11-19 „könnte auch als Overlay kommen mit der Option Abbrechen“): the floating card (floatcard.ts) with ONE bar – the
+ * routing data's bytes while they load (the app's line „Wegedaten werden geladen …“), else the calm running bar (the page
+ * measures no phase of the search: no number) –, Cancel. Before it, from the search's start, the map takes no press (the
+ * app's PressBlocker).
  */
 export class SuggestWaitBox {
-  private el: HTMLElement | null = null;
-  private veil: HTMLElement | null = null;
+  private card: FloatCard | null = null;
   private block: HTMLElement | null = null;
+  private title = '';
+  private cancelText = '';
 
-  constructor(private mapBox: () => HTMLElement, private at: () => { x: number; y: number }) {}
+  constructor(private mapBox: () => HTMLElement) {}
 
-  get shown() { return !!this.el; }
+  get shown() { return !!this.card; }
 
   /** The search begins: the map takes no press. */
   begin() {
     if (this.block) return;
     const b = this.block = document.createElement('div');
     b.className = 'suggestblock';
-    b.setAttribute('aria-hidden', 'true');
-    for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu', 'wheel'] as const)
-      b.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    blockTaps(b);
     this.mapBox().append(b);
   }
 
   /** The box opens (the faces' 5 s): [title], [cancel] = the search's Cancel. */
   open(title: string, cancelText: string, cancel: () => void) {
-    if (this.el) return;
-    const v = this.veil = document.createElement('div');
-    v.className = 'waitveil';
-    v.setAttribute('aria-hidden', 'true');
-    for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu', 'wheel'] as const)
-      v.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
-    document.body.append(v);
-    const el = this.el = document.createElement('div');
-    el.id = 'suggestwait';
-    el.className = 'waitwin';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="wwhead"><span class="wwsign"></span><span class="wwtitle"></span></div>'
-      + '<div class="wwprog"><div class="wwbar pieces"><span class="pc run"><i></i></span></div></div>'
-      + '<div class="wwfoot"><span class="wwline"></span><button type="button" class="wwcancel"></button></div>';
-    el.querySelector('.wwsign')!.innerHTML = ICON.route;
-    el.querySelector('.wwtitle')!.textContent = title;
-    const b = el.querySelector<HTMLButtonElement>('.wwcancel')!;
-    b.textContent = cancelText;
-    b.onclick = () => cancel();
-    document.body.append(el);
-    const a = this.at();
-    el.style.left = `${Math.round(a.x)}px`;
-    el.style.top = `${Math.round(Math.max(8 + el.offsetHeight / 2, Math.min(a.y, innerHeight - 8 - el.offsetHeight / 2)))}px`;
+    if (this.card) return;
+    this.title = title; this.cancelText = cancelText;
+    this.card = new FloatCard('suggestwait', cancel);
+    this.progress(null, null);
+    this.card.open();
+    this.card.modal(true);
   }
 
   /** What is measured: the routing data's share loaded (0..1; null = nothing measured – the running bar) and its line. */
   progress(fraction: number | null, line: string | null) {
-    const pc = this.el?.querySelector<HTMLElement>('.pc');
-    if (!pc || !this.el) return;
-    pc.classList.toggle('run', fraction == null);
-    (pc.firstElementChild as HTMLElement).style.width = fraction == null ? '0%' : `${(Math.max(0, Math.min(1, fraction)) * 100).toFixed(1)}%`;
-    this.el.querySelector('.wwline')!.textContent = line ?? '';
+    this.card?.set({ title: this.title, bar: { percent: 0, pieces: 1, filled: fraction ?? 0, running: fraction == null ? 0 : -1 },
+      status: line ?? undefined, button: cancelButton(this.cancelText) });
   }
 
-  /** The search is over (cards, failure, Cancel): box, veil and the map's block go. */
+  /** The search is over (cards, failure, Cancel): box and the map's block go. */
   end() {
-    this.el?.remove(); this.el = null;
-    this.veil?.remove(); this.veil = null;
+    this.card?.close(); this.card = null;
     this.block?.remove(); this.block = null;
   }
 }

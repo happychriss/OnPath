@@ -31,7 +31,7 @@ for (const lang of ['de', 'en']) {
     const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
       activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
     await gotoLink(p, url + `index.html?lang=${lang}&slowRoute=2500#p=` + code);
-    await p.evaluate(() => { window.__ww = []; setInterval(() => { const w = document.getElementById('waitwin'); const s = w ? `${w.dataset.pct} | ${w.querySelector('.wwtitle').textContent} | ${[...w.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent).join(', ')} | ${w.querySelector('.wwline').textContent}` : '-';
+    await p.evaluate(() => { window.__ww = []; setInterval(() => { const w = document.getElementById('waitwin'); const s = w ? `${w.dataset.pct} | ${w.querySelector('.wwtitle').textContent} | ${(window.__wait.overlay().now?.steps ?? []).map((l) => l.state + ':' + l.label).join(', ')} | ${w.querySelector('.wwline').textContent}` : '-';
       if (window.__ww.at(-1)?.s !== s) window.__ww.push({ t: Math.round(performance.now()), s }); }, 100); });
     let shot = 0;
     for (let i = 0; i < 60 && shot < 3; i++) {

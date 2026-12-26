@@ -5,6 +5,7 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.MapLoadService
 import com.onpath.app.domain.ActionPercent
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,7 +29,7 @@ class SameAreaCountTest {
     }
 
     /** The wait window over the route's areas; it says which ones it waits for, as MapDataFlow.mapLoadUi does. */
-    private fun window(states: Map<CellId, CellState>) = MapWait().also { counted.window(route.toSet()) }.update(route, states, sizes, null, null, 0)!!.count!!.substringBefore(" ·")
+    private fun window(states: Map<CellId, CellState>) = MapWait().also { counted.window(route.toSet()) }.update(route, states, sizes, null, null, 0)!!.let { Txt.s(Res.string.maps_bg_areas_count, it.regionsDone, it.regions) }
 
     @Test fun theAreasOnThePhoneBeforeCountInBoth() {
         val states = route.drop(4).associateWith<CellId, CellState> { CellState.Queued(1, null, wait = "day") }

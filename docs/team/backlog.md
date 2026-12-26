@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-26, feat/floating-window, Chriss): parity reason (4) planner changed the same – every wait on one floating card (floatcard.ts), on a computer in the middle of the browser window. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/flat-by-plus, Chriss): parity reason (4) planner changed the same – round-trip wish, ascent: „egal“ → + → „möglichst eben“ → + → 50 m …, − the same way back, rests at „egal“. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/no-position-to-others, Chriss): parity reason (3) shared – Photon and Nominatim get text and language only, 20 rows, nearness ranked in the engine; (4) planner changed the same – `photonUrls` / `nominatimUrl` take no position. Nothing to do.
 - → [hp] (cloud 2026-12-26, wait windows from the bottom, Chriss): parity reason (1) app only – sheet, layout and „Abbrechen“ of a place's map (the planner keeps no maps); new shared file `core/…/cells/PlaceCancel.kt` (compiled there, unused); (3) shared – LoadAmount says „2 von 2 MB“ once all is here, the wait window's button reads „OK“. The planner's wait window stays in the middle of its wide map. Nothing to do.

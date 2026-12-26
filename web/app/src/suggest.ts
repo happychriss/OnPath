@@ -70,8 +70,6 @@ export interface SuggestHost {
   loopChanged?(): void;
   /** The page's three faces of waiting (waitfaces.ts): the search's pill and box. */
   faces?: WaitFaces;
-  /** The middle of the free map (the box's centre). */
-  waitAt?(): { x: number; y: number };
 }
 /** The suggestion's map drawings – what the eye hides while held (main.ts peek). */
 export const SUGGEST_LAYERS = ['suggest-loop-casing', 'suggest-loop', 'suggest-start'] as const;
@@ -186,7 +184,7 @@ export function setupSuggest(host: SuggestHost) {
   }
 
   /** The search's wait: the map takes no press; the faces bring the pill, then the box (Cancel = close). */
-  const box = new SuggestWaitBox(() => map.getContainer(), () => host.waitAt?.() ?? { x: innerWidth / 2, y: innerHeight / 2 });
+  const box = new SuggestWaitBox(() => map.getContainer());
   function waiting(mine: number) {
     box.begin();
     host.faces?.start('suggest', {

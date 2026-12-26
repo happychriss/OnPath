@@ -143,10 +143,12 @@ class WaitProgressTest {
 
     /** Chriss 2026-12-06, Fassung C: the time left at the bar's right end – whole minutes rounded up, never „0 min“. */
     @Test fun timeLeftAtTheBarInWholeMinutes() {
-        assertEquals("under a minute is 1", "1 min", TimeLeft.barLabel(18))
-        assertEquals("1 min", TimeLeft.barLabel(60))
-        assertEquals("rounded up", "2 min", TimeLeft.barLabel(61))
-        assertEquals("4 min", TimeLeft.barLabel(185))
+        assertEquals("under a minute is 1", "About 1 min left", TimeLeft.barLabel(18))
+        assertEquals("About 1 min left", TimeLeft.barLabel(60))
+        assertEquals("rounded up", "About 2 min left", TimeLeft.barLabel(61))
+        assertEquals("About 4 min left", TimeLeft.barLabel(185))
+        // while the server builds there is always a word (Chriss 2026-12-26: „irgendwas müssen wir angeben“)
+        assertEquals(listOf("About 4 min", "A few minutes", "Taking a bit longer"), listOf(TimeLeft.buildLabel(185, false), TimeLeft.buildLabel(null, false), TimeLeft.buildLabel(0, true)))
         assertEquals("never 0", 1, TimeLeft.minutes(0))
         assertEquals("never 0, also below", 1, TimeLeft.minutes(-5))
         assertEquals(7, TimeLeft.minutes(400))
