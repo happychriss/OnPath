@@ -106,7 +106,7 @@
     <string name="maps_row_area_south">Gebiet im Süden</string>
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
-    <string name="maps_to_background">Weitermachen</string>
+    <string name="maps_to_background">OK</string>
     <string name="maps_sign_route">Route lädt</string>
     <string name="maps_sign_around">Umgebung lädt</string>
     <string name="maps_sign_loading">Karte lädt</string>
@@ -164,7 +164,7 @@
     <string name="maps_first_note">Danach auch ohne Netz verfügbar.</string>
     <string name="maps_first_ask_why">Warum lädt OnPath die Karte?</string>
     <string name="maps_first_ask_longer">Warum dauert es länger?</string>
-    <string name="maps_first_goes_on">Die Karte lädt dabei weiter.</string>
+    <string name="maps_first_goes_on">Nach OK lädt die Karte weiter.</string>
     <string name="maps_first_why_slow">Die Daten kommen gerade langsam an.</string>
     <string name="maps_first_why_loading">Damit dein Standort auf deinem Handy bleibt, laden wir jetzt die Karte herunter.</string>
     <string name="maps_first_why_offline">Damit dein Standort auf deinem Handy bleibt, lädt OnPath die Karte herunter, sobald du online bist.</string>

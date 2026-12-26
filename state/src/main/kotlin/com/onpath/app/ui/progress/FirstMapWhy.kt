@@ -32,4 +32,8 @@ object FirstMapWhy {
             answer = why + " " + Txt.s(Res.string.maps_first_why_sent),
             goesOn = if (offline) null else Txt.s(Res.string.maps_first_goes_on))
     }
+
+    /** Any wait window while the server builds the map (owner 2026-12-26): why it takes longer folds out here too, the sentence as it is. */
+    fun folded(w: WaitWindowUi): WaitWindowUi = if (w.question != null || w.note != MapLoadUi.BUILD_NEW_TEXT) w
+        else w.copy(note = null, question = Txt.s(Res.string.maps_first_ask_longer), answer = w.note)
 }

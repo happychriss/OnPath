@@ -47,8 +47,10 @@ data class MapLoadUi(
     val late: Boolean = false,
     /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner: Madrid is not „deine Gegend“). */
     val here: Boolean = true,
-    /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „Weitermachen“ closes it, „Abbrechen“ stops the load. */
+    /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „OK“ closes it, „Abbrechen“ stops the load. */
     val firstMap: Boolean = false,
+    /** A place's map nothing else needs: the window has „Abbrechen“ too ([MapLoadWait.stoppable]). */
+    val stoppable: Boolean = false,
     /** The server builds the map for this place first (queued / building): the window says so (owner, Hinweistext 12). */
     val building: Boolean = false,
     /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, owner) – its own line says so. */
@@ -284,6 +286,14 @@ object MapLoadWait {
      */
     fun waits(job: CellJob, viewWithoutDetail: Boolean): Boolean =
         job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
+
+    /**
+     * „Abbrechen“ may stop [job]'s load (owner 2026-12-26): a searched or tapped place while no plan and no tour ([touring],
+     * also one that waits for its maps to start) is there. A
+     * route's maps are never stopped here – the way would run over a hole; there „OK“ is the way out.
+     */
+    fun stoppable(job: CellJob?, planned: Boolean, touring: Boolean): Boolean =
+        job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned && !touring
 
     /** Of [job] the areas the modal waits for: at a point its own area, the neighbours come behind it (owner 2026-12-25); a route's all. */
     fun areas(job: CellJob, onPhone: (CellId) -> Boolean): Set<CellId> = job.own?.let { if (onPhone(it)) emptySet() else setOf(it) } ?: job.cells.toSet()

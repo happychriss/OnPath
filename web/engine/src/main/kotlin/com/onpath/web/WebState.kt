@@ -297,6 +297,11 @@ object WebRules {
     fun flightMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, base: Int): String =
         com.onpath.app.domain.MapFlight.ms(com.onpath.app.routing.GeoPoint(lat, lon), zoom, com.onpath.app.routing.GeoPoint(toLat, toLon), toZoom, view, base).toString()
 
+    /** [MapFlight.aboveMs] for the detailed map (softdetail.ts): when a flight of [ms] is above FlightLook's zoom by its clock; null = never. */
+    fun flightAboveMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, ms: Int): String =
+        com.onpath.app.domain.MapFlight.aboveMs(com.onpath.app.routing.GeoPoint(lat, lon), zoom, com.onpath.app.routing.GeoPoint(toLat, toLon), toZoom, view, ms,
+            com.onpath.app.domain.FlightLook.HIDE_BELOW_ZOOM).toString()
+
     /** [com.onpath.app.domain.FlightLook] for the page (softdetail.ts). */
     fun flightLook(): String = with(com.onpath.app.domain.FlightLook) {
         """{"farM":$FAR_M,"below":$HIDE_BELOW_ZOOM,"fadeMs":$FADE_MS,"waitMs":$WAIT_MS,"sources":"${DETAIL_SOURCES.joinToString(" ")}"}"""
@@ -418,6 +423,8 @@ object WebStateApi {
     @JvmStatic @JSExport fun cancelCamera(points: String, routeLine: String): String = WebRules.cancelCamera(points, routeLine)
     @JvmStatic @JSExport fun flightMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, base: Int): String =
         WebRules.flightMs(lat, lon, zoom, toLat, toLon, toZoom, view, base)
+    @JvmStatic @JSExport fun flightAboveMs(lat: Double, lon: Double, zoom: Double, toLat: Double, toLon: Double, toZoom: Double, view: Double, ms: Int): String =
+        WebRules.flightAboveMs(lat, lon, zoom, toLat, toLon, toZoom, view, ms)
     @JvmStatic @JSExport fun flightLook(): String = WebRules.flightLook()
     @JvmStatic @JSExport fun wholeRouteSettleMs(): String = WebRules.settleMs()
     @JvmStatic @JSExport fun wholeRouteFitsFirst(touchedSince: Boolean, sameLine: Boolean): String = WebRules.fitsFirstRoute(touchedSince, sameLine)

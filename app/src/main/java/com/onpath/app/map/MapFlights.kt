@@ -42,7 +42,7 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
             override fun onFinish() { if (mine == no) { flying = false; detail.arrive(soft = !stutters()); arrived() } }
         }
         flying = ms > 0
-        if (flying && far(goal?.target)) { WaitMotion.mapFlies = true; detail.flightStarts() } else { WaitMotion.mapFlies = false; detail.now() }
+        if (flying && far(goal?.target)) { WaitMotion.mapFlies = true; detail.flightStarts(aboveMs(goal!!.target!!, goal.zoom, ms)) } else { WaitMotion.mapFlies = false; detail.now() }
         if (ms > 0) map.animateCamera(update, ms, end) else map.moveCamera(update, end)
     }
 
@@ -52,6 +52,14 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
         return MapFlight.ms(GeoPoint(from.latitude, from.longitude), now.zoom, GeoPoint(to.latitude, to.longitude), zoom,
             view = (maxOf(map.width, map.height) / density).toDouble(), base = base,
             slow = stutters(), animate = ValueAnimator.areAnimatorsEnabled())
+    }
+
+    /** When the flight is above the zoom at which the detailed map goes, by its clock. */
+    private fun aboveMs(to: LatLng, zoom: Double, ms: Int): Int? {
+        val now = map.cameraPosition
+        val from = now.target ?: return null
+        return MapFlight.aboveMs(GeoPoint(from.latitude, from.longitude), now.zoom, GeoPoint(to.latitude, to.longitude), zoom,
+            view = (maxOf(map.width, map.height) / density).toDouble(), ms = ms, zoom = FlightLook.HIDE_BELOW_ZOOM)
     }
 
     private fun stutters() = ReliefAuto.stutters(MapJank.tally.recent())

@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import com.onpath.app.BuildConfig
 import com.onpath.app.MainActivity
 import com.onpath.app.cells.CellId
@@ -147,7 +148,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         shot("planned")
 
-        // „Weitermachen“ in the loading window only hides it: the map loads on (Chriss 2026-11-29 22:10; Pixel 7
+        // „OK“ in the loading window only hides it: the map loads on (Chriss 2026-11-29 22:10; Pixel 7
         // 2026-11-30 01:34: after it nothing came any more, also with a network)
         val trento = GeoPoint(46.0700, 11.1200)
         val there = CellId.at(trento)!!
@@ -157,8 +158,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
         waitUntil("the loading window for the second area", 20_000L, onTimeout = { shot("no-second-window"); state() }) { window() != null }
         scenario.onActivity { vm(it).mapData.cancelLoadModal() }
-        assertTrue("Weitermachen closes the window", window() == null)
-        waitUntil("the second area loads on after Weitermachen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        assertTrue("OK closes the window", window() == null)
+        waitUntil("the second area loads on after OK", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
         // the map store it came with: its neighbours are joined after it (owner 2026-12-25), each join a newer one
         var withArea = "?"
         scenario.onActivity { a -> withArea = vm(a).dataFiles.mapDir().name }
@@ -186,29 +187,48 @@ class FirstMapDownloadE2ETest : E2EBase() {
     /** Pictures over the map: MapLibre's own and a StillPicture. */
     private fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
 
-    /** A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
+    /**
+     * A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). The flight runs by the clock: when
+     * the emulator draws nothing in its first two seconds, the camera is never seen above zoom 10 and the detailed map stays. A red
+     * check says so ([course]): every camera move since the start, what is away, and the words on the screen.
+     */
     private fun farFlightShowsOnlyTheOverviewThenTheDetails() {
+        val moves = java.util.Collections.synchronizedList(ArrayList<String>())
+        var t0 = SystemClock.uptimeMillis()
+        val onMove = org.maplibre.android.maps.MapLibreMap.OnCameraMoveListener {
+            mapOf?.let { m -> moves += "${SystemClock.uptimeMillis() - t0}:${"%.1f".format(java.util.Locale.ROOT, m.cameraPosition.zoom)}" } }
+        fun course(): String {
+            var layers = ""
+            onMap { m -> m.style?.layers.orEmpty().let { l -> layers = "${l.count { it.minZoom > 20f }} of ${l.size} layers away" } }
+            val words = device.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> runCatching { o.text }.getOrNull() } // expected: a word gone meanwhile
+            return "camera moves (ms:zoom) ${moves.toList()}; $layers; on the screen $words"
+        }
         try {
             fun roads(): Float { var z = -1f; onMap { m -> z = m.style?.getLayer("road-motorway")?.minZoom ?: -1f }; return z }
             val before = roads()
             val still = pictures()
             var low = 99.0
             val far = GeoPoint(27.26, 33.81)
+            onMap { m -> mapOf = m; m.addOnCameraMoveListener(onMove) }
+            t0 = SystemClock.uptimeMillis()
             scenario.onActivity { it.let(::vm).events.add(com.onpath.app.ui.UiEvent.CenterOn(far, 14.0)) }
-            waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}" }) {
+            waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}; ${course()}" }) {
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom) }
                 roads() > 20f
             }
-            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low" }) {
+            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low; ${course()}" }) {
                 var there = false
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom); there = kotlin.math.abs(m.cameraPosition.target!!.latitude - far.lat) < 0.01 && m.cameraPosition.zoom > 13.9 }
                 there
             }
-            assertTrue("the flight goes out and in again (lowest zoom $low)", low < 8)
-            waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}" }) {
+            assertTrue("the flight goes out and in again (lowest zoom $low; ${course()})", low < 8)
+            waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}; ${course()}" }) {
                 roads() == before && pictures() == still
             }
-        } finally { device.executeShellCommand("settings put global animator_duration_scale 0") }
+        } finally {
+            onMap { m -> m.removeOnCameraMoveListener(onMove) }
+            device.executeShellCommand("settings put global animator_duration_scale 0")
+        }
     }
 
     private var mapOf: org.maplibre.android.maps.MapLibreMap? = null

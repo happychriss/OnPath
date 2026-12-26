@@ -33,13 +33,16 @@ data class LoadAmount(
         return if (all <= 0) null else (got.coerceIn(0, all) * 100 / all).toInt().coerceAtMost(99)
     }
 
+    /** What is here of [known], in whole MB; all of it is the whole („2 von 2 MB“, never „1 von 2“ for 1.6 MB). */
+    private val gotOfKnown: Int get() = if (got >= known) up(known) else (got.coerceAtLeast(0) / MB).toInt()
+
     /** The line; null = nothing to load. */
     val text: String? get() {
         val gotMb = (got / MB).toInt()
         return when {
             exact && known <= 0 -> null
             exact && got <= 0 -> Txt.s(Res.string.maps_bytes, up(known))
-            exact -> Txt.s(Res.string.maps_bytes_count, (got.coerceAtMost(known) / MB).toInt(), up(known))
+            exact -> Txt.s(Res.string.maps_bytes_count, gotOfKnown, up(known))
             gotMb <= 0 -> Txt.s(Res.string.maps_bytes_under, mostMb)
             else -> Txt.s(Res.string.maps_bytes_got, gotMb, mostMb)
         }
@@ -49,7 +52,7 @@ data class LoadAmount(
     val signText: String? get() = when {
         !exact -> Txt.s(Res.string.maps_bytes_under, mostMb)
         known <= 0 -> null
-        else -> Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, known) / MB).toInt(), up(known))
+        else -> Txt.s(Res.string.maps_bytes_count, gotOfKnown, up(known))
     }
 
     companion object {

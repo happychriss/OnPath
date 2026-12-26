@@ -81,6 +81,12 @@ object AppUpdater {
     /** The GitHub API as the update check asks it; the tests point it at a local server with short times. */
     data class Api(val base: String = "https://api.github.com", val retryPauseMs: Long = 3_000L, val readTimeoutMs: Int = 20_000)
 
+    /**
+     * Emulator tests only: who answers the update check instead of GitHub, so that a 504 there never turns a test red. Only the
+     * call itself is replaced – an answer the app cannot use is a problem as ever. Null in the app.
+     */
+    @androidx.annotation.VisibleForTesting @Volatile var connectForTests: ((URL) -> HttpURLConnection)? = null
+
     /** The update server is the likely trouble, not the phone's connection: GitHub said 5xx, did not answer in time or sent something unreadable. */
     class ServerBusy(what: String, cause: Exception? = null) : java.io.IOException(what, cause)
 
@@ -121,7 +127,8 @@ object AppUpdater {
      * exceptions on other answers and network errors.
      */
     private fun getJsonOnce(api: Api, path: String): String? {
-        val conn = (URL(api.base + path).openConnection() as HttpURLConnection).apply {
+        val url = URL(api.base + path)
+        val conn = (connectForTests?.invoke(url) ?: url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = api.readTimeoutMs
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", UserAgent.of(BuildConfig.VERSION_NAME))

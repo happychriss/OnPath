@@ -27,6 +27,8 @@ interface Slices {
   saveConfirm(input: string, savedId: number): string;
   /** The app's LongRouteCancelCamera.after (WebRules): `[[lat, lon], …]` to fit, or null = the map stays. */
   cancelCamera(points: string, routeLine: string): string;
+  /** The app's MapFlight.aboveMs (WebRules): when the flight is above the zoom of its detailed map; "null" = never. */
+  flightAboveMs(lat: number, lon: number, zoom: number, toLat: number, toLon: number, toZoom: number, view: number, ms: number): string;
   /** The app's MapFlight.ms (WebRules). */
   flightMs(lat: number, lon: number, zoom: number, toLat: number, toLon: number, toZoom: number, view: number, base: number): string;
   /** The app's FlightLook (WebRules). */
@@ -89,8 +91,10 @@ export function slice<T>(fn: keyof Slices, ...args: (string | number | boolean)[
 export function flightMs(map: maplibregl.Map, center: maplibregl.LngLatLike, zoom: number, base: number): number {
   if (!sliceExports()) return base;
   const c = map.getCenter(), to = maplibregl.LngLat.convert(center), box = map.getContainer();
-  farFlight(map, to);
-  return slice<number>('flightMs', c.lat, c.lng, map.getZoom(), to.lat, to.lng, zoom, Math.max(box.clientWidth, box.clientHeight), base) ?? base;
+  const way = [c.lat, c.lng, map.getZoom(), to.lat, to.lng, zoom, Math.max(box.clientWidth, box.clientHeight)] as const;
+  const ms = slice<number>('flightMs', ...way, base) ?? base;
+  farFlight(map, to, slice<number>('flightAboveMs', ...way, ms));
+  return ms;
 }
 
 let settle: number | null = null;

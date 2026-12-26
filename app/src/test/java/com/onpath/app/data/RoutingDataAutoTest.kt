@@ -287,7 +287,7 @@ class RoutingDataAutoTest {
         assertNull(l.status)
     }
 
-    /** Routing parts loading for an older route's corridor are dropped; a point's part stays. */
+    /** Routing parts loading for an older route's corridor, or for a place cancelled, are dropped; what something else needs stays. */
     @Test fun corridorPartsFollowThePlan() {
         val l = loader(Net(online = false))
         val other = "E10_N45.rd5:E10_N46"
@@ -296,6 +296,18 @@ class RoutingDataAutoTest {
         assertEquals(listOf(other), l.keepCorridor(emptyList()))
         assertEquals(listOf(meran), l.status?.names)
         assertTrue(l.keepCorridor(emptyList()).isEmpty())
+
+        // „Abbrechen“ at a searched place (captain 2026-12-26): only what its window alone asked for goes
+        val east = "E10_N45.rd5:E11_N45"
+        l.ensure(listOf(meran, other, east), place = true) // meran: the point above
+        l.ensure(listOf(east)) // a browser tour opened meanwhile
+        assertEquals(listOf(other), l.cancelPlace(keep = emptyList()))
+        assertEquals(listOf(meran, east), l.status?.names)
+        l.ensure(listOf(other), place = true)
+        assertTrue("the own position needs it", l.cancelPlace(keep = listOf(other)).isEmpty())
+        l.ensure(listOf(other), corridor = true) // „Los geht's“ meanwhile: the start waits for it
+        assertTrue("the waiting start needs it", l.cancelPlace(keep = emptyList()).isEmpty())
+        assertEquals(listOf(meran, east, other), l.status?.names)
     }
 
     /**
