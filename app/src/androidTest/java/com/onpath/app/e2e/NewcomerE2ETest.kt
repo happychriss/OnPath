@@ -134,6 +134,7 @@ class NewcomerE2ETest : E2EBase() {
         n.pic("route")
 
         // PROOF (throwaway branch, never merged): what the map shows on a route without its map and without a network
+        waitUntil("everything of the route is here", 6 * 60_000L, onTimeout = { state() }) { n.read { v -> v.offlineReady?.state == com.onpath.app.domain.OfflineReady.State.READY } && n.loadUi() == null }
         n.pic("proof-before-with-map")
         n.network(false)
         n.read { v -> v.cells.installed.value.map { it.id }.also { v.cells.delete(it, "proof: no map at all on the route") } }
@@ -141,6 +142,7 @@ class NewcomerE2ETest : E2EBase() {
             n.read { v -> v.offlineReady?.let { it.state == com.onpath.app.domain.OfflineReady.State.MISSING && it.missingMapM > 100 } == true && v.cells.installed.value.isEmpty() }
         }
         pause(4_000, "the map redraws without the areas")
+        device.findObject(By.text(Txt.s(Res.string.maps_to_background)))?.click(); pause(1_500, "a window goes")
         n.pic("proof-plan-without-map")
         val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
         (findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000) ?: error("no go – ${state()}")).click()
