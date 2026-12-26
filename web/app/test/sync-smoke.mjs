@@ -629,12 +629,12 @@ await L.waitForSelector('dialog#unpairDialog[open]', { timeout: 10_000 }).catch(
 const unpairWin = () => L.evaluate(() => { const u = document.getElementById('unpairDialog'), ph = document.querySelector('dialog.phone');
   if (!u) return { open: false, phoneShown: !!ph?.checkVisibility({ visibilityProperty: true }), phoneOpen: !!ph?.open };
   const r = u.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  const bs = [...u.querySelectorAll('button')], row = u.querySelector('.row.end');
+  const bs = [...u.querySelectorAll('button')], row = u.querySelector('.floatrow');
   return { open: u.open, shown: u.checkVisibility(), onTop: u.contains(top), phoneOpen: !!ph?.open, phoneShown: !!ph?.checkVisibility({ visibilityProperty: true }),
     title: u.querySelector('h2').textContent, text: u.querySelector('.utext').textContent, wipe: document.getElementById('unpairWipe').checked,
     label: u.querySelector('.wipegrid label[for="unpairWipe"]').textContent.trim(), hint: u.querySelector('.wipegrid p').textContent,
     buttons: bs.map((b) => b.id + ':' + b.textContent).join('|'), focused: document.activeElement?.id,
-    goRed: getComputedStyle(document.getElementById('unpairGo')).color === 'rgb(198, 40, 40)',
+    goRed: getComputedStyle(document.getElementById('unpairGo')).backgroundColor === 'rgb(198, 40, 40)',
     oneRow: bs.length === 2 && bs.every((b) => b.parentElement === row) && Math.abs(bs[0].getBoundingClientRect().top - bs[1].getBoundingClientRect().top) < 1,
     right: Math.abs(bs[1].getBoundingClientRect().right - row.getBoundingClientRect().right) < 1, unsent: document.getElementById('unpairUnsent').hidden };
 });

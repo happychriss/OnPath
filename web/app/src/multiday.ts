@@ -229,7 +229,7 @@ export class MultiDay {
 
   /** „Weiter: Tage festlegen“ / „Als Mehrtagestour planen“ / the overview's name or limits: one box, everything under each other. */
   async daysBox(focus?: 'days' | 'hours' | 'ascent') {
-    if (document.querySelector('dialog.daysbox')) return;
+    if (document.querySelector('dialog.daysbox[open]')) return;
     if (!this.h.routedPlan()) { this.h.status(t('plan_calculating')); return; }
     const now = this.h.tour();
     const d = document.createElement('dialog');

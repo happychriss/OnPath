@@ -1943,7 +1943,12 @@ function askLinkMaps(points: LatLon[]) {
     if (!absent) { await a.release(true); return; }
     const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); overlay.question(false, !send); void a.release(send); };
     a.quietRest(true);
-    overlay.question(true); // the one message: the wait window keeps quiet until the answer (as for nearmaps)
+    // one window at a time: the plan's own wait window first, then the question (the app's PlanTop.routeAsk) – and while
+    // that stands the wait window keeps quiet (as for nearmaps)
+    await ready;
+    const from = performance.now();
+    while (document.getElementById('waitwin') || document.body.dataset.planning === '1' || (!state.plan && performance.now() - from < 1500)) await new Promise((r) => setTimeout(r, 150));
+    overlay.question(true);
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
       title: newcomer ? t('web_near_welcome') : t('web_near_question_plain'), detail: newcomer ? t('web_near_question_plain') : undefined,
@@ -3447,7 +3452,7 @@ async function replaceAsksNow(): Promise<boolean> {
 }
 async function askReplace(): Promise<'keep' | 'bin' | null> {
   if (!(await replaceAsksNow())) return 'keep';
-  if (document.querySelector('dialog.replaceask')) return null; // one question at a time
+  if (document.querySelector('dialog.replaceask[open]')) return null; // one question at a time
   closeMenus();
   const choice = await new Promise<'save' | 'bin' | null>((done) => {
     const d = document.createElement('dialog');
@@ -3973,7 +3978,7 @@ $('spots').addEventListener('click', (e) => {
 /** Full credits (the app's Settings → About, MAP_CREDITS); the map shows "© OpenStreetMap · OpenMapTiles" (the app's MAP_CREDIT). */
 /** "?" (and Help → Keyboard shortcuts): every key the page knows, one dialog. */
 function keysDialog() {
-  if (document.querySelector('dialog.keys')) return;
+  if (document.querySelector('dialog.keys[open]')) return;
   const d = document.createElement('dialog');
   d.className = 'share keys';
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : t('web_key_ctrl');

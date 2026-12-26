@@ -191,7 +191,7 @@ check(/is about \d+ km away/.test(farText) && (/Calculating takes about /.test(f
 await page.locator('dialog.longroute').screenshot({ path: path.join(here, '../../engine/build/far-from-route.png') }).catch(() => {});
 await page.click('#lrFresh');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1, null, { timeout: 10_000 }).catch(() => {});
-check(!(await page.$('dialog.longroute')) && await pins() === 1 && (await summaryText()).includes('1 point · Hilden'), 'Start a new route here: only Hilden');
+check(!(await page.$('dialog.longroute[open]')) && await pins() === 1 && (await summaryText()).includes('1 point · Hilden'), 'Start a new route here: only Hilden');
 await page.click('#undo');
 await page.waitForFunction(() => document.getElementById('summary').textContent.includes('Algund'), null, { timeout: 10_000 }).catch(() => {});
 check(await pins() === 1 && (await summaryText()).includes('1 point · Algund') && !(await page.$('dialog.longroute')), 'undo: the point in Algund is back, no question');
@@ -337,11 +337,11 @@ await page.click('#closePlans');
 // overview (owner 2026-11-13)
 await page.click('#menuPlans');
 await page.waitForSelector('dialog.plans[open] li.draft');
-const rec = await page.evaluate(() => ({ head: document.querySelector('dialog.plans li.sectionhead')?.textContent,
-  pale: !!document.querySelector('dialog.plans li.draft .tile svg path[opacity]'), enlarge: !!document.querySelector('dialog.plans li.draft .enlarge'),
-  tab: document.querySelector('dialog.plans li.draft .tile')?.getAttribute('tabindex'),
-  btns: [...document.querySelectorAll('dialog.plans li.draft .rowacts button')].map((b) => b.textContent.trim()),
-  menu: [...document.querySelectorAll('dialog.plans li.draft .rowmenu button')].map((b) => b.textContent.trim()) }));
+const rec = await page.evaluate(() => ({ head: document.querySelector('dialog.plans[open] li.sectionhead')?.textContent,
+  pale: !!document.querySelector('dialog.plans[open] li.draft .tile svg path[opacity]'), enlarge: !!document.querySelector('dialog.plans[open] li.draft .enlarge'),
+  tab: document.querySelector('dialog.plans[open] li.draft .tile')?.getAttribute('tabindex'),
+  btns: [...document.querySelectorAll('dialog.plans[open] li.draft .rowacts button')].map((b) => b.textContent.trim()),
+  menu: [...document.querySelectorAll('dialog.plans[open] li.draft .rowmenu button')].map((b) => b.textContent.trim()) }));
 check(rec.head === 'DRAFT' && rec.pale && !rec.enlarge && rec.tab === '-1' && JSON.stringify(rec.btns) === '["Plan","Save","Delete"]' && JSON.stringify(rec.menu) === '["Rename","Export GPX"]',
   `My tours: RECENT, the draft's pale line (no ⤢, tile no tab stop), Plan · Save · Delete, ⋮ Rename · Export GPX (${JSON.stringify(rec)})`);
 await page.click('dialog.plans li.draft .tile');
