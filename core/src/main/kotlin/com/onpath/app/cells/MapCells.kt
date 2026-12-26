@@ -922,7 +922,7 @@ class MapCells(
             return IDLE_MS
         }
         if (!network.connected()) {
-            pending.forEach { set(it.id, CellState.Offline(Txt.s(Res.string.maps_err_no_connection))) }
+            pending.forEach { setAsked(it.id, CellState.Offline(Txt.s(Res.string.maps_err_no_connection))) }
             return 60_000L
         }
         try {
