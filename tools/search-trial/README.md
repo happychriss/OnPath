@@ -4,10 +4,12 @@ A place search for Europe without a server of its own: a Cloudflare Worker reads
 app only; it touches no planner, no map server and no production.
 
 **The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
-stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay. All cells lie in a few big
-files that are read in ranges. The worker (`src/`) keeps the first two in memory, takes the towns a query may mean, reads
-their areas and the person's own side by side and, for an address, the numbers of the matching streets. At most three waits
-in a row: towns (only after a start), areas, house numbers.
+stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay.
+The first two lists are cut into some 2,600 small pieces by the letters of the words ("shards"): by the first two, and, for a mistake in
+one of those, by the first and third and by the second and third. All pieces lie in one file, all cells in a few big ones, read in
+ranges. A question reads the pieces of its words and the person's own area side by side; when no name is said so, the pieces for a mistake;
+then the areas of the towns it may mean and, for an address, the numbers of the matching streets. So nothing big is loaded after a start, and
+the index can cover the world. Pieces and areas stay in the worker's memory (`MEMORY`) and in Cloudflare's cache.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) and kinds that the
