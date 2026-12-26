@@ -30,6 +30,10 @@ class StartBoxLoadTest {
         assertEquals("the time at the bar's right end", "2 Min.", l.barLabel)
         assertNull(l.offlineTitle)
         assertTrue(!l.paused)
+        assertTrue("they load", l.loading)
+        assertTrue("one failed: they will not all come by themselves", !StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120).copy(failed = 1))!!.loading)
+        val held = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120).copy(serverWait = "off"))!!
+        assertTrue("the server holds them: the bar stands, nothing loads", held.paused && !held.loading)
     }
 
     @Test fun withoutAReliableTimeOnlyTheCount() {

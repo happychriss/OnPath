@@ -26,10 +26,14 @@ fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: St
     val go = Txt.s(Res.string.plan_bar_go)
     val missing = box.mapsMissing
     // the maps load (variant 1A): the bar and line of the map wait behind the orange sign; without a network its own sentence
-    val maps = if (missing) load?.offlineTitle ?: Txt.s(Res.string.plan_maps_not_all) else null
+    // they load: what and why (owner); stopped, failed or nothing known: only that some are missing
+    val loads = missing && load?.loading == true && load.offlineTitle == null
+    val maps = if (missing) load?.offlineTitle ?: Txt.s(if (loads) Res.string.plan_maps_loading else Res.string.plan_maps_not_all) else null
+    val why = if (!loads) null else listOfNotNull(Txt.s(Res.string.plan_maps_loading_why),
+        Txt.s(Res.string.plan_maps_then_starts).takeIf { box.startsItself }).joinToString(" ")
     val progress = load?.takeIf { missing }?.let { MessageProgress(it.percent, it.line, it.paused, it.barLabel) }
     val buttons = listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel), MessageButton(go, onGo).apply { icon = Icons.Filled.Warning })
-    return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", buttons = buttons, tone = ButtonTone.WARN, progress = progress)
+    return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", why, buttons = buttons, tone = ButtonTone.WARN, progress = progress)
     else Message(MessageKind.FRAGE, Txt.s(Res.string.plan_straight_title), listOfNotNull(Txt.s(Res.string.plan_straight_text), maps).joinToString("\n"),
         buttons, tone = ButtonTone.WARN, progress = progress)
 }
@@ -38,6 +42,9 @@ fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: St
 fun routeAskMessage(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit): Message =
     Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_ask_title), Txt.s(Res.string.plan_maps_ask_text, "${(bytes + 524_288) / 1_048_576} MB"),
         listOf(MessageButton(Txt.s(Res.string.setup_later), onLater), MessageButton(Txt.s(Res.string.maps_btn_load), onLoad)), tone = ButtonTone.EDIT)
+
+private fun boxLoad(vm: AppViewModel): StartBoxLoad? =
+    StartBoxLoad.of(vm.mapData.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis()))
 
 /** The box where every Plan box stands, above whatever page „Los geht’s“ was tapped on. */
 @Composable
@@ -54,9 +61,9 @@ fun StartBoxHost(vm: AppViewModel) {
         }
     }
     // the progress of the map wait behind the orange sign, every second while the maps are missing (the sign itself hides meanwhile)
-    val load by androidx.compose.runtime.produceState<StartBoxLoad?>(null, box.mapsMissing) {
+    val load by androidx.compose.runtime.produceState(if (box.mapsMissing) boxLoad(vm) else null, box.mapsMissing) {
         while (box.mapsMissing) {
-            value = StartBoxLoad.of(vm.mapData.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis())); delay(1_000)
+            value = boxLoad(vm); delay(1_000)
         }
         value = null
     }

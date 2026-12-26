@@ -686,7 +686,7 @@ class TourSessionFlowTest {
     @Test fun missingMapsAskBeforeTheStartAndLosGehtsStarts() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
         ui { session.startNavigation() }
-        assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
+        assertEquals(StartBox(straight = false, mapsMissing = true, startsItself = true), session.startBox)
         assertEquals(listOf("a.b.c.d.e"), mapsAsked)
         assertTrue("what is missing is asked for while the box is open", log.any { it.startsWith("loadMissingMaps(a.b.c.d.e") })
         assertEquals("nothing sent", emptyList<String>(), actions())
@@ -720,7 +720,7 @@ class TourSessionFlowTest {
         assertEquals("an old answer starts nothing", emptyList<String>(), actions())
         mapsMissingNow = true
         ui { newest(true) }
-        assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
+        assertEquals(StartBox(straight = false, mapsMissing = true, startsItself = true), session.startBox)
         assertFalse(session.startChecking)
     }
 
@@ -733,10 +733,10 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         routeNow = routeFor(plan.points.toList())
         ui { mapsDone!!(true) }
-        assertEquals("the box for the same plan", StartBox(straight = false, mapsMissing = true), session.startBox)
+        assertEquals("the box for the same plan", StartBox(straight = false, mapsMissing = true, startsItself = true), session.startBox)
         assertEquals("asked once, not again for the new object", 1, mapsAsked.size)
         routeNow = routeFor(plan.points.toList())
-        assertEquals("routed again while it is open: the box stays", StartBox(straight = false, mapsMissing = true), session.startBox)
+        assertEquals("routed again while it is open: the box stays", StartBox(straight = false, mapsMissing = true, startsItself = true), session.startBox)
         ui { session.startCancelled() }
         mapsHold = true
         ui { session.startNavigation() }
@@ -770,7 +770,7 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         look()
         assertEquals("the start takes what Plan knows, the open box looks again", listOf(false, true), mapsFresh)
-        assertEquals("still loading: the box stays", StartBox(straight = false, mapsMissing = true), session.startBox)
+        assertEquals("still loading: the box stays", StartBox(straight = false, mapsMissing = true, startsItself = true), session.startBox)
         mapsMissingNow = false; inFront = false
         look()
         assertEquals("the phone is locked: it waits", emptyList<String>(), actions())
@@ -822,7 +822,7 @@ class TourSessionFlowTest {
         shownNow = ShownTrack(null, "Shown track", listOf(listOf(far, a, b)), emptyList(), 1.0, 0.0, 0.0, 1.0)
         ui { session.startNavigation() }
         assertEquals(listOf("fab"), mapsAsked)
-        assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
+        assertEquals(StartBox(straight = false, mapsMissing = true, startsItself = true), session.startBox)
         assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadMissingMaps(") })
         ui { session.startConfirmed() }
         assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })

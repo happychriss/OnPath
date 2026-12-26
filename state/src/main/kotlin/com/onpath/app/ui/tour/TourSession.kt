@@ -77,8 +77,11 @@ interface TourSessionHost {
     fun prepareVoice() = Unit
 }
 
-/** The ONE box before the start (owner): straight parts in the route ([straight]) and / or maps still missing ([mapsMissing]). */
-data class StartBox(val straight: Boolean, val mapsMissing: Boolean)
+/**
+ * The ONE box before the start (owner): straight parts in the route ([straight]) and / or maps still missing ([mapsMissing]);
+ * [startsItself]: the tour starts once they are here ([TourSession.recheckMaps]) – the box says so only then.
+ */
+data class StartBox(val straight: Boolean, val mapsMissing: Boolean, val startsItself: Boolean = false)
 
 /**
  * The tour's session: the mode (Plan / Navigate) and what entering one does, Start ("Los geht's":
@@ -181,7 +184,7 @@ class TourSession(
     /** The box before the start; null = none. */
     val startBox: StartBox? get() {
         val maps = mapsAsk && recState.value == null && mapsFor == startKey()
-        return if (straightOpen || maps) StartBox(straightOpen, maps) else null
+        return if (straightOpen || maps) StartBox(straightOpen, maps, startsItself = maps && startsWhenLoaded && (shown != null || !planHasStraightLegs())) else null
     }
 
     /**

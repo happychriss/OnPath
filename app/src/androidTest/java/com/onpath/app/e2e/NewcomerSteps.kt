@@ -33,7 +33,6 @@ import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_go_here
-import com.onpath.strings.plan_maps_not_all
 import com.onpath.strings.routes_just_saved
 import com.onpath.strings.routes_saved_open
 import com.onpath.strings.routes_track_saved
@@ -220,7 +219,6 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
      * second tap (Chriss 2026-12-26).
      */
     fun startTourAsAPerson() {
-        val notAll = Txt.s(Res.string.plan_maps_not_all)
         val end = System.currentTimeMillis() + 4 * 60_000L
         var sawNotAll = false
         pause(1_500, "the guide, the box or Navigate comes after the tap")
@@ -228,7 +226,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             if (System.currentTimeMillis() > end) { pic("no-navigate"); fail("no tour after „Los geht's“ – ${state()}") }
             when {
                 read { it.setup.setupOpen } -> answerGuideBeforeTour()
-                findFresh(By.text(notAll), 0) != null -> { if (!sawNotAll) { sawNotAll = true; pic("start-box-maps-loading") }; pause(1_000, "the maps of the route load") }
+                read { it.tourSession.startBox != null } -> { if (!sawNotAll) { sawNotAll = true; pic("start-box-maps-loading") }; pause(1_000, "the maps of the route load") }
                 else -> pause(500, "poll interval until Navigate")
             }
         }

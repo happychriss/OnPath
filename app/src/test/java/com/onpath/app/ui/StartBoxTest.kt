@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import java.util.Locale
+import com.onpath.strings.*
 
 /** The one box before a tour starts and a large route's question (Chriss 2026-11-29 22:14 / 22:25 / 22:28): words, buttons, where they hang. */
 class StartBoxTest {
@@ -55,7 +56,13 @@ class StartBoxTest {
     /** V1A (Chriss 2026-12-03 22:50): the bar and line of the map wait in the box; without a network the box says what is here. */
     @Test fun whileTheMapsLoadTheBoxShowsTheirProgress() {
         val loading = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, "3 von 7 Kartenbereichen", false, null))
-        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", loading.title)
+        assertEquals(Txt.s(Res.string.plan_maps_loading), loading.title)
+        assertEquals("the start is not promised here", Txt.s(Res.string.plan_maps_loading_why), loading.detail)
+        val starts = startMessage(StartBox(false, true, startsItself = true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, false, null))
+        assertEquals(Txt.s(Res.string.plan_maps_loading_why) + " " + Txt.s(Res.string.plan_maps_then_starts), starts.detail)
+        val stopped = startMessage(StartBox(false, true, startsItself = true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, null))
+        assertEquals("failed or held: as before", Txt.s(Res.string.plan_maps_not_all), stopped.title)
+        assertNull(stopped.detail)
         assertEquals(MessageProgress(43, "3 von 7 Kartenbereichen"), loading.progress)
         val off = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, "Offline: 3 von 7 Karten da, der Rest kommt mit Netz."))
         assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", off.title)
