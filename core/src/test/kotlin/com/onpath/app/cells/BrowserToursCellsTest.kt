@@ -22,12 +22,12 @@ class BrowserToursCellsTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var server: FakeDoorman
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val a = CellId(543, 361); private val b = CellId(544, 361); private val c = CellId(545, 361)
+    private val a = CellId(543, 361); private val b = CellId(544, 361); private val c = CellId(545, 361); private val d = CellId(546, 361)
     private lateinit var data: File
 
     @Before fun setUp() {
         server = FakeDoorman(tmp.newFolder("server")); data = tmp.newFolder("data")
-        listOf(a, b, c).forEach { server.publish(it, "v1") }; server.buildPolls = 0
+        listOf(a, b, c, d).forEach { server.publish(it, "v1") }; server.buildPolls = 0
     }
     @After fun tearDown() { scope.cancel(); server.close() }
 
@@ -68,7 +68,7 @@ class BrowserToursCellsTest {
 
     /**
      * „Abbrechen“ at a searched place (captain 2026-12-26): the place's own area stops; the one a browser tour needs too loads on, as the
-     * tour's – and the one of the own position. Before, all of the window's areas went.
+     * tour's – and the one of the own position, and of a tour that waits for its maps to start. Before, all of the window's areas went.
      */
     @Test fun abbrechenAtAPlaceLetsABrowserToursAreaLoadOn() {
         var online = false
@@ -76,12 +76,14 @@ class BrowserToursCellsTest {
         mc.start()
         mc.request(listOf(a), CellReason.POINT, ownPoint = true)
         mc.request(listOf(b, c), CellReason.NEAR, ownPoint = false)
+        mc.request(listOf(d), CellReason.POINT, ownPoint = true)
         mc.browserTours(setOf(b), emptySet()) // the tour came after the search: its area is asked for already
-        assertEquals(setOf(b, c), mc.cancelPlace(setOf(a, b, c), here = { it == c }))
+        mc.keepCorridor(listOf(d)) // „Los geht's“ on a track: the start waits for this one
+        assertEquals(setOf(b, c, d), mc.cancelPlace(setOf(a, b, c, d), here = { it == c }))
         assertEquals(CellState.None, mc.state(a))
         online = true
         mc.networkChanged()
-        waitFor("the browser tour's and the own position's area") { listOf(b, c).all { mc.state(it) == CellState.Ready("v1") } }
+        waitFor("the browser tour's, the own position's and the waiting start's area") { listOf(b, c, d).all { mc.state(it) == CellState.Ready("v1") } }
         assertEquals("the place's stays stopped", CellState.None, mc.state(a))
     }
 }

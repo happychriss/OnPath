@@ -380,6 +380,45 @@ class CoreFieldE2ETest : E2EBase() {
     }
 
     /**
+     * „Los geht's“ while maps load, the phone in the pocket at once (owner 2026-12-26, captain): the service starts with the tap and
+     * records; the tour begins behind the lock screen – where Android starts no recording – and its first point is from the tap. When the
+     * maps are there is the session's part (TourSessionFlowTest). Given up instead: no tour is left.
+     */
+    @Test fun aStartThatWaitsForItsMapsRecordsFromTheTapAndBeginsBehindTheLockScreen() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = TourDb.get(ctx)
+        val client = com.onpath.app.recording.ServiceRecordingClient(ctx)
+        fun waiting() = com.onpath.app.recording.RecordingService.waiting
+        scenario.onActivity { client.waitForMaps(Activity.HIKE.name, 2) }
+        waitUntil("the service records and waits", 10_000) { waiting() && db.findActiveRecording() != null }
+        val dropped = db.findActiveRecording()!!.id
+        assertNull("no tour for the app yet", client.state.value)
+        scenario.onActivity { client.dropWait() }
+        waitUntil("given up: the service waits no more", 10_000) { !waiting() }
+        assertNull("… and nothing is left of it", db.getTour(dropped))
+
+        val tap = System.currentTimeMillis()
+        scenario.onActivity { client.waitForMaps(Activity.HIKE.name, 2) }
+        waitUntil("the service records and waits again", 10_000) { waiting() }
+        device.pressHome(); device.sleep()
+        try {
+            pause(30_000, "in the pocket, longer than Android still counts the app as just seen")
+            assertTrue("it still waits", waiting() && client.state.value == null)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { client.start(Activity.HIKE.name, 2) }
+            waitUntil("the tour runs", 10_000) { client.state.value != null }
+            val d0 = client.state.value!!.distanceM
+            waitUntil("it goes on recording behind the lock screen", 40_000) { (client.state.value?.distanceM ?: 0.0) > d0 + 5 }
+            val id = client.state.value!!.tourId
+            val first = db.loadSegments(id).first().first().timeMs!!
+            assertTrue("its first point is from the tap, not from the start (${first - tap} ms)", first - tap < 15_000)
+            assertTrue("the clock runs since the tap", client.state.value!!.elapsedS >= 30)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { client.stop() }
+            waitUntil("the tour has ended", 20_000) { client.state.value == null }
+            db.deleteTour(id)
+        } finally { device.wakeUp() }
+    }
+
+    /**
      * Chriss 2026-12-03 22:30–22:37, option A („Geplant ändert sich nur beim Speichern“, replaces the owner's rule of 2026-11-07
      * that updated the route in place): a saved plan changed and started again with "Los geht's" leaves THAT route as it was
      * saved; the tour's copy (tour_plan) is the changed plan; a short recording (0 m here) is not kept, so its plan goes under Entwurf.

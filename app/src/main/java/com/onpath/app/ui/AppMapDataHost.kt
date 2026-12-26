@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** The app's [MapDataFlow.Host]: each member hands the call to the view model member the slice's old body called. */
 class AppMapDataHost(private val vm: AppViewModel) : MapDataFlow.Host {
     override val mode: AppMode get() = vm.tourSession.mode
+    override val startWaits: Boolean get() = vm.tourSession.waiting
     override val recState: StateFlow<RecState?> get() = vm.recState
     override val waypoints: List<GeoPoint> get() = vm.plan.points
     override val route: PlannedRoute? get() = vm.route

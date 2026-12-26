@@ -35,7 +35,7 @@ class TourInterruptedReceiver : BroadcastReceiver() {
         val tour = TourDb.get(app).findActiveRecording() ?: return
         // No background location (owner, before Google Play): a location service may only start from the visible app,
         // so the notification asks to open OnPath and tap Continue – no point is lost before the restart.
-        RecordingService.createChannels(app)
+        RecordingChannels.create(app)
         val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(app, RecordingService.CHANNEL_NAV)

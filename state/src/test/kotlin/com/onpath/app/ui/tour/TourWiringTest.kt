@@ -474,7 +474,7 @@ class TourWiringTest {
     @Test fun theSessionRunsOnTheThreadsItIsGivenAndTheStartIsOneMainTurn() {
         assertFalse(sessionSlice.contains("init {"))
         assertEquals(0, count(sessionSlice, "Dispatchers."))
-        assertEquals("the left-over check, the start-up check, startFailed, state, startJob, the read before a new tour", 6, count(sessionSlice, "scope.launchSafe("))
+        assertEquals("the left-over check, the start-up check, startFailed, state, startJob, the read before a new tour, the wait for the maps", 7, count(sessionSlice, "scope.launchSafe("))
         assertEquals(1, count(sessionSlice, "scope.launchSafe(\"app\", \"start-up work\", io) {"))
         assertEquals(2, count(sessionSlice, ".collect"))
         assertEquals("five returns to main by name (the start mode, the second read's Navigate, the question, the reads-failed mark, the read before a new tour)", 5, count(sessionSlice, "withContext(main)"))

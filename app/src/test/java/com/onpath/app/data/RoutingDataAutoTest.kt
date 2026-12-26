@@ -305,6 +305,8 @@ class RoutingDataAutoTest {
         assertEquals(listOf(meran, east), l.status?.names)
         l.ensure(listOf(other), place = true)
         assertTrue("the own position needs it", l.cancelPlace(keep = listOf(other)).isEmpty())
+        l.ensure(listOf(other), corridor = true) // „Los geht's“ meanwhile: the start waits for it
+        assertTrue("the waiting start needs it", l.cancelPlace(keep = emptyList()).isEmpty())
         assertEquals(listOf(meran, east, other), l.status?.names)
     }
 

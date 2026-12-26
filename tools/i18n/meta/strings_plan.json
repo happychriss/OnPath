@@ -1360,12 +1360,19 @@
     "confidence": "sicher",
     "max": 30
   },
-  "plan_maps_all_here": {
+  "plan_maps_loading": {
     "area": "Route hints",
-    "context": "Box before „Los geht’s“: every map of the route came while it was open (Chriss 2026-12-03, sentence A)",
+    "context": "Box before „Los geht’s“ while the route's maps load: its title (Chriss 2026-12-26)",
     "priority": 1,
     "confidence": "sicher",
-    "max": 30
+    "max": 60
+  },
+  "plan_maps_loading_why": {
+    "area": "Route hints",
+    "context": "… the line under it: why they load",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 70
   },
   "plan_maps_offline_count": {
     "area": "Route hints",

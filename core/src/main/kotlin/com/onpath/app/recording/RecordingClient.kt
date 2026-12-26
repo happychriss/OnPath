@@ -9,6 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
  */
 object RecordingWire {
     const val ACTION_START = "com.onpath.app.START"
+    /** „Los geht's“ while maps of the route still load: record from now on, the tour itself begins with [ACTION_START]. */
+    const val ACTION_WAIT = "com.onpath.app.WAIT"
+    /** The start that waited is off (Abbrechen, another route): what it recorded goes, the service ends. */
+    const val ACTION_DROP_WAIT = "com.onpath.app.DROP_WAIT"
     const val ACTION_PAUSE = "com.onpath.app.PAUSE"
     const val ACTION_RESUME = "com.onpath.app.RESUME"
     const val ACTION_STOP = "com.onpath.app.STOP"
@@ -51,6 +55,9 @@ data class RecordingCommand(val action: String, val extras: Map<String, Any> = e
         fun start(activity: String, sac: Int) = RecordingCommand(RecordingWire.ACTION_START,
             mapOf(RecordingWire.EXTRA_ACTIVITY to activity, RecordingWire.EXTRA_SAC to sac))
         fun continueTour(tourId: Long) = RecordingCommand(RecordingWire.ACTION_START, mapOf(RecordingWire.EXTRA_CONTINUE_ID to tourId))
+        fun waitForMaps(activity: String, sac: Int) = RecordingCommand(RecordingWire.ACTION_WAIT,
+            mapOf(RecordingWire.EXTRA_ACTIVITY to activity, RecordingWire.EXTRA_SAC to sac))
+        val dropWait = RecordingCommand(RecordingWire.ACTION_DROP_WAIT)
         val pause = RecordingCommand(RecordingWire.ACTION_PAUSE)
         val resume = RecordingCommand(RecordingWire.ACTION_RESUME)
         val stop = RecordingCommand(RecordingWire.ACTION_STOP)
@@ -83,7 +90,7 @@ data class RecordingCommand(val action: String, val extras: Map<String, Any> = e
  * [state], [finished] and [startFailed]; the app says "seen", it never clears the value itself.
  * [ServiceRecordingClient] is the app's; tests take a fake (testkit).
  *
- * A command does not start a service that is not recording (except [start] / [continueTour]): the service stops
+ * A command does not start a service that is not recording (except [start] / [waitForMaps] / [continueTour]): the service stops
  * itself again. Callers that sent only during a tour still ask [state] first.
  */
 interface RecordingClient {
@@ -101,6 +108,13 @@ interface RecordingClient {
     fun send(command: RecordingCommand)
 
     fun start(activity: String, sac: Int) = send(RecordingCommand.start(activity, sac))
+    /**
+     * The start waits for the route's maps: the service runs and records from now on, [state] stays null until [start] – the tour
+     * then begins with these points – or [dropWait]. Sent while the app is on screen (Android starts no recording from behind).
+     */
+    fun waitForMaps(activity: String, sac: Int) = send(RecordingCommand.waitForMaps(activity, sac))
+    /** The waiting start is off; without one nothing happens. */
+    fun dropWait() = send(RecordingCommand.dropWait)
     fun continueTour(tourId: Long) = send(RecordingCommand.continueTour(tourId))
     fun pause(pause: Boolean) = send(if (pause) RecordingCommand.pause else RecordingCommand.resume)
     fun stop() = send(RecordingCommand.stop)

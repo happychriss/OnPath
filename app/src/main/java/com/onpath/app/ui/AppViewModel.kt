@@ -1264,7 +1264,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
-        mapData.stop()
+        tourSession.close(); mapData.stop()
         sync.stop()
         placeAdd.close()
         planRoute.close() // the four routing threads

@@ -288,7 +288,8 @@ object MapLoadWait {
         job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
 
     /**
-     * „Abbrechen“ may stop [job]'s load (owner 2026-12-26): a searched or tapped place while no plan and no tour is there. A
+     * „Abbrechen“ may stop [job]'s load (owner 2026-12-26): a searched or tapped place while no plan and no tour ([touring],
+     * also one that waits for its maps to start) is there. A
      * route's maps are never stopped here – the way would run over a hole; there „OK“ is the way out.
      */
     fun stoppable(job: CellJob?, planned: Boolean, touring: Boolean): Boolean =

@@ -15,6 +15,9 @@ class AppTourSessionHost(private val vm: AppViewModel) : TourSessionHost {
         set(v) { vm.routesFlow.shown = v }
     override val hasGpsFix: Boolean get() = vm.tracker.location.value != null
     override fun prepareVoice() = com.onpath.app.recording.ReadyVoice.tourComes(vm.getApplication())
+    override val inFront: Boolean get() = com.onpath.app.recording.AppVisibility.visible
+    override val mapsLoading: Boolean get() = com.onpath.app.ui.boxLoad(vm)?.loading == true
+    override fun startedWithoutMaps() { com.onpath.app.recording.StartWaitNotes.startedWithoutMaps(vm.getApplication()) }
     override fun clearHints() { vm.tapHoldHint = false; vm.offlineInfo = false }
     override fun closeMenusForNavigate() { vm.placeMenus.planPoi = null; vm.placeMenus.poiMenu = null; vm.placeMenus.closePointMenu("mode change to Navigate"); vm.placeAdd.firstPointMenu = null; vm.placeAdd.holdAddMenu = null; vm.placeAdd.cancelHoldMeasure("mode change to Navigate"); vm.highlight = null }
     override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = vm.mapData.secureTourCorridor(line, last, activity)
