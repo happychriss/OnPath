@@ -35,9 +35,9 @@ abstract class SetupScreenshotTest {
     private fun shot(guide: SetupGuide?, phone: PhoneState = fresh, taken: Map<CheckId, Taken> = emptyMap()) =
         paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, phone, taken, SetupCallbacks()) } }
 
+    @Test fun welcomePage() = paparazzi.snapshot { OnPathTheme { WelcomePage {} } }
     @Test fun firstStartThreeSteps() = three.let { shot(SetupGuide.of(Purpose.FIRST_SETUP, it, voiceOn = true), phone = it) }
     private val three get() = fresh.copy(locationOn = false, voice = com.onpath.app.setup.VoiceStatus.MISSING)
-    @Test fun locationStep() = shot(SetupGuide.of(Purpose.LOCATE, fresh))
     @Test fun locationBlocked() =
         shot(SetupGuide.of(Purpose.LOCATE, fresh)!!.denied(CheckId.LOCATION), phone = fresh.copy(locationAskBlocked = true))
     // the vibration test is only offered from Settings → Phone setup since the shorter setup (owner 2026-11-26/27)

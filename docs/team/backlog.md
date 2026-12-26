@@ -36,6 +36,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **welcome page at the very first start** (Chriss 2026-12-25, his picture and words; no merge before the captain's go), branch `feat/welcome-page`: ui/setup/WelcomePage.kt (new), PhoneSetupState, SetupGuideScreen, MainActivity, Prefs, StoredState, strings_setup, NewcomerSteps, FirstStartE2ETest. Parity: app only (reason 1, the planner has no phone setup) – since 2026-12-25
 - [cloud] **first map as a sheet from the bottom: „Weitermachen“ / „Abbrechen“ (really stops, also after a restart), no „im Hintergrund“ to the user** (Chriss 2026-12-25), branch claude/project-thread-dt6lv3: FirstMapSheet, FirstMapWhy, FirstMapCard, PlanWait, MapDataFlow, strings_maps – since 2026-12-25
 - [cloud] **search trial: place search only on request** (Chriss 2026-12-25, thread „Architektur ohne Dauerserver finden“), branch `claude/project-thread-biy6gv`: tools/search-trial/, .github/workflows/search-trial.yml – no app or planner code – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest, SuggestSheet.kt, suggest.ts – since 2026-12-20
