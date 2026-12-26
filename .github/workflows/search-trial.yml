@@ -165,9 +165,12 @@ jobs:
           set -euo pipefail
           cp before/towns.bin.gz before/peaks.bin.gz index/
           git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
-          git worktree list; node tools/search-trial/probe_typos.mjs before "$RUNNER_TEMP/main/tools/search-trial/src" index "$PWD/tools/search-trial/src" 4000
+          node tools/search-trial/probe_typos.mjs before "$RUNNER_TEMP/main/tools/search-trial/src" index "$PWD/tools/search-trial/src" 2000 > typos.txt &
           cd tools/search-trial
           for l in questions overture sights; do node ask_questions.mjs ../../index ../../data/$l.tsv show > ../../hits-$l.txt & done; wait
+          grep -E ", (US|CA|NZ|AU|ZA|MX|CR|JP|KR|AR|KE|PE)" ../../data/world.tsv > ../../data/some.tsv
+          for k in 0 1 2 3; do awk -v k=$k -F'\t' '{ c = $1; sub(/, own.*/, "", c); if (!(c in at)) at[c] = n++ % 4 } at[c] == k' ../../data/some.tsv > ../../data/some-$k.tsv; node ask_questions.mjs ../../index ../../data/some-$k.tsv show near > ../../hits-some-$k.txt & done; wait
+          cat ../../typos.txt
           cat ../../hits-*.txt
 
   names:
