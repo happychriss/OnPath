@@ -158,28 +158,61 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
     private fun holdWhileFollowing(headingUp: Boolean, thenCheck: () -> Unit) {
         val id = "unlisted-follow-1"
         addUnlistedLayer(id)
+        val keepTurned = java.util.concurrent.atomic.AtomicBoolean(true)
+        var turner: Thread? = null
         try {
             gpsAt(POI_LAT, POI_LON)
             waitUntil("a GPS fix in the app", 20_000) { read { it.tracker.location.value != null } }
             val (w, h) = mapSize()
+            lateinit var map: org.maplibre.android.maps.MapLibreMap
+            onMap { map = it }
+            fun engine() = map.locationComponent.compassEngine as com.onpath.app.map.HeadingEngine
             // Plan opens north up; its compass turns it to the walking direction
             scenario.onActivity { if (headingUp) vm(it).map.onCompass(false); vm(it).map.followMe = true }
             assertEquals("the orientation of this case", headingUp, read { it.map.headingUp })
             waitUntil("the camera follows", 10_000) { cameraMode() != org.maplibre.android.location.modes.CameraMode.NONE }
+            // the map direction 90° off the view direction, as with an unsure compass: ending the following must not turn the
+            // map. Said again and again, because each new position takes the direction back (no tour runs here). To the other
+            // side when the first is not taken: the engine refuses a route against the last move, on the emulator the jump from
+            // its own GPS place to the test's.
+            if (headingUp) {
+                val view = read { engine().viewHeading } ?: 0.0
+                val aside = java.util.concurrent.atomic.AtomicInteger(90)
+                fun target() = com.onpath.app.data.Geo.normDeg(view + aside.get())
+                turner = Thread {
+                    while (keepTurned.get()) { scenario.onActivity { engine().setRoute(target()) }; Thread.sleep(100) }
+                }.apply { isDaemon = true; start() }
+                val t0 = android.os.SystemClock.elapsedRealtime()
+                waitUntil("the map turned to its own direction", 10_000) {
+                    if (android.os.SystemClock.elapsedRealtime() - t0 > 4_000) aside.set(-90)
+                    kotlin.math.abs(com.onpath.app.data.Geo.angleDiff(bearing(), target())) < 5
+                }
+            }
             pause(2_500, "the follow camera landed and stands still")
             // gpsAt gave one fix, so no follow step moves the camera now. The test provider stays until the end: without it
             // the emulator's own GPS sends a far-away fix and the following camera flies there (seen 2026-11-22).
             val p = showUnlistedPoi(id, (w * 0.35f) to (h * 0.25f))
             com.onpath.app.debug.Problems.clear()
             assertTrue("the camera follows at the press", cameraMode() != org.maplibre.android.location.modes.CameraMode.NONE)
+            val before = bearing()
             hold(p.first, p.second)
+            val turned = kotlin.math.abs(com.onpath.app.data.Geo.angleDiff(before, bearing()))
+            assertTrue("the map stays under the finger, it turned by ${turned.toInt()}°", turned < 5)
             waitFor("the POI menu of a symbol the list lacks, following, hold at ${at(p)}") { read { it.placeMenus.poiMenu?.id } == id }
             assertNull("the POI menu, not the plain first-point menu", read { it.placeAdd.firstPointMenu })
             assertEquals("the hold set no route point", 0, waypointCount())
             thenCheck()
         } finally {
+            keepTurned.set(false)
+            turner?.join(2_000)
             device.executeShellCommand("cmd location providers remove-test-provider gps")
         }
+    }
+
+    private fun bearing(): Double {
+        var deg = 0.0
+        onMap { m -> deg = m.cameraPosition.bearing }
+        return deg
     }
 
     private fun cameraMode(): Int {
