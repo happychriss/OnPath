@@ -8,6 +8,7 @@ import com.onpath.app.data.AppRouting
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.data.RoutingTiles
 import com.onpath.app.debug.Problems
+import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.OfflineReady
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
@@ -85,7 +86,7 @@ object RouteOffline {
                 routing.loadOnMobileOnce()
             } else routing.retry(force = true)
         } catch (e: Exception) { Problems.error("cells", "The route's missing maps could not be asked for; planning goes on", e) }
-        vm.viewModelScope.launch {
+        vm.viewModelScope.launchSafe("cells", "offline line after its button") {
             val r = withContext(Dispatchers.IO) { vm.computeOfflineReady(line) }
             if (vm.route?.points === line) vm.offlineReady = r
         }

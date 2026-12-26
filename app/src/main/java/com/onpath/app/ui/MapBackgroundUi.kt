@@ -165,7 +165,8 @@ internal fun OfflineStateLoop(vm: AppViewModel) {
             vm.offlineReady = r
             vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }
             val read = vm.offlineInfo
-            kotlinx.coroutines.withTimeoutOrNull(if (read || r?.state == OfflineReady.State.LOADING || r?.loads != null || vm.multiDay.tripMaps != null) 3_000L else 20_000L) {
+            val pace = if (read || r?.state == OfflineReady.State.LOADING || r?.loads != null || vm.multiDay.tripMaps != null) 3_000 else 20_000
+            kotlinx.coroutines.withTimeoutOrNull(pace.toLong()) {
                 androidx.compose.runtime.snapshotFlow { vm.offlineInfo }.first { it && !read }
             }
         }
