@@ -161,10 +161,10 @@ export class Names extends Sections {
 const zoneOf = (lat, lon) => (lon < -30 ? (lat > 15 ? "n" : "s") : lon < 60 ? (lat > 34 ? "e" : "a") : lat > 45 ? "r" : lon < 92 ? "i" : lat > 21 ? "c" : "o");
 
 /** The pieces of the index (near_keys in build_index.py) that hold [q] when there is a mistake in it – wrong, left out, one too many or
- *  swapped, also in its first letters: of the important places in the world, and of all places in the parts of the world around [near]. */
+ *  swapped, also in its first letters: of all places in the parts of the world around [near], and of the important ones everywhere. */
 export function nearPieces(q, near) {
   if (!allowed(q.length) || !/^[a-z]+$/.test(q)) return [];
-  const [a, b, c, d] = q, zones = new Set(["w"]);
+  const [a, b, c, d] = q, zones = new Set();
   for (const y of [-1.5, 1.5]) for (const x of [-1.5, 1.5]) zones.add(zoneOf(near.lat + y, near.lon + x));
   return [...new Set(["x" + a + b, "x" + b + c, "x" + b + a, "b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b])].flatMap((k) => [...zones].map((z) => k + z));
 }

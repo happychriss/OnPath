@@ -11,6 +11,7 @@ const MAX_CELLS = 8;     // areas of one question (Workers open six connections 
 const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10 of the inhabitants) an approximate town must be
                                          // to stand beside results that match exactly: begun = they only begin like the query
 const GREAT = 60;        // a city of a million: no typing mistake hides a town more important than that
+const FAR = { km: 3000, imp: 38 }; // a place of less than 6,000 people on another continent: hardly what somebody means who writes a name nearly right
 const ROWS = 10;
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
@@ -216,9 +217,9 @@ export async function search(text, near, reader) {
   const rows = await look();
   // no name is exactly that: perhaps the word that is another name was meant differently ("Coma" for "Cima")
   const sure = rows.some((r) => r.exact && (r.begun ? r.imp + FAMOUS.begun >= GREAT : !r.town && bits(full) > 1 || r.imp + FAMOUS.whole >= GREAT));
-  if (sure || !words.some((w, b) => open[b] && known[b] && nearPieces(w, near).length)) return finish(rows, number, reader);
+  if (sure || !words.some((w, b) => open[b] && known[b] && nearPieces(w, near).length)) return finish(rows, number, reader, near);
   await reader.step("mistakes", () => load((w, b) => (open[b] && known[b] ? mistakes(w) : [])));
-  return finish(await look(), number, reader);
+  return finish(await look(), number, reader, near);
 
   async function look() {
     const found = [...hits(files, words, last).values()];
@@ -312,7 +313,7 @@ export async function search(text, near, reader) {
 }
 
 /** Exact matches alone; without one the approximate ones; a far more important town always stays (README.md "Which rows"). */
-async function finish(rows, number, reader) {
+async function finish(rows, number, reader, near) {
   if (rows.some((r) => !r.part)) rows = rows.filter((r) => !r.part);
   rows.sort((a, b) => b.value - a.value);
   const exact = rows.filter((r) => r.exact);
@@ -320,7 +321,8 @@ async function finish(rows, number, reader) {
   if (exact.length) {
     const whole = exact.some((r) => !r.begun), known = Math.max(...exact.map((r) => r.imp));
     const famous = rows.filter((r) => !r.exact && r.town && r.imp >= known + (whole ? FAMOUS.whole : FAMOUS.begun)).slice(0, 2);
-    shown = whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
+    const far = exact.every((r) => r.imp < FAR.imp && km(near.lat, near.lon, r.lat, r.lon) > FAR.km);
+    shown = far ? [...exact.slice(0, ROWS / 2), ...rows.filter((r) => !r.exact)] : whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
   }
   // a street comes in several pieces (at the borders of areas, towns and districts): the piece that has the house stands for all
   const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : 0.1);

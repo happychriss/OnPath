@@ -464,6 +464,9 @@ def read_names(path):
     return items
 
 
+ZONES = "nsearico"
+
+
 def zone_of(lat, lon):
     """The part of the world, as zoneOf in src/names.js: only there a small place is found with a mistake in its first letters."""
     if lon < -30:
@@ -517,11 +520,11 @@ def build_shards(out):
     by_word, pieces = defaultdict(lambda: array("I")), defaultdict(lambda: array("I"))
     for n, it in enumerate(ITEMS):
         begins = {n.split()[0] for n in map(normalize, it["name"].split(" / ")) if n.split()}
-        zone = "w" if it["imp"] >= WIDE else zone_of(it["lat"] / 1e5, it["lon"] / 1e5)
+        zones = ZONES if it["imp"] >= WIDE else zone_of(it["lat"] / 1e5, it["lon"] / 1e5)
         words = [w for w in it["words"] if w not in JOIN or w in begins]
         for w in words:
             by_word[w].append(n)
-        for k in {k + zone for w in words for k in near_keys(w)}:
+        for k in {k + z for w in words for k in near_keys(w) for z in zones}:
             pieces[k].append(n)
     best = lambda ids, most: sorted(ids, key=lambda n: (-ITEMS[n]["imp"], n))[:most]
 

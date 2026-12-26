@@ -42,7 +42,7 @@ write_names(out + "/towns.bin.gz", [
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
     *(item("San " + n, 10 + i, -100, 40, "town", "MX") for i, n in enumerate(["José", "Pedro", "Marcos", "Francisco"])),
-    item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Ouray", 38.02, -107.67, 20, "village", "US")])
+    item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
@@ -122,6 +122,7 @@ test("the whole world: by the local name and the one in Latin letters, beside a 
   }
   assert.equal((await ask("San")).rows.length, 4);
   assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
+  assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");
   assert.equal((await ask("Ourray", new Map(), { lat: 37, lon: -108 })).rows[0]?.name, "Ouray");
 });
 
