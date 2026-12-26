@@ -261,6 +261,7 @@ jobs:
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv data/??.sights.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
           ask data/overture.tsv show > hits-2.txt & two=$!
@@ -279,7 +280,8 @@ jobs:
         with:
           name: search-index
           path: |
-            index/*.gz
+            index/*.json.gz
+            index/shards.bin
             index/pack-*.bin
           retention-days: 14
           compression-level: 0

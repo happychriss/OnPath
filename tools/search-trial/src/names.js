@@ -1,7 +1,7 @@
 // One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
 
 const dec = new TextDecoder();
-const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array };
+const VIEW = { id: Uint32Array, lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array };
 
 // Greek and Cyrillic letter by letter, the same table as LATIN in build_index.py
 const table = (from, to) => [...from].map((c, i) => [c, to.split(" ")[i]]);
@@ -9,11 +9,15 @@ const LATIN = new Map([...table("αβγδεζηθικλμνξοπρσςτυφχ�
   ...table("абвгґдеєжзиіїйклмнопрстуфхцчшщъыэюяђјљњћџѓќѕ", "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz"), ["ь", ""]]);
 const latin = (s) => (/[\u0370-\u052f]/.test(s) ? [...s.replaceAll("ου", "ou")].map((c) => LATIN.get(c) ?? c).join("") : s);
 
+const HAN = /[\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u1100-\u11ff]+/g;
+/** Chinese, Japanese and Korean have no spaces: every two neighbouring letters are a word, as pairs in build_index.py. */
+const pairs = (s) => { const r = [...s].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")); return r.length > 1 ? ` ${r.slice(1).map((c, i) => "0z" + r[i] + c).join(" ")} ` : ` 0z${r[0]} `; };
+
 /** Lower case, no accents, words apart – as SearchText.normalize in the app, and the letters of Iceland, Croatia, Turkey and France. */
 export function tokens(s) {
   return latin(s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
     .replaceAll("ð", "d").replaceAll("đ", "d").replaceAll("þ", "th").replaceAll("œ", "oe").replaceAll("ı", "i")
-    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "")).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "")).replace(HAN, pairs).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
 const SHORT = /^(.*)str$/, WRITTEN_OUT = { hbf: "hauptbahnhof", bhf: "bahnhof", bf: "bahnhof" };
@@ -67,6 +71,7 @@ export async function unpack(stream) {
 export class Names {
   constructor(buffer) {
     const bytes = new Uint8Array(buffer);
+    this.size = bytes.length;
     const end = bytes.indexOf(10) + 1;
     this.head = JSON.parse(dec.decode(bytes.subarray(0, end)));
     let at = end;
@@ -120,6 +125,15 @@ export class Names {
     }
     return out;
   }
+}
+
+/** The pieces of the index (shard_keys in build_index.py) that hold a word: [first] when its first two letters are right, [near]
+ *  when there is a mistake in them – wrong, left out, one too many or swapped. */
+export function piecesOf(q) {
+  if (q.startsWith("0z")) return { first: ["a0z" + q.slice(3, 5)], near: [] };
+  const [a, b, c = "", d = ""] = q, first = ["a" + q.slice(0, 2)];
+  if (!allowed(q.length) || !/^[a-z]+$/.test(q)) return { first, near: [] };
+  return { first, near: [...new Set(["b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b, "a" + b + c, "a" + b + a])] };
 }
 
 /** Is [a] the word [b] with one typing mistake? */
