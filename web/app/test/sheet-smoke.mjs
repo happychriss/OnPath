@@ -89,15 +89,15 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     `${P} ${phone ? 'grab handle and chevron visible' : 'the chevron collapses the side panel (no handle)'}`);
   // the facts first of all (owner 2026-11-07: „Routenlänge und Höhen ↑/↓ als oberstes“): length · ↑ ↓ above the chip
   const facts = await page.evaluate(() => ({ head: document.querySelector('#summary .headline')?.textContent ?? '',
-    above: document.getElementById('summary').getBoundingClientRect().bottom <= document.getElementById('activityChip').getBoundingClientRect().top + 1 }));
-  check(/^\s*[\d.,]+ km\s*↑ [\d.,]+ m\s+↓ [\d.,]+ m/.test(facts.head) && facts.above, `${P} first line = length · ↑ · ↓, above the activity (${facts.head.trim()})`);
+    above: document.querySelector('#summary .headline').getBoundingClientRect().bottom <= document.getElementById('activityChip').getBoundingClientRect().top + 1 }));
+  check(/^\s*(\d+:\d\d h|\d+ min)\s+[\d.,]+ km\s*↑ [\d.,]+ m\s+↓ [\d.,]+ m/.test(facts.head) && facts.above, `${P} first line = time · length · ↑ over ↓, above the activity (${facts.head.trim()})`);
   const header = await page.textContent('#header');
   check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /Connect phone/.test(header),
     `${P} header without Send to phone, with "Connect phone" (Chriss 2026-12-10)`);
   // the sheet in groups (Chriss 2026-12-10): Share beside the tour's name / numbers (top right), the difficulty under the
   // numbers, the activity · Umkehren · Rundtour as one row of quiet tonal pills, no „Als Mehrtagestour planen“ in the sheet
   const grp = await page.evaluate(() => { const r = (id) => document.getElementById(id)?.getBoundingClientRect();
-    const sum = r('summary'), sh = r('share'), chip = r('activityChip'), rev = r('reverse'), loop = r('roundTrip'), badge = document.querySelector('#props .badge')?.getBoundingClientRect();
+    const sum = document.querySelector('#planName:not([hidden]), #summary .headline').getBoundingClientRect(), sh = r('share'), chip = r('activityChip'), rev = r('reverse'), loop = r('roundTrip'), badge = document.querySelector('#props .badge')?.getBoundingClientRect();
     const bg = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
     return { shareTop: sh && sum && sh.left >= sum.right - 1 && sh.top < sum.top + 40, badge: !!badge && badge.top >= document.querySelector('#summary .headline').getBoundingClientRect().bottom,
       row: !!(chip && rev && loop) && Math.abs(chip.top - rev.top) < 30 && Math.abs(rev.top - loop.top) < 30 && chip.top > sum.bottom - 1,

@@ -245,8 +245,21 @@ body.undo-crowded .undopill { display: none; }
 /* the app's PlanSpacing (owner 2026-11-27 „Abstände ein bisschen größer“, planplatz2): +8 under the head, +10 before the plan row */
 .sheethead { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--site-line); position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 /* the name row (Chriss 2026-12-10): the tour's name, Share and the step chevron at its right */
-.planhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 4px; align-items: start; }
-.planhead > #summary { grid-column: 1; grid-row: 1 / span 2; } .planhead > #share { grid-column: 2; grid-row: 1; margin-top: 2px; } .planhead > #sheetStep { grid-column: 3; grid-row: 1; }
+/* then the numbers across the sheet's width, then the highest point and the difficulty in one line */
+.planhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.planhead::before { content: ''; flex-basis: 100%; order: 4; margin-top: -4px; } /* ends the row of the name, Share and the chevron */
+.planhead > #share { order: 2; } .planhead > #sheetStep { order: 3; }
+#summary, #summary .props { display: contents; font-variant-numeric: tabular-nums; } #summary .props[hidden] { display: none; } #summary > * { cursor: pointer; }
+#summary .planname, #summary .headline { order: 1; flex: 1 1 0; min-width: 0; margin: 0; } /* without a name the numbers stand there */
+#summary .planname:not([hidden]) ~ .headline { order: 5; flex: 0 0 100%; }
+#summary .headline.facts { align-items: center; gap: 0 20px; } #summary .headline.facts:empty { display: none; }
+#summary .headline .big { font-size: 22px; font-weight: 700; color: var(--fg); } #summary .headline .big small { font-size: 16px; font-weight: 500; }
+#summary .headline .updown { display: flex; flex-direction: column; font-size: 16px; line-height: 20px; } #summary .headline .updown small { font-size: 14px; }
+#summary .subline { order: 6; flex: 1 0 100%; margin: 0; } #summary .subline:empty { display: none; }
+#summary .subline:has(.max) { flex: 0 1 auto; white-space: nowrap; }
+#summary #diffBadge { order: 7; white-space: nowrap; margin-left: 6px; } #summary .subline:empty ~ .props #diffBadge { margin-left: 0; } #summary #diffBadge:empty { display: none; }
+#summary .ferryline { order: 8; flex-basis: 100%; }
+#sheet[data-step="small"] #summary .max { display: none; } /* one step up */
 #summary .planname { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the sheet's actions as quiet tonal pills (Material 3 / Google Maps, Chriss + captain 2026-12-10): one light fill, no border, no new colour */
 #sheet .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border: none; border-radius: 18px; background: var(--chip); color: var(--chip-fg); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
@@ -263,7 +276,6 @@ body.undo-crowded .undopill { display: none; }
 .sharebtn:hover:not(:disabled) { background: var(--surface2); }
 #share:disabled { opacity: .45; cursor: default; color: var(--muted); } /* always there, greyed until two points (owner 2026-10-30) */
 .headline { grid-row: 2; grid-column: 1 / -1; margin-top: 6px; }
-#summary { display: contents; }
 .headline { display: flex; align-items: baseline; gap: 4px 10px; min-width: 0; flex-wrap: wrap; } .headline > span { white-space: nowrap; }
 .headline .big { font-size: 22px; font-weight: 600; white-space: nowrap; } .headline .dist { font-size: 16px; color: var(--muted); } .headline .title { font-size: 22px; }
 .subline { grid-row: 3; grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -751,6 +763,7 @@ dialog.phone .phonemore .textbtn { padding-left: 0; }
 .msgcard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 12px 12px 16px; background: var(--card);
   border-radius: var(--r-card); border-left: 4px solid #6B6F6A; box-shadow: 0 6px 18px var(--shadow); box-sizing: border-box; }
 .msgcard.frage { border-left-color: #1565C0; }
+body:has(#waitwin) .msgcard[data-id="linkmaps"] { display: none; } /* one window at a time: it comes back when the wait is over */
 .msgcard.hinweis-warn { border-left-color: var(--warn); } .msgcard.hinweis-warn .msgwarn { color: var(--warn); }
 .msgcard.hinweis-error { border-left-color: var(--error); } .msgcard.hinweis-error .msgwarn { color: var(--error); }
 .msgtext { flex: 1 1 220px; min-width: 0; }
@@ -946,11 +959,6 @@ body.undo-crowded #pointsSection .pointshead { display: flex; min-height: 48px; 
 .adddest .ic { width: 26px; height: 26px; box-sizing: border-box; padding: 3px; border: 1.5px dashed var(--plan); border-radius: 50%; fill: currentColor; flex: none; }
 .adddest:hover { background: var(--plan-light); }
 #points li:hover { background: var(--plan-light); }
-#summary { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; cursor: pointer; }
-#summary .headline, #summary .subline { margin: 0; }
-/* the facts first (owner 2026-11-07): length · ↑ ↓ big, the time beside max and the difficulty */
-#summary .headline { gap: 4px 16px; } #summary .headline .big { font-size: 24px; font-weight: 700; color: var(--fg); }
-#summary .subline .time { font-size: 16px; font-weight: 600; color: var(--fg); }
 #sheetStep.withlabel { width: auto; padding: 0 6px 0 12px; gap: 2px; border-radius: 20px; color: var(--plan); font-weight: 600; display: inline-flex; align-items: center; }
 #sheetStep.withlabel .lbl { white-space: nowrap; }
 @media (max-width: 700px) {
@@ -1183,24 +1191,7 @@ body { --sp-w: 360px; }
 /* phone: the difficulty back beside the time, no line above the pills – the sheet's points keep their room (a link pulled up
    lists start and goal on a 412 × 640 phone, phonelink-smoke) */
 @media (max-width: 700px) {
-  /* time, highest point and difficulty are one line that never breaks: it runs under the chevron, over the full width */
-  .planhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  .planhead::before { content: ''; flex-basis: 100%; order: 4; margin-top: -4px; } /* ends the row of the name, Share and the chevron */
-  .planhead > #share { order: 2; margin-top: 0; } .planhead > #sheetStep { order: 3; }
-  #summary, #summary .props, #summary .headline { display: contents; }
-  #summary .props[hidden] { display: none; }
-  #summary .planname, #summary .headline > :first-child { order: 1; flex: 1 1 0; min-width: 0; } /* without a name the length stands there */
-  #summary .headline .updown { order: 5; flex: 1 0 100%; }
   #summary .headline .title { font-size: min(22px, 5.4vw); } /* „Wohin soll’s gehen?“ beside Share and the chevron on a 360 px phone */
-  #summary .planname:not([hidden]) ~ .headline > span { order: 5; flex: 0 0 auto; }
-  #summary .planname:not([hidden]) ~ .headline .updown { margin-left: 12px; }
-  #summary .planname:not([hidden]) ~ .headline::after { content: ''; order: 5; flex-basis: 100%; margin-top: -4px; }
-  #summary .subline { order: 6; flex-basis: 100%; }
-  #summary .subline:empty { display: none; }
-  #summary .subline:has(.time) { flex: 0 0 auto; max-width: calc(100% - 84px); flex-wrap: nowrap; white-space: nowrap; }
-  #summary .subline:has(.time) .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  #summary #diffBadge { order: 7; margin-left: 6px; white-space: nowrap; }
-  #summary .ferryline { order: 8; flex-basis: 100%; }
   .sheethead { margin-top: 6px; padding-top: 0; border-top: none; }
 }
 

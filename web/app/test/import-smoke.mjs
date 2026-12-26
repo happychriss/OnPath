@@ -194,7 +194,7 @@ await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1,
 check(!(await page.$('dialog.longroute[open]')) && await pins() === 1 && (await summaryText()).includes('1 point · Hilden'), 'Start a new route here: only Hilden');
 await page.click('#undo');
 await page.waitForFunction(() => document.getElementById('summary').textContent.includes('Algund'), null, { timeout: 10_000 }).catch(() => {});
-check(await pins() === 1 && (await summaryText()).includes('1 point · Algund') && !(await page.$('dialog.longroute')), 'undo: the point in Algund is back, no question');
+check(await pins() === 1 && (await summaryText()).includes('1 point · Algund') && !(await page.$('dialog.longroute[open]')), 'undo: the point in Algund is back, no question');
 // (c) a route in Meran (2 points, Hike) + Hilden as a stop: the question names it; "Add to the route" = the old Plan anyway
 await gotoLink(page, url + 'index.html#p=' + CODE);
 await planned();

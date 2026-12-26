@@ -226,9 +226,9 @@ await page.keyboard.press('Escape');
 // 6c. pace (the app's Settings → Pace) in the same list: a setting – the list stays open, the sheet's time follows
 // the sheet shows the engine's time for these points + Hike T4 (the plans of the two picks above may still arrive)
 const engineTime = () => page.evaluate(async () => { const s = window.__state; const t = await window.__engine.call('planTime', s.points.map(([a, o]) => a.toFixed(6) + ',' + o.toFixed(6)).join(';'), s.activity, s.sac); return t && t !== 'null' ? JSON.parse(t).time : null; });
-const settled = async () => { for (let i = 0; i < 240; i++) { const t = await engineTime(); if (t && t === await page.textContent('#summary .time').catch(() => '')) return t; await page.waitForTimeout(500); } return null; };
+const settled = async () => { for (let i = 0; i < 240; i++) { const t = await engineTime(); if (t && t === await page.getAttribute('#summary .time', 'title').catch(() => '')) return t; await page.waitForTimeout(500); } return null; };
 await settled();
-const bigTime = () => page.textContent('#summary .time');
+const bigTime = () => page.getAttribute('#summary .time', 'title');
 const avgTime = await bigTime();
 await page.click('#activityChip');
 await page.waitForSelector('#paceRow [data-pace]', { timeout: 10_000 }).catch(() => {});
@@ -237,13 +237,13 @@ check(levels.join('|') === 'Relaxed|Easy|Average|Fit|Very fit' && (await page.te
   await page.getAttribute('#paceRow [data-pace=AVERAGE]', 'aria-checked') === 'true', `pace section: the app's five levels, Hiking, Average chosen (${levels.join(', ')})`);
 check((await page.textContent('#paceMeaning')).includes('4 km/h · 300 m up per hour'), "pace: what Average means (the app's DIN line)");
 await page.click('#activityMenu [data-pace=VERY_FIT]');
-await page.waitForFunction((t) => document.querySelector('#summary .time')?.textContent !== t, avgTime, { timeout: 10_000 }).catch(() => {});
+await page.waitForFunction((t) => document.querySelector('#summary .time')?.title !== t, avgTime, { timeout: 10_000 }).catch(() => {});
 const fitTime = await bigTime();
 check(await page.isVisible('#activityMenu') && fitTime === await engineTime() && fitTime !== avgTime &&
   await page.evaluate(() => localStorage.getItem('onpath.hikePaceLevel')) === 'VERY_FIT',
   `Very fit: list stays open, the time is the engine's (${avgTime} → ${fitTime}), remembered in this browser`);
 await page.click('#activityMenu [data-pace=AVERAGE]');
-await page.waitForFunction((t) => document.querySelector('#summary .time')?.textContent === t, avgTime, { timeout: 10_000 }).catch(() => {});
+await page.waitForFunction((t) => document.querySelector('#summary .time')?.title === t, avgTime, { timeout: 10_000 }).catch(() => {});
 check(await bigTime() === avgTime, 'back to Average: the first time again');
 await page.keyboard.press('Escape');
 await planned();
@@ -319,7 +319,7 @@ check(myRow.name === 'Test loop' && myRow.live == null && myRow.where === 'In th
     const n = li.querySelector('.name').getBoundingClientRect(), r = s?.getBoundingClientRect();
     const sp = (x) => x?.replace(/ /g, ' ') ?? null; // the row keeps each value together with no-break spaces (the app's facts)
     return { text: sp(s?.textContent), nbsp: / /.test(s?.textContent ?? ''), dist: sp(document.querySelector('#summary .dist')?.textContent ?? ''),
-      time: sp(document.querySelector('#summary .time')?.textContent ?? ''), below: !!r && r.top > n.bottom - 1 }; });
+      time: sp(document.querySelector('#summary .time')?.title ?? ''), below: !!r && r.top > n.bottom - 1 }; });
   // the app's facts (RouteRowActions.facts, laptop 2026-11-15): km · ↑ climb · the model time – the sheet's time, no ↓
   check(st.text !== null && st.text === `${st.dist} · ↑ ${st.text.split(' · ')[1]?.slice(2)} · ${st.time}` && /^↑ \d+ m$/.test(st.text.split(' · ')[1] ?? '')
     && /\d+ min$/.test(st.time) && st.nbsp && st.below,

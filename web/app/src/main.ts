@@ -308,7 +308,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <section id="sheet" aria-label="${esc(t('web_plan_sheet'))}">
     <button id="handle" aria-label="${esc(t('plan_resize_panel'))}" title="${esc(t('plan_resize_panel'))}" aria-controls="sheet"><span></span></button>
     <!-- the facts first of all (owner 2026-11-07: „Routenlänge und Höhen ↑/↓ als oberstes – das ist immer das Wichtigste“):
-         length · ↑ · ↓ big, then the time, max and the difficulty -->
+         time · length · ↑ over ↓ in one row (Chriss 2026-12-26), then max and the difficulty -->
     <!-- the sheet in groups (Chriss 2026-12-10): the tour – its name with Share –, its numbers, how it is routed (difficulty,
          ferries avoided), then what changes it (activity, reverse, round trip) as quiet tonal pills; a fine line between -->
     <div class="planhead">
@@ -1941,14 +1941,13 @@ function askLinkMaps(points: LatLon[]) {
   void (async () => {
     const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
     if (!absent) { await a.release(true); return; }
-    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); overlay.question(false, !send); void a.release(send); };
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); if (!send) overlay.question(false, true); void a.release(send); };
     a.quietRest(true);
-    // one window at a time: the plan's own wait window first, then the question (the app's PlanTop.routeAsk) – and while
-    // that stands the wait window keeps quiet (as for nearmaps)
+    // one window at a time: the plan's own wait window first, then the question (the app's PlanTop.routeAsk); a
+    // route the user starts meanwhile has its window as ever, the question comes back after it (style.css)
     await ready;
     const from = performance.now();
     while (document.getElementById('waitwin') || document.body.dataset.planning === '1' || (!state.plan && performance.now() - from < 1500)) await new Promise((r) => setTimeout(r, 150));
-    overlay.question(true);
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
       title: newcomer ? t('web_near_welcome') : t('web_near_question_plain'), detail: newcomer ? t('web_near_question_plain') : undefined,
@@ -2746,6 +2745,8 @@ const routeReveal = new RouteReveal((legs) => (map.getSource('planned-route') as
   type: 'FeatureCollection',
   features: legs.map((l) => ({ type: 'Feature', properties: { straight: l.straight, noWay: !!l.noWay }, geometry: { type: 'LineString', coordinates: l.pts } })), // straight here = drawn red dashed (a direct leg too)
 } : empty()));
+/** A fact with its unit lighter than its number (the app's instrument text). */
+const fact = (s: string) => esc(s).replace(/ (km|m|h|min)$/, ' <small>$1</small>');
 /** The sheet's texts follow the app's PlanStatus.noRouteLine ("Hold" → "Click"; the web does not record). */
 function render() {
   const p = state.points.length >= 2 ? state.plan : null;
@@ -2758,6 +2759,7 @@ function render() {
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
   sub.classList.toggle('muted', !p);
+  head.classList.toggle('facts', !!p);
   queueMicrotask(renderProps); // after the badge below is written
   if (!p) {
     const n = state.points.length;
@@ -2785,9 +2787,12 @@ function render() {
     // only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): a leg drawn straight (no way, not
     // routed) leaves length, climb, time and difficulty out – the notice names the leg; what stands there: Chriss' choice
     const straight = p.legs.some((l) => l.straight);
-    head.innerHTML = straight ? '' : `<span class="big dist">${esc(p.texts.distance)}</span><span class="big updown">${esc(updown.trim())}</span>`;
-    sub.innerHTML = straight ? '' : `<span class="time">${esc(p.texts.time)}</span>` +
-      (rest.length ? `<span class="muted">${esc(rest.join('·').trim())}</span>` : '');
+    // one row – time · length · ↑ over ↓ (Chriss 2026-12-26, the app's PlanFactsRow); the highest point one step up
+    const [up, down] = updown.trim().split(/\s+(?=↓)/);
+    const time = p.texts.time.replace(/^(\d+) h (\d+) min$/, (_, h: string, m: string) => `${h}:${m.padStart(2, '0')} h`); // the app's Format.durationShort
+    head.innerHTML = straight ? '' : `<span class="big time" title="${esc(p.texts.time)}" aria-label="${esc(p.texts.time)}">${fact(time)}</span> <span class="big dist">${fact(p.texts.distance)}</span> `
+      + `<span class="big updown"><span>${fact(up)}</span> ${down ? `<span>${fact(down)}</span>` : ''}</span>`;
+    sub.innerHTML = straight || !rest.length ? '' : `<span class="muted max">${esc(rest.join('·').trim())}</span>`;
     // how it is routed, under the numbers (Chriss 2026-12-10): the difficulty; „Fähren gemieden“ by renderProps
     $('diffBadge').innerHTML = straight ? '' : `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${esc(p.because)}"` : ''}>${esc(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none
