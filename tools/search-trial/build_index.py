@@ -23,7 +23,7 @@ from array import array
 from collections import defaultdict
 
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
-EUROPE = (-25.0, 34.0, 40.0, 71.0)
+EUROPE = tuple(map(float, os.environ["BOX"].split())) if "BOX" in os.environ else (-25.0, 34.0, 40.0, 71.0)
 PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
@@ -38,7 +38,18 @@ def normalize(s):
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.category(c).startswith("M"))
     s = re.sub("['’`´]", "", s)
     s = "".join(LATIN.get(c, c) for c in s.replace("ου", "ou"))
-    return " ".join("".join(c if c.isalnum() else " " for c in s).split())
+    return " ".join(pairs("".join(c if c.isalnum() else " " for c in s)).split())
+
+
+HAN = re.compile("[\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u1100-\u11ff]+")
+
+
+def pairs(s):
+    """Chinese, Japanese and Korean have no spaces: every two neighbouring letters are a word ("0z" and their numbers), as in src/names.js."""
+    def one(m):
+        r = [f"{ord(c):04x}" for c in m[0]]
+        return " " + " ".join("0z" + a + b for a, b in zip(r, r[1:])) + " " if len(r) > 1 else f" 0z{r[0]} "
+    return HAN.sub(one, s)
 
 
 # Greek and Cyrillic letter by letter, the same table as LATIN in src/names.js
