@@ -323,6 +323,12 @@ object OnPathRestType {
     val distance: androidx.compose.ui.text.TextStyle = OnPathType.headlineMedium.copy(fontSize = 56.sp, lineHeight = 64.sp)
     val word: androidx.compose.ui.text.TextStyle = OnPathType.titleLarge.copy(fontSize = 28.sp, lineHeight = 34.sp)
     val value: androidx.compose.ui.text.TextStyle = OnPathType.titleLarge.copy(fontSize = 26.sp, lineHeight = 32.sp)
+
+    /** The big numbers grow with the phone's font setting up to 1.3 times; beyond that they would not fit in one line. */
+    fun capped(t: androidx.compose.ui.text.TextStyle, fontScale: Float): androidx.compose.ui.text.TextStyle {
+        val k = minOf(1f, 1.3f / fontScale)
+        return t.copy(fontSize = t.fontSize * k, lineHeight = t.lineHeight * k)
+    }
 }
 
 /**

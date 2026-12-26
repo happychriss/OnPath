@@ -114,12 +114,9 @@ private fun RowScope.RestValue(value: String, word: String) = Column(Modifier.al
     Text(word, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.RestHint, maxLines = 1)
 }
 
-/** The big numbers grow with the phone's font setting up to 1.3 times; beyond that they would not fit in one line. */
+/** [OnPathRestType.capped] for the phone's font setting. */
 @Composable
-private fun restSize(t: TextStyle): TextStyle {
-    val k = minOf(1f, 1.3f / LocalDensity.current.fontScale)
-    return t.copy(fontSize = t.fontSize * k, lineHeight = t.lineHeight * k)
-}
+private fun restSize(t: TextStyle): TextStyle = OnPathRestType.capped(t, LocalDensity.current.fontScale)
 
 /** The turn card's sign, large: roundabout drawing, turn arrow, or a flag for the destination (colour from LocalContentColor). */
 @Composable
