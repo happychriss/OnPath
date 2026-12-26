@@ -274,13 +274,14 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         // estimate is not another's, an area only requested has none yet
         val buildEta = if (t.areas.filter { it.state == "requested" || it.state == "queued" || it.state == "building" }.all { it.etaS != null })
             inBuild.mapNotNull { it.etaS }.maxOrNull() else null
-        // the time left at the bar's right end, the app's MapLoadUi.barSeconds: the map part's countdown, past it (or before
-        // it) while the server builds its own time; none while paused / held; in the route part only the run's estimate
+        // the time left beside the title, the app's MapLoadUi.barSeconds: the map part's countdown, before it while the server
+        // builds its own time (past it words: TimeLeft.buildLabel); none while paused / held; in the route part only the run's estimate
         // (RouteWaitUi.barLeftS) – its legs are no measure
         val barLeftS = when {
             !running || t.paused || hold != null -> null
             !inMap -> routeUi?.barLeftS
-            !late && left != null -> left
+            late -> null
+            left != null -> left
             building -> buildEta?.takeIf { it > 0 }
             else -> null
         }
@@ -294,7 +295,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,
             pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
-            barLabel = barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
+            barLabel = if (building) TimeLeft.buildLabel(barLeftS, late) else barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
     }
 
     /**

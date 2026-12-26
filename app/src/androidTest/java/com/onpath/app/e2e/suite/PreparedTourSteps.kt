@@ -237,7 +237,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
                     // the box before the start: maps missing (its sentence, or the offline one) – ⚠ „Los geht's“ goes anyway
                     if (!sawWarning) { sawWarning = true; h.shot("$flow-start-warning"); Log.i(TAG, "$flow start box: ${seenTexts()}") }
                     if (taps++ > 3) { h.shot("$flow-box-go-nothing"); red("⚠ „Los geht's“ in the box „$notAll“ starts nothing – ${h.state()}") }
-                    h.device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).minByOrNull { it.visibleBounds.top }?.click()
+                    h.findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 2_000)?.click()
                     h.pause(1_500, "the tour starts after the tap")
                 }
                 else -> h.pause(500, "poll until Navigate")

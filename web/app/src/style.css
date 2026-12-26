@@ -511,51 +511,45 @@ dialog.pair .check b { letter-spacing: .08em; }
 @media (prefers-reduced-motion: reduce) { .waitpill .wpspin { animation-duration: 3s; } }
 /* the round-trip search takes the map's presses until it ends (the app's PressBlocker; waitfaces.ts SuggestWaitBox) */
 .suggestblock { position: absolute; inset: 0; z-index: 4; }
-/* the wait window (form A, loadoverlay.ts – the app's WaitWindowView, owner 2026-11-19): one card over the free map's
-   middle – sign + title, ONE bar with its number, at most 3 step rows with ticks, the time left beside Cancel */
-.waitwin { position: fixed; z-index: 16; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); box-sizing: border-box;
-  padding: 18px 12px 6px 20px; background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-high); color: var(--fg); }
-.waitwin.done { pointer-events: none; }
-/* the veil under it while it waits (modal like the app's Dialog); under the message cards (z 15), over map, bar and sheet */
-.waitveil { position: fixed; inset: 0; z-index: 14; background: rgba(0,0,0,.32); touch-action: none; }
-.waitwin .wwhead { display: flex; align-items: center; gap: 10px; padding-right: 8px; }
-.waitwin .wwsign { flex: none; width: 24px; height: 24px; color: var(--go); } .waitwin .wwsign svg { width: 24px; height: 24px; display: block; }
-.waitwin.paused .wwsign { color: var(--muted); }
-.waitwin .wwtitle { font-size: 16px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.waitwin .wwprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-right: 8px; }
-.waitwin .wwbar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-/* the time left at the bar's right end, on its line, muted, never wrapped (Chriss 2026-12-06, Fassung C) */
-.waitwin .wwleft { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.waitwin .wwleft:empty { display: none; }
-.waitwin .wwsize { font-size: 14px; font-weight: 600; margin: 6px 0; }
-.waitwin .wwsize:empty { display: none; }
-.waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
-.waitwin.paused .wwbar > i { background: var(--muted); }
-/* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */
-.waitwin .wwbar.pieces { display: flex; gap: 3px; background: none; border-radius: 0; overflow: visible; }
-.waitwin .wwbar.pieces .pc { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; position: relative; }
-.waitwin .wwbar.pieces .pc > i { display: block; height: 100%; width: 0; background: var(--green); transition: width .45s linear; }
-.waitwin .wwbar.pieces .pc.run::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: var(--green); opacity: .6; animation: wwrun 1.6s ease-in-out infinite; }
+/* the floating card (floatcard.ts – the app's ui/common/FloatCard): every window that comes over the page by itself. In the middle of
+   the browser window on a computer, at the lower edge at phone width; the page under it takes nothing and stays bright */
+.waitwin { position: fixed; z-index: 16; left: 50%; top: 50%; translate: -50% -50%; width: min(400px, calc(100vw - 32px)); color: var(--fg); }
+.waitwin.done, .waitwin.going { pointer-events: none; }
+.waitveil { position: fixed; inset: 0; z-index: 14; touch-action: none; } /* under the message cards (z 15), over map, bar and sheet */
+.waitwin .wwpaper { position: absolute; inset: 0; background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-high); }
+.waitwin .wwin { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - 32px); padding: 14px 16px 12px; }
+.waitwin .wwscroll { min-height: 0; overflow-y: auto; }
+.waitwin [hidden], .waitwin .wwleft:empty, .waitwin .wwsize:empty, .waitwin .wwline:empty, .waitwin .wwhint:empty { display: none; }
+.waitwin .wwhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.waitwin .wwsign { flex: none; align-self: center; width: 24px; height: 24px; color: var(--muted); } .waitwin .wwsign svg { width: 24px; height: 24px; display: block; }
+.waitwin .wwtitle { flex: 1 1 auto; font-size: 17px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+/* the time left beside the title, under it when both do not fit on one line */
+.waitwin .wwleft { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.waitwin .wwbar { height: 5px; margin-top: 10px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; }
+.waitwin .wwbar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--go); transition: width .45s linear; }
+.waitwin.paused .wwbar i { background: var(--muted); }
+/* the route: one piece per leg, the running one with a calm indeterminate stripe (no number) */
+.waitwin .wwbar.pieces { display: flex; gap: 3px; background: none; border-radius: 0; }
+.waitwin .wwbar.pieces .pc { flex: 1; height: 5px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; position: relative; }
+.waitwin .wwbar.pieces .pc.run::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--go); opacity: .6; animation: wwrun 1.6s ease-in-out infinite; }
 @keyframes wwrun { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.waitwin .wwsteps { list-style: none; margin: 12px 0 0; padding: 0 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
-.waitwin .wwsteps:empty { display: none; } /* the server builds: no step rows (Chriss 2026-12-05, nachher2) */
-.waitwin .wwsteps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); min-width: 0; }
-.waitwin .wwsteps li .lab { min-width: 0; overflow-wrap: anywhere; }
-.waitwin .wwsteps li.later { opacity: .75; }
-.waitwin .wwsteps li.now { color: var(--fg); font-weight: 600; }
-.waitwin .wwsteps .mark { flex: none; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
-  color: var(--go); font-weight: 700; font-size: 14px; line-height: 1; }
-.waitwin .wwsteps li.now .mark::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--go); }
-.waitwin .wwsteps li.later .mark::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--muted) 50%, transparent); box-sizing: border-box; }
-.waitwin .wwfoot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-.waitwin .wwline { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
-/* the server's hold sentence (day / off): its own full-width line, the button below on the right (the app's OneWait) */
-.waitwin .wwfoot.hold { flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
-.waitwin .wwfoot.hold .wwline { flex-basis: 100%; }
-.waitwin .wwcancel { flex: none; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: var(--green);
-  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.waitwin .wwcancel:hover { background: var(--paper-deep); }
-@media (prefers-reduced-motion: reduce) { .waitwin .wwbar > i, .waitwin .wwbar.pieces .pc > i { transition: none; } .waitwin .wwbar.pieces .pc.run::after { animation: none; transform: none; } }
+.waitwin .wwsize { margin-top: 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.waitwin .wwline { margin-top: 6px; font-size: 14px; color: var(--muted); }
+.waitwin .wwask { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; border: 0; background: none;
+  color: var(--go); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.waitwin .wwask svg { flex: none; width: 24px; height: 24px; } .waitwin .wwask[aria-expanded="true"] svg { transform: rotate(180deg); }
+.waitwin .wwnote { padding-bottom: 10px; font-size: 14px; line-height: 1.45; }
+.waitwin .wwhint { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.waitwin .wwscroll:has(.wwask:not([hidden])) + .wwhint { margin-top: 0; }
+.waitwin .wwcancel { flex: none; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
+  font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.waitwin .wwcancel.go { background: var(--go); color: #fff; font-weight: 600; }
+.waitwin .wwcancel:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
+@media (max-width: 700px) {
+  .waitwin { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: none; width: auto; }
+  body.floatover #sheet { opacity: 0; transition: opacity .075s; } /* only covered: it keeps its points, its scroll and its open row */
+}
+@media (prefers-reduced-motion: reduce) { .waitwin .wwbar i { transition: none; } .waitwin .wwbar.pieces .pc.run::after { animation: none; } }
 /* one wait at a time (onewait.ts, owner 2026-11-13): body[data-wait] names the one that shows – the others step back */
 body[data-wait]:not([data-wait=""]):not([data-wait="strip"]) #mapnotes .mapnote.busy,
 #mapnotes .mapnote.busy ~ .mapnote.busy,
@@ -1044,8 +1038,6 @@ dialog.plans .setclear svg { fill: currentColor; } dialog.plans .setclear:hover,
 .actfilter .radio { width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; flex: none; }
 .actfilter .radio.on { border-color: var(--fg); background: radial-gradient(circle, var(--fg) 0 4px, transparent 5px); }
 
-/* the server builds the map first: one sentence under the title (the app's WaitWindow note, owner 2026-11-27) */
-.waitwin .wwnote { font-size: 14px; color: var(--muted, #5f6368); margin: -2px 0 8px; }
 
 /* ---- the side panel on wide screens (sheetpanel.ts, owner 2026-11-28 „ok, so bauen“) ---- */
 /* the search on top of the panel: its hits in the panel's flow (Google Maps' side panel), the bar keeps the tools */
