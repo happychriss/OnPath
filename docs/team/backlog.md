@@ -40,6 +40,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **„Karte für diesen Ort“ from the bottom, the bottom sheet more compact** (Chriss 2026-12-26, thread cmsg_013t5aYvZh8bLa2ckv1bvKXV1NvWMQxFAgt2BnCweofRk8; touches the start box thread's files – agree before merging) – since 2026-12-26
 - [cloud] **start box: no second OK once all maps are loaded** (Chriss 2026-12-26, thread cmsg_013t5aYvZh8bLa2ckv1bvKXV33pmSqmTKTPyaqqUkKMxVF) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
