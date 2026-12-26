@@ -75,7 +75,7 @@ async function open(vp, phone) {
   return { ctx, page };
 }
 const step = (page) => page.getAttribute('#sheet', 'data-step');
-const shown = async (page) => Object.fromEntries(await Promise.all(['#summary .big', '#sheet .subline', '#profile svg', '#points', '#share', '#handle', '#sheetStep']
+const shown = async (page) => Object.fromEntries(await Promise.all(['#summary .big', '#summary .time', '#profile svg', '#points', '#share', '#handle', '#sheetStep']
   .map(async (s) => [s, await page.isVisible(s)])));
 
 for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false], ['phone', { width: 390, height: 844 }, true]]) {
@@ -155,7 +155,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     check(await step(page) === 'points', `${P} chevron again → open`);
   } else {
     s = await shown(page);
-    check(await step(page) === 'small' && s['#summary .big'] && s['#sheet .subline'] && !s['#profile svg'] && !s['#points'],
+    check(await step(page) === 'small' && s['#summary .big'] && s['#summary .time'] && !s['#profile svg'] && !s['#points'],
       `${P} small: time, distance, ↑/↓ + badge; no profile, no Points`);
     check(s['#share'] && !(await page.isDisabled('#share')) && await page.getAttribute('#share', 'aria-label') === 'Share' && !(await page.$('#sheet button.primary')),
       `${P} small: Share active with two points, no big green button`);
