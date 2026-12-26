@@ -57,8 +57,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 
 **Buttons**
 16. Buttons say the verb ("Take new route", "Load", "Try again"), not "Yes" / "No".
-17. One primary (filled) button per box or sheet; the others are text buttons – on a floating card (rule 31) the way out
-    is a grey button.
+17. One primary (filled) button per box or sheet; the way out beside it is a grey button, smaller
+    actions elsewhere are text buttons.
 18. An icon row always shows a short label beside each icon, never icons only; a label is never cut – the row wraps at
     a large font. A button that cannot be used is greyed.
 19. A dot on ☰: green while the plan has unsaved changes, amber (wins) when the browser sync needs a look.
@@ -69,6 +69,10 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     Where it stands (Chriss 2026-12-26, as Apple and Google do it): on a phone a choice, a question or a field to type into
     is the floating card (rule 31) from below, a field above the keyboard, a light veil behind it; only what cannot be
     brought back stands in the middle, with a red button. On a computer everything stands in the middle of the browser window.
+    In the middle on a phone, three only: delete a tour for good, clear all maps, unpair. The building blocks: app
+    `FloatDialog` / `FloatSheet` (`ui/common/FloatDialog.kt`), planner `floatDialog` (class `mid` = the middle). One row of
+    buttons everywhere, the message box too: the way out grey on the left, the main one coloured on the right, 43 : 57; one alone
+    takes the full width, words that do not fit stand under each other with the main one on top; three only for a real three-way question.
 21. The details of a state are a bottom sheet (drag down closes it), not a dialog.
 
 **The three message kinds**

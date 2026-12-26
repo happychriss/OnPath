@@ -44,7 +44,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Next
 - [cloud] **std::bad_alloc rate since the floating window**: 2 of 3 Newcomer/FirstMap runs on feat/floating-window were red with it (the train on 09fa79247 was clean). Compare 5 runs before (a8cb4b7fa) and after on GitHub, emulator memory in the job log; if the rate rose, look at FloatLayer keeping the covered card composed.
-- [donald] **floating window part 2** (Chriss 2026-12-26): the 48 small adjustments from the concept, branch feat/floating-window-2. First package: plan window in the planner on a phone, „Plan speichern“ in both; the rest after Chriss saw the pictures.
+- [donald] **floating window part 2** (Chriss 2026-12-26): the 48 small adjustments from the concept, branch feat/floating-window-2. All windows done in app and planner, plan and navigation cards lower; waits for Chriss' look at the pictures, then the captain's read. No merge before.
 - [donald] **map labels stage 2, with the next due rebuild** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German today), plus the local name in the world overview.
 - [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
 - [app] **after „OK“ no sign while a tour's route still computes** (cloud 2026-12-26, older than the OK button): the maps are there, the route computes, after „OK“ nothing shows the computing; the sign top right should say it.
