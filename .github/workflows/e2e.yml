@@ -236,5 +236,14 @@ jobs:
                   print('TC', f[:60], t.get('classname'), t.get('name'), t.get('time'))
                   for x in t.iter('failure'): print('WHY', (x.text or '')[:2500].replace('\n', '\nWHY '))
           P
-          sed 's/^/FM /' e2e-out/first-map.txt | tail -60
-          grep -hE " OnPath  *: |Choreographer|FATAL|AndroidRuntime|bad_alloc" e2e-out/logcat.txt | cut -c1-260 | tail -900 | sed 's/^/LC /'
+          python3 - <<'P'
+          import re
+          L=open('e2e-out/logcat.txt',errors='replace').read().splitlines()
+          k=max(i for i,l in enumerate(L) if 'on the way only the overview' in l)
+          t=L[k][6:14]; sec=lambda x:int(x[:2])*3600+int(x[3:5])*60+int(x[6:8])
+          for l in L:
+              if re.match(r'\d\d-\d\d \d\d:\d\d:\d\d',l) and -12 <= sec(l[6:14])-sec(t) <= 3 and not re.search('gfxstream|EGL_emul|s_getHost',l): print('FL', l[6:300])
+          P
+          ls e2e-out/e2e | sed 's/^/PIC /'
+          sudo apt-get install -y -q imagemagick >/dev/null 2>&1 || true
+          convert "$(ls e2e-out/e2e/*flight-details*.png | head -1)" -resize 540x -quality 60 o.jpg && { echo "IMG begin flight-${{ matrix.run }}"; base64 -w 3000 o.jpg | sed 's/^/IMG /'; echo "IMG end"; }
