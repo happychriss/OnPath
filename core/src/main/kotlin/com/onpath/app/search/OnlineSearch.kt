@@ -200,11 +200,15 @@ object PhotonParser {
             val (kind, sub) = kindOf(key, value, s("type"))
             val street = listOfNotNull(s("street"), s("housenumber")).joinToString(" ").ifEmpty { null }
             val name = s("name") ?: street ?: continue
+            val exact = s("exact")?.toBooleanStrictOrNull()
+            // the own search sends a town's two names in one („Bozen / Bolzano“): each is its name, so it is one row with the town list's
+            val names = if (exact != null && kind == "place") name.split(" / ").map { it.trim() }.filter { it.isNotEmpty() && it != name } else emptyList()
             val address = addressLine(name, kind, street, s("postcode"), s("city") ?: s("town") ?: s("village"),
                 s("district"), s("county"), s("state"), s("country"))
-            val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "${lat},${lon}")
+            val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "$lat,$lon,${SearchText.normalize(name)}")
             out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE, extent = if (kind == "park") extentOf(p) else null,
-                cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"))
+                cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"),
+                alt = names, exact = exact)
         }
         return dedupe(out)
     }
@@ -332,7 +336,21 @@ object OnlineRanking {
             // a town / city named exactly like the query is what was meant, however far ("New York"; owner)
             if (q.isNotEmpty() && p.kind == "place" && p.name != null && SearchText.normalize(p.name) == q) s += EXACT_PLACE_BONUS
             s
-        }.map { it.value }
+        }.map { it.value }.let { ownOrder(it, results) }
+    }
+
+    /**
+     * [sorted] with its rows of OnPath's own search ([Place.exact]) in the order they came in [answer]; every other row stays
+     * where it is. Only moved, never added or lost: a row that [answer] does not have comes after the others.
+     */
+    fun ownOrder(sorted: List<Place>, answer: List<Place>): List<Place> {
+        val slots = sorted.indices.filter { sorted[it].exact != null }
+        val rows = slots.map { sorted[it] }.sortedBy { row ->
+            answer.indexOfFirst { it.id == row.id || SearchMerge.samePlace(it, row) }.let { if (it < 0) Int.MAX_VALUE else it }
+        }
+        val out = sorted.toMutableList()
+        slots.forEachIndexed { i, at -> out[at] = rows[i] }
+        return out
     }
 
     /** Larger than the distance penalty of the far side of the world (10 · ln(20 000 km) ≈ 99). */

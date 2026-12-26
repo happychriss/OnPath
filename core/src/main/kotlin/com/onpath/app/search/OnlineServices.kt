@@ -6,7 +6,10 @@ package com.onpath.app.search
  * also named in the planner's `_headers` (connect-src) and in the privacy texts.
  */
 object OnlineServices {
-    fun main(userAgent: String): SearchProvider = PhotonProvider(userAgent)
+    /** [ownUrl]: the address of OnPath's own search, asked before Photon ([OwnSearchFirst]) – „OnPath Test“ only; null = Photon alone. [near]: where the user is and looks. */
+    fun main(userAgent: String, ownUrl: String? = null, near: () -> List<Pair<Double, Double>> = { emptyList() }): SearchProvider = PhotonProvider(userAgent).let { photon ->
+        if (ownUrl == null) photon else OwnSearchFirst(OwnSearchProvider(userAgent, ownUrl), photon, near)
+    }
     fun standIn(userAgent: String): SearchProvider = NominatimProvider(userAgent)
 
     // The planner's page fetches by itself: the same requests, and the same reading of their answers.

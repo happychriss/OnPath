@@ -4,7 +4,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -144,7 +147,9 @@ class MapsLoadOrderTest {
         before.start()
         before.request(listOf(own), CellReason.POINT); before.request(near, CellReason.NEAR, ownPoint = false)
         waitFor("the first join") { before.state(own) == CellState.Ready("v1") }
-        first.cancel(); online = false
+        // a dead process writes nothing more: its running download breaks off and its worker is gone before the next start opens the folder
+        online = false; server.cutAfter = 0L
+        runBlocking { first.coroutineContext.job.cancelAndJoin() }; server.cutAfter = null
         assertEquals("ended between the joins", listOf(own), before.installed.value.map { it.id })
         val after = cells(ownFirstMinMs = 0L, dir = dir, packages = true)
         after.start()

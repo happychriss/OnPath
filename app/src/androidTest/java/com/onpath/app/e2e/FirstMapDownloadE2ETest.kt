@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import com.onpath.app.BuildConfig
 import com.onpath.app.MainActivity
 import com.onpath.app.cells.CellId
@@ -186,45 +187,48 @@ class FirstMapDownloadE2ETest : E2EBase() {
     /** Pictures over the map: MapLibre's own and a StillPicture. */
     private fun pictures(): Int { var n = 0; scenario.onActivity { a -> mapView(a)?.let { v -> n = (0 until v.childCount).count { v.getChildAt(it).javaClass == android.widget.ImageView::class.java } } }; return n }
 
-    /** A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). */
+    /**
+     * A far flight: on the way no detailed map, at the end all of it (FlightLook, owner 2026-12-25). The flight runs by the clock: when
+     * the emulator draws nothing in its first two seconds, the camera is never seen above zoom 10 and the detailed map stays. A red
+     * check says so ([course]): every camera move since the start, what is away, and the words on the screen.
+     */
     private fun farFlightShowsOnlyTheOverviewThenTheDetails() {
+        val moves = java.util.Collections.synchronizedList(ArrayList<String>())
+        var t0 = SystemClock.uptimeMillis()
+        val onMove = org.maplibre.android.maps.MapLibreMap.OnCameraMoveListener {
+            mapOf?.let { m -> moves += "${SystemClock.uptimeMillis() - t0}:${"%.1f".format(java.util.Locale.ROOT, m.cameraPosition.zoom)}" } }
+        fun course(): String {
+            var layers = ""
+            onMap { m -> m.style?.layers.orEmpty().let { l -> layers = "${l.count { it.minZoom > 20f }} of ${l.size} layers away" } }
+            val words = device.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> runCatching { o.text }.getOrNull() } // expected: a word gone meanwhile
+            return "camera moves (ms:zoom) ${moves.toList()}; $layers; on the screen $words"
+        }
         try {
             fun roads(): Float { var z = -1f; onMap { m -> z = m.style?.getLayer("road-motorway")?.minZoom ?: -1f }; return z }
             val before = roads()
             val still = pictures()
             var low = 99.0
             val far = GeoPoint(27.26, 33.81)
-            val drawn = java.util.Collections.synchronizedList(ArrayList<String>()); val f0 = SystemClock.uptimeMillis()
-            onMap { m -> m.addOnCameraMoveListener { drawn += "${SystemClock.uptimeMillis() - f0}:${"%.1f".format(java.util.Locale.ROOT, m.cameraPosition.zoom)}" } }
-            Thread {
-                fun cpu() = File("/proc/self/task").listFiles().orEmpty().mapNotNull { t -> runCatching { val x = File(t, "stat").readText(); val r = x.substringAfterLast(')').trim().split(' ')
-                    (t.name + ":" + x.substringAfter('(').substringBeforeLast(')')) to r[11].toLong() + r[12].toLong() }.getOrNull() }.toMap()
-                fun all() = File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ').let { it[11].toLong() + it[12].toLong() }
-                val c0 = cpu(); val a0 = all(); val main = android.os.Looper.getMainLooper().thread; val seen = ArrayList<String>()
-                while (SystemClock.uptimeMillis() < f0 + 2_000) { val st = main.stackTrace
-                    seen += "${SystemClock.uptimeMillis() - f0}:" + (st.firstOrNull()?.let { it.className.substringAfterLast('.') + "." + it.methodName } ?: "-") + "<" + (st.firstOrNull { it.className.startsWith("com.onpath") || it.className.startsWith("org.maplibre") }?.let { it.className.substringAfterLast('.') + "." + it.methodName } ?: "-")
-                    Thread.sleep(100) }
-                val c1 = cpu(); val ms = SystemClock.uptimeMillis() - f0
-                android.util.Log.i("DIAGFLY", "cpu in $ms ms (ticks of 10 ms, all ${all() - a0}): " + c1.map { (k, v) -> k to v - (c0[k] ?: 0L) }.filter { it.second > 3 }.sortedByDescending { it.second }.take(12))
-                android.util.Log.i("DIAGFLY", "main $seen")
-            }.start()
-            Thread { Thread.sleep(6_000); android.util.Log.i("DIAGFLY", "drawn ${drawn.toList()}") }.start()
+            onMap { m -> mapOf = m; m.addOnCameraMoveListener(onMove) }
+            t0 = SystemClock.uptimeMillis()
             scenario.onActivity { it.let(::vm).events.add(com.onpath.app.ui.UiEvent.CenterOn(far, 14.0)) }
-            waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}" }) {
+            waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}; ${course()}" }) {
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom) }
-                roads() > 20f
+                roads() > 99f
             }
-            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low" }) {
+            waitUntil("arrived", 10_000L, onTimeout = { shot("flight-not-there"); "lowest zoom $low; ${course()}" }) {
                 var there = false
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom); there = kotlin.math.abs(m.cameraPosition.target!!.latitude - far.lat) < 0.01 && m.cameraPosition.zoom > 13.9 }
                 there
             }
-            android.util.Log.i("DIAGFLY", "polled low $low, drawn ${drawn.toList()}")
-            assertTrue("the flight goes out and in again (lowest zoom $low)", low < 8)
-            waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}" }) {
+            assertTrue("the flight goes out and in again (lowest zoom $low; ${course()})", low < 8)
+            waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}; ${course()}" }) {
                 roads() == before && pictures() == still
             }
-        } finally { device.executeShellCommand("settings put global animator_duration_scale 0") }
+        } finally {
+            onMap { m -> m.removeOnCameraMoveListener(onMove) }
+            device.executeShellCommand("settings put global animator_duration_scale 0")
+        }
     }
 
     private var mapOf: org.maplibre.android.maps.MapLibreMap? = null
