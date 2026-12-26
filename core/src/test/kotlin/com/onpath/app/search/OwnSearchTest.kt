@@ -108,6 +108,15 @@ class OwnSearchTest {
             assertEquals(listOf("Mittelstraße 40, address, Hilden", "Restaurant Olive, restaurant, Hilden", "Meran, place, Italien"),
                 both.search("Mittelstraße 40 Hilden", 51.17, 6.93).map { "${it.name}, ${it.kind}, ${it.address}" })
 
+            // recorded with what the service covers (version a307497c, 2026-12-26, from Meran): Meran alone, without Photon
+            near = listOf(46.68 to 11.13)
+            asked.clear()
+            own = { 200 to """{"type":"FeatureCollection","coverage":[{"kinds":["place","peak","address","poi"],"boxes":[[-32,34,-10,67.5],[-10,35.97,-1,72],[-1,37.6,11.6,72],[11.6,34,35,72],[35,37,40,72]]}],"features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[11.16463,46.67135]},"properties":{"osm_key":"place","osm_value":"town","type":"city","exact":true,"name":"Meran","countrycode":"IT","country":"Italien"}},
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[11.1492,46.6732]},"properties":{"osm_key":"railway","osm_value":"station","type":"other","exact":true,"name":"Merano - Meran","city":"Meran - Merano","district":"Merano - Meran"}}]}""" }
+            assertEquals(listOf("Meran, place", "Merano - Meran, train"), both.search("Meran", 46.68, 11.13).map { "${it.name}, ${it.kind}" })
+            assertFalse("Photon is not asked", photonAsked())
+            near = listOf(46.68 to 11.14)
+
             // a town's two names in one: one row with the town list's
             val bozen = PhotonParser.parse("""{"features":[{"geometry":{"coordinates":[11.35474,46.49848]},"properties":{"osm_key":"place","osm_value":"city","type":"city","exact":true,"name":"Bozen / Bolzano","countrycode":"IT"}}]}""").single()
             assertEquals("Bozen / Bolzano", bozen.name)
