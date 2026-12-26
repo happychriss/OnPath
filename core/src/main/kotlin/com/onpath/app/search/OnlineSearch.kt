@@ -8,7 +8,6 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.net.Http
 import com.onpath.app.net.HttpRequest
 import java.net.URLEncoder
-import java.util.Locale
 
 /**
  * An online place / address search. Results must be data we may show on our own (OSM) map –
@@ -18,11 +17,14 @@ interface SearchProvider {
     /** Display name for attribution, e.g. "Photon · © OpenStreetMap". */
     val attribution: String
 
-    /** Blocking; call off the main thread. Throws on network errors (callers stay silent). */
-    fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>
+    /**
+     * Blocking; call off the main thread. Throws on network errors (callers stay silent). [lat] / [lon]: the search's centre, for
+     * OnPath's own search alone ([OwnSearchProvider]); another service gets the text and the language, never a position (owner 2026-12-26).
+     */
+    fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>
 
     /** The same search once more after it failed at once: the main request alone. */
-    fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)
+    fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place> = search(query, lat, lon, limit)
 }
 
 /** Photon geocoder by Komoot (OpenStreetMap data): https://photon.komoot.io */
@@ -33,18 +35,13 @@ class PhotonProvider(
 ) : SearchProvider {
     override val attribution = "Photon · © OpenStreetMap"
 
-    fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)
-
-    /** The same search for places only (towns, regions, countries) – far big cities are not lost behind shops. */
-    fun placesUrl(query: String, lat: Double, lon: Double, limit: Int): String = placesUrlOf(baseUrl, query, lat, lon, limit)
-
     /**
-     * Two requests (owner: a far city like "New York" must not be lost behind nearby shops – the location bias wins
-     * over it): [requests] – the normal one, and one for places only, merged with [mergePlaces]. One of the two
-     * is enough ([merged]); only without both the service counts as not answering.
+     * The normal request and one for places only (owner: a city like "New York" must not be lost behind shops of that name),
+     * merged with [mergePlaces], beside them the parks ([requests]). One of the first two is enough ([merged]); only without
+     * both the service counts as not answering. The position stays here: the answers are ranked by it ([OnlineRanking]).
      */
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-        val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)
+        val (mainUrl, placesUrl, parksUrl) = requests(query, limit, baseUrl)
         // the places and parks requests run beside the normal one; either failing never costs the normal results
         fun side(u: String, what: String) = java.util.concurrent.CompletableFuture.supplyAsync {
             try { get(u) } catch (e: Exception) { Problems.info("search", "Online search for $what failed; shown without it", e); null }
@@ -57,16 +54,19 @@ class PhotonProvider(
         return merged(query, main, places.join(), parks.join().orEmpty()) ?: throw failure!!
     }
 
-    override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, lat, lon, limit, baseUrl)[0])
+    override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, limit, baseUrl)[0])
 
-    private fun get(u: String): List<Place> {
-        val r = Http.request(HttpRequest(u, headers = mapOf("User-Agent" to userAgent, "Accept" to "application/json"), timeoutMs = timeoutMs))
-        if (r.code != 200) throw java.io.IOException("HTTP ${r.code}")
-        return PhotonParser.parse(r.text())
-    }
+    private fun get(u: String): List<Place> = fetch(u, userAgent, timeoutMs)
 
     companion object {
         const val BASE_URL = "https://photon.komoot.io/api/"
+
+        /** One request [u] to a service that answers in Photon's form. */
+        fun fetch(u: String, userAgent: String, timeoutMs: Int): List<Place> {
+            val r = Http.request(HttpRequest(u, headers = mapOf("User-Agent" to userAgent, "Accept" to "application/json"), timeoutMs = timeoutMs))
+            if (r.code != 200) throw java.io.IOException("HTTP ${r.code}")
+            return PhotonParser.parse(r.text())
+        }
 
         /**
          * The three answers as one list (null = that request failed). Null = the service did not answer: the normal request
@@ -76,24 +76,27 @@ class PhotonProvider(
             if (main == null && places.isNullOrEmpty()) null
             else mergeParks(query, mergePlaces(query, places.orEmpty(), main.orEmpty()), parks)
 
-        /** Rows asked of the normal request (the app's SearchSession, the web planner). */
-        const val LIMIT = 10
+        /**
+         * Rows asked of the normal and of the places request: Photon answers by importance, so enough of them that the
+         * namesake nearby is among them; the ranking here brings it up.
+         */
+        const val LIMIT = 20
 
         /**
          * THE requests of an online search, in order: the normal one, then the places-only one (owner: app and
          * planner send exactly these – the planner had only the first and lost „Berlin“ near Hilden). Pure: the web
          * planner fetches them itself (WebApi.photonUrls).
          */
-        fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =
-            listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))
+        fun requests(query: String, limit: Int = LIMIT, base: String = BASE_URL): List<String> =
+            listOf(urlOf(base, query, limit), placesUrlOf(base, query, limit), parksUrlOf(base, query))
 
         /**
-         * The parks request (captain, „Yosemite“ from Germany): with the position bias Photon leaves a far national
-         * park out of the normal answer, and the places request asks only for place layers (a park is in Photon's „other“).
-         * Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.
+         * The parks request (captain, „Yosemite“ from Germany): a national park is lost behind streets and houses of its name
+         * in the normal answer, and the places request asks only for place layers (a park is in Photon's „other“).
+         * Parks only, by their OSM tags, at most [PARKS_LIMIT].
          */
-        fun parksUrlOf(base: String, query: String, lat: Double, lon: Double): String =
-            urlOf(base, query, lat, lon, PARKS_LIMIT, PLACES_ZOOM) + PARK_TAGS.joinToString("") { "&osm_tag=$it" }
+        fun parksUrlOf(base: String, query: String): String =
+            urlOf(base, query, PARKS_LIMIT) + PARK_TAGS.joinToString("") { "&osm_tag=$it" }
 
         /** The OSM tags of a park (national park, protected area, nature reserve) – the kind „Park“ ([PhotonParser.kindOf]). */
         val PARK_TAGS = listOf("boundary:national_park", "boundary:protected_area", "leisure:nature_reserve")
@@ -126,31 +129,19 @@ class PhotonProvider(
         /** How many rows at the head of [merged] are places (the places request's rows named like the query). */
         private fun leadingPlaces(merged: List<Place>): Int = merged.indexOfFirst { it.kind != "place" }.let { if (it < 0) merged.size else it }
 
-        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,
-                  lang: String = com.onpath.strings.Txt.language()): String {
-            val q = URLEncoder.encode(query.trim(), "UTF-8")
-            // The server gets only a rough position (a 0.03° grid ≈ 3 km, owner), never the exact GPS fix
-            // (Settings → Privacy says ~3 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
-            // zoom 12 / scale 0.3: nearby first without losing far cities ("Innsbruck"). A lower zoom let DE/AT results
-            // with higher importance win; a stronger bias dropped towns named in the query.
-            // Names in the app's / planner's language (captain; Photon knows de / en / fr), not always German.
-            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang"
-        }
-
         /**
-         * The places-only request is for far cities (owner, „Berlin“ near Hilden): a far zoom ([PLACES_ZOOM]), so a
-         * short name with many places nearby that start like it does not hide the world city (field bug: „Rom“ from
-         * Germany gave five German Rom*, no Rome). Nearby places still come with the normal request.
+         * The text, the number of rows and the language (names in the app's / planner's own; Photon knows de / en / fr) – all
+         * that Photon gets: no position, no map section, no hint of either (owner 2026-12-26). Nearness is ranked here ([OnlineRanking]).
          */
-        fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =
-            urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString("") { "&layer=$it" }
+        fun urlOf(base: String, query: String, limit: Int = LIMIT, lang: String = com.onpath.strings.Txt.language()): String =
+            "$base?q=${URLEncoder.encode(query.trim(), "UTF-8")}&limit=$limit&lang=$lang"
 
-        /** Photon's bias zoom of the places request: the continent, not the town (recorded from Kassel: „Rom“ → Rome, then Rom DE). */
-        const val PLACES_ZOOM = 5
+        /** The places-only request (owner, „Berlin“ near Hilden): a town or region is not lost behind streets and shops named like it. */
+        fun placesUrlOf(base: String, query: String, limit: Int = LIMIT): String =
+            urlOf(base, query, limit) + PLACE_LAYERS.joinToString("") { "&layer=$it" }
 
         /** Photon layers of the places request. */
         val PLACE_LAYERS = listOf("city", "locality", "district", "county", "state", "country")
-        const val PLACES_LIMIT = 5
 
         /**
          * Places whose name is the query (or starts with it) go first, then the normal results; the same place twice
@@ -163,15 +154,6 @@ class PhotonProvider(
             for (p in main) if (out.none { it.id == p.id || SearchMerge.samePlace(it, p) }) out += p
             return out
         }
-
-        /**
-         * A coordinate on a grid of [GRID_DEG] (0.03°, owner) for the request, written with 2 decimals; "46.68".
-         * A grid cell is 0.03° × 0.03° ≈ 11.1 km² × cos(latitude): at least 3 km² up to about 74.4° (35°–71° N: 9.1–3.6 km²).
-         */
-        fun coarse(v: Double): String = String.format(Locale.ROOT, "%.2f", Math.round(v / GRID_DEG) * GRID_DEG)
-
-        /** The search request's position grid in degrees (≈ 3.3 km north–south). */
-        const val GRID_DEG = 0.03
     }
 }
 
@@ -322,7 +304,8 @@ object PhotonParser {
 /**
  * Re-ranks online results (pure, unit-tested). Photon weighs importance against distance and ignores the town
  * typed in the query ("via Roma 3 Bolzano" from Meran gave Meran's Romstraße first). Here: a result in a town
- * named in the query wins, then the user's country, then distance; Photon's own order breaks ties.
+ * named in the query wins, then the user's country, then distance; the service's own order (Photon's: importance, it knows no
+ * position) only breaks near ties – it never lifts a far namesake over the near one.
  */
 object OnlineRanking {
     fun rank(results: List<Place>, refLat: Double, refLon: Double, userCc: String?, queryTowns: Set<String>,
@@ -330,7 +313,7 @@ object OnlineRanking {
         val q = SearchText.normalize(query)
         return results.withIndex().sortedByDescending { (i, p) ->
             val d = Geo.distance(refLat, refLon, p.lat, p.lon)
-            var s = -1.5 * i - SearchRanking.distancePenalty(d)
+            var s = -ORDER_STEP * i - SearchRanking.distancePenalty(d)
             if (userCc != null && p.cc == userCc) s += 15.0
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) s += SearchRanking.QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far ("New York"; owner)
@@ -352,6 +335,12 @@ object OnlineRanking {
         slots.forEachIndexed { i, at -> out[at] = rows[i] }
         return out
     }
+
+    /**
+     * What one place further down in the service's answer costs: little enough that the namesake 60 km away passes the ones 500 km
+     * away from the last row, enough that among goals equally far away (Yosemite's park and its streets) the important one leads.
+     */
+    private const val ORDER_STEP = 0.5
 
     /** Larger than the distance penalty of the far side of the world (10 · ln(20 000 km) ≈ 99). */
     const val EXACT_PLACE_BONUS = 100.0
