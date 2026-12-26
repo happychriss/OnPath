@@ -70,19 +70,19 @@ export class LoadOverlay {
   /**
    * The page opened with a plan link whose plan is not in the page yet (the engine still loads – Chriss 2026-12-06 „Nur ein
    * Fenster“): the window is the route's from the start – „Karte für diesen Ort“ with „Abbrechen“, never the map's own
-   * „Weitermachen“ and a second window after it.
+   * „OK“ and a second window after it.
    */
   private linkWait = false;
   /** Cancel was pressed in that early window: the link's route run stops as soon as it starts ([plan]). */
   private cancelAhead = false;
   /**
    * When that early Cancel came (0 = none): the link place's map areas, asked for only after it, load on quietly in the
-   * background like the window's „Weitermachen“ – no second window after Cancel. A minute at most, or until the
+   * background like the window's „OK“ – no second window after Cancel. A minute at most, or until the
    * user's next route run.
    */
   private linkCancelledAt = 0;
   /**
-   * Map areas sent to the background („Weitermachen“) and the bar's percent then: the bar belongs to the loading,
+   * Map areas sent to the background („OK“) and the bar's percent then: the bar belongs to the loading,
    * not to the window (Chriss 2026-12-06 16:39) – the sign's window for the same areas starts there, never lower; new
    * areas start a new count.
    */
@@ -555,7 +555,7 @@ export class LoadOverlay {
     // the server's hold sentence (day / off) has its own full-width line, the button below it on the right – as the app's
     // window (OneWait); every other line stays beside the button
     el.querySelector('.wwfoot')!.classList.toggle('hold', !!u.serverHold);
-    // „Weitermachen“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
+    // „OK“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
     el.querySelector('.wwcancel')!.textContent = this.planIn || this.linkWait ? t('common_cancel') : t('maps_to_background');
     el.querySelector<HTMLButtonElement>('.wwcancel')!.hidden = !this.active; // the last picture at 100 %: nothing to cancel
     el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes

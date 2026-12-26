@@ -326,7 +326,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         assertTrue("the first map's wait window never showed", windowSeen)
         assertTrue("the wait window's title was not on the screen", titleSeen)
         assertTrue("the wait window's bar was not on the screen", barSeen)
-        assertTrue("the first map's wait was not its own sheet (it goes on with „Weitermachen“)", whySeen)
+        assertTrue("the first map's wait was not its own sheet (it goes on with „OK“)", whySeen)
         // the window leaves the screen too, not only the app's state (a person sees the map, not a full bar standing)
         if (!goneFresh(By.text(shownTitle!!), 15_000)) { pic("first-map-window-stays"); fail("the map for here is there but its window „$shownTitle“ stays on the screen – ${state()}") }
         pause(2_000, "the joined map is drawn: no observable idle signal")

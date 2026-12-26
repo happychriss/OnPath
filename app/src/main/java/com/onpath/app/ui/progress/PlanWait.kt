@@ -38,9 +38,9 @@ object PlanWait {
 /**
  * The ONE wait sign while the user waits for a plan or a day (item route-not-ready, rule 3; owner's variant A): the map
  * wait and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
- * the flow and the map „Weitermachen“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
- * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). The phone's first map is
- * the same box as a sheet from the bottom ([FirstMapSheet]), its „Abbrechen“ stops the load. Never over the phone setup or Settings.
+ * the flow and the map „OK“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
+ * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). The phone's first map
+ * and a place's map have „Abbrechen“ too, it stops the load ([com.onpath.app.ui.MapLoadWait.stoppable]). Never over the phone setup or Settings.
  */
 @Composable
 fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
@@ -87,17 +87,16 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
     val stop = { owner.stop(); shown = OneWait.Shown.NONE }
     val onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }
     val buttons = when (shown.content) {
-        OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel)) { stop(); vm.planRun.cancelRouting() })
+        OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), main = false) { stop(); vm.planRun.cancelRouting() })
         else -> {
             val m = shown.map
             val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { stop(); vm.mapData.hideLoadModal() },
-                onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting, onStop = { stop(); vm.mapData.stopFirstMap() })
+                onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting, onStop = { stop(); vm.mapData.stopMap(first = m?.firstMap == true) })
             if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb)
-            else listOf(WaitButton(str(Res.string.maps_to_background), toBackground))
+            else listOf(WaitButton(str(Res.string.maps_to_background), onClick = toBackground))
         }
     }
-    val firstMap = shown.content == OneWait.Content.MAP && shown.map?.let { it.firstMap && it.kind != MapLoadUi.Kind.FAILED } == true
-    if (firstMap) FirstMapSheet(window, buttons, onSetting) else WaitWindowDialog(window, buttons, onSetting)
+    WaitWindowDialog(window, buttons, onSetting)
 }
 
 /** How often the owner looks (the route's bar creeps smoothly between the router's reports). */
