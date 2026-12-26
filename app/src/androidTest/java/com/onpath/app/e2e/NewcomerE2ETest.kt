@@ -164,7 +164,7 @@ class NewcomerE2ETest : E2EBase() {
         }
     }
 
-    fun newcomerPath() {
+    @Test fun newcomerPath() {
         n.freshStart()
         if (n.locationGranted()) fail("location is already allowed in this process: NewcomerE2ETest must run first on a fresh install " +
             "(before any other class – E2EBase grants location; a revoke would kill the test process)")
