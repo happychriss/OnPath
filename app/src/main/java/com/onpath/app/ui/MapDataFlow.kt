@@ -177,41 +177,10 @@ class MapDataFlow(
     }
 
     /** A large route's question is open (from 300 MB, owner): Laden = all of its corridor, Später = nothing now. */
-    var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set
+    val byHand = RouteMapsByHand(this, scope); var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); internal set
     fun answerRouteAsk(load: Boolean) = safeCells("route") {
         val dest = routeAsk?.line?.lastOrNull()
         showCellJob(cellTriggers.answerRouteAsk(load).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk
-    }
-
-    /** What of [line]'s maps only the user can bring now ([com.onpath.app.cells.CellTriggers.routeLoad]), in bytes; null = nothing. */
-    suspend fun routeLoad(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity): Long? = withContext(Dispatchers.Default) {
-        try { cellTriggers.routeLoad(line, activity) } catch (e: Exception) {
-            Problems.warn("cells", "Missing maps of the route unknown; no button to load them", e); null
-        }
-    }
-    /** „Karten laden“ in the box before the start: all of the route's missing maps, also after an earlier „Später“. */
-    fun loadRoute(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
-        Problems.trace("cells", "Maps of the route: the user loads them from the start's box")
-        safeCells("route") { cellTriggers.allowRoute(line, activity) }
-        loadMissingMaps(line, activity)
-    }
-    /** The box before the start, waiting for Wi-Fi: what waits loads over mobile data, once. */
-    fun loadRouteOnMobile() {
-        background.onMobile()
-        safeRouting("mobile") { if (routingData.status?.phase == com.onpath.app.data.RoutingDataLoader.Phase.WIFI) routingData.loadOnMobileOnce() }
-    }
-    /** The question the user opened with the sign: Navigate shows only this one, never one that came by itself. */
-    var tappedAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set
-    /** „Offline: unvollständig“ tapped: the question to load, else [nothing] (it loads, or there is nothing to ask for). [still]: the route is the same. */
-    fun askRoute(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, still: () -> Boolean, nothing: () -> Unit) {
-        scope.launch {
-            val open = routeLoad(line, activity) != null
-            if (!still()) return@launch
-            if (open) safeCells("route") { tappedAsk = cellTriggers.askRoute(line, activity); routeAsk = cellTriggers.routeAsk }
-            // only ways are missing: a load of theirs that stopped goes on
-            else safeRouting("sign") { routingData.retry(force = true) }
-            if (!open || routeAsk == null) nothing()
-        }
     }
 
     /**

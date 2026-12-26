@@ -190,7 +190,7 @@ class StartBoxTest {
         assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
         assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
         assertTrue("Navigate asks too", File("$ui/RouteDialogs.kt").readText().contains("RouteAskHost(vm)"))
-        assertTrue("the sign opens the question", File("$ui/AppViewModel.kt").readText().contains("mapData.askRoute(line, planRoute.activity"))
+        assertTrue("the sign opens the question", File("$ui/MapScreen.kt").readText().contains("vm.mapData.byHand.planSign(vm)"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
         assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers("))

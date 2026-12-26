@@ -274,7 +274,7 @@ fun MapScreen(
             navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
         )
         // Plan: the credit top left, scale and sign top right; the boxes, the recording pill and the download chip start below it
-        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, start = 12.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), { vm.mapData.byHand.planSign(vm) }, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, start = 12.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
         // Plan: menu of a held POI / route point, following the map.
         MapOverlayHost(vm, controller, { cam.tick }, topPx = freeTopPx, bottomPx = freeBottomPx, gps = gps)
         // the loop of a short wait (WaitForm), in the middle of the visible map; a box or a question goes first
@@ -549,7 +549,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             onPause = vm.tourEnd::pauseRecording, onEndTour = onEndTour,
             onMovePoint = vm.planEdit::movePointInList, onDeletePoint = vm.planEdit::deletePointFromList, onShowPoint = vm::showPointFromList,
             onSearch = vm.searchFlow::openSearch, onMyRoutes = vm.routesGo::openRoutes,
-            menu = menu, onOffline = vm::toggleOfflineInfo,
+            menu = menu, onOffline = { vm.mapData.byHand.planSign(vm) },
         ),
     )
     if (vm.planRoute.spotsOpen) {

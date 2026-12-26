@@ -29,7 +29,7 @@ class StartCard(val ui: FloatCardUi, val buttons: List<FloatButton>)
  * came while it was open: the box goes and the tour starts, without a second tap, also behind the lock screen ([com.onpath.app.ui.tour.TourSession]).
  */
 fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null, ready: Boolean = true,
-              /** Bytes only the user can bring now ([MapDataFlow.routeLoad]); null = nothing. */
+              /** Bytes only the user can bring now ([RouteMapsByHand.missing]); null = nothing. */
               toLoad: Long? = null, onLoad: () -> Unit = {}, onMobile: () -> Unit = {}): StartCard {
     val go = Txt.s(Res.string.plan_bar_go)
     val cancel = FloatButton(Txt.s(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel)
@@ -93,7 +93,7 @@ fun StartBoxHost(vm: AppViewModel) {
     val activity = vm.planRoute.activity
     val toLoad by produceState<Long?>(null, box.mapsMissing, line, activity) {
         while (box.mapsMissing && line != null) {
-            value = vm.mapData.routeLoad(line, activity); delay(1_000)
+            value = vm.mapData.byHand.missing(line, activity); delay(1_000)
         }
         value = null
     }
@@ -101,7 +101,7 @@ fun StartBoxHost(vm: AppViewModel) {
     val ask = vm.mapData.routeAsk
     val card = if (ask != null) routeAskCard(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) })
         else startCard(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled, load, vm.tourSession.startBoxGoes,
-            toLoad, { line?.let { vm.mapData.loadRoute(it, activity) } }, vm.mapData::loadRouteOnMobile)
+            toLoad, { line?.let { vm.mapData.byHand.load(it, activity) } }, vm.mapData.byHand::onMobile)
     key(ask != null) { FloatOver(blocks = false) { FloatCardContent(card.ui, card.buttons, guarded = true) } }
 }
 
@@ -109,7 +109,7 @@ fun StartBoxHost(vm: AppViewModel) {
 @Composable
 fun RouteAskHost(vm: AppViewModel) {
     if (vm.tourSession.mode != AppMode.NAVIGATE || vm.tourSession.startBox != null) return
-    val ask = vm.mapData.routeAsk?.takeIf { it === vm.mapData.tappedAsk } ?: return
+    val ask = vm.mapData.routeAsk?.takeIf { it === vm.mapData.byHand.tapped } ?: return
     BackHandler { vm.mapData.answerRouteAsk(false) }
     val card = routeAskCard(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) })
     FloatOver(blocks = false) { FloatCardContent(card.ui, card.buttons, guarded = true) }

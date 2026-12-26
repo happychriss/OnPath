@@ -405,13 +405,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The pill was tapped: the plan sheet explains the offline state in one line, until the plan changes / tapped again. */
     var offlineInfo by mutableStateOf(false)
     fun toggleOfflineInfo() {
-        val line = route?.points
-        // maps missing that nobody loads: the question to load them, never only a line that says so
-        if (!offlineInfo && line != null && offlineReady?.state == OfflineReady.State.MISSING)
-            mapData.askRoute(line, planRoute.activity, still = { route?.points === line && tourSession.mode == AppMode.PLAN }, nothing = ::flipOfflineInfo)
-        else flipOfflineInfo()
-    }
-    private fun flipOfflineInfo() {
         offlineInfo = !offlineInfo && offlineReady != null
         if (offlineInfo) {
             com.onpath.app.debug.Problems.trace("plan", "Offline state explained: ${offlineReady?.state}")
