@@ -61,6 +61,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [donald] **far flight without the overview** (cloud 2026-12-26, before any release; blocks feat/first-map-sooner): on a busy device the first drawn frame of a far flight comes only 1.8–2.2 s after its start; the flight runs by the clock, so the overview part is never drawn and the details stay. Run 51882267733 (12 turns each): main 2 flight reds, own area first forced 11–12 of 12 (with or without the join at low priority). Trail: while the neighbour area loads, the main thread keeps drawing the UI (the turning „Umgebung lädt“ sign or its MB text recomposing); a flight should count as motion in `WaitMotion` so the sign stands still. Measure on the Pixel 7: first frame of a far flight 5 s after a new area, before / after.
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[hp] Planner: round-trip drag like the app** → [detail](items/2026-12-12-planner-round-trip-drag-like-the-app.md)
 - [ ] **[donald] pre-bash.sh stamp in an own clone** → [detail](items/2026-12-12-pre-bash-sh-stamp-in-an-own-clone.md)
@@ -207,6 +208,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Waiting for the owner
 - **Privacy page before the next release** → [detail](items/2026-12-25-privacy-page-before-the-next-release.md)
+- **Credits for OnPath's own search before a release has it** (captain 2026-12-26): its index is OpenStreetMap (Geofabrik) and Overture Maps „divisions“, both ODbL. Settings → About → credits needs „Search: © OpenStreetMap contributors, Overture Maps Foundation“ with links to openstreetmap.org/copyright and docs.overturemaps.org/attribution, plus a link to how the index is built (`tools/search-trial/`, ODbL 4.6). The privacy page names the search (see the line above). No obstacle for „OnPath Test“.
 - (captain 2026-12-24) Delete the probe branches → [detail](items/2026-12-24-captain-2026-12-24-delete-the-probe-bran.md)
 - **[donald] Words when an update does not install** – `msg_update_download_failed` says „Download … fehlgeschlagen – prüfe die Internetverbindung“ also when the file was damaged or Android's installer did not open → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
