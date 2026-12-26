@@ -14,7 +14,6 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
 import com.onpath.app.ui.tour.StartBox
-import com.onpath.app.ui.tour.StartMaps
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import java.util.Locale
+import com.onpath.strings.*
 
 /** The one box before a tour starts and a large route's question (Chriss 2026-11-29 22:14 / 22:25 / 22:28): words, buttons, where they hang. */
 class StartBoxTest {
@@ -33,10 +33,10 @@ class StartBoxTest {
     @Before fun german() = Locale.setDefault(Locale.GERMANY)
     @After fun back() = Locale.setDefault(before)
 
-    private fun of(straight: Boolean, maps: StartMaps?) = startMessage(StartBox(straight, maps), {}, {})
+    private fun of(straight: Boolean, maps: Boolean) = startMessage(StartBox(straight, maps), {}, {})
 
     @Test fun missingMapsAreOneSentenceWithAYellowLosGehts() {
-        val m = of(false, StartMaps.MISSING)
+        val m = of(false, true)
         assertEquals("Es sind noch nicht alle Karten für die Route geladen.", m.title)
         assertNull("no second line, no „5 von 9“", m.detail)
         assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
@@ -45,32 +45,31 @@ class StartBoxTest {
     }
 
     @Test fun straightPartsAndMapsAreOneBox() {
-        val m = of(true, StartMaps.MISSING)
+        val m = of(true, true)
         assertEquals("Teile dieser Route wurden nicht gefunden", m.title)
         assertEquals("Die gestrichelten Teile sind gerade Linien, keine Wege.\nEs sind noch nicht alle Karten für die Route geladen.", m.detail)
         assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
         assertEquals("the maps came meanwhile: only the straight parts are left",
-            "Die gestrichelten Teile sind gerade Linien, keine Wege.", of(true, StartMaps.READY).detail)
-    }
-
-    @Test fun allThereIsThePlansOwnBlueButton() {
-        val m = of(false, StartMaps.READY)
-        assertEquals("sentence A (Chriss 2026-12-03)", "Alle Karten für die Route sind geladen.", m.title)
-        assertEquals(listOf("Los geht’s"), m.buttons.map { it.label })
-        assertEquals(ButtonTone.EDIT, m.tone)
-        assertNull(m.buttons.single().icon)
+            "Die gestrichelten Teile sind gerade Linien, keine Wege.", of(true, false).detail)
     }
 
     /** V1A (Chriss 2026-12-03 22:50): the bar and line of the map wait in the box; without a network the box says what is here. */
     @Test fun whileTheMapsLoadTheBoxShowsTheirProgress() {
-        val loading = startMessage(StartBox(false, StartMaps.MISSING), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, "3 von 7 Kartenbereichen", false, null))
-        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", loading.title)
+        val loading = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, "3 von 7 Kartenbereichen", false, null))
+        assertEquals(Txt.s(Res.string.plan_maps_loading), loading.title)
+        assertEquals(Txt.s(Res.string.plan_maps_loading_why), loading.detail)
+        val stopped = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, null))
+        assertEquals("failed or held: as before", Txt.s(Res.string.plan_maps_not_all), stopped.title)
+        assertNull(stopped.detail)
         assertEquals(MessageProgress(43, "3 von 7 Kartenbereichen"), loading.progress)
-        val off = startMessage(StartBox(false, StartMaps.MISSING), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, "Offline: 3 von 7 Karten da, der Rest kommt mit Netz."))
+        val off = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, "Offline: 3 von 7 Karten da, der Rest kommt mit Netz."))
         assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", off.title)
         assertEquals(MessageProgress(43, null, paused = true), off.progress)
         assertEquals(listOf("Abbrechen", "Los geht’s"), off.buttons.map { it.label })
-        assertNull("all there: no bar", startMessage(StartBox(false, StartMaps.READY), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(100, null, false, null)).progress)
+        val changed = startMessage(StartBox(false, false), {}, {}, null, ready = false)
+        assertEquals("the route changed while the start waits: it says that it records", Txt.s(Res.string.nav_notif_wait_title), changed.title)
+        assertEquals("Los geht’s waits for the new route, Abbrechen never", listOf(false, true), changed.buttons.map { it.busy })
+        assertNull("all there: no bar", startMessage(StartBox(true, false), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(100, null, false, null)).progress)
     }
 
     @Test fun theLargeRoutesQuestionNamesTheSize() {
@@ -183,17 +182,17 @@ open class StartBoxScreenshotTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428, density = Density.create(420)),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 3400, xdpi = 428, ydpi = 428, density = Density.create(420)),
         showSystemUi = false,
     )
 
     @Test fun boxes() {
-        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428,
+        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 3400, xdpi = 428, ydpi = 428,
             density = Density.create(420), fontScale = scale) })
         paparazzi.snapshot {
             OnPathTheme {
                 Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (b in listOf(StartBox(false, StartMaps.MISSING), StartBox(true, StartMaps.MISSING), StartBox(false, StartMaps.READY)))
+                    for (b in listOf(StartBox(false, true), StartBox(true, true), StartBox(false, false)))
                         MessageCard(startMessage(b, {}, {}))
                     MessageCard(routeAskMessage(420L * 1_048_576, {}, {}))
                 }

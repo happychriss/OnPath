@@ -276,6 +276,7 @@ async function run(lang, viewport, shotPrefix) {
     check(moved.line === before.line && moved.d === before.d && moved.up === before.up && moved.t === before.t,
       `the same route: ${Math.round(before.d)} m ↑${Math.round(before.up)} → ${Math.round(moved.d)} m ↑${Math.round(moved.up)}, the same line`);
     check(await page.locator('.pin.night .daypill.blue').count() === 1, 'still one blue night');
+    await waitUntil(async () => JSON.stringify(await dayRows()) !== JSON.stringify(rowsBefore) && !!(await view())); // the days come after the route
     const rowsAfter = await dayRows();
     console.log('day rows, night moved:', JSON.stringify(rowsAfter));
     check(JSON.stringify(rowsAfter) !== JSON.stringify(rowsBefore), 'the day rows follow the moved night');
@@ -287,6 +288,9 @@ async function run(lang, viewport, shotPrefix) {
     const legsBack = await page.evaluate(() => window.__engine.lastPlanStats?.legs);
     check(JSON.stringify(back) === JSON.stringify(was) && legsBack?.routed === 0 && (await lineOf()).line === before.line,
       `Undo: the night back at its place, no leg routed (${JSON.stringify(legsBack)})`);
+    // the days are worked out after the route (the engine, the place names): „planning off“ comes first, the view and its rows later
+    const daysBack = async () => JSON.stringify(await dayRows()) === JSON.stringify(rowsBefore) && !!(await view())?.ends.includes('OVERNIGHT');
+    if (!(await waitUntil(daysBack))) console.log('day rows after Undo:', JSON.stringify(await dayRows()), 'view:', JSON.stringify(await view()));
     check(JSON.stringify(await dayRows()) === JSON.stringify(rowsBefore), 'Undo: the day rows as before');
   }
 

@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
  * cannot be read counts as fine (never a false alarm) and is noted in the problem log.
  */
 object PhoneStateReader {
-    /** The notification channels OnPath depends on (RecordingService.createChannels). */
+    /** The notification channels OnPath depends on (RecordingChannels.create). */
     val CHANNELS = listOf(TourChannels.RECORDING, TourChannels.NAVIGATION, "offroute-question")
 
     fun location(ctx: Context): LocationGrant = when {

@@ -38,8 +38,6 @@ import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_go_here
-import com.onpath.strings.plan_maps_all_here
-import com.onpath.strings.plan_maps_not_all
 import com.onpath.strings.routes_just_saved
 import com.onpath.strings.routes_saved_open
 import com.onpath.strings.routes_track_saved
@@ -138,13 +136,15 @@ class NewcomerE2ETest : E2EBase() {
         pause(1_500, "camera fits the new route: no observable idle signal")
         n.pic("route")
 
-        // 5 · „Los geht's“ → (setup steps before a tour, answered as a person would) → Navigate
+        // 5 · „Los geht's“ while maps are missing → (setup steps before a tour, answered as a person would) → the phone in the
+        // pocket, the maps come later: the app starts the tour by itself (owner 2026-12-26)
+        n.mapsOfTheRouteMissing()
         // the button carries TalkBack's words „Let’s go · <goal>“ (primaryLabel), its shown word is „Let’s go“
         val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
         val go = findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000)
         if (go == null) { n.pic("no-go-button"); fail("no „${Txt.s(Res.string.plan_bar_go)}“ button – ${state()}") }
         go!!.click()
-        n.startTourAsAPerson()
+        n.theTourStartsInThePocket()
         val tourId = com.onpath.app.recording.RecordingService.state.value!!.tourId
         n.pic("navigate")
 
@@ -226,12 +226,12 @@ class NewcomerE2ETest : E2EBase() {
         assertTrue("after „Abbrechen“ the map loads by itself: ${n.ownState(own).label()}", n.ownState(own) == CellState.None)
         n.network(false)
 
-        // the offer taken without a network: the window says it waits for it, „Weitermachen“ closes it
+        // the offer taken without a network: the window says it waits for it, „OK“ closes it
         (findFresh(pill, 10_000) ?: error("the pill is gone – ${state()}")).click()
         val goOn = By.text(Txt.s(Res.string.maps_to_background))
         if (findFresh(goOn, 60_000) == null) { n.pic("no-window-offline"); fail("„Detailkarte laden“ offline: no window – ${state()}") }
         clickText(Txt.s(Res.string.maps_to_background))
-        assertTrue("„Weitermachen“ closes the window", goneFresh(goOn, 15_000))
+        assertTrue("„OK“ closes the window", goneFresh(goOn, 15_000))
 
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
         val offlineSign = By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.maps_first_offline)) + "|" +

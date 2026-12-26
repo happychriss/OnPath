@@ -12,7 +12,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.live.LiveEdge
 import com.onpath.app.recording.AppVisibility
 import com.onpath.app.recording.BatteryWatch
-import com.onpath.app.recording.RecordingService
+import com.onpath.app.recording.RecordingChannels
 import com.onpath.app.routing.PlanLinks
 import com.onpath.app.ui.StartupWarmUp
 import com.onpath.app.ui.search.SearchSession
@@ -45,7 +45,7 @@ class OnPathApp : Application() {
         installMapLibreLogger()
         // Must happen before any MapView is created. No API key / network needed.
         MapLibre.getInstance(this)
-        RecordingService.createChannels(this)
+        RecordingChannels.create(this)
         // on screen or not: the off-route question is a heads-up only when the app is not on screen (AppVisibility)
         registerActivityLifecycleCallbacks(AppVisibility.callbacks)
         // the search index's size in the health line (only when it was built – the line never builds it)

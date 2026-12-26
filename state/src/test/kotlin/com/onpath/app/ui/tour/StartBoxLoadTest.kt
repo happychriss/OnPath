@@ -13,7 +13,7 @@ import java.util.Locale
  * The box before „Los geht’s“ while the route's maps load (Chriss 2026-12-03 22:50 „ich mag V1A“): the bar and the line
  * come from the map wait behind the orange sign ([MapLoadUi]) – the count, the time only when it is known and only at the
  * bar's right end (Chriss 2026-12-06, Fassung C: „2 Min.“), without a network a grey bar and the sentence „Offline: 3 von 7
- * Karten da …“. Never a number of its own.
+ * Karten da …“.
  */
 class StartBoxLoadTest {
     private val before = Locale.getDefault()
@@ -30,6 +30,13 @@ class StartBoxLoadTest {
         assertEquals("the time at the bar's right end", "2 Min.", l.barLabel)
         assertNull(l.offlineTitle)
         assertTrue(!l.paused)
+        val mb = 1_048_576L
+        val half = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 75, null).copy(amount = com.onpath.app.ui.LoadAmount(242 * mb, 117 * mb)))!!
+        assertEquals("the bar is the line's „117 von 242 MB“, not the time over all steps (field, Chriss 2026-12-26)", 48, half.percent)
+        assertTrue("they load", l.loading)
+        assertTrue("one failed: they will not all come by themselves", !StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120).copy(failed = 1))!!.loading)
+        val held = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120).copy(serverWait = "off"))!!
+        assertTrue("the server holds them: the bar stands, nothing loads", held.paused && !held.loading)
     }
 
     @Test fun withoutAReliableTimeOnlyTheCount() {

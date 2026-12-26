@@ -148,7 +148,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         }
         shot("planned")
 
-        // „Weitermachen“ in the loading window only hides it: the map loads on (Chriss 2026-11-29 22:10; Pixel 7
+        // „OK“ in the loading window only hides it: the map loads on (Chriss 2026-11-29 22:10; Pixel 7
         // 2026-11-30 01:34: after it nothing came any more, also with a network)
         val trento = GeoPoint(46.0700, 11.1200)
         val there = CellId.at(trento)!!
@@ -158,8 +158,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
         fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
         waitUntil("the loading window for the second area", 20_000L, onTimeout = { shot("no-second-window"); state() }) { window() != null }
         scenario.onActivity { vm(it).mapData.cancelLoadModal() }
-        assertTrue("Weitermachen closes the window", window() == null)
-        waitUntil("the second area loads on after Weitermachen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        assertTrue("OK closes the window", window() == null)
+        waitUntil("the second area loads on after OK", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
         // the map store it came with: its neighbours are joined after it (owner 2026-12-25), each join a newer one
         var withArea = "?"
         scenario.onActivity { a -> withArea = vm(a).dataFiles.mapDir().name }
