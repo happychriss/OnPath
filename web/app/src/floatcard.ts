@@ -121,6 +121,8 @@ export class FloatCard {
     const sheet = document.getElementById('sheet')?.getBoundingClientRect();
     if (!sheet || sheet.height < 40 || sheet.top >= innerHeight - 20)
       return this.el.animate([{ transform: `translateY(${innerHeight - at.top}px)` }, { transform: 'none' }], { ...go, easing: GLIDE });
+    // the sheet stands until the paper over it is opaque: the map never shines through, no edge of it stands above the card
+    document.getElementById('sheet')!.animate([{ opacity: 1 }, { opacity: 1, offset: FADE }, { opacity: 0, offset: FADE + 0.15 }, { opacity: 0 }], { ...go, fill: 'none' });
     const from = `${Math.round(sheet.top - at.top)}px`;
     // its content never shows above the paper that still grows
     const cut = `inset(${Math.max(0, Math.round(sheet.top - at.top))}px 0 0 0)`;
@@ -155,7 +157,7 @@ export class FloatCard {
     if (!el.isConnected) return;
     if (still()) { document.body.classList.remove('floatover'); el.remove(); return; }
     const way = this.move(true);
-    document.body.classList.remove('floatover');
+    document.body.classList.remove('floatover'); // [move] still hides the sheet until the paper stands over it
     el.removeAttribute('id'); // it is no window any more
     el.setAttribute('aria-hidden', 'true');
     el.classList.add('going');

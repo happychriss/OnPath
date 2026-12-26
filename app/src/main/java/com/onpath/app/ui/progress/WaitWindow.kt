@@ -1,6 +1,7 @@
 package com.onpath.app.ui.progress
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
@@ -8,7 +9,9 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.onpath.app.ui.OnPathColors
+import com.onpath.app.ui.OnPathShapes
 import com.onpath.app.ui.common.FloatBar
 import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.ui.common.FloatCard
@@ -37,7 +40,7 @@ private fun List<WaitButton>.float() = map { FloatButton(it.label, if (it.main) 
 
 /** The window as it stands (the screenshot tests). [unfolded]: its question starts open. */
 @Composable
-fun WaitWindowView(window: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {},
+fun WaitWindowView(window: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp), onSetting: () -> Unit = {},
     scroll: ScrollState = rememberScrollState(), unfolded: Boolean = false) =
     FloatCard(card(window), buttons.float(), modifier, onSetting.takeIf { window.mobileLine != null }, scroll, unfolded)
 

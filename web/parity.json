@@ -407,7 +407,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "194dbdd64de89698d0e3fb7829ff25bb35c26fad"
+      "blob": "bd4ee8833a05f1eba65fb345977d15045572ba5f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
@@ -416,7 +416,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "d6b225cf3db0fcfe7d334721a4e9e7dfd0880d37"
+      "blob": "895c8393b14278a4b943dd849c0b6fbd3808391d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -425,7 +425,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "f19416b1403379ec42657106e6ccc61570d7176a"
+      "blob": "db169d78f5409a2f7b2e05e0f01e31e4d6bcfe73"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
