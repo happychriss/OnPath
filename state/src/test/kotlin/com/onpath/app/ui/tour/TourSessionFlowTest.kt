@@ -762,19 +762,17 @@ class TourSessionFlowTest {
         assertEquals(listOf("START"), actions())
     }
 
-    /** Loading finishes while the box is open: it says so; the tour never starts by itself. */
-    @Test fun loadedWhileTheBoxIsOpenNeverStartsByItself() {
+    /** Loading finishes while the box is open: the tour the user tapped for starts, without a second tap (Chriss 2026-12-26). */
+    @Test fun loadedWhileTheBoxIsOpenStartsTheTourOnce() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
         ui { session.startNavigation() }
         ui { session.recheckMaps() }
         assertEquals("the start takes what Plan knows, the open box looks again", listOf(false, true), mapsFresh)
-        assertEquals(StartMaps.MISSING, session.startBox?.maps)
+        assertEquals("still loading: nothing starts", emptyList<String>(), actions())
         mapsMissingNow = false
         ui { session.recheckMaps() }
-        assertEquals(StartMaps.READY, session.startBox?.maps)
-        assertEquals(emptyList<String>(), actions())
-        ui { session.startConfirmed() }
-        assertEquals(listOf("START"), actions())
+        assertNull("the box goes", session.startBox)
+        assertEquals("and the tour starts by itself", listOf("START"), actions())
     }
 
     /** The plan changed under the open box, or while the maps were looked up: the old answer never counts. */
