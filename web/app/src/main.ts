@@ -5,6 +5,7 @@
 // screen. The app's own code decides and plans (compiled to Wasm, in a Web Worker): Planner + BRouter, RouteTimes,
 // WaypointInsertion, PlanEdits, PlanPoints, PlanHistory (undo / redo), MapGestures (hold and point menus), PoiLinks
 // (Google Maps link-out), GpxWriter. The map is the app's style + the same map files, drawn by maplibre-gl JS.
+import { floatDialog } from './floatcard';
 import { empty } from './geo';
 import { esc } from './html';
 import { linkPage } from './linkpage';
@@ -1940,8 +1941,9 @@ function askLinkMaps(points: LatLon[]) {
   void (async () => {
     const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
     if (!absent) { await a.release(true); return; }
-    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); if (!send) overlay.question(false, true); void a.release(send); };
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); overlay.question(false, !send); void a.release(send); };
     a.quietRest(true);
+    overlay.question(true); // the one message: the wait window keeps quiet until the answer (as for nearmaps)
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
       title: newcomer ? t('web_near_welcome') : t('web_near_question_plain'), detail: newcomer ? t('web_near_question_plain') : undefined,
@@ -3450,15 +3452,15 @@ async function askReplace(): Promise<'keep' | 'bin' | null> {
   const choice = await new Promise<'save' | 'bin' | null>((done) => {
     const d = document.createElement('dialog');
     d.className = 'share replaceask';
-    d.innerHTML = `<h2>${esc(t('web_replace_ask_title'))}</h2>
-      <div class="row end"><button id="raCancel">${esc(t('common_cancel'))}</button><button id="raDiscard">${esc(t('web_replace_discard'))}</button><button class="primary" id="raSave">${esc(t('common_save'))}</button></div>`;
+    const html = `<h2>${esc(t('web_replace_ask_title'))}</h2>
+      <div class="floatrow"><button id="raCancel" class="out">${esc(t('common_cancel'))}</button><button id="raDiscard" class="out">${esc(t('web_replace_discard'))}</button><button class="plan" id="raSave">${esc(t('common_save'))}</button></div>`;
     document.body.append(d);
+    floatDialog(d, html);
     let out: 'save' | 'bin' | null = null;
     d.querySelector<HTMLButtonElement>('#raCancel')!.onclick = () => d.close();
     d.querySelector<HTMLButtonElement>('#raDiscard')!.onclick = () => { out = 'bin'; d.close(); };
     d.querySelector<HTMLButtonElement>('#raSave')!.onclick = () => { out = 'save'; d.close(); };
-    d.addEventListener('close', () => { d.remove(); done(out); });
-    d.showModal();
+    d.addEventListener('close', () => done(out));
     d.querySelector<HTMLButtonElement>('#raSave')!.focus();
   });
   if (choice !== 'save') return choice;
@@ -3976,7 +3978,7 @@ function keysDialog() {
   d.className = 'share keys';
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : t('web_key_ctrl');
   const row = (keys: string[], what: string) => `<tr><td>${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join(' ')}</td><td>${esc(what)}</td></tr>`;
-  d.innerHTML = `<h2>${esc(t('web_keys_title'))}</h2><table class="keystable">
+  const html = `<h2>${esc(t('web_keys_title'))}</h2><table class="keystable">
     ${row([t('web_key_space')], t('web_keys_hide'))}
     ${row(['/'], t('web_keys_search'))}
     ${row(['F'], t('web_fit_route'))}
@@ -3985,11 +3987,10 @@ function keysDialog() {
     ${row(['Esc'], t('web_keys_close'))}
     ${row(['+', '−', '← ↑ → ↓'], t('web_keys_map'))}
     ${row(['?'], t('web_keys_this'))}</table>
-    <div class="row"><button class="primary" id="closeKeys">${esc(t('common_close'))}</button></div>`;
+    <div class="floatrow"><button class="go" id="closeKeys">${esc(t('common_close'))}</button></div>`;
   document.body.append(d);
+  floatDialog(d, html);
   d.querySelector<HTMLButtonElement>('#closeKeys')!.onclick = () => d.close();
-  d.addEventListener('close', () => d.remove());
-  d.showModal();
 }
 
 /**
@@ -4010,11 +4011,11 @@ function aboutLinks(): [string, string][] {
 
 function credits() {
   const d = document.createElement('dialog');
-  d.className = 'share';
+  d.className = 'share credit';
   // the pages the map data's licences ask to link to (the app's MAP_CREDITS, state MapCredits.kt)
   const links: Record<string, string> = { settings_credit_osm: 'https://www.openstreetmap.org/copyright', settings_credit_omt: 'https://openmaptiles.org/' };
   const li = (k: string) => links[k] ? `<li><a href="${links[k]}" target="_blank" rel="noopener">${esc(t(k))}</a></li>` : `<li>${esc(t(k))}</li>`;
-  d.innerHTML = `<h2>${esc(t('web_about_title'))}</h2>
+  const html = `<h2>${esc(t('web_about_title'))}</h2>
     <p class="muted">${esc(t('web_about_text'))}</p>
     <b>${esc(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>
     <b>${esc(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
@@ -4026,12 +4027,11 @@ function credits() {
       `<li><a href="${href}" target="_blank" rel="noopener">${esc(t(k))}</a></li>`).join('')}
       <li><a href="${thirdPartyLicences}" target="_blank" rel="noopener">${esc(t('settings_licences'))}</a></li></ul>
     <p class="muted small">${esc(t('settings_about_licence'))}</p>
-    <div class="row"><button class="primary" id="closeCredits">${esc(t('common_close'))}</button></div>`;
+    <div class="floatrow"><button class="go" id="closeCredits">${esc(t('common_close'))}</button></div>`;
   document.body.append(d);
+  floatDialog(d, html);
   d.querySelector<HTMLButtonElement>('#closeCredits')!.onclick = () => d.close();
   d.querySelector<HTMLButtonElement>('#openKeys')?.addEventListener('click', () => { d.close(); keysDialog(); });
-  d.addEventListener('close', () => d.remove());
-  d.showModal();
 }
 
 // the language switch (i18n.ts): remembered, the page reloads in that language (the plan stays in the address)

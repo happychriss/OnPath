@@ -37,7 +37,7 @@ const TAPS = ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'co
 function move(el: HTMLElement, back: boolean): Animation {
   const go = { duration: MS, direction: back ? 'reverse' : 'normal', fill: 'both' } as const;
   const inside = el.querySelector<HTMLElement>('.wwin')!, paper = el.querySelector<HTMLElement>('.wwpaper')!;
-  if (!phone()) return el.animate([{ opacity: 0 }, { opacity: 1 }], { ...go, easing: 'ease-out' });
+  if (!phone() || el.classList.contains('mid')) return el.animate([{ opacity: 0 }, { opacity: 1 }], { ...go, easing: 'ease-out' });
   const at = el.getBoundingClientRect();
   const under = document.getElementById('sheet'), sheet = under?.getBoundingClientRect();
   if (!under || !sheet || sheet.height < 40 || sheet.top >= innerHeight - 20)
@@ -53,7 +53,8 @@ function move(el: HTMLElement, back: boolean): Animation {
 
 /**
  * Shows the question [d] (`dialog.float`, its content [html]) on the floating card: the same surface, way and place as
- * [FloatCard], above the keyboard while one types. Closing it stays the dialog's own matter; it leaves the page by itself.
+ * [FloatCard], above the keyboard while one types. [d] with the class `mid` stands in the middle at phone width too: what cannot be
+ * taken back (red button). Closing it stays the dialog's own matter; it leaves the page by itself.
  */
 export function floatDialog(d: HTMLDialogElement, html: string) {
   d.classList.add('float');
@@ -62,14 +63,17 @@ export function floatDialog(d: HTMLDialogElement, html: string) {
   const vv = window.visualViewport;
   const keyboard = () => d.style.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - vv!.height - vv!.offsetTop))}px`);
   if (vv) { vv.addEventListener('resize', keyboard); vv.addEventListener('scroll', keyboard); keyboard(); }
-  if (still()) d.classList.add('still');
+  // the window before it goes for this one (plans.ts dialog), or waits behind it: the paper stands, nothing moves twice
+  const swap = !!document.querySelector('dialog.float.behind') || [...document.querySelectorAll<HTMLDialogElement>('dialog.float:not(.going)')].some((o) => o !== d && !o.open);
+  if (still() || swap) d.classList.add('still');
   d.showModal();
-  if (phone()) document.body.classList.add('floatover');
-  if (!still()) move(d, false);
+  if (phone() && !d.classList.contains('mid')) document.body.classList.add('floatover');
+  // done, the way in lets go: its transform and clip would hold a fixed menu inside the card
+  if (!still() && !swap) { const way = move(d, false); way.finished.then(() => way.cancel(), () => { /* expected: closed meanwhile */ }); }
   d.addEventListener('close', () => {
     vv?.removeEventListener('resize', keyboard); vv?.removeEventListener('scroll', keyboard);
     const covered = () => { if (!document.querySelector('dialog.float[open], .waitwin:not(.going)')) document.body.classList.remove('floatover'); };
-    if (still()) { covered(); d.remove(); return; }
+    if (still() || document.querySelector('dialog.float[open]')) { covered(); d.remove(); return; }
     d.classList.add('going'); // no question any more: closed, takes nothing, only its picture goes
     d.setAttribute('aria-hidden', 'true');
     d.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));

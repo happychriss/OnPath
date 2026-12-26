@@ -126,15 +126,15 @@ function askPersist() {
   })();
 }
 
-/** [float]: on the floating card (floatcard.ts), which also takes it off the page. */
-function dialog(cls: string, html: string, float = false): HTMLDialogElement {
+/** On the floating card (floatcard.ts), which also takes it off the page. */
+function dialog(cls: string, html: string): HTMLDialogElement {
   openDialog?.close();
   const d = document.createElement('dialog');
   d.className = 'share ' + cls;
   document.body.append(d);
-  d.addEventListener('close', () => { if (!float) d.remove(); if (openDialog === d) openDialog = null; });
+  d.addEventListener('close', () => { if (openDialog === d) openDialog = null; });
   openDialog = d;
-  if (float) floatDialog(d, html); else { d.innerHTML = html; d.showModal(); }
+  floatDialog(d, html);
   return d;
 }
 
@@ -304,7 +304,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     <div id="planSort" class="sortchips" role="group" hidden></div>
     <div id="actFilterMenu" class="menu actfilter" role="listbox" hidden></div>
     <ul id="planList" class="planlist" aria-labelledby="plansTitle"></ul>
-    <div class="row spread"><span class="plansleft"><button id="plansImportGpx" class="textbtn">${icon('fileOpen', 18)}${esc(t('routes_import_gpx'))}</button><button id="plansBin" class="textbtn" hidden>${icon('delete', 18)}${esc(t('common_recycle_bin'))}</button><button id="binBack" class="textbtn" hidden>${esc(t('common_back'))}</button></span><button id="closePlans">${esc(t('common_close'))}</button></div>`);
+    <div class="row spread"><span class="plansleft"><button id="plansImportGpx" class="textbtn">${icon('fileOpen', 18)}${esc(t('routes_import_gpx'))}</button><button id="plansBin" class="textbtn" hidden>${icon('delete', 18)}${esc(t('common_recycle_bin'))}</button><button id="binBack" class="textbtn" hidden>${esc(t('common_back'))}</button></span><button id="closePlans" class="out">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
   const closeMenus = () => d.querySelectorAll<HTMLElement>('.rowmenu').forEach((m) => { m.hidden = true; m.previousElementSibling?.setAttribute('aria-expanded', 'false'); });
   d.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.rowmenu, .more')) closeMenus(); });
@@ -829,7 +829,7 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <!-- Unpair away from "Sync now" (incident 2026-10-31: right beside it, one slip ended the pairing): a small red text
          button under a thin line, never the focused one; it opens its own window (owner 2026-12-06) -->
     <div class="unpairline" id="unpairLine" hidden><button id="unpair" class="textbtn danger" aria-haspopup="dialog">${esc(t('web_unpair'))}</button></div>
-    <div class="row end closerow"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
+    <div class="floatrow closerow"><button id="closePhone" class="out">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
   let unpairWin: HTMLDialogElement | null = null;
   const render = () => {
@@ -901,20 +901,21 @@ export function phoneDialog(sync: PlanSync, page: string) {
  */
 function unpairDialog(sync: PlanSync, phone: HTMLDialogElement, done: () => void): HTMLDialogElement {
   const u = document.createElement('dialog');
-  u.className = 'share unpair';
+  u.className = 'share unpair mid';
   u.id = 'unpairDialog';
   u.setAttribute('aria-labelledby', 'unpairTitle');
-  u.innerHTML = `
+  const html = `
     <h2 id="unpairTitle">${esc(t('web_unpair_title'))}</h2>
     <p class="utext">${esc(t('web_unpair_text'))}</p>
     <div class="wipegrid"><input type="checkbox" id="unpairWipe"><label for="unpairWipe">${esc(t('web_unpair_wipe'))}</label>
       <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p></div>
     <p id="unpairUnsent" class="status warning" hidden></p>
-    <div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>`;
+    <div class="floatrow"><button id="unpairCancel" class="out">${esc(t('common_cancel'))}</button><button id="unpairGo" class="del">${esc(t('web_unpair_go'))}</button></div>`;
   const $ = <T extends HTMLElement>(id: string) => u.querySelector<T>('#' + id)!;
   document.body.append(u);
   phone.classList.add('behind');
-  u.addEventListener('close', () => { u.remove(); phone.classList.remove('behind'); done(); });
+  floatDialog(u, html);
+  u.addEventListener('close', () => { phone.classList.remove('behind'); done(); });
   let armed = false;
   $<HTMLInputElement>('unpairWipe').onchange = () => { armed = false; $('unpairUnsent').hidden = true; };
   $('unpairCancel').onclick = () => u.close(); // Esc closes it the same way (the dialog's own cancel)
@@ -927,7 +928,6 @@ function unpairDialog(sync: PlanSync, phone: HTMLDialogElement, done: () => void
     await sync.unpair(wipe);
     u.close();
   };
-  u.showModal();
   $('unpairCancel').focus(); // never the red one first (incident 2026-10-31)
   return u;
 }
@@ -971,7 +971,7 @@ function nameDialog(kind: boolean | 'as', name: string, later?: MaybeName): Mayb
   return new Promise((resolve) => {
     const d = dialog('savename', `<h2>${esc(t(kind === 'as' ? 'web_save_as' : kind ? 'plan_save_as_copy' : 'plan_save_route'))}</h2>
       <label class="field"><span class="muted small">${esc(t('routes_name_label'))}</span><input id="saveTitle" maxlength="100" autocomplete="off"></label>
-      <div class="floatrow"><button id="saveCancel" class="out">${esc(t('common_cancel'))}</button><button id="saveOk" class="plan">${esc(t('common_save'))}</button></div>`, true);
+      <div class="floatrow"><button id="saveCancel" class="out">${esc(t('common_cancel'))}</button><button id="saveOk" class="plan">${esc(t('common_save'))}</button></div>`);
     const input = d.querySelector<HTMLInputElement>('#saveTitle')!;
     let typed = false, answer: string | null = null;
     const fill = (n: string) => { input.value = n; input.focus(); input.select(); };
@@ -1148,7 +1148,7 @@ async function copyRoute(sync: PlanSync, host: PlanHost, p: SavedPlan, folder: s
 export async function pairDialog(sync: PlanSync, page: string, then?: () => void) {
   const d = dialog('pair', `<h2>${esc(t('web_pair_phone'))}</h2><div id="pairBody"><p class="muted">${esc(t('web_pair_preparing'))}</p></div>
     <div id="pairStatus" class="status muted"></div>
-    <div class="row end" id="pairButtons"><button id="closePair">${esc(t('common_close'))}</button></div>`);
+    <div class="floatrow" id="pairButtons"><button id="closePair" class="out">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
   $('closePair').onclick = () => d.close();
   let poll = 0, shown = false;
@@ -1164,7 +1164,7 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
       if (!d.querySelector('#askOther')) {
         $('pairBody').innerHTML = `<p id="askOther">${esc(tp('web_pair_other_ask', s.ask.tours, s.ask.tours))}</p>`;
         $('pairStatus').textContent = '';
-        $('pairButtons').innerHTML = `<button id="askNo">${esc(t('common_cancel'))}</button><button id="askYes" class="primary">${esc(t('web_pair_other_yes'))}</button>`;
+        $('pairButtons').innerHTML = `<button id="askNo" class="out">${esc(t('common_cancel'))}</button><button id="askYes" class="go">${esc(t('web_pair_other_yes'))}</button>`;
         $('askYes').onclick = async () => { await sync.answerOther(true); };
         $('askNo').onclick = async () => { await sync.answerOther(false); d.close(); };
       }
@@ -1175,12 +1175,12 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
       clearInterval(poll);
       $('pairBody').innerHTML = `<p id="pairRefused">${esc(refusedText(s.refused.over, s.maxTours))}</p>`;
       $('pairStatus').textContent = '';
-      $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_close'))}</button>`;
+      $('pairButtons').innerHTML = `<button id="closePair" class="out">${esc(t('common_close'))}</button>`;
       $('closePair').onclick = () => d.close();
       return;
     }
     if (d.querySelector('#askOther') && s.paired) {
-      $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_ok'))}</button>`;
+      $('pairButtons').innerHTML = `<button id="closePair" class="go">${esc(t('common_ok'))}</button>`;
       $('closePair').onclick = () => d.close();
     }
     if (s.waiting) {
@@ -1194,7 +1194,7 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
       // the app's sentence after pairing (sync_paired_plan) – what Save does from now on – until OK
       $('pairBody').innerHTML = `<p>${t('web_pair_done', `<b>${esc(s.phone ?? s.devices.map((x) => x.name).join(', '))}</b>`)}</p>
         <p class="paireddone">${esc(t('sync_paired_plan'))}</p>`;
-      $('closePair').textContent = t('common_ok');
+      $('closePair').textContent = t('common_ok'); $('closePair').className = 'go';
     }
   };
   const off = sync.onChange(() => { if (d.open) render(); });
@@ -1256,13 +1256,13 @@ export function openAppStep(href: string): OpenAppStep {
 export function openInAppDialog(link: string, plan = false): HTMLDialogElement | null {
   const { intent } = openAppStep(link);
   if (plan && !intent) return null;
-  const button = intent ? `<a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a>` : '';
-  const close = plan ? `<button class="planappclose">${esc(t('common_close'))}</button>` : '';
+  const button = intent ? `<a class="openapp go" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a>` : '';
+  const close = plan ? `<button class="planappclose out">${esc(t('common_close'))}</button>` : '';
   const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(pairMenuPath())}</b>`)}</p>`;
   const d = dialog(plan ? 'planapp' : 'pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
     <p>${esc(t('web_openapp_text'))}</p>
     ${way}
-    ${button || close ? `<div class="row end">${close}${button}</div>` : ''}`);
+    ${button || close ? `<div class="floatrow">${close}${button}</div>` : ''}`);
   d.querySelector<HTMLButtonElement>('.planappclose')?.addEventListener('click', () => d.close());
   return d;
 }
@@ -1273,7 +1273,7 @@ export function joinDialog(sync: PlanSync, link: string) {
     <p>${esc(t('web_join_text'))}</p>
     <p class="muted small">${esc(t('web_join_instead'))}</p>
     <div id="joinStatus" class="status"></div>
-    <div class="row end"><button id="joinCancel">${esc(t('common_cancel'))}</button><button id="joinOk" class="primary">${esc(t('web_join_ok'))}</button></div>`);
+    <div class="floatrow"><button id="joinCancel" class="out">${esc(t('common_cancel'))}</button><button id="joinOk" class="go">${esc(t('web_join_ok'))}</button></div>`);
   d.querySelector<HTMLButtonElement>('#joinCancel')!.onclick = () => d.close();
   d.querySelector<HTMLButtonElement>('#joinOk')!.onclick = async () => {
     const err = await sync.join(link);

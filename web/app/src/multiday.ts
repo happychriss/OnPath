@@ -3,6 +3,7 @@
 // day-end symbols on the map (grey dashed moon = night not decided, blue moon = Übernachtung, green bed = Hotel), the
 // night menus and the hotel dialog. Every rule is the engine's (WebDays.kt → the app's shared PlanDays); this file only
 // shows what the engine says and hands each change to the page as one undo step (host.apply).
+import { floatDialog } from './floatcard';
 import { metres } from './geo';
 import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
@@ -234,7 +235,7 @@ export class MultiDay {
     const d = document.createElement('dialog');
     d.className = 'share daysbox';
     const lim = now?.limits ?? { timeMin: null, ascentM: null };
-    d.innerHTML = `<h2>${esc(t('days_box_title'))}</h2>
+    const html = `<h2>${esc(t('days_box_title'))}</h2>
       <label class="dbrow"><span class="dblabel">${esc(t('days_name'))}</span><input id="dbName" maxlength="100" autocomplete="off"></label>
       <div class="dbrow limits"><span class="dblabel">${esc(t('days_max_per_day'))}</span><span class="dblimits">
         <label><input id="dbHours" type="number" inputmode="decimal" min="1" max="24" step="0.5" value="${lim.timeMin ? lim.timeMin / 60 : ''}"> ${esc(t('days_limit_hours'))}</label>
@@ -245,8 +246,9 @@ export class MultiDay {
       <div class="muted small" id="dbFewer" hidden>${esc(t('days_remove_first'))}</div>
       <div class="muted small" id="dbSuggest"></div>
       <div class="dbper" id="dbPer"></div>
-      <div class="row end"><button id="dbBack">${esc(t('common_back'))}</button><button class="primary" id="dbDone">${esc(t('common_done'))}</button></div>`;
+      <div class="floatrow"><button id="dbBack" class="out">${esc(t('common_back'))}</button><button class="plan" id="dbDone">${esc(t('common_done'))}</button></div>`;
     document.body.append(d);
+    floatDialog(d, html);
     const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
     const name = $<HTMLInputElement>('dbName');
     name.value = this.h.title() ?? '';
@@ -288,8 +290,6 @@ export class MultiDay {
       this.guideOpen = false; this.appendSaved = false;
       await this.take(p);
     };
-    d.addEventListener('close', () => d.remove());
-    d.showModal();
     if (focus) $(focus === 'days' ? 'dbPlus' : focus === 'hours' ? 'dbHours' : 'dbAscent').focus();
     await show(false);
   }
@@ -691,15 +691,15 @@ export class MultiDay {
   askRemoveHotel(): Promise<boolean> {
     return new Promise((done) => {
       const d = document.createElement('dialog');
-      d.className = 'share discard';
-      d.innerHTML = `<h2>${esc(t('days_remove_hotel_ask'))}</h2>
-        <div class="row end"><button id="rhCancel">${esc(t('common_cancel'))}</button><button class="primary danger" id="rhOk">${esc(t('common_remove'))}</button></div>`;
+      d.className = 'share hotelgone';
+      const html = `<h2>${esc(t('days_remove_hotel_ask'))}</h2>
+        <div class="floatrow"><button id="rhCancel" class="out">${esc(t('common_cancel'))}</button><button class="del" id="rhOk">${esc(t('common_remove'))}</button></div>`;
       document.body.append(d);
+      floatDialog(d, html);
       let yes = false;
       d.querySelector<HTMLButtonElement>('#rhCancel')!.onclick = () => d.close();
       d.querySelector<HTMLButtonElement>('#rhOk')!.onclick = () => { yes = true; d.close(); };
-      d.addEventListener('close', () => { d.remove(); done(yes); });
-      d.showModal();
+      d.addEventListener('close', () => done(yes));
     });
   }
 
@@ -743,11 +743,12 @@ export class MultiDay {
   async hotelDialog(night: number, index: number, end: LatLon) {
     const d = document.createElement('dialog');
     d.className = 'share hoteldlg';
-    d.innerHTML = `<h2>${esc(t('days_hotel_title', night))}</h2>
+    const html = `<h2>${esc(t('days_hotel_title', night))}</h2>
       <input id="hotelQ" type="search" autocomplete="off" placeholder="${esc(t('days_hotel_hint'))}" aria-label="${esc(t('days_hotel_hint'))}">
       <ul class="hotelres" id="hotelRes"></ul><div class="muted small" id="hotelNote"></div>
-      <div class="row end"><button id="hotelCancel">${esc(t('common_cancel'))}</button></div>`;
+      <div class="floatrow"><button id="hotelCancel" class="out">${esc(t('common_cancel'))}</button></div>`;
     document.body.append(d);
+    floatDialog(d, html);
     const q = d.querySelector<HTMLInputElement>('#hotelQ')!, list = d.querySelector<HTMLUListElement>('#hotelRes')!, note = d.querySelector<HTMLElement>('#hotelNote')!;
     d.querySelector<HTMLButtonElement>('#hotelCancel')!.onclick = () => d.close();
     type Row = { title: string; sub: string; lat: number; lon: number; name: string | null; address: string | null; link: string | null };
@@ -787,8 +788,7 @@ export class MultiDay {
       show(all.slice(0, 8).map(rowOf), all.length ? (all.some((h) => h.online) ? t('web_search_online_credit') : '') : t('days_hotel_none'));
     };
     q.oninput = () => { clearTimeout(timer); timer = window.setTimeout(() => { void run(); }, 300); };
-    d.addEventListener('close', () => { gen++; clearTimeout(timer); d.remove(); });
-    d.showModal();
+    d.addEventListener('close', () => { gen++; clearTimeout(timer); });
     q.focus();
   }
 }

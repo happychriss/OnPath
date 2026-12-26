@@ -173,7 +173,7 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .pinmenu.opens.maplibregl-popup-anchor-top > .maplibregl-popup-tip { transform-origin: 50% 0; }
 .placecard.pinmenucard.opens { animation: pincardopens .22s cubic-bezier(0, 0, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .pinmenu.opens > *, .placecard.pinmenucard.opens { animation: none; } }
-@media (max-width: 700px) { .placecard.pinmenucard { bottom: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); } }
+@media (max-width: 700px) { .placecard.pinmenucard { bottom: var(--float-b); padding: 0; } }
 
 /* ---- menus (☰, ⋯) ---- */
 .menu { position: absolute; z-index: 5; right: 0; top: 60px; min-width: 230px; padding: 6px 0; background: var(--bg); border-radius: 6px;
@@ -325,6 +325,9 @@ dialog.share #exportGpx { margin-top: 8px; }
    the label OnEditTonal semibold, the icon ActionEdit, inset 6 / 2 with the small corner */
 .pointmenu button.strong { margin: 2px 6px; padding: 10px 10px; border-radius: var(--r-small); background: var(--plan-light); color: var(--plan-ink); font-weight: 600; }
 .pointmenu button.strong:hover { background: var(--plan-light); filter: brightness(.97); }
+/* „Abbrechen“ of the found place: the grey button of every window */
+.pointmenu button.wayout { justify-content: center; margin: 6px 12px 8px; min-height: 48px; border-radius: 24px; background: var(--paper-deep); font-weight: 500; }
+.pointmenu button.wayout .ic { display: none; }
 .pointmenu button.strong .ic { fill: var(--plan); }
 /* the hold menu at a held spot (the app's HoldAddMenu, owner 2026-11-15): no title, beside the spot, no tail – a ring
    marks the spot (HoldAddOverlay: white 5 px under ActionEdit 2.5 px, a 3 px dot) */
@@ -385,13 +388,10 @@ dialog.share .qr svg { display: block; width: 100%; height: auto; }
 dialog.share input { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 6px 8px; margin: 4px 0 10px; }
 dialog.share .row button { padding: 8px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); }
 dialog.share .row button.primary { border: none; background: var(--green); }
-dialog.pairapp .row a.openapp { padding: 10px 18px; border-radius: 22px; background: var(--green); color: #fff; font-weight: 600; text-decoration: none; }
-/* the app's DecisionDialog: Verwerfen apart on the left (error text), Abbrechen · Speichern (filled, plan blue) right */
-dialog.discard .row button.danger { margin-right: auto; color: var(--error); }
-dialog.discard .row button.primary { background: var(--plan); }
+dialog.share a.openapp { text-decoration: none; font-weight: 600; }
 /* a question on the floating card (floatcard.ts floatDialog, the app's FloatOver): the middle of the browser window on a
    computer, at phone width from below out of the plan window and above the keyboard (--kb); the map under it stays bright */
-dialog.share.float { position: fixed; inset: 0; margin: auto; padding: 0; background: none; box-shadow: none; border-radius: var(--r-float); overflow: visible; max-height: none; }
+dialog.float.float { position: fixed; inset: 0; margin: auto; padding: 0; background: none; box-shadow: none; border-radius: var(--r-float); overflow: visible; max-height: none; }
 dialog.float::backdrop { background: rgba(0,0,0,.2); }
 dialog.float[open]:not(.still)::backdrop { animation: floatveil .25s ease-out; }
 @keyframes floatveil { from { opacity: 0; } }
@@ -399,22 +399,27 @@ dialog.float.going { display: block; z-index: 16; pointer-events: none; }
 dialog.float .wwin { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - var(--kb, 0px) - 24px); overflow-y: auto; padding: 14px 16px 12px; }
 dialog.float h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
 /* the way out left, the main button right, 43 : 57 (the app's FloatCard) */
-dialog.share.float .floatrow { display: flex; gap: 8px; }
-dialog.share.float .floatrow button { flex: 57 1 0; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-dialog.share.float .floatrow button.out { flex-grow: 43; background: var(--paper-deep); color: var(--fg); font-weight: 500; }
-dialog.share.float .floatrow button.plan { background: var(--plan); color: #fff; }
-dialog.share.float .floatrow button:hover { filter: brightness(.96); } dialog.share.float .floatrow button.plan:hover { filter: brightness(1.1); }
+dialog.float.float .floatrow { display: flex; gap: 8px; }
+dialog.float.float .floatrow button { flex: 57 1 0; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+dialog.float.float .floatrow button.out { flex-grow: 43; background: var(--paper-deep); color: var(--fg); font-weight: 500; }
+dialog.float.float .floatrow button.plan { background: var(--plan); color: #fff; }
+dialog.float.float .floatrow button.go, dialog.float.float .floatrow .openapp { background: var(--green); color: #fff; }
+dialog.float.float .floatrow button.del { background: var(--error); color: #fff; } /* what is gone afterwards */
+dialog.float.float .floatrow button:not(.out):hover { filter: brightness(1.1); }
+dialog.float.float .floatrow .openapp { flex: 57 1 0; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; box-sizing: border-box; border-radius: 24px; font-size: 15px; text-align: center; }
+dialog.float.float .floatrow:has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 10px; } /* a real choice of three */
+dialog.float.float .floatrow.stack { flex-direction: column-reverse; } dialog.float.float .floatrow.stack button { flex: none; width: 100%; } /* its words need the width: the main one on top */
+dialog.float.float .row button:not(.primary):not(.textbtn) { min-height: 44px; border: 0; background: var(--paper-deep); font-weight: 500; }
+dialog.float .wwin > * { flex-shrink: 0; } dialog.float .wwin:focus-visible { outline: none; } /* a long text: the browser focuses what scrolls */
+dialog.mapcontent .mchead h2 { margin: 0; }
+dialog.float p { margin: 0 0 12px; }
+dialog.float.float .floatrow button:hover { filter: brightness(.96); } dialog.float.float .floatrow button.plan:hover { filter: brightness(1.1); }
 @media (max-width: 700px) {
-  dialog.share.float { top: auto; left: var(--float); right: var(--float); bottom: max(var(--float-b), calc(var(--kb, 0px) + var(--float))); width: auto; max-width: none; margin: 0; }
+  dialog.float.float:not(.mid) { top: auto; left: var(--float); right: var(--float); bottom: max(var(--float-b), calc(var(--kb, 0px) + var(--float))); width: auto; max-width: none; margin: 0; }
 }
 /* Save's name dialog (the app's SaveNameDialog): the label over a full-width field, the name a normal size */
 dialog.savename .field { display: block; }
 dialog.share.savename .field input { height: 48px; font-size: 16px; padding: 0 14px; margin: 4px 0 14px; border: 1px solid var(--muted); border-radius: var(--r-small); background: #fff; color: var(--fg); }
-/* "Far from your route" (§15): three verbs stacked, the primary first */
-dialog.longroute .col { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-dialog.longroute .col button { padding: 10px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
-dialog.longroute .col button.primary { border: none; background: var(--plan); color: #fff; }
-dialog.longroute .col button.plain { border: none; color: var(--plan); }
 .subline .onepoint { flex-basis: 100%; color: var(--fg); }
 .pointshead .textbtn { white-space: nowrap; }
 .offmap { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -430,10 +435,8 @@ dialog.longroute .col button.plain { border: none; color: var(--plan); }
 .seg button:first-child { border-left: none; } .seg button.on { background: var(--chip); color: var(--chip-fg); }
 
 /* ---- Map content (POI kinds, contour lines, hill shading) – a large panel ---- */
-dialog.mapcontent { width: min(1100px, calc(100vw - 32px)); height: min(780px, calc(100vh - 32px)); max-width: none; max-height: none; padding: 0;
-  border: none; border-radius: var(--r-card); background: var(--bg); color: var(--fg); box-shadow: 0 10px 40px var(--shadow); box-sizing: border-box; }
-dialog.mapcontent[open] { display: flex; flex-direction: column; }
-dialog.mapcontent::backdrop { background: rgba(0,0,0,.25); }
+dialog.mapcontent { width: min(1100px, calc(100vw - 32px)); height: min(780px, calc(100vh - 32px)); max-width: none; border: none; color: var(--fg); box-sizing: border-box; }
+dialog.mapcontent .wwin { height: 100%; max-height: none; padding: 0; overflow: hidden; border-radius: var(--r-float); } dialog.mapcontent .wwin > .mcbody { flex-shrink: 1; }
 .mchead { display: flex; gap: 16px; align-items: center; padding: 14px 16px 14px 22px; border-bottom: 1px solid var(--line); }
 .mchead h2 { margin: 0; font-size: 22px; font-weight: 400; flex: none; }
 .mchead input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 20px; padding: 0 16px; font: inherit;
@@ -465,11 +468,11 @@ dialog.mapcontent::backdrop { background: rgba(0,0,0,.25); }
   .tool { width: 40px; height: 40px; } .tool.wide { padding: 0 6px; } .tool.wide span, .tool.wide .ic:last-child { display: none; }
   .toolbar .sep { margin: 0 2px; }
   .maplibregl-ctrl-bottom-right { display: none; }
-  .placecard { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; border-radius: 22px 22px 0 0;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .placecard { top: auto; bottom: var(--float-b); left: var(--float); right: var(--float); width: auto; max-width: none; border-radius: var(--r-float); background: var(--paper); box-shadow: var(--shadow-high); padding: 14px 16px 12px; }
+  .actmenu { width: calc(100vw - 2 * var(--float)); border-radius: var(--r-float); background: var(--paper); box-shadow: var(--shadow-high); }
   body.card-open #sheet { display: none; }
   .mcgroups { columns: 1; }
-  dialog.mapcontent { width: 100vw; height: 100%; border-radius: 0; margin: 0; }
+  dialog.mapcontent { height: auto; } dialog.mapcontent .wwin { height: calc(100dvh - var(--float) - max(var(--float-b), calc(var(--kb, 0px) + var(--float)))); }
   .mchead { flex-wrap: wrap; } .mchead input { order: 3; flex-basis: 100%; } #mcClose { margin-left: auto; }
 
   /* the plan window floats in every step like the app's (PlanPanel, StepSheet floating; Chriss 2026-12-26): --float from the
@@ -594,7 +597,6 @@ body[data-wait]:not([data-wait=""]):not([data-wait="status"]) #status.busy { dis
 .apphint .x { flex: none; width: 32px; height: 32px; font-size: 18px; color: var(--muted); }
 
 /* ---- My routes → "Pair with phone" (pairing lives here, owner 2026-10-30); Share → "Scan with the OnPath app" ---- */
-dialog.plans > .row.end, dialog.phone > .row.end { margin-top: 16px; } /* Close, alone at the bottom right */
 /* the Phone window (plans.ts phoneDialog): the state on top – grey phone (not paired), green / amber dot – then the buttons */
 dialog.phone .phonestate { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface2); }
 dialog.phone .phonestate > .ic { color: var(--muted); margin-top: 2px; }
@@ -613,7 +615,6 @@ dialog.phone .phonestate[data-kind="stale"] .pdot { display: block; background: 
 dialog.phone #phoneStatus:not(:empty) { margin-top: 8px; }
 dialog.phone #phoneStatus:empty { min-height: 0; }
 dialog.phone #phoneRow { margin-top: 12px; flex-wrap: wrap; }
-dialog.phone { max-height: calc(100dvh - 32px); overflow: auto; } /* phone width: scrolls */
 dialog.phone ul.how { margin: 0; padding-left: 18px; font-size: 14px; }
 dialog.phone ul.how li { margin: 2px 0; }
 dialog.phone .privacy { margin: 8px 0 0; }
@@ -755,12 +756,13 @@ dialog.phone .phonemore .textbtn { padding-left: 0; }
 .msgtext { flex: 1 1 220px; min-width: 0; }
 .msgtitle { font-size: 16px; font-weight: 700; color: #243C31; }
 .msgdetail { font-size: 14px; color: #4A4F4A; margin-top: 2px; }
-.msgbuttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.msgbuttons { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 8px; margin-left: auto; } /* no room side by side: the main one on top */
 .msgcard:not(.one) .msgbuttons { flex-basis: 100%; }
-.msgbtn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: transparent; color: var(--green);
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.msgbtn.primary { background: var(--green); color: #fff; }
-.msgbtn.edit { color: var(--plan); } .msgbtn.primary.edit { background: var(--plan); color: #fff; } /* waiting for a plan = planning (ButtonTone.EDIT) */
+.msgbtn { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--paper-deep); color: var(--fg);
+  font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.msgcard:not(.one) .msgbtn { flex: 43 1 auto; } .msgcard:not(.one) .msgbtn.primary { flex-grow: 57; }
+.msgbtn.primary { background: var(--green); color: #fff; font-weight: 600; }
+.msgbtn.primary.edit { background: var(--plan); color: #fff; } /* waiting for a plan = planning (ButtonTone.EDIT) */
 .msgbtn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
 /* the Phone window (owner 2026-12-06): the small red "Unpair" set apart under a thin line, away from Sync now; it opens
@@ -773,8 +775,8 @@ dialog.phone.behind { visibility: hidden; }
 dialog.phone.behind::backdrop { background: transparent; }
 dialog.phone .phonefill[data-kind="full"] .filltext { font-weight: 600; }
 dialog.phone .fillover { margin: 2px 2px 0; }
-dialog.phone > .closerow { margin-top: 20px; }
-dialog.phone > .unpairline:not([hidden]) + .closerow { margin-top: 8px; } /* "Unpair" already set the bottom apart */
+dialog.phone .closerow { margin-top: 20px; }
+dialog.phone .unpairline:not([hidden]) + .closerow { margin-top: 8px; } /* "Unpair" already set the bottom apart */
 
 /* My routes: the name ellipsizes, the tag after it never gets cut (the app's RouteTag) */
 .planlist .nameline { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -881,7 +883,7 @@ body.three-d #searchbox { min-width: 150px; }
 .flybtn.speed { min-width: 48px; }
 .flybtn:disabled { opacity: .5; cursor: default; }
 @media (max-width: 700px) {
-  .bigprofile { left: 0; right: 0; bottom: 0; border-radius: 22px 22px 0 0; box-shadow: var(--edge-shadow-up); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .bigprofile { left: var(--float); right: var(--float); bottom: var(--float-b); border-radius: var(--r-float); background: var(--paper); box-shadow: var(--shadow-high); }
   .bpplot .profplot > svg { height: 130px; }
   body.bigprofile-open #sheet { display: none; }
   .threednote { top: auto; bottom: calc(var(--sheet-h) + var(--float-b) + 12px); right: 12px; left: 12px; white-space: normal; text-align: center; }
@@ -916,7 +918,7 @@ dialog.plans .sortchip .dir { display: inline-flex; }
 dialog.plans .planlist > li.muted { white-space: pre-line; }
 dialog.plans .planlist > li.mapcredit { justify-content: center; text-align: center; border-top: none; padding: 8px 8px 4px; }
 .row.spread { justify-content: space-between; align-items: center; }
-dialog.plans > .row.spread { margin-top: 16px; }
+dialog.plans .row.spread { margin-top: 16px; }
 .headmenu { right: auto; }
 /* the place card's plan actions are blue (the app's ActionButtons.edit / editOutlined, PlaceCard 2026-11-06); Google neutral */
 .placecard #cadd { background: var(--plan); }
@@ -1112,7 +1114,6 @@ dialog.unpair .wipegrid label { font-weight: 600; line-height: 20px; cursor: poi
 dialog.unpair .wipegrid p { grid-column: 2; margin: 0; }
 dialog.unpair #unpairUnsent[hidden] { display: none; }
 dialog.unpair #unpairUnsent:not([hidden]) { margin: 0 0 12px; }
-dialog.unpair > .row.end { margin-top: 8px; }
 /* tours of earlier phones joined the list once: one quiet line with × */
 dialog.plans .planlist > li.joinedline { justify-content: space-between; border-top: none; padding: 6px 8px; }
 dialog.plans .planlist > li.joinedline .x { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }
@@ -1121,9 +1122,10 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 
 /* one active planner tab (onetab.ts): the other tab's page dimmed, one line and „Hier weiterarbeiten“ */
 .tabcover { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.tabcover .tabbox { background: var(--paper, #f4f4ef); border-radius: 24px; padding: 24px 28px; max-width: 420px; box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
-.tabcover p { margin: 0 0 20px; font-size: 17px; line-height: 1.4; }
-.tabcover button.primary { height: 44px; padding: 0 22px; font-size: 15px; }
+.tabcover .tabbox { background: var(--paper); border-radius: var(--r-float); padding: 14px 16px 12px; width: 400px; max-width: 100%; box-sizing: border-box; box-shadow: var(--shadow-high); }
+.tabcover p { margin: 0 0 14px; font-size: 16px; line-height: 1.4; }
+.tabcover button.primary { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 24px; font-size: 15px; font-weight: 600; }
+@media (max-width: 700px) { .tabcover { align-items: flex-end; padding: var(--float) var(--float) var(--float-b); } }
 
 /* the empty plan's line (Chriss 2026-12-09): how to begin, and the GPX drop */
 .emptyhint { margin: 10px 2px 2px; line-height: 1.4; }

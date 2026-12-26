@@ -156,7 +156,7 @@ export class ActivityPicker {
   private place() {
     const anchor = this.anchor;
     if (!anchor) return;
-    const r = anchor.getBoundingClientRect(), gap = 6, edge = 8;
+    const r = anchor.getBoundingClientRect(), gap = 6, edge = innerWidth <= 700 ? 12 : 8;
     this.box.style.maxHeight = '';
     const h = this.box.scrollHeight;
     const roomBelow = innerHeight - r.bottom - gap - edge, roomAbove = r.top - gap - edge;
