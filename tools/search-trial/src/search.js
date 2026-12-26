@@ -35,7 +35,8 @@ const LONG_KINDS = [...KINDS.keys()].filter((w) => w.length > 5 && !alsoTown(w))
 const COMMON = new Set(("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti "
   + "stadion stadium stade turm tower tour torre pont bridge brucke notre dame").split(" "));
 
-const km = (aLat, aLon, bLat, bLon) => Math.hypot((aLat - bLat) * 111.3, (aLon - bLon) * 111.3 * Math.cos(((aLat + bLat) / 2) * Math.PI / 180));
+const wrapped = (lon) => lon - 360 * Math.round(lon / 360); // the short way, also across the date line
+const km = (aLat, aLon, bLat, bLon) => Math.hypot((aLat - bLat) * 111.3, wrapped(aLon - bLon) * 111.3 * Math.cos(((aLat + bLat) / 2) * Math.PI / 180));
 const cellOf = (lat, lon) => {
   const r = lat * Math.PI / 180;
   return `${Math.floor((lon + 180) / 360 * 1024)}-${Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * 1024)}`;

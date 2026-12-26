@@ -26,7 +26,7 @@ const memory = new Map(), counts = new Map(), cost = { waits: [], reads: [], kB:
 await search("x", HILDEN, new Reader(store, memory)); // the lists of what lies where into memory
 const kept = [...memory].filter(([k]) => ["pieces", "cells"].includes(k));
 const tables = await Promise.all(["towns", "peaks"].map(async (n) => new Names(await unpack((await store.get(`${n}.bin.gz`)).body.pipeThrough(new DecompressionStream("gzip"))))));
-const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * Math.PI / 180));
+const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon - 360 * Math.round((a.lon - b.lon) / 360)) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const at = (names, i) => ({ lat: names.lat[i] / 1e5, lon: names.lon[i] / 1e5 });
 
 /** The items of [names] with every word of [name], within [within] km of [p]; a word for the kind need not be there. */

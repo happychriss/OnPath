@@ -20,10 +20,10 @@ UNREADABLE = set("AE AF BD BH BT DZ EG ER ET IL IN IQ IR JO KH KW LA LB LK LY MA
 STEP = 1  # degrees
 
 
-def rates(path):
+def rates(path, which="all"):
     count = defaultdict(lambda: [0, 0])
     for line in open(path, encoding="utf-8"):
-        m = re.match(r"(?:dev|test)\s+all\s+(\w+), (\w\w)(, own script)?\s+30 km away\s+(\d+)\s+first\s+\d+ %\s+three\s+(\d+) %", line)
+        m = re.match(rf"(?:dev|test)\s+{which}\s+(\w+), (\w\w)(, own script)?\s+30 km away\s+(\d+)\s+first\s+\d+ %\s+three\s+(\d+) %", line)
         if m:
             c = count[m[2], KIND[m[1]], bool(m[3])]
             c[0] += int(m[4])
@@ -62,12 +62,13 @@ def boxes(cells):
 def main(hits, countries, out):
     import numpy as np
     from scipy.spatial import cKDTree
-    count = rates(hits)
+    count, there = rates(hits), rates(hits, "in the data")
     may = released(count)
     cell = lambda v: "–" if not v[0] else f"{100 * v[1] / v[0]:.0f} % ({v[0]})"
-    print("| Land | Orte | eigene Schrift | Gipfel | eigene Schrift | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|---|---|")
+    print("| Land | Orte | davon in den Daten | eigene Schrift | Gipfel | eigene Schrift | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|---|---|---|")
     for cc in sorted({k[0] for k in count}):
-        v = [cell(count.get((cc, k, own), (0, 0))) for k, own in (("place", False), ("place", True), ("peak", False), ("peak", True), ("address", False), ("poi", False))]
+        v = [cell(count.get((cc, "place", False), (0, 0))), cell(there.get((cc, "place", False), (0, 0)))]
+        v += [cell(count.get((cc, k, own), (0, 0))) for k, own in (("place", True), ("peak", False), ("peak", True), ("address", False), ("poi", False))]
         print(f"| {cc} | " + " | ".join(v) + f" | {', '.join(k for k in LEAST if k in may[cc]) or '–'} |")
     towns = [line.rstrip("\n").split("\t") for line in open(countries, encoding="utf-8")]
     towns = [(c, int(la) / 1e5, int(lo) / 1e5) for c, la, lo in towns if c]

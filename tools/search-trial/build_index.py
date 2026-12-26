@@ -310,6 +310,8 @@ def build_peaks(out, files):
                 continue
             seen[osm] = codes
             imp = worth(kind, ele, known)
+            if kind == "peak":  # a peak with names in many languages is known far away
+                imp += 2 * min(5, len(set(filter(None, others.split("|")))))
             count[kind, imp is not None] += 1
             if imp is None:
                 continue
