@@ -398,7 +398,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "fdee497edfc29c2c556a4128bca0b65c6ac69c16"
+      "blob": "702f1ef28693b45de95dd0acc192ad04459a8f4a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -4003,7 +4003,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "fdee497edfc29c2c556a4128bca0b65c6ac69c16",
+      "blob": "702f1ef28693b45de95dd0acc192ad04459a8f4a",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
