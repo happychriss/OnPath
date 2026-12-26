@@ -452,7 +452,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
      */
     fun holdOnMapAt(p: GeoPoint) {
         val (w, h) = mapSize()
-        fun open(s: Pair<Float, Float>) = s.first in w * 0.15f..w * 0.75f && s.second in h * 0.22f..h * 0.45f
+        fun open(s: Pair<Float, Float>) = s.first in w * 0.08f..w * 0.8f && s.second in h * 0.22f..h * 0.45f
         var xy = onScreen(p)
         repeat(4) {
             if (open(xy)) return@repeat

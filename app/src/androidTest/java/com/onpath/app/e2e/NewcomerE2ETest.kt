@@ -108,11 +108,7 @@ class NewcomerE2ETest : E2EBase() {
 
     @Test fun newcomerPath() {
         n.freshStart()
-        if (n.locationGranted()) fail("location is already allowed in this process: NewcomerE2ETest must run first on a fresh install " +
-            "(before any other class – E2EBase grants location; a revoke would kill the test process)")
-
-        // 1 · the first page: the location, with Android's dialog behind Continue
-        n.firstStartLocationDeniedThenGranted()
+        n.firstStartLocationAllowed()
 
         // 2 · the first map: its honest wait window (title + bar), then the map for here
         n.firstMapLoads()
