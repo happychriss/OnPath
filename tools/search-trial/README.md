@@ -20,6 +20,9 @@ deploy with `reuse` = the number of that run. That makes a bucket and a worker o
 at search-test.onpath.earth; remove deletes both again. To measure, open the address on a phone in Germany and leave it open
 for about a minute: it asks fixed questions, sends no position, stores nothing, and shows a result to copy.
 
+Or Actions → Search trial → time, with `reuse` = the run that holds the questions: a GitHub machine asks the service as the
+app does (`time_service.mjs`). Those machines mostly stand in America, so a phone in Europe is faster.
+
 **Reading the result.** "Netz" is an empty request, "Speicher" the waits for R2, "Rest" everything else, mostly computing. A
 Worker's clock stands still while it computes, so "Rest" is worked out from outside; the exact CPU time is in Cloudflare's
 dashboard. "Alles neu gelesen" clears the worker's memory first, as after a start.

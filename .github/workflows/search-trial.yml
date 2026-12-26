@@ -2,18 +2,19 @@
 # only by hand; "remove" deletes both again. Touches no planner, no map server, no map
 # files and no production.
 # "quality" uses no key and puts nothing online: it builds the index of Europe's towns, peaks and huts and counts the hits.
+# "time" uses no key either: it asks the worker online and counts the milliseconds.
 name: Search trial
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe"
+        description: "deploy = put the index of an earlier quality run (reuse) and the worker online · remove = delete the worker and its bucket · quality = count the hits for all of Europe · time = how long the worker online takes to answer"
         type: choice
-        options: [deploy, remove, quality]
+        options: [deploy, remove, quality, time]
         default: deploy
       reuse:
-        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew) · deploy: the quality run whose index goes online"
+        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index goes online"
         required: false
       countries:
         description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
@@ -33,7 +34,7 @@ env:
 
 jobs:
   cloud:
-    if: inputs.action != 'quality'
+    if: inputs.action == 'deploy' || inputs.action == 'remove'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: test
@@ -76,6 +77,25 @@ jobs:
           jq -e '.success or any(.errors[]?; .code == 10007)' <<<"$out" > /dev/null || { jq -c .errors <<<"$out"; exit 1; }
           for f in towns.bin.gz peaks.bin.gz cells.json.gz pack-{0..11}.bin; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu; done
           npx --yes "$WRANGLER" r2 bucket delete "$BUCKET" --jurisdiction eu
+
+  time:
+    if: inputs.action == 'time'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: search-questions
+          path: data
+          run-id: ${{ inputs.reuse }}
+          github-token: ${{ github.token }}
+      - run: |
+          set -o pipefail
+          node tools/search-trial/time_service.mjs https://search-test.onpath.earth data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''
