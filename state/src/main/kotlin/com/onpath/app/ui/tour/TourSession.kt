@@ -197,6 +197,9 @@ class TourSession(
         return if (straightOpen || maps) StartBox(straightOpen, maps) else null
     }
 
+    /** „Los geht's“ in the box can be tapped: a changed plan's new route is there (or there is none to wait for). */
+    val startBoxGoes: Boolean get() = startKey() != null || waypoints.size < 2
+
     /**
      * Before a tour starts on a route or a track (owner: „Wenn ich loslaufe, muss ich sicher sein“): straight
      * parts and maps of the whole margin. All fine → the start; else the box. Never holds a tour up: one tap more.

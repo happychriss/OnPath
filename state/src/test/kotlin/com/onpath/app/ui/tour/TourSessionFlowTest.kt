@@ -770,7 +770,7 @@ class TourSessionFlowTest {
     /**
      * „Los geht's“ while maps load (owner): the recording begins with the tap, the tour by itself once the maps are here – also with
      * the phone in the pocket at once and the maps two minutes later. Maps that do not come cost no tour: from behind it starts
-     * without them and says so. Abbrechen, another route: nothing starts, the recording goes.
+     * without them and says so. Another route: the recording goes on in sight, nothing starts by itself; only Abbrechen drops it.
      */
     @Test fun loadedWhileTheBoxIsOpenStartsTheTourOnce() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
@@ -791,20 +791,43 @@ class TourSessionFlowTest {
         assertNull(session.startBox)
         assertFalse("nothing is missing", "startedWithoutMaps" in log)
 
-        // a box that ends without a tour: the user cancels / changes the route (an edit and its Undo: the tap is over)
-        for (end in listOf({ session.startCancelled() }, { planEdit.removePoint(3); planEdit.undoStep(); routeNow = routeFor(plan.points.toList()) })) {
-            inFront = true; mapsMissingNow = true
-            val from = actions().size
-            ui { session.startNavigation() }; pass(4)
-            assertEquals(true, session.startBox?.mapsMissing)
-            ui { end() }; mapsMissingNow = false; pass(10)
-            assertNull(session.startBox)
-            assertEquals(listOf("WAIT", "DROP_WAIT"), since(from))
-        }
+        // Abbrechen: no tour, nothing recorded is left
+        inFront = true; mapsMissingNow = true
+        var from = actions().size
+        ui { session.startNavigation() }; pass(4)
+        assertEquals(true, session.startBox?.mapsMissing)
+        ui { session.startCancelled() }; mapsMissingNow = false; pass(10)
+        assertNull(session.startBox)
+        assertEquals(listOf("WAIT", "DROP_WAIT"), since(from))
+
+        // the route changed while it waits (an edit, also one taken back): no point is lost, the recording goes on in sight – and
+        // nothing starts by itself, the user says when
+        mapsMissingNow = true; from = actions().size
+        ui { session.startNavigation() }; pass(4)
+        ui { planEdit.removePoint(3) }; routeNow = null
+        assertEquals("the box says at once that it records", StartBox(straight = false, mapsMissing = false), session.startBox)
+        assertFalse("no start before the new route is there", session.startBoxGoes)
+        ui { planEdit.undoStep() }; routeNow = routeFor(plan.points.toList()); mapsMissingNow = false; pass(300)
+        assertEquals("records, no tour", listOf("WAIT"), since(from))
+        assertEquals("still in sight", StartBox(straight = false, mapsMissing = false), session.startBox)
+        routeNow = routeFor(plan.points.toList(), straight = true); ui { planEdit.removePoint(3) }
+        routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = true; pass(4)
+        assertEquals("the new route has its own box", StartBox(straight = true, mapsMissing = true), session.startBox)
+        ui { session.startConfirmed() }; pass(4)
+        assertEquals("the tour takes over what was recorded", listOf("WAIT", "START"), since(from))
+        ui { planEdit.undoStep() }; routeNow = routeFor(plan.points.toList())
+        // changed, then into the pocket without a word: ten minutes on the tour starts, nothing records for ever
+        from = actions().size
+        ui { session.startNavigation() }; ui { planEdit.removePoint(3); planEdit.undoStep() }; routeNow = routeFor(plan.points.toList()); mapsMissingNow = false
+        inFront = false; pass(590)
+        assertEquals(listOf("WAIT"), since(from))
+        pass(20)
+        assertEquals(listOf("WAIT", "START"), since(from))
+        inFront = true
 
         // straight parts came into the route meanwhile: their question first, the recording goes on under it
         mapsMissingNow = true
-        var from = actions().size
+        from = actions().size
         ui { session.startNavigation() }
         routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = false; pass(4)
         assertEquals(StartBox(straight = true, mapsMissing = false), session.startBox)
@@ -835,14 +858,14 @@ class TourSessionFlowTest {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
         ui { session.startNavigation() }
         ui { planEdit.removePoint(3) }; routeNow = routeFor(plan.points.toList()) // another plan (since 2026-12-04 a new route object with the same points is the same plan)
-        assertNull("another route: the box is gone", session.startBox)
+        assertEquals("another route: only the recording is left of the box", StartBox(straight = false, mapsMissing = false), session.startBox)
         mapsHold = true
         ui { session.startNavigation() }
         ui { session.startNavigation() } // a second tap while it is looked up
         assertEquals("looked up once more only", 2, mapsAsked.size)
-        assertEquals("no tour, the first tap's recording is off", listOf("WAIT", "DROP_WAIT"), actions())
+        assertEquals("no tour yet, the first tap's recording goes on", listOf("WAIT"), actions())
         ui { mapsDone!!(false) }
-        assertEquals(listOf("WAIT", "DROP_WAIT", "START"), actions())
+        assertEquals(listOf("WAIT", "START"), actions())
     }
 
     /** A followed track is looked up too, and its margin is asked for (a tour on a GPX goes without a network as well). */
