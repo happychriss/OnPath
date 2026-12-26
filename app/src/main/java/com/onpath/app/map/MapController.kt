@@ -482,8 +482,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                     override fun onLocationCameraTransitionFinished(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
                     override fun onLocationCameraTransitionCanceled(cameraMode: Int) { followMoves.pad(top); showFacing(headingUp); followMoves.ensureStartZoom(startZoom) }
                 })
-                // only now: while the camera still turns with the compass, the view direction would turn the map (see below)
-                if (!headingUp) heading.mapToCompass = false
+                if (!headingUp) heading.mapToCompass = false // only now, see below
                 // the camera takes the walking direction at once, after the transition and a north-up animation
                 // that may still run (Plan → Navigate); it must not wait for the next change of direction
                 if (mode == CameraMode.TRACKING_COMPASS) {
@@ -497,12 +496,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 // "paddingWhileTracking … ignored because the camera mode is transitioning". The listener above
                 // pads when it ends – MapLibre calls it also when there is nothing to animate (same mode, no fix).
             } else {
-                facing.visible = false
-                wantedCameraMode = CameraMode.NONE
+                facing.visible = false; wantedCameraMode = CameraMode.NONE
                 if (lc.cameraMode != CameraMode.NONE) lc.cameraMode = CameraMode.NONE
-                // after the camera let go: this passes the view direction on at once, and a camera that still turns with the
-                // compass jumps to it (compass unsure or on a route: up to 180°, away from under the finger)
-                heading.mapToCompass = false
+                heading.mapToCompass = false // after the camera let go: a camera still turning with the compass jumps to the view direction
                 lc.renderMode = PUCK_MODE
                 // the orientation is kept across modes (owner): only north up is turned back to north
                 if (leavingNav && com.onpath.app.domain.map.MapOrientation.northOnLeavingNavigate(o, following = false)) resetNorth()
