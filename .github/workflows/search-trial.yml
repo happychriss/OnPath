@@ -31,7 +31,7 @@ permissions:
   actions: read # the artifacts of an earlier run
 
 concurrency:
-  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && 'online' || format('{0}{1}', inputs.action, inputs.countries == 'world' && '-world' || '') }} # a build never holds up what is online
+  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && 'online' || format('{0}{1}', inputs.action, inputs.reuse && '-again' || '') }} # a build never holds up what is online
   cancel-in-progress: false
 
 env:
