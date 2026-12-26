@@ -464,10 +464,10 @@ check(await page.locator('#spots li').count() > 0, 'click → the spots on this 
 await page.setViewportSize({ width: 412, height: 860 });
 // the sheet moves to the bottom with a transition – wait until it has settled (CI: once read mid-way after 300 ms)
 // (open on start since 2026-11-07: points and profile shown – the sheet reaches up to below the search bar)
-await page.waitForFunction(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return r.top > 120 && r.bottom >= 855; },
+await page.waitForFunction(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return r.top > 120 && r.bottom >= 845; },
   null, { timeout: 5000 }).catch(() => {});
 const sheet = await page.locator('#sheet').boundingBox();
-check(sheet.y > 120 && sheet.y + sheet.height >= 855, `phone: the plan sheet sits at the bottom (top ${Math.round(sheet.y)}, bottom ${Math.round(sheet.y + sheet.height)})`);
+check(sheet.y > 120 && Math.round(sheet.y + sheet.height) === 848 && sheet.x === 12, `phone: the plan sheet floats 12 px above the bottom (top ${Math.round(sheet.y)}, bottom ${Math.round(sheet.y + sheet.height)})`);
 check(await page.isVisible('#menuBtn') && (await page.textContent('#menuBtn')).trim() === 'Plan' && await page.isHidden('#menuPlans') && await page.isHidden('#menuSavePlan'),
   'phone: the plan bar is one "Plan ▾" button');
 const ptb = await page.locator('#toolbar').boundingBox(), psb = await page.locator('#searchbox').boundingBox(), pbar = await page.locator('#topbar').boundingBox();

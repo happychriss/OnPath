@@ -120,12 +120,12 @@ fun FloatCard(ui: FloatCardUi, buttons: List<FloatButton>, modifier: Modifier = 
 
 /**
  * The card's inside. What it says scrolls when it is taller than the screen, the hint and the buttons always stand.
- * [guarded]: the buttons take no tap that began before the card stood still for [EndSheetGuard.GUARD_MS].
+ * [field]: what one types into, under the texts. [guarded]: the buttons take no tap that began before the card stood still for [EndSheetGuard.GUARD_MS].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() -> Unit)? = null, scroll: ScrollState = rememberScrollState(),
-                     unfolded: Boolean = false, guarded: Boolean = false) {
+                     unfolded: Boolean = false, guarded: Boolean = false, field: (@Composable () -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(unfolded) }
     val type = MaterialTheme.typography
     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -150,6 +150,7 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                 }
             }
             ui.texts.forEach { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 6.dp)) }
+            field?.let { Box(Modifier.padding(top = 8.dp)) { it() } }
             ui.question?.let { q ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }
                     .semantics { if (open) collapse { open = false; true } else expand { open = true; true } },

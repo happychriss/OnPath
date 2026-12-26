@@ -407,7 +407,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "bd4ee8833a05f1eba65fb345977d15045572ba5f"
+      "blob": "ca56c1a398d2e495b6743b3b7477ff603b9f1646"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
@@ -416,7 +416,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "895c8393b14278a4b943dd849c0b6fbd3808391d"
+      "blob": "da759863c6c496f83bd524f8f2ff246d6d4f2611"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",

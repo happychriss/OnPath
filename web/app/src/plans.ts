@@ -17,6 +17,7 @@ import { thumbKey, type RouteThumbs } from './routethumbs';
 import type { Activity } from './engine/types';
 import type { ActivityRow } from './activity';
 import { prefGet, prefSet } from './prefs';
+import { floatDialog } from './floatcard';
 
 export interface PlanHost {
   /** Meine Touren's map pictures (routethumbs.ts); none = every row keeps its drawn line. */
@@ -125,15 +126,15 @@ function askPersist() {
   })();
 }
 
-function dialog(cls: string, html: string): HTMLDialogElement {
+/** [float]: on the floating card (floatcard.ts), which also takes it off the page. */
+function dialog(cls: string, html: string, float = false): HTMLDialogElement {
   openDialog?.close();
   const d = document.createElement('dialog');
   d.className = 'share ' + cls;
-  d.innerHTML = html;
   document.body.append(d);
-  d.addEventListener('close', () => { d.remove(); if (openDialog === d) openDialog = null; });
+  d.addEventListener('close', () => { if (!float) d.remove(); if (openDialog === d) openDialog = null; });
   openDialog = d;
-  d.showModal();
+  if (float) floatDialog(d, html); else { d.innerHTML = html; d.showModal(); }
   return d;
 }
 
@@ -970,7 +971,7 @@ function nameDialog(kind: boolean | 'as', name: string, later?: MaybeName): Mayb
   return new Promise((resolve) => {
     const d = dialog('savename', `<h2>${esc(t(kind === 'as' ? 'web_save_as' : kind ? 'plan_save_as_copy' : 'plan_save_route'))}</h2>
       <label class="field"><span class="muted small">${esc(t('routes_name_label'))}</span><input id="saveTitle" maxlength="100" autocomplete="off"></label>
-      <div class="row end"><button id="saveCancel">${esc(t('common_cancel'))}</button><button id="saveOk" class="primary">${esc(t('common_save'))}</button></div>`);
+      <div class="floatrow"><button id="saveCancel" class="out">${esc(t('common_cancel'))}</button><button id="saveOk" class="plan">${esc(t('common_save'))}</button></div>`, true);
     const input = d.querySelector<HTMLInputElement>('#saveTitle')!;
     let typed = false, answer: string | null = null;
     const fill = (n: string) => { input.value = n; input.focus(); input.select(); };

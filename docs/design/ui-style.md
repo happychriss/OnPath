@@ -66,6 +66,9 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 **Dialogs and sheets**
 20. A dialog only for a decision that can lose something (delete, replace an unsaved plan, end a tour, unpair): a
     title that asks, verb buttons, Back and a tap outside take the safe choice.
+    Where it stands (Chriss 2026-12-26, as Apple and Google do it): on a phone a choice, a question or a field to type into
+    is the floating card (rule 31) from below, a field above the keyboard, a light veil behind it; only what cannot be
+    brought back stands in the middle, with a red button. On a computer everything stands in the middle of the browser window.
 21. The details of a state are a bottom sheet (drag down closes it), not a dialog.
 
 **The three message kinds**

@@ -2011,7 +2011,9 @@ function fitPadding(): maplibregl.PaddingOptions {
     // never more than the screen allows: at least 120 px of map stay, or fitBounds refuses to move at all
     const mapH = $('stage').getBoundingClientRect().height;
     const top = topClear(130);
-    return { top, bottom: Math.min(Math.max(sheet.height, card, bpH) + 30, Math.max(0, mapH - top - 120)), left: 40, right: 40 };
+    // what the window takes: its height and the gap it floats above the edge
+    const window = sheet.height > 0 ? $('stage').getBoundingClientRect().bottom - sheet.top : 0;
+    return { top, bottom: Math.min(Math.max(window, card, bpH) + 30, Math.max(0, mapH - top - 120)), left: 40, right: 40 };
   }
   // wide: the room beside the side panel, or – when the panel is short (small step) – the larger room below it
   const stage = $('stage').getBoundingClientRect(), w = stage.width, h = stage.height;

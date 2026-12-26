@@ -27,11 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -55,14 +60,21 @@ import kotlin.math.roundToInt
  * phone: it changes at once. Main thread, one screen.
  */
 object Floats {
-    /** One card: [blocks] = the map and all else take no tap and no Back while it is up. */
-    class Card internal constructor(val blocks: Boolean, internal val content: State<@Composable () -> Unit>) {
+    /**
+     * One card: [blocks] = the map and all else take no tap and no Back while it is up. [onAway] = a question: Back and a tap
+     * beside it are its safe way out, a light veil lies behind it, and no wait takes its place while it is open.
+     */
+    class Card internal constructor(val blocks: Boolean, internal val onAway: State<(() -> Unit)?>, internal val content: State<@Composable () -> Unit>) {
+        internal val asks = onAway.value != null
+
         /** Since when it stands still (uptime ms); it still moves: never. */
         var stillSinceMs = Long.MAX_VALUE
             internal set
     }
 
     internal val open = mutableStateListOf<Card>()
+    /** The one to show: a question before a wait, else the newest. */
+    internal val top: Card? get() = open.lastOrNull { it.asks } ?: open.lastOrNull()
     /** The card on screen, also while it goes. */
     internal var drawn by mutableStateOf<Card?>(null)
     /** 0 = not there yet, 1 = at its place. */
@@ -87,12 +99,13 @@ object Floats {
 /** The floating card this is drawn in; null = a plain drawing (screenshot tests). */
 internal val LocalFloat = compositionLocalOf<Floats.Card?> { null }
 
-/** While this is composed, its [content] ([FloatCardContent]) stands in the floating card ([FloatLayer] draws it). */
+/** While this is composed, its [content] ([FloatCardContent]) stands in the floating card ([FloatLayer] draws it). [onAway]: see [Floats.Card]. */
 @Composable
-fun FloatOver(blocks: Boolean, content: @Composable () -> Unit) {
+fun FloatOver(blocks: Boolean, onAway: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val now = rememberUpdatedState(content)
+    val away = rememberUpdatedState(onAway)
     DisposableEffect(blocks) {
-        val card = Floats.Card(blocks, now)
+        val card = Floats.Card(blocks, away, now)
         Floats.open += card
         onDispose { Floats.open -= card }
     }
@@ -114,7 +127,7 @@ fun UnderFloat(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** Draws the newest floating card; once, over every page. */
 @Composable
 fun FloatLayer() {
-    val top = Floats.open.lastOrNull()
+    val top = Floats.top
     val way = remember { Animatable(0f) }
     val last = remember { arrayOfNulls<Rect>(1) } // its edges as drawn now
     LaunchedEffect(top) {
@@ -133,11 +146,16 @@ fun FloatLayer() {
     DisposableEffect(Unit) { onDispose { Floats.drawn = null; Floats.progress = 0f; Floats.takesOver = null } }
     val card = Floats.drawn ?: return
     if (card.blocks) {
-        BackHandler {} // its buttons are the ways out
-        PressBlocker()
+        // no way out by Back or beside it (a wait): its buttons are the ways out; a question that goes already takes nothing more
+        val away = { if (Floats.top === card) card.onAway.value?.invoke(); Unit }
+        BackHandler { away() }
+        if (card.asks) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = VEIL * Floats.progress) }
+            .pointerInput(card) { detectTapGestures { away() } })
+        else PressBlocker()
     }
     val nav = WindowInsets.navigationBars
     val status = WindowInsets.statusBars
+    val keyboard = WindowInsets.ime
     Layout(contents = listOf(
         // the paper takes the taps beside the buttons: none reaches the map under it
         { Box(Modifier.warmShadow(OnPathShadow.HIGH, OnPathShapes.Thumb).background(OnPathColors.Paper, OnPathShapes.Thumb)) { PressBlocker() } },
@@ -146,7 +164,7 @@ fun FloatLayer() {
         val edge = OnPathShapes.THUMB_EDGE_DP.dp.roundToPx()
         val from = nav.getLeft(this, layoutDirection) + edge
         val to = c.maxWidth - nav.getRight(this, layoutDirection) - edge
-        val bottom = c.maxHeight - nav.getBottom(this) - edge
+        val bottom = c.maxHeight - maxOf(nav.getBottom(this), keyboard.getBottom(this)) - edge // above the keyboard
         val w = (to - from).coerceIn(0, MAX_WIDTH_DP.dp.roundToPx())
         val body = inside.single().measure(Constraints(minWidth = w, maxWidth = w, maxHeight = (bottom - status.getTop(this) - edge).coerceAtLeast(0)))
         val x = from + (to - from - w) / 2
@@ -181,3 +199,5 @@ private class FromTop(val cut: Float) : Shape {
 
 /** Wider screens (landscape, tablet): the card stays this wide, in the middle. */
 private const val MAX_WIDTH_DP = 480
+/** Behind a question; behind a wait the map stays as it is. */
+private const val VEIL = 0.2f
