@@ -129,7 +129,8 @@ Peak memory: the Planetiler heap (`JAVA_XMX`, default 6g); temp disk a few GB pl
 Notes per step:
 - **3 Planetiler** writes temporary files (`--tmpdir`) and caches the side data (`--download_dir`);
   the script runs it inside `work/tmp/` so nothing lands in the current folder. The OpenMapTiles
-  profile keeps `name:de`, which the style prefers (`name:de` → `name_de` → `name`).
+  profile writes `name` (local), `name:de`, `name_de`, `name_en`, `name:latin` and, for another script, `name:nonlatin`; the
+  style shows the local name first (`docs/i18n.md` „Place names“).
 - **4 Terrain** downloads every tile z5–13 of the bbox (16 threads, 6 tries with back-off). It does not depend on
   the OSM data, so the script only rebuilds it when the bbox, the script or the format changes. Tile ranges treat
   the bbox's east/south edge as exclusive (a bbox ending exactly on a tile edge – a z10 cell – takes no extra

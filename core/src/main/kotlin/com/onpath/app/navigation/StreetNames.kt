@@ -6,6 +6,7 @@ import com.onpath.app.cells.ProtoReader
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.search.PlaceNames
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
@@ -32,9 +33,9 @@ fun interface StreetNameSource {
  * - only ways one turns onto by name ([CLASSES]); no motorway exits, ferries, railways, ways under construction;
  * - never a route's name (captain): a way named like a route relation on it (`route_N_name`, "Neanderlandsteig") is
  *   not said; a road's number (`ref`) never;
- * - bilingual names ("Laurinstraße - Via Laurino"): only the part in the app's language (`name:<lang>`), else the first
- *   part as it stands on the sign ("Bozen - Bolzano" → "Bozen", "Bolzano / Bozen" → "Bolzano"; captain) –
- *   also when the parts are not tagged;
+ * - the name on the sign (owner 2026-12-26; [PlaceNames]): "Chorvatská", never the map's "Kroatische Straße". Bilingual
+ *   signs ("Laurinstraße - Via Laurino"): only the part in the app's language, else the first part ("Bozen - Bolzano" →
+ *   "Bozen", "Bolzano / Bozen" → "Bolzano"; captain). Another script: the same name in Latin letters, so the voice can read it;
  * - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its
  *   direction; two different names about as close ([AMBIGUOUS_M]) – nothing (a wrong name is worse than none).
  */
@@ -55,11 +56,13 @@ object StreetNames {
 
     /** The name the voice may say for a base-map feature's [tags] in the app language [lang] ("de" / "en"); null = none. */
     fun pick(tags: Map<String, Any?>, lang: String): String? {
-        fun s(k: String) = (tags[k] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        fun s(k: String) = PlaceNames.tag(tags, k)
         val cls = s("class") ?: return null
         if (cls !in CLASSES || s("subclass") == "junction") return null
         val name = s("name") ?: return null
-        val said = s("name:$lang") ?: name.split(BILINGUAL).map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return null
+        val said = PlaceNames.own(tags, lang)?.takeIf { it != name && PlaceNames.onSign(name, it) }
+            ?: (if ("name:nonlatin" in tags) s("name:latin") else null)
+            ?: name.split(BILINGUAL).map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return null
         val routes = tags.entries.filter { it.key.startsWith("route_") && it.key.endsWith("_name") }
             .mapNotNull { (it.value as? String)?.trim()?.lowercase() }
         if (said.lowercase() in routes || name.lowercase() in routes) return null

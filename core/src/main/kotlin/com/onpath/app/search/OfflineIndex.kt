@@ -66,7 +66,7 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
         const val TRAILS = "trailnames.geojson"
         const val BASE = "base.pmtiles"
         const val OVERLAYS = DataNames.OVERLAYS
-        private const val CACHE = "search-places-v1.tsv"
+        private const val CACHE = "search-places-v2.tsv"
 
         /** Changes when any of the source files changes (size + modification time). */
         fun signature(dataDir: File): String = listOf(POIS, TRAILS, BASE, OVERLAYS).joinToString(";") { n ->
@@ -94,13 +94,13 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
 
         private fun BaseMapPlaces.Item.toPlace() = Place(
             id = "m:$kind:${"%.5f".format(java.util.Locale.ROOT, lat)},${"%.5f".format(java.util.Locale.ROOT, lon)}",
-            name = name, kind = kind, lat = lat, lon = lon, ele = ele, sub = sub, source = Place.Source.MAP, alt = alt,
+            name = name, kind = kind, lat = lat, lon = lon, ele = ele, sub = sub, source = Place.Source.MAP, alt = alt, second = second,
         )
 
-        /** Peaks + places from the base map, cached in [cacheDir] (keyed by size + mtime of base.pmtiles). */
+        /** Peaks + places from the base map, cached in [cacheDir] (keyed by size + mtime of base.pmtiles and the app's language). */
         fun baseMapPlaces(base: File, cacheDir: File): List<BaseMapPlaces.Item> {
             if (!base.isFile) return emptyList()
-            val key = "${base.length()}:${base.lastModified()}"
+            val key = "${base.length()}:${base.lastModified()}:${com.onpath.strings.Txt.language()}"
             val cache = File(cacheDir, CACHE)
             if (cache.isFile) try {
                 val lines = cache.readLines()
@@ -123,13 +123,13 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
         private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('|', '/')
 
         fun cacheLine(i: BaseMapPlaces.Item) = listOf(i.kind, i.sub ?: "", i.lat.toString(), i.lon.toString(),
-            i.ele?.toString() ?: "", clean(i.name), i.alt.joinToString("|") { clean(it) }).joinToString("\t")
+            i.ele?.toString() ?: "", clean(i.name), i.alt.joinToString("|") { clean(it) }, i.second?.let(::clean) ?: "").joinToString("\t")
 
         fun parseCacheLine(l: String): BaseMapPlaces.Item? {
             val p = l.split('\t')
             if (p.size < 7) return null
             return BaseMapPlaces.Item(p[5], p[6].split('|').filter { it.isNotEmpty() }, p[0], p[1].ifEmpty { null },
-                p[2].toDoubleOrNull() ?: return null, p[3].toDoubleOrNull() ?: return null, p[4].toIntOrNull())
+                p[2].toDoubleOrNull() ?: return null, p[3].toDoubleOrNull() ?: return null, p[4].toIntOrNull(), p.getOrNull(7)?.ifEmpty { null })
         }
 
         // ---------------- GeoJSON (streaming, tolerant) ----------------

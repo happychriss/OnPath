@@ -40,12 +40,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
-      "what": "place card actions (Add to route, As start, As destination, Google)",
+      "what": "place card actions (Add to route, As start, As destination, Google); its kind line with the second name (Place.second, 2026-12-26) – the planner has no card, its search row says it (WebSearch.subtitle, changed alike)",
       "web": [
         "web/app/src/search.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "beca7e04b7eb97b28acf350f2a791877275d83f2"
+      "blob": "ce070fdcb8456e9603a03f6a7e96177a05641a1b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
@@ -109,12 +109,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/StyleLoader.kt",
-      "what": "withOverview (overview merge + strip) for the cells' style",
+      "what": "withOverview (overview merge + strip) for the cells' style; {LANG} in the style = the page's language (overview.ts styleOf, 2026-12-26, changed alike)",
       "web": [
         "web/app/src/overview.ts",
         "web/engine/src/jvm/kotlin/com/onpath/web/OverviewStyle.kt"
       ],
-      "blob": "665b8f76d7ec5d2aba98d20733b592a29d3b1220"
+      "blob": "2d1aa7d8e63eb9cc4be277aa97cdce19fcfc26b5"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -370,14 +370,14 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
-      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-25 app only: the note before the first online search (SearchUi.onlineNote) – the planner sends the rounded map centre, not a location",
+      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-25 app only: the note before the first online search (SearchUi.onlineNote) – the planner sends the rounded map centre, not a location · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike",
       "web": [
         "web/app/src/pinmenu.ts",
         "web/app/src/search.ts",
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "3b90e0b26a1f04e3d0b43ac6927a0fae57402b13"
+      "blob": "b77d6a48f67b7ff5768e8fae8273123211fc98b8"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -706,7 +706,7 @@
     {
       "app": "tools/make_style.py",
       "why": "map style (the web copies the generated style). On purpose different (owner: big screen vs phone): the planner shows the signed routes further out – regional (net 2) from z10, every signed route from z11.5, 1.8–2.4 px, bikes and hiking (web/app/src/routezooms.ts overrides route_tiers()'s zooms and the overview widths; colours stay the app's); a change to route_tiers / the route layers' ids → check routezooms.ts",
-      "blob": "e3537985abf6c8bdf9e2c75b36b9fc5cd241ae7b"
+      "blob": "26b8cf176f21d3cec0458bd628e59f48d152350a"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt",
@@ -2875,15 +2875,15 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/BaseMapPlaces.kt": {
-      "blob": "8f2c7a564d95e4669674626b3c9eec54088e9797",
+      "blob": "565f8bbe09a4e965f59ce9184bcdd283df6fd943",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "0ae7b8f3a88122a58eeef8a90ddcb554445e1950",
+      "blob": "da6ba4aead3fbb28ace05c5c470ae8a4d5920061",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
-        "private const val CACHE = \"search-places-v1.tsv\"",
+        "private const val CACHE = \"search-places-v2.tsv\"",
         "val cache = File(cacheDir, CACHE)",
         "if (cache.isFile) try {",
         "val lines = cache.readLines()",
@@ -2924,7 +2924,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Place.kt": {
-      "blob": "1dbbb916da316e71139bab193f457288677de92f",
+      "blob": "52198b73c00af4e6fc9d64b715e22e72948efb06",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceGeocoder.kt": {
@@ -4247,7 +4247,7 @@
       "perf": []
     },
     "app/src/main/assets/style/f2/onpath.json": {
-      "blob": "b228f7c4fd55ab5053d6f21646d826bca822afdc",
+      "blob": "fadb34d964bacb4c1745391c1c5ad42ef9d251d3",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": {
@@ -4299,7 +4299,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/StreetNames.kt": {
-      "blob": "0321b259667a561fd78c9b2ef5250e816302f652",
+      "blob": "746c635ca3bf6d2f96bf2ad5c8c07b5af0ff1cc8",
       "perf": [
         "* - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its",
         "const val MAX_OFF_M = 8.0",
@@ -4617,6 +4617,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/cells/PlaceCancel.kt": {
       "blob": "02d252dcf93e921c590ff21ef965c8c13224692d",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/search/PlaceNames.kt": {
+      "blob": "996a37566b66407f6d968c846d830e9bfcebf50b",
       "perf": []
     }
   },

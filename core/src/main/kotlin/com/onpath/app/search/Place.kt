@@ -57,6 +57,11 @@ data class Place(
      * than it sends, e.g. the postcode. Null for every other source: the app looks at the words ([SearchRanking.fullMatch]).
      */
     val exact: Boolean? = null,
+    /**
+     * The place's name in the app's language (or, for another script, in Latin letters), shown small beside the local [name];
+     * null when that one says it already ([PlaceNames]). Map places only, also in [alt]; a kept place does without it.
+     */
+    val second: String? = null,
 ) {
     enum class Source { POI, MAP, TRAIL, ONLINE }
 
