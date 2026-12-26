@@ -2078,7 +2078,7 @@ async function rememberInAddress() {
 let draftsOn = false; // only once the sync knows the open folder (and the page restored the saved route's state)
 let draftsDone: () => void = () => {};
 /** The reloaded page knows again which saved route it shows (the header's Save waits for it – never a duplicate). */
-const draftsRestored = new Promise<void>((r) => { draftsDone = r; });
+const draftsRestored = new Promise<void>((r) => { draftsDone = () => { document.body.dataset.draft = 'done'; r(); }; }); // the tests: the plan from before is back (or there was none)
 function storeDraft(code: string) {
   if (!draftsOn || !syncRef || !tab.active()) return; // a tab that handed over writes nothing (onetab.ts)
   syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode })
@@ -2139,9 +2139,12 @@ async function openDraft(folder: string) {
 async function restoreDraft() {
   if (!(await syncReady)) return;
   const d = await sync.draft();
-  if (d?.code && !state.points.length && !/[#&?]p=/.test(location.href)) {
-    const shared = await engine.parse('p=' + d.code);
-    if (shared && shared.points.length && !state.points.length) {
+  const link = () => /[#&?]p=/.test(location.href);
+  if (d?.code && !state.points.length) {
+    const shared = link() ? null : await engine.parse('p=' + d.code);
+    // a link opened while the plan from before was on its way back: the link's plan is shown, the other one goes under Zuletzt
+    if (link() && !state.points.length) await keepHandedOver();
+    else if (shared && shared.points.length && !state.points.length) {
       await loadShared(shared);
       state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null;
       state.linkCode = d.linkCode ?? null;

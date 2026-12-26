@@ -505,7 +505,8 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   const six = await up.evaluate(() => window.__engine.encode({ points: [[46.6705, 11.1605], [46.6740, 11.1560], [46.6780, 11.1520],
     [46.6820, 11.1480], [46.6860, 11.1440], [46.6890, 11.1400]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
   await gotoLink(up, url + 'index.html?lang=en#p=' + six);
-  await up.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
+  // the link's own six points: the plan from before showed its numbers until then (its sheet open – the link folds it)
+  await up.waitForFunction(() => window.__state.points.length === 6 && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // a link opens the phone's sheet small: pulled up to the full points sheet
   if (await up.isHidden('#points')) await up.click('#handle');
   await up.waitForSelector('#points li .del', { state: 'visible', timeout: 10_000 });
@@ -562,6 +563,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   await hp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await hp.evaluate(([pts]) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [0, 1], names: {}, title: null }), [[A, B]]);
   await gotoLink(hp, url + 'index.html?lang=en#p=' + code);
+  await hp.waitForFunction((la) => Math.abs((window.__state.points[0]?.[0] ?? 0) - la) < 0.002, A[0], { timeout: 30_000 }); // the link's plan, not the one from before
   // a link where no map is built asks „load maps?“ (askLinkMaps) – answered as a person does before working on the map:
   // the card stood over the hold menu's „Set as stop“ in CI run 49568360112 (here it may come late or not at all)
   await hp.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
