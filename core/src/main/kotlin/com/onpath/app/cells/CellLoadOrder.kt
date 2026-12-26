@@ -23,6 +23,8 @@ internal object CellLoadOrder {
     const val OWN_FIRST_MIN_MS = 3_000L
     /** Pace of a join before one was measured on this phone. */
     const val JOIN_BPS = 20_000_000.0
+    /** Java's step for Android's THREAD_PRIORITY_BACKGROUND (nice 10). */
+    const val BEHIND_PRIORITY = Thread.NORM_PRIORITY - 1
     /** Less is too short to tell a pace from. */
     private const val PACE_MIN_BYTES = 1_000L
 
@@ -44,6 +46,18 @@ internal object CellLoadOrder {
     fun ownFirst(restBytes: Long, loadBps: Double?, storeBytes: Long, joinBps: Double, minMs: Long): Boolean {
         val restMs = restBytes * 1000.0 / (loadBps ?: return false)
         return restBytes > 0 && restMs >= minMs && restMs > storeBytes * 1000.0 / joinBps
+    }
+
+    /**
+     * The own area is on the map and the user looks at it: the join of what comes [behind] it (it rewrites the whole store for seconds)
+     * leaves the processor to the map being drawn. On a slow device it ran for 35 s beside a flight, whose first frames never came
+     * (GitHub run 51878283189). The thread goes back to its pool as it was.
+     */
+    inline fun behindTheMap(behind: Boolean, work: () -> Unit) {
+        if (!behind) return work()
+        val thread = Thread.currentThread(); val before = thread.priority
+        thread.priority = BEHIND_PRIORITY
+        try { work() } finally { thread.priority = before }
     }
 
     /** Bytes per second, null when it was too little to tell. */
