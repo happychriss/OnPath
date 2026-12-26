@@ -52,7 +52,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [donald] **far flight without the overview** → [detail](items/2026-12-26-far-flight-without-the-overview.md)
+- [donald] **far flight without the overview: Pixel 7 measurement before a release** → [detail](items/2026-12-26-far-flight-without-the-overview.md)
 - [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[hp] Planner: round-trip drag like the app** → [detail](items/2026-12-12-planner-round-trip-drag-like-the-app.md)
 - [ ] **[donald] pre-bash.sh stamp in an own clone** → [detail](items/2026-12-12-pre-bash-sh-stamp-in-an-own-clone.md)
