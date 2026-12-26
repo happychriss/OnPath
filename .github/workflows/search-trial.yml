@@ -146,6 +146,30 @@ jobs:
           set -o pipefail
           node tools/search-trial/time_service.mjs https://search-test.free-your-pictures.org data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 
+  probe: # quick look at a changed search without a new index (not for main): reuse = run with pieces, before = run with the full lists
+    if: inputs.action == 'questions'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: search-index, path: before, run-id: "${{ inputs.before }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: search-index, path: index, run-id: "${{ inputs.reuse }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: search-questions, path: data, run-id: "${{ inputs.reuse }}", github-token: "${{ github.token }}" }
+      - run: |
+          set -euo pipefail
+          cp before/towns.bin.gz before/peaks.bin.gz index/
+          git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
+          git worktree list; node tools/search-trial/probe_typos.mjs before "$RUNNER_TEMP/main/tools/search-trial/src" index "$PWD/tools/search-trial/src" 1500
+          cd tools/search-trial
+          for l in questions overture sights; do node ask_questions.mjs ../../index ../../data/$l.tsv show > ../../hits-$l.txt & done; wait
+          cat ../../hits-*.txt
+
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''
     runs-on: ubuntu-latest
@@ -261,6 +285,7 @@ jobs:
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv data/??.sights.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
           ask data/overture.tsv show > hits-2.txt & two=$!
@@ -279,7 +304,8 @@ jobs:
         with:
           name: search-index
           path: |
-            index/*.gz
+            index/*.json.gz
+            index/shards.bin
             index/pack-*.bin
           retention-days: 14
           compression-level: 0
