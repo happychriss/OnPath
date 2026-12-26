@@ -4614,6 +4614,10 @@
         "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
         "const val TIMEOUT_MS = 2_500"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/PlaceCancel.kt": {
+      "blob": "02d252dcf93e921c590ff21ef965c8c13224692d",
+      "perf": []
     }
   },
   "refs": {
