@@ -383,6 +383,9 @@ class CellTriggersTest {
         assertNull("once", t.routeAsk)
         assertTrue(f.requests.isEmpty())
         assertTrue("a tour on it keeps the answer", t.tourStarted(far).isEmpty())
+        val again = FakeCells().let { g -> CellTriggers(g).also { it.routeComputed(far); it.answerRouteAsk(load = false); it.sayYes(far, null) } to g }
+        assertNotNull("„Laden“ in the plan takes „Später“ back", again.first.routeComputed(far))
+        assertTrue(again.second.requests.isNotEmpty())
         val other = far.map { GeoPoint(it.lat, it.lon - 8.0) }
         t.routeComputed(other)
         assertNotNull("another route asks again", t.routeAsk)
@@ -442,6 +445,8 @@ class CellTriggersTest {
         assertTrue(f.requests.isEmpty())
         t.routeComputed(far)
         assertNotNull(t.routeAsk)
+        assertTrue("not answered: still nothing", t.tourStarted(far).isEmpty())
+        assertNotNull("the tour's start does not swallow the open question (Chriss 2026-12-26)", t.routeAsk)
         t.answerRouteAsk(load = true)
         f.queued.clear()
         assertEquals(CellId.alongLine(far, OfflineCorridor.MAX_M).toSet(), t.tourStarted(far).toSet())

@@ -171,8 +171,8 @@ class MapDataFlow(
         if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope,
             if (fresh) null else knownOffline(line, activity), { offlineReady(line, activity) }, done)
     /** The box before the start: what is missing of the margin is asked for like a computed route's. */
-    fun loadMissingMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
-        routeComputed(line, null, line.lastOrNull(), activity)
+    fun loadMissingMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, yes: Boolean = false) {
+        if (yes) cellTriggers.sayYes(line, activity); routeComputed(line, null, line.lastOrNull(), activity)
         safeRouting("track") { routingForLine(com.onpath.app.data.RoutingTiles.forLine(line, activity)) }
     }
 
@@ -215,7 +215,7 @@ class MapDataFlow(
             }
             safeCells("tour") {
                 val asked = cellTriggers.tourStarted(line, corridor, activity)
-                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest)); routeAsk = null
+                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest)); routeAsk = cellTriggers.routeAsk
                 if (asked.isNotEmpty()) Problems.info("cells", "Tour started: ${asked.size} map area(s) of its corridor were missing; loading them")
             }
             routingForLine(keys)

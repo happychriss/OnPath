@@ -135,6 +135,8 @@ class PlanCallbacks(
     val menu: PlanMenu = PlanMenu(),
     /** A tap on the PLANEN tab with a route: the offline state explained in one line. */
     val onOffline: () -> Unit = {},
+    /** The button under the offline line. */
+    val onLoadMaps: () -> Unit = {},
 )
 
 /** Recording status shown at the top of the plan sheet during a tour. */
@@ -191,6 +193,8 @@ data class PlanUi(
     val tapHint: Boolean = false,
     /** A tap on the plan's mode pill: the offline state explained in one line ([OfflineReady.explain]); null = none. */
     val offlineInfo: String? = null,
+    /** Under it: what gets the missing map now („Laden“ …, [OfflineReady.button]); null = nothing to tap. */
+    val offlineButton: String? = null,
     /** A followed day of a multi-day tour ("Tag 4 von 6"); null otherwise. */
     val dayHead: DayHeadUi? = null,
     /** The route's offline state on the PLANEN tab ("Ohne Netz ✓ / ⟳ / ⚠"); null = no route. */
@@ -336,7 +340,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     // a followed day of a multi-day tour: „Tag 4 von 6“ (MD-2: another day via Meine Touren; no whole trip here, MD-1)
     if (ui.dayHead != null) Box(Modifier.fillMaxWidth().then(belowStep)) { DayHeadLine(ui.dayHead) }
     if (ui.offlineInfo != null && ui.pointCount > 0)
-        Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { OfflineInfoLine(ui.offlineInfo, ui.offline) }
+        Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { OfflineInfoLine(ui.offlineInfo, ui.offline, ui.offlineButton, cb.onLoadMaps) }
     // the summary step ends under the summary lines
     Spacer(with(sheet) { Modifier.stepEnd(PlanSize.MINI.step) })
     var viewport by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
@@ -708,12 +712,16 @@ private fun TapHoldHint() {
  * ANZEIGE line – it stays until the plan changes, the pill is tapped again or the mode changes ([AppViewModel.offlineInfo]).
  */
 @Composable
-private fun OfflineInfoLine(text: String, state: OfflineReady.State?) {
+private fun OfflineInfoLine(text: String, state: OfflineReady.State?, button: String?, onButton: () -> Unit) = Column(Modifier.fillMaxWidth()) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
         // the sign says what the line says – the pill's own ⚠ / ⟳ (Pixel 7: a cloud with a tick beside „nicht alle Karten“)
         Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+    // outlined: the filled button of this sheet stays „Los geht’s“
+    if (button != null) androidx.compose.material3.OutlinedButton(onClick = onButton, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp)) {
+        Text(button, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
