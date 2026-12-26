@@ -105,6 +105,7 @@ class RoutingDataAutoTest {
         assertEquals("Map loading – straight line for now", RoutingDataNotice.text(true))
         assertEquals("Map loads when online – straight line for now", RoutingDataNotice.text(false))
         for (s in listOf(RoutingDataNotice.LOADING, RoutingDataNotice.NOT_YET)) assertFalse(s, s.contains("routing", ignoreCase = true))
+        assertFalse("the router's own message names no file", BRouterEngine.NO_DATA.contains(".rd5"))
     }
 
     @Test fun routerMessageWithAPathBecomesThePlainNotice() {
@@ -115,10 +116,6 @@ class RoutingDataAutoTest {
         assertEquals(RoutingDataNotice.NOT_YET, RoutingDataNotice.forRoute(null, missing = true, loading = false))
         assertEquals("No route found.", RoutingDataNotice.forRoute("No route found.", missing = false, loading = false))
         assertNull(RoutingDataNotice.forRoute(null, missing = false, loading = false))
-    }
-
-    @Test fun routerMessageHasNoFileName() {
-        assertFalse(BRouterEngine.NO_DATA.contains(".rd5"))
     }
 
     // ---------------------------------------------------------------- the loader
