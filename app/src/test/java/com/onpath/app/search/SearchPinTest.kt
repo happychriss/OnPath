@@ -1,7 +1,9 @@
 package com.onpath.app.search
 
 import com.onpath.app.routing.GeoPoint
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -18,6 +20,9 @@ import kotlin.random.Random
  */
 class SearchPinTest {
     @get:Rule val tmp = TemporaryFolder()
+    private val locale = java.util.Locale.getDefault()
+    @Before fun german() = java.util.Locale.setDefault(java.util.Locale.GERMANY) // the names of the places on the map ([PlaceNames])
+    @After fun back() = java.util.Locale.setDefault(locale)
 
     @Test fun answersStayTheSame() {
         val data = tmp.newFolder("data")

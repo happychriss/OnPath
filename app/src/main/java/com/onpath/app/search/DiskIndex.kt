@@ -313,12 +313,12 @@ class DiskIndex internal constructor(
     internal class Row(
         val rid: Int, val area: String, val part: Int, val pid: String?, val kind: String, val sub: String?, val name: String?,
         val alt: String?, val lat: Double, val lon: Double, val ele: Int?, val oh: String?, val phone: String?,
-        val web: String?, val wiki: String?, val cuisine: String?, val cell: Int, val full: String?,
+        val web: String?, val wiki: String?, val cuisine: String?, val cell: Int, val full: String?, val second: String?,
     ) {
         fun place(): Place = when (part) {
             PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine))
             else -> Place(id = pid ?: "", name = name, kind = kind, lat = lat, lon = lon, ele = ele, sub = sub,
-                source = Place.Source.MAP, alt = splitAlt(alt))
+                source = Place.Source.MAP, alt = splitAlt(alt), second = second)
         }
 
         /** The [k]-th merged trail (this row is its kept piece). */
@@ -327,7 +327,7 @@ class DiskIndex internal constructor(
         companion object {
             fun of(r: SearchDb.Row) = Row(r.long(0).toInt(), r.str(1)!!, r.long(2).toInt(), r.str(3), r.str(4)!!, r.str(5), r.str(6),
                 r.str(7), r.double(8), r.double(9), if (r.isNull(10)) null else r.long(10).toInt(), r.str(11), r.str(12),
-                r.str(13), r.str(14), r.str(15), r.long(16).toInt(), r.str(17))
+                r.str(13), r.str(14), r.str(15), r.long(16).toInt(), r.str(17), r.str(18))
         }
     }
 
@@ -336,7 +336,7 @@ class DiskIndex internal constructor(
         const val PART_PLACE = 1
         const val PART_TRAIL = 2
 
-        internal const val COLS = "rid, area, part, pid, kind, sub, name, alt, lat, lon, ele, oh, phone, web, wiki, cuisine, cell, full"
+        internal const val COLS = "rid, area, part, pid, kind, sub, name, alt, lat, lon, ele, oh, phone, web, wiki, cuisine, cell, full, second"
 
         /** Separator of other names in the alt column (never in a name). */
         const val ALT_SEP = '\u001f'

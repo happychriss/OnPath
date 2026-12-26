@@ -1,21 +1,17 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.cells.PmTiles
+import com.onpath.app.testkit.MapTile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.ByteArrayOutputStream
-import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.ln
-import kotlin.math.tan
 
 /**
  * Street names for the voice (captain 2026-12-09, debug switch „Straßennamen ansagen“): which name of the base map's
- * "transportation_name" layer is said – never a route's name, a bilingual name only in the app's language – and which
+ * "transportation_name" layer is said – the one on the sign, never a route's name – and which
  * line is the way the route turns onto.
  */
 class StreetNamesTest {
@@ -42,19 +38,24 @@ class StreetNamesTest {
     }
 
     /**
-     * Bilingual names (South Tyrol): only the part in the app's language (`name:<lang>`), never both. Without that part
-     * the FIRST part as it stands on the sign (captain 2026-12-09) – not the map's name:de.
+     * The voice says what stands on the sign: a name in the app's language only when it is one part of the local name (South
+     * Tyrol), else the local name – its FIRST part when there are several (captain 2026-12-09, 2026-12-26).
      */
-    @Test fun bilingualOnlyThePartInTheAppLanguage() {
+    @Test fun theNameOnTheSignIsSaid() {
         val bozen = mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino", "name:de" to "Laurinstraße", "name:it" to "Via Laurino")
         assertEquals("Laurinstraße", StreetNames.pick(bozen, "de"))
         assertEquals("Laurinstraße", StreetNames.pick(bozen, "en"))     // no English part: the sign's first part
-        assertEquals("Laurin Street", StreetNames.pick(bozen + ("name:en" to "Laurin Street"), "en"))
+        assertEquals("Laurinstraße", StreetNames.pick(bozen + ("name:en" to "Laurin Street"), "en")) // not on the sign
         // Italian first on the sign: an English app says the Italian part, a German one its own
         val italianFirst = mapOf("class" to "minor", "name" to "Via Laurino - Laurinstraße", "name:de" to "Laurinstraße", "name:it" to "Via Laurino")
         assertEquals("Via Laurino", StreetNames.pick(italianFirst, "en"))
         assertEquals("Laurinstraße", StreetNames.pick(italianFirst, "de"))
         assertEquals("Bolzano", StreetNames.pick(mapOf("class" to "minor", "name" to "Bolzano / Bozen", "name:de" to "Bozen"), "en"))
+        // Brno: the German name in the map stands on no sign
+        assertEquals("Chorvatská", StreetNames.pick(mapOf("class" to "minor", "name" to "Chorvatská", "name:de" to "Kroatische Straße", "name_de" to "Kroatische Straße"), "de"))
+        // Cyrillic: the local name in Latin letters, so the voice can read it
+        assertEquals("ulitsa Lenina", StreetNames.pick(mapOf("class" to "minor", "name" to "улица Ленина", "name:nonlatin" to "улица Ленина",
+            "name:latin" to "ulitsa Lenina", "name_de" to "улица Ленина"), "de"))
         // bilingual without the parts: the first part of the name itself
         assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino"), "de"))
         assertEquals("Bozen", StreetNames.pick(mapOf("class" to "minor", "name" to "Bozen - Bolzano"), "en"))
@@ -113,15 +114,14 @@ class StreetNamesTest {
     // ------------------------------------------------------------------------- from a real tile file on disk
     @Test fun readsTheNameFromTheBaseMapTiles() {
         val z = 14
-        val (tx, ty) = tileOf(lat0, lon0, z)
-        val tile = Mvt(z, tx, ty).apply {
+        val tile = MapTile.at(z, lat0, lon0, StreetNames.LAYER).apply {
             line(mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino", "name:de" to "Laurinstraße"),
                 lat0 to lon0 - east(150.0), lat0 to lon0 + east(150.0))
             line(mapOf("class" to "path", "name" to "Neanderlandsteig", "route_1_name" to "Neanderlandsteig"),
                 lat0 - north(150.0) to lon0, lat0 + north(150.0) to lon0)
-        }.bytes()
+        }
         val f = tmp.newFile("base.pmtiles")
-        PmTiles.write(mapOf(Triple(z, tx, ty) to PmTiles.gzip(tile)), f)
+        PmTiles.write(mapOf(tile.id to PmTiles.gzip(tile.bytes())), f)
         val names = TileStreetNames({ f }, { "de" })
         assertEquals("Laurinstraße", names.nameAt(lat0, lon0 + east(20.0), 90.0))
         assertNull("a route's name", names.nameAt(lat0 + north(20.0), lon0, 0.0))
@@ -129,57 +129,5 @@ class StreetNamesTest {
         // no base map (yet): nothing, no crash
         assertNull(TileStreetNames({ null }, { "de" }).nameAt(lat0, lon0, 90.0))
         assertNull(TileStreetNames({ java.io.File(tmp.root, "missing.pmtiles") }, { "de" }).nameAt(lat0, lon0, 90.0))
-    }
-
-    private fun tileOf(lat: Double, lon: Double, z: Int): Pair<Int, Int> {
-        val n = 1 shl z
-        val x = floor((lon + 180) / 360 * n).toInt()
-        val y = floor((1 - ln(tan(Math.toRadians(lat)) + 1 / cos(Math.toRadians(lat))) / PI) / 2 * n).toInt()
-        return x to y
-    }
-
-    /** A hand-encoded MVT tile with one layer "transportation_name" of lines with string tags. */
-    private class Mvt(val z: Int, val x: Int, val y: Int) {
-        private val keys = ArrayList<String>(); private val values = ArrayList<String>()
-        private val feats = ArrayList<ByteArray>()
-        fun line(tags: Map<String, String>, vararg pts: Pair<Double, Double>) {
-            val t = ArrayList<Int>()
-            for ((k, v) in tags) {
-                t += keys.indexOf(k).takeIf { it >= 0 } ?: keys.size.also { keys += k }
-                t += values.indexOf(v).takeIf { it >= 0 } ?: values.size.also { values += v }
-            }
-            val g = ArrayList<Int>()
-            var cx = 0; var cy = 0
-            pts.forEachIndexed { i, (lat, lon) ->
-                val n = (1 shl z).toDouble()
-                val px = Math.round(((lon + 180) / 360 * n - x) * 4096).toInt()
-                val py = Math.round(((1 - ln(tan(Math.toRadians(lat)) + 1 / cos(Math.toRadians(lat))) / PI) / 2 * n - y) * 4096).toInt()
-                if (i == 0) g += (1 or (1 shl 3)) else if (i == 1) g += (2 or ((pts.size - 1) shl 3))
-                g += zz(px - cx); g += zz(py - cy); cx = px; cy = py
-            }
-            feats += W().apply { packed(2, t.toIntArray()); uint(3, 2); packed(4, g.toIntArray()) }.o.toByteArray()
-        }
-        fun bytes(): ByteArray {
-            val l = W()
-            l.str(1, "transportation_name")
-            feats.forEach { l.bytes(2, it) }
-            keys.forEach { l.str(3, it) }
-            values.forEach { v -> l.bytes(4, W().apply { str(1, v) }.o.toByteArray()) }
-            l.uint(5, 4096); l.uint(15, 2)
-            // another layer first: it is skipped
-            val other = W().apply { str(1, "water"); uint(5, 4096); uint(15, 2) }
-            return W().apply { bytes(3, other.o.toByteArray()); bytes(3, l.o.toByteArray()) }.o.toByteArray()
-        }
-        private fun zz(n: Int) = (n shl 1) xor (n shr 31)
-    }
-
-    private class W {
-        val o = ByteArrayOutputStream()
-        fun varint(v: Long) { var x = v; while (x >= 0x80) { o.write(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }; o.write(x.toInt()) }
-        fun key(field: Int, wire: Int) = varint(((field shl 3) or wire).toLong())
-        fun bytes(field: Int, b: ByteArray) { key(field, 2); varint(b.size.toLong()); o.write(b) }
-        fun str(field: Int, s: String) = bytes(field, s.toByteArray())
-        fun packed(field: Int, v: IntArray) { val w = W(); v.forEach { w.varint(it.toLong() and 0xffffffffL) }; bytes(field, w.o.toByteArray()) }
-        fun uint(field: Int, v: Long) { key(field, 0); varint(v) }
     }
 }

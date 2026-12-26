@@ -6,11 +6,12 @@ import com.onpath.app.cells.PmTiles
 import com.onpath.app.cells.ProtoReader
 import com.onpath.app.data.Geo
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.search.PlaceNames
 import java.io.IOException
 
 /**
  * Larger towns of the world overview map in the APK ([Overview], `overview/base.pmtiles`: Natural Earth populated
- * places in the OpenMapTiles `place` layer, class `city`, German name first) – to name a map area that loads in the
+ * places in the OpenMapTiles `place` layer, class `city`; each with its English and its German name) – to name a map area that loads in the
  * background ("near Ravensburg") when the app knows no better name. Read once, off the main thread; pure apart from
  * [load], unit-tested.
  */
@@ -36,7 +37,7 @@ object OverviewTowns {
         return best
     }
 
-    /** Every place (not country) of the last zoom level of the PMTiles archive [b]. */
+    /** Every place (not country) of the last zoom level of the PMTiles archive [b], named in the app's language (it has no local names). */
     fun parse(b: ByteArray): List<Town> {
         val h = PmTiles.Header.parse(b.copyOf(PmTiles.HEADER_SIZE))
         fun slice(off: Long, len: Long): ByteArray {
@@ -52,6 +53,7 @@ object OverviewTowns {
         }
         walk(h.rootOffset, h.rootLength, 0)
         val z = h.maxZoom
+        val lang = com.onpath.strings.Txt.language()
         val first = PmTiles.zoomStart(z); val last = PmTiles.zoomStart(z + 1)
         val out = LinkedHashMap<String, Town>()
         for (e in entries) {
@@ -64,7 +66,7 @@ object OverviewTowns {
                 if (tz != z) continue
                 for (pt in places) {
                     if (pt.x < 0 || pt.y < 0 || pt.x >= pt.extent || pt.y >= pt.extent) continue // buffer copy of a neighbour's
-                    val name = (pt.props["name:de"] ?: pt.props["name_de"] ?: pt.props["name"])?.toString()?.takeIf { it.isNotBlank() } ?: continue
+                    val name = (PlaceNames.own(pt.props, lang) ?: PlaceNames.tag(pt.props, "name")) ?: continue
                     val lon = CellId.lonOf(x + pt.x.toDouble() / pt.extent, z)
                     val lat = CellId.latOf(y + pt.y.toDouble() / pt.extent, z)
                     val rank = (pt.props["rank"] as? Number)?.toInt() ?: 99
