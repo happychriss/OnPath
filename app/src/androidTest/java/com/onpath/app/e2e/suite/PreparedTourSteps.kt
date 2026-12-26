@@ -30,6 +30,7 @@ import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
+import com.onpath.strings.plan_go_with_gaps
 import com.onpath.strings.plan_close_plan
 import com.onpath.strings.plan_maps_not_all
 import com.onpath.strings.plan_menu
@@ -237,7 +238,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
                     // the box before the start: maps missing (its sentence, or the offline one) – ⚠ „Los geht's“ goes anyway
                     if (!sawWarning) { sawWarning = true; h.shot("$flow-start-warning"); Log.i(TAG, "$flow start box: ${seenTexts()}") }
                     if (taps++ > 3) { h.shot("$flow-box-go-nothing"); red("⚠ „Los geht's“ in the box „$notAll“ starts nothing – ${h.state()}") }
-                    h.findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 2_000)?.click()
+                    (h.findFresh(By.text(Txt.s(Res.string.plan_go_with_gaps)), 2_000) ?: h.findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 2_000))?.click()
                     h.pause(1_500, "the tour starts after the tap")
                 }
                 else -> h.pause(500, "poll until Navigate")
