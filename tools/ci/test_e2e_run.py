@@ -61,11 +61,16 @@ class E2eRun(unittest.TestCase):
         self.assertIn("first-map job", r.stdout)
 
     def test_a_red_run_says_the_method_its_failure_and_the_apps_log_of_that_method(self):
-        _, r = self.start("a.CorePlanE2ETest", red=True)
+        d, r = self.start("a.CorePlanE2ETest", red=True)
         self.assertEqual(1, r.returncode)
         said = r.stdout[r.stdout.index("::group::E2E red: 1 "):]
         for text in ("a.CorePlanE2ETest#t", "timeout: the pin", "X.kt:380", "Pin chip tapped", "FATAL EXCEPTION"): self.assertIn(text, said)
         for text in ("EGL_emulation", "Shutting down VM", "of the test before", "of the test after"): self.assertNotIn(text, said)
+        # the first-map job (its log is public, its build has the map key): the failure text, none of the app's lines
+        said = subprocess.run(["python3", str(SCRIPT.parent / "e2e_failures.py"), "--texts", f"{d}/e2e-out/results", f"{d}/none"],
+                              capture_output=True, text=True).stdout
+        for text in ("E2E red: 1 ", "a.CorePlanE2ETest#t", "timeout: the pin", "X.kt:380"): self.assertIn(text, said)
+        self.assertNotIn("Pin chip tapped", said)
 
     def test_no_list_runs_the_shard_once(self):
         rc, classes, calls = self.run_in("", "3")
