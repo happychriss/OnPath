@@ -407,7 +407,7 @@ class MapLoadFlowTest {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         val show = flow.substringAfter("private fun showCellJob(").substringBefore("\n    }\n")
         assertTrue(show, show.contains("val waits = MapLoadWait.waits(j, viewWithoutDetail)"))
-        assertTrue(show, show.contains("routingForCells(j.cells, wait = waits)"))
+        assertTrue(show, show.contains("routingForCells(j.cells, wait = waits, place = place)"))
         assertTrue(show, show.contains("if (waits) {"))
         assertFalse("no second, looser wait rule", show.contains("viewWithoutDetail) {"))
         // loadHere: the T3 job without its own cell, routing data without the modal
