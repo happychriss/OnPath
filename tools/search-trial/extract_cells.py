@@ -108,6 +108,8 @@ def read(pbf):
             if o.from_way() or not ("name" in t and kind_of(t)):
                 continue
             rim = [n.location for ring in o.outer_rings() for n in ring]
+            if not rim:  # an outline that does not close
+                continue
             la, lo = ((min(v) + max(v)) / 2 for v in ([p.lat for p in rim], [p.lon for p in rim]))
         elif o.is_node():
             at = o.location

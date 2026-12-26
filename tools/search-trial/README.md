@@ -3,8 +3,8 @@
 A place search for Europe without a server of its own: a Cloudflare Worker reads a prepared index from R2. For the test
 app only; it touches no planner, no map server and no production.
 
-**The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts and
-stations; and per z10 map cell the streets, house numbers, hamlets, and places to eat and stay. All cells lie in a few big
+**The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
+stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay. All cells lie in a few big
 files that are read in ranges. The worker (`src/`) keeps the first two in memory, takes the towns a query may mean, reads
 their areas and the person's own side by side and, for an address, the numbers of the matching streets. At most three waits
 in a row: towns (only after a start), areas, house numbers.

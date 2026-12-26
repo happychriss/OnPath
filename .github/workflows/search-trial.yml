@@ -14,7 +14,7 @@ on:
         options: [deploy, back, remove, quality, time]
         default: deploy
       reuse:
-        description: "quality: number of an earlier run whose country names and questions are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index goes online"
+        description: "quality: number of an earlier run whose country names are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index goes online"
         required: false
       countries:
         description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
@@ -173,9 +173,9 @@ jobs:
           compression-level: 0
 
   questions:
-    if: inputs.action == 'quality' && inputs.reuse == ''
+    if: inputs.action == 'quality'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Question lists from GeoNames, Overture and Wikidata
@@ -198,7 +198,7 @@ jobs:
 
   quality:
     needs: [names, questions]
-    if: ${{ !cancelled() && inputs.action == 'quality' && (inputs.reuse != '' || (needs.names.result == 'success' && needs.questions.result == 'success')) }}
+    if: ${{ !cancelled() && inputs.action == 'quality' && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -208,11 +208,15 @@ jobs:
           node-version: "24"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: search-[nq]*
+          pattern: search-names-*
           path: data
           merge-multiple: true
           run-id: ${{ inputs.reuse || github.run_id }}
           github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: search-questions
+          path: data
       - if: inputs.before != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
