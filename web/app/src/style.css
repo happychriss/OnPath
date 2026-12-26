@@ -396,8 +396,8 @@ dialog.float::backdrop { background: rgba(0,0,0,.2); }
 dialog.float[open]:not(.still)::backdrop { animation: floatveil .25s ease-out; }
 @keyframes floatveil { from { opacity: 0; } }
 dialog.float.going { display: block; z-index: 16; pointer-events: none; }
-dialog.float .wwin { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - var(--kb, 0px) - 24px); overflow-y: auto; padding: 10px 16px; }
-dialog.float h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+dialog.float .wwin { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - var(--kb, 0px) - 24px); overflow-y: auto; padding: 14px 16px 12px; }
+dialog.float h2 { margin: 0 0 10px; font-size: 17px; font-weight: 600; }
 /* the way out left, the main button right, 43 : 57 (the app's FloatCard) */
 dialog.share.float .floatrow { display: flex; gap: 8px; }
 dialog.share.float .floatrow button { flex: 57 1 0; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -409,7 +409,7 @@ dialog.share.float .floatrow button:hover { filter: brightness(.96); } dialog.sh
 }
 /* Save's name dialog (the app's SaveNameDialog): the label over a full-width field, the name a normal size */
 dialog.savename .field { display: block; }
-dialog.share.savename .field input { height: 48px; font-size: 16px; padding: 0 14px; margin: 2px 0 8px; border: 1px solid var(--muted); border-radius: var(--r-small); background: #fff; color: var(--fg); }
+dialog.share.savename .field input { height: 48px; font-size: 16px; padding: 0 14px; margin: 4px 0 14px; border: 1px solid var(--muted); border-radius: var(--r-small); background: #fff; color: var(--fg); }
 /* "Far from your route" (§15): three verbs stacked, the primary first */
 dialog.longroute .col { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 dialog.longroute .col button { padding: 10px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
@@ -475,12 +475,11 @@ dialog.mapcontent::backdrop { background: rgba(0,0,0,.25); }
   /* the plan window floats in every step like the app's (PlanPanel, StepSheet floating; Chriss 2026-12-26): --float from the
      edges, four round corners, paper; its top edge stands where the edge-to-edge sheet's stood */
   #sheet { border-radius: var(--r-float); top: auto; left: max(var(--float), env(safe-area-inset-left, 0px)); right: max(var(--float), env(safe-area-inset-right, 0px)); bottom: var(--float-b);
-    width: auto; max-height: calc(48% - var(--float-b)); background: var(--paper); box-shadow: var(--shadow-high); padding: 2px 16px 10px; gap: 8px; }
-  #sheet > #status:empty { display: none; } /* no empty line at the window's end */
+    width: auto; max-height: calc(48% - var(--float-b)); background: var(--paper); box-shadow: var(--shadow-high); padding: 4px 16px 12px; }
   #sheet[data-step="points"] { max-height: calc(100% - 136px - var(--float-b)); }
-  #points li { background: var(--paper); padding: 4px 0; }
+  #points li { background: var(--paper); }
   #sheet[data-step="small"] > #apphint { display: none; } /* the peek: the facts only, the route on the map is the main thing (owner 2026-11-13) */
-  #handle { padding: 8px 32px; margin: 0 0 -10px; } /* 20 px to tap, the name close under it */
+  #handle { padding: 8px 32px; margin: 0; }
   #footer { left: 12px; bottom: calc(var(--sheet-h) + var(--float-b) + 12px); flex-direction: column; align-items: flex-start; gap: 4px; }
   #results { max-height: 50vh; }
 }
@@ -541,7 +540,7 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin.done, .waitwin.going { pointer-events: none; }
 .waitveil { position: fixed; inset: 0; z-index: 14; touch-action: none; } /* under the message cards (z 15), over map, bar and sheet */
 .waitwin .wwpaper, dialog.float .wwpaper { position: absolute; inset: 0; background: var(--paper); border-radius: var(--r-float); box-shadow: var(--shadow-high); }
-.waitwin .wwin { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - 32px); padding: 10px 16px; }
+.waitwin .wwin { position: relative; display: flex; flex-direction: column; box-sizing: border-box; max-height: calc(100dvh - 32px); padding: 14px 16px 12px; }
 .waitwin .wwscroll { min-height: 0; overflow-y: auto; }
 .waitwin [hidden], .waitwin .wwleft:empty, .waitwin .wwsize:empty, .waitwin .wwline:empty, .waitwin .wwhint:empty { display: none; }
 .waitwin .wwhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
@@ -549,7 +548,7 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwtitle { flex: 1 1 auto; font-size: 17px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 /* the time left beside the title, under it when both do not fit on one line */
 .waitwin .wwleft { flex: none; font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.waitwin .wwbar { height: 5px; margin-top: 8px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; }
+.waitwin .wwbar { height: 5px; margin-top: 10px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; }
 .waitwin .wwbar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--go); transition: width .45s linear; }
 .waitwin.paused .wwbar i { background: var(--muted); }
 /* the route: one piece per leg, the running one with a calm indeterminate stripe (no number) */
@@ -557,15 +556,15 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwbar.pieces .pc { flex: 1; height: 5px; border-radius: 3px; background: var(--paper-deep); overflow: hidden; position: relative; }
 .waitwin .wwbar.pieces .pc.run::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--go); opacity: .6; animation: wwrun 1.6s ease-in-out infinite; }
 @keyframes wwrun { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.waitwin .wwsize { margin-top: 6px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.waitwin .wwline { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.waitwin .wwsize { margin-top: 8px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.waitwin .wwline { margin-top: 6px; font-size: 14px; color: var(--muted); }
 .waitwin .wwask { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; border: 0; background: none;
   color: var(--go); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
 .waitwin .wwask svg { flex: none; width: 24px; height: 24px; } .waitwin .wwask[aria-expanded="true"] svg { transform: rotate(180deg); }
-.waitwin .wwnote { padding-bottom: 8px; font-size: 14px; line-height: 1.45; }
-.waitwin .wwhint { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.waitwin .wwnote { padding-bottom: 10px; font-size: 14px; line-height: 1.45; }
+.waitwin .wwhint { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .waitwin .wwscroll:has(.wwask:not([hidden])) + .wwhint { margin-top: 0; }
-.waitwin .wwcancel { flex: none; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
+.waitwin .wwcancel { flex: none; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
   font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
 .waitwin .wwcancel.go { background: var(--go); color: #fff; font-weight: 600; }
 .waitwin .wwcancel:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
@@ -1129,7 +1128,6 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 /* the empty plan's line (Chriss 2026-12-09): how to begin, and the GPX drop */
 .emptyhint { margin: 10px 2px 2px; line-height: 1.4; }
 .emptyhint[hidden] { display: none; }
-@media (max-width: 700px) { .emptyhint { margin-top: 2px; } }
 @media (max-width: 700px) { .planactions .wonly { display: none; } }
 
 /* the header in two groups (Chriss 2026-12-10): start a tour – Neu · GPX · Mehrtagestour; keep and pass on – Meine Touren · Speichern · Aufs Handy */
@@ -1179,13 +1177,13 @@ body { --sp-w: 360px; }
    ferry line still shows while ferries are avoided */
 #sheet[data-step="small"] #diffBadge { display: none; }
 #sheet[data-step="small"] #props:has(#ferryLine[hidden]) { display: none; }
-#sheet[data-step="small"] .sheethead { margin-top: 2px; padding-top: 0; border-top: none; }
+#sheet[data-step="small"] .sheethead { margin-top: 4px; padding-top: 0; border-top: none; }
 /* phone: the difficulty back beside the time, no line above the pills – the sheet's points keep their room (a link pulled up
    lists start and goal on a 412 × 640 phone, phonelink-smoke) */
 @media (max-width: 700px) {
   /* time, highest point and difficulty are one line that never breaks: it runs under the chevron, over the full width */
-  .planhead { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 4px; }
-  .planhead::before { content: ''; flex-basis: 100%; order: 4; margin-top: -1px; } /* ends the row of the name, Share and the chevron */
+  .planhead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .planhead::before { content: ''; flex-basis: 100%; order: 4; margin-top: -4px; } /* ends the row of the name, Share and the chevron */
   .planhead > #share { order: 2; margin-top: 0; } .planhead > #sheetStep { order: 3; }
   #summary, #summary .props, #summary .headline { display: contents; }
   #summary .props[hidden] { display: none; }
@@ -1194,14 +1192,14 @@ body { --sp-w: 360px; }
   #summary .headline .title { font-size: min(22px, 5.4vw); } /* „Wohin soll’s gehen?“ beside Share and the chevron on a 360 px phone */
   #summary .planname:not([hidden]) ~ .headline > span { order: 5; flex: 0 0 auto; }
   #summary .planname:not([hidden]) ~ .headline .updown { margin-left: 12px; }
-  #summary .planname:not([hidden]) ~ .headline::after { content: ''; order: 5; flex-basis: 100%; margin-top: -1px; }
+  #summary .planname:not([hidden]) ~ .headline::after { content: ''; order: 5; flex-basis: 100%; margin-top: -4px; }
   #summary .subline { order: 6; flex-basis: 100%; }
   #summary .subline:empty { display: none; }
   #summary .subline:has(.time) { flex: 0 0 auto; max-width: calc(100% - 84px); flex-wrap: nowrap; white-space: nowrap; }
   #summary .subline:has(.time) .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #summary #diffBadge { order: 7; margin-left: 6px; white-space: nowrap; }
   #summary .ferryline { order: 8; flex-basis: 100%; }
-  .sheethead { margin-top: 2px; padding-top: 0; border-top: none; }
+  .sheethead { margin-top: 6px; padding-top: 0; border-top: none; }
 }
 
 /* the test planner's sign (Chriss 2026-12-12; the app's TestPill: orange, white bold 12 px, round, no clicks, not read
