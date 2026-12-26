@@ -194,6 +194,9 @@ class FirstMapDownloadE2ETest : E2EBase() {
             val still = pictures()
             var low = 99.0
             val far = GeoPoint(27.26, 33.81)
+            val drawn = java.util.Collections.synchronizedList(ArrayList<String>()); val f0 = SystemClock.uptimeMillis()
+            onMap { m -> m.addOnCameraMoveListener { drawn += "${SystemClock.uptimeMillis() - f0}:${"%.1f".format(java.util.Locale.ROOT, m.cameraPosition.zoom)}" } }
+            Thread { Thread.sleep(6_000); android.util.Log.i("DIAGFLY", "drawn ${drawn.toList()}") }.start()
             scenario.onActivity { it.let(::vm).events.add(com.onpath.app.ui.UiEvent.CenterOn(far, 14.0)) }
             waitUntil("on the way only the overview", 6_000L, onTimeout = { shot("flight-details"); "roads from zoom ${roads()}" }) {
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom) }
@@ -204,6 +207,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
                 onMap { m -> low = minOf(low, m.cameraPosition.zoom); there = kotlin.math.abs(m.cameraPosition.target!!.latitude - far.lat) < 0.01 && m.cameraPosition.zoom > 13.9 }
                 there
             }
+            android.util.Log.i("DIAGFLY", "polled low $low, drawn ${drawn.toList()}")
             assertTrue("the flight goes out and in again (lowest zoom $low)", low < 8)
             waitUntil("the detailed map back, the picture gone", 6_000L, onTimeout = { shot("flight-no-details"); "roads from zoom ${roads()}, pictures ${pictures()}" }) {
                 roads() == before && pictures() == still
