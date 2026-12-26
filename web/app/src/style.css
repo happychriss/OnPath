@@ -479,7 +479,6 @@ dialog.mapcontent::backdrop { background: rgba(0,0,0,.25); }
   #sheet[data-step="points"] { max-height: calc(100% - 136px - var(--float-b)); }
   #points li { background: var(--paper); }
   #sheet[data-step="small"] > #apphint { display: none; } /* the peek: the facts only, the route on the map is the main thing (owner 2026-11-13) */
-  #sheet .sheethead .pill, #sheet #activityChip.pill { padding: 0 5px; } /* chip, Umkehren and Rundtour in one row of the floating window at 390 px, DE too */
   #handle { padding: 8px 32px; margin: 0; }
   #footer { left: 12px; bottom: calc(var(--sheet-h) + var(--float-b) + 12px); flex-direction: column; align-items: flex-start; gap: 4px; }
   #results { max-height: 50vh; }
