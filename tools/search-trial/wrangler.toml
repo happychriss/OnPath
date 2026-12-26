@@ -4,7 +4,7 @@ name = "onpath-search-trial"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 workers_dev = false
-routes = [{ pattern = "search-test.onpath.earth", custom_domain = true }]
+routes = [{ pattern = "search-test.free-your-pictures.org", custom_domain = true }]
 preview_urls = false
 keep_names = false # the page carries two functions of the worker as text
 
