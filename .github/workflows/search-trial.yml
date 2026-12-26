@@ -67,7 +67,8 @@ jobs:
             echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
           fi
           (cd index && find . -type f | sed 's|^\./||') | while read -r f; do
-            npx --yes "$WRANGLER" r2 object put "$BUCKET/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null
+            put() { npx --yes "$WRANGLER" r2 object put "$BUCKET/$f" --file "index/$f" --remote --jurisdiction eu < /dev/null; }
+            put || { sleep 20; put; } # Cloudflare's upload fails now and then
           done
           cd tools/search-trial
           node --test
