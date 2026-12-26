@@ -301,6 +301,7 @@ jobs:
           if [ -f data/world.tsv ]; then # every country by itself, four lists side by side
             awk -F'\t' '{ cc = substr($1, index($1, ", ") + 2, 2); if (!(cc in at)) at[cc] = n++ % 4; print > ("world-" at[cc] ".tsv") }' data/world.tsv
             for k in 0 1 2 3; do ask world-$k.tsv near show > world-$k.txt & done; wait
+            ask tools/search-trial/questions-known.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # well-known places, asked from near by and from Hilden
             cat world-?.txt | grep " · " | awk 'NR % 40 == 1' || true
             cat world-?.txt | grep -v " · " > index/world-hits.txt
             grep cost index/world-hits.txt | tee -a "$GITHUB_STEP_SUMMARY"
