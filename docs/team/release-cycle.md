@@ -97,6 +97,41 @@ granted, the first map, the first goal, a route, start, save, the tour under "My
 without network. One picture per screen for the owner (`NewcomerE2ETest`). The owner's own round on the phone starts
 with: uninstall, install, the first five minutes as a beginner.
 
+## On the road: only the phone and the cloud (no donald, no HP)
+
+The owner reports a bug by voice; a cloud thread fixes it and it reaches the closed test without a computer of his.
+Order (owner 2026-12-24): „OnPath Test“ → internal test → closed test, each step on his own word.
+
+| Step | How | Who |
+| --- | --- | --- |
+| report | a sentence and a screenshot in the chat; for more: Settings → Diagnostics → Export, share the zip into the chat | owner |
+| fix + tests | branch from the cloud. No Android SDK there: `unit.yml` by dispatch on the branch (`scope` full) stands in for `gate.sh`; E2E: `tools/ci/e2e_github.sh`; planner: `web.yml` by dispatch. Read a red run in the job log (artifacts are not reachable from the cloud) | cloud thread |
+| a changed screen | `screenshots.yml` by dispatch on the branch records the changed pictures and commits them to it; pull, look, show them in the chat | cloud thread |
+| onto `main` | the captain's go, the train | merge thread |
+| try it on the phone | after the train `test-<hash>` and the test planner come by themselves (`after-train.yml`); by hand: `prerelease.yml` with the full 40-character hash. „OnPath Test“ offers it with „Interne Updates“ on | cloud, owner installs |
+| release | the owner's word, then the push of version + notes (`release.yml`) | merge thread |
+| planner to production | `web.yml` by dispatch: deploy + environment production → his approval | cloud, owner approves |
+| internal test | the owner says „bereit für den internen Test“: that is his word for the release push and for `play.yml` by dispatch, `upload`, dry run off, as soon as the GitHub release exists. Then cancel that run where it waits at `play-closed` and run `check`: it lists what is on which track. He tries it on the Pixel 7 | cloud |
+| closed test | the owner says „Freigabe für die geschlossene Gruppe“: `play.yml` by dispatch, `promote`, dry run off → waits → his approval | cloud, owner approves |
+
+- **The approval:** in Chrome with „Desktop site“, not in the GitHub app. The run's link → „Review deployments“ → tick
+  the environment (`production` or `play-closed`) → „Approve and deploy“. Rehearsal that changes nothing: `play.yml`, `promote`, dry run on, a version that is
+  already on the closed test. Second way for Play: the Play Console in the browser – promote the internal
+  release, or closed test → create a release → add from library. A session never approves.
+- **Runs that wait until donald is back:** the chain, the device check on the Pixel 7, map builds in bulk, the website
+  pictures. A release without them says so in the message that asks for his word. A new area is still built on demand.
+- **A test build on the phone:** „Interne Updates“ is under Settings → Diagnostics → „Developer tools“ (opened by a tap),
+  about a screen down. Android asks once to trust „OnPath Test“ as a source, before its first update. Tell the owner „update now“ only when the release text of `test-<hash>` carries the `base:` line:
+  `prerelease.yml` writes it by itself after the green emulator probe; before that the app says „Du hast die neueste
+  Version“. An app installed after the build was published is not offered it. „Über OnPath“ and the
+  diagnostics' first line name the running test build (`test-<hash>`).
+- **The Play upload fails:** the testers keep their version. The run keeps the signed bundle for 3 days (artifact
+  `play-bundle`): the owner downloads it in the browser, unzips it and uploads it in the Play Console; or he uses the fix
+  in „OnPath Test“ until he is back.
+- A run that waits for an approval holds the queue of `play.yml`, `check` too: cancel one nobody will approve now.
+- **Right before a real upload** read the thread's new messages once more: a commit to Play cannot be taken back, and its
+  version number is used up (a fix needs the next one).
+
 ## Limits of the Play way
 
 - "To everyone" is reviewed by Google, and a new personal developer account needs 12 testers for 14 days in the closed
