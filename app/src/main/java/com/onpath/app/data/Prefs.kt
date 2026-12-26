@@ -263,7 +263,12 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = StoredState.notificationsAnswered(store)
         set(v) = StoredState.setNotificationsAnswered(store, v)
 
-    /** The welcome ("Set up now / Later") was answered – it is shown once. */
+    /** „Los geht's“ on the welcome page ([com.onpath.app.ui.setup.WelcomePage]) was tapped – it is shown once. */
+    var welcomePageSeen: Boolean
+        get() = StoredState.welcomePageSeen(store)
+        set(v) = StoredState.setWelcomePageSeen(store, v)
+
+    /** The first start's guide was answered – it is shown once. */
     var setupWelcomeSeen: Boolean
         get() = StoredState.setupWelcomeSeen(store)
         set(v) = StoredState.setSetupWelcomeSeen(store, v)

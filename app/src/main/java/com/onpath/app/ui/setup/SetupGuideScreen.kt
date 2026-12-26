@@ -196,7 +196,7 @@ fun voiceTestNote(t: VoiceSetup.VoiceTest?): String? = when (t?.outcome) {
 }
 
 /**
- * The guide: one step per page (the first start begins with the welcome on the first one) – large icon, "Step 2 of 3", title, why, what to do,
+ * The guide: one step per page (the first start: after the [WelcomePage]) – large icon, "Step 2 of 3", title, why, what to do,
  * one main button and "Later" (docs/design/onboarding-phone-check.md). Full screen, scrolls at large font sizes.
  */
 @Composable
@@ -229,8 +229,8 @@ fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, 
                         val counter = if (guide.shownCount > 1) str(Res.string.setup_step_of, guide.shownNumber, guide.shownCount) else null
                         // put off: the same page says once what that means (owner), then OK goes on
                         if (guide.note == id) Page(checkIcon(id), counter, checkTitle(id, phone), str(Res.string.setup_notif_none), null)
-                        else if (guide.firstPage) FirstPage(id, counter, phone, guide)
-                        else Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
+                        else Page(checkIcon(id), counter, checkTitle(id, phone),
+                            if (guide.firstPage && id == CheckId.LOCATION) str(Res.string.setup_first_loc_why) else checkWhy(id, phone),
                             (if (guide.sampleAsked) str(Res.string.setup_voice_loaded) else checkDo(id, phone, id in guide.denied)).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
                         if (id == CheckId.VIBRATION && guide.vibrationPlayed && guide.vibrationAnswer == Felt.NO) {
                             NoteBox(str(Res.string.setup_vib_not_felt))
@@ -267,20 +267,6 @@ private fun Page(icon: ImageVector, counter: String?, title: String, why: String
     todo?.let {
         Text(it, style = OnPathSetupType.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp))
     }
-}
-
-/**
- * The first page of the first start (owner, picture B): the welcome and its sentence, then the first missing
- * step in bold with its words – the location says what it is for on the map.
- */
-@Composable
-private fun FirstPage(id: CheckId, counter: String?, phone: PhoneState, guide: SetupGuide) {
-    Page(checkIcon(id), counter, str(Res.string.setup_welcome_title), str(Res.string.setup_welcome_text), null)
-    Text(checkTitle(id, phone), style = OnPathSetupType.title, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 28.dp).semantics { heading() })
-    Text(if (id == CheckId.LOCATION) str(Res.string.setup_first_loc_why) else checkWhy(id, phone), style = OnPathSetupType.body, modifier = Modifier.padding(top = 12.dp))
-    checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() }?.let {
-        Text(it, style = OnPathSetupType.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp)) }
 }
 
 /** The brand page's numbered steps, the line that names can differ, and the website's longer help as a small extra. */

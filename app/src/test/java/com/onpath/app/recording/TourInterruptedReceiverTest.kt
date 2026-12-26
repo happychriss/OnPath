@@ -19,7 +19,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
 
 /**
@@ -30,7 +29,6 @@ import org.robolectric.annotation.SQLiteMode
 @RunWith(RobolectricTestRunner::class)
 // plain Application: the app's own starts MapLibre (native); SDK 35 is enough for a receiver (compileSdk 36)
 @Config(sdk = [35], application = Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
 class TourInterruptedReceiverTest {
     private lateinit var app: Application

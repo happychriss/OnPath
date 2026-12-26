@@ -28,7 +28,7 @@ before(() => {
   execFileSync("python3", ["-c", `
 import os, sys
 sys.path.insert(0, ${JSON.stringify(HERE)})
-from build_index import write_names, words_of, build_peaks
+from build_index import write_names, words_of, build_peaks, pack
 out = ${JSON.stringify(dir)}
 os.makedirs(out + "/cells")
 def item(name, lat, lon, imp, kind, area="", **more):
@@ -36,37 +36,56 @@ def item(name, lat, lon, imp, kind, area="", **more):
 write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
     item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
-build_peaks(out, [out + "/AT.tsv"])
-houses = "40\\t5116900\\t693300\\n40a\\t5116910\\t693310".encode()
-far = "7\\t5119000\\t701000".encode()
+open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t51.19\\t7.01\\t\\t0\\ntrain\\ts2\\tHilden Hauptbahnhof\\t\\t51.169\\t6.934\\t\\t0\\n")
+build_peaks(out, [out + "/AT.tsv", out + "/DE.stations.tsv"])
+houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
+far = "7\\t0\\t0".encode()
+piece = "90\\t0\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
+    item("Randweg", 51.1, 6.9, 5, "street", "Weitstadt"),
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
-    item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far)))])
-open(out + "/cells/531-342.houses", "wb").write(houses + far)
+    item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
+    item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
+open(out + "/cells/531-342.houses", "wb").write(houses + far + piece)
+pack(out)
 `]);
 });
 
 test("a restaurant with its town is found in every way to say it, also with typing mistakes", async () => {
-  for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
+  for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn", "Restaurnat Olive Hilden"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
 });
 
 test("an address: the house where the data has it, else the street in the right town – never the house of another town", async () => {
   const house = (await ask("Mittelstr. 40, 40721 Hilden")).rows[0];
   assert.deepEqual([house.name, house.area, house.lat], ["Mittelstraße 40", "Hilden", 51.169]);
+  const piece = (await ask("Mittelstraße 90 Hilden")).rows;
+  assert.deepEqual([piece[0].name, piece[0].lat], ["Mittelstraße 90", 51.172], "the street is in the data in two pieces");
+  assert.equal(piece.filter((r) => r.area === "Hilden").length, 1);
   const street = (await ask("Mittelstraße 7 Hilden")).rows[0];
   assert.deepEqual([street.name, street.area], ["Mittelstraße", "Hilden"]);
 });
 
+test("a street at the far edge of a large town is found, also with a word nobody knows; without the street the town is shown", async () => {
+  const far = { lat: 48, lon: 11 };
+  for (const q of ["Randweg 3, Weitstadt", "Randweg Weitstadt K", "Randweg 3, Weitstadt Kreisfrei"]) assert.equal((await ask(q, new Map(), far)).rows[0]?.name, "Randweg", q);
+  assert.deepEqual((await ask("Qqqstraße 3, Weitstadt", new Map(), far)).rows.map((r) => r.name), ["Weitstadt"]);
+});
+
+test("a station is the one of the town in the query, also with a mistake in the word station", async () => {
+  for (const q of ["Hauptbahnhof Hilden", "Hilden Hbf", "Hautpbahnhof Hilden"]) assert.deepEqual((await ask(q, new Map(), { lat: 51.19, lon: 7.02 })).rows.filter((r) => r.kind === "train").map((r) => r.name), ["Hilden Hauptbahnhof"], q);
+});
+
 test("exact rows stand alone, but a far more important town stays beside names that only begin like the query", async () => {
   assert.deepEqual((await ask("Bozn")).rows.map((r) => r.name), ["Bozen / Bolzano", "Bozna"]);
-  assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan"]);
+  assert.deepEqual((await ask("Haan")).rows.map((r) => r.name), ["Haan", "Haan Hauptbahnhof"]);
   assert.equal((await ask("Hildn")).rows[0].name, "Hilden");
 });
 
@@ -74,7 +93,7 @@ test("a hut or peak is found without a town, written together, apart or with a m
   for (const q of ["Olpererhütte", "Olperer Hütte", "Olperehütte"]) assert.equal((await ask(q)).rows[0]?.name, "Olperer Hütte", q);
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
-  assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), [], "a common word and a town are no peak");
+  assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
 });
 
 test("at most three steps after a start, none for a town once the towns are in memory", async () => {
@@ -90,6 +109,12 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   const ok = await (await get("/search?q=Olive%20Hilden&cold", store)).json();
   assert.equal(ok.rows[0].name, "Restaurant Olive");
   assert.ok(ok.trial.reads >= 2);
+  const api = async (q, lang = "de") => (await (await get(`/api/?q=${encodeURIComponent(q)}&lat=51.18&lon=6.93&limit=10&lang=${lang}`, store)).json()).features;
+  const [house] = await api("Mittelstr. 40, Hilden");
+  assert.deepEqual(house, { type: "Feature", geometry: { type: "Point", coordinates: [6.933, 51.169] }, properties: { osm_key: "place", osm_value: "house", type: "house", exact: true, street: "Mittelstraße", housenumber: "40", city: "Hilden" } });
+  const town = async (lang) => (await api("Bolzano", lang))[0].properties;
+  assert.deepEqual([(await town("de")).name, (await town("it")).name, (await town("de")).osm_value, (await town("de")).country], ["Bozen", "Bolzano", "city", "Italien"]);
+  assert.deepEqual(await api("Xyzzyxyz"), []);
   const said = t.mock.method(console, "error", () => {});
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
   assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
