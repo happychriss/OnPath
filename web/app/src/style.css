@@ -547,7 +547,7 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwcancel:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
 @media (max-width: 700px) {
   .waitwin { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); translate: none; width: auto; }
-  body.floatover #sheet { opacity: 0; transition: opacity .075s; } /* only covered: it keeps its points, its scroll and its open row */
+  body.floatover #sheet { opacity: 0; } /* only covered: it keeps its points, its scroll and its open row */
 }
 @media (prefers-reduced-motion: reduce) { .waitwin .wwbar i { transition: none; } .waitwin .wwbar.pieces .pc.run::after { animation: none; } }
 /* one wait at a time (onewait.ts, owner 2026-11-13): body[data-wait] names the one that shows – the others step back */
