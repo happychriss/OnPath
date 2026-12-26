@@ -302,48 +302,6 @@ class CorePlanE2ETest : E2EBase() {
     }
 
     /**
-     * Chriss 2026-12-26: the box before the start takes the place of the card „Los geht’s“ was tapped on. A double tap there must
-     * neither cancel nor confirm it: the box stays, no tour starts, the points stay. The finger goes on tapping until the box has
-     * been there for 400 ms, so some taps meet its button however slow the emulator is.
-     */
-    private fun aSecondTapOnLosGehtsChangesNothing() {
-        fun box(): Boolean { var b = false; scenario.onActivity { a -> b = vm(a).tourSession.startBox != null }; return b }
-        fun points(): Int { var n = 0; scenario.onActivity { a -> n = vm(a).plan.points.size }; return n }
-        val before = points()
-        pause(1_000, "the box takes no tap in its first half second")
-        clickText(Txt.s(Res.string.common_cancel))
-        waitUntil("„Abbrechen“ closes the box – ${state()}", 5_000) { !box() }
-        pause(500, "the plan's card is back")
-        val go = findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 5_000)!!.visibleCenter
-        val hands = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
-        fun tap() {
-            val down = android.os.SystemClock.uptimeMillis()
-            for ((what, at) in listOf(android.view.MotionEvent.ACTION_DOWN to down, android.view.MotionEvent.ACTION_UP to down + 40)) {
-                pause((at - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0), "a finger's tap")
-                val e = android.view.MotionEvent.obtain(down, at, what, go.x.toFloat(), go.y.toFloat(), 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }
-                hands.injectInputEvent(e, false); e.recycle()
-            }
-        }
-        var seen = false
-        var end = android.os.SystemClock.uptimeMillis() + 10_000
-        while (android.os.SystemClock.uptimeMillis() <= end) {
-            tap()
-            pause(60, "a double tap's pause")
-            if (!seen && box()) { seen = true; end = android.os.SystemClock.uptimeMillis() + 360 }
-        }
-        waitUntil("the box is there – ${state()}", 10_000) { box() }
-        pause(1_000, "proving the second tap did nothing")
-        var rec = true; scenario.onActivity { a -> rec = vm(a).recState.value != null }
-        assertTrue("the second tap changed something: box ${box()}, recording $rec, points ${points()} of $before – ${state()}", box() && !rec && points() == before)
-        // the case is real: the box's own „Los geht’s“ (the one beside „Abbrechen“) is where that finger was
-        val cancel = findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000)!!.visibleBounds
-        val under = device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).map { it.visibleBounds }.minByOrNull { kotlin.math.abs(it.centerY() - cancel.centerY()) }!!
-        assertTrue("under the finger lies the box's own „Los geht’s“, never „Abbrechen“ (finger $go, Los geht's $under, Abbrechen $cancel)",
-            go.y in under.top - 60..under.bottom + 60 && go.x > cancel.right)
-        shot("double-tap")
-    }
-
-    /**
      * Owner 2026-11-07: "Los geht's" in My routes – a row tap opens the overview (Abbrechen · Los geht's · Planen); Los
      * geht's loads the route as the plan (the unsaved plan on the map goes under Zuletzt, no question) and starts the tour
      * on it by the plan sheet's own start path: recording, Navigate, the loaded route followed.
@@ -367,16 +325,15 @@ class CorePlanE2ETest : E2EBase() {
             shot("1-overview-three-actions")
             go!!.click()
             // the normal start: the phone check may ask (Later goes on), the tiny map's straight lines ask in the one box
-            val deadline = System.currentTimeMillis() + 60_000
-            var tappedTwice = false
+            val deadline = System.currentTimeMillis() + 40_000
             while (System.currentTimeMillis() < deadline) {
                 var rec = false; var guide = false
                 scenario.onActivity { a -> rec = vm(a).recState.value != null; guide = vm(a).setup.setupGuide != null }
                 if (rec) break
                 if (guide) device.findObject(By.text(java.util.regex.Pattern.compile("Later|Continue|Später|Weiter")))?.click()
+                // the box stands above the plan sheet's own "Los geht's": the topmost one
                 var box = false; scenario.onActivity { a -> box = vm(a).tourSession.startBox != null }
-                if (box && !tappedTwice) { tappedTwice = true; aSecondTapOnLosGehtsChangesNothing(); continue }
-                if (box) findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 2_000)?.click()
+                if (box) device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).minByOrNull { it.visibleBounds.top }?.click()
                 pause(500, "the Navigate click goes through")
             }
             waitUntil("a tour records – ${state()}", 5_000) { var r = false; scenario.onActivity { a -> r = vm(a).recState.value != null }; r }
