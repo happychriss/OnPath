@@ -3,6 +3,8 @@ package com.onpath.app.domain
 import com.onpath.app.routing.GeoPoint
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acosh
+import kotlin.math.cosh
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -38,15 +40,33 @@ object MapFlight {
         return (s * MS_PER_UNIT).roundToInt().coerceIn(base, maxOf(base, if (slow) MAX_SLOW_MS else MAX_MS))
     }
 
+    /**
+     * When a flight of [ms] is above [zoom] for the first time (ms after its start), by its clock – also when no frame was drawn
+     * until then; null = it stays below. Counted evenly along the arc: MapLibre starts faster, so a drawn flight is there earlier.
+     */
+    fun aboveMs(from: GeoPoint, fromZoom: Double, to: GeoPoint, toZoom: Double, view: Double, ms: Int, zoom: Double): Int? {
+        if (fromZoom <= zoom) return 0
+        val u = distance(from, to) * WORLD * exp(fromZoom * ln(2.0))
+        val w1 = view / exp((toZoom - fromZoom) * ln(2.0))
+        val s = length(u, view, w1)
+        if (u < 1.0 || !s.isFinite() || s <= 0) return null
+        val r0 = r(u, view, w1, view, 1)
+        val c = cosh(r0) / exp((fromZoom - zoom) * ln(2.0)) // the view's size on the way: cosh(r0) / cosh(r0 + RHO * s)
+        if (r0 >= 0 || c < 1) return null
+        return (ms * ((-acosh(c) - r0) / RHO / s)).roundToInt().takeIf { it in 0..ms }
+    }
+
     /** The arc's length: [u] = the way, [w0] / [w1] = the view's size before and after, all in px at the first zoom. */
     private fun length(u: Double, w0: Double, w1: Double): Double {
         if (u < 1.0) return abs(ln(w1 / w0)) / RHO
+        return (r(u, w0, w1, w1, -1) - r(u, w0, w1, w0, 1)) / RHO
+    }
+
+    /** Where on the arc's curve the view's size is [w] (the start: [w0], sign 1; the end: [w1], sign -1). */
+    private fun r(u: Double, w0: Double, w1: Double, w: Double, sign: Int): Double {
         val r2 = RHO * RHO
-        fun r(w: Double, sign: Int): Double {
-            val b = (w1 * w1 - w0 * w0 + sign * r2 * r2 * u * u) / (2 * w * r2 * u)
-            return if (b > 0) -ln(sqrt(b * b + 1) + b) else ln(sqrt(b * b + 1) - b) // the same, exact for large b
-        }
-        return (r(w1, -1) - r(w0, 1)) / RHO
+        val b = (w1 * w1 - w0 * w0 + sign * r2 * r2 * u * u) / (2 * w * r2 * u)
+        return if (b > 0) -ln(sqrt(b * b + 1) + b) else ln(sqrt(b * b + 1) - b) // the same, exact for large b
     }
 
     /** Distance on the map, 1 = once around the world (the short way over the date line). */

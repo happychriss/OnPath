@@ -26,14 +26,20 @@ export function softly(map: maplibregl.Map, change: () => void) {
   comeIn(map, look, change);
 }
 
-/** A flight to [to] is about to start (asked right before flyTo / fitBounds). */
-export function farFlight(map: maplibregl.Map, to: maplibregl.LngLat) {
+/**
+ * A flight to [to] is about to start (asked right before flyTo / fitBounds). The details go at the first drawn frame above the
+ * zoom or after [aboveMs], when the flight's clock is there – whichever comes first (the app's FlightLook.StepBack).
+ */
+export function farFlight(map: maplibregl.Map, to: maplibregl.LngLat, aboveMs: number | null) {
   endPicture?.(); endFlight?.();
   const look = slice<Look>('flightLook');
   if (!look || map.getCenter().distanceTo(to) < look.farM || atOnce(map) || !map.getSource('overview')) { show(map); return; }
   let started = false;
   const start = () => { started = true; }; // the older move's end comes before it
-  const move = () => { if (started && map.getZoom() < look.below) { map.off('move', move); hide(map, look); } };
+  let clock = 0;
+  const stepBack = () => { clearTimeout(clock); map.off('move', move); hide(map, look); };
+  const move = () => { if (started && map.getZoom() < look.below) stepBack(); };
+  if (aboveMs != null) clock = window.setTimeout(() => { if (started) stepBack(); }, aboveMs);
   const end = () => {
     if (!started) return;
     endFlight?.();
@@ -41,7 +47,7 @@ export function farFlight(map: maplibregl.Map, to: maplibregl.LngLat) {
     // stopped on the way (a finger, another move): the details at once
     if (!away.length || c.distanceTo(to) > look.farM / 10) show(map); else comeIn(map, look, () => show(map));
   };
-  endFlight = () => { endFlight = null; map.off('movestart', start); map.off('move', move); map.off('moveend', end); };
+  endFlight = () => { endFlight = null; clearTimeout(clock); map.off('movestart', start); map.off('move', move); map.off('moveend', end); };
   map.on('movestart', start); map.on('move', move); map.on('moveend', end);
 }
 
