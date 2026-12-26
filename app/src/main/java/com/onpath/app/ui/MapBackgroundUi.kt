@@ -51,6 +51,7 @@ fun MapBackgroundLabel(ui: MapBackground.Label, onOpen: () -> Unit, still: Float
         val m = Modifier.size(12.dp)
         when {
             ui.turning && still != null -> CircularProgressIndicator(progress = { still }, modifier = m, color = ink, strokeWidth = 2.dp)
+            ui.turning && WaitMotion.mapFlies -> Spacer(m) // the map moves: the ring's place stays, so the words do not jump
             ui.turning && WaitMotion.othersMove() -> CircularProgressIndicator(m, color = ink, strokeWidth = 2.dp) // one thing moves
             !orange && !ui.turning -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
         }

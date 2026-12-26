@@ -91,6 +91,8 @@ class MapBackgroundWiringTest {
 
     @Test fun oneLabelTopRight() {
         assertTrue(src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
-        assertTrue(src("MapBackgroundUi.kt").contains("WaitMotion.othersMove()"))
+        val sign = src("MapBackgroundUi.kt")
+        val flies = sign.indexOf("ui.turning && WaitMotion.mapFlies ->")
+        assertTrue("a far flight hides the ring before it may turn", flies in 0 until sign.indexOf("ui.turning && WaitMotion.othersMove() ->"))
     }
 }
