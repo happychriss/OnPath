@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "872b46e45df6538fab30b99943d964212710e023"
+      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -995,7 +995,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/AppSettings.kt": {
-      "blob": "5f2ea63d94bdd43f0efd8bc9346237ac97f04b1b",
+      "blob": "4b2f30d8f528d8728ca99c8f78e4d59008d5a2a3",
       "perf": [
         "* turn and on a tap; [PHONE] = no keep-screen-on, the phone's own timeout.",
         "val navHoldMs: Int = HoldSetting.DEFAULT_MS,"
@@ -1052,15 +1052,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/HoldSetting.kt": {
-      "blob": "0e7665a2b27688655dc2150da146fb141caac7f8",
+      "blob": "e0af50c705608dfc94cee6a4a4a3d2363bfee5fe",
       "perf": [
         "const val STEP_MS = 500",
         "const val MAX_MS = 2_000",
-        "const val DEFAULT_MS = 1_000",
+        "const val DEFAULT_MS = 500",
+        "private const val DEFAULT_V1_MS = 1_000",
         "val STEPS_MS: List<Int> = (0..MAX_MS step STEP_MS).toList()",
         "val SLIDER_STEPS = STEPS_MS.size - 2",
         "fun snap(ms: Float): Int = ((ms.coerceIn(0f, MAX_MS.toFloat()) / STEP_MS).roundToInt() * STEP_MS)",
         "* on or never set → [DEFAULT_MS].",
+        "storedMs != null && storedVersion < DEFAULT_VERSION && snap(storedMs) == DEFAULT_V1_MS -> DEFAULT_MS",
         "else -> DEFAULT_MS"
       ]
     },
@@ -4505,7 +4507,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "872b46e45df6538fab30b99943d964212710e023",
+      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",

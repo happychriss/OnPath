@@ -24,7 +24,7 @@ class HintsAlongRoutePrefsTest {
             "poiHidden" to hashSetOf("shop"), "poiDefaultsVer" to 3, "contours" to false, "hillshade" to false,
             "offRouteOn" to false, "offRouteVibrate" to true, "autoReplan" to true, "junctionVibration" to "LOCKED",
             "offRouteM" to 40, "planVibrate" to false, "keepScreenOn" to false, "bikeScreen" to "ALWAYS",
-            "junctionGuide" to "VIBRATION", "positionOnRoute" to false, "navHoldMs" to 1500, "mapTheme" to "dark",
+            "junctionGuide" to "VIBRATION", "positionOnRoute" to false, "navHoldMs" to 1500, "navHoldVer" to 2, "mapTheme" to "dark",
             "navHeadingUp" to false, "hikePaceLevel" to "EASY", "bikePaceLevel" to "FIT", "mapsWifiOnly" to true,
             "markedTrails" to 2)
         val seed = current.toMap()
@@ -53,6 +53,18 @@ class HintsAlongRoutePrefsTest {
         assertEquals(emptyList<String>(), listOf("junctionVibrate", "navLock", "hikePace", "bikePace").filter { it in old })
         assertEquals("VERY_FIT", old["hikePaceLevel"]); assertEquals("RELAXED", old["bikePaceLevel"])
         assertEquals(0, old["navHoldMs"])
+
+        // the hold time's default went from 1 s to 0,5 s (Chriss 2026-12-26): every install stored the old default with its
+        // first changed setting, so a stored 1 s becomes 0,5 s once; every other value stays, and 1 s chosen after that too
+        for ((stored, now) in listOf(null to 500, 1_000 to 500, 0 to 0, 500 to 500, 1_500 to 1_500, 2_000 to 2_000)) {
+            val before = mutableMapOf<String, Any?>().apply { if (stored != null) put("navHoldMs", stored) }
+            assertEquals("stored before the update: $stored", now, Prefs(MapPrefs(before), dir).settings.navHoldMs)
+        }
+        val held = mutableMapOf<String, Any?>("navHoldMs" to 1_000)
+        Prefs(MapPrefs(held), dir).run { settings = settings.copy(contours = false) }
+        assertEquals("another setting changed: 0,5 s is stored", 500, held["navHoldMs"])
+        Prefs(MapPrefs(held), dir).run { settings = settings.copy(navHoldMs = 1_000) }
+        assertEquals("1 s chosen after the update stays", 1_000, Prefs(MapPrefs(held), dir).settings.navHoldMs)
         // not touched by the settings write: they stay for the file's older readers
         assertEquals(false, old["voiceBike"]); assertEquals(false, old["voiceHike"])
 

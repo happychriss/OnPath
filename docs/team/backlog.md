@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-26, fix/nav-hold-default, Chriss): parity reason (1) app only – the hold lock of the tour's bar starts at 0,5 s instead of 1 s, a stored 1 s becomes 0,5 s once; the planner has no tour bar and no such lock (the settings files are only compiled there). Nothing to do.
 - → [hp] (donald 2026-12-26, fix/map-bar-measured, captain): parity reason (4) planner changed the same – map part: routing data's bytes, else the calm bar (loadoverlay.ts). Nothing to do.
 - → [hp] (donald 2026-12-26, fix/route-bar-measured, Chriss): parity reason (4) planner changed the same – the route's bar is full only with the route: „prüfen“ runs the last piece (WebWait.kt), reduced motion shows a stripe in the middle (style.css). Nothing to do.
 - → [hp] (donald 2026-12-26, fix/map-missing-reason, Chriss): parity reason (1) app only – the plan's offline line says why the route's map is missing, with a button. Nothing to do.

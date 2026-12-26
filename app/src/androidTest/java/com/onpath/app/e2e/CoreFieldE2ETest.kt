@@ -1367,7 +1367,7 @@ class CoreFieldE2ETest : E2EBase() {
     }
 
     /**
-     * Owner 2026-11-06 22:20 (variant A): locked, the same bar's buttons fire only when held ~1 s – a short tap does
+     * Owner 2026-11-06 22:20 (variant A): locked, the same bar's buttons fire only when held – a short tap does
      * nothing but show "Gedrückt halten"; held Pause pauses, held Beenden opens the end sheet (asks first).
      */
     @Test fun lockOnHoldPauseThenHoldEnd() {
