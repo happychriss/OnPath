@@ -184,7 +184,7 @@ class TestKitTest {
 
     @Test fun theRealTablesAreThere() {
         val tours = JdbcTours()
-        assertEquals(setOf("tours", "points", "tour_plan"), tours.tables().toSet())
+        assertEquals(setOf("tours", "points", "tour_plan", "deleted_tours"), tours.tables().toSet())
         val id = tours.insertTour(TourKind.PLANNED, "Waalweg", "HIKE", 2, waypoints = listOf(com.onpath.app.gpx.GpxWaypoint(46.67, 11.13, "Algund")))
         assertEquals("Algund", tours.getTour(id)!!.waypoints.single().name)
         tours.setDeleted(id, 5); assertTrue(tours.listTours().isEmpty()); assertEquals(listOf(id), tours.listDeleted().map { it.id })
