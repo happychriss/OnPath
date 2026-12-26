@@ -58,6 +58,11 @@ jobs:
         if: inputs.action == 'deploy'
         run: |
           set -euo pipefail
+          # the name must be free or already this worker's: never takes over an address that something else uses
+          host=$(sed -n 's/^routes = .*pattern = "\([^"]*\)".*/\1/p' tools/search-trial/wrangler.toml)
+          if getent ahosts "$host" > /dev/null && [ "$(curl -sS -m 20 "https://$host/ping" || true)" != "{}" ]; then
+            echo "::error::$host exists already and is not this worker"; exit 1
+          fi
           if ! out=$(npx --yes "$WRANGLER" r2 bucket create "$BUCKET" --jurisdiction eu 2>&1); then
             echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
           fi
@@ -95,7 +100,7 @@ jobs:
           github-token: ${{ github.token }}
       - run: |
           set -o pipefail
-          node tools/search-trial/time_service.mjs https://search-test.onpath.earth data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          node tools/search-trial/time_service.mjs https://search-test.free-your-pictures.org data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''

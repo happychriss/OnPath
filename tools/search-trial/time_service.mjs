@@ -1,5 +1,5 @@
 // How long the service online takes to answer, as the app asks it (one after the other, at most 4 a second):
-//   node time_service.mjs https://search-test.onpath.earth QUESTIONS.tsv [COUNT]
+//   node time_service.mjs https://search-test.free-your-pictures.org QUESTIONS.tsv [COUNT]
 // "from" is where the asking machine reaches the network; one in America waits longer than a phone in Europe, for the
 // storage lies in Europe. "way alone" is an empty answer. After that three answers in full, as an example for the app.
 import { readFile } from "node:fs/promises";
