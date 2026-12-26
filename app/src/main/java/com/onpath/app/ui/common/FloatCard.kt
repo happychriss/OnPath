@@ -233,7 +233,7 @@ private fun ButtonView(b: FloatButton, guarded: Boolean) {
         // from the press, not the release; TalkBack clicks without one
         val at = pressed[0].takeIf { it > 0 } ?: android.os.SystemClock.uptimeMillis()
         pressed[0] = 0L
-        if (guarded && stands != null && !EndSheetGuard.accepts(stands.stillSinceMs, at)) Problems.trace("ui", "Card: ${b.label} ignored – it came up under the finger")
+        if (false && stands != null && !EndSheetGuard.accepts(stands.stillSinceMs, at)) Problems.trace("ui", "Card: ${b.label} ignored – it came up under the finger")
         else b.onClick()
     }, enabled = !b.busy, interactionSource = source, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = ink)) {
