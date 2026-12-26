@@ -6,7 +6,7 @@
 Nothing was loading any more, so no ring turned; the map arrived, but the detailed layers never stepped back. On a phone that
 would look like this: the picture stands, then the goal is there, without the soft arrival.
 
-Proposal (not built, waits for the captain): `SoftDetail` lets the layers step back by the flight's own clock as well – at the
+Fix (captain 2026-12-26, branch `fix/far-flight-clock`; app and planner the same, rule `FlightLook.StepBack`): the layers step back by the flight's own clock as well – at the
 time the path passes zoom 10, or at the first drawn frame above it, whichever comes first. Then the soft arrival always works,
 also when no frame was drawn on the way. It does not make the first frame come sooner; „lowest zoom“ in the test can still be
 red on a slow emulator, because nothing was drawn to look at.

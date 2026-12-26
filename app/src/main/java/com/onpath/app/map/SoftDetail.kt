@@ -1,5 +1,7 @@
 package com.onpath.app.map
 
+import android.os.Handler
+import android.os.Looper
 import com.onpath.app.debug.Problems
 import com.onpath.app.domain.FlightLook
 import org.maplibre.android.maps.MapLibreMap
@@ -30,16 +32,19 @@ internal class SoftDetail(private val map: MapLibreMap, private val style: Style
     /** Layer → its own lowest zoom, while they are away. */
     private var away: List<Pair<Layer, Float>> = emptyList()
     private var watch: MapLibreMap.OnCameraMoveListener? = null
+    private val clock = Handler(Looper.getMainLooper())
+    private val stepBack = FlightLook.StepBack(later = { ms, run -> clock.postDelayed(run, ms.toLong()) }) { unwatch(); hide() }
 
-    /** A far flight starts: above [FlightLook.HIDE_BELOW_ZOOM] the overview goes on alone. */
-    fun flightStarts() {
+    /** A far flight starts: above [FlightLook.HIDE_BELOW_ZOOM] the overview goes on alone; [aboveMs] = when that is by the flight's clock. */
+    fun flightStarts(aboveMs: Int?) {
         now(keepAway = true)
-        val l = MapLibreMap.OnCameraMoveListener { if (map.cameraPosition.zoom < FlightLook.HIDE_BELOW_ZOOM) { unwatch(); hide() } }
+        val l = MapLibreMap.OnCameraMoveListener { stepBack.camera(map.cameraPosition.zoom) }
         watch = l
         map.addOnCameraMoveListener(l)
+        stepBack.starts(aboveMs)
     }
 
-    private fun unwatch() { watch?.let { map.removeOnCameraMoveListener(it) }; watch = null }
+    private fun unwatch() { stepBack.ends(); watch?.let { map.removeOnCameraMoveListener(it) }; watch = null }
 
     private fun hide() {
         if (away.isNotEmpty() || !style.isFullyLoaded) return

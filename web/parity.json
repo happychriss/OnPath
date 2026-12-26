@@ -4580,7 +4580,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": {
-      "blob": "b4b7355b46a49a2af80e9dbe3d9fd86aaec90294",
+      "blob": "da9885f3e57c21e77735c809ce7affc26b831c3f",
       "perf": [
         "const val MAX_MS = 3_500",
         "const val MAX_SLOW_MS = 1_200",
@@ -4592,7 +4592,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": {
-      "blob": "9d3e7f67b2b280eb271b0c9309f1c4d6b11eeddf",
+      "blob": "74c5bd418ccba6e14c3b9286ae81aa99b2dc9655",
       "perf": [
         "const val FADE_MS = 600",
         "const val WAIT_MS = 2_000"
@@ -4839,7 +4839,7 @@
       "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
     },
     "web/app/src/softdetail.ts": {
-      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt"
+      "core/src/main/kotlin/com/onpath/app/domain/FlightLook.kt": "engine: the rule and its numbers, asked through slices (WebRules.flightLook); drawing like the app's map/SoftDetail.kt · the details also go by the flight's clock when no frame is drawn (FlightLook.StepBack; the time from the engine, WebRules.flightAboveMs) – same on both sides"
     }
   }
 }
