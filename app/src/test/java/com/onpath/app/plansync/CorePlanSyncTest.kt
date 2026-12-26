@@ -185,6 +185,30 @@ class CorePlanSyncTest {
         assertTrue(files.links().all.isEmpty())
     }
 
+    /**
+     * Field case 2026-12-26: the phone's tours were gone (a test had emptied the database), the pairing and the sync files were
+     * still there – the next pass sent a delete for all 27 plans. A tour that is only missing here was not deleted by the user:
+     * the browser keeps it, and the phone gets it back.
+     */
+    @Test fun anEmptiedPhoneGetsItsRoutesBackAndDeletesNothingInTheBrowser() {
+        store.savePlanned("Waalweg", listOf(a, b, c), names = mapOf(1 to "Leiter Alm"))
+        store.savePlanned("Ifinger", listOf(a, c))
+        store.saveImported("Ultental GPX", listOf(listOf(TrackPoint(46.6, 11.1, 600.0), TrackPoint(46.61, 11.11, 620.0))))
+        val binned = store.savePlanned("Alt", listOf(b, c))
+        phoneSync(); browserSync()
+        store.update(binned) { it.copy(deletedMs = clock) }
+        phoneSync(); browserSync()
+        val had = setOf("Waalweg", "Ifinger", "Ultental GPX")
+        assertEquals(had, (browser.plans() + browser.tracks()).mapTo(HashSet()) { it.title })
+        // the database is new and empty, files/sync is as it was
+        store.list.clear(); store.lines.clear()
+        phoneSync(); browserSync(); phoneSync(); browserSync()
+        assertEquals("nothing deleted in the browser", had, (browser.plans() + browser.tracks()).mapTo(HashSet()) { it.title })
+        assertEquals("back on the phone, once each; what was in the bin stays deleted", had.sorted(), store.live().map { it.name }.sorted())
+        assertEquals(listOf(a, b, c), store.byName("Waalweg").waypoints.map { GeoPoint(it.lat, it.lon) })
+        assertEquals(0, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
+    }
+
     @Test fun aRouteFromTheBrowserIsSavedAndRouted() {
         browser.save(id(1), plan(listOf(a, b, c), Activity.MTB, names = mapOf(0 to "Algund")), "Meran → Vellau", clock, web)
         browserSync()
