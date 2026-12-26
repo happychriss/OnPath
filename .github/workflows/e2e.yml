@@ -327,6 +327,11 @@ jobs:
           if bad: sys.exit(1)
           PY
 
+      # method and failure text only: this log is public and the build has the TEST map key; the app's log is in the report
+      - name: What was red
+        if: failure()
+        run: python3 tools/ci/e2e_failures.py --texts e2e-out/newcomer-results app/build/outputs/androidTest-results/connected
+
       - name: Test report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

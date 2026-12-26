@@ -1,7 +1,8 @@
 """Says a red E2E run in the job log: python3 tools/ci/e2e_failures.py <e2e-out dir> (called by e2e_run.sh)
 Every red test method: the failure text and the first lines of its stack from the JUnit XML, then the app's own lines
 (tag OnPath…) from <dir>/logcat.txt while that method ran, the last LINES of them. The report artifact holds everything,
-but not every session can load it. Only for the job without the map key: the job log is public."""
+but not every session can load it. With --texts <dir>…: only method and failure text of every report under these folders – for the
+job with the map key (e2e.yml first-map): the job log is public, the app's lines stay in the report there."""
 import glob
 import re
 import sys
@@ -17,7 +18,7 @@ APP = re.compile(r"\b(?:[VDIWEF] OnPath\w* *:|E AndroidRuntime *:|[IE] TestRunne
 def red(out):
     """[(class, method, failure text)] of every report under [out]; a failed assumption is a skip, not red."""
     found = []
-    for f in sorted(glob.glob(out + "/results/**/*.xml", recursive=True)):
+    for f in sorted(glob.glob(out + "/**/*.xml", recursive=True)):
         try:
             root = ET.parse(f).getroot()
         except ET.ParseError:
@@ -55,7 +56,7 @@ def report(out):
         log = open(out + "/logcat.txt", encoding="utf-8", errors="replace").read().splitlines()
     except OSError:
         log = []
-    failed = red(out)
+    failed = red(out + "/results")
     lines = ["::group::E2E red: %d test method(s)" % len(failed)]
     for cls, method, text in failed:
         lines += ["✗ %s#%s" % (cls, method)] + ["  | " + l[:WIDTH * 5] for l in stack(text)]
@@ -67,5 +68,14 @@ def report(out):
     return lines + ["::endgroup::"]
 
 
+def texts(dirs):
+    """Method and failure text only, no app log."""
+    failed = [r for d in dirs for r in red(d)]
+    lines = ["E2E red: %d test method(s)" % len(failed)]
+    for cls, method, text in failed:
+        lines += ["✗ %s#%s" % (cls, method)] + ["  | " + l[:WIDTH * 5] for l in stack(text)]
+    return lines
+
+
 if __name__ == "__main__":
-    print("\n".join(report(sys.argv[1])))
+    print("\n".join(texts(sys.argv[2:]) if sys.argv[1] == "--texts" else report(sys.argv[1])))
