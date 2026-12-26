@@ -1,6 +1,7 @@
 package com.onpath.app.search
 
 import com.onpath.app.debug.Problems
+import java.util.Locale
 
 /**
  * OnPath's own place search first, [next] (Photon) behind it (owner 2026-12-25): the own one covers Europe and is on trial in
@@ -36,16 +37,28 @@ class OwnSearchFirst(
     override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)
 }
 
-/** The own search's request: Photon's normal one ([PhotonProvider.urlOf] – the position on the ~3 km grid, the app's language), alone. */
+/** The own search's request: Photon's normal one ([PhotonProvider.urlOf]) with the rough position ([coarse]) – our server, the only one that gets it. */
 class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {
     override val attribution = "OnPath · © OpenStreetMap"
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =
-        PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)
+        PhotonProvider.fetch(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs)
 
     companion object {
         /** Shorter than Photon's: a slow own search must not hold Photon back for long. */
         const val TIMEOUT_MS = 2_500
+
+        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =
+            PhotonProvider.urlOf(base, query, limit) + "&lat=${coarse(lat)}&lon=${coarse(lon)}"
+
+        /**
+         * A coordinate on a grid of [GRID_DEG] (0.03°, owner) for the request, written with 2 decimals; "46.68".
+         * A grid cell is 0.03° × 0.03° ≈ 11.1 km² × cos(latitude): at least 3 km² up to about 74.4° (35°–71° N: 9.1–3.6 km²).
+         */
+        fun coarse(v: Double): String = String.format(Locale.ROOT, "%.2f", Math.round(v / GRID_DEG) * GRID_DEG)
+
+        /** The search request's position grid in degrees (≈ 3.3 km north–south). */
+        const val GRID_DEG = 0.03
     }
 }
 

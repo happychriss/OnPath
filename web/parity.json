@@ -2898,28 +2898,25 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "3bf662201bfbefb26517ecb42216741473cf4974",
+      "blob": "f7f91093185095cbaed7b330411a313e54cad9bf",
       "perf": [
-        "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
-        "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
-        "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
-        "fun placesUrl(query: String, lat: Double, lon: Double, limit: Int): String = placesUrlOf(baseUrl, query, lat, lon, limit)",
+        "fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>",
+        "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place> = search(query, lat, lon, limit)",
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)",
-        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, lat, lon, limit, baseUrl)[0])",
-        "const val LIMIT = 10",
-        "fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
-        "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))",
-        "* Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.",
-        "urlOf(base, query, lat, lon, PARKS_LIMIT, PLACES_ZOOM) + PARK_TAGS.joinToString(\"\") { \"&osm_tag=$it\" }",
+        "val (mainUrl, placesUrl, parksUrl) = requests(query, limit, baseUrl)",
+        "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = get(requests(query, limit, baseUrl)[0])",
+        "const val LIMIT = 20",
+        "fun requests(query: String, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
+        "listOf(urlOf(base, query, limit), placesUrlOf(base, query, limit), parksUrlOf(base, query))",
+        "* Parks only, by their OSM tags, at most [PARKS_LIMIT].",
+        "urlOf(base, query, PARKS_LIMIT) + PARK_TAGS.joinToString(\"\") { \"&osm_tag=$it\" }",
         "const val PARKS_LIMIT = 3",
         "* at most [PARKS_LIMIT] parks in all. Pure.",
         "return out.filter { it.kind != \"park\" || ++n <= PARKS_LIMIT }",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,",
-        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang\"",
-        "fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =",
-        "urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
-        "const val PLACES_LIMIT = 5",
+        "fun urlOf(base: String, query: String, limit: Int = LIMIT, lang: String = com.onpath.strings.Txt.language()): String =",
+        "\"$base?q=${URLEncoder.encode(query.trim(), \"UTF-8\")}&limit=$limit&lang=$lang\"",
+        "fun placesUrlOf(base: String, query: String, limit: Int = LIMIT): String =",
+        "urlOf(base, query, limit) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
         "answer.indexOfFirst { it.id == row.id || SearchMerge.samePlace(it, row) }.let { if (it < 0) Int.MAX_VALUE else it }"
       ]
     },
@@ -4282,13 +4279,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
-      "blob": "3d8f3770fd7fad6e9c40c036bbd46562ed13bc6e",
+      "blob": "f14f5eaa31b244275f01f1f4f28465534e1936be",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val u = urlOf(baseUrl, query, lat, lon, limit)",
-        "/** Half the side of the preferred box around the rough position, in degrees (a preference, not a limit). */",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT,",
-        "return \"$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit&viewbox=$box\"",
+        "val u = urlOf(baseUrl, query, limit)",
+        "fun urlOf(base: String, query: String, limit: Int = PhotonProvider.LIMIT,",
+        "return \"$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit\"",
         "* Nominatim's own pace (its policy: at most one request a second) and its short memory of answers. Pure apart from",
         "/** Takes the next free slot; returns how long to wait for it (0 = go now). Slots are [GAP_MS] apart. */",
         "next = at + GAP_MS",
@@ -4554,7 +4550,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
-      "blob": "d19b3cf1cadca7880ddbd66ed01a0247a8004dcb",
+      "blob": "a7562343693795545f6daaf19e0a6786f1cfde06",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
@@ -4603,7 +4599,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "bb772559595e6e55aea75850797625a8e8382a3b",
+      "blob": "19930d45b4d8b92c42c5129d17bfa2fe673ee6b6",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
@@ -4611,8 +4607,10 @@
         "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
         "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =",
-        "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
-        "const val TIMEOUT_MS = 2_500"
+        "PhotonProvider.fetch(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs)",
+        "const val TIMEOUT_MS = 2_500",
+        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =",
+        "PhotonProvider.urlOf(base, query, limit) + \"&lat=${coarse(lat)}&lon=${coarse(lon)}\""
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PlaceCancel.kt": {

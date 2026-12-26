@@ -263,13 +263,13 @@ object WebSearch {
 @JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
     WebSearch.search(text, lat, lon, route, category)
 /** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
-@JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
-    OnlineServices.mainRequests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+@JSExport fun photonUrls(text: String): String =
+    OnlineServices.mainRequests(text).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
 @JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
     WebSearch.online(text, photonJson, category, placesJson, parksJson)
 /** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
-@JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
-    OnlineServices.standInRequest(text, lat, lon)
+@JSExport fun nominatimUrl(text: String): String =
+    OnlineServices.standInRequest(text)
 /** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
 @JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
 /** Enter, „Weiter online suchen“ or a pasted text: the list ranked afresh once ([WebSearch.submitted]). */

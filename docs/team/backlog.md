@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-26, fix/no-position-to-others, Chriss): parity reason (3) shared – Photon and Nominatim get text and language only, 20 rows, nearness ranked in the engine; (4) planner changed the same – `photonUrls` / `nominatimUrl` take no position. Nothing to do.
 - → [hp] (cloud 2026-12-26, wait windows from the bottom, Chriss): parity reason (1) app only – sheet, layout and „Abbrechen“ of a place's map (the planner keeps no maps); new shared file `core/…/cells/PlaceCancel.kt` (compiled there, unused); (3) shared – LoadAmount says „2 von 2 MB“ once all is here, the wait window's button reads „OK“. The planner's wait window stays in the middle of its wide map. Nothing to do.
 - → [hp] (cloud 2026-12-25, own map area first, Chriss): parity reason (1) app only – the order of the map store's joins, the window that waits for the own area, routing data after it; the planner has no map store. Nothing to do.
 - → [donald] (cloud 2026-12-25, own map area first, Chriss): on return – Pixel 7, fresh install, 2.6 Mbit/s, Innsbruck: `tools/dev/measure_map_load.sh` before (217aa1aa6) / after; on the JVM own area 142 → 54 s, all 162 s both.
@@ -41,6 +42,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **no position to other services** (Chriss 2026-12-26 „JA“, thread „Standort nicht mehr an fremde Dienste“), branch `fix/no-position-to-others`: core search OnlineSearch, Nominatim, OwnSearch, OnlineServices, SearchSession, WebSearch, search.ts, client.ts, multiday.ts – since 2026-12-26
 - [cloud] **map labels: local name large, the app's language small below** (Chriss 2026-12-26, stage 1, thread „Ortsnamen in richtiger Sprache zeigen“), branch feat/local-names-first: make_style.py, BaseMapPlaces, OverviewTowns, StreetNames, planner style – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
