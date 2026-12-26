@@ -27,6 +27,12 @@ data class LoadAmount(
     /** At most this many MB, in steps of 5 while something is unknown. */
     val mostMb: Int get() = if (exact) up(known) else (up(known + unknownRest - (if (unknownAreas > 0) packages else 0L)) + newAreasMb(unknownAreas) + 4) / 5 * 5
 
+    /** How much of it is here, 0..99 (100 is „everything joined“, never said by bytes); null = nothing to load. */
+    val percent: Int? get() {
+        val all = if (exact) known else mostMb * MB
+        return if (all <= 0) null else (got.coerceIn(0, all) * 100 / all).toInt().coerceAtMost(99)
+    }
+
     /** The line; null = nothing to load. */
     val text: String? get() {
         val gotMb = (got / MB).toInt()
