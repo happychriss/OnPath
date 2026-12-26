@@ -62,10 +62,12 @@ class PhotonProvider(
         const val BASE_URL = "https://photon.komoot.io/api/"
 
         /** One request [u] to a service that answers in Photon's form. */
-        fun fetch(u: String, userAgent: String, timeoutMs: Int): List<Place> {
+        fun fetch(u: String, userAgent: String, timeoutMs: Int): List<Place> = PhotonParser.parse(fetchText(u, userAgent, timeoutMs))
+
+        fun fetchText(u: String, userAgent: String, timeoutMs: Int): String {
             val r = Http.request(HttpRequest(u, headers = mapOf("User-Agent" to userAgent, "Accept" to "application/json"), timeoutMs = timeoutMs))
             if (r.code != 200) throw java.io.IOException("HTTP ${r.code}")
-            return PhotonParser.parse(r.text())
+            return r.text()
         }
 
         /**

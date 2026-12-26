@@ -2898,7 +2898,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "f7f91093185095cbaed7b330411a313e54cad9bf",
+      "blob": "a2e80582fe1ddb459e500ea8ae9af7c954b38dd5",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place> = search(query, lat, lon, limit)",
@@ -4599,15 +4599,16 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "19930d45b4d8b92c42c5129d17bfa2fe673ee6b6",
+      "blob": "740a2d5a9410e88a7e442e0e6cbd4b316775b95a",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "val (mine, coverage) = try { own.answer(query, lat, lon, limit) } catch (e: Exception) {",
         "val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {",
         "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
         "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
-        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =",
-        "PhotonProvider.fetch(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs)",
+        "fun answer(query: String, lat: Double, lon: Double, limit: Int): Answer =",
+        "PhotonProvider.fetchText(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs).let { Answer(PhotonParser.parse(it), OwnSearchCoverage.parse(it)) }",
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> = answer(query, lat, lon, limit).places",
         "const val TIMEOUT_MS = 2_500",
         "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =",
         "PhotonProvider.urlOf(base, query, limit) + \"&lat=${coarse(lat)}&lon=${coarse(lon)}\""

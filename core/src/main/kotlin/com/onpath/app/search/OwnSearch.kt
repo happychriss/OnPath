@@ -1,30 +1,31 @@
 package com.onpath.app.search
 
+import com.google.gson.JsonParser
 import com.onpath.app.debug.Problems
 import java.util.Locale
 
 /**
- * OnPath's own place search first, [next] (Photon) behind it (owner 2026-12-25): the own one covers Europe and is on trial in
- * „OnPath Test“ only ([OnlineServices.main] without its address = Photon alone). It answers in Photon's form with one
- * request instead of three. [next] is asked by itself when the own one fails, finds nothing or has no row that fits every
- * typed word ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). With the search's centre or
- * one of [near] (where the user is and what the map shows) outside Europe both are always asked ([OwnSearchArea]): the place
- * meant there is not in the own one, a namesake in Europe may be. [near] is only looked at here, never sent. Fails only when
- * [next] fails and the own one brought nothing.
+ * OnPath's own place search first, [next] (Photon) behind it (owner 2026-12-25): the own one is on trial in „OnPath Test“
+ * only ([OnlineServices.main] without its address = Photon alone). It answers in Photon's form with one request instead of
+ * three. [next] is asked by itself when the own one fails, finds nothing or has no row that fits every typed word
+ * ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). The own one stands alone only where it
+ * says itself that it knows this kind of place ([OwnSearchCoverage]): around the search's centre and every one of [near]
+ * (where the user is and what the map shows) – elsewhere the place meant may be missing there. [near] is only looked at
+ * here, never sent. Fails only when [next] fails and the own one brought nothing.
  */
 class OwnSearchFirst(
-    private val own: SearchProvider,
+    private val own: OwnSearchProvider,
     private val next: SearchProvider,
     private val near: () -> List<Pair<Double, Double>> = { emptyList() },
 ) : SearchProvider {
     override val attribution get() = next.attribution
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-        val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {
-            Problems.info("search", "OnPath's own search failed; Photon asked instead", e); emptyList()
+        val (mine, coverage) = try { own.answer(query, lat, lon, limit) } catch (e: Exception) {
+            Problems.info("search", "OnPath's own search failed; Photon asked instead", e); OwnSearchProvider.Answer(emptyList(), OwnSearchCoverage.NONE)
         }
-        val inEurope = (near() + (lat to lon)).all { OwnSearchArea.contains(it.first, it.second) }
-        if (inEurope && mine.any { SearchRanking.fullMatch(it, query) }) return mine
+        val around = near() + (lat to lon)
+        if (mine.any { m -> SearchRanking.fullMatch(m, query) && around.all { coverage.knows(m.kind, it.first, it.second) } }) return mine
         val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {
             if (mine.isEmpty()) throw e
             Problems.info("search", "Photon failed too; shown with the own search's rows that fit in part", e)
@@ -41,8 +42,13 @@ class OwnSearchFirst(
 class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {
     override val attribution = "OnPath · © OpenStreetMap"
 
-    override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =
-        PhotonProvider.fetch(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs)
+    /** The rows, and what the service knows itself – said in every answer, so that a new region needs no new app. */
+    data class Answer(val places: List<Place>, val coverage: OwnSearchCoverage)
+
+    fun answer(query: String, lat: Double, lon: Double, limit: Int): Answer =
+        PhotonProvider.fetchText(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs).let { Answer(PhotonParser.parse(it), OwnSearchCoverage.parse(it)) }
+
+    override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> = answer(query, lat, lon, limit).places
 
     companion object {
         /** Shorter than Photon's: a slow own search must not hold Photon back for long. */
@@ -63,15 +69,28 @@ class OwnSearchProvider(private val userAgent: String, private val baseUrl: Stri
 }
 
 /**
- * Where the own search may answer alone: Europe, drawn roughly and rather too small – outside it Photon is only asked as well.
- * A box from the Azores to Moscow without North Africa, the Levant and Greenland; the Canaries and Madeira lie outside.
+ * Where the own search may answer alone, as its answer says it: `"coverage":[{"kinds":["place","peak"],"boxes":[[west,south,east,north],…]}]`.
+ * The kinds: "place" (towns, villages), "peak" (peaks, huts), "address" (streets, houses), "poi" (all others). Not said or unreadable = nowhere,
+ * Photon is asked as well.
  */
-object OwnSearchArea {
-    fun contains(lat: Double, lon: Double): Boolean = lat in 34.0..72.0 && lon in -32.0..40.0 && when {
-        lon < -10.0 -> lat < 67.5 // Greenland's coast; Iceland and the Azores are in
-        lon < -1.0 -> lat > 35.97 // Morocco; Tarifa is in
-        lon < 11.6 -> lat > 37.6 // Algeria, Tunisia; Sicily lies east of it
-        lon > 35.0 -> lat > 37.0 // Syria, Lebanon; Cyprus is in
-        else -> true
+class OwnSearchCoverage private constructor(private val regions: List<Region>) {
+    private class Region(val kinds: Set<String>, val boxes: List<List<Double>>)
+
+    /** Does the service know the places of [kind] ([Place.kind]) around this point? */
+    fun knows(kind: String, lat: Double, lon: Double): Boolean {
+        val group = when (kind) { "place" -> "place"; "peak", "hut" -> "peak"; "street", "address" -> "address"; else -> "poi" }
+        return regions.any { r -> group in r.kinds && r.boxes.any { (west, south, east, north) -> lat in south..north && lon in west..east } }
+    }
+
+    companion object {
+        val NONE = OwnSearchCoverage(emptyList())
+
+        fun parse(answer: String): OwnSearchCoverage = try {
+            OwnSearchCoverage(JsonParser.parseString(answer).asJsonObject.getAsJsonArray("coverage")?.map { it.asJsonObject }?.map { r ->
+                Region(r.getAsJsonArray("kinds").map { it.asString }.toSet(), r.getAsJsonArray("boxes").map { box -> box.asJsonArray.map { it.asDouble }.also { require(it.size == 4) } })
+            }.orEmpty())
+        } catch (e: RuntimeException) {
+            Problems.warn("search", "What OnPath's own search covers is unreadable; Photon asked as well", e); NONE
+        }
     }
 }

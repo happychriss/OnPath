@@ -17,7 +17,9 @@ class OwnSearchTest {
     /** [exact]: what the own search says of its row; null = Photon's row, with its OSM number. */
     private fun place(id: Int, name: String, city: String, lat: Double, exact: Boolean? = null) = """{"type":"Feature","geometry":{"type":"Point","coordinates":[11.16,$lat]},
         "properties":{${if (exact == null) "\"osm_type\":\"N\",\"osm_id\":$id" else "\"exact\":$exact"},"osm_key":"amenity","osm_value":"restaurant","name":"$name","city":"$city","countrycode":"IT"}}"""
-    private fun answer(vararg f: String) = """{"type":"FeatureCollection","features":[${f.joinToString(",")}]}"""
+    private fun answer(vararg f: String, covers: String = coverage()) = """{"type":"FeatureCollection","features":[${f.joinToString(",")}],"coverage":$covers}"""
+    /** What the service says it knows: the Alps and Germany with all kinds, [more] regions. */
+    private fun coverage(vararg more: String) = (listOf("""{"kinds":["place","peak","address","poi"],"boxes":[[5,43,17,52],[-10,50,2,59]]}""") + more).joinToString(",", "[", "]")
 
     @Test fun theOwnSearchFirstAndPhotonByItselfWhenItHasNoFullMatch() {
         val asked = CopyOnWriteArrayList<String>()
@@ -46,22 +48,35 @@ class OwnSearchTest {
             assertEquals("one request", 1, asked.size)
             assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${OwnSearchProvider.coarse(46.684213)}&lon=${OwnSearchProvider.coarse(11.144987)}"))
 
-            // from outside Europe Photon is asked as well (owner on Sal, Cape Verde), also with a full match
+            // where the service does not say that it knows the place Photon is asked as well (owner on Sal, Cape Verde), also with a full match
             asked.clear()
             assertEquals(listOf("Gasthof Rose", "Rose"), both.search("Rose Meran", 16.73, -22.94).map { it.name })
             assertTrue(photonAsked() && asked.any { it.startsWith("/own/") })
             // Photon gets the text and the language, nothing of where the user is (Chriss 2026-12-26)
             for (r in asked.filter { it.startsWith("/api/") })
                 assertEquals(r, emptySet<String>(), Regex("[?&]([^=&]+)=").findAll(r).map { it.groupValues[1] }.toSet() - setOf("q", "limit", "lang", "layer", "osm_tag"))
-            // the user is there, the search is centred on a town in Europe that the text names
+            // the user is there, the search is centred on a town the service knows and the text names
             near = listOf(16.73 to -22.94, 46.68 to 11.14)
             assertEquals(listOf("Gasthof Rose", "Rose"), ask())
             assertTrue("where the user is goes to nobody: $asked", asked.none { "16.7" in it || "22.9" in it })
             near = listOf(46.68 to 11.14)
-            for ((lat, lon) in listOf(51.17 to 6.94, 46.67 to 11.16, 36.01 to -5.60, 37.6 to 15.1, 35.5 to 12.6, 34.9 to 33.6, 64.1 to -21.9, 38.5 to -28.6, 71.0 to 25.8))
-                assertTrue("in Europe: $lat, $lon", OwnSearchArea.contains(lat, lon))
-            for ((lat, lon) in listOf(16.73 to -22.94, 28.1 to -15.4, 35.77 to -5.8, 36.75 to 3.06, 36.8 to 10.18, 33.9 to 35.5, 40.7 to -74.0, 70.5 to -22.0, -33.9 to 18.4))
-                assertFalse("outside: $lat, $lon", OwnSearchArea.contains(lat, lon))
+
+            // a place in Colorado: the own search alone as soon as its answer names Colorado, for the kinds it names – without a new app
+            val town = """{"type":"Feature","geometry":{"type":"Point","coordinates":[-105.52,40.38]},"properties":{"exact":true,"osm_key":"place","osm_value":"town","type":"city","name":"Estes Park","countrycode":"US"}}"""
+            val cafe = """{"type":"Feature","geometry":{"type":"Point","coordinates":[-105.52,40.38]},"properties":{"exact":true,"osm_key":"amenity","osm_value":"cafe","name":"Estes Park Cafe","city":"Estes Park"}}"""
+            near = listOf(40.0 to -105.3)
+            fun alone(query: String, row: String, covers: String): Boolean {
+                asked.clear(); own = { 200 to answer(row, covers = covers) }
+                assertTrue("the own row is there", both.search(query, 40.0, -105.3).any { it.name.orEmpty().startsWith("Estes Park") })
+                return !photonAsked()
+            }
+            val colorado = coverage("""{"kinds":["place","peak"],"boxes":[[-109.05,37,-102.05,41]]}""")
+            assertFalse("not named yet", alone("Estes Park", town, coverage()))
+            assertTrue("named", alone("Estes Park", town, colorado))
+            assertFalse("a café: Colorado is named without them", alone("Estes Park Cafe", cafe, colorado))
+            for (bad in listOf("[]", "null", "7", """[{"kinds":["place"]}]""", """[{"kinds":["place"],"boxes":[[1,2]]}]"""))
+                assertFalse("nothing readable said: $bad", alone("Estes Park", town, bad))
+            near = listOf(46.68 to 11.14)
 
             own = { 200 to answer() }
             assertEquals("nothing found", listOf("Gasthof Rose"), ask())
@@ -89,7 +104,7 @@ class OwnSearchTest {
             // recorded from the service (2026-12-26, asked from Hilden)
             own = { 200 to """{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[6.93646,51.16914]},"properties":{"osm_key":"place","osm_value":"house","type":"house","exact":true,"street":"Mittelstraße","housenumber":"40","city":"Hilden"}},
                 {"type":"Feature","geometry":{"type":"Point","coordinates":[6.93204,51.16826]},"properties":{"osm_key":"amenity","osm_value":"restaurant","type":"other","exact":true,"name":"Restaurant Olive","city":"Hilden"}},
-                {"type":"Feature","geometry":{"type":"Point","coordinates":[11.16463,46.67135]},"properties":{"osm_key":"place","osm_value":"town","type":"city","exact":false,"name":"Meran","countrycode":"IT","country":"Italien"}}]}""" }
+                {"type":"Feature","geometry":{"type":"Point","coordinates":[11.16463,46.67135]},"properties":{"osm_key":"place","osm_value":"town","type":"city","exact":false,"name":"Meran","countrycode":"IT","country":"Italien"}}],"coverage":${coverage()}}""" }
             assertEquals(listOf("Mittelstraße 40, address, Hilden", "Restaurant Olive, restaurant, Hilden", "Meran, place, Italien"),
                 both.search("Mittelstraße 40 Hilden", 51.17, 6.93).map { "${it.name}, ${it.kind}, ${it.address}" })
 
