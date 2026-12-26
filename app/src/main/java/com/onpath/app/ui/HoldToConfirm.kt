@@ -51,8 +51,8 @@ import androidx.compose.ui.layout.boundsInWindow
  */
 object HoldRule {
     /**
-     * How long the finger holds until the button fires by default (owner: "1 oder 2 Sekunden"; 1 s – a stop at the
-     * lights); the user's time comes from Settings → Navigation ([com.onpath.app.data.HoldSetting], [LocalHoldMs]).
+     * How long the finger holds until the button fires by default (owner: 0,5 s, the
+     * shortest lock); the user's time comes from Settings → Navigation ([com.onpath.app.data.HoldSetting], [LocalHoldMs]).
      */
     const val HOLD_MS = HoldSetting.DEFAULT_MS
     /** How long "Gedrückt halten" shows after a release before the end. */

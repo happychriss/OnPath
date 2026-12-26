@@ -7,27 +7,27 @@ import org.junit.Test
 
 /** The lock as "hold to confirm" (owner 2026-11-06, variant A): only a full band fires; an early release goes back + hint. */
 class HoldRuleTest {
-    @Test fun theBandFillsInOneSecond() {
+    @Test fun theBandFillsInHalfASecond() {
         assertEquals(0f, HoldRule.progress(0), 0.001f)
-        assertEquals(0.5f, HoldRule.progress(500), 0.001f)
-        assertEquals(1f, HoldRule.progress(1_000), 0.001f)
+        assertEquals(0.5f, HoldRule.progress(250), 0.001f)
+        assertEquals(1f, HoldRule.progress(500), 0.001f)
         assertEquals(1f, HoldRule.progress(5_000), 0.001f)
         assertEquals(0f, HoldRule.progress(-20), 0.001f)
     }
 
     @Test fun onlyAFullBandFires() {
-        assertFalse(HoldRule.fires(HoldRule.progress(999)))
-        assertTrue(HoldRule.fires(HoldRule.progress(1_000)))
+        assertFalse(HoldRule.fires(HoldRule.progress(499)))
+        assertTrue(HoldRule.fires(HoldRule.progress(500)))
     }
 
     @Test fun aShortTapGoesBackWithTheHint() {
         assertEquals(HoldRule.Release.BACK_WITH_HINT, HoldRule.release(HoldRule.progress(120)))
-        assertEquals(HoldRule.Release.BACK_WITH_HINT, HoldRule.release(HoldRule.progress(990)))
-        assertEquals(HoldRule.Release.FIRED, HoldRule.release(HoldRule.progress(1_200)))
+        assertEquals(HoldRule.Release.BACK_WITH_HINT, HoldRule.release(HoldRule.progress(490)))
+        assertEquals(HoldRule.Release.FIRED, HoldRule.release(HoldRule.progress(600)))
     }
 
     @Test fun aSecondTouchWhileTheBandRunsBackContinuesFromThere() {
-        assertEquals(1f, HoldRule.progress(600, from = 0.4f), 0.001f)
+        assertEquals(1f, HoldRule.progress(300, from = 0.4f), 0.001f)
     }
 
     @Test fun theBandRunsBackQuicklyAndShorterFromLess() {
