@@ -238,7 +238,7 @@ class SearchSession(
 
             override fun online(text: String): List<Place> = if (provider == null) emptyList() else try {
                 val addr = ensureAddresses()
-                OnlineRanking.rank(provider.search(text, ctx.refLat, ctx.refLon, 10), ctx.refLat, ctx.refLon,
+                OnlineRanking.rank(provider.search(text, ctx.refLat, ctx.refLon), ctx.refLat, ctx.refLon,
                     addr.countryNear(ctx.refLat, ctx.refLon), OnlineRanking.queryTowns(text, addr.townsNamed(SearchText.tokens(text))))
             } catch (e: Exception) {
                 Problems.info("search", "Online search for a shared place failed (offline or server unreachable)", e); emptyList()
@@ -346,7 +346,7 @@ class SearchSession(
         val named = addr.townsNamed(SearchText.tokens(s.text))
         val (bLat, bLon) = searchCentre(s, named)
         try {
-            val r = if (again) provider.searchAgain(s.text, bLat, bLon, 20) else provider.search(s.text, bLat, bLon, 20)
+            val r = if (again) provider.searchAgain(s.text, bLat, bLon) else provider.search(s.text, bLat, bLon)
             onlineAnswer(s, r, bLat, bLon, addr.countryNear(s.ctx.refLat, s.ctx.refLon), named)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Problems.info("search", what, e); null
