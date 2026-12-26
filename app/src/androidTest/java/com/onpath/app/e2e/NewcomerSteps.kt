@@ -135,6 +135,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         fix = meran
         feedGps()
         h.networkPositionAt(meran.lat, meran.lon)
+        h.voiceQuietButOn()
         // a phone asked before: after one "Don't allow" Android's dialog has another button (…deny_and_dont_ask_again_button) and
         // a second refusal is final – a fresh app was never asked (Pixel 7, 2026-12-26). The grant itself stays as it is.
         for (p in listOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"))

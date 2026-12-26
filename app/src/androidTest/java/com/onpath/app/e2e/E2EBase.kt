@@ -101,6 +101,17 @@ abstract class E2EBase {
     private var networkFaked = false
 
     /**
+     * The media volume on its lowest step for this test, back to what it was at the end: at 0 the app says „the voice does not speak“
+     * (a problem in the list), and a test phone left loud talks to the room (Pixel 7, 2026-12-26).
+     */
+    protected fun voiceQuietButOn() {
+        val audio = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.media.AudioManager::class.java) ?: return
+        if (volumeBefore == null) volumeBefore = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 1, 0)
+    }
+    private var volumeBefore: Int? = null
+
+    /**
      * The loading modal ("Loading the map for your area") lies over the map and takes every touch – on a fresh app it
      * opens for the own position (correct in the field). Tests that are not about loading wait until it is gone.
      */
@@ -178,6 +189,8 @@ abstract class E2EBase {
         finally { if (!keepTinyMap) clearTinyMapPackage(dataDir) } // also after a red test
         if (!keepTestGps) device.executeShellCommand("cmd location providers remove-test-provider gps")
         if (networkFaked && !keepTestGps) device.executeShellCommand("cmd location providers remove-test-provider network")
+        volumeBefore?.let { v -> InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.media.AudioManager::class.java)
+            ?.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, v, 0) }
         device.executeShellCommand("svc power stayon false") // the phone's normal screen timeout again
     }
 
@@ -710,6 +723,7 @@ abstract class E2EBase {
         val testClass: String get() = this@E2EBase.javaClass.simpleName
         fun launch(extraData: (File) -> Unit = {}, beforeLaunch: () -> Unit = {}) = this@E2EBase.launch(extraData, beforeLaunch)
         /** The activity started as a person opens the app (no data written): MainActivity, over the lock screen. */
+        fun voiceQuietButOn() = this@E2EBase.voiceQuietButOn()
         fun networkPositionAt(lat: Double, lon: Double) = this@E2EBase.networkPositionAt(lat, lon)
         fun startActivity() {
             scenario = ActivityScenario.launch(MainActivity::class.java)
