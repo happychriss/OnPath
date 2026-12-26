@@ -720,7 +720,8 @@ private fun OfflineInfoLine(text: String, state: OfflineReady.State?, button: St
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
     // outlined: the filled button of this sheet stays „Los geht’s“
-    if (button != null) androidx.compose.material3.OutlinedButton(onClick = onButton, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp)) {
+    if (button != null) androidx.compose.material3.OutlinedButton(onClick = onButton,
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.PlanAccent), modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp)) {
         Text(button, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
