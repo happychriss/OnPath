@@ -392,32 +392,50 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are · 2026-12-26 floating card: no step rows and no area count in the window, the status is MB or the step that runs, „Etwa 12 Min.“ while the server builds – the planner changed the same (WebWait.barLabel, loadoverlay.ts)",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "702f1ef28693b45de95dd0acc192ad04459a8f4a"
+      "blob": "7a443f0677b3248b65cd0b97f26ae60691399b88"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
+      "what": "how the card comes: 250 ms from the height of the plan card it covers, back the same way, without animations at once – floatcard.ts on a phone; on a computer the planner fades it in at the centre of the browser window (Chriss 2026-12-26)",
+      "web": [
+        "web/app/src/floatcard.ts",
+        "web/app/src/style.css"
+      ],
+      "blob": "194dbdd64de89698d0e3fb7829ff25bb35c26fad"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
+      "what": "the one floating card: title + time, bar, status, texts, question / answer, hint, buttons 43 : 57 (one alone full width, stacked when a word does not fit); on a guarded card no tap before it stood still for half a second – floatcard.ts",
+      "web": [
+        "web/app/src/floatcard.ts",
+        "web/app/src/style.css"
+      ],
+      "blob": "d6b225cf3db0fcfe7d334721a4e9e7dfd0880d37"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
-      "what": "form A's look: sign + title, the ONE bar with its number beside it, at most 3 step rows (✓ done, ● now, ○ later), the time left / why it waits, Cancel; paused = grey bar – loadoverlay.ts draw(), style.css .waitwin",
+      "what": "form A as what the floating card says: title (a sign only when offline or failed), the one time, one bar, one status line, the question that folds out, the hint, OK / Cancel – loadoverlay.ts draw(); a paused bar is grey",
       "web": [
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "774994af22681cadedaed4880f5fc7b7fb8a4c08"
+      "blob": "f19416b1403379ec42657106e6ccc61570d7176a"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
-      "what": "(moved to :state, web-ready: RouteWait, RouteWaitUi, WaitSign, WaitWindowUi, WaitButton, BesideRow) the route's wait (form A): the legs the router works on + „prüfen“ as steps, their shares (RouteShares), the check's time learned at the end, the legs' names „A → B“ (legLabels), the window after a slow second – WebWait.kt (route part), loadoverlay.ts plan(), main.ts planRun",
+      "what": "(moved to :state, web-ready: RouteWait, RouteWaitUi, WaitSign, WaitWindowUi, WaitButton, BesideRow) the route's wait (form A): the legs the router works on + „prüfen“ as steps, their shares (RouteShares), the check's time learned at the end, the legs' names „A → B“ (legLabels), the window after a slow second – WebWait.kt (route part), loadoverlay.ts plan(), main.ts planRun · 2026-12-26 the running step is the status line, the rows are gone from the window – loadoverlay.ts the same",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "20a221b003c8a4f505cd658549a8fc33caf121d7"
+      "blob": "82e7fb3c6adce0210d3b6f8b528aad81a2f18058"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -441,7 +459,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "ba7cef4617e360b5c9d9307462b86e6084cbdb66"
+      "blob": "47fcad41bb4f995b27faff024b4470205a8f91a5"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
@@ -3970,7 +3988,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "20a221b003c8a4f505cd658549a8fc33caf121d7",
+      "blob": "82e7fb3c6adce0210d3b6f8b528aad81a2f18058",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4003,7 +4021,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "702f1ef28693b45de95dd0acc192ad04459a8f4a",
+      "blob": "7a443f0677b3248b65cd0b97f26ae60691399b88",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
