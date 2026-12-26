@@ -18,14 +18,6 @@ class StreetNamesTest {
     @get:Rule val tmp = TemporaryFolder()
 
     // ---------------------------------------------------------------------------------------------- which name
-    @Test fun aStreetNameIsSaid() {
-        assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "minor", "name" to "Laurinstraße", "name_de" to "Laurinstraße"), "de"))
-        assertEquals("Galgenberger Weg", StreetNames.pick(mapOf("class" to "service", "name" to "Galgenberger Weg"), "de"))
-        // path / track / cycleway names come with the new cells (trim_base.sh keeps them at z14)
-        assertEquals("Am Rotkamp", StreetNames.pick(mapOf("class" to "path", "subclass" to "cycleway", "name" to "Am Rotkamp"), "de"))
-        assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "track", "name" to "Laurinstraße"), "en"))
-    }
-
     /** Never a route's name (captain): the way's name equal to a route relation's on it ("Neuss Rundweg A6"). */
     @Test fun neverARouteName() {
         assertNull(StreetNames.pick(mapOf("class" to "path", "name" to "Neanderlandsteig", "route_1_name" to "Neanderlandsteig"), "de"))
@@ -42,6 +34,12 @@ class StreetNamesTest {
      * Tyrol), else the local name – its FIRST part when there are several (captain 2026-12-09, 2026-12-26).
      */
     @Test fun theNameOnTheSignIsSaid() {
+        assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "minor", "name" to "Laurinstraße", "name_de" to "Laurinstraße"), "de"))
+        assertEquals("Galgenberger Weg", StreetNames.pick(mapOf("class" to "service", "name" to "Galgenberger Weg"), "de"))
+        // path / track / cycleway names come with the new cells (trim_base.sh keeps them at z14)
+        assertEquals("Am Rotkamp", StreetNames.pick(mapOf("class" to "path", "subclass" to "cycleway", "name" to "Am Rotkamp"), "de"))
+        assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "track", "name" to "Laurinstraße"), "en"))
+        // two languages on one sign
         val bozen = mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino", "name:de" to "Laurinstraße", "name:it" to "Via Laurino")
         assertEquals("Laurinstraße", StreetNames.pick(bozen, "de"))
         assertEquals("Laurinstraße", StreetNames.pick(bozen, "en"))     // no English part: the sign's first part

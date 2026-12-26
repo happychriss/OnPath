@@ -31,7 +31,7 @@ class PlaceNamesSearchTest {
         return tmp.newFolder().also { PmTiles.write(mapOf(t.id to PmTiles.gzip(t.bytes())), File(it, OfflineIndex.BASE)) }
     }
 
-    @Test fun aPlaceIsFoundByItsLocalNameAndTheOneInTheAppsLanguage() {
+    @Test fun aPlaceIsFoundByBothNamesAndAKeptOneStaysTheSamePlace() {
         val data = mapFolder(); val cache = tmp.newFolder()
         fun first(text: String) = OfflineIndex.load(data, cache).search(SearchQuery(text, null, 50.6, 15.6)).firstOrNull()?.place
         fun names(text: String) = first(text).let { it?.name to it?.second }
@@ -45,12 +45,10 @@ class PlaceNamesSearchTest {
         for (text in listOf("vrchlabi", "hohenelbe")) assertEquals(text, "Vrchlabí" to null, names(text))
         for (text in listOf("meran", "merano")) assertEquals(text, "Merano" to null, names(text))
         assertEquals("Москва" to "Moscow", names("moskau"))
-    }
 
-    /** Places kept or picked before the local names came first: they stay as they are, and are known as the same place. */
-    @Test fun aPlaceKeptUnderItsGermanNameStaysTheSamePlace() {
+        // places kept or picked before the local names came first: they stay as they are, and are known as the same place
         Locale.setDefault(Locale.GERMANY)
-        val now = OfflineIndex.load(mapFolder(), tmp.newFolder()).entries.map { it.place }.first { it.name == "Vrchlabí" }
+        val now = first("vrchlabi")!!
         val fromMap = SearchLines.decode(SearchLines.encode(Place(now.id, "Hohenelbe", "place", now.lat, now.lon, sub = "town", source = Place.Source.MAP)))!!
         val online = Place("o:N1", "Hohenelbe", "place", now.lat + 0.0002, now.lon, sub = "town", source = Place.Source.ONLINE)
         for (old in listOf(fromMap, online)) {
