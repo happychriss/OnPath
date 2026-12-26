@@ -115,12 +115,14 @@ object OnPathColors {
      */
     val PositionUnsure = Color(0xFF8A8F94)
 
-    // ---- Rest view while cycling (ui/RestView.kt): black = OLED pixels off; grey, not white, so it does not dazzle ----
+    // ---- Rest view while cycling (ui/RestView.kt): black = OLED pixels off; light grey, not white, so it does not dazzle ----
     val RestBackground = Color(0xFF000000)
-    /** Arrow and distance: 10:1 on black – readable at a glance in the sun at the phone's normal brightness. */
-    val RestInk = Color(0xFFB3B3B3)
-    /** Direction, time left, arrival, the tap hint: 6:1 on black (above the 4.5:1 text minimum). */
-    val RestDim = Color(0xFF8A8A8A)
+    /** Arrow and the numbers: 17:1 on black – readable at a glance in the sun (Chriss 2026-12-26: larger, brighter). */
+    val RestInk = Color(0xFFE6E6E6)
+    /** Direction: 10:1 on black. */
+    val RestDim = Color(0xFFB3B3B3)
+    /** The words under the numbers and the tap hint: 6:1 on black (above the 4.5:1 text minimum). */
+    val RestHint = Color(0xFF8A8A8A)
 
     // ---- Actions: one colour = one kind of action (owner, docs/design/ui-style.md "Colour rule") ----
     /**
@@ -215,13 +217,14 @@ object OnPathColors {
     val OnNavPauseTonal = Color(0xFF0D3A27)
 
     /**
-     * The elevation profile's steepness (owner, variant A: "ein Grün in Stufen, hell für flach, kräftig für
-     * steil" – was amber / orange / red): < 5 %, 5–10 %, 10–15 %, > 15 %.
+     * The elevation profile's fill by steepness (Chriss 2026-12-26, "Kräftiges Grün", no red): < 5 %, 5–10 %, 10–15 %,
+     * > 15 %. The line above it is [ProfileLine] everywhere, so the light steps keep a clear edge on the paper.
      */
-    val ProfileFlat = Color(0xFF8DBF9E)
-    val ProfileModerate = Color(0xFF5A9C74)
-    val ProfileSteep = Color(0xFF2F7A52)
+    val ProfileFlat = Color(0xFFD3E5D5)
+    val ProfileModerate = Color(0xFFA3CBAD)
+    val ProfileSteep = Color(0xFF5A9C74)
     val ProfileVerySteep = Color(0xFF17492F)
+    val ProfileLine = ProfileVerySteep
 
     /** The recording dot on Plan's tab while a tour records (owner): a clear red, a sign only. */
     val RecDot = Color(0xFFFF453A)
@@ -315,6 +318,13 @@ val OnPathType: Typography = Typography().let { t ->
     )
 }
 
+/** The rest view while cycling (`ui/RestView`): read from the handlebar in one glance, so far above [OnPathType]. */
+object OnPathRestType {
+    val distance: androidx.compose.ui.text.TextStyle = OnPathType.headlineMedium.copy(fontSize = 56.sp, lineHeight = 64.sp)
+    val word: androidx.compose.ui.text.TextStyle = OnPathType.titleLarge.copy(fontSize = 28.sp, lineHeight = 34.sp)
+    val value: androidx.compose.ui.text.TextStyle = OnPathType.titleLarge.copy(fontSize = 26.sp, lineHeight = 32.sp)
+}
+
 /**
  * The phone setup's reading size (owner on his Pixel: "kann ruhig eine Nummer größer sein"): the welcome
  * page and the guide steps are read once, calmly, on a page of their own – their text sits one step above the app's
@@ -370,6 +380,7 @@ object Instrument {
     /** The unit's size: one step down the scale (30 → 22, 22 → 16, 16 → 14); 14 and 12 stay (nothing below 14 to read). */
     fun unitSize(base: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.TextUnit = when {
         base == androidx.compose.ui.unit.TextUnit.Unspecified -> base
+        base.value > 30f -> base * 0.72f // the rest view's large distance
         base.value >= 30f -> 22.sp
         base.value >= 22f -> 16.sp
         base.value >= 16f -> 14.sp

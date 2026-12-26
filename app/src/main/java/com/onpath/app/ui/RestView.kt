@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
@@ -42,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,12 +62,14 @@ data class RestUi(
     val toGoS: Double? = null,
     /** Arrival clock "16:40"; null = none. */
     val arriveAt: String? = null,
+    /** Metres still to climb on the route; null = not known. */
+    val climbM: Double? = null,
 )
 
 /**
  * The rest view while cycling (owner, Settings → Navigation → Screen while cycling: Smart): far from the next
  * turn the map gives way to a black screen (OLED: black pixels are off) with the next turn's sign, the distance to it,
- * time left and arrival – dim grey, readable at a glance. A tap anywhere brings the full map ([SmartScreen.TAP_MS]).
+ * time left, metres still to climb and arrival – light grey, readable at a glance in the sun. A tap anywhere brings the full map ([SmartScreen.TAP_MS]).
  * The screen stays on (a tap must work); the map below draws nothing meanwhile (MapController.setQuiet).
  */
 @Composable
@@ -78,27 +82,43 @@ fun RestView(ui: RestUi, onTap: () -> Unit, modifier: Modifier = Modifier) {
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap)
         .clearAndSetSemantics { contentDescription = description; onClick(tapLabel) { onTap(); true } }
         .statusBarsPadding().navigationBarsPadding()) {
-        Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            CompositionLocalProvider(LocalContentColor provides OnPathColors.RestInk) {
-                RestSign(ui.event, Modifier.size(150.dp))
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // the middle takes what the bottom leaves; the sign gives way first (landscape, the largest font)
+            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                CompositionLocalProvider(LocalContentColor provides OnPathColors.RestInk) {
+                    RestSign(ui.event, Modifier.weight(1f, fill = false).sizeIn(maxWidth = SIGN, maxHeight = SIGN).aspectRatio(1f))
+                }
+                val big = restSize(OnPathRestType.distance)
+                Text(instrument(distance, big), style = big, color = OnPathColors.RestInk, maxLines = 1)
+                Text(label, style = OnPathRestType.word, color = OnPathColors.RestDim, textAlign = TextAlign.Center,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.height(12.dp))
-            Text(instrument(distance, MaterialTheme.typography.headlineMedium), style = MaterialTheme.typography.headlineMedium, color = OnPathColors.RestInk, maxLines = 1)
-            Text(label, style = MaterialTheme.typography.titleLarge, color = OnPathColors.RestDim, textAlign = TextAlign.Center,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val time = ui.toGoS?.let { Format.durationShort(it) }
-            val arrive = ui.arriveAt?.let { str(Res.string.nav_arrive) + " " + it }
-            if (time != null || arrive != null) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                time?.let { Text(instrument(it, MaterialTheme.typography.titleLarge), style = MaterialTheme.typography.titleLarge, color = OnPathColors.RestDim, maxLines = 1) }
-                arrive?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = OnPathColors.RestDim, maxLines = 1) }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                ui.toGoS?.let { RestValue(Format.durationShort(it), str(Res.string.nav_rest_time)) }
+                // nothing left to climb: no field
+                ui.climbM?.takeIf { Math.round(it) > 0 }?.let { RestValue("↑ ${Format.meters(it)}", str(Res.string.nav_rest_climb)) }
+                ui.arriveAt?.let { RestValue(it, str(Res.string.nav_arrive)) }
             }
-            Text(tapLabel, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.RestDim)
+            Text(tapLabel, Modifier.padding(bottom = 28.dp), style = MaterialTheme.typography.bodyMedium, color = OnPathColors.RestHint)
         }
     }
+}
+
+private val SIGN = 200.dp
+
+/** A number with its word under it: "40 min" / "noch"; the row's numbers share one baseline (the "↑" is a taller glyph). */
+@Composable
+private fun RowScope.RestValue(value: String, word: String) = Column(Modifier.alignByBaseline(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val st = restSize(OnPathRestType.value)
+    Text(instrument(value, st), style = st, color = OnPathColors.RestInk, maxLines = 1)
+    Text(word, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.RestHint, maxLines = 1)
+}
+
+/** The big numbers grow with the phone's font setting up to 1.3 times; beyond that they would not fit in one line. */
+@Composable
+private fun restSize(t: TextStyle): TextStyle {
+    val k = minOf(1f, 1.3f / LocalDensity.current.fontScale)
+    return t.copy(fontSize = t.fontSize * k, lineHeight = t.lineHeight * k)
 }
 
 /** The turn card's sign, large: roundabout drawing, turn arrow, or a flag for the destination (colour from LocalContentColor). */

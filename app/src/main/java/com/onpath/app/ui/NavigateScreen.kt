@@ -990,9 +990,10 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         if (line == null || remaining == null) null
         else cues.roundabout(line, nav?.version ?: 0, (total - remaining.distanceM).coerceAtLeast(0.0))?.angle
     }
-    // the map badge shows the drawn arrow – not while the card says "Roundabout" (it would say left / right there)
+    // the map shows the arrow on the route – not while the card says "Roundabout" (it would say left / right there)
     val shownTurn = next?.first?.takeIf { turnHint(next.first.kind to next.second, roundabout)?.roundabout == null }
-    LaunchedEffect(shownTurn) { vm.navTurn = shownTurn }
+    val turnArrow = remember(line, shownTurn) { shownTurn?.let { t -> line?.let { com.onpath.app.map.TurnArrow.of(it, t) } } }
+    LaunchedEffect(turnArrow) { vm.navTurn = turnArrow }
     DisposableEffect(Unit) { onDispose { vm.navTurn = null } }
     // provisional: the service knows no position yet – its time state ("no GPS") does not apply, the plain model counts
     val tt = rec?.time?.takeIf { prov == null }
@@ -1119,7 +1120,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
                     onPause = com.onpath.app.recording.DemoLocation::setPaused)
             } })
         }
-        RestLayer(restTarget?.takeIf { rest }?.let { RestUi(it.event, it.distanceM, ui.toGo?.timeS, ui.arriveAt) },
+        RestLayer(restTarget?.takeIf { rest }?.let { RestUi(it.event, it.distanceM, ui.toGo?.timeS, ui.arriveAt, ui.toGo?.ascentM) },
             onTap = ScreenTouch::note)
     }
 }
