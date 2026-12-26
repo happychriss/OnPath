@@ -381,8 +381,10 @@ abstract class SearchState(
     /** Online stage: the provider's [results] ranked (the user's country [userCc] first), the best 10. */
     fun onlineAnswer(s: Search, results: List<Place>, lat: Double, lon: Double, userCc: String?, named: List<AddressFile.Town>): OnlineAnswer {
         val towns = OnlineRanking.queryTowns(s.text, named)
-        // of a long answer the full matches stay
-        return OnlineAnswer(OnlineRanking.rank(results, lat, lon, userCc, towns, s.text).sortedBy { !SearchRanking.fullMatch(it, s.text) }.take(10), towns, lat, lon)
+        val ranked = OnlineRanking.rank(results, lat, lon, userCc, towns, s.text)
+        // of a long answer the full matches stay; OnPath's own search is short and keeps its order
+        val best = if (ranked.all { it.exact != null }) ranked else ranked.sortedBy { !SearchRanking.fullMatch(it, s.text) }
+        return OnlineAnswer(best.take(10), towns, lat, lon)
     }
 
     /** The online answer (null = none: offline or the server unreachable) is there; the driver checked [current] and waited for the offline part. */
