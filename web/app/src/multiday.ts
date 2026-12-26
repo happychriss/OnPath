@@ -313,7 +313,7 @@ export class MultiDay {
     if (key === this.viewFor && this.view) { this.box.hidden = false; return; }
     const my = ++this.viewAsk;
     // the day ends are named after the places nearby (the planner's place index of the map areas along the route)
-    void this.h.searchAreas().catch((e) => console.warn('[Problems] WARN days: no place names for the day ends', e)).then(() => new Promise((r) => setTimeout(r, 1500))).then(() => this.days()).then((v) => {
+    void this.h.searchAreas().catch((e) => console.warn('[Problems] WARN days: no place names for the day ends', e)).then(() => this.days()).then((v) => {
       if (my !== this.viewAsk) return;
       this.view = v; this.viewFor = v ? key : ''; this.viewPlan = plan;
       this.overview(); this.symbols(); this.borders(); this.nightTitles();
