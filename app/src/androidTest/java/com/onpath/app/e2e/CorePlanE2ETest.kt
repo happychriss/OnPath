@@ -303,7 +303,8 @@ class CorePlanE2ETest : E2EBase() {
 
     /**
      * Chriss 2026-12-26: the box before the start takes the place of the card „Los geht’s“ was tapped on. A double tap there must
-     * neither cancel nor confirm it: the box stays, no tour starts, the points stay.
+     * neither cancel nor confirm it: the box stays, no tour starts, the points stay. The finger goes on tapping until the box has
+     * been there for 400 ms, so some taps meet its button however slow the emulator is.
      */
     private fun aSecondTapOnLosGehtsChangesNothing() {
         fun box(): Boolean { var b = false; scenario.onActivity { a -> b = vm(a).tourSession.startBox != null }; return b }
@@ -315,22 +316,30 @@ class CorePlanE2ETest : E2EBase() {
         pause(500, "the plan's card is back")
         val go = findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 5_000)!!.visibleCenter
         val hands = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
-        repeat(2) {
+        fun tap() {
             val down = android.os.SystemClock.uptimeMillis()
             for ((what, at) in listOf(android.view.MotionEvent.ACTION_DOWN to down, android.view.MotionEvent.ACTION_UP to down + 40)) {
                 pause((at - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0), "a finger's tap")
                 val e = android.view.MotionEvent.obtain(down, at, what, go.x.toFloat(), go.y.toFloat(), 0).apply { source = android.view.InputDevice.SOURCE_TOUCHSCREEN }
                 hands.injectInputEvent(e, false); e.recycle()
             }
-            pause(160, "a double tap's pause")
+        }
+        val end = android.os.SystemClock.uptimeMillis() + 10_000
+        var seen = 0L
+        while (android.os.SystemClock.uptimeMillis() < (if (seen > 0) seen + 400 - 40 else end)) {
+            tap()
+            pause(60, "a double tap's pause")
+            if (seen == 0L && box()) seen = android.os.SystemClock.uptimeMillis()
         }
         waitUntil("the box is there – ${state()}", 10_000) { box() }
         pause(1_000, "proving the second tap did nothing")
         var rec = true; scenario.onActivity { a -> rec = vm(a).recState.value != null }
         assertTrue("the second tap changed something: box ${box()}, recording $rec, points ${points()} of $before – ${state()}", box() && !rec && points() == before)
-        // the case is real: the box's buttons are where that finger was
-        val under = findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 5_000)!!.visibleBounds
-        assertTrue("under the finger lies the box's own „Los geht’s“, never „Abbrechen“ ($go, $under)", go.y in under.top - 60..under.bottom + 60 && go.x > under.left - 200)
+        // the case is real: the box's own „Los geht’s“ (the one beside „Abbrechen“) is where that finger was
+        val cancel = findFresh(By.text(Txt.s(Res.string.common_cancel)), 5_000)!!.visibleBounds
+        val under = device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).map { it.visibleBounds }.minByOrNull { kotlin.math.abs(it.centerY() - cancel.centerY()) }!!
+        assertTrue("under the finger lies the box's own „Los geht’s“, never „Abbrechen“ (finger $go, Los geht's $under, Abbrechen $cancel)",
+            go.y in under.top - 60..under.bottom + 60 && go.x > cancel.right)
         shot("double-tap")
     }
 
