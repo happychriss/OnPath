@@ -200,6 +200,7 @@ export async function search(text, near, reader) {
   // a kind that the query names: rows of that kind have the word, the others are not meant
   const kindMask = (k) => asked.reduce((m, a, b) => (a && a.split(" ").includes(k) ? m | 1 << b : m), 0);
   const kindValue = (k) => (!wanted ? 0 : wanted.split(" ").includes(k) ? 1 : -1.5);
+  const strayed = (h, lat, lon) => (h.typos && km(near.lat, near.lon, lat, lon) > FAR.km ? 1 : 0); // a similar name on another continent
   const exact = (h, mask) => h.typos === 0 && (mask & must) === must;
   // a word for a kind is not looked up beside others: thousands of names say "Hotel"; the names that the others find tell
   const dull = words.map((w) => KIND.has(w) && !alsoTown(w)), [{ common }] = await reader.step("lists", () => Promise.all(LISTS.map((l) => reader.where(l))));
@@ -239,9 +240,9 @@ export async function search(text, near, reader) {
       if (!TOWNS.has(towns.kindOf(i))) continue;
       const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = towns.wordsIn(i);
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
-      const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
+      const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
       // a place that is called just so, above all near by, stands before bigger ones that only begin so ("Forest" before "Forest Hills")
-      const said = h.begun || h.typos || (h.mask & full) !== full || unsaid(towns.name(i), words) ? 0 : km(near.lat, near.lon, lat, lon) < 50 ? 3 : 1;
+      const said = wanted || h.begun || h.typos || (h.mask & full) !== full || unsaid(towns.name(i), words) ? 0 : km(near.lat, near.lon, lat, lon) < 50 ? 3 : 1;
       // "Brocken" is also one of Schierke's names
       if ((h.mask & full) === full) rows.push({ names: towns, i, lat, lon, imp, value: value + 2 + kindValue("town") - noStreet(towns.name(i)) - (byOtherName(towns.name(i), h, words) ? 2 : 0) + said, exact: exact(h, h.mask), begun: h.begun, town: true });
       // the town usually ends the query, or begins it ("Hilden Olive")
@@ -271,7 +272,7 @@ export async function search(text, near, reader) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const own = peaks.wordsIn(i);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(kind) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(kind) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
@@ -325,7 +326,8 @@ async function finish(rows, number, reader, near) {
     const whole = exact.some((r) => !r.begun), known = Math.max(...exact.map((r) => r.imp));
     const famous = rows.filter((r) => !r.exact && r.town && r.imp >= known + (whole ? FAMOUS.whole : FAMOUS.begun)).slice(0, 2);
     const far = exact.every((r) => r.imp < FAR.imp && km(near.lat, near.lon, r.lat, r.lon) > FAR.km);
-    shown = far ? [...exact.slice(0, ROWS / 2), ...rows.filter((r) => !r.exact)] : whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
+    const similar = rows.filter((r) => !r.exact).slice(0, ROWS / 2), first = whole ? 2 : 0;
+    shown = far ? [...exact.slice(0, first), ...similar, ...exact.slice(first)] : whole ? [...exact.slice(0, ROWS - famous.length), ...famous] : [...famous, ...exact];
   }
   // a street comes in several pieces (at the borders of areas, towns and districts): the piece that has the house stands for all
   const twin = (a, b) => a.name === b.name && (a.kind === "street") === (b.kind === "street") && km(a.lat, a.lon, b.lat, b.lon) < (a.kind === "street" ? 1.5 : 0.1);
