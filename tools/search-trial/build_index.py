@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Build the search trial's index files (README.md).
 
-  build_index.py OUT_DIR towns [CC.places.tsv …]  # the towns of Europe, from Overture's open divisions (needs pyarrow); with
+  build_index.py OUT_DIR towns [CC.places.tsv …]  # the towns of the world, from Overture's open divisions (needs pyarrow); with
                                                   # extract_cells.py's places and after "cells": also districts, more names,
                                                   # and the map cells in which a town has streets
   build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py; stations and well-known sights; after
                                                   # "towns", which say on which side of a border a place lies
-  build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
+  build_index.py OUT_DIR cells PARTS_DIR          # every map cell, from extract_cells.py's output
 
   build_index.py OUT_DIR shards                   # after "towns" and "peaks": both lists cut into small pieces by the letters
                                                   # of their words, so that a question reads only the pieces of its own words
+The country's code is how the name of an extract's file begins; "HT_DO.…" holds two countries, "US-west.…" a part of one.
 
-Output: towns.bin.gz, peaks.bin.gz, and the names and house numbers of all cells in pack-N.bin, read in ranges (cells.json.gz).
+Output: towns.bin.gz, peaks.bin.gz (only for "shards" and ask_questions.mjs), and what goes online: the names and house numbers of all cells
+in cells-N.bin and the pieces in pieces-N.bin, read in ranges, and where each of them is: cells.dir.gz and pieces.dir.gz.
 
 A names file (gzip): one JSON header line padded to 4 bytes, then the sections the header lists, in order. Words are
 grouped by length, so the worker compares a query word with every word of a similar length without unpacking anything.
@@ -26,11 +28,11 @@ from array import array
 from collections import Counter, defaultdict
 
 OVERTURE = "overturemaps-us-west-2/release/2026-12-16.0/theme=divisions/type=division/"
-EUROPE = tuple(map(float, os.environ["BOX"].split())) if "BOX" in os.environ else (-25.0, 34.0, 40.0, 71.0)
 PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
-NOT_EUROPE = "MA DZ TN LY EG SY LB IL PS JO IQ SA IR EH".split()  # inside the box, but nobody's names or streets are in the index
+# countries where a town with a German name shows that first ("Bozen / Bolzano"); elsewhere the local name stands first ("京都市 / Kyoto")
+GERMAN_FIRST = set("AD AL AT BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK".split())
 
 
 def normalize(s):
@@ -133,20 +135,30 @@ def write_names(path, items, quiet=False):
           f"{(len(head) + len(body)) / 1e6:.1f} MB unpacked")
 
 
+def is_latin(s):
+    return not re.search("[^\\W\\d_a-zA-Z\u00c0-\u024f\u1e00-\u1eff]", s)
+
+
+def beside(name, others):
+    """A name in another script with one that everyone can read: "京都市 / Kyoto"."""
+    return name if is_latin(name) else next((f"{name} / {o}" for o in others if o and is_latin(o)), name)
+
+
+def codes_of(path):
+    """The countries of an extract, from the name of its file."""
+    return re.split("[-.]", os.path.basename(path))[0].split("_")
+
+
 def build_towns(out, places):
     import pyarrow.compute as pc
     import pyarrow.dataset as ds
     import pyarrow.fs as fs
-    w, s, e, n = EUROPE
-    b = lambda k: pc.field("bbox", k)
-    where = (b("xmin") > w) & (b("xmin") < e) & (b("ymin") > s) & (b("ymin") < n) & (pc.field("subtype") == "locality")
+    where = pc.field("subtype") == "locality"
     where &= pc.field("class").is_null() | pc.field("class").isin(list(CLASS_IMP))  # no class: a few bigger places, e.g. Meran
-    table = ds.dataset(OVERTURE, filesystem=fs.S3FileSystem(anonymous=True, region="us-west-2"), format="parquet").to_table(
+    rows = ds.dataset(OVERTURE, filesystem=fs.S3FileSystem(anonymous=True, region="us-west-2"), format="parquet").to_batches(
         columns=["names", "bbox", "class", "population", "country"], filter=where)
     items = []
-    for r in table.to_pylist():
-        if r["country"] in NOT_EUROPE:
-            continue
+    for r in (r for batch in rows for r in batch.to_pylist()):
         name = r["names"]["primary"]
         others = {v for k, v in (r["names"]["common"] or []) if k in LANGS and v != name}
         words = words_of(name, *others)
@@ -155,15 +167,19 @@ def build_towns(out, places):
         full = {normalize(n) for n in (name, *others)}
         pop = r["population"] or 0
         imp = round(10 * math.log10(pop)) if pop > 10 else CLASS_IMP.get(r["class"], 25) - 5
-        german = next((v for k, v in (r["names"]["common"] or []) if k == "de"), None)
-        own = " - ".join(n for n in name.split(" - ") if n != german)  # "Bolzano - Bozen"
-        shown = f"{german} / {own}" if german and own and german != name else name
+        by = dict(r["names"]["common"] or [])
+        if r["country"] in GERMAN_FIRST:
+            german = by.get("de")
+            own = " - ".join(n for n in name.split(" - ") if n != german)  # "Bolzano - Bozen"
+            shown = f"{german} / {own}" if german and own and german != name else name
+        else:
+            shown = beside(name, [by[k] for k in ("de", "en", "fr") if k in by])
         items.append({"name": shown, "words": words, "imp": min(255, imp), "kind": r["class"] or "town", "area": r["country"] or "", "full": full,
                       "lat": round(r["bbox"]["ymin"] * 1e5), "lon": round(r["bbox"]["xmin"] * 1e5)})
     with open(os.path.join(out, "countries.tsv"), "w", encoding="utf-8") as f:
         f.writelines(f"{i['area']}\t{i['lat']}\t{i['lon']}\n" for i in items)
     if places:
-        add_places(items, places)
+        add_places(items, places, Countries(os.path.join(out, "countries.tsv")))
         add_cells(items, os.path.join(out, "extent.tsv"))
     items.sort(key=lambda i: (-i["imp"], i["name"]))
     write_names(os.path.join(out, "towns.bin.gz"), items)
@@ -190,7 +206,7 @@ class Near:
         return best and best[1]
 
 
-def add_places(items, paths):
+def add_places(items, paths, countries):
     """OpenStreetMap's other names of the towns, and the districts, which Overture's towns leave out."""
     near, new, named = Near(items), 0, 0
     for path in paths:
@@ -206,7 +222,9 @@ def add_places(items, paths):
                 named += not words <= it["words"]
                 it["words"], it["full"] = it["words"] | words, it["full"] | full
                 continue
-            it = {"name": name, "words": words, "full": full, "kind": kind, "area": os.path.basename(path)[:2], "lat": lat, "lon": lon,
+            codes = codes_of(path)
+            it = {"name": name if codes[0] in GERMAN_FIRST else beside(name, names[1:]), "words": words, "full": full, "kind": kind,
+                  "area": codes[0] if len(codes) == 1 else countries.of(lat, lon, codes), "lat": lat, "lon": lon,
                   "imp": min(255, round(10 * math.log10(pop))) if pop > 10 else {"city": 45, "town": 35, "village": 20, "borough": 28}.get(kind, 22)}
             items.append(it)
             near.add(it)
@@ -284,20 +302,20 @@ def build_peaks(out, files):
     for path in files:
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
-            words, cc = peak_words(name, *others.split("|")), os.path.basename(path)[:2]
+            words, codes = peak_words(name, *others.split("|")), codes_of(path)
             if kind != "train" and osm in seen:  # near a border it stands in both countries' extracts
-                seen[osm].append(cc)
+                seen[osm] += [c for c in codes if c not in seen[osm]]
                 continue
             if not words:
                 continue
-            seen[osm] = [cc]
+            seen[osm] = codes
             imp = worth(kind, ele, known)
             count[kind, imp is not None] += 1
             if imp is None:
                 continue
             if kind == "attraction" and words & AIRPORT:
                 kind = "airport"
-            items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": cc, "osm": osm,
+            items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": words, "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     for it in items:
         if len(seen[it["osm"]]) > 1:
@@ -314,6 +332,7 @@ def cell_items(paths):
     """The names of one cell from all countries that share it, and their house numbers as one block."""
     items, houses = [], bytearray()
     for path in paths:
+        german_first = codes_of(os.path.dirname(path))[0] in GERMAN_FIRST
         for line in open(path, encoding="utf-8"):
             kind, name, others, area, imp, lat, lon, numbers = line.rstrip("\n").split("\t")
             words = words_of(name, *others.split("|"))
@@ -324,7 +343,7 @@ def cell_items(paths):
             if not words:
                 continue
             block = numbers.replace(":", "\t").replace("|", "\n").encode()
-            items.append({"name": name, "words": words, "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon),
+            items.append({"name": name if german_first else beside(name, others.split("|")), "words": words, "imp": int(imp), "kind": kind, "area": area, "lat": int(lat), "lon": int(lon),
                           "houses": (len(houses), len(block))})
             houses += block
     return items, houses
@@ -354,7 +373,7 @@ def build_cells(out, parts):
     from multiprocessing import Pool
     os.makedirs(os.path.join(out, "cells"), exist_ok=True)
     cells = defaultdict(list)
-    for path in sorted(glob(os.path.join(parts, "??", "*.tsv"))):
+    for path in sorted(glob(os.path.join(parts, "*", "*.tsv"))):
         cells[os.path.basename(path)[:-4]].append(path)
     with Pool() as pool:
         done = pool.map(build_one, [(out, c, p) for c, p in sorted(cells.items())], chunksize=20)
@@ -366,30 +385,56 @@ def build_cells(out, parts):
     pack(out)
 
 
+class Packs:
+    """Many small files in a few big ones, read in ranges: 100,000 files would take hours to put online. A file is known by its place in
+    all packs together, counted in steps of 4 bytes, so that 32 bits are enough."""
+    def __init__(self, out, name):
+        self.path, self.at, self.starts, self.f = os.path.join(out, name), 0, [], None
+
+    def add(self, data):
+        if not self.f or self.at - self.starts[-1] + len(data) > PACK:
+            self.close()
+            self.f = open(f"{self.path}-{len(self.starts)}.bin", "wb")
+            self.starts.append(self.at)
+        place, data = self.at, data + b"\0" * (-len(data) % 4)
+        self.f.write(data)
+        self.at += len(data)
+        return place // 4
+
+    def close(self):
+        if self.f:
+            self.f.close()
+
+
+def write_list(path, packs, sections, **more):
+    """Where the files of the packs are (Where in src/names.js): a names file's header line, and its sections."""
+    packs.close()
+    head = json.dumps({"starts": packs.starts, "sections": [[k, len(b)] for k, b in sections], **more}, separators=(",", ":")).encode()
+    head += b" " * (3 - len(head) % 4) + b"\n"
+    with open(path, "wb") as f:
+        f.write(gzip.compress(head + b"".join(b + b"\0" * (-len(b) % 4) for _, b in sections), 9, mtime=0))
+
+
 def pack(out):
-    """All cells in a few big files, read in ranges: 25,000 small files would take hours to put online. cells.json.gz says
-    where each cell is: its pack, offset and length, then the pack and offset of its house numbers."""
-    folder, where, packs = os.path.join(out, "cells"), {}, 0
-    names = sorted(f[:-7] for f in os.listdir(folder) if f.endswith(".bin.gz"))
+    """The names of all cells, then their house numbers."""
+    folder, packs = os.path.join(out, "cells"), Packs(out, "cells")
+    number = lambda name: (lambda x, y: x << 10 | y)(*map(int, name.split("-")))
+    names = sorted((f[:-7] for f in os.listdir(folder) if f.endswith(".bin.gz")), key=number)
+    place, length = {}, array("I")
     for ending in (".bin.gz", ".houses"):
-        f, size = None, 0
+        place[ending] = array("I")
         for name in names:
-            with open(os.path.join(folder, name + ending), "rb") as c:
+            path = os.path.join(folder, name + ending)
+            with open(path, "rb") as c:
                 data = c.read()
-            os.remove(os.path.join(folder, name + ending))
-            if not f or size + len(data) > PACK:
-                if f:
-                    f.close()
-                f, size, packs = open(os.path.join(out, f"pack-{packs}.bin"), "wb"), 0, packs + 1
-            where.setdefault(name, []).extend([packs - 1, size, len(data)] if ending == ".bin.gz" else [packs - 1, size])
-            f.write(data)
-            size += len(data)
-        if f:
-            f.close()
+            os.remove(path)
+            place[ending].append(packs.add(data))
+            if ending == ".bin.gz":
+                length.append(len(data))
     os.rmdir(folder)
-    with open(os.path.join(out, "cells.json.gz"), "wb") as f:
-        f.write(gzip.compress(json.dumps(where, separators=(",", ":")).encode(), 9, mtime=0))
-    print(f"{len(where)} cells in {packs} packs")
+    write_list(os.path.join(out, "cells.dir.gz"), packs, [("cells", array("I", map(number, names)).tobytes()), ("place", place[".bin.gz"].tobytes()),
+                                                          ("length", length.tobytes()), ("houses", place[".houses"].tobytes())])
+    print(f"{len(names)} cells in {len(packs.starts)} packs, {packs.at / 1e6:.0f} MB")
 
 
 def read_names(path):
@@ -419,18 +464,45 @@ def read_names(path):
     return items
 
 
-def shard_keys(word):
-    """The pieces in which a word stands – the same letters as piecesOf in src/names.js looks up. a: how it begins; b and c: without
-    its second and its first letter, for a mistake there. A pair of Chinese or Japanese letters: the first one, in 256 heaps."""
-    if word.startswith("0z"):
-        return ["a0z" + word[3:5]]
-    if len(word) < 4 or not word.isalpha():
-        return ["a" + word[:2]]
-    return ["a" + word[:2], "b" + word[0] + word[2], "c" + word[1:3]]
+def zone_of(lat, lon):
+    """The part of the world, as zoneOf in src/names.js: only there a small place is found with a mistake in its first letters."""
+    if lon < -30:
+        return "n" if lat > 15 else "s"
+    if lon < 60:
+        return "e" if lat > 34 else "a"
+    if lat > 45:
+        return "r"
+    return "i" if lon < 92 else "c" if lat > 21 else "o"
 
 
-def write_shard(job):
-    path, items = job
+def near_keys(word):
+    """The pieces for a mistake in the first letters – the same as piecesOf in src/names.js looks up. x: the first two letters; b and c:
+    without the second and without the first one."""
+    return ["x" + word[:2], "b" + word[0] + word[2], "c" + word[1:3]] if len(word) > 3 and word.isalpha() else []
+
+
+# words that only join others, as in src/search.js: a question never looks for them, unless a name begins with them ("Las Palmas")
+JOIN = set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split())
+COMMON = 300   # so many names have a common word
+HEAVY = 4000   # so many, and a question that has another word does not read the pieces of this one
+FULL = 12000   # names in one piece, about 400 kB: more, and it is cut by the next letter
+TOP = 1500     # the most important names of a piece that was cut stay in it, for a word that is not typed to its end
+WIDE = 38      # a town of 6,000: found from everywhere in the world, also with a mistake in its first letters
+ITEMS, COUNT = [], Counter()  # for the processes that write the pieces
+
+
+def write_piece(job):
+    path, key, ids = job
+    items = []
+    for n in ids:
+        it = ITEMS[n]
+        if key[0] == "a":
+            words = [w for w in it["words"] if w.startswith(key[1:])]
+        else:
+            words = [w for w in it["words"] if key[:3] in near_keys(w)]
+        # a common word that only another of its names says ("Hotel"): in all its pieces, for the search does not load that word's own
+        alias = {w for w in it["words"] if COUNT[w] > COMMON and w not in JOIN} - words_of(it["name"])
+        items.append({**it, "words": {*words, *alias}, "id": n})
     write_names(path, items, quiet=True)
     with open(path, "rb") as f:
         data = f.read()
@@ -438,38 +510,52 @@ def write_shard(job):
     return data
 
 
-# words that only join others, as in src/search.js: a question never looks for them, unless a name begins with them ("Las Palmas")
-JOIN = set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split())
-COMMON = 300  # so many names have a common word
-
-
 def build_shards(out):
-    from multiprocessing import Pool
-    items = read_names(os.path.join(out, "towns.bin.gz")) + read_names(os.path.join(out, "peaks.bin.gz"))
-    shards, count = defaultdict(list), Counter(w for it in items for w in it["words"])
-    for n, it in enumerate(items):
-        by, begins = defaultdict(list), {n.split()[0] for n in map(normalize, it["name"].split(" / ")) if n.split()}
-        for w in it["words"]:
-            if w in JOIN and w not in begins:
-                continue
-            for k in shard_keys(w):
-                by[k].append(w)
-        # a common word that only another of its names says ("Hotel"): in all its pieces, for the search does not load that word's own
-        alias = {w for w in it["words"] if count[w] > COMMON and w not in JOIN} - words_of(it["name"])
-        for k, words in by.items():
-            words = {*words, *alias}
-            shards[k].append({**it, "words": words, "id": n})
-    keys, where, sizes, at = sorted(shards), {}, [], 0
-    with open(os.path.join(out, "shards.bin"), "wb") as f, Pool() as pool:
-        for k, data in zip(keys, pool.imap(write_shard, ((os.path.join(out, k + ".tmp"), shards[k]) for k in keys), chunksize=8)):
-            where[k] = [at, len(data)]
-            f.write(data)
-            at += len(data)
-            sizes.append(len(data))
-    with open(os.path.join(out, "shards.json.gz"), "wb") as f:
-        f.write(gzip.compress(json.dumps(where, separators=(",", ":")).encode(), 9, mtime=0))
-    sizes.sort()
-    print(f"{len(items)} names in {len(keys)} pieces, {at / 1e6:.0f} MB, median {sizes[len(sizes) // 2] / 1e3:.0f} kB, largest {sizes[-1] / 1e6:.2f} MB")
+    from multiprocessing import get_context
+    ITEMS.extend(read_names(os.path.join(out, "towns.bin.gz")) + read_names(os.path.join(out, "peaks.bin.gz")))
+    COUNT.update(w for it in ITEMS for w in it["words"])
+    by_word, pieces = defaultdict(lambda: array("I")), defaultdict(lambda: array("I"))
+    for n, it in enumerate(ITEMS):
+        begins = {n.split()[0] for n in map(normalize, it["name"].split(" / ")) if n.split()}
+        zone = "w" if it["imp"] >= WIDE else zone_of(it["lat"] / 1e5, it["lon"] / 1e5)
+        words = [w for w in it["words"] if w not in JOIN or w in begins]
+        for w in words:
+            by_word[w].append(n)
+        for k in {k + zone for w in words for k in near_keys(w)}:
+            pieces[k].append(n)
+    best = lambda ids, most: sorted(ids, key=lambda n: (-ITEMS[n]["imp"], n))[:most]
+
+    def cut(prefix, words):
+        """a: the words that begin with the prefix. Too many names: one piece for each next letter, and here only the word itself and the most important ones."""
+        ids = {n for w in words for n in by_word[w]}
+        if len(prefix) > 2 and len(ids) <= FULL or len(prefix) > 9:
+            pieces["a" + prefix] = array("I", best(ids, FULL))
+            return
+        pieces["a" + prefix] = array("I", sorted({*best(by_word.get(prefix, ()), FULL), *best(ids, TOP)}))
+        longer = defaultdict(list)
+        for w in words:
+            if len(w) > len(prefix):
+                longer[w[:len(prefix) + 1]].append(w)
+        for p, some in longer.items():
+            cut(p, some)
+
+    first = defaultdict(list)
+    for w in by_word:
+        first[w[0]].append(w)
+    for p, words in first.items():
+        cut(p, words)
+    heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN}
+    keys, packs, place, length = sorted(pieces), Packs(out, "pieces"), array("I"), array("I")
+    with get_context("fork").Pool(maxtasksperchild=40) as pool:
+        for data in pool.imap(write_piece, ((os.path.join(out, k + ".tmp"), k, pieces[k]) for k in keys), chunksize=8):
+            place.append(packs.add(data))
+            length.append(len(data))
+    write_list(os.path.join(out, "pieces.dir.gz"), packs, [("place", place.tobytes()), ("length", length.tobytes()), ("keys", " ".join(keys).encode())], common=heavy)
+    for what, some in (("whole beginnings", "a"), ("mistakes", "xbc")):
+        sizes = sorted((n, k) for k, n in zip(keys, length) if k[0] in some)
+        print(f"{what}: {len(sizes)} pieces, {sum(n for n, _ in sizes) / 1e6:.0f} MB, median {sizes[len(sizes) // 2][0] / 1e3:.0f} kB, 99 of 100 under {sizes[len(sizes) * 99 // 100][0] / 1e3:.0f} kB, "
+              f"largest " + ", ".join(f"{k} {n / 1e3:.0f} kB" for n, k in sizes[:-6:-1]))
+    print(f"{len(ITEMS)} names, {len(heavy)} words in more than {HEAVY} names: {' '.join(sorted(heavy, key=heavy.get)[:-40:-1])}")
 
 
 if __name__ == "__main__":

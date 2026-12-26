@@ -21,8 +21,8 @@ export function photon(rows, language, limit) {
     coverage: COVERAGE,
     features: rows.slice(0, Math.max(1, limit)).map((r) => {
       const place = r.kind === "place" || r.kind === "hamlet", [osm_key, osm_value] = place ? ["place", r.sub === "area" ? "locality" : r.sub] : TAGS[r.kind] ?? ["other", r.kind];
-      // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own
-      const both = r.kind === "place" ? r.name.split(" / ") : [r.name], name = lang === "de" ? both[0] : both.at(-1);
+      // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own; "京都市 / Kyoto" stays as it is
+      const both = r.kind === "place" && /^\p{sc=Latin}/u.test(r.name) ? r.name.split(" / ") : [r.name], name = lang === "de" ? both[0] : both.at(-1);
       const properties = { osm_key, osm_value, type: TYPE[r.kind] ?? "other", exact: r.exact };
       if (r.kind === "address") Object.assign(properties, { street: r.street, housenumber: r.number }); else properties.name = name;
       if (/^[A-Z]{2}$/.test(r.area)) Object.assign(properties, country(r.area, lang));

@@ -1,7 +1,8 @@
 // One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
 
 const dec = new TextDecoder();
-const VIEW = { id: Uint32Array, lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array };
+const VIEW = { id: Uint32Array, lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array,
+  cells: Uint32Array, place: Uint32Array, length: Uint32Array, houses: Uint32Array };
 
 // Greek and Cyrillic letter by letter, the same table as LATIN in build_index.py
 const table = (from, to) => [...from].map((c, i) => [c, to.split(" ")[i]]);
@@ -68,7 +69,8 @@ export async function unpack(stream) {
   return buffer;
 }
 
-export class Names {
+/** A header line and the sections it names, each a view on the bytes. */
+class Sections {
   constructor(buffer) {
     const bytes = new Uint8Array(buffer);
     this.size = bytes.length;
@@ -80,6 +82,34 @@ export class Names {
       this[name] = new V(buffer, at, length / V.BYTES_PER_ELEMENT);
       at += padded(length);
     }
+  }
+}
+
+/** Where the small files are in the packs (write_list in build_index.py), by their sorted keys: the pieces' letters or the areas' numbers. */
+export class Where extends Sections {
+  constructor(buffer) {
+    super(buffer);
+    this.sorted = this.cells ?? dec.decode(this.keys).split(" ");
+    this.common = new Map(Object.entries(this.head.common ?? {})); // words of so many names that their own pieces are big
+  }
+
+  /** The number of [key], or -1. */
+  find(key) {
+    let a = 0, b = this.sorted.length;
+    while (a < b) { const m = (a + b) >> 1; if (this.sorted[m] < key) a = m + 1; else b = m; }
+    return this.sorted[a] === key ? a : -1;
+  }
+
+  /** [length] bytes that begin [offset] behind a place: the number of the pack and the range in it. */
+  range(place, offset, length) {
+    const at = place * 4, pack = this.head.starts.findLastIndex((s) => s <= at);
+    return [pack, { range: { offset: at - this.head.starts[pack] + offset, length } }];
+  }
+}
+
+export class Names extends Sections {
+  constructor(buffer) {
+    super(buffer);
     this.groups = [];
     let first = 0, offset = 0;
     for (const [length, count] of this.head.groups) {
@@ -127,13 +157,16 @@ export class Names {
   }
 }
 
-/** The pieces of the index (shard_keys in build_index.py) that hold a word: [first] when its first two letters are right, [near]
- *  when there is a mistake in them – wrong, left out, one too many or swapped. */
-export function piecesOf(q) {
-  if (q.startsWith("0z")) return { first: ["a0z" + q.slice(3, 5)], near: [] };
-  const [a, b, c = "", d = ""] = q, first = ["a" + q.slice(0, 2)];
-  if (!allowed(q.length) || !/^[a-z]+$/.test(q)) return { first, near: [] };
-  return { first, near: [...new Set(["b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b, "a" + b + c, "a" + b + a])] };
+/** The part of the world, as zone_of in build_index.py. */
+const zoneOf = (lat, lon) => (lon < -30 ? (lat > 15 ? "n" : "s") : lon < 60 ? (lat > 34 ? "e" : "a") : lat > 45 ? "r" : lon < 92 ? "i" : lat > 21 ? "c" : "o");
+
+/** The pieces of the index (near_keys in build_index.py) that hold [q] when there is a mistake in it – wrong, left out, one too many or
+ *  swapped, also in its first letters: of the important places in the world, and of all places in the parts of the world around [near]. */
+export function nearPieces(q, near) {
+  if (!allowed(q.length) || !/^[a-z]+$/.test(q)) return [];
+  const [a, b, c, d] = q, zones = new Set(["w"]);
+  for (const y of [-1.5, 1.5]) for (const x of [-1.5, 1.5]) zones.add(zoneOf(near.lat + y, near.lon + x));
+  return [...new Set(["x" + a + b, "x" + b + c, "x" + b + a, "b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b])].flatMap((k) => [...zones].map((z) => k + z));
 }
 
 /** Is [a] the word [b] with one typing mistake? */
