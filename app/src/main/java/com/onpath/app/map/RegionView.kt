@@ -1,5 +1,7 @@
 package com.onpath.app.map
 
+import android.app.ActivityManager
+import android.content.Context
 import com.onpath.app.debug.Problems
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,6 +23,10 @@ object RegionView {
     private const val LAST_TILES = 9
     /** Detailed source → its region copy; the names are in FlightLook.DETAIL_SOURCES (far flights leave them out). */
     val SOURCES = mapOf("base" to "regionbase", "overlays" to "regionoverlays")
+
+    /** Its tiles need about 60 MB (emulator, 2026-12-26): a phone with little memory keeps the plain overview there. */
+    fun fits(context: Context): Boolean =
+        context.getSystemService(ActivityManager::class.java)?.let { it.isLowRamDevice || it.memoryClass <= StillPicture.LITTLE_MB } != true
 
     /** [cover]: the areas with the detailed map. Without packages or an overview in the style: unchanged. Never throws. */
     fun add(styleJson: String, cover: List<DoubleArray>, packages: List<DoubleArray>): String {
