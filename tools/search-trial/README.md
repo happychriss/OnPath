@@ -16,7 +16,7 @@ Pieces and areas stay in the worker's memory (`MEMORY`) and in Cloudflare's cach
 letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scripts of India only by a name in Latin letters.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
-property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) and kinds that the
+property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
 service knows itself (`src/coverage.js`, written by `release.py`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
 
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more

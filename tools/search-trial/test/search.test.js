@@ -165,10 +165,11 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   const [house] = await api("Mittelstr. 40, Hilden");
   assert.deepEqual(house, { type: "Feature", geometry: { type: "Point", coordinates: [6.933, 51.169] }, properties: { osm_key: "place", osm_value: "house", type: "house", exact: true, street: "Mittelstraße", housenumber: "40", city: "Hilden" } });
   // where the app may take this answer alone, by town (longitude, latitude)
-  const { coverage } = await (await get("/api/?q=Hilden", store)).json();
-  const covers = (lon, lat) => coverage.some((r) => r.kinds.join() === "place,peak,address,poi" && r.boxes.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n));
-  for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [28.1, -15.4], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(covers(lon, lat), `${lat}, ${lon}`);
-  for (const [lat, lon] of [[16.73, -22.94], [55.75, 37.6], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!covers(lon, lat), `${lat}, ${lon}`);
+  const around = async (lon, lat) => (await (await get(`/api/?q=Hilden&lat=${lat}&lon=${lon}`, store)).json()).coverage;
+  const covers = async (lon, lat) => (await around(lon, lat)).some((r) => r.kinds.join() === "place,peak,address,poi" && r.boxes.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n));
+  for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [28.1, -15.4], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(await covers(lon, lat), `${lat}, ${lon}`);
+  for (const [lat, lon] of [[16.73, -22.94], [55.75, 37.6], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!await covers(lon, lat), `${lat}, ${lon}`);
+  assert.ok(JSON.stringify(await around(6.94, 51.17)).length < 1500 && (await around(-179.9, -38)).length); // only what lies around, also across the date line
   const town = async (lang) => (await api("Bolzano", lang))[0].properties;
   assert.deepEqual([(await town("de")).name, (await town("it")).name, (await town("de")).osm_value, (await town("de")).country], ["Bozen", "Bolzano", "city", "Italien"]);
   assert.equal((await api("Kyoto"))[0].properties.name, "京都市 / Kyoto");
