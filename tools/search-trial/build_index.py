@@ -4,7 +4,8 @@
   build_index.py OUT_DIR towns [CC.places.tsv …]  # the towns of Europe, from Overture's open divisions (needs pyarrow); with
                                                   # extract_cells.py's places and after "cells": also districts, more names,
                                                   # and the map cells in which a town has streets
-  build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py; stations and well-known sights
+  build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py; stations and well-known sights; after
+                                                  # "towns", which say on which side of a border a place lies
   build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
 
 Output: towns.bin.gz, peaks.bin.gz, and the names and house numbers of all cells in pack-N.bin, read in ranges (cells.json.gz).
@@ -145,6 +146,8 @@ def build_towns(out, places):
         shown = f"{german} / {own}" if german and own and german != name else name
         items.append({"name": shown, "words": words, "imp": min(255, imp), "kind": r["class"] or "town", "area": r["country"] or "", "full": full,
                       "lat": round(r["bbox"]["ymin"] * 1e5), "lon": round(r["bbox"]["xmin"] * 1e5)})
+    with open(os.path.join(out, "countries.tsv"), "w", encoding="utf-8") as f:
+        f.writelines(f"{i['area']}\t{i['lat']}\t{i['lon']}\n" for i in items)
     if places:
         add_places(items, places)
         add_cells(items, os.path.join(out, "extent.tsv"))
@@ -248,23 +251,43 @@ def worth(kind, ele, known):
     return 14 + min(32, round(5 * math.log2(1 + languages))) + 2 * int(known)
 
 
+class Countries:
+    """The country of the nearest town: an extract reaches a little beyond its border."""
+    def __init__(self, path):
+        self.at = defaultdict(list)
+        for line in open(path, encoding="utf-8") if os.path.exists(path) else ():
+            c, lat, lon = line.split("\t")
+            self.at[int(lat) // 20000, int(lon) // 20000].append((int(lat), int(lon), c))
+
+    def of(self, lat, lon, among):
+        y, x, wide = lat // 20000, lon // 20000, math.cos(math.radians(lat / 1e5))
+        near = [(math.hypot(a - lat, (o - lon) * wide), c) for i in (-1, 0, 1) for k in (-1, 0, 1) for a, o, c in self.at.get((y + i, x + k), ()) if c in among]
+        return min(near)[1] if near else among[0]
+
+
 def build_peaks(out, files):
-    items, seen, count = [], set(), defaultdict(int)
+    items, seen, count, countries = [], {}, defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
     for path in files:
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
-            words = peak_words(name, *others.split("|"))
-            if osm in seen or not words:  # a peak on the border stands in both countries' extracts
+            words, cc = peak_words(name, *others.split("|")), os.path.basename(path)[:2]
+            if kind != "train" and osm in seen:  # near a border it stands in both countries' extracts
+                seen[osm].append(cc)
                 continue
-            seen.add(osm)
+            if not words:
+                continue
+            seen[osm] = [cc]
             imp = worth(kind, ele, known)
             count[kind, imp is not None] += 1
             if imp is None:
                 continue
             if kind == "attraction" and words & AIRPORT:
                 kind = "airport"
-            items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": os.path.basename(path)[:2],
+            items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": cc, "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
+    for it in items:
+        if len(seen[it["osm"]]) > 1:
+            it["area"] = countries.of(it["lat"], it["lon"], seen[it["osm"]])
     items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))
     print("peaks file: " + ", ".join(f"{n} {k}{'' if kept else ' left out'}" for (k, kept), n in sorted(count.items())))
     write_names(os.path.join(out, "peaks.bin.gz"), items)

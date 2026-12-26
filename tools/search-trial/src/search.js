@@ -206,7 +206,7 @@ export async function search(text, near, reader, regionOf) {
       // "Zugspitze Grainau": the rest of the words is a town close by
       const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < (station || SIGHTS.has(kind) ? MARGIN_KM : PEAK_KM));
       if (!s) continue;
-      mask |= s.mask; near2 = station ? -1 : 1; // "Hauptbahnhof Düsseldorf" is not the one of the next town
+      mask |= s.mask; near2 = station || SIGHTS.has(kind) ? -1 : 1; // "Hauptbahnhof Düsseldorf" is not the one of the next town
     }
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so

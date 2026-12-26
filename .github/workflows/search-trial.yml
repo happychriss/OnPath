@@ -20,7 +20,7 @@ on:
         description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
         required: false
       before:
-        description: "quality: the quality run of an earlier index, asked the same questions for comparison"
+        description: "quality: the quality run of an earlier index, asked the same questions with main's search, for comparison"
         required: false
 
 permissions:
@@ -229,12 +229,12 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv data/??.sights.tsv
           mkdir parts
           for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
           python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv data/??.sights.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
           ask data/overture.tsv show > hits-2.txt & two=$!
@@ -243,8 +243,9 @@ jobs:
           { grep -h " · " hits-?.txt || true; }
           grep -hv " · " hits-?.txt | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -d before ]; then
-            echo "The index before, with the same questions:" | tee -a "$GITHUB_STEP_SUMMARY"
-            for list in questions overture sights; do node tools/search-trial/ask_questions.mjs before "data/$list.tsv" | tee -a "$GITHUB_STEP_SUMMARY"; done
+            echo "The index before, with the same questions and the search of main:" | tee -a "$GITHUB_STEP_SUMMARY"
+            git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
+            for list in questions overture sights; do node "$RUNNER_TEMP/main/tools/search-trial/ask_questions.mjs" before "data/$list.tsv" | tee -a "$GITHUB_STEP_SUMMARY"; done
           fi
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: inputs.countries == ''
