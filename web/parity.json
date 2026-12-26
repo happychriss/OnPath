@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "2ffbaf78662766619a83becb261f4ce9fdf1eccf"
+      "blob": "863bb383f2aff771f43f97f8e4c56b431959181e"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „Weitermachen“ are shared",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „Weitermachen“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "cb964dd9288a42c52ebcdbe31488aa4c07de9d29"
+      "blob": "9bde604d405eabafdce8b2456c9df07faf128895"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
-      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
+      "what": "the background map sign's look (F-PLAN-33, captain: same situation → same words and colours): green with white ink and a turning ring while it loads, orange TripLoading with ink and no ring while it waits (network / server / failed) – a tap opens the window –, green with white ✓ for GREEN_MS, then grey; what of a route loads and how many MB is app only (the browser keeps no maps); one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule) · „Umgebung lädt“ while the neighbours of the own area load: app only",
       "web": [
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "59dca9297d1032a6c0775a9b86a0fe786b598165"
+      "blob": "d6ae0e6f59fb911b455a3e4d788d7239036f7cfb"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -855,15 +855,16 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "9be823f67eac1e91c90535bf58d7234283b67402",
+      "blob": "d140cd403ef99d92413c76741017881512da095b",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
         "private val maxBatchMs: Long = MAX_BATCH_MS,",
         "private val freshMs: Long = FRESH_MS,",
         "* is ready the store is not read, nothing is joined, removed or downloaded and requests wait in memory ([closed]).",
+        "private val ownFirstMinMs: Long = CellLoadOrder.OWN_FIRST_MIN_MS,",
         "/** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */",
-        "val answer = cells.chunked(MAX_PER_CALL).map { a.status(it.map { c -> c.id }) }",
+        "val answer = cells.chunked(MAX_PER_CALL).flatMap { part -> a.status(part.map { it.id }).cells }.associateBy { it.id }",
         "// storage not ready: the request waits in memory and is asked again once the store is read ([start])",
         "// wake the worker – it sleeps up to IDLE_MS when nothing was allowed (found, flaky test)",
         "* [PACKAGE_CHECK_MS] is asked for again (the server answers \"ready\" with the same version when nothing is newer).",
@@ -4002,7 +4003,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "cb964dd9288a42c52ebcdbe31488aa4c07de9d29",
+      "blob": "9bde604d405eabafdce8b2456c9df07faf128895",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4609,6 +4610,10 @@
         "PhotonProvider(userAgent, baseUrl, timeoutMs).searchAgain(query, lat, lon, limit)",
         "const val TIMEOUT_MS = 2_500"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/CellState.kt": {
+      "blob": "870e6da16d0e8f81b7f38619002a7bf71fe53caa",
+      "perf": []
     }
   },
   "refs": {
@@ -4619,7 +4624,8 @@
     "web/app/src/areas.ts": {
       "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy",
-      "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)"
+      "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)",
+      "core/src/main/kotlin/com/onpath/app/cells/CellState.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)"
     },
     "web/app/src/cells.ts": {
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"

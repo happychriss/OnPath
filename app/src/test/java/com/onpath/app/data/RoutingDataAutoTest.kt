@@ -24,8 +24,9 @@ class RoutingDataAutoTest {
 
     // ---------------------------------------------------------------- which 1° parts
 
-    @Test fun pointInMeranNeedsOnePart() {
+    @Test fun aPointNeedsOnePartAlsoWestAndSouth() {
         assertEquals(listOf("E10_N45.rd5:E11_N46"), RoutingTiles.forPoints(listOf(GeoPoint(46.67, 11.16))))
+        assertEquals(listOf("W5_S35.rd5:W2_S34"), RoutingTiles.forPoints(listOf(GeoPoint(-33.9, -1.2))))
     }
 
     @Test fun routeAcrossATileEdgeNeedsPartsOfBoth() {
@@ -33,10 +34,6 @@ class RoutingDataAutoTest {
         val t = RoutingTiles.forLine(listOf(GeoPoint(46.5, 11.35), GeoPoint(47.6, 9.5)), 1_000.0)
         assertTrue(t.containsAll(listOf("E10_N45.rd5:E11_N46", "E10_N45.rd5:E10_N47", "E5_N45.rd5:E9_N47")))
         assertTrue(t.none { it.endsWith("E12_N46") || it.endsWith("E9_N45") }) // only along the line
-    }
-
-    @Test fun westAndSouthParts() {
-        assertEquals(listOf("W5_S35.rd5:W2_S34"), RoutingTiles.forPoints(listOf(GeoPoint(-33.9, -1.2))))
     }
 
     @Test fun invalidPointsAreSkipped() {
@@ -108,6 +105,7 @@ class RoutingDataAutoTest {
         assertEquals("Map loading – straight line for now", RoutingDataNotice.text(true))
         assertEquals("Map loads when online – straight line for now", RoutingDataNotice.text(false))
         for (s in listOf(RoutingDataNotice.LOADING, RoutingDataNotice.NOT_YET)) assertFalse(s, s.contains("routing", ignoreCase = true))
+        assertFalse("the router's own message names no file", BRouterEngine.NO_DATA.contains(".rd5"))
     }
 
     @Test fun routerMessageWithAPathBecomesThePlainNotice() {
@@ -118,10 +116,6 @@ class RoutingDataAutoTest {
         assertEquals(RoutingDataNotice.NOT_YET, RoutingDataNotice.forRoute(null, missing = true, loading = false))
         assertEquals("No route found.", RoutingDataNotice.forRoute("No route found.", missing = false, loading = false))
         assertNull(RoutingDataNotice.forRoute(null, missing = false, loading = false))
-    }
-
-    @Test fun routerMessageHasNoFileName() {
-        assertFalse(BRouterEngine.NO_DATA.contains(".rd5"))
     }
 
     // ---------------------------------------------------------------- the loader
@@ -302,5 +296,29 @@ class RoutingDataAutoTest {
         assertEquals(listOf(other), l.keepCorridor(emptyList()))
         assertEquals(listOf(meran), l.status?.names)
         assertTrue(l.keepCorridor(emptyList()).isEmpty())
+    }
+
+    /**
+     * Owner 2026-12-25: the first map of the own area has the network for itself. Routing data nobody waits for comes after it, counted
+     * and shown as loading meanwhile; a route asks for its parts at once; a map that is cancelled or fails sets them free too.
+     */
+    @Test fun routingDataComesAfterTheOwnAreasMapUnlessARouteNeedsIt() {
+        val other = "E10_N45.rd5:E10_N46"
+        var mapComing = true
+        val calls = mutableListOf<String>()
+        val l = RoutingDataLoader(dir, Net(), { false }, launch = { it() }, store = store, mapFirst = { mapComing },
+            download = { names, d, p, c -> calls += names.joinToString("+"); RoutingDataLoader.fetch(store, names, d, p, c) })
+        l.ensure(listOf(meran, other), afterMap = true)
+        l.mapChanged() // the map's progress
+        assertTrue("nothing loads beside the map: $calls", calls.isEmpty())
+        assertTrue(l.waitsForMap && l.loading && l.coming)
+        assertEquals("in the sum all the time", setOf(meran, other), l.status!!.names.toSet())
+        l.ensure(listOf(meran), corridor = true) // a route needs it now
+        assertEquals(listOf(meran), calls)
+        assertTrue("the rest still waits", l.waitsForMap && l.exists(meran) && !l.exists(other))
+        mapComing = false
+        l.mapChanged()
+        assertEquals(listOf(meran, other), calls)
+        assertNull(l.status)
     }
 }

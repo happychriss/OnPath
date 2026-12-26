@@ -98,7 +98,7 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
     }
     // the box before „Los geht’s“ shows the loading itself (owner, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
-    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads, amount?.takeIf { it.first == loads }?.second) ?: return null
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green, held, loads ?: data.background.around, amount?.takeIf { it.first == loads }?.second) ?: return null
     return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 
