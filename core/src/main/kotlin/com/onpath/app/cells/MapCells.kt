@@ -530,7 +530,7 @@ class MapCells(
     /** Installed areas to remove in the next generation ([delete], [removeIfDue]). */
     private val toRemove = LinkedHashSet<CellId>()
     private val ownDone = HashSet<CellId>() // of [urgentDone]: the area of the user's own point, not on the map yet ([ownFirst])
-    private var loadBps: Double? = null; private var joinBps = CellLoadOrder.JOIN_BPS; private var restAfterOwn = false // measured at the last download / join; worker only
+    private var loadBps: Double? = null; private var joinBps = CellLoadOrder.JOIN_BPS // measured at the last download / join; worker only
     private var firstFinishedAt = 0L
     private var lastFinishedAt = 0L
 
@@ -876,10 +876,10 @@ class MapCells(
         val urgentOnWay = !urgent && all.any { p -> !p.id.isPackage && rank(p, w) <= 1 && allowed(p) && CellLoadOrder.onWay(state(p.id)) }
         val holdLeft = CellLoadOrder.URGENT_HOLD_BATCHES * maxBatchMs - (t - firstFinishedAt)
         if (urgentOnWay && holdLeft > 0) return if (more) 0L else minOf(batchMs, holdLeft).coerceAtLeast(1L)
-        val first = ownFirst(done, all, w, t); val due = first || (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
+        val due = ownFirst(done, all, w, t) || (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
         if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)
         if (userBusy) return BUSY_RECHECK_MS
-        CellLoadOrder.behindTheMap(restAfterOwn && !first && synchronized(finished) { ownDone.isEmpty() }) { join(done) }; restAfterOwn = first
+        join(done)
         return null
     }
 

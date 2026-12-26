@@ -123,8 +123,6 @@ class MapsLoadOrderTest {
             val dir = tmp.newFolder("near-$slow")
             val mc = cells(ownFirstMinMs = if (slow) 0L else CellLoadOrder.OWN_FIRST_MIN_MS, dir = dir, packages = true)
             val seen = java.util.Collections.synchronizedList(ArrayList<Pair<Set<CellId>, Boolean>>())
-            val pace = java.util.Collections.synchronizedList(ArrayList<Int>()) // the joining thread's priority, per join
-            scope.launch(Dispatchers.Unconfined) { mc.generation.collect { if (it > 0) pace += Thread.currentThread().priority } }
             scope.launch(Dispatchers.Unconfined) { mc.generation.collect { if (it > 0) seen += mc.installed.value.map { c -> c.id }.toSet() to mc.ownAreaComing() } }
             mc.start()
             assertFalse("nothing asked for", mc.ownAreaComing())
@@ -135,7 +133,6 @@ class MapsLoadOrderTest {
             assertEquals("slow network $slow: ${seen.toList()}", joins, seen.size)
             assertEquals(if (slow) setOf(own) else all.toSet(), seen.first().first)
             assertTrue("the own area is here: nothing gives way any more", seen.none { it.second })
-            assertEquals("the own area joins at full pace, what comes behind it gives way to the map", if (slow) listOf(5, 4) else listOf(5), pace.toList())
         }
         // the app ends between the two joins and starts without a network: the own area is there, the rest comes with the network
         server.slowMs = 200L
