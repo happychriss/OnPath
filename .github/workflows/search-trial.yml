@@ -17,7 +17,7 @@ on:
         description: "quality: number of an earlier run whose country names are used again (nothing is downloaded anew) · time: the run with the questions · deploy: the quality run whose index is used"
         required: false
       countries:
-        description: "quality: only these countries, to try a change (LI:liechtenstein LU:luxembourg …, names as on download.geofabrik.de)"
+        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; world = every part of extracts.txt outside Europe, only the names)"
         required: false
       before:
         description: "quality: the quality run of an earlier index, asked the same questions with main's search, for comparison"
@@ -178,7 +178,7 @@ jobs:
       fail-fast: false
       max-parallel: 3 # gentle to the download server, and leaves runners for everyone else
       matrix:
-        part: ${{ fromJSON(inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
+        part: ${{ fromJSON(inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Names from the OpenStreetMap extracts
@@ -187,27 +187,15 @@ jobs:
           TRY: ${{ inputs.countries }}
         run: |
           set -euo pipefail
-          case "$PART" in
-            try) countries="$TRY" ;;
-            germany) countries="DE:germany" ;;
-            france) countries="FR:france" ;;
-            italy) countries="IT:italy SI:slovenia HR:croatia MT:malta" ;;
-            iberia) countries="ES:spain PT:portugal AD:andorra" ;;
-            islands) countries="GB:great-britain IE:ireland-and-northern-ireland IS:iceland" ;;
-            poland) countries="PL:poland" ;;
-            middle) countries="CZ:czech-republic SK:slovakia HU:hungary" ;;
-            alps) countries="AT:austria CH:switzerland LI:liechtenstein BE:belgium LU:luxembourg" ;;
-            north) countries="NL:netherlands DK:denmark NO:norway SE:sweden FI:finland" ;;
-            balkans) countries="AL:albania BA:bosnia-herzegovina BG:bulgaria GR:greece XK:kosovo ME:montenegro MK:macedonia RS:serbia RO:romania MD:moldova CY:cyprus" ;;
-            east) countries="UA:ukraine EE:estonia LV:latvia LT:lithuania BY:belarus" ;;
-          esac
+          if [ "$PART" = try ]; then countries="$TRY"; else countries=$(sed -n "s/^$PART //p" tools/search-trial/extracts.txt); fi
+          [ -n "$countries" ]
           sudo apt-get update -q > /dev/null && sudo apt-get install -y -q osmium-tool > /dev/null
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "osmium==4.4.0" "shapely==2.2.0" "scipy==1.18.1" "numpy==2.5.3"
           mkdir names cells
           for c in $countries; do
             cc=${c%%:*}
-            curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/map.osm.pbf" "https://download.geofabrik.de/europe/${c#*:}-latest.osm.pbf"
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/map.osm.pbf" "https://download.geofabrik.de/${c#*:}-latest.osm.pbf"
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
             /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
             tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
@@ -223,7 +211,7 @@ jobs:
           compression-level: 0
 
   questions:
-    if: inputs.action == 'quality' || inputs.action == 'questions'
+    if: (inputs.action == 'quality' || inputs.action == 'questions') && inputs.countries != 'world'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
