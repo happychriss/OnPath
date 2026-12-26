@@ -110,7 +110,7 @@ class OfflineReadyTest {
         fun missing(why: OfflineReady.Why?, m: Double = 298_000.0, bytes: Long = 370L * 1_048_576) =
             OfflineReady.Result(OfflineReady.State.MISSING, m, false, 0, why = why, missingBytes = bytes)
         val km = com.onpath.app.data.Format.distance(298_000.0)
-        // Chriss 2026-12-26, „Netz ist da“: after „Später“ nothing loads – the line promises nothing, the button loads
+        // Chriss, „Netz ist da“: after „Später“ nothing loads – the line promises nothing, the button loads
         val later = missing(OfflineReady.why(listOf(null, CellState.Ready("v1")), ways = null, online = true))
         assertEquals(Txt.s(Res.string.plan_offline_missing_map_mb, km, "370 MB"), OfflineReady.explain(later))
         assertEquals(Txt.s(Res.string.maps_btn_load), OfflineReady.button(later))

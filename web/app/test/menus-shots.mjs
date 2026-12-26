@@ -45,7 +45,6 @@ async function clickLngLat(page, lon, lat) {
 const shot = async (page, dir, name) => { await page.waitForTimeout(600); await page.screenshot({ path: path.join(dir, name + '.png') }); log('shot ' + path.join(dir, name + '.png')); };
 const menuItem = async (page, label) => { await page.waitForSelector('.holdpopup .pointmenu', { timeout: 15_000 });
   await page.locator('.holdpopup .pointmenu button', { hasText: label }).first().click(); };
-const linePoint = (page, share) => page.evaluate((s) => { const pts = window.__engine.lastPlan.legs.flatMap((l) => l.points); return pts[Math.floor(pts.length * s)]; }, share);
 const smallSheet = async (page, vp) => {
   if (vp.width > 700) return;
   for (let k = 0; k < 3 && await page.$eval('#sheet', (s) => s.dataset.step) !== 'small'; k++) await page.click('#sheetStep');

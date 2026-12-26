@@ -440,7 +440,7 @@ class MapsOnlyOnWifiFlowTest {
     /**
      * 6. No network at all, then a network whose kind cannot be read, then a network service that throws: no crash, nothing
      * downloaded, the user is told „no connection“ (never „loading“), the throwing service is reported to Problems; a VPN
-     * over mobile data still waits, over Wi-Fi the area loads (Chriss 2026-12-26: „Mobilfunk“ stood there on Wi-Fi).
+     * over mobile data still waits, over Wi-Fi the area loads (Chriss: „Mobilfunk“ stood there on Wi-Fi).
      */
     @Test fun noNetworkOrUnknownKind_noCrash_honestState() {
         val home = areas[5]

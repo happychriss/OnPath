@@ -61,12 +61,12 @@ class KeptPlacesE2ETest : E2EBase() {
     }
 
     /**
-     * Field bug (Chriss 2026-12-24, „Restaurant Olive“): a found place looked at, nothing chosen, the search tapped again –
+     * Field bug (Chriss, „Restaurant Olive“): a found place looked at, nothing chosen, the search tapped again –
      * the pin's name chip lay on the search page and took its taps (seen with the keyboard closed: open, it hides a chip
      * this low). The search covers the map with all its signs; „Cancel“ brings the map back as it was, the found place with
      * its chip included.
      *
-     * Nor on a menu of the map (Chriss 2026-12-25, „Hotel Seaview“ on „Rundtour vorschlagen“): a hold just below the place opens
+     * Nor on a menu of the map (Chriss, „Hotel Seaview“ on „Rundtour vorschlagen“): a hold just below the place opens
      * its menu over the chip – a tap on the row there is the row's, and the place is still there once the menu closes.
      */
     @Test fun theFoundPlacesChipIsNeverOnTheSearchPageOrAMenu() {

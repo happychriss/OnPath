@@ -177,7 +177,7 @@ class WebSuggestTest {
     }
 
     /**
-     * „möglichst eben“ on real data (owner 2026-12-20; Hilden – the Neandertal's slopes nearby): every card stays within
+     * „möglichst eben“ on real data (owner; Hilden – the Neandertal's slopes nearby): every card stays within
      * the flat limits (≤ flat_m_per_km of the longest wished way), or the run says that nothing that flat was found and
      * shows the flattest. The flat-land run (Niederrhein) is a manual check with that region's files.
      */

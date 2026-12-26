@@ -98,7 +98,7 @@ object Score {
     }
 
     /**
-     * The Form's ascent part: under the wished ascent it falls gently; for „möglichst eben“ (owner 2026-12-20) the
+     * The Form's ascent part: under the wished ascent it falls gently; for „möglichst eben“ (owner) the
      * flatter ranks higher all the way down to flat.
      */
     fun heightPart(ch: Character, up: Double): Double {

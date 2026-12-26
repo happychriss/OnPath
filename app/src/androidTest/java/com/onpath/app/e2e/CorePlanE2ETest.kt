@@ -103,7 +103,7 @@ class CorePlanE2ETest : E2EBase() {
         assertTrue("the pin stays after a style reload", mark == near)
 
         // a place ~165 km north on foot (asked even at the range's low end): adding it asks first; „Abbrechen“ takes the new
-        // point back (Chriss 2026-12-24), the plan is as before and the place is its pin again
+        // point back (Chriss), the plan is as before and the place is its pin again
         val before = plannedPoints()
         val far = com.onpath.app.search.Place("e2e:far", "Far place", "place", MERAN_LAT + 1.5, MERAN_LON, sub = "town")
         scenario.onActivity { vm(it).searchFlow.searchMark = far; vm(it).placeAdd.addPoiPoint(far.toPoi()) }
@@ -361,7 +361,7 @@ class CorePlanE2ETest : E2EBase() {
         }
     }
 
-    /** During a tour „Abbrechen“ in a found place's menu keeps the plan and brings the map back to my position (Chriss 2026-12-24). */
+    /** During a tour „Abbrechen“ in a found place's menu keeps the plan and brings the map back to my position (Chriss). */
     private fun cancelledPlaceGoesBackToMyPosition(me: com.onpath.app.routing.GeoPoint, plan: List<com.onpath.app.routing.GeoPoint>) {
         gpsAt(me.lat, me.lon)
         waitUntil("my position in the app", 20_000) {

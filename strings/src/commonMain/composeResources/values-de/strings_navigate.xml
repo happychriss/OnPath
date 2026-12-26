@@ -131,7 +131,6 @@
     <string name="nav_notif_following">%1$s · Route: %2$s</string>
     <string name="nav_notif_recorded">Unterwegs %1$s · %2$s</string>
     <string name="nav_pause">Anhalten</string>
-    <string name="nav_route_fallback">Route</string>
 
     <!-- recording notifications and problems -->
     <string name="nav_channel_recording">Aufnahme</string>
@@ -176,7 +175,6 @@
     <string name="nav_keep_recording">Weiter aufzeichnen</string>
     <string name="nav_end_tour">Tour beenden</string>
     <string name="nav_notif_arrived">Aufnahme läuft · Tour beenden in der App</string>
-    <string name="nav_continue">Weiter</string>
     <string name="nav_change_plan">Planen</string>
     <string name="nav_straight_on">Geradeaus</string>
     <string name="nav_save_recording">Tour speichern</string>

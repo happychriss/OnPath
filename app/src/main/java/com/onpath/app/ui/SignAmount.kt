@@ -13,7 +13,7 @@ import com.onpath.app.routing.OfflineCorridor
 import com.onpath.app.routing.Rd5Parts
 
 /**
- * How much the sign says beside „Route lädt“ / „Umgebung lädt“ / „Karte lädt“ (owner 2026-12-25): the same sizes as the wait
+ * How much the sign says beside „Route lädt“ / „Umgebung lädt“ / „Karte lädt“ (owner): the same sizes as the wait
  * window ([LoadAmount]), for a route split into what the line itself needs and its margin. What arrived meanwhile stays in the
  * sum ([BesideSum]). Blocking (file checks): off the main thread.
  */

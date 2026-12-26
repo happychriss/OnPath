@@ -78,7 +78,7 @@ class StartBoxTest {
         assertNull("all there: no bar", startCard(StartBox(true, false), {}, {}, StartBoxLoad(100, null, false, null)).ui.bar)
     }
 
-    /** „Doppelt?“ (Chriss 2026-12-26): it stood at the top while the wait window for the routing data stood below. */
+    /** „Doppelt?“ (Chriss): it stood at the top while the wait window for the routing data stood below. */
     @Test fun theLargeRoutesQuestionNamesTheSizeAndWaitsForTheWaitWindow() {
         val wait = com.onpath.app.ui.progress.OneWait()
         val data = MapLoadUi(MapLoadUi.Kind.LOADING, 34, null, asked = true)

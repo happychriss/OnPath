@@ -121,7 +121,7 @@ class WebSearchTest {
         WebSearch.search("paris", 51.17, 6.94, "", "")
         assertEquals("", WebSearch.online("paris", "", "", ""))
         assertEquals("Paris", titles(WebSearch.online("paris", "", "", places)).first())
-        // Photon down, „Meran“ (Chriss 2026-12-23): from the town list at once, then from the stand-in – one row, OpenStreetMap's
+        // Photon down, „Meran“ (Chriss): from the town list at once, then from the stand-in – one row, OpenStreetMap's
         WebSearch.setTowns(File("../../app/src/main/assets/search/towns.bin").readBytes())
         val meran = File("../../app/src/test/resources/nominatim/meran-hilden.json").readText()
         val listed = WebSearch.search("Merano", 51.17, 6.94, "", "")

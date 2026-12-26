@@ -14,7 +14,7 @@ import com.onpath.app.time.Clocks
  * „Perth“: Photon timed out, Nominatim answered). Asked only for a SUBMITTED search (the keyboard's search key / Enter),
  * never while typing. The usage policy (https://operations.osmfoundation.org/policies/nominatim/) is kept here:
  * at most one request a second ([NominatimGate]), an own User-Agent (the planner: the browser's Referer), answers kept
- * a while. Like Photon it gets the text and the language, never a position (owner 2026-12-26).
+ * a while. Like Photon it gets the text and the language, never a position (owner).
  */
 class NominatimProvider(
     private val userAgent: String,
@@ -111,8 +111,8 @@ object NominatimParser {
             fun ad(k: String) = s(a, k)
             val key = s(o, "category") ?: ""; val value = s(o, "type") ?: ""
             val addressType = s(o, "addresstype")
-            // Nominatim gives most towns as their administrative boundary, with the town's own centre (field case
-            // 2026-12-23: Meran and Bozen were dropped here); a county or state so given stays out like Photon's
+            // Nominatim gives most towns as their administrative boundary, with the town's own centre
+            // (Meran, Bozen); a county or state so given stays out like Photon's
             val settlement = addressType.takeIf { key == "boundary" && value == "administrative" && it in SearchKinds.SETTLEMENTS }
             if (settlement == null && PhotonParser.skipped(key, value)) continue // the same rule as Photon's: parks stay
             val (kind, sub) = if (settlement != null) "place" to settlement

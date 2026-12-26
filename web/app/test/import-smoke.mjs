@@ -106,7 +106,7 @@ await clickAt(11.16, 52.05);
 await page.waitForSelector('dialog.longroute, .holdaddpopup button', { timeout: 30_000 });
 if (await page.locator('.holdaddpopup').count()) await page.click('.holdaddpopup button:first-of-type');
 // one new point far from a short plan: the far question (owner 2026-11-27 variant C) instead of the long-leg question –
-// „… is about N km away“ · [Cancel] [Start from here] [Calculate route] (Chriss 2026-12-24); „Start from here“ + ↶ brings the short route back
+// „… is about N km away“ · [Cancel] [Start from here] [Calculate route] (Chriss); „Start from here“ + ↶ brings the short route back
 await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
 { const t = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ').trim();
   const ids = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.id));
@@ -168,7 +168,7 @@ check((await page.textContent('#offmap')).includes('Your route is outside the ma
 await page.click('#showPlan');
 await page.waitForFunction(() => window.__map.getBounds().contains([11.1302, 46.6773]) && !window.__map.isMoving(), null, { timeout: 15_000 }).catch(() => {});
 check(await page.evaluate(() => window.__map.getBounds().contains([11.1302, 46.6773])) && !(await page.isVisible('#offmap')), 'Show: the plan in view, the line gone');
-// Cancel and Escape take the new point back, the plan and the map as before (Chriss 2026-12-24)
+// Cancel and Escape take the new point back, the plan and the map as before (Chriss)
 for (const how of ['Escape', 'Cancel']) {
   await toHilden();
   await hildenAs('Set as destination');
@@ -217,7 +217,7 @@ if (await page.$('dialog.longroute #lrPlan')) {
   await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
   check(!(await page.$('dialog.longroute')) && await pins() === 1, 'too far: Set as start – only the new point');
 }
-// (c2) Chriss 2026-12-24: a saved tour, „Buenos Aires“ searched – too far to route, so its menu says „Als Start“ (never „Als Ziel“)
+// (c2) Chriss: a saved tour, „Buenos Aires“ searched – too far to route, so its menu says „Als Start“ (never „Als Ziel“)
 {
   const word = (k) => page.evaluate((key) => window.__t(key), k);
   const [asStart, asGoal] = [await word('plan_start_here'), await word('plan_make_destination')];

@@ -33,7 +33,7 @@ fun interface StreetNameSource {
  * - only ways one turns onto by name ([CLASSES]); no motorway exits, ferries, railways, ways under construction;
  * - never a route's name (captain): a way named like a route relation on it (`route_N_name`, "Neanderlandsteig") is
  *   not said; a road's number (`ref`) never;
- * - the name on the sign (owner 2026-12-26; [PlaceNames]): "Chorvatská", never the map's "Kroatische Straße". Bilingual
+ * - the name on the sign (owner; [PlaceNames]): "Chorvatská", never the map's "Kroatische Straße". Bilingual
  *   signs ("Laurinstraße - Via Laurino"): only the part in the app's language, else the first part ("Bozen - Bolzano" →
  *   "Bozen", "Bolzano / Bozen" → "Bolzano"; captain). Another script: the same name in Latin letters, so the voice can read it;
  * - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its

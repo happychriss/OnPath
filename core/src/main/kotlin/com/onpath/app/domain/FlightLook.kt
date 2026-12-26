@@ -5,7 +5,7 @@ import com.onpath.app.routing.GeoPoint
 
 /**
  * What the map shows during a far flight ([MapFlight]): on the way only the world overview – areas whose detailed map is
- * there would flash up one after the other –, at the end the detailed map comes in softly (owner 2026-12-25). Short
+ * there would flash up one after the other –, at the end the detailed map comes in softly (owner). Short
  * ways, panning and zooming by hand never change anything. Shared by the app (map/SoftDetail) and the planner (softdetail.ts).
  */
 object FlightLook {

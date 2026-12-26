@@ -60,7 +60,7 @@ await page.evaluate(() => window.__fix(46.6790, 11.1690)); await settle();
 const after = await ring();
 check(Math.abs(before[0] - after[0]) < 2 && Math.abs(before[1] - after[1]) < 2 && await page.locator('.holdpopup.pinmenu, #placecard.pinmenucard').count() === 1, 'after a real search pick, the next fix does not pull the map back');
 
-// Chriss 2026-12-25: a plan in Hilden, me in Santo Domingo – locate goes to me and stays there,
+// Chriss: a plan in Hilden, me in Santo Domingo – locate goes to me and stays there,
 // "Show whole route" goes back to the plan without me, also for a plan of one point
 const far2 = await browser.newContext({ viewport: { width: 412, height: 840 } });
 await far2.addInitScript(() => {

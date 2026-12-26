@@ -45,8 +45,8 @@ class OfflineIndex(val entries: List<Entry>, override val signature: String = ""
     class Entry(val place: Place, val words: Array<String>, val fullNames: Array<String>, val country: List<String> = emptyList()) {
         constructor(place: Place) : this(
             place,
-            (listOfNotNull(place.name) + place.alt).flatMap { SearchText.tokens(it) }.distinct().toTypedArray(),
-            (listOfNotNull(place.name) + place.alt).map { SearchText.normalize(it) }.filter { it.isNotEmpty() }.distinct().toTypedArray(),
+            place.names.flatMap { SearchText.tokens(it) }.distinct().toTypedArray(),
+            SearchText.fullNames(place.names).toTypedArray(),
         )
     }
 
@@ -382,7 +382,7 @@ object SearchRanking {
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
-            if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
+            if (p.kind == "place" && p.isNamed(qFull)) score += OnlineRanking.EXACT_PLACE_BONUS
             SearchHit(p, score, tier, d, false, part = p.exact?.not() ?: (match == null))
         }.let { inOwnOrder(it) }
     }
@@ -432,7 +432,7 @@ object SearchRanking {
      */
     private fun onlineEntry(p: Place) = OfflineIndex.Entry(p, (listOfNotNull(p.name, p.town, p.address, p.searched) + p.alt)
         .flatMap { SearchText.tokens(it) }.distinct().toTypedArray(),
-        (listOfNotNull(p.name) + p.alt).map { SearchText.normalize(it) }.filter { it.isNotEmpty() }.distinct().toTypedArray(),
+        SearchText.fullNames(p.names).toTypedArray(),
         Countries.words(p.cc))
 
     /**
@@ -449,8 +449,7 @@ object SearchRanking {
     /**
      * The next list for the SAME text as the one on screen ([shown]): every row shown stays where it is (updated when
      * [next] has it again – a town of the [TownList] by the same town from OpenStreetMap), rows of [next] not shown yet go
-     * below, in [next]'s order. Nothing moves or vanishes under the finger (owner; field bug 0.13.2: the restaurant shown,
-     * then the list jumped). A new text is ranked afresh.
+     * below, in [next]'s order. Nothing moves or vanishes under the finger (owner). A new text is ranked afresh.
      */
     fun keepShown(shown: List<SearchHit>, next: List<SearchHit>): List<SearchHit> {
         val kept = shown.map { s ->
@@ -463,14 +462,14 @@ object SearchRanking {
     /**
      * The places named exactly like the query lead the list – over a station, a stop or a shop of that name, also when they
      * arrive after the other rows (the one exception to [keepShown]; owner, „Paris“ and „Meran“ from Hilden). Among them
-     * (captain 2026-12-23): one within [NEAR_PLACE_M] of the search's position first, farther away the larger one („Rom“:
+     * (captain): one within [NEAR_PLACE_M] of the search's position first, farther away the larger one („Rom“:
      * Italy before the German hamlet), the nearest never below the third row. A far hamlet goes up only behind a town of its
      * name: alone it does not push a hut or peak down. Then [parksBeforeAreas]. All other rows keep their order.
      */
     fun goalsFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
         val q = SearchText.normalize(query)
         if (q.isEmpty()) return list
-        val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && isNamed(it.place, q) }
+        val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
         val (towns, hamlets) = far.partition { SearchMerge.isTown(it.place) }
         val lead = (near + towns.sortedByDescending { it.people } + (if (towns.isEmpty()) emptyList() else hamlets)).toMutableList()
@@ -483,19 +482,16 @@ object SearchRanking {
     const val NEAR_PLACE_M = 30_000.0
 
     /**
-     * A park named with all words of the query goes before a municipality named like it („Torres del Paine“; captain
-     * 2026-12-23): a municipality is an area, the park is the goal. A city, town or village keeps its lead over a park.
+     * A park named with all words of the query goes before a municipality named like it („Torres del Paine“; captain):
+     * a municipality is an area, the park is the goal. A city, town or village keeps its lead over a park.
      */
     private fun parksBeforeAreas(list: List<SearchHit>, query: String?): List<SearchHit> {
         val words = SearchText.tokens(query)
-        val at = list.indexOfFirst { it.place.kind == "place" && it.place.sub == "municipality" && isNamed(it.place, words.joinToString(" ")) }
+        val at = list.indexOfFirst { it.place.kind == "place" && it.place.sub == "municipality" && it.place.isNamed(words.joinToString(" ")) }
         if (at < 0) return list
         val parks = list.drop(at).filter { it.place.kind == "park" && PhotonProvider.named(it.place, words) }
         return if (parks.isEmpty()) list else list.take(at) + parks + list.drop(at).filter { it !in parks }
     }
-
-    /** One of [p]'s names is the (normalized) query [q]. */
-    private fun isNamed(p: Place, q: String): Boolean = (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == q }
 
     /**
      * The map's rows with each bus stop once, the nearest ([SearchMerge.sameStop]; OpenStreetMap has a point per side of the

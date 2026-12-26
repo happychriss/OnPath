@@ -124,10 +124,10 @@ class SearchFallbackTest {
     }
 
     /**
-     * Someone opens the search for the first time (Chriss 2026-12-25): a note says what the online search sends. Before its
+     * Someone opens the search for the first time (Chriss): a note says what the online search sends. Before its
      * OK nothing goes out – not while typing, not by the search key, not for a shared place – while the phone's own search
      * answers. OK searches the typed text online; the note never comes back, also not after a restart. Without OnPath's own
-     * search no position goes out (Chriss 2026-12-26): no note, the text goes online at once.
+     * search no position goes out (Chriss): no note, the text goes online at once.
      */
     @Test fun nothingGoesOnlineBeforeTheFirstNoteIsRead() = withScope { scope ->
         val prefs = HashMap<String, android.content.SharedPreferences>()

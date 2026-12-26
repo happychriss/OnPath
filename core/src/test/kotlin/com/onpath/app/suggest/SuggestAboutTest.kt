@@ -74,7 +74,7 @@ class SuggestAboutTest {
     }
 
     /**
-     * − on „egal“ (owner 2026-12-20: „müsste 1,5 Stunden anzeigen“): one step below what is usual – 1,5 h; on foot 7 km,
+     * − on „egal“ (owner: „müsste 1,5 Stunden anzeigen“): one step below what is usual – 1,5 h; on foot 7 km,
      * the bikes 30 km, the mountain bikes 20 km.
      */
     @Test fun minusOnEgalIsOneStepBelowTheUsual() {
@@ -84,7 +84,7 @@ class SuggestAboutTest {
         for (a in listOf(Activity.MTB, Activity.EMTB)) assertEquals(a.name, 20.0, SuggestAbout.stepKm(0.0, -1, a), 0.0)
     }
 
-    /** The ascent's scale (owner 2026-12-26): „egal“ · „möglichst eben“ · 50 m · 100 m … 1500 m with +, the same way back with −. */
+    /** The ascent's scale (owner): „egal“ · „möglichst eben“ · 50 m · 100 m … 1500 m with +, the same way back with −. */
     @Test fun flatIsTheFirstPlusOnTheAscent() {
         val scale = listOf(0.0, SuggestAbout.FLAT) + (1..30).map { it * 50.0 }
         assertEquals("up", scale, generateSequence(0.0) { v -> SuggestAbout.stepAscent(v, +1).takeIf { it != v } }.take(40).toList())

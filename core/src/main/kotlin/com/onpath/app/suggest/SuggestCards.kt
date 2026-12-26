@@ -101,7 +101,7 @@ class SuggestAsk(
     val ziel: List<String> = emptyList(),
     /** km from–to, measured on the loop itself; it counts instead of [hours] */
     val km: DoubleArray? = null,
-    /** „möglichst eben“ (owner 2026-12-20): relative to the way, no steep stretch – [ascent] is then null */
+    /** „möglichst eben“ (owner): relative to the way, no steep stretch – [ascent] is then null */
     val flat: Boolean = false,
 ) {
     init { require(hours != null || km != null) { "a round-trip wish needs a time or a length" } }

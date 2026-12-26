@@ -417,7 +417,7 @@ export const encPoints = (points: [number, number][]) => points.map(([lat, lon])
 export const decPoints = (text: string): [number, number][] =>
   text ? text.split(';').map((p) => p.split(',').map(Number) as [number, number]) : [];
 
-/** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner 2026-12-06). */
+/** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner). */
 export const ONLINE_TIMEOUT_MS = 6000;
 
 /** Nominatim's policy in the page (the app's NominatimGate): one request a second, answers kept a while. */

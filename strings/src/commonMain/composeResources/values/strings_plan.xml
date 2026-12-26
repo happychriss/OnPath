@@ -205,7 +205,6 @@
     <string name="plan_open_google_maps">Google Maps</string>
     <!-- the found place's pin (owner 2026-11-02): its menu's last line, the name chip for TalkBack -->
     <string name="plan_pin_chip_desc">%1$s: show options</string>
-    <string name="plan_pin_add">Add</string>
     <string name="plan_add_as_stop">Set as stop</string>
     <string name="plan_make_destination">Set as destination</string>
     <plurals name="plan_removes_points">

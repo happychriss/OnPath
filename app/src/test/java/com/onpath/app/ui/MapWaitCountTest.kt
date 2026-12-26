@@ -66,11 +66,11 @@ class MapWaitCountTest {
     private fun ui(regions: Int = 45, done: Int = 28, bytes: Long = 470 * mb, got: Long = 290 * mb, kind: MapLoadUi.Kind = MapLoadUi.Kind.LOADING) =
         MapLoadUi(kind, 62, null, regions = regions, amount = LoadAmount(bytes, got), regionsDone = done, here = false)
 
-    /** Never the areas beside it (Chriss 2026-12-26: „Ja, weglassen“). */
+    /** Never the areas beside it (Chriss: „Ja, weglassen“). */
     @Test fun onlyTheMegabytes() {
         assertEquals("290 of 470 MB", ui().window.count)
         assertEquals("one area: only its MB", "12 of 28 MB", ui(1, 0, 28 * mb, 12 * mb).window.count)
-        // Chriss 2026-12-26: a full bar over „1 von 2 MB“ – an area of 1.6 MB, all of it here
+        // Chriss: a full bar over „1 von 2 MB“ – an area of 1.6 MB, all of it here
         assertEquals("all of it is the whole", "2 of 2 MB", ui(1, 0, 16 * mb / 10, 16 * mb / 10).window.count)
         assertEquals("1 of 2 MB", ui(1, 0, 16 * mb / 10, 15 * mb / 10).window.count)
         assertNull("failed: nothing is counted", ui(kind = MapLoadUi.Kind.FAILED).window.count)
@@ -81,7 +81,7 @@ class MapWaitCountTest {
     private fun of(done: Int, all: Int) = Txt.s(Res.string.maps_bytes_count, done, all)
 
     /**
-     * Chriss 2026-12-25, a first start in Uganda: the server builds the area, the window said no size at all. It says the most
+     * Chriss, a first start in Uganda: the server builds the area, the window said no size at all. It says the most
      * it can be from the first picture, the routing data counted, then what came, then the real sum – and never more came than it said.
      */
     @Test fun aNewAreaSaysTheMostItCanBeThenWhatCameThenTheRealSum() {

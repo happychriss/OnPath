@@ -3,7 +3,7 @@ package com.onpath.app.search
 import com.onpath.strings.Txt
 
 /**
- * Which name of a place the app shows and says (owner 2026-12-26): the LOCAL one, as it stands on the signs, first; the one
+ * Which name of a place the app shows and says (owner): the LOCAL one, as it stands on the signs, first; the one
  * in the app's language second, only when it is another one. The same rule as the map's labels (tools/make_style.py `SIGN`,
  * `SECOND`), for the search, the area names and the voice. Pure.
  *

@@ -37,7 +37,7 @@ class NominatimRulesTest {
     }
 
     @Test fun noPositionGoesOut() {
-        // the text, the form of the answer and the language – no viewbox, no position (Chriss 2026-12-26)
+        // the text, the form of the answer and the language – no viewbox, no position (Chriss)
         assertEquals("https://nominatim.openstreetmap.org/search?q=Perth&format=jsonv2&addressdetails=1&accept-language=en&limit=20",
             NominatimProvider.urlOf(NominatimProvider.BASE_URL, " Perth "))
     }

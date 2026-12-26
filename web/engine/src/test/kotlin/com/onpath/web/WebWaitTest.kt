@@ -130,7 +130,7 @@ class WebWaitTest {
         assertFalse("no time left in the line (Fassung C): ${u.line}", u.line?.contains(" left") == true)
         assertFalse("no time left in the note (Fassung C): ${u.note}", u.note?.let { Regex("\\d+ min").containsMatchIn(it) } == true)
         val label = u.barLabel
-        // words while the server builds without a time or past it (Chriss 2026-12-26): no seconds with them
+        // words while the server builds without a time or past it (Chriss): no seconds with them
         if (label == Txt.s(Res.string.wait_build_few) || label == Txt.s(Res.string.wait_build_late)) { assertNull("$label", u.barLeftS); return null }
         assertEquals("the label and its seconds come together: $label / ${u.barLeftS}", label == null, u.barLeftS == null)
         return label?.let { Regex("^About (\\d+) min( left)?$").find(it)!!.groupValues[1].toInt() * 60 }

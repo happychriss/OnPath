@@ -10,7 +10,7 @@ import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * OnPath's own search before Photon (owner 2026-12-25, „OnPath Test“ only) against a local server that plays both: with a
+ * OnPath's own search before Photon (owner, „OnPath Test“ only) against a local server that plays both: with a
  * full match Photon is not asked; nothing, only a part of the words, an error or no answer in time asks Photon by itself.
  */
 class OwnSearchTest {
@@ -52,7 +52,7 @@ class OwnSearchTest {
             asked.clear()
             assertEquals(listOf("Gasthof Rose", "Rose"), both.search("Rose Meran", 16.73, -22.94).map { it.name })
             assertTrue(photonAsked() && asked.any { it.startsWith("/own/") })
-            // Photon gets the text and the language, nothing of where the user is (Chriss 2026-12-26)
+            // Photon gets the text and the language, nothing of where the user is (Chriss)
             for (r in asked.filter { it.startsWith("/api/") })
                 assertEquals(r, emptySet<String>(), Regex("[?&]([^=&]+)=").findAll(r).map { it.groupValues[1] }.toSet() - setOf("q", "limit", "lang", "layer", "osm_tag"))
             // the user is there, the search is centred on a town the service knows and the text names

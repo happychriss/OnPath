@@ -69,7 +69,7 @@ class UpdateChoiceTest {
     // ------------------------------------------------------------------ switch ON
 
     /**
-     * Field bug Chriss 2026-12-25: „OnPath Test“ was test-582b68f8a and said „neueste Version“ while test-50ae6d481 was
+     * Field bug Chriss: „OnPath Test“ was test-582b68f8a and said „neueste Version“ while test-50ae6d481 was
      * out. A test build looks for the next one whatever the switch says (the list in GitHub's order: by name, not by time).
      */
     @Test fun aTestBuildFindsTheNextOneWithoutTheSwitch() {

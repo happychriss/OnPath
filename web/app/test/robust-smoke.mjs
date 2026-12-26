@@ -315,7 +315,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   check(open.length > 0 && open.every((x) => x.num === ''), 'long plan: the window all the way, never a percent number (VISION 2026-11-27)');
   check(open.some((x) => /Map for (your area|this place)/.test(x.title)) && open.some((x) => /Calculating the route/.test(x.title)),
     `long plan: the map's step, then the route's – one window (${[...new Set(open.map((x) => x.title))].join(' → ')})`);
-  // the routing data says how much it is while it loads (owner 2026-12-25), one sum that never changes, nothing once it is there
+  // the routing data says how much it is while it loads (owner), one sum that never changes, nothing once it is there
   const sizes = [...new Set(open.map((x) => x.size))].filter((x) => /MB$/.test(x ?? ''));
   check(sizes.length > 0 && new Set(sizes.map((x) => x.match(/(\d+) MB$/)?.[1])).size === 1 && !/MB$/.test(open.at(-1).size),
     `long plan: the routing data's megabytes while it loads (${sizes.join(' → ')})`);

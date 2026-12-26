@@ -168,7 +168,7 @@ class SettingsScreenshotTest {
             screenWidth = 1024, screenHeight = 5200, xdpi = 428, ydpi = 428, density = Density.create(420)))
         paparazzi.snapshot { Screen(SettingsPage.LEGAL, licencesOpen = true) }
     }
-    /** Privacy by what the user does (owner 2026-12-25), the whole page down to the website link in one picture. */
+    /** Privacy by what the user does (owner), the whole page down to the website link in one picture. */
     fun privacyFull() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
             screenWidth = 1024, screenHeight = 4400, xdpi = 428, ydpi = 428, density = Density.create(420)))

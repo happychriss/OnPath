@@ -9,7 +9,7 @@ import kotlin.math.ln
 /**
  * The world's towns (GeoNames, from 5 000 people; `tools/build_towns.py`), on the phone and in the planner: a town is found
  * by its name in its own country's languages, German, English or Italian – also far from the maps on the phone and with
- * every online service down (Chriss 2026-12-23, „Meran“ from Hilden).
+ * every online service down (Chriss, „Meran“ from Hilden).
  *
  * The unpacked file stays as bytes (~3 MB) and is read through per search: a name is compared letter by letter in
  * [SearchText.normalize]'s form and left at the first letter that differs, so nothing is built for the other 64 000 towns.
