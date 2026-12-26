@@ -98,7 +98,7 @@ permissions:
 
 # a deploy run is never cancelled by a later push; plain check runs of the same ref replace each other
 concurrency:
-  group: web-planner-${{ github.ref }}-${{ inputs.deploy && format('deploy-{0}', inputs.environment || 'test') || 'check' }}
+  group: web-planner-${{ github.ref }}-${{ github.sha }}-${{ inputs.deploy && format('deploy-{0}', inputs.environment || 'test') || 'check' }}
   cancel-in-progress: ${{ !inputs.deploy }}
 
 jobs:
