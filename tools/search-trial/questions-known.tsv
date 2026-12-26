@@ -1,0 +1,125 @@
+known, North America	dev	New York	40.7130	-74.0060	40.5246	-74.2612
+known, North America	dev	San Francisco	37.7750	-122.4190	37.5054	-122.4367
+known, North America	dev	Denver	39.7390	-104.9900	39.4798	-104.8917
+known, North America	dev	Moab	38.5730	-109.5490	38.4774	-109.2260
+known, North America	dev	Banff	51.1780	-115.5710	50.9085	-115.5984
+known, North America	dev	Whistler	50.1160	-122.9570	49.9894	-122.5851
+known, North America	dev	Yosemite Valley	37.7450	-119.5930	37.7939	-119.2572
+known, North America	dev	Half Dome	37.7460	-119.5330	37.8039	-119.8665
+known, North America	dev	Mount Whitney	36.5780	-118.2920	36.4839	-117.9769
+known, North America	dev	Mount Rainier	46.8520	-121.7600	46.6346	-121.9942
+known, North America	dev	Longs Peak	40.2550	-105.6160	40.0975	-105.3286
+known, North America	dev	Mauna Kea	19.8210	-155.4680	19.9973	-155.2506
+known, North America	dev	Statue of Liberty	40.6890	-74.0450	40.7412	-74.3944
+known, North America	dev	Golden Gate Bridge	37.8200	-122.4790	38.0899	-122.4716
+known, North America	dev	Garden of the Gods	38.8730	-104.8880	38.7997	-105.2218
+known, North America	dev	Old Faithful	44.4600	-110.8280	44.3391	-111.1662
+known, North America	dev	CN Tower	43.6430	-79.3870	43.6652	-79.0152
+known, North America	dev	1600 Pennsylvania Avenue NW, Washington	38.8980	-77.0360	39.1621	-76.9640
+known, North America	dev	350 5th Avenue, New York	40.7480	-73.9850	41.0134	-74.0506
+known, North America	dev	Key West	24.5560	-81.7800	24.4205	-81.5232
+known, Latin America	dev	Mexico City	19.4330	-99.1330	19.1643	-99.1048
+known, Latin America	dev	Cancún	21.1610	-86.8510	21.3886	-86.6953
+known, Latin America	dev	Havanna	23.1140	-82.3670	22.8557	-82.2813
+known, Latin America	dev	San José, Costa Rica	9.9280	-84.0910	10.1347	-83.9146
+known, Latin America	dev	Cusco	-13.5170	-71.9780	-13.6986	-72.1835
+known, Latin America	dev	Machu Picchu	-13.1630	-72.5450	-12.9701	-72.3510
+known, Latin America	dev	La Paz	-16.4960	-68.1340	-16.4930	-67.8524
+known, Latin America	dev	Rio de Janeiro	-22.9070	-43.1730	-23.1022	-42.9705
+known, Latin America	dev	Christusstatue Rio de Janeiro	-22.9520	-43.2100	-22.6907	-43.1361
+known, Latin America	dev	Buenos Aires	-34.6040	-58.3820	-34.3403	-58.3114
+known, Latin America	dev	Ushuaia	-54.8020	-68.3030	-54.8318	-67.8374
+known, Latin America	dev	El Chaltén	-49.3310	-72.8860	-49.5250	-72.5979
+known, Latin America	dev	Aconcagua	-32.6530	-70.0110	-32.3912	-70.0894
+known, Latin America	dev	Fitz Roy	-49.2710	-73.0430	-49.3358	-72.6413
+known, Latin America	dev	Chichén Itzá	20.6830	-88.5680	20.6172	-88.8479
+known, Latin America	dev	Popocatépetl	19.0230	-98.6280	18.7803	-98.7531
+known, Latin America	dev	Cotopaxi	-0.6800	-78.4380	-0.4208	-78.3623
+known, Latin America	dev	Iguazú	-25.6950	-54.4370	-25.7929	-54.1578
+known, Latin America	dev	Medellín	6.2440	-75.5740	5.9926	-75.6730
+known, Latin America	dev	San Pedro de Atacama	-22.9110	-68.2000	-22.9674	-67.9133
+known, Africa	dev	Kapstadt	-33.9250	18.4240	-34.0922	18.6795
+known, Africa	dev	Johannesburg	-26.2040	28.0470	-25.9466	27.9562
+known, Africa	dev	Tafelberg	-33.9580	18.4040	-33.7512	18.1947
+known, Africa	dev	Table Mountain	-33.9580	18.4040	-33.7248	18.5680
+known, Africa	dev	Kilimandscharo	-3.0760	37.3530	-2.8619	37.5178
+known, Africa	dev	Mount Kenya	-0.1510	37.3080	-0.0436	37.5557
+known, Africa	dev	Nairobi	-1.2860	36.8170	-1.0299	36.7314
+known, Africa	dev	Marrakesch	31.6300	-7.9890	31.4671	-8.2419
+known, Africa	dev	Marrakech	31.6300	-7.9890	31.6357	-7.6720
+known, Africa	dev	Imlil	31.1370	-7.9200	30.8942	-8.0580
+known, Africa	dev	Toubkal	31.0600	-7.9150	31.2899	-8.0803
+known, Africa	dev	Windhoek	-22.5610	17.0660	-22.3099	16.9585
+known, Africa	dev	Swakopmund	-22.6780	14.5270	-22.9234	14.6491
+known, Africa	dev	Victoria Falls	-17.9240	25.8570	-17.8914	25.5753
+known, Africa	dev	Sansibar	-6.1650	39.1990	-5.9177	39.0899
+known, Africa	dev	Antananarivo	-18.9100	47.5250	-18.8782	47.2416
+known, Africa	dev	Teneriffa	28.2900	-16.6300	28.0309	-16.7162
+known, Africa	dev	Pico del Teide	28.2720	-16.6420	28.3666	-16.3549
+known, Africa	dev	Kairo	30.0440	31.2360	30.0019	31.5441
+known, Africa	dev	Stellenbosch	-33.9340	18.8600	-33.8953	19.1821
+known, Asia	dev	Tokio	35.6800	139.7600	35.4100	139.7595
+known, Asia	dev	Tokyo	35.6800	139.7600	35.4566	139.9466
+known, Asia	dev	Kyoto	35.0110	135.7680	35.0416	136.0955
+known, Asia	dev	京都	35.0110	135.7680	34.7485	135.8454
+known, Asia	dev	Fuji	35.3610	138.7270	35.5622	138.5062
+known, Asia	dev	富士山	35.3610	138.7270	35.2332	138.4354
+known, Asia	dev	Hiroshima	34.3850	132.4550	34.4004	132.7816
+known, Asia	dev	Seoul	37.5660	126.9780	37.6441	127.3041
+known, Asia	dev	서울	37.5660	126.9780	37.8110	127.1213
+known, Asia	dev	Peking	39.9040	116.4070	39.8289	116.7451
+known, Asia	dev	北京	39.9040	116.4070	40.1589	116.5231
+known, Asia	dev	Shanghai	31.2300	121.4740	30.9602	121.4853
+known, Asia	dev	Taipei	25.0380	121.5640	24.9225	121.8333
+known, Asia	dev	Hongkong	22.3000	114.1700	22.2038	114.4427
+known, Asia	dev	Hanoi	21.0280	105.8540	21.2519	105.6924
+known, Asia	dev	Singapur	1.2900	103.8500	1.5036	103.6848
+known, Asia	dev	Ubud	-8.5070	115.2630	-8.5487	114.9933
+known, Asia	dev	Rinjani	-8.4110	116.4570	-8.6775	116.5007
+known, Asia	dev	Kinabalu	6.0750	116.5580	6.2445	116.7693
+known, Asia	dev	Bangkok	13.7500	100.5000	13.4800	100.4972
+known, Asia	dev	Chiang Mai	18.7880	98.9850	18.5298	99.0684
+known, Asia	dev	Kathmandu	27.7080	85.3200	27.4996	85.5139
+known, Asia	dev	Mount Everest	27.9880	86.9250	28.0496	87.2227
+known, Asia	dev	Namche Bazar	27.8050	86.7100	27.7148	86.9977
+known, Asia	dev	Leh	34.1640	77.5850	34.3104	77.8592
+known, Asia	dev	Jerusalem	31.7780	35.2250	32.0053	35.0536
+known, Asia	dev	Petra	30.3290	35.4440	30.1558	35.2040
+known, Asia	dev	Dubai	25.2650	55.2900	25.1321	55.5499
+known, Asia	dev	Tiflis	41.6940	44.8010	41.9220	44.6073
+known, Asia	dev	Almaty	43.2380	76.9450	43.1142	77.2743
+known, Oceania	dev	Sydney	-33.8680	151.2090	-33.9435	150.8968
+known, Oceania	dev	Melbourne	-37.8140	144.9630	-37.5645	144.8323
+known, Oceania	dev	Cairns	-16.9200	145.7700	-16.6734	145.6550
+known, Oceania	dev	Alice Springs	-23.6980	133.8810	-23.4556	134.0108
+known, Oceania	dev	Uluru	-25.3450	131.0360	-25.2176	131.2994
+known, Oceania	dev	Mount Kosciuszko	-36.4560	148.2640	-36.2387	148.4632
+known, Oceania	dev	Sydney Opera House	-33.8570	151.2150	-34.1075	151.0937
+known, Oceania	dev	Hobart	-42.8820	147.3270	-42.8876	147.6954
+known, Oceania	dev	Cradle Mountain	-41.6840	145.9510	-41.4547	146.1418
+known, Oceania	dev	Auckland	-36.8490	174.7630	-36.7679	175.0848
+known, Oceania	dev	Queenstown	-45.0310	168.6620	-45.0536	169.0427
+known, Oceania	dev	Wanaka	-44.6970	169.1370	-44.7534	168.7656
+known, Oceania	dev	Mount Cook	-43.5950	170.1420	-43.4445	169.8325
+known, Oceania	dev	Aoraki	-43.5950	170.1420	-43.3259	170.1716
+known, Oceania	dev	Milford Sound	-44.6710	167.9260	-44.8213	167.6106
+known, Oceania	dev	Te Anau	-45.4150	167.7180	-45.6546	167.8954
+known, Oceania	dev	Rotorua	-38.1370	176.2510	-38.0627	175.9210
+known, Oceania	dev	Mount Taranaki	-39.2960	174.0640	-39.1685	173.7564
+known, Oceania	dev	Suva	-18.1410	178.4420	-18.0484	178.7089
+known, Oceania	dev	Papeete	-17.5350	-149.5700	-17.6709	-149.3253
+known, Russia, Turkey	dev	Moskau	55.7560	37.6170	55.8111	38.0867
+known, Russia, Turkey	dev	Москва	55.7560	37.6170	55.7669	37.1376
+known, Russia, Turkey	dev	Sankt Petersburg	59.9390	30.3160	59.7096	30.6002
+known, Russia, Turkey	dev	Irkutsk	52.2860	104.2800	52.4835	104.5810
+known, Russia, Turkey	dev	Wladiwostok	43.1150	131.8850	42.8468	131.8424
+known, Russia, Turkey	dev	Elbrus	43.3530	42.4390	43.2692	42.7920
+known, Russia, Turkey	dev	Kasan	55.7900	49.1200	55.5927	48.7921
+known, Russia, Turkey	dev	Sotschi	43.5850	39.7230	43.3227	39.8111
+known, Russia, Turkey	dev	Istanbul	41.0100	28.9600	41.1777	29.2405
+known, Russia, Turkey	dev	Göreme	38.6430	34.8290	38.7509	34.5121
+known, Russia, Turkey	dev	Ararat	39.7020	44.2980	39.9197	44.5056
+known, Russia, Turkey	dev	Antalya	36.8870	30.7030	36.6634	30.8922
+known, Russia, Turkey	dev	Fethiye	36.6220	29.1160	36.8814	29.0225
+known, Russia, Turkey	dev	Ankara	39.9250	32.8540	40.0033	32.5171
+known, Russia, Turkey	dev	Belucha	49.8070	86.5900	49.8058	87.0084

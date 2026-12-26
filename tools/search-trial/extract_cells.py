@@ -30,6 +30,7 @@ from scipy.spatial import cKDTree
 from shapely import wkb
 
 from build_index import normalize
+from extract_osm import LATIN_NAME
 
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 TOWN, PLACE = ("city", "town", "village"), ("city", "town", "village", "hamlet")
@@ -43,7 +44,8 @@ SIGHT = ("castle", "museum", "attraction", "church", "hotel")
 # a sight by itself, and what is one only when Wikidata or Wikipedia knows it
 ATTRACTION = {"tourism": ("attraction", "zoo", "theme_park", "aquarium", "gallery")}
 KNOWN = {"historic": ("monument", "fort", "ruins", "archaeological_site", "city_gate", "aqueduct", "tower", "palace", "manor"),
-         "amenity": ("theatre",), "leisure": ("stadium",), "man_made": ("tower", "lighthouse", "bridge", "observatory"), "aeroway": ("aerodrome",)}
+         "amenity": ("theatre",), "leisure": ("stadium", "park", "nature_reserve"), "man_made": ("tower", "lighthouse", "bridge", "observatory"),
+         "aeroway": ("aerodrome",), "boundary": ("national_park", "protected_area"), "waterway": ("waterfall",)}
 CHURCH = {"amenity": ("place_of_worship", "monastery"), "historic": ("church", "monastery"), "building": ("cathedral", "church", "basilica")}
 # places to go drawn as several outlines (relations): the ways of the kinds above
 OUTLINES = [("railway", "station"), ("historic", "castle"), *(("tourism", v) for v in TOURISM), *(("amenity", v) for v in AMENITY),
@@ -71,12 +73,13 @@ def kind_of(t):
 
 def all_names(t):
     keys = ("alt_name", "official_name", "old_name", "short_name", "int_name", "loc_name")
-    out = [v.strip() for k, vs in ((x.k, x.v) for x in t) if k in keys or re.fullmatch("name:[a-z]{2}(-Latn)?", k) for v in vs.split(";")]
+    out = [v.strip() for k, vs in ((x.k, x.v) for x in t) if k in keys or (re.fullmatch("name:[a-z]{2,3}", k) or LATIN_NAME.fullmatch(k)) for v in vs.split(";")]
     return "|".join(v for v in dict.fromkeys(out) if v and v != t["name"] and "|" not in v)
 
 
 def others(t):
     out = [v.strip() for k in ("alt_name", "short_name", "int_name", *(f"name:{x}" for x in LANGS)) for v in (t.get(k) or "").split(";")]
+    out += [x.v.strip() for x in t if LATIN_NAME.fullmatch(x.k)]
     return "|".join(v for v in dict.fromkeys(out) if v and v != t["name"])
 
 
@@ -95,7 +98,7 @@ def read(pbf):
     fp = (osmium.FileProcessor(pbf).with_locations()
           .with_areas(TagFilter(("boundary", "administrative"), *OUTLINES))
           .with_filter(KeyFilter("addr:housenumber", "highway", "amenity", "tourism", "railway", "historic", "place", "boundary", "building",
-                                 "leisure", "man_made", "aeroway")))
+                                 "leisure", "man_made", "aeroway", "waterway")))
     for o in fp:
         t = o.tags
         if o.is_area():

@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 LANGS = ("de", "en", "fr", "it", "es", "nl")
+LATIN_NAME = re.compile("name:[a-z]{2}([-_]Latn|_rm|_pinyin|[-_]Latn-pinyin)")  # the local name in Latin letters
 FILTER = ["nwr/tourism=alpine_hut,wilderness_hut", "nwr/natural=peak,volcano"]
 
 
@@ -44,7 +45,8 @@ def main(pbf, out):
             seen.add(osm)
             pts = list(corners(o["geometry"]["coordinates"]))
             lon, lat = ((min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in (0, 1))
-            others = [v for k in ("alt_name", "short_name", "official_name", *(f"name:{x}" for x in LANGS)) for v in (t.get(k) or "").split(";")]
+            others = [v for k in ("alt_name", "short_name", "official_name", "int_name", *(f"name:{x}" for x in LANGS), *(k for k in t if LATIN_NAME.fullmatch(k)))
+                      for v in (t.get(k) or "").split(";")]
             others = [v.strip() for v in dict.fromkeys(others) if v.strip() and v != t["name"]]
             ele = re.match(r"\d+", t.get("ele", ""))
             row = ["hut" if hut else "peak", osm, t["name"], "|".join(others), f"{lat:.5f}", f"{lon:.5f}", ele[0] if ele else "",

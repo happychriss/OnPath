@@ -5,11 +5,30 @@ import { PAGE } from "./page.js";
 import { photon } from "./photon.js";
 import { Reader, search } from "./search.js";
 
-const memory = new Map(); // lives as long as this instance: the towns and the areas asked for last
+const memory = new Map(); // lives as long as this instance: the pieces and areas asked for last
 let fresh = true;
 
+/** The index in R2 behind Cloudflare's cache of the place where the worker runs, which outlives the instance: files never change, a
+ *  new index has a folder of its own. [cached] = false reads past it, to measure. */
+function storeOf(env, ctx, host, cached) {
+  const cache = globalThis.caches?.default, dir = env.INDEX_DIR ?? "";
+  return {
+    async get(key, o) {
+      if (!cache) return env.INDEX.get(dir + key, o);
+      const at = new Request(`https://${host}/index/${dir}${key}?${o ? `${o.range.offset}+${o.range.length}` : ""}`);
+      const kept = cached && await cache.match(at);
+      if (kept) return { size: Number(kept.headers.get("content-length")), body: kept.body };
+      const found = await env.INDEX.get(dir + key, o);
+      if (!found) return null;
+      const data = await found.arrayBuffer();
+      ctx.waitUntil(cache.put(at, new Response(data, { headers: { "cache-control": "public, max-age=2592000", "content-length": data.byteLength } })));
+      return { size: data.byteLength, body: new Response(data).body };
+    },
+  };
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url), headers = { "cache-control": "no-store", "content-type": "application/json", "x-robots-tag": "noindex", "x-version": env.VERSION?.id ?? "" };
     const answer = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
     if (request.method !== "GET" || !["/", "/ping", "/search", "/api/", "/api"].includes(url.pathname)) return answer({ error: "not found" }, 404);
@@ -17,8 +36,9 @@ export default {
     if (url.pathname === "/") return new Response(PAGE, { headers: { ...headers, "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'" } });
     if (url.pathname === "/ping") return answer({});
     const q = (url.searchParams.get("q") ?? "").slice(0, 120), num = (k, d, max) => { const v = Number(url.searchParams.get(k) ?? d); return Math.abs(v) <= max ? v : d; };
-    if (url.searchParams.has("cold")) memory.clear(); // measure as after a start: everything is read again
-    const started = fresh, t = Date.now(), reader = new Reader({ get: (k, o) => env.INDEX.get((env.INDEX_DIR ?? "") + k, o) }, memory);
+    const cold = url.searchParams.has("cold"); // measure at the worst: everything is read from the storage again
+    if (cold || url.searchParams.has("start")) memory.clear(); // as after a start
+    const started = fresh, t = Date.now(), reader = new Reader(storeOf(env, ctx, url.host, !cold), memory);
     fresh = false;
     try {
       const rows = await search(q, { lat: num("lat", 51.17, 85), lon: num("lon", 6.93, 180) }, reader);

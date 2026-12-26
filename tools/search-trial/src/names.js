@@ -1,7 +1,8 @@
 // One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
 
 const dec = new TextDecoder();
-const VIEW = { lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array };
+const VIEW = { id: Uint32Array, lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array,
+  cells: Uint32Array, place: Uint32Array, length: Uint32Array, houses: Uint32Array };
 
 // Greek and Cyrillic letter by letter, the same table as LATIN in build_index.py
 const table = (from, to) => [...from].map((c, i) => [c, to.split(" ")[i]]);
@@ -9,11 +10,15 @@ const LATIN = new Map([...table("αβγδεζηθικλμνξοπρσςτυφχ�
   ...table("абвгґдеєжзиіїйклмнопрстуфхцчшщъыэюяђјљњћџѓќѕ", "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz"), ["ь", ""]]);
 const latin = (s) => (/[\u0370-\u052f]/.test(s) ? [...s.replaceAll("ου", "ou")].map((c) => LATIN.get(c) ?? c).join("") : s);
 
+const HAN = /[\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u1100-\u11ff]+/g;
+/** Chinese, Japanese and Korean have no spaces: every two neighbouring letters are a word, as pairs in build_index.py. */
+const pairs = (s) => { const r = [...s].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")); return r.length > 1 ? ` ${r.slice(1).map((c, i) => "0z" + r[i] + c).join(" ")} ` : ` 0z${r[0]} `; };
+
 /** Lower case, no accents, words apart – as SearchText.normalize in the app, and the letters of Iceland, Croatia, Turkey and France. */
 export function tokens(s) {
   return latin(s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
     .replaceAll("ð", "d").replaceAll("đ", "d").replaceAll("þ", "th").replaceAll("œ", "oe").replaceAll("ı", "i")
-    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "")).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "")).replace(HAN, pairs).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
 const SHORT = /^(.*)str$/, WRITTEN_OUT = { hbf: "hauptbahnhof", bhf: "bahnhof", bf: "bahnhof" };
@@ -64,9 +69,11 @@ export async function unpack(stream) {
   return buffer;
 }
 
-export class Names {
+/** A header line and the sections it names, each a view on the bytes. */
+class Sections {
   constructor(buffer) {
     const bytes = new Uint8Array(buffer);
+    this.size = bytes.length;
     const end = bytes.indexOf(10) + 1;
     this.head = JSON.parse(dec.decode(bytes.subarray(0, end)));
     let at = end;
@@ -75,6 +82,34 @@ export class Names {
       this[name] = new V(buffer, at, length / V.BYTES_PER_ELEMENT);
       at += padded(length);
     }
+  }
+}
+
+/** Where the small files are in the packs (write_list in build_index.py), by their sorted keys: the pieces' letters or the areas' numbers. */
+export class Where extends Sections {
+  constructor(buffer) {
+    super(buffer);
+    this.sorted = this.cells ?? dec.decode(this.keys).split(" ");
+    this.common = new Map(Object.entries(this.head.common ?? {})); // words of so many names that their own pieces are big
+  }
+
+  /** The number of [key], or -1. */
+  find(key) {
+    let a = 0, b = this.sorted.length;
+    while (a < b) { const m = (a + b) >> 1; if (this.sorted[m] < key) a = m + 1; else b = m; }
+    return this.sorted[a] === key ? a : -1;
+  }
+
+  /** [length] bytes that begin [offset] behind a place: the number of the pack and the range in it. */
+  range(place, offset, length) {
+    const at = place * 4, pack = this.head.starts.findLastIndex((s) => s <= at);
+    return [pack, { range: { offset: at - this.head.starts[pack] + offset, length } }];
+  }
+}
+
+export class Names extends Sections {
+  constructor(buffer) {
+    super(buffer);
     this.groups = [];
     let first = 0, offset = 0;
     for (const [length, count] of this.head.groups) {
@@ -120,6 +155,18 @@ export class Names {
     }
     return out;
   }
+}
+
+/** The part of the world, as zone_of in build_index.py. */
+const zoneOf = (lat, lon) => (lon < -30 ? (lat > 15 ? "n" : "s") : lon < 60 ? (lat > 34 ? "e" : "a") : lat > 45 ? "r" : lon < 92 ? "i" : lat > 21 ? "c" : "o");
+
+/** The pieces of the index (near_keys in build_index.py) that hold [q] when there is a mistake in it – wrong, left out, one too many or
+ *  swapped, also in its first letters: of all places in the parts of the world around [near], and of the important ones everywhere. */
+export function nearPieces(q, near) {
+  if (!allowed(q.length) || !/^[a-z]+$/.test(q)) return [];
+  const [a, b, c, d] = q, zones = new Set();
+  for (const y of [-1.5, 1.5]) for (const x of [-1.5, 1.5]) zones.add(zoneOf(near.lat + y, near.lon + x));
+  return [...new Set(["x" + a + b, "x" + b + c, "x" + b + a, "b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b])].flatMap((k) => [...zones].map((z) => k + z));
 }
 
 /** Is [a] the word [b] with one typing mistake? */

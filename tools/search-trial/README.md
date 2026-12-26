@@ -1,22 +1,31 @@
 # Search trial: a place search that runs only on request
 
-A place search for Europe without a server of its own: a Cloudflare Worker reads a prepared index from R2. For the test
+A place search for the world without a server of its own: a Cloudflare Worker reads a prepared index from R2. For the test
 app only; it touches no planner, no map server and no production.
 
 **The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
-stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay. All cells lie in a few big
-files that are read in ranges. The worker (`src/`) keeps the first two in memory, takes the towns a query may mean, reads
-their areas and the person's own side by side and, for an address, the numbers of the matching streets. At most three waits
-in a row: towns (only after a start), areas, house numbers.
+stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay.
+The first two lists are cut into some 35,000 small pieces by the letters of their words ("shards"). The pieces for a word as it is written
+hold everything in the world that has a word beginning so; one with more than 12,000 names is cut by the next letter. The pieces for a typing
+mistake (by the first two letters, the first and third, the second and third) are kept for each of seven parts of the world, with all
+places there and the important ones everywhere: a hamlet on another continent is found only when it is written right. Pieces and cells lie in a
+few big files, read in ranges (`*.dir.gz` says where). A question reads the pieces of its words and the person's own area side by side; when
+no name is said so, the pieces for a mistake; then the areas of the towns it may mean and, for an address, the numbers of the matching
+streets. So nothing big is loaded after a start. Of common words ("San", "Hill") nothing is read when the question has another word.
+Pieces and areas stay in the worker's memory (`MEMORY`) and in Cloudflare's cache. Chinese, Japanese and Korean are searched by pairs of
+letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scripts of India only by a name in Latin letters.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) and kinds that the
-service knows itself (`src/coverage.js`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
+service knows itself (`src/coverage.js`, written by `release.py`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
 
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
-important town stays beside them ("Bozn" begins "Bozner", but means Bozen).
+important town stays beside them ("Bozn" begins "Bozner", but means Bozen). And small places on another continent do not hide the similar
+names. Outside Europe the local name stands first ("京都市 / Kyoto").
 
-**Run it.** Tests: `node --test`. The index: Actions → Search trial → quality (about an hour, on GitHub alone). Online:
+**Run it.** Tests: `node --test`. The index: Actions → Search trial → quality (on GitHub alone): once
+without input for the names of Europe, once with `countries` = world for the rest (about two hours; Geofabrik refuses some of GitHub's
+machines: "Re-run failed jobs"), then with `reuse` = the numbers of both runs for the index and the hit rates (half an hour). Online:
 deploy with `reuse` = the number of that run; the new version then waits beside the one online, `time` with `version` measures it,
 and `switch` puts it online. The first deploy makes a bucket and a worker of its own, both named `onpath-search-trial`,
 at search-test.free-your-pictures.org; remove deletes both again.
@@ -34,13 +43,17 @@ dashboard. "Alles neu gelesen" clears the worker's memory first, as after a star
 **It passes when**, in Germany, 9 of 10 answers take under 1 s when everything is read again and under 0.5 s warm, with
 under 50 ms of computing per question.
 
-**Hit rate.** "quality" counts how often the right place stands in the first three rows, for all of Europe. It uses no key
+**Hit rate.** "quality" counts how often the right place stands in the first three rows. It uses no key
 and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik's country extracts. The questions come from
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
 (`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
 town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
-("test") is only counted. "In the data" leaves out questions whose answer OpenStreetMap does not have.
+("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
+
+**Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). `release.py` makes the table: a kind is
+released in a country when the right answer stands in the first three rows for 95 of 100 places, 90 peaks, 80 addresses or 80 restaurants;
+elsewhere the app keeps asking another search as well. It also writes `coverage.js` into the index artifact: compare it with the one in `src/` and take it over after reading the table.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.

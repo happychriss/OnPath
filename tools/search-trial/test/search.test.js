@@ -28,7 +28,9 @@ before(() => {
   execFileSync("python3", ["-c", `
 import os, sys
 sys.path.insert(0, ${JSON.stringify(HERE)})
-from build_index import write_names, words_of, build_peaks, pack
+import build_index
+from build_index import write_names, words_of, build_peaks, build_shards, pack
+build_index.HEAVY = 3 # "San" is a common word here
 out = ${JSON.stringify(dir)}
 os.makedirs(out + "/cells")
 def item(name, lat, lon, imp, kind, area="", **more):
@@ -38,7 +40,9 @@ write_names(out + "/towns.bin.gz", [
     item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
-    item("Hildenbach", 50.1, 12.0, 24, "village", "DE")])
+    item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
+    *(item("San " + n, 10 + i, -100, 40, "town", "MX") for i, n in enumerate(["José", "Pedro", "Marcos", "Francisco"])),
+    item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
@@ -67,6 +71,7 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece)
 pack(out)
+build_shards(out)
 `]);
 });
 
@@ -108,7 +113,22 @@ test("a hut or peak is found without a town, written together, apart or with a m
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
 });
 
+test("the whole world: by the local name and the one in Latin letters, beside a common word; a small place far away without a mistake, near by with one", async () => {
+  for (const q of ["京都", "京都市", "Kyoto", "Kyotto"]) assert.equal((await ask(q)).rows[0]?.name, "京都市 / Kyoto", q);
+  for (const q of ["San Francisco", "San Fran", "San Francsico"]) {
+    const memory = new Map();
+    assert.deepEqual((await ask(q, memory)).rows.map((r) => r.name), ["San Francisco"], q);
+    assert.ok(memory.has("pieces") && !memory.has("pieces asan"), "the many places called San are not read");
+  }
+  assert.equal((await ask("San")).rows.length, 4);
+  assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
+  assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");
+  assert.equal((await ask("Ourray", new Map(), { lat: 37, lon: -108 })).rows[0]?.name, "Ouray");
+});
+
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
+  for (const q of ["Attraktion Neuschwanstein", "Sehenswürdigkeit Neuschwanstein", "Attraction Neuschwanstein"]) assert.equal((await ask(q)).rows[0].name, "Schloss Neuschwanstein", q);
+  assert.deepEqual((await ask("Gipfel Rothorn")).rows.map((r) => r.kind), ["peak", "peak"]);
   for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Château Neuschwanstein", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
   assert.equal((await ask("Schloss Neuschwanstein")).rows[0].area, "DE", "the side of the border");
   assert.equal((await ask("Hotel Rheinadlon Hilden")).rows[0]?.name, "Rheinkempinski");
@@ -126,11 +146,13 @@ test("the worker reads the index of its own version", async () => {
   assert.ok(log.length && log.every((k) => k.startsWith("77/")));
 });
 
-test("at most three steps after a start, none for a town once the towns are in memory", async () => {
+test("after a start one step for the words, one for a mistake in them, the areas and the house numbers; nothing is read twice", async () => {
   const memory = new Map();
-  const cold = (await ask("Mittelstraße 40 Hilden", memory)).reader;
-  assert.deepEqual(cold.steps.map((s) => s.name), ["towns", "areas", "house numbers"]);
-  assert.equal((await ask("Mittelstraße 40 Hilden", memory)).reader.steps.length, 1);
+  const cold = (await ask("Mittelstraße 40 Hilden", memory, { lat: 46.5, lon: 11.3 })).reader; // asked from far away
+  assert.deepEqual(cold.steps.map((s) => s.name), ["lists", "words", "areas", "house numbers"]);
+  assert.deepEqual((await ask("Mittelstraße 40 Hilden", memory)).reader.steps.map((s) => s.name), ["house numbers"]);
+  assert.deepEqual((await ask("Hliden")).rows[0].name, "Hilden");
+  for (const q of ["Xilden", "ilden", "Ihlden", "Hhilden", "Hulden", "Hlden"]) assert.equal((await ask(q)).rows[0]?.name, "Hilden", q);
 });
 
 test("the worker answers rows and its waits, and keeps the query out of the log when the index is missing", async (t) => {
@@ -145,10 +167,11 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   // where the app may take this answer alone, by town (longitude, latitude)
   const { coverage } = await (await get("/api/?q=Hilden", store)).json();
   const covers = (lon, lat) => coverage.some((r) => r.kinds.join() === "place,peak,address,poi" && r.boxes.some(([w, s, e, n]) => lon >= w && lon <= e && lat >= s && lat <= n));
-  for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(covers(lon, lat), `${lat}, ${lon}`);
-  for (const [lat, lon] of [[16.73, -22.94], [28.1, -15.4], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!covers(lon, lat), `${lat}, ${lon}`);
+  for (const [lat, lon] of [[51.17, 6.94], [36.01, -5.6], [28.1, -15.4], [37.6, 15.1], [34.9, 33.6], [64.1, -21.9], [38.5, -28.6], [71, 25.8]]) assert.ok(covers(lon, lat), `${lat}, ${lon}`);
+  for (const [lat, lon] of [[16.73, -22.94], [55.75, 37.6], [35.77, -5.8], [36.75, 3.06], [36.8, 10.18], [33.9, 35.5], [40.7, -74], [70.5, -22]]) assert.ok(!covers(lon, lat), `${lat}, ${lon}`);
   const town = async (lang) => (await api("Bolzano", lang))[0].properties;
   assert.deepEqual([(await town("de")).name, (await town("it")).name, (await town("de")).osm_value, (await town("de")).country], ["Bozen", "Bolzano", "city", "Italien"]);
+  assert.equal((await api("Kyoto"))[0].properties.name, "京都市 / Kyoto");
   assert.deepEqual(await api("Xyzzyxyz"), []);
   const said = t.mock.method(console, "error", () => {});
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
