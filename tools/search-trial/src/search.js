@@ -16,6 +16,7 @@ const ROWS = 10;
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
+const joins = (w) => [...JOIN].some((j) => j.length > 2 && oneMistake(w, j)); // "an derE rms"
 const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
 const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"], ["peak", "gipfel peak"], ["museum attraction castle church", "attraktion attraction sehenswurdigkeit sehenswurdigkeiten sight"],
   [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum attraction castle", "museum musee museo muzeum"],
@@ -191,7 +192,7 @@ export async function search(text, near, reader, regionOf) {
   const must = words.reduce((m, w, i) => (KIND.has(w) ? m : m | 1 << i), 0) || whole;
   // a short word is too short for typing mistakes ("Puy dde Gourdièges"): beside a longer one it may be missing, the row is then approximate
   const long = words.filter((w, i) => w.length > 3 && must & 1 << i).length;
-  const full = words.reduce((m, w, i) => (w.length < 4 && (i < last || long > 1) ? m & ~(1 << i) : m), must) || must;
+  const full = words.reduce((m, w, i) => ((w.length < 4 ? i < last || long > 1 : w.length === 4 && long > 1 && joins(w)) ? m & ~(1 << i) : m), must) || must;
   const asked = words.map((w) => KINDS.get(w) ?? ""), wanted = asked.filter(Boolean).join(" ");
   // a kind that the query names: rows of that kind have the word, the others are not meant
   const kindMask = (k) => asked.reduce((m, a, b) => (a && a.split(" ").includes(k) ? m | 1 << b : m), 0);
@@ -284,7 +285,7 @@ export async function search(text, near, reader, regionOf) {
             const dist = km(s.lat, s.lon, lat, lon);
             const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (!s.mask ? 0.8 * Math.log10(1 + dist) : (s.mask & said) === s.mask ? Math.min(1, 0.03 * dist) : 0.12 * dist)
               + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
-            if (!best || v > best.value) best = { value: v, mask, begun: Boolean(s.begun), similar: s.typos && !words.some((w, b) => own2 & 1 << b && !KIND.has(w) && !COMMON.has(w)) };
+            if (!best || v > best.value) best = { value: v, mask, begun: Boolean(s.begun), similar: s.typos > 0 };
           }
           if (!best) continue;
           const extra = unsaid(names.name(i), words), part = (best.mask & full) !== full;
