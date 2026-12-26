@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "3a53a39116e2da77ce1b082b6e6e63823c0906d3"
+      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -433,7 +433,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "3a53a39116e2da77ce1b082b6e6e63823c0906d3"
+      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -2878,7 +2878,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": {
-      "blob": "7adfb47e0173ddea82fc5336c19ccfc073d35436",
+      "blob": "0ae7b8f3a88122a58eeef8a90ddcb554445e1950",
       "perf": [
         "val limit: Int = 60,",
         "* In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names",
@@ -2897,7 +2897,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "beba1ebb34ea02320784b4ede1a398ddd02ebbe0",
+      "blob": "fdbbb1e15c5b6764312f7ad323f6e5f9f7753a4e",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place> = search(query, lat, lon, limit)",
@@ -3954,7 +3954,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "3a53a39116e2da77ce1b082b6e6e63823c0906d3",
+      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
