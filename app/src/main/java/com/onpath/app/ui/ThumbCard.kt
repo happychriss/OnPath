@@ -44,7 +44,7 @@ internal fun NavThumbCard(modifier: Modifier = Modifier, content: @Composable (M
         modifier = modifier.navigationBarsPadding()
             .padding(start = OnPathShapes.THUMB_EDGE_DP.dp, end = OnPathShapes.THUMB_EDGE_DP.dp, bottom = OnPathShapes.THUMB_EDGE_DP.dp)
             .warmShadow(OnPathShadow.HIGH, OnPathShapes.Thumb)) {
-        content(Modifier.padding(10.dp))
+        content(Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
     }
 }
 
@@ -67,9 +67,9 @@ internal val ThumbInner = androidx.compose.foundation.shape.RoundedCornerShape(1
 
 /** A 48 dp square in the card's top row (🔍, ☰): the field's deeper sage, a plan-blue sign. */
 @Composable
-internal fun ThumbSquare(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+internal fun ThumbSquare(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, width: androidx.compose.ui.unit.Dp = 48.dp) {
     Surface(onClick = onClick, shape = ThumbInner, color = OnPathColors.ThumbField,
-        modifier = Modifier.size(48.dp).semantics { contentDescription = label }) {
+        modifier = Modifier.size(width, 48.dp).semantics { contentDescription = label }) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, null, tint = OnPathColors.PlanAccent) }
     }
 }
@@ -94,16 +94,16 @@ internal fun ThumbChip(icon: androidx.compose.ui.graphics.vector.ImageVector, la
  * activity picker; TalkBack: "Aktivität: Wandern · T2. Tippen zum Ändern".
  */
 @Composable
-internal fun ThumbActivityChip(activity: Activity, sac: Int, onClick: () -> Unit, words: Boolean) {
+internal fun ThumbActivityChip(activity: Activity, sac: Int, onClick: () -> Unit, words: Boolean, tight: Boolean = false) {
     val name = LastActivity.chipText(activity, sac)
     val desc = str(Res.string.plan_activity_chip_desc, name)
     Surface(onClick = onClick, shape = CircleShape, color = OnPathColors.GreenLight,
         modifier = Modifier.heightIn(min = 40.dp).clearAndSetSemantics { contentDescription = desc; role = Role.Button }) {
-        Row(Modifier.padding(horizontal = if (words) 12.dp else 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = if (words) 12.dp else if (tight) 8.dp else 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(activity.icon, null, tint = OnPathColors.Green, modifier = Modifier.size(20.dp))
             val text = if (words) name else if (activity == Activity.HIKE) "T$sac" else null
             if (text != null) {
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(if (tight) 4.dp else 6.dp))
                 Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (words) FontWeight.Medium else FontWeight.Bold,
                     color = OnPathColors.Ink, maxLines = 1, softWrap = false)
             }
