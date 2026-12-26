@@ -324,12 +324,12 @@ class CorePlanE2ETest : E2EBase() {
                 hands.injectInputEvent(e, false); e.recycle()
             }
         }
-        val end = android.os.SystemClock.uptimeMillis() + 10_000
-        var seen = 0L
-        while (android.os.SystemClock.uptimeMillis() < (if (seen > 0) seen + 400 - 40 else end)) {
+        var seen = false
+        var end = android.os.SystemClock.uptimeMillis() + 10_000
+        while (android.os.SystemClock.uptimeMillis() <= end) {
             tap()
             pause(60, "a double tap's pause")
-            if (seen == 0L && box()) seen = android.os.SystemClock.uptimeMillis()
+            if (!seen && box()) { seen = true; end = android.os.SystemClock.uptimeMillis() + 360 }
         }
         waitUntil("the box is there – ${state()}", 10_000) { box() }
         pause(1_000, "proving the second tap did nothing")
