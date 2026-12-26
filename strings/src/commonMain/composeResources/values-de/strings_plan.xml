@@ -74,7 +74,6 @@
     <string name="plan_maps_not_all">Es sind noch nicht alle Karten für die Route geladen.</string>
     <string name="plan_maps_loading">Die Karten für deine Route werden noch geladen.</string>
     <string name="plan_maps_loading_why">Damit du unterwegs sicher offline navigieren kannst.</string>
-    <string name="plan_maps_then_starts">Danach geht’s von selbst los.</string>
     <string name="plan_maps_ask_title">Karten für die Tour laden?</string>
     <string name="plan_maps_ask_text">Ohne Karten geht die Tour unterwegs nicht offline. Etwa %1$s.</string>
     <string name="plan_offline_pill_loading">Offline: lädt …</string>

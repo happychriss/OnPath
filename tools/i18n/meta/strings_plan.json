@@ -1374,13 +1374,6 @@
     "confidence": "sicher",
     "max": 70
   },
-  "plan_maps_then_starts": {
-    "area": "Route hints",
-    "context": "… after it, only where the tour then starts by itself",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 45
-  },
   "plan_maps_offline_count": {
     "area": "Route hints",
     "context": "Box before „Los geht’s“ without a network: %1$d maps of the route here, of %2$d (captain 2026-12-03, sentence B)",

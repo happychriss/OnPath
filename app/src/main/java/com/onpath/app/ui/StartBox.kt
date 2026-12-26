@@ -29,8 +29,7 @@ fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: St
     // they load: what and why (owner); stopped, failed or nothing known: only that some are missing
     val loads = missing && load?.loading == true && load.offlineTitle == null
     val maps = if (missing) load?.offlineTitle ?: Txt.s(if (loads) Res.string.plan_maps_loading else Res.string.plan_maps_not_all) else null
-    val why = if (!loads) null else listOfNotNull(Txt.s(Res.string.plan_maps_loading_why),
-        Txt.s(Res.string.plan_maps_then_starts).takeIf { box.startsItself }).joinToString(" ")
+    val why = if (loads) Txt.s(Res.string.plan_maps_loading_why) else null
     val progress = load?.takeIf { missing }?.let { MessageProgress(it.percent, it.line, it.paused, it.barLabel) }
     val buttons = listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel), MessageButton(go, onGo).apply { icon = Icons.Filled.Warning })
     return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", why, buttons = buttons, tone = ButtonTone.WARN, progress = progress)
