@@ -139,7 +139,7 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                 ui.time?.let { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
             }
             ui.bar?.let { Bar(it, Modifier.padding(top = 10.dp)) }
-            if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 8.dp else 0.dp),
+            if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 8.dp else 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(buildAnnotatedString {
                     ui.status?.let { withStyle(SpanStyle(OnPathColors.Ink, fontWeight = FontWeight.SemiBold)) { append(it) } }
@@ -177,8 +177,9 @@ private fun Bar(bar: FloatBar, modifier: Modifier) {
     val on = if (bar.paused) OnPathColors.InkMuted else OnPathColors.Green
     val size = modifier.fillMaxWidth().height(BAR_DP.dp)
     if (bar.pieces <= 0) {
-        LinearProgressIndicator(progress = { bar.percent / 100f }, color = on, modifier = size.clip(CircleShape)
-            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(bar.percent / 100f, 0f..1f) })
+        Box(size.clip(CircleShape).background(OnPathColors.PaperDeep).semantics { progressBarRangeInfo = ProgressBarRangeInfo(bar.percent / 100f, 0f..1f) }) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(bar.percent.coerceIn(0, 100) / 100f).clip(CircleShape).background(on))
+        }
         return
     }
     // the route's bar in pieces (owner): one per leg routed, the finished ones green, the running one filled by the router's share
