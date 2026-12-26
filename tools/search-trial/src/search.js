@@ -17,16 +17,20 @@ const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side b
 const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
 const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"],
-  [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum", "museum musee museo"]].flatMap(([k, l]) => l.split(" ").map((w) => [w, k])));
+  [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum attraction castle", "museum musee museo muzeum"],
+  // "Schloss Rambouillet" is "Château de Rambouillet" on the map, "Flughafen Bologna" is "Aeroporto di Bologna"
+  ["castle museum attraction", "schloss burg festung castle chateau castello castillo castell castelo kasteel zamek hrad slot slott palais palast palace palazzo palacio"],
+  ["church museum attraction", "kathedrale dom kirche basilika kloster abtei cathedral church basilica abbey monastery cathedrale eglise basilique abbaye cattedrale duomo chiesa abbazia catedral iglesia monasterio kerk katedra kosciol"],
+  ["airport", "flughafen airport aeroport aeroporto aeropuerto lufthavn flygplats lotnisko letiste letisko"]].flatMap(([k, l]) => l.split(" ").map((w) => [w, k])));
 // kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos".split(" "));
-const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel"]); // the well-known ones, in memory
+const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
-const LONG_KINDS = [...KINDS.keys()].filter((w) => w.length > 5);
+const LONG_KINDS = [...KINDS].filter(([w, k]) => w.length > 5 && !/^(castle|church)/.test(k)).map(([w]) => w); // Klosters and Kirchen are towns
 
 // words that many peaks and sights share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
 const COMMON = new Set(("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti "
-  + "schloss burg castle chateau castello castillo kasteel zamek hrad palais palace palazzo kirche church eglise chiesa iglesia kerk dom cathedral cathedrale museum musee museo muzeum stadion stadium stade turm tower tour torre pont bridge brucke notre dame").split(" "));
+  + "stadion stadium stade turm tower tour torre pont bridge brucke notre dame").split(" "));
 
 const km = (aLat, aLon, bLat, bLon) => Math.hypot((aLat - bLat) * 111.3, (aLon - bLon) * 111.3 * Math.cos(((aLat + bLat) / 2) * Math.PI / 180));
 const cellOf = (lat, lon) => {
@@ -115,7 +119,7 @@ export class Reader {
       this.bytes += range?.range.length ?? o.size ?? 0;
       names = new Names(await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
     }
-    if (!KEPT.includes(key)) while (this.memory.size > 14) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
+    if (!KEPT.includes(key)) while (this.memory.size > 12) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
     this.memory.set(key, names);
     return names;
   }

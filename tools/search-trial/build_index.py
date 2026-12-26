@@ -235,6 +235,7 @@ def peak_words(*names):
 
 
 SIGHTS = ("castle", "museum", "attraction", "church", "hotel")
+AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplats lotnisko letiste letisko aerodrom".split())
 
 
 def worth(kind, ele, known):
@@ -242,7 +243,7 @@ def worth(kind, ele, known):
     if kind not in SIGHTS:
         return ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
     languages = int(ele)
-    if languages < {"church": 2, "hotel": 0}.get(kind, 1) and known != "2":
+    if languages + (known == "2") < {"church": 3, "hotel": 0}.get(kind, 1):
         return None
     return 14 + min(32, round(5 * math.log2(1 + languages))) + 2 * int(known)
 
@@ -260,6 +261,8 @@ def build_peaks(out, files):
             count[kind, imp is not None] += 1
             if imp is None:
                 continue
+            if kind == "attraction" and words & AIRPORT:
+                kind = "airport"
             items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": os.path.basename(path)[:2],
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))

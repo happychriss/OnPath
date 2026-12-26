@@ -47,6 +47,7 @@ open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t5
 open(out + "/DE.sights.tsv", "w").write("""castle\\tw7\\tSchloss Neuschwanstein\\tNeuschwanstein Castle\\t47.5576\\t10.7498\\t60\\t2
 hotel\\tr8\\tRheinkempinski\\tHotel Rheinadlon\\t51.17\\t6.935\\t0\\t2
 church\\tw9\\tSankt Unbekannt\\t\\t47.0\\t11.0\\t0\\t1
+attraction\\tw11\\tAeroporto di Bologna\\t\\t44.535\\t11.288\\t12\\t2
 castle\\tw10\\tSchloss Gruiten\\t\\t51.191\\t7.011\\t3\\t1
 """)
 build_peaks(out, [out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
@@ -103,8 +104,9 @@ test("a hut or peak is found without a town, written together, apart or with a m
 });
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
-  for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
+  for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Château Neuschwanstein", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
   assert.equal((await ask("Hotel Rheinadlon Hilden")).rows[0]?.name, "Rheinkempinski");
+  assert.equal((await ask("Flughafen Bologna")).rows[0]?.kind, "airport");
   assert.deepEqual((await ask("Sankt Unbekannt")).rows, [], "a church that hardly anybody knows is only found in its own area");
 });
 
