@@ -2,6 +2,7 @@ package com.onpath.app.ui.progress
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
@@ -25,4 +26,10 @@ object WaitMotion {
     /** The wait window appeared / went (WaitWindowDialog's enter / leave). */
     fun opened() { open++ }
     fun closed() { open = (open - 1).coerceAtLeast(0) }
+
+    /**
+     * The map flies far to another place (map/MapFlights): it is the one thing that moves, the loading sign's ring is hidden meanwhile
+     * (its words stay). Drawn anew on every frame it kept a slow graphics chip from drawing the flight at all.
+     */
+    var mapFlies by mutableStateOf(false)
 }
