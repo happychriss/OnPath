@@ -216,7 +216,13 @@ private fun RunningBar(on: Color) {
 @Composable
 private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier) {
     val buttons = all.sortedBy { it.tone != FloatTone.WAY_OUT } // the main one last
-    Layout(content = { buttons.forEach { ButtonView(it, guarded) } }, modifier = modifier.fillMaxWidth()) { items, c ->
+    ButtonRow(modifier, guarded) { buttons.forEach { ButtonView(it, guarded) } }
+}
+
+/** The row itself, for the message box too: [content] = the buttons, the main one last. */
+@Composable
+internal fun ButtonRow(modifier: Modifier = Modifier, wayOutBelow: Boolean = false, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier.fillMaxWidth()) { items, c ->
         val gap = 8.dp.roundToPx()
         val left = ((c.maxWidth - gap) * WAY_OUT_SHARE).toInt()
         val part = if (items.size == 2) listOf(left, c.maxWidth - gap - left) else listOf(c.maxWidth)
@@ -225,7 +231,7 @@ private fun Buttons(all: List<FloatButton>, guarded: Boolean, modifier: Modifier
             val h = placed.maxOf { it.height }
             layout(c.maxWidth, h) { var x = 0; placed.forEach { p -> p.placeRelative(x, (h - p.height) / 2); x += p.width + gap } }
         } else {
-            val placed = (if (guarded) items else items.reversed()).map { it.measure(Constraints.fixedWidth(c.maxWidth)) }
+            val placed = (if (wayOutBelow) items else items.reversed()).map { it.measure(Constraints.fixedWidth(c.maxWidth)) }
             layout(c.maxWidth, placed.sumOf { it.height } + gap * (placed.size - 1)) { var y = 0; placed.forEach { p -> p.placeRelative(0, y); y += p.height + gap } }
         }
     }
