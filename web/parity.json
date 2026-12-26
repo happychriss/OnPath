@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "f134630c6844a0c9a2b9396e3aeffef06aa5ac7c"
+      "blob": "62143eed667704b10e499087ab6affd96a832bc6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -659,7 +659,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "781e5f0922f71ad47e241b63ed777b201beb551e"
+      "blob": "ce24cda8896adb78c235708ebfe6829ec5490afd"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -3855,7 +3855,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": {
-      "blob": "8eba5876361988fe579dcbd75bb9d3490eec0fe6",
+      "blob": "3ca93cea74cada4f06c9dc4cbb3d8c1af7e10ef9",
       "perf": [
         "/** The longest leg this device routes, straight km (the phone's or the browser's limit). */",
         "* place ([PlaceAddSlice.holdMeasuring], same time limit, fallback and cancel as the hold's measure) – the menu opens with"
@@ -3910,7 +3910,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": {
-      "blob": "811d58e6343da9525e9916172035d3fdba2c8039",
+      "blob": "51f9289781594823f70bce8fef62f9a39725a400",
       "perf": [
         "const val SETTLE_MS = 500L"
       ]

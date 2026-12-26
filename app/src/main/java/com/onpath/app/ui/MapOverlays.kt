@@ -167,7 +167,7 @@ fun MapOverlayHost(
             val s = c.toScreen(GeoPoint(poi.lat, poi.lon))
             if (s == null) LaunchedEffect(poi) { gone() }
             else PinMenuOverlay(poi, Offset(s.x, s.y), c.dpToPx(CandidateMarker.PIN_HEIGHT_DP), topPx, bottomPx,
-                onGone = gone, onPan = c::panBy, mayPan = !vm.map.followMe,
+                onGone = gone, onPan = { px -> vm.placeMenus.pinMenuMoved(poi, px.toInt()); c.panBy(px) }, mayPan = !vm.map.followMe,
                 opensSoftly = android.animation.ValueAnimator.areAnimatorsEnabled()) { menu(it) }
         } else {
             Anchored(c, GeoPoint(poi.lat, poi.lon), cameraTick, topPx, bottomPx, onGone = gone) { menu(false) }

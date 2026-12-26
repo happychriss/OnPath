@@ -246,4 +246,10 @@ class WholeRouteTest {
         assertTrue(make.contains("uptimeMs = { android.os.SystemClock.uptimeMillis() }, elapsedMs = { android.os.SystemClock.elapsedRealtime() }"))
     }
 
+    /** Pixel 7, 2026-12-26: the map centres a found place again while its menu is open – it keeps the place the menu moved it to. */
+    @Test fun theMiddleOfARoomMovesByTheMenusMove() {
+        fun middle(r: FitPadding, h: Int) = (r.top + h - r.bottom) / 2
+        val room = FitPadding(63, 276, 180, 512)
+        for (px in listOf(267, 0, -163)) assertEquals("$px", middle(room, 2400) + px, middle(room.middleMovedDown(px), 2400))
+    }
 }
