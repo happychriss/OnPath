@@ -194,6 +194,7 @@ class NewcomerE2ETest : E2EBase() {
         // the first page works without a network: Continue → Android's dialog → allow. After newcomerPath in the same
         // run location is allowed already (Android's grant survives the wipe): then no location page comes – as in the app
         if (!n.locationGranted()) {
+            n.welcomePage()
             assertNotNull("the location page", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
             n.pic("location-page-offline")
             clickText(Txt.s(Res.string.setup_continue))
