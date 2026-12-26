@@ -85,7 +85,8 @@ by itself (`web-sync.md`). The planner is public and needs no account; it points
     drawn line per row, length and climb – the list never routes anything to show a row.
 33. Zuletzt holds exactly one plan, the one worked on last; taking its place sends the others to the recycle bin.
 34. A recycle bin keeps deleted drafts and, without a paired phone, deleted saved tours for 30 days with Restore; a
-    restored tour whose name is taken gets the app's copy name. Paired, deletes go to the phone's recycle bin.
+    restored tour whose name is taken gets the app's copy name. Paired, deletes made here go to the phone's recycle bin,
+    deletes made on the phone into this one.
 35. Plans without a phone live only in this browser; the page says so.
 
 **GPX import**

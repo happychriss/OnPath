@@ -735,11 +735,14 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
 
     private fun lineOf(plan: PlanContent) = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
 
-    override fun addPlan(name: String, plan: PlanContent): Tour {
+    override fun deletedForGood(): Set<String> = db.deletedForGood()
+    private fun idFor(uuid: String?) = uuid?.takeIf { u -> tours().none { it.uuid == u } } ?: java.util.UUID.randomUUID().toString()
+
+    override fun addPlan(name: String, plan: PlanContent, uuid: String?): Tour {
         val n = plan.numbers
         val id = db.insertTour(TourKind.PLANNED, name, plan.activity.name, plan.sac, lineOf(plan), plan.stops, distance = n[0],
             createdMs = clock(), ascent = n[1], descent = n[2], duration = n[3], pinned = plan.pinned, days = plan.multiDay,
-            anchors = plan.anchors, trails = plan.trails)
+            anchors = plan.anchors, trails = plan.trails, uuid = idFor(uuid))
         return db.getTour(id) ?: error("planned route $id not found after saving")
     }
 
@@ -751,10 +754,10 @@ class JdbcTourStore(private val db: JdbcTours, private val clock: () -> Long) : 
 
     private fun stats(track: TrackContent) = TimeEstimate.trackStats(track.segments, track.activity, Factors())
 
-    override fun addTrack(name: String, track: TrackContent): Tour {
+    override fun addTrack(name: String, track: TrackContent, uuid: String?): Tour {
         val st = stats(track)
         val id = db.insertTour(TourKind.IMPORTED, name, track.activity.name, track.sac, track.segments, track.waypoints, distance = st.distanceM,
-            createdMs = clock(), ascent = st.ascentM, descent = st.descentM, duration = st.durationS)
+            createdMs = clock(), ascent = st.ascentM, descent = st.descentM, duration = st.durationS, uuid = idFor(uuid))
         return db.getTour(id) ?: error("imported track $id not found after saving")
     }
 

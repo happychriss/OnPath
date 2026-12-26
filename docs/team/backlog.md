@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-26, fix/sync-empty-app-no-deletes, captain): parity reason (4) planner changed the same – a delete from the phone goes into the browser's recycle bin (sync.ts `binPhoneDeletes`); (1) app only – the delete note `deleted_tours`, missing tours come back. Nothing to do.
 - → [hp] (donald 2026-12-26, fix/nav-hold-default, Chriss): parity reason (1) app only – the hold lock of the tour's bar starts at 0,5 s instead of 1 s, a stored 1 s becomes 0,5 s once; the planner has no tour bar and no such lock (the settings files are only compiled there). Nothing to do.
 - → [hp] (donald 2026-12-26, fix/map-bar-measured, captain): parity reason (4) planner changed the same – map part: routing data's bytes, else the calm bar (loadoverlay.ts). Nothing to do.
 - → [hp] (donald 2026-12-26, fix/route-bar-measured, Chriss): parity reason (4) planner changed the same – the route's bar is full only with the route: „prüfen“ runs the last piece (WebWait.kt), reduced motion shows a stripe in the middle (style.css). Nothing to do.
@@ -50,6 +51,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **an emptied phone deletes nothing in the browser** (captain 2026-12-26), branch fix/sync-empty-app-no-deletes: PlanSyncPass, DbTourStore, TourDb + TourSchema 15, PlaceStore, web sync.ts – since 2026-12-26
 - [donald] **newcomer and first-map tests on a real phone** (captain 2026-12-26), branch `test/newcomer-on-a-real-phone`: E2EBase, NewcomerSteps, FirstMapDownloadE2ETest – the earlier answer to the location dialog is forgotten, the network position is the test's. Tests only, no parity – since 2026-12-26
 - [donald] **a test never empties a paired app** (captain 2026-12-26), branch `test/wipe-guard`: WipeGuard.kt (new), NewcomerSteps, CoreBackupE2ETest, testing.md. Tests only, no parity – since 2026-12-26
 - [donald] **open place menu keeps its room when the detailed map comes** (Pixel 7 check, captain 2026-12-26), branch `fix/place-menu-after-map`: MapOverlays, MapScreen, PlaceMenusState, FitPadding. Parity: app only (reason 1, the planner keeps no map areas) – since 2026-12-26

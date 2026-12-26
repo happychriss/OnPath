@@ -53,7 +53,12 @@ A phone that was offline for days syncs when it is back.
 18. A star never makes a copy: a star meets a newer edit and both are kept.
 19. The same place kept on two devices is one place; when two devices set a new Zuhause at once, the first stays
     Zuhause and the other stays as a favourite.
-20. A tour deleted from outside goes to the phone's recycle bin, never gone for good.
+20. A tour deleted from outside goes to the phone's or the browser's recycle bin, never gone for good. The phone reports as
+    deleted only what its user deleted; a tour that is merely missing there comes back from the browser.
+    Every way a synced tour (saved route, imported track) leaves the phone goes through the recycle bin: Delete in My routes, the
+    overview and the day list → bin; the bin's "Delete now" and its 30 days → the row goes with its delete note
+    (`TourSchema.NOTE_DELETED`). Rows removed without the bin are never synced ones: a draft replaced by its saved route, a
+    start dropped while it waited for maps. A new way to delete a synced tour takes the bin too.
 21. A reinstalled phone that brings back its own tours never gets them twice.
     The conflict rules are tested automatically over many sequences, including a device that was offline for days.
 
