@@ -155,7 +155,11 @@ abstract class E2EBase {
     /** A run that was killed left its placeholder map: gone before anything reads it. */
     @Before fun clearOldTinyMap() = clearTinyMapPackage(dataDir)
 
+    /** The app's update check asks a stand-in, never the real GitHub (its 504 made the newcomer path red, run 51914242546). */
+    @Before fun updateServerStandIn() { com.onpath.app.update.AppUpdater.connectForTests = { NoNewerRelease(it) } }
+
     @After fun closeApp() {
+        com.onpath.app.update.AppUpdater.connectForTests = null
         try { if (::scenario.isInitialized) scenario.close() }
         finally { if (!keepTinyMap) clearTinyMapPackage(dataDir) } // also after a red test
         if (!keepTestGps) device.executeShellCommand("cmd location providers remove-test-provider gps")
@@ -745,4 +749,14 @@ abstract class E2EBase {
         const val MERAN_LAT = 46.6714
         const val MERAN_LON = 11.1700
     }
+}
+
+/** GitHub's answer when nothing newer is published: 404 for the latest release, an empty list of all. */
+private class NoNewerRelease(url: java.net.URL) : java.net.HttpURLConnection(url) {
+    private val list = "/releases?" in url.toString()
+    override fun getResponseCode() = if (list) 200 else 404
+    override fun getInputStream() = (if (list) "[]" else throw java.io.FileNotFoundException(url.toString())).byteInputStream()
+    override fun connect() = Unit
+    override fun disconnect() = Unit
+    override fun usingProxy() = false
 }
