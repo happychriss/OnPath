@@ -221,14 +221,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download 51878283189 -R "$GITHUB_REPOSITORY" -n e2e-report-first-map -D a
-          find a -type f | head -60 | sed 's/^/DIAG file /'
-          python3 - <<'P'
-          import glob, xml.etree.ElementTree as E
-          for f in glob.glob('a/**/*.xml', recursive=True):
-              try: r = E.parse(f).getroot()
-              except Exception as e: print('DIAG bad', f, e); continue
-              for c in r.iter('testcase'):
-                  print('DIAG case', f, c.get('classname'), c.get('name'), c.get('time'))
-                  for x in c.findall('failure'): print('DIAG why', x.text[:2500])
-          P
-          for l in $(find a -name 'logcat*.txt'); do echo "DIAG log $l"; grep -hE "ONPATH_WAIT|OnPath  *: |bad_alloc|Skipped [0-9]+ frames|DIAGFLY|FirstMapDownloadE2E|NewcomerE2E|TestRunner" "$l" | cut -c1-260 | tail -900 | sed 's/^/DIAGCELL /'; done
+          for f in 14-tour-guide-notifications 15-notifications-dialog 16-start-box-maps-loading 17-no-navigate; do
+            convert "a/e2e-out/e2e/neuanfang-newcomerPath-$f.png" -resize 540x -quality 70 o.jpg 2>/dev/null || python3 -c "from PIL import Image;Image.open('a/e2e-out/e2e/neuanfang-newcomerPath-$f.png').convert('RGB').resize((540,1200)).save('o.jpg',quality=70)"
+            echo "IMG begin $f"; base64 -w 3000 o.jpg | sed 's/^/IMG /'; echo "IMG end"
+          done
