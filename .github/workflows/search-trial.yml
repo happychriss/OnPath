@@ -146,24 +146,6 @@ jobs:
           set -o pipefail
           node tools/search-trial/time_service.mjs https://search-test.free-your-pictures.org data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 
-  probe: # what Geofabrik has (a measurement, not for main)
-    if: inputs.action == 'questions'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - run: |
-          curl -fsSL https://download.geofabrik.de/index-v1-nogeom.json > i.json
-          python3 - <<'P'
-          import json,urllib.request
-          from concurrent.futures import ThreadPoolExecutor
-          f=[x["properties"] for x in json.load(open("i.json"))["features"]]
-          f=[p for p in f if not p["urls"]["pbf"].startswith("https://download.geofabrik.de/europe/") or p.get("parent")=="europe"]
-          def size(p):
-              try: return int(urllib.request.urlopen(urllib.request.Request(p["urls"]["pbf"],method="HEAD"),timeout=60).headers["content-length"])//10**6
-              except Exception as e: return str(e)
-          for p,n in zip(f,ThreadPoolExecutor(4).map(size,f)): print("GEO",p["id"],p.get("parent"),",".join(p.get("iso3166-1:alpha2",[]) or p.get("iso3166-2",[])),n,p["urls"]["pbf"].split(".de/")[1],sep="|")
-          P
-
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''
     runs-on: ubuntu-latest
@@ -279,6 +261,7 @@ jobs:
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/??.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks data/??.tsv data/??.stations.tsv data/??.sights.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
           ask data/overture.tsv show > hits-2.txt & two=$!
@@ -297,7 +280,8 @@ jobs:
         with:
           name: search-index
           path: |
-            index/*.gz
+            index/*.json.gz
+            index/shards.bin
             index/pack-*.bin
           retention-days: 14
           compression-level: 0

@@ -8,6 +8,9 @@
                                                   # "towns", which say on which side of a border a place lies
   build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
 
+  build_index.py OUT_DIR shards                   # after "towns" and "peaks": both lists cut into small pieces by the letters
+                                                  # of their words, so that a question reads only the pieces of its own words
+
 Output: towns.bin.gz, peaks.bin.gz, and the names and house numbers of all cells in pack-N.bin, read in ranges (cells.json.gz).
 
 A names file (gzip): one JSON header line padded to 4 bytes, then the sections the header lists, in order. Words are
@@ -103,6 +106,7 @@ def write_names(path, items, quiet=False):
         cell_at.extend(it.get("cells", ()))
         cell_off.append(len(cell_at))
     sections = [
+        *([("id", array("I", [it["id"] for it in items]).tobytes())] if items and "id" in items[0] else []),
         ("lat", array("i", [it["lat"] for it in items]).tobytes()),
         ("lon", array("i", [it["lon"] for it in items]).tobytes()),
         ("nameOff", offs.tobytes()),
@@ -388,6 +392,82 @@ def pack(out):
     print(f"{len(where)} cells in {packs} packs")
 
 
+def read_names(path):
+    """The items of a names file, as write_names got them."""
+    with gzip.open(path) as f:
+        b = f.read()
+    end = b.index(b"\n") + 1
+    head, at, s = json.loads(b[:end]), end, {}
+    for k, n in head["sections"]:
+        s[k] = b[at:at + n]
+        at += n + (-n % 4)
+    ints = {k: array("i" if k in ("lat", "lon") else "H" if k == "area" else "I", s[k]) for k in ("lat", "lon", "nameOff", "postOff", "post", "area", "cellOff", "cellAt") if k in s}
+    items, w, at = [], 0, 0
+    for i in range(head["items"]):
+        it = {"name": s["names"][ints["nameOff"][i]:ints["nameOff"][i + 1]].decode(), "words": [], "lat": ints["lat"][i], "lon": ints["lon"][i],
+              "imp": s["imp"][i], "kind": head["kinds"][s["kind"][i]], "area": head["areas"][ints["area"][i]]}
+        if "cellOff" in ints and ints["cellOff"][i] < ints["cellOff"][i + 1]:
+            it["cells"] = ints["cellAt"][ints["cellOff"][i]:ints["cellOff"][i + 1]]
+        items.append(it)
+    for length, count in head["groups"]:
+        for _ in range(count):
+            word = s["words"][at:at + length].decode()
+            at += length
+            for i in ints["post"][ints["postOff"][w]:ints["postOff"][w + 1]]:
+                items[i]["words"].append(word)
+            w += 1
+    return items
+
+
+def shard_keys(word):
+    """The pieces in which a word stands – the same letters as piecesOf in src/names.js looks up. a: how it begins; b and c: without
+    its second and its first letter, for a mistake there. A pair of Chinese or Japanese letters: the first one, in 256 heaps."""
+    if word.startswith("0z"):
+        return ["a0z" + word[3:5]]
+    if len(word) < 4 or not word.isalpha():
+        return ["a" + word[:2]]
+    return ["a" + word[:2], "b" + word[0] + word[2], "c" + word[1:3]]
+
+
+def write_shard(job):
+    path, items = job
+    write_names(path, items, quiet=True)
+    with open(path, "rb") as f:
+        data = f.read()
+    os.remove(path)
+    return data
+
+
+# words that only join others, as in src/search.js: a question never looks for them, unless a name begins with them ("Las Palmas")
+JOIN = set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split())
+
+
+def build_shards(out):
+    from multiprocessing import Pool
+    items = read_names(os.path.join(out, "towns.bin.gz")) + read_names(os.path.join(out, "peaks.bin.gz"))
+    shards = defaultdict(list)
+    for n, it in enumerate(items):
+        by, begins = defaultdict(list), {n.split()[0] for n in map(normalize, it["name"].split(" / ")) if n.split()}
+        for w in it["words"]:
+            if w in JOIN and w not in begins:
+                continue
+            for k in shard_keys(w):
+                by[k].append(w)
+        for k, words in by.items():
+            shards[k].append({**it, "words": words, "id": n})
+    keys, where, sizes, at = sorted(shards), {}, [], 0
+    with open(os.path.join(out, "shards.bin"), "wb") as f, Pool() as pool:
+        for k, data in zip(keys, pool.imap(write_shard, ((os.path.join(out, k + ".tmp"), shards[k]) for k in keys), chunksize=8)):
+            where[k] = [at, len(data)]
+            f.write(data)
+            at += len(data)
+            sizes.append(len(data))
+    with open(os.path.join(out, "shards.json.gz"), "wb") as f:
+        f.write(gzip.compress(json.dumps(where, separators=(",", ":")).encode(), 9, mtime=0))
+    sizes.sort()
+    print(f"{len(items)} names in {len(keys)} pieces, {at / 1e6:.0f} MB, median {sizes[len(sizes) // 2] / 1e3:.0f} kB, largest {sizes[-1] / 1e6:.2f} MB")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -396,6 +476,8 @@ if __name__ == "__main__":
         build_towns(sys.argv[1], sys.argv[3:])
     elif sys.argv[2] == "peaks":
         build_peaks(sys.argv[1], sys.argv[3:])
+    elif sys.argv[2] == "shards":
+        build_shards(sys.argv[1])
     elif sys.argv[2] == "cells":
         build_cells(sys.argv[1], sys.argv[3])
     else:

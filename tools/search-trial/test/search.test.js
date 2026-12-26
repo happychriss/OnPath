@@ -28,7 +28,7 @@ before(() => {
   execFileSync("python3", ["-c", `
 import os, sys
 sys.path.insert(0, ${JSON.stringify(HERE)})
-from build_index import write_names, words_of, build_peaks, pack
+from build_index import write_names, words_of, build_peaks, build_shards, pack
 out = ${JSON.stringify(dir)}
 os.makedirs(out + "/cells")
 def item(name, lat, lon, imp, kind, area="", **more):
@@ -67,6 +67,7 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece)
 pack(out)
+build_shards(out)
 `]);
 });
 
@@ -126,11 +127,13 @@ test("the worker reads the index of its own version", async () => {
   assert.ok(log.length && log.every((k) => k.startsWith("77/")));
 });
 
-test("at most three steps after a start, none for a town once the towns are in memory", async () => {
+test("after a start one step for the words, one for a mistake in them, the areas and the house numbers; nothing is read twice", async () => {
   const memory = new Map();
-  const cold = (await ask("Mittelstraße 40 Hilden", memory)).reader;
-  assert.deepEqual(cold.steps.map((s) => s.name), ["towns", "areas", "house numbers"]);
-  assert.equal((await ask("Mittelstraße 40 Hilden", memory)).reader.steps.length, 1);
+  const cold = (await ask("Mittelstraße 40 Hilden", memory, { lat: 46.5, lon: 11.3 })).reader; // asked from far away
+  assert.deepEqual(cold.steps.map((s) => s.name), ["words", "areas", "house numbers"]);
+  assert.deepEqual((await ask("Mittelstraße 40 Hilden", memory)).reader.steps.map((s) => s.name), ["house numbers"]);
+  assert.deepEqual((await ask("Hliden")).rows[0].name, "Hilden");
+  for (const q of ["Xilden", "ilden", "Ihlden", "Hhilden", "Hulden", "Hlden"]) assert.equal((await ask(q)).rows[0]?.name, "Hilden", q);
 });
 
 test("the worker answers rows and its waits, and keeps the query out of the log when the index is missing", async (t) => {

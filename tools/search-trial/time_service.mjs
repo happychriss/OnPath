@@ -36,7 +36,7 @@ console.log(`first answer ${first.ms.toFixed(0)} ms, from ${JSON.parse(first.tex
 for (let i = 0; i < 20; i++) wayAlone.push((await ask("/ping")).ms);
 line("way alone", wayAlone);
 roundTrip = wayAlone.toSorted((a, b) => a - b)[10];
-for (const [name, more] of [["the app's question", ""], ["the same, everything read anew", "&cold=1"]]) {
+for (const [name, more] of [["the app's question", ""], ["the same, as after a start", "&start=1"], ["the same, everything read anew", "&cold=1"]]) {
   const all = [], groups = new Map();
   for (const [group, , text, , , lat, lon] of more ? questions.filter((_, i) => i % 3 === 0) : questions) {
     const a = await ask(`/api/?q=${encodeURIComponent(text)}&lat=${lat}&lon=${lon}&limit=10&lang=de${more}`);

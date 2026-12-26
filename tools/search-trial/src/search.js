@@ -1,10 +1,10 @@
-// The search of the trial (README.md): towns from memory, then the names of the areas the query may mean, all at once.
-import { Names, oneMistake, queryWords, tokens, unpack } from "./names.js";
+// The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
+import { Names, oneMistake, piecesOf, queryWords, tokens, unpack } from "./names.js";
 
-export const TOWNS_KEY = "towns.bin.gz";
-const PEAKS_KEY = "peaks.bin.gz"; // peaks, huts, stations and well-known sights, kept in memory like the towns
+const PIECES = "shards.bin", PIECES_KEY = "shards.json.gz"; // towns, peaks, huts, stations and well-known sights by the letters of their words
 const CELLS_KEY = "cells.json.gz"; // where the areas are
-const KEPT = [TOWNS_KEY, PEAKS_KEY, CELLS_KEY];
+const KEPT = [PIECES_KEY, CELLS_KEY], MEMORY = 60e6; // bytes of names kept, of the 128 MB a worker has
+const TOWNS = new Set(["city", "town", "village", "borough", "suburb", "quarter", "area"]);
 const SPACES = 3;        // towns a query may mean, searched side by side
 const MARGIN_KM = 5;     // a street or restaurant may lie across the area's border
 const PEAK_KM = 20;     // a peak or hut named with a town
@@ -13,10 +13,10 @@ const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10
                                          // to stand beside results that match exactly: begun = they only begin like the query
 const ROWS = 10;
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
-// words that need not match: they join the others, or name a kind that the name itself may leave out
+// words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
-const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"],
+const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"], ["peak", "gipfel peak"], ["museum attraction castle church", "attraktion attraction sehenswurdigkeit sehenswurdigkeiten sight"],
   [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum attraction castle", "museum musee museo muzeum"],
   // "Schloss Rambouillet" is "Château de Rambouillet" on the map, "Flughafen Bologna" is "Aeroporto di Bologna"
   ["castle museum attraction", "schloss burg festung castle chateau castello castillo castell castelo kasteel zamek hrad slot slott palais palast palace palazzo palacio"],
@@ -55,26 +55,23 @@ function cellsOf(s) {
 /** How many words of [name] the query does not say; of a name in two languages the better half counts. */
 const unsaid = (name, words) => Math.min(...name.split(/ [-/] /).map((n) => tokens(n).filter((t) => !words.includes(t) && !JOIN.has(t) && !KIND.has(t)).length));
 
-/** Items of [names] whose words match the query words: item → { mask of matched words, cost }. [telling]: only items that
- *  match one of these words (a mask); thousands of names say "Hotel" or "Saint" and are not worth looking at. */
-function hits(names, words, last, telling = 0) {
-  const found = new Map(), order = words.map((q, bit) => [q, bit]);
-  if (telling) order.sort((a, b) => (telling >> b[1] & 1) - (telling >> a[1] & 1));
-  for (const [q, bit] of order) {
-    const only = telling && !(telling >> bit & 1);
-    const best = new Map();
-    for (const [w, cost] of names.match(q, bit === last, KIND.has(q))) {
+/** Items whose words match the query words: item → { names, i, mask of matched words, cost }. [files]: the names files to look
+ *  into for each word; an item stands in several pieces of the index and is known by its number there. */
+function hits(files, words, last) {
+  const found = new Map();
+  words.forEach((q, bit) => {
+    const best = new Map(); // item → [cost, its file, its place there]
+    for (const names of files[bit]) for (const [w, cost] of names.match(q, bit === last, KIND.has(q))) {
       for (let k = names.postOff[w]; k < names.postOff[w + 1]; k++) {
-        const i = names.post[k];
-        if (only && !found.has(i)) continue;
-        if (!(best.get(i) <= cost)) best.set(i, cost);
+        const i = names.post[k], id = names.id ? names.id[i] : i, b = best.get(id);
+        if (!b) best.set(id, [cost, names, i]); else if (cost < b[0]) b[0] = cost;
       }
     }
-    for (const [i, cost] of best) {
-      const f = found.get(i);
-      if (f) { f.mask |= 1 << bit; f.cost += cost; f.typos += cost && cost !== 0.5 ? 1 : 0; f.begun ||= cost === 0.5; } else found.set(i, { mask: 1 << bit, cost, typos: cost && cost !== 0.5 ? 1 : 0, begun: cost === 0.5 });
+    for (const [id, [cost, names, i]] of best) {
+      const f = found.get(id), typo = cost && cost !== 0.5 ? 1 : 0;
+      if (f) { f.mask |= 1 << bit; f.cost += cost; f.typos += typo; f.begun ||= cost === 0.5; } else found.set(id, { names, i, mask: 1 << bit, cost, typos: typo, begun: cost === 0.5 });
     }
-  }
+  });
   return found;
 }
 
@@ -86,21 +83,34 @@ function byOtherName(name, h, words) {
 
 const bits = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 
-/** Files of one request, each read once; every wait counts as a step (reads that run side by side are one step). */
+/** Files of one request, each read once and kept in [memory], which lives longer; every wait counts as a step (reads that run side by side are one step). */
 export class Reader {
-  constructor(store, memory) { this.store = store; this.memory = memory; this.reads = 0; this.bytes = 0; this.steps = []; }
+  constructor(store, memory) { this.store = store; this.memory = memory; this.reads = 0; this.bytes = 0; this.steps = []; this.flight = new Map(); }
 
   /** Where the areas are in the packs (build_index.py "pack"): area → [pack, offset, length, pack and offset of the house numbers]. */
-  async where() {
-    const kept = this.memory.get(CELLS_KEY);
-    if (kept) return kept;
-    this.reads++;
-    const o = await this.store.get(CELLS_KEY);
-    if (!o) throw new Error("the list of areas is missing");
-    this.bytes += o.size ?? 0;
-    const where = await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).json();
-    this.memory.set(CELLS_KEY, where);
-    return where;
+  where() { return this.list(CELLS_KEY); }
+
+  /** One of the two lists of what lies where; asked for by several at once it is read once. */
+  list(key) {
+    let kept = this.memory.get(key);
+    if (!kept) {
+      this.reads++;
+      kept = (async () => {
+        const o = await this.store.get(key);
+        if (!o) throw new Error(`${key} is missing`);
+        this.bytes += o.size ?? 0;
+        return new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).json();
+      })();
+      this.memory.set(key, kept);
+      kept.catch(() => this.memory.delete(key)); // the next question tries again
+    }
+    return kept;
+  }
+
+  /** A piece of the index (build_index.py "shards"); null: no word begins so. */
+  async piece(key) {
+    const at = (await this.list(PIECES_KEY))[key];
+    return at ? this.names("piece " + key, PIECES, { range: { offset: at[0], length: at[1] } }) : null;
   }
 
   /** The names of an area; null: no names there. */
@@ -114,18 +124,23 @@ export class Reader {
     return this.part(`pack-${at[3]}.bin`, at[4] + offset, length);
   }
 
-  async names(key, file = key, range = undefined) {
+  async names(key, file, range) {
     const kept = this.memory.get(key);
-    if (kept !== undefined) return kept;
+    if (kept !== undefined) { this.memory.delete(key); this.memory.set(key, kept); return kept; } // the one used last goes last
+    if (!this.flight.has(key)) this.flight.set(key, this.fetch(key, file, range)); // two words may need the same piece
+    return this.flight.get(key);
+  }
+
+  async fetch(key, file, range) {
     this.reads++;
     const o = await this.store.get(file, range);
-    let names = null;
-    if (o) {
-      this.bytes += range?.range.length ?? o.size ?? 0;
-      names = new Names(await unpack(o.body.pipeThrough(new DecompressionStream("gzip"))));
-    }
-    if (!KEPT.includes(key)) while (this.memory.size > 12) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
+    if (!o) return null;
+    this.bytes += range.range.length;
+    const names = new Names(await unpack(o.body.pipeThrough(new DecompressionStream("gzip"))));
     this.memory.set(key, names);
+    let sum = 0;
+    for (const v of this.memory.values()) sum += v.size ?? 0;
+    for (const [k, v] of this.memory) if (sum > MEMORY && !KEPT.includes(k) && k !== key) { this.memory.delete(k); sum -= v.size; }
     return names;
   }
 
@@ -181,15 +196,27 @@ export async function search(text, near, reader, regionOf) {
   const kindMask = (k) => asked.reduce((m, a, b) => (a && a.split(" ").includes(k) ? m | 1 << b : m), 0);
   const kindValue = (k) => (!wanted ? 0 : wanted.split(" ").includes(k) ? 1 : -1.5);
   const exact = (h, mask) => h.typos === 0 && (mask & must) === must;
-  const [towns, peaks] = await reader.step("towns", () => Promise.all([reader.names(TOWNS_KEY), reader.names(PEAKS_KEY), reader.where()]));
-  if (!towns) throw new Error("the list of towns is missing");
+  // a word for a kind is not looked up beside others: thousands of names say "Hotel"; the names that the others find tell
+  const dull = words.map((w) => KIND.has(w) && !alsoTown(w)), some = dull.includes(false) && words.some((w, b) => !dull[b] && full & 1 << b);
+  const asks = (b) => !some || !dull[b], files = words.map(() => []), here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
+  const load = (keys) => Promise.all(words.map(async (w, b) => { files[b].push(...(await Promise.all(keys(w, b).map((k) => reader.piece(k)))).filter(Boolean)); }));
+  // the person's own surroundings are needed in any case
+  await reader.step("words", () => Promise.all([load((w, b) => (asks(b) ? piecesOf(w).first : [])), ...cellsOf(here).slice(0, 2).map((c) => reader.area(c))]));
+  // nothing is called so: perhaps a mistake in the first letters
+  const known = words.map((w, b) => files[b].some((names) => [...names.match(w, b === last, true).values()].length));
+  await reader.step("mistakes", () => load((w, b) => (asks(b) && !known[b] && !KIND.has(w) ? piecesOf(w).near : [])));
+  const found = [...hits(files, words, last).values()];
+  if (some && dull.includes(true)) for (const h of found) {
+    const said = tokens(h.names.name(h.i));
+    dull.forEach((d, b) => { if (d && said.some((t) => t === words[b] || b === last && t.startsWith(words[b]))) h.mask |= 1 << b; });
+  }
 
   // with a house number a street is meant, unless the number belongs to the name
   const noStreet = (name) => (number && !tokens(name).includes(number) ? 5 : 0);
   const rows = [], places = [];
-  // the words that decide which names are looked at; 0: all of them, the query has nothing better
-  const telling = (dull) => { const m = words.reduce((m, w, b) => (dull(w) ? m : m | 1 << b), 0); return m & full ? m : 0; };
-  for (const [i, h] of hits(towns, words, last, telling((w) => KIND.has(w) && !alsoTown(w)))) {
+  for (const h of found) {
+    const { names: towns, i } = h;
+    if (!TOWNS.has(towns.kindOf(i))) continue;
     const lat = towns.lat[i] / 1e5, lon = towns.lon[i] / 1e5, imp = towns.imp[i], own = towns.wordsIn(i);
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     const matched = bits(h.mask), value = imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (matched - 1) - 0.6 * Math.max(0, own - matched);
@@ -205,10 +232,11 @@ export async function search(text, near, reader, regionOf) {
     if (!spaces.some((s) => s.mask === p.mask && km(s.lat, s.lon, p.lat, p.lon) < 5)) spaces.push(p);
   }
   // a town that is named beside words nobody knows: shown when nothing else matches
-  for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
-  const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
-  if (peaks) for (const [i, h] of hits(peaks, words, last, telling((w) => KIND.has(w) || COMMON.has(w)))) {
-    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], kind = peaks.kindOf(i), station = kind === "train";
+  for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: s.names, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
+  for (const h of found) {
+    const { names: peaks, i } = h, kind = peaks.kindOf(i), station = kind === "train";
+    if (TOWNS.has(kind)) continue;
+    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i];
     let mask = h.mask, near2 = 0;
     if ((mask & full) !== full) {
       if (words.every((w, b) => !(mask & 1 << b) || KIND.has(w) || COMMON.has(w))) continue;
@@ -232,7 +260,7 @@ export async function search(text, near, reader, regionOf) {
         const t = tokens(a);
         return words.reduce((m, w, b) => (t.includes(w) ? m | 1 << b : m), 0);
       });
-      for (const [i, h] of hits(names, words, last)) {
+      for (const [i, h] of hits(words.map(() => [names]), words, last)) {
         const lat = names.lat[i] / 1e5, lon = names.lon[i] / 1e5, kind = names.kindOf(i), own = h.mask | kindMask(kind), said = inArea[names.area[i]] & ~own;
         const whole2 = (own & full) === full; // the name says it all: no town is meant, only the distance to the person counts
         let best = null;

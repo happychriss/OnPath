@@ -7,7 +7,7 @@
 // A list of plain lines (examples.txt) is not counted, its first rows are printed.
 import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { queryWords, tokens } from "./src/names.js";
+import { Names, queryWords, tokens, unpack } from "./src/names.js";
 import { cellsAround, KIND, parts, Reader, search } from "./src/search.js";
 
 const [dir, list, ...flags] = process.argv.slice(2), HILDEN = { lat: 51.17, lon: 6.93 };
@@ -24,8 +24,9 @@ const store = {
 };
 const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5 }, WRONG_KM = 10, STREET_KM = 1;
 const memory = new Map(), counts = new Map(), costs = new Map();
-await search("x", HILDEN, new Reader(store, memory)); // the towns and peaks into memory
-const kept = [...memory].filter(([k]) => !k.startsWith("cell ")), tables = kept.map(([, v]) => v).filter((v) => v?.head), where = memory.get("cells.json.gz");
+await search("x", HILDEN, new Reader(store, memory)); // the lists of what lies where into memory
+const kept = [...memory].filter(([k]) => k.endsWith(".json.gz")), where = await memory.get("cells.json.gz");
+const tables = await Promise.all(["towns", "peaks"].map(async (n) => new Names(await unpack((await store.get(`${n}.bin.gz`)).body.pipeThrough(new DecompressionStream("gzip"))))));
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const at = (names, i) => ({ lat: names.lat[i] / 1e5, lon: names.lon[i] / 1e5 });
 
@@ -110,5 +111,5 @@ for (const [k, c] of [...counts].sort()) {
 }
 for (const [way, cost] of costs) {
   const of = (name, digits = 0) => { const v = cost[name].sort((a, b) => a - b); return `${name} median ${v[v.length >> 1].toFixed(digits)}, 9 of 10 under ${v[Math.floor(v.length * 0.9)].toFixed(digits)}, most ${v.at(-1).toFixed(digits)}`; };
-  console.log(`cost: ${way || "areas side by side"} (towns in memory, nothing else): ${of("waits")}; ${of("reads")}; ${of("kB")}; ${of("ms")}`);
+  console.log(`cost: ${way || "areas side by side"} (only the lists of what lies where in memory): ${of("waits")}; ${of("reads")}; ${of("kB")}; ${of("ms")}`);
 }
