@@ -17,6 +17,9 @@ interface SearchProvider {
     /** Display name for attribution, e.g. "Photon · © OpenStreetMap". */
     val attribution: String
 
+    /** This search sends the rough position: OnPath's own alone. The note before the first online search says it (search_online_note), so only then. */
+    val sendsPosition: Boolean get() = false
+
     /**
      * Blocking; call off the main thread. Throws on network errors (callers stay silent). [lat] / [lon]: the search's centre, for
      * OnPath's own search alone ([OwnSearchProvider]); another service gets the text and the language, never a position (owner 2026-12-26).

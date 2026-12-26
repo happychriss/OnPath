@@ -18,6 +18,7 @@ class OwnSearchFirst(
     private val near: () -> List<Pair<Double, Double>> = { emptyList() },
 ) : SearchProvider {
     override val attribution get() = next.attribution
+    override val sendsPosition get() = own.sendsPosition
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
         val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {
@@ -40,6 +41,7 @@ class OwnSearchFirst(
 /** The own search's request: Photon's normal one ([PhotonProvider.urlOf]) with the rough position ([coarse]) – our server, the only one that gets it. */
 class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {
     override val attribution = "OnPath · © OpenStreetMap"
+    override val sendsPosition get() = true
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =
         PhotonProvider.fetch(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs)

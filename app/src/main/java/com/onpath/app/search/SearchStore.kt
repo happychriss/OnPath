@@ -95,7 +95,7 @@ class SearchStore(context: Context) : OnlineNote {
     }
 }
 
-/** Whether the user has read what the online search sends (search_online_note, shown once). */
+/** Whether the user has read what the online search sends (search_online_note, shown once, only when a position goes out). */
 interface OnlineNote {
     fun read(): Boolean
     fun setRead()
