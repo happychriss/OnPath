@@ -29,9 +29,7 @@ function line(name, list, there = true) {
 }
 
 const dev = (await readFile(list, "utf8")).trim().split("\n").map((l) => l.split("\t")).filter((q) => q[1] === "dev");
-const pick = (list) => { const step = Math.max(1, list.length / Number(count)); return Array.from({ length: Math.min(list.length, Number(count)) }, (_, i) => list[Math.floor(i * step)]); };
-// other places than in the runs so far: their areas have not been read from the storage yet
-const asked = new Set(pick(dev).map((q) => q[3] + q[4])), questions = pick(dev.filter((q) => !asked.has(q[3] + q[4])));
+const step = Math.max(1, dev.length / Number(count)), questions = Array.from({ length: Math.min(dev.length, Number(count)) }, (_, i) => dev[Math.floor(i * step)]);
 const first = await ask(`/search?q=Meran${HILDEN}`);
 if (!first.ok) process.exit(1);
 console.log(`first answer ${first.ms.toFixed(0)} ms, from ${JSON.parse(first.text).trial.colo}, runs in ${first.at ?? "the same place"}`);
