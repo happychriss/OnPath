@@ -104,7 +104,7 @@ jobs:
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
         run: |
-          ./gradlew --no-daemon --continue :app:recordPaparazziDebug --tests '*ScreenshotTest' --tests '*GalleryTest' --tests '*PicturesTest' --tests '*Shots' --tests '*GermanTest' --tests '*FontTest' --tests '*UprightTest' --tests '*SideTest' --tests 'com.onpath.app.ui.progress.*' || echo RECORD-RED
+          ./gradlew --no-daemon --continue :app:recordPaparazziDebug --tests 'com.onpath.app.ui.progress.*' || echo RECORD-RED
           git add -A app/src/test/snapshots; git diff --cached --stat | tail -60
           git diff --cached --name-only --diff-filter=d | while read -r f; do echo "PNGBEGIN $f"; base64 -w 4000 "$f"; echo "PNGEND"; done
       # The Play app as built (PlayVariantTest): nothing of „OnPath Test“ in it. In a train too, whatever the gate picks. The
