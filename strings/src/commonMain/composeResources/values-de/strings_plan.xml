@@ -69,8 +69,13 @@
     <string name="plan_offline_ready">Offline verfügbar: Karte, Navigation, Umplanen und neue Route beim Abweichen – rund um diese Route.</string>
     <string name="plan_offline_loading_mb">Karte und Wege werden geladen (%1$s).</string>
     <string name="plan_offline_loading">Karte und Wege werden geladen.</string>
-    <string name="plan_offline_missing_map">Für %1$s dieser Route fehlt die Karte – mit Netz wird sie geladen.</string>
-    <string name="plan_offline_missing_ways">Für diese Route fehlen noch Wege – mit Netz werden sie geladen.</string>
+    <string name="plan_offline_missing_map">Für %1$s dieser Route fehlt die Karte.</string>
+    <string name="plan_offline_missing_map_mb">Für %1$s dieser Route fehlt die Karte (etwa %2$s).</string>
+    <string name="plan_offline_missing_ways">Für diese Route fehlen noch Wege.</string>
+    <string name="plan_offline_why_wifi">Das Laden wartet auf WLAN.</string>
+    <string name="plan_offline_why_offline">Keine Verbindung. Mit Netz lädt die App weiter.</string>
+    <string name="plan_offline_why_server">Das Laden wartet auf den Server.</string>
+    <string name="plan_offline_why_failed">Das Laden ist fehlgeschlagen.</string>
     <string name="plan_maps_not_all">Es sind noch nicht alle Karten für die Route geladen.</string>
     <string name="plan_maps_loading">Die Karten für deine Route werden noch geladen.</string>
     <string name="plan_maps_loading_why">Damit du unterwegs sicher offline navigieren kannst.</string>

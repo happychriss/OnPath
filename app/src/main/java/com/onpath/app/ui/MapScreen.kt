@@ -533,7 +533,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             points = rows,
             notRouted = vm.planRun.notRouted, gapText = vm.planGapText(), warnText = vm.planRoute.warningLineText(), warnCount = vm.planRoute.warningCount(),
             changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking, routeFits = vm.tourSession.startReady,
-            offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) },
+            offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) }, offlineButton = vm.offlineReady?.let(OfflineReady::button),
             dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk, startApprox = com.onpath.app.domain.FromMe.hint(vm.plan.approxStartM)),
         PlanCallbacks(
             onSheetDrag = { if (it) vm.tapHoldHint = false; vm.mapGesture(it) }, onUndo = vm.planEdit::undoStep, onRedo = vm.planEdit::redoStep, onClear = vm.planEdit::clearPlan,
@@ -549,7 +549,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             onPause = vm.tourEnd::pauseRecording, onEndTour = onEndTour,
             onMovePoint = vm.planEdit::movePointInList, onDeletePoint = vm.planEdit::deletePointFromList, onShowPoint = vm::showPointFromList,
             onSearch = vm.searchFlow::openSearch, onMyRoutes = vm.routesGo::openRoutes,
-            menu = menu, onOffline = vm::toggleOfflineInfo,
+            menu = menu, onOffline = vm::toggleOfflineInfo, onLoadMaps = { RouteOffline.load(vm) },
         ),
     )
     if (vm.planRoute.spotsOpen) {

@@ -1406,5 +1406,47 @@
     "context": "The same box, above its buttons: what the yellow „Los geht’s“ does",
     "priority": 1,
     "confidence": "unsicher"
+  },
+  "plan_offline_missing_map": {
+    "area": "Plan",
+    "context": "Line under the route facts after a tap on „Offline: incomplete“. %1$s = km of the route without a map; a plan_offline_why_… sentence or a button follows",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_offline_missing_map_mb": {
+    "area": "Plan",
+    "context": "As plan_offline_missing_map, with the size: %2$s = \"370 MB\"",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_offline_missing_ways": {
+    "area": "Plan",
+    "context": "Same line when only routing data is missing",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_offline_why_wifi": {
+    "area": "Plan",
+    "context": "Second sentence of that line: waits for Wi-Fi (button „Load now on mobile data“)",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_offline_why_offline": {
+    "area": "Plan",
+    "context": "Second sentence of that line: no connection; it goes on by itself",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_offline_why_server": {
+    "area": "Plan",
+    "context": "Second sentence of that line: the map server does not answer or is busy; it goes on by itself",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_offline_why_failed": {
+    "area": "Plan",
+    "context": "Second sentence of that line: it failed (button „Try again“)",
+    "priority": 1,
+    "confidence": "sicher"
   }
 }

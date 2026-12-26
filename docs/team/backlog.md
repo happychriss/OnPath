@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-26, fix/map-missing-reason, Chriss): parity reason (1) app only – the plan's offline line says why the route's map is missing, with a button. Nothing to do.
 - → [hp] (donald 2026-12-26, fix/one-window-at-a-time, Chriss): parity reason (1) app only – „Karten für die Tour laden?“ waits for the wait window; Wi-Fi under a VPN is Wi-Fi (the planner has neither). To look at: a shared link's question `linkmaps` does not tell the load window (`overlay.question(true)`, only `nearmaps` does).
 - → [hp] (cloud 2026-12-26, feat/search-coverage, Chriss): parity reason (3) shared – one request of the online search reads its answer in two steps; (4) no change in the planner – what OnPath's own search covers comes with its answer, „OnPath Test“ only. Nothing to do.
 - → [hp] (cloud 2026-12-26, feat/floating-window, Chriss): parity reason (4) planner changed the same – every wait on one floating card (floatcard.ts), on a computer in the middle of the browser window. Nothing to do.
@@ -46,6 +47,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **the offline line says the true reason** (Chriss 2026-12-26), branch fix/map-missing-reason, on fix/one-window-at-a-time – since 2026-12-26
 - [donald] **one card at a time: the maps question; Wi-Fi under a VPN** (Chriss 2026-12-26 „Doppelt?“), branch fix/one-window-at-a-time: PlanTop, MapScreen, NetworkKind (new), AndroidNetworkStatus – since 2026-12-26
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26

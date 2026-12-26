@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "5846654bdc2dc1d14db7882b64b908cf35b4a958"
+      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -590,7 +590,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "7ef27aa2565969a1765aa4f80f421c593fc6d4cc"
+      "blob": "055ccaad8659d9b5426071325d527b44d6f8f79b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -644,7 +644,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
       "why": "plan sheet layout and actions",
-      "blob": "299bc6a210f0829c82149c6f3ea06205408eabb4"
+      "blob": "9dbdca0068c3383c80a3512c575541d5f82020ad"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
@@ -659,7 +659,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "78d6c0b23051af5428701c5e9512af871eca915a"
+      "blob": "aeaa50c9a9c170bc85d98b94860a471457395ce9"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -840,9 +840,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "5846654bdc2dc1d14db7882b64b908cf35b4a958",
+      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647",
       "perf": [
-        "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
+        "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself, but its open",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
         "private fun bytesOf(want: List<CellId>): Long = want.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES }",
         "/** Whether [want] of the [corridor] loads now: below [ASK_BYTES] always, above it as answered; not answered yet = the question opens. */",
@@ -873,7 +873,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "d140cd403ef99d92413c76741017881512da095b",
+      "blob": "1be5fe6b5c4b5319504071947adb68124ae47107",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
@@ -1235,7 +1235,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/OfflineReady.kt": {
-      "blob": "4f17f8f92d970a00d39f6ba20e5aa56a8d97430e",
+      "blob": "4bcd4e8546cd1b9b00030e7b799e01a039cf6b99",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {
