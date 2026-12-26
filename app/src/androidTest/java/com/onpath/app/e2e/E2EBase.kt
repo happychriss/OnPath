@@ -156,7 +156,9 @@ abstract class E2EBase {
     @Before fun clearOldTinyMap() = clearTinyMapPackage(dataDir)
 
     /** The app's update check asks a stand-in, never the real GitHub (its 504 made the newcomer path red, run 51914242546). */
-    @Before fun updateServerStandIn() { com.onpath.app.update.AppUpdater.connectForTests = { NoNewerRelease(it) } }
+    @Before fun updateServerStandIn() { com.onpath.app.update.AppUpdater.connectForTests = { updateAsked = true; NoNewerRelease(it) } }
+    /** The app asked the stand-in in this test. */
+    @Volatile protected var updateAsked = false
 
     @After fun closeApp() {
         com.onpath.app.update.AppUpdater.connectForTests = null
@@ -751,12 +753,13 @@ abstract class E2EBase {
     }
 }
 
-/** GitHub's answer when nothing newer is published: 404 for the latest release, an empty list of all. */
+/** GitHub's answer when nothing newer is published: 404 for the latest release, a list with one old release (an empty one counts as unreadable). */
 private class NoNewerRelease(url: java.net.URL) : java.net.HttpURLConnection(url) {
     private val list = "/releases?" in url.toString()
     override fun getResponseCode() = if (list) 200 else 404
-    override fun getInputStream() = (if (list) "[]" else throw java.io.FileNotFoundException(url.toString())).byteInputStream()
+    override fun getInputStream() = (if (list) OLD else throw java.io.FileNotFoundException(url.toString())).byteInputStream()
     override fun connect() = Unit
     override fun disconnect() = Unit
     override fun usingProxy() = false
+    private companion object { const val OLD = """[{"tag_name":"v0.0.1","published_at":"2020-01-01T00:00:00Z","assets":[]}]""" }
 }
