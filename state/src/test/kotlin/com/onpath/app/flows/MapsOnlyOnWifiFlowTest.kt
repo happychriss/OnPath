@@ -8,6 +8,7 @@ import com.onpath.app.cells.CellStore
 import com.onpath.app.cells.CellTriggers
 import com.onpath.app.cells.FakeDoorman
 import com.onpath.app.cells.MapCells
+import com.onpath.app.cells.NetworkKind
 import com.onpath.app.cells.NetworkStatus
 import com.onpath.app.cells.label
 import com.onpath.app.debug.Problems
@@ -74,7 +75,7 @@ class MapsOnlyOnWifiFlowTest {
     /** Areas of the flow: a row of map cells in Hesse (made-up places, none of the owner's). */
     private val areas = (0 until 8).map { CellId(540 + it, 361) }
 
-    enum class Kind { WIFI, MOBILE, NONE, UNKNOWN, BROKEN }
+    enum class Kind { WIFI, MOBILE, NONE, UNKNOWN, BROKEN, VPN_WIFI, VPN_HOTSPOT, VPN_MOBILE }
 
     /**
      * The network as AndroidNetworkStatus reports it: Wi-Fi = connected + unmetered, mobile = connected + metered, none =
@@ -88,16 +89,22 @@ class MapsOnlyOnWifiFlowTest {
         @Volatile var flip: (() -> Boolean)? = null
         @Volatile var flippedAt = -1
         override fun connected(): Boolean = when (kind) {
-            Kind.WIFI, Kind.MOBILE -> true
+            Kind.WIFI, Kind.MOBILE, Kind.VPN_WIFI, Kind.VPN_HOTSPOT, Kind.VPN_MOBILE -> true
             Kind.NONE, Kind.UNKNOWN -> false
             Kind.BROKEN -> throw IllegalStateException("network service not answering")
         }
         override fun unmetered(): Boolean = when (kind) {
             Kind.WIFI -> true.also { if (flip?.invoke() == true) { flip = null; flippedAt = doorman.log.size; kind = Kind.MOBILE } }
             Kind.MOBILE, Kind.NONE, Kind.UNKNOWN -> false
+            // the app's own rule on what Android says: a VPN app counts as metered unless it says otherwise, whatever it runs over
+            Kind.VPN_WIFI -> vpn(NetworkKind(true, wifi = true), NetworkKind(false, wifi = true, vpn = true))
+            Kind.VPN_HOTSPOT -> vpn(NetworkKind(false, wifi = true), NetworkKind(false, wifi = true, vpn = true))
+            Kind.VPN_MOBILE -> vpn(NetworkKind(false, cellular = true), NetworkKind(false, cellular = true, vpn = true), NetworkKind(true, wifi = true))
             Kind.BROKEN -> throw IllegalStateException("network service not answering")
         }
     }
+
+    private fun vpn(under: NetworkKind, vpn: NetworkKind, vararg beside: NetworkKind) = NetworkKind.unmetered(vpn) { listOf(under, vpn, *beside) }
 
     /** Where the server log stood at each network change, and the kind from then on. */
     private val phases = ArrayList<Pair<Int, Kind>>()
@@ -432,8 +439,8 @@ class MapsOnlyOnWifiFlowTest {
 
     /**
      * 6. No network at all, then a network whose kind cannot be read, then a network service that throws: no crash, nothing
-     * downloaded, the user is told „no connection“ (never „loading“), the throwing service is reported to Problems; once
-     * Wi-Fi is known again the area loads.
+     * downloaded, the user is told „no connection“ (never „loading“), the throwing service is reported to Problems; a VPN
+     * over mobile data still waits, over Wi-Fi the area loads (Chriss 2026-12-26: „Mobilfunk“ stood there on Wi-Fi).
      */
     @Test fun noNetworkOrUnknownKind_noCrash_honestState() {
         val home = areas[5]
@@ -464,7 +471,13 @@ class MapsOnlyOnWifiFlowTest {
         assertTrue(problems.said("cells", Problems.Level.WARN).toString(),
             problems.said("cells", Problems.Level.WARN).any { it.startsWith("Network kind unknown") || it.startsWith("Map download worker failed") })
 
-        network(mc, Kind.WIFI)
+        for (k in listOf(Kind.VPN_MOBILE, Kind.VPN_HOTSPOT)) {
+            network(mc, k)
+            waitFor("$k waits for Wi-Fi") { mc.state(home) is CellState.WaitingForWifi }
+        }
+        assertEquals(emptyList<String>(), downloads())
+        network(mc, Kind.VPN_WIFI)
+        assertTrue("Wi-Fi under a VPN is Wi-Fi", mc.unmetered())
         waitFor("loaded once Wi-Fi is known") { mc.state(home) == CellState.Ready("v1") }
         assertTrue(card(mc, job) is CellCardUi.Done)
     }

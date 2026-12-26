@@ -16,7 +16,19 @@ class AndroidNetworkStatus(context: Context) : NetworkStatus {
 
     override fun connected(): Boolean = caps()?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 
-    override fun unmetered(): Boolean = caps()?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    override fun unmetered(): Boolean = NetworkKind.unmetered(caps()?.let(::kind)) { all() }
+
+    private fun kind(c: NetworkCapabilities) = NetworkKind(notMetered = c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+        wifi = c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+        cellular = c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR), vpn = c.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+
+    /** Every network with internet, also those under a VPN; asked once per question, no callback to keep in step. */
+    @Suppress("DEPRECATION")
+    private fun all(): List<NetworkKind> = try {
+        cm.allNetworks.mapNotNull(cm::getNetworkCapabilities).filter { it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) }.map(::kind)
+    } catch (e: Exception) {
+        Problems.warn("cells", "Networks under the VPN unreadable; treated as mobile data", e); emptyList()
+    }
 
     /** Calls [onChange] whenever the default network changes (Wi-Fi back, offline …). */
     fun listen(onChange: () -> Unit) {

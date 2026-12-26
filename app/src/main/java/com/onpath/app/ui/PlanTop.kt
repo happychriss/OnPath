@@ -7,6 +7,14 @@ import com.onpath.app.ui.progress.WaitForm
  * Übersichtskarte · Detailkarte laden“). Pure: the screen draws what comes out of here and nothing else there.
  */
 object PlanTop {
+    /**
+     * A large route's question „Karten für die Tour laden?“ ([ask]) as the top of the map may show it now. It is only held
+     * back, never dropped: its state stays in MapDataFlow. The box before the start ([startBox]) asks it itself.
+     * [waits]: the user waits for a map or route ([com.onpath.app.ui.progress.OneWait.Shown.chipSilent]); [window]: the
+     * loading sign's window is open.
+     */
+    fun <T : Any> routeAsk(ask: T?, startBox: Boolean, waits: Boolean, window: Boolean): T? = ask.takeIf { !startBox && !waits && !window }
+
     class Placed<M : Any, P : Any>(val message: M?, val pill: P?, val strip: Boolean, val overview: Boolean,
                                    /** A box or pill stands there: what comes below moves down, the waiting sign keeps away. */
                                    val boxStands: Boolean)

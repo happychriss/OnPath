@@ -659,7 +659,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "781e5f0922f71ad47e241b63ed777b201beb551e"
+      "blob": "78d6c0b23051af5428701c5e9512af871eca915a"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -4638,6 +4638,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceNames.kt": {
       "blob": "996a37566b66407f6d968c846d830e9bfcebf50b",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/NetworkKind.kt": {
+      "blob": "e3b775b5ceb837aa4a95a1267a2a94b8ed3d9589",
       "perf": []
     }
   },
