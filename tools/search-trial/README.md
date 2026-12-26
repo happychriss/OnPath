@@ -4,16 +4,22 @@ A place search for the world without a server of its own: a Cloudflare Worker re
 app only; it touches no planner, no map server and no production.
 
 **The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
-stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay.
+stations, well-known sights, hamlets, named fields and farms, hills, ridges, saddles, islands and lakes; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay (bakeries too).
 The first two lists are cut into some 35,000 small pieces by the letters of their words ("shards"). The pieces for a word as it is written
 hold everything in the world that has a word beginning so; one with more than 12,000 names is cut by the next letter. The pieces for a typing
 mistake (by the first two letters, the first and third, the second and third) are kept for each of seven parts of the world, with all
-places there and the important ones everywhere: a hamlet on another continent is found only when it is written right. Pieces and cells lie in a
+places there and the important ones everywhere: a village on another continent is found only when it is written right, and of the smallest
+places (`RARELY`) everywhere the beginning. Pieces and cells lie in a
 few big files, read in ranges (`*.dir.gz` says where). A question reads the pieces of its words and the person's own area side by side; when
 no name is said so, the pieces for a mistake; then the areas of the towns it may mean and, for an address, the numbers of the matching
 streets. So nothing big is loaded after a start. Of common words ("San", "Hill") nothing is read when the question has another word.
 Pieces and areas stay in the worker's memory (`MEMORY`) and in Cloudflare's cache. Chinese, Japanese and Korean are searched by pairs of
-letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scripts of India only by a name in Latin letters.
+letters, Greek and Cyrillic in Latin letters. Arabic, Hebrew, Armenian, Georgian, Ethiopic and the scripts of India and South-East Asia become
+Latin letters as well (`src/letters.js`, read by both sides), marked so that they never match a word that is written in Latin ones.
+
+**House numbers.** Beside single ones a street has lines of numbers between two known points (`addr:interpolation`; most of Canada), and in
+Japan the house in its block and quarter. Outside Europe a district that has no town of its name is known with its busiest map cells, for
+addresses that say only that ("Yuen Long District").
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
