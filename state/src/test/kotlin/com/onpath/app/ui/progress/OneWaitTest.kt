@@ -4,6 +4,7 @@ import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
+import com.onpath.app.ui.LoadAmount
 import com.onpath.app.ui.MapLoadUi
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -288,28 +289,32 @@ class OneWaitTest {
     }
 
     /**
-     * The insert into the map store (12–27 s on the S10) counts to „Karte laden“: the bar and the time keep moving through it,
-     * and „Karte laden“ gets its tick only when everything is joined. The map window's number creeps on through the join
-     * ([com.onpath.app.ui.MapWait], PercentStallTest) – here 1 point a second over 27 s, the time left counting down.
+     * „Karte laden“ fills by the megabytes that are here, never by the time that passes (captain 2026-12-26: a bar moved by time
+     * is a guess); the insert into the map store (12–27 s on the S10) measures nothing: the calm bar runs, the time left
+     * counts on, and „Karte laden“ gets its tick only when everything is joined.
      */
-    @Test fun theBarMovesOnThroughTheInsert() {
+    @Test fun theMapPieceFollowsTheMegabytesNeverTheTime() {
         val w = OneWait()
-        for (t in 0L..4_000L step 500) w.next(OneWait.In(map = mapLoading.copy(percent = (t / 100).toInt()), day = 1), t)
-        val shown = (0..27).map { s ->
-            val join = mapJoining.copy(percent = 60 + s, secondsLeft = 30 - s)
-            w.next(OneWait.In(map = join, day = 1), 5_000L + s * 1_000L).window!!
+        var now = 0L
+        fun at(t: Long, percent: Int, got: Long, m: MapLoadUi = mapLoading): WaitWindowUi? {
+            var win: WaitWindowUi? = null
+            while (now <= t) { win = w.next(OneWait.In(map = m.copy(percent = percent, secondsLeft = 30, amount = LoadAmount(100, got)), day = 1), now).window; now += 500 }
+            return win
         }
-        shown.forEachIndexed { s, win ->
+        val asked = at(4_000, 20, 0)!!
+        assertEquals("two pieces, the first runs, nothing measured", Triple(2, 0, -1f), Triple(asked.pieces, asked.piecesDone, asked.pieceFill))
+        assertEquals("40 of 100: 40 % of the first piece", 0.2f, at(5_000, 30, 40)!!.pieceFill, 1e-4f)
+        assertEquals("ten seconds without a byte: it stands", 0.2f, at(15_000, 55, 40)!!.pieceFill, 1e-4f)
+        assertEquals(0.4f, at(16_000, 60, 80)!!.pieceFill, 1e-4f)
+        for (s in 0..27) {
+            val win = at(17_000L + s * 1_000L, 60 + s, 100, mapJoining)!!
             assertEquals("second $s of the insert: no tick at „Karte laden“", WaitStepState.NOW, win.steps[0].state)
-            // Chriss 2026-12-06, Fassung C: the time left at the bar's right end, whole minutes – no sentence carries it
-            assertEquals("second $s: the time left at the bar's right end", com.onpath.app.domain.TimeLeft.barLabel(30 - s), win.barLabel)
-            assertNull("second $s: no time in the line", win.line)
-            if (s >= 2) assertTrue("second $s: the bar stood 2 s at ${win.percent}", win.percent > shown[s - 2].percent)
-            if (s >= 1) assertTrue("never back", win.percent >= shown[s - 1].percent)
+            assertEquals("second $s: all bytes are here, the calm bar", 0 to -1f, win.piecesDone to win.pieceFill)
+            assertEquals("the time left at the bar's right end", com.onpath.app.domain.TimeLeft.barLabel(30), win.barLabel)
         }
-        assertTrue("the insert moves the bar on: ${shown.first().percent} → ${shown.last().percent}", shown.last().percent - shown.first().percent >= 15)
-        val joined = w.next(OneWait.In(map = null, route = route(), day = 1), 33_000).window!!
+        val joined = w.next(OneWait.In(map = null, route = route(), day = 1), 45_000).window!!
         assertEquals(WaitStepState.DONE, joined.steps[0].state)
+        assertEquals("the first piece is full with the join", 1, joined.piecesDone)
     }
 
     /** „Abbrechen“ / „Schließen“: the box goes at once – no last picture, no second. */

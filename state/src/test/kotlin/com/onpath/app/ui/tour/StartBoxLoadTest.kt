@@ -25,7 +25,7 @@ class StartBoxLoadTest {
 
     @Test fun loadingShowsTheBarTheCountAndTheTime() {
         val l = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120))!!
-        assertEquals(43, l.percent)
+        assertTrue("no megabytes known: the calm bar, never the steps' share by time", l.running && l.percent == 0)
         assertNull("no size known: no line, never a count of areas (Chriss 2026-12-26)", l.line)
         assertEquals("the time at the bar's right end", "Noch ca. 2 Min.", l.barLabel)
         assertNull(l.offlineTitle)
@@ -34,7 +34,7 @@ class StartBoxLoadTest {
         val half = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 75, null).copy(amount = com.onpath.app.ui.LoadAmount(242 * mb, 117 * mb)))!!
         assertEquals("117 von 242 MB", half.line)
         assertEquals("the bar is the line's „117 von 242 MB“, not the time over all steps (field, Chriss 2026-12-26)", 48, half.percent)
-        assertTrue("they load", l.loading)
+        assertTrue("they load", l.loading && !half.running)
         assertTrue("one failed: they will not all come by themselves", !StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120).copy(failed = 1))!!.loading)
         val held = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120).copy(serverWait = "off"))!!
         assertTrue("the server holds them: the bar stands, nothing loads", held.paused && !held.loading)
@@ -48,9 +48,9 @@ class StartBoxLoadTest {
     }
 
     @Test fun withoutANetworkTheBarIsGreyAndTheSentenceSaysWhatIsHere() {
-        val l = StartBoxLoad.of(ui(MapLoadUi.Kind.OFFLINE, 43, null))!!
-        assertTrue(l.paused)
-        assertEquals(43, l.percent)
+        val l = StartBoxLoad.of(ui(MapLoadUi.Kind.OFFLINE, 60, null).copy(amount = com.onpath.app.ui.LoadAmount(100, 43)))!!
+        assertTrue(l.paused && !l.running)
+        assertEquals("it stands at what is here", 43, l.percent)
         assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", l.offlineTitle)
         assertNull("the count is in the sentence", l.line)
         assertNull("paused: no time", l.barLabel)

@@ -61,7 +61,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                    * Abschnitt, keine Prozent“): one per visible leg once the route part runs, 0 = one plain bar (map loads).
                    */
                   val pieces: Int = 0, val piecesDone: Int = 0,
-                  /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 while „prüfen“ runs, -1 = not measured (the running piece's calm indeterminate bar). */
+                  /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 = the route is there, -1 = not measured (the running piece's calm indeterminate bar). */
                   val pieceFill: Float = -1f,
                   /** Why the server holds the areas, when it goes on (the app's MapLoadUi.serverWait / retryAtMs); [serverHold] = the paused window's line at "day" / "off" (MapLoadUi.serverHold). */
                   val serverWait: String? = null, val retryAtMs: Long? = null, val serverHold: String? = null,
@@ -291,10 +291,10 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, stopped,
             late || overLeg,
             note = if (building) com.onpath.app.ui.MapLoadUi.BUILD_NEW_TEXT else null,
-            // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
+            // the route part: one piece per visible leg, the finished ones full, the last one runs while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
-            pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,
-            pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
+            pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs - 1 else done,
+            pieceFill = -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
             barLabel = if (building) TimeLeft.buildLabel(barLeftS, late) else barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
     }
 
