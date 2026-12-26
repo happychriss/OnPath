@@ -127,7 +127,7 @@ private fun EndTourContent(
                 val close = guardedTap("✕ (keep going)", shownAt, onDismiss)
                 val delete = guardedTap("Tour löschen", shownAt, onDelete)
                 Column(Modifier.verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 16.dp)) {
+                    .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp)) {
                     // icon and ✕ at the title's first line: a long title wraps under itself, nothing floats between lines
                     EndHead(activity, title) {
                         androidx.compose.material3.IconButton(onClick = close.onClick, interactionSource = close.source,
@@ -304,7 +304,7 @@ private fun ArrivalContent(onEnd: () -> Unit, onDelete: () -> Unit, onKeep: () -
     val end = guardedTap("Tour beenden (arrival)", shownAt, onEnd)
     val keep = guardedTap("Weiter aufzeichnen (arrival)", shownAt, onKeep)
     val delete = guardedTap("Tour löschen (arrival)", shownAt, onDelete)
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp)) {
         EndHead(activity, title)
         if (stats != null) { Spacer(Modifier.height(8.dp)); EndStatsLine(stats) }
         Spacer(Modifier.height(16.dp))
@@ -320,7 +320,7 @@ private fun ArrivalContent(onEnd: () -> Unit, onDelete: () -> Unit, onKeep: () -
  */
 @Composable
 private fun ArrivalAnswers(keep: GuardedTap, end: GuardedTap) {
-    val pad = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    val pad = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
     val gap = 8.dp
     val keepButton: @Composable () -> Unit = {
         OutlinedButton(onClick = keep.onClick, interactionSource = keep.source, modifier = Modifier.heightIn(min = 56.dp),
