@@ -35,7 +35,8 @@ class OwnSearchTest {
         server.start()
         try {
             val base = "http://127.0.0.1:${server.address.port}"
-            val both = OwnSearchFirst(OwnSearchProvider("OnPath-test", "$base/own/", 400), PhotonProvider("OnPath-test", "$base/api/"))
+            var near = listOf(46.68 to 11.14)
+            val both = OwnSearchFirst(OwnSearchProvider("OnPath-test", "$base/own/", 400), PhotonProvider("OnPath-test", "$base/api/")) { near }
             fun ask(): List<String?> { asked.clear(); return both.search("Rose Meran", 46.684213, 11.144987).map { it.name } }
             fun photonAsked() = asked.any { it.startsWith("/api/") }
 
@@ -49,6 +50,11 @@ class OwnSearchTest {
             asked.clear()
             assertEquals(listOf("Gasthof Rose", "Rose"), both.search("Rose Meran", 16.73, -22.94).map { it.name })
             assertTrue(photonAsked() && asked.any { it.startsWith("/own/") })
+            // the user is there, the search is centred on a town in Europe that the text names
+            near = listOf(16.73 to -22.94, 46.68 to 11.14)
+            assertEquals(listOf("Gasthof Rose", "Rose"), ask())
+            assertTrue("where the user is goes to nobody: $asked", asked.none { "16.7" in it || "22.9" in it })
+            near = listOf(46.68 to 11.14)
             for ((lat, lon) in listOf(51.17 to 6.94, 46.67 to 11.16, 36.01 to -5.60, 37.6 to 15.1, 35.5 to 12.6, 34.9 to 33.6, 64.1 to -21.9, 38.5 to -28.6, 71.0 to 25.8))
                 assertTrue("in Europe: $lat, $lon", OwnSearchArea.contains(lat, lon))
             for ((lat, lon) in listOf(16.73 to -22.94, 28.1 to -15.4, 35.77 to -5.8, 36.75 to 3.06, 36.8 to 10.18, 33.9 to 35.5, 40.7 to -74.0, 70.5 to -22.0, -33.9 to 18.4))

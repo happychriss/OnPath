@@ -6,18 +6,24 @@ import com.onpath.app.debug.Problems
  * OnPath's own place search first, [next] (Photon) behind it (owner 2026-12-25): the own one covers Europe and is on trial in
  * „OnPath Test“ only ([OnlineServices.main] without its address = Photon alone). It answers in Photon's form with one
  * request instead of three. [next] is asked by itself when the own one fails, finds nothing or has no row that fits every
- * typed word ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). A search from outside
- * Europe always asks both ([OwnSearchArea]): the place meant there is not in the own one, a namesake in Europe may be. Fails only when [next] fails and the own one
- * brought nothing.
+ * typed word ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). With the search's centre or
+ * one of [near] (where the user is and what the map shows) outside Europe both are always asked ([OwnSearchArea]): the place
+ * meant there is not in the own one, a namesake in Europe may be. [near] is only looked at here, never sent. Fails only when
+ * [next] fails and the own one brought nothing.
  */
-class OwnSearchFirst(private val own: SearchProvider, private val next: SearchProvider) : SearchProvider {
+class OwnSearchFirst(
+    private val own: SearchProvider,
+    private val next: SearchProvider,
+    private val near: () -> List<Pair<Double, Double>> = { emptyList() },
+) : SearchProvider {
     override val attribution get() = next.attribution
 
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
         val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {
             Problems.info("search", "OnPath's own search failed; Photon asked instead", e); emptyList()
         }
-        if (OwnSearchArea.contains(lat, lon) && mine.any { SearchRanking.fullMatch(it, query) }) return mine
+        val inEurope = (near() + (lat to lon)).all { OwnSearchArea.contains(it.first, it.second) }
+        if (inEurope && mine.any { SearchRanking.fullMatch(it, query) }) return mine
         val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {
             if (mine.isEmpty()) throw e
             Problems.info("search", "Photon failed too; shown with the own search's rows that fit in part", e)

@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "c5c86febd0b8930f1a24f9a416950b039f3733ba"
+      "blob": "f9826e91b688f0bb4dda339b345f9e18d48f08de"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -4552,7 +4552,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineServices.kt": {
-      "blob": "f80b67804668be3e70f8b8c083d3ef9bf235b28e",
+      "blob": "d19b3cf1cadca7880ddbd66ed01a0247a8004dcb",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/TownList.kt": {
@@ -4597,7 +4597,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "ded5074f61d2266cdef8d0dc5ec78239eb44b755",
+      "blob": "bb772559595e6e55aea75850797625a8e8382a3b",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",

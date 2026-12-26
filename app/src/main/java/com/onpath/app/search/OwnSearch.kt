@@ -8,7 +8,7 @@ import com.onpath.app.debug.BuildName
  * address for it and asks Photon as before – until the privacy text names it.
  */
 object OwnSearch {
-    private const val TEST_URL = "https://search-test.onpath.earth/api/"
+    private const val TEST_URL = "https://search-test.free-your-pictures.org/api/"
 
     fun url(applicationId: String = BuildConfig.APPLICATION_ID): String? = TEST_URL.takeIf { BuildName.isTest(applicationId) }
 }
