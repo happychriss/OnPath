@@ -90,7 +90,8 @@ class StartBoxTest {
         assertEquals("the window alone", box to null, top(data, 1_000))
         wait.toBackground()
         assertEquals("OK: the data load on, now it asks", com.onpath.app.ui.progress.OneWait.Sign.NONE to "ask", top(data, 1_500))
-        assertEquals("a new wait", null, top(null, 9_000).second ?: top(data, 20_000).second)
+        top(null, 9_000) // that wait is over
+        assertEquals("a new wait", null, top(data, 20_000).second)
         top(data, 21_000)
         assertEquals("all there: it asks", "ask", (22_000L..30_000L step 500).map { top(null, it) }.last().second)
         assertNull("the sign's own window is one too", PlanTop.routeAsk("ask", startBox = false, waits = false, window = true))

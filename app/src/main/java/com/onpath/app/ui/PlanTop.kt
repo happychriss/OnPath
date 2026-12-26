@@ -13,7 +13,7 @@ object PlanTop {
      * [waits]: the user waits for a map or route ([com.onpath.app.ui.progress.OneWait.Shown.chipSilent]); [window]: the
      * loading sign's window is open.
      */
-    fun <T : Any> routeAsk(ask: T?, startBox: Boolean, waits: Boolean, window: Boolean): T? = ask.takeIf { !startBox }
+    fun <T : Any> routeAsk(ask: T?, startBox: Boolean, waits: Boolean, window: Boolean): T? = ask.takeIf { !startBox && !waits && !window }
 
     class Placed<M : Any, P : Any>(val message: M?, val pill: P?, val strip: Boolean, val overview: Boolean,
                                    /** A box or pill stands there: what comes below moves down, the waiting sign keeps away. */
