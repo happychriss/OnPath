@@ -42,6 +42,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search – since 2026-12-26
 - [cloud] **one floating window for all windows, part 1** (Chriss 2026-12-26 „Ja, das gefällt mir gut“; concept /mnt/project-files/wartefenster/gesamtkonzept.md): branch feat/floating-window – shared FloatCard (app) / floatcard.ts (planner), WaitWindow, StartBox, loadoverlay. Planner on a computer: loading windows and questions in the optical centre of the whole browser window (Chriss 2026-12-26), a deliberate parity difference – since 2026-12-26
 - [cloud] **ascent: „möglichst eben“ by +** (Chriss 2026-12-26): branch fix/flat-by-plus – since 2026-12-26
 - [cloud] **no position to outside services** (Chriss 2026-12-26: Photon and Nominatim get only the text): branch fix/no-position-to-others – since 2026-12-26

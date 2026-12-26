@@ -2898,7 +2898,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "f7f91093185095cbaed7b330411a313e54cad9bf",
+      "blob": "76a4719ad5f457ce9e0f186fe3f72af9a77b0dd2",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place> = search(query, lat, lon, limit)",
@@ -4599,7 +4599,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "19930d45b4d8b92c42c5129d17bfa2fe673ee6b6",
+      "blob": "1233b00a95c4fcee8a9882a18609744093518e19",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",

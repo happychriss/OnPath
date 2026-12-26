@@ -78,10 +78,11 @@ class SearchSession(
     private val networkUp: () -> Boolean = { true },
     /** The clock of the wait for the online answer ([SearchState.PART_WAIT_MS]); replaced in tests. */
     private val wait: suspend (Long) -> Unit = { delay(it) },
-    /** Until it is read, neither [online] nor [fallback] is asked, also not for a shared place; null = no note (tests). */
+    /** Until it is read, neither [online] nor [fallback] is asked, also not for a shared place; null = no note (tests).
+     *  It is about the position: an [online] that sends none ([SearchProvider.sendsPosition]) has no note and is asked at once. */
     onlineNote: OnlineNote? = null,
     context: () -> SearchContext,
-) : SearchState(AppPorts(store, onlineNote), online != null, context) {
+) : SearchState(AppPorts(store, onlineNote.takeIf { online?.sendsPosition == true }), online != null, context) {
     @Volatile private var addresses: AddressIndex? = null
 
     // the view model's scope ends with it: the address files close then ([close])
