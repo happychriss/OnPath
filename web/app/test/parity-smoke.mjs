@@ -66,8 +66,8 @@ await page.waitForFunction(() => document.body.classList.contains('sheet-hidden'
 await page.click('#sheetTab'); await page.waitForTimeout(400);
 check(await page.evaluate(() => { const s = getComputedStyle(document.getElementById('topbar')); const t = getComputedStyle(document.getElementById('toolbar'));
   return s.boxShadow !== 'none' && t.boxShadow === 'none'; }), 'the bar has one shared background and shadow');
-check(await page.evaluate(() => document.fonts.check('600 14px Manrope') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Manrope' && f.status === 'loaded')),
-  'Manrope served by the page itself');
+check(await page.evaluate(() => document.fonts.check('600 14px Roboto') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Roboto' && f.status === 'loaded')),
+  'Roboto served by the page itself');
 await page.click('.pointmenu button:first-of-type');
 await waitPins(1);
 check(await pins() === 1, 'Set as start sets the start');
