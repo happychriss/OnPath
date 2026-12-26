@@ -217,6 +217,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Question lists from GeoNames and Overture
+        env:
+          WORLD: ${{ contains(inputs.reuse, ' ') && 'yes' || '' }} # names of several runs: Europe and the rest
         run: |
           set -euo pipefail
           mkdir geonames questions
@@ -228,6 +230,10 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/questions_overture.py questions/overture.tsv
           cp tools/search-trial/questions-sights.tsv questions/sights.tsv # from Wikidata, drawn once
+          if [ -n "$WORLD" ]; then
+            curl -fsSL --retry 3 -o geonames/allCountries.zip https://download.geonames.org/export/dump/allCountries.zip
+            "$RUNNER_TEMP/venv/bin/python" tools/search-trial/questions_world.py geonames questions/world.tsv
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: search-questions
@@ -238,7 +244,7 @@ jobs:
     needs: [names, questions]
     if: ${{ !cancelled() && inputs.action == 'quality' && inputs.countries != 'world' && needs.questions.result == 'success' && (inputs.reuse != '' || needs.names.result == 'success') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -278,7 +284,7 @@ jobs:
           python3 tools/search-trial/build_index.py index cells parts | tee -a "$GITHUB_STEP_SUMMARY"
           rm -rf parts
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
@@ -292,6 +298,16 @@ jobs:
             git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
             for list in questions overture sights; do node "$RUNNER_TEMP/main/tools/search-trial/ask_questions.mjs" before "data/$list.tsv" | tee -a "$GITHUB_STEP_SUMMARY"; done
           fi
+          if [ -f data/world.tsv ]; then # every country by itself, four lists side by side
+            awk -F'\t' '{ cc = substr($1, index($1, ", ") + 2, 2); if (!(cc in at)) at[cc] = n++ % 4; print > ("world-" at[cc] ".tsv") }' data/world.tsv
+            for k in 0 1 2 3; do ask world-$k.tsv near show > world-$k.txt & done; wait
+            cat world-?.txt | grep " · " | awk 'NR % 40 == 1' || true
+            cat world-?.txt | grep -v " · " > index/world-hits.txt
+            grep cost index/world-hits.txt | tee -a "$GITHUB_STEP_SUMMARY"
+            "$RUNNER_TEMP/venv/bin/pip" install -q "scipy==1.18.1" "numpy==2.5.3"
+            "$RUNNER_TEMP/venv/bin/python" tools/search-trial/release.py index/world-hits.txt index/countries.tsv index/coverage.json | tee -a "$GITHUB_STEP_SUMMARY"
+            cat index/coverage.json; echo
+          fi
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: inputs.countries == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -301,5 +317,6 @@ jobs:
             index/*.dir.gz
             index/cells-*.bin
             index/pieces-*.bin
+            index/coverage.json
           retention-days: 14
           compression-level: 0

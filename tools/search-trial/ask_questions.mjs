@@ -1,8 +1,8 @@
 // The hit rate of the search on question lists (questions.py, questions_overture.py):
-//   node ask_questions.mjs INDEX_DIR QUESTIONS.tsv [show]
+//   node ask_questions.mjs INDEX_DIR QUESTIONS.tsv [show] [near]
 // Every group is counted twice: all questions, and those whose answer is in the index at all ("in the data": the right name,
 // and for an address its house number, within the distance that counts as found). "show" prints the misses of the dev half;
-// the test half is only ever counted.
+// the test half is only ever counted. "near": asked only from about 30 km away, not also from far away.
 // A list of plain lines (examples.txt) is not counted, its first rows are printed.
 import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -72,7 +72,7 @@ for (const [group, half, text, ...n] of questions) {
   const right = plain.get(n[0] + n[1]), inData = await known(kind, right, p, within);
   const street = kind === "address" && tokens(parts(right).named.at(-1) ?? "").join("");
   for (const [from, near] of [["30 km away", { lat: myLat, lon: myLon }], ["from Hilden", HILDEN]]) {
-    if (group.endsWith("no town") && near === HILDEN) continue; // nobody finds a street name in all of Europe
+    if ((group.endsWith("no town") || flags.includes("near")) && near === HILDEN) continue; // nobody finds a street name in all of Europe
     const reader = new Reader(store, new Map(kept)), t = performance.now(), rows = await search(text, near, reader);
     cost.ms.push(performance.now() - t);
     cost.waits.push(reader.steps.length);

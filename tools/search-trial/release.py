@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Which countries the search may answer alone: a table from the counted questions, and the map areas for src/coverage.js.
+
+  release.py HITS.txt COUNTRIES.tsv OUT.json      # HITS: what ask_questions.mjs printed for questions_world.py's list;
+                                                  # COUNTRIES: written by build_index.py "towns" (needs numpy, scipy)
+
+A kind is released in a country when enough of its questions have the right answer in the first three rows, in every script asked;
+otherwise the app keeps asking Photon for it there.
+"""
+import json
+import re
+import sys
+from collections import defaultdict
+
+LEAST = {"place": 95, "peak": 90, "address": 80, "poi": 80}  # of 100 (the captain, 2026-12-26)
+KIND = {"town": "place", "village": "place", "peak": "peak", "address": "address", "restaurant": "poi"}
+ENOUGH = 15  # questions: with fewer nothing is said about a country
+# most names there are written in letters that the search does not know yet
+UNREADABLE = set("AE AF BD BH BT DZ EG ER ET IL IN IQ IR JO KH KW LA LB LK LY MA MM MR MV NP OM PK PS QA SA SD SY TH TN YE AM GE".split())
+STEP = 1  # degrees
+
+
+def rates(path):
+    count = defaultdict(lambda: [0, 0])
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"(?:dev|test)\s+all\s+(\w+), (\w\w)(, own script)?\s+30 km away\s+(\d+)\s+first\s+\d+ %\s+three\s+(\d+) %", line)
+        if m:
+            c = count[m[2], KIND[m[1]], bool(m[3])]
+            c[0] += int(m[4])
+            c[1] += round(int(m[4]) * int(m[5]) / 100)
+    return count
+
+
+def released(count):
+    out = defaultdict(set)
+    for cc, kind in {k[:2] for k in count}:
+        some = [count[cc, kind, own] for own in (False, True) if (cc, kind, own) in count]
+        if cc not in UNREADABLE and some[0][0] >= ENOUGH and all(100 * right / n >= LEAST[kind] for n, right in some if n >= ENOUGH):
+            out[cc].add(kind)
+    return out
+
+
+def boxes(cells):
+    """The cells as few rectangles as a simple way finds: rows of neighbours, then equal rows above each other."""
+    runs, out = defaultdict(list), []
+    for x, y in sorted(cells, key=lambda c: (c[1], c[0])):
+        row = runs[y]
+        if row and row[-1][1] == x:
+            row[-1][1] = x + 1
+        else:
+            row.append([x, x + 1])
+    open_ = {}
+    for y in range(min(runs, default=0), max(runs, default=0) + 2):
+        now = {tuple(r) for r in runs.get(y, ())}
+        for r in [r for r in open_ if r not in now]:
+            out.append([r[0] * STEP, open_.pop(r) * STEP, r[1] * STEP, y * STEP])
+        for r in now:
+            open_.setdefault(r, y)
+    return sorted(out)
+
+
+def main(hits, countries, out):
+    import numpy as np
+    from scipy.spatial import cKDTree
+    count = rates(hits)
+    may = released(count)
+    cell = lambda v: "–" if not v[0] else f"{100 * v[1] / v[0]:.0f} % ({v[0]})"
+    print("| Land | Orte | eigene Schrift | Gipfel | eigene Schrift | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|---|---|")
+    for cc in sorted({k[0] for k in count}):
+        v = [cell(count.get((cc, k, own), (0, 0))) for k, own in (("place", False), ("place", True), ("peak", False), ("peak", True), ("address", False), ("poi", False))]
+        print(f"| {cc} | " + " | ".join(v) + f" | {', '.join(k for k in LEAST if k in may[cc]) or '–'} |")
+    towns = [line.rstrip("\n").split("\t") for line in open(countries, encoding="utf-8")]
+    towns = [(c, int(la) / 1e5, int(lo) / 1e5) for c, la, lo in towns if c]
+    # a cell belongs to the countries of all towns in it, and an empty one to the country of the nearest town, up to 3 degrees away
+    of = defaultdict(set)
+    for c, la, lo in towns:
+        of[int(lo // STEP), int(la // STEP)].add(c)
+    tree = cKDTree([(la, lo) for _, la, lo in towns])
+    grid = [(x, y) for x in range(-180 // STEP, 180 // STEP) for y in range(-60 // STEP, 84 // STEP) if (x, y) not in of]
+    far, at = tree.query(np.array([((y + 0.5) * STEP, (x + 0.5) * STEP) for x, y in grid]), distance_upper_bound=3)
+    for c, d, i in zip(grid, far, at):
+        if np.isfinite(d):
+            of[c].add(towns[i][0])
+    by = defaultdict(list)
+    for kinds in {tuple(k for k in LEAST if k in v) for v in may.values()} - {()}:
+        for kind in kinds:
+            by[kind] = boxes([c for c, some in of.items() if all(kind in may.get(x, ()) for x in some)])
+    same = defaultdict(list)
+    for kind, b in by.items():
+        same[json.dumps(b)].append(kind)
+    result = [{"kinds": [k for k in LEAST if k in kinds], "boxes": json.loads(b)} for b, kinds in same.items()]
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(result, f, separators=(",", ":"))
+    print("\nFlächen: " + ", ".join(f"{'+'.join(r['kinds'])} {len(r['boxes'])}" for r in result))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:]) if len(sys.argv) == 4 else sys.exit(__doc__)
