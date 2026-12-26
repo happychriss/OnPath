@@ -439,7 +439,7 @@ def write_shard(job):
 
 
 # words that only join others, as in src/search.js: a question never looks for them, unless a name begins with them ("Las Palmas")
-JOIN = set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split())
+JOIN = set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split())
 
 
 COMMON = 300  # so many names have a common word

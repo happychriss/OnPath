@@ -15,7 +15,7 @@ const GREAT = 60;        // a city of a million: no typing mistake hides a town 
 const ROWS = 10;
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
-const JOIN = new Set("in im am an der die das den bei zu le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
+const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
 const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"], ["peak", "gipfel peak"], ["museum attraction castle church", "attraktion attraction sehenswurdigkeit sehenswurdigkeiten sight"],
   [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum attraction castle", "museum musee museo muzeum"],
@@ -248,19 +248,19 @@ export async function search(text, near, reader, regionOf) {
       const { names: peaks, i } = h, kind = peaks.kindOf(i), station = kind === "train";
       if (TOWNS.has(kind)) continue;
       const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i];
-      let mask = h.mask, near2 = 0;
+      let mask = h.mask, near2 = 0, town = null;
       if ((mask & full) !== full) {
         if (words.every((w, b) => !(mask & 1 << b) || KIND.has(w) || COMMON.has(w))) continue;
         // "Zugspitze Grainau": the rest of the words is a town close by
-        const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < (station || SIGHTS.has(kind) ? MARGIN_KM : PEAK_KM));
-        if (!s) continue;
-        mask |= s.mask; near2 = station || SIGHTS.has(kind) ? -1 : 1; // "Hauptbahnhof Düsseldorf" is not the one of the next town
+        town = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < (station || SIGHTS.has(kind) ? MARGIN_KM : PEAK_KM));
+        if (!town) continue;
+        mask |= town.mask; near2 = station || SIGHTS.has(kind) ? -1 : 1; // "Hauptbahnhof Düsseldorf" is not the one of the next town
       }
       const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const own = peaks.wordsIn(i);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(kind) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(kind) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
@@ -284,14 +284,14 @@ export async function search(text, near, reader, regionOf) {
             const dist = km(s.lat, s.lon, lat, lon);
             const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (!s.mask ? 0.8 * Math.log10(1 + dist) : (s.mask & said) === s.mask ? Math.min(1, 0.03 * dist) : 0.12 * dist)
               + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
-            if (!best || v > best.value) best = { value: v, mask };
+            if (!best || v > best.value) best = { value: v, mask, begun: Boolean(s.begun) };
           }
           if (!best) continue;
           const extra = unsaid(names.name(i), words), part = (best.mask & full) !== full;
           if (part && extra) continue;
           // a name that the query says completely, close by, stands before famous names that only begin like it
           const complete = whole2 && !extra && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
-          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask), begun: h.begun, cell: c, whole: whole2, part });
+          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask), begun: h.begun || best.begun, cell: c, whole: whole2, part });
         }
       }
       return rows;

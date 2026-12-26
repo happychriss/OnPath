@@ -133,7 +133,7 @@ export function piecesOf(q) {
   if (q.startsWith("0z")) return { first: ["a0z" + q.slice(3, 5)], near: [] };
   const [a, b, c = "", d = ""] = q, first = ["a" + q.slice(0, 2)];
   if (!allowed(q.length) || !/^[a-z]+$/.test(q)) return { first, near: [] };
-  return { first, near: [...new Set(["b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b, "c" + c + d, "a" + b + a])] };
+  return { first, near: [...new Set(["b" + a + c, "b" + a + b, "b" + a + d, "c" + b + c, "c" + a + b, "a" + b + c, "a" + b + a])] };
 }
 
 /** Is [a] the word [b] with one typing mistake? */
