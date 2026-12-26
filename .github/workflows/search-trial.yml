@@ -170,7 +170,7 @@ jobs:
           done
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
-          mkdir -p index
+          mkdir -p index && : > index/extent.tsv # only the cells that a town reaches: not needed here
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv
           curl -fsSL --retry 5 -o c.zip https://download.geonames.org/export/dump/cities500.zip && unzip -qo c.zip
           awk -F'\t' '$1~/^(town|village), [A-Z][A-Z]$/' questions/world.tsv > p.tsv; wc -l p.tsv
