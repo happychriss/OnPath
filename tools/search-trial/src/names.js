@@ -33,25 +33,23 @@ const over = (m, max) => { let n = 0; for (; m; m &= m - 1) if (++n > max) retur
 const padded = (length) => length + ((4 - (length % 4)) % 4);
 
 /** A names file from its stream into one buffer of the right size, which its first line tells: the big ones fit into a
- *  worker's memory once, not twice. The stream writes into the buffer itself: a worker's streams hand over 4 kB at a time,
- *  and taking each piece here takes twice as long. */
+ *  worker's memory once, not twice. The stream fills the buffer itself, in one read (readAtLeast): Cloudflare's streams come in small
+ *  pieces, and taking each one here made the start take seconds. */
 export async function unpack(stream) {
   let reader;
   try { reader = stream.getReader({ mode: "byob" }); } catch { // expected: Node's streams cannot do that
     return new Response(stream).arrayBuffer();
   }
-  /** Fills [buffer] from [at] on, until it is full, [enough] or the stream ends; a read hands the buffer back as a new one. */
-  const fill = async (buffer, at, enough = () => false) => {
-    while (at < buffer.byteLength && !enough(buffer, at)) {
-      const { value, done } = await reader.read(new Uint8Array(buffer, at));
-      if (value) { buffer = value.buffer; at += value.byteLength; }
-      if (done) break;
-    }
-    return [buffer, at];
+  /** Fills [buffer] from [at] on, until it is full or the stream ends; a read hands the buffer back as a new one. */
+  const fill = async (buffer, at) => {
+    if (at === buffer.byteLength) return [buffer, at];
+    const { value } = await reader.readAtLeast(buffer.byteLength - at, new Uint8Array(buffer, at));
+    return [value.buffer, at + value.byteLength];
   };
   let start = new ArrayBuffer(65536), at = 0, end = 0;
   for (;;) { // the first line names the sections; a big area's list of towns can be long
-    [start, at] = await fill(start, at, (b, n) => (end = new Uint8Array(b, 0, n).indexOf(10) + 1) > 0);
+    [start, at] = await fill(start, at);
+    end = new Uint8Array(start, 0, at).indexOf(10) + 1;
     if (end || at < start.byteLength) break;
     const more = new Uint8Array(start.byteLength * 2);
     more.set(new Uint8Array(start));
