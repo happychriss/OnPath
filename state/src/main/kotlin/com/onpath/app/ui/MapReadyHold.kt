@@ -10,6 +10,8 @@ package com.onpath.app.ui
 class MapReadyHold {
     private var last: MapLoadUi? = null
     private var doneAt = -1L
+    /** The map store's generation when the wait ended: the one with the area waited for. */
+    private var target = -1
     @Volatile private var styled = -1
     @Volatile private var drawn = -1
 
@@ -17,8 +19,14 @@ class MapReadyHold {
     fun styled(gen: Int) { styled = gen }
     /** The map is idle: what it loaded last is drawn. */
     fun idle() { if (styled > drawn) drawn = styled }
-    /** [next] with the map store's newest generation [newest]: held while the map has not drawn it. */
-    fun next(ui: MapLoadUi?, now: Long, newest: Int): MapLoadUi? = next(ui, now, behind = drawn < newest)
+    /**
+     * [next] with the map store's newest generation [newest]: held while the map has not drawn the one the wait ended with. What is
+     * joined after it (the neighbours of the own area) does not hold the window again.
+     */
+    fun next(ui: MapLoadUi?, now: Long, newest: Int): MapLoadUi? {
+        if (ui != null) target = -1 else if (target < 0) target = newest
+        return next(ui, now, behind = drawn < target)
+    }
 
     fun next(ui: MapLoadUi?, now: Long, behind: Boolean): MapLoadUi? {
         if (ui != null) { last = ui; doneAt = -1L; return ui }

@@ -231,14 +231,14 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             if (System.currentTimeMillis() > end) { pic("no-navigate"); fail("no tour after „Los geht's“ – ${state()}") }
             when {
                 read { it.setup.setupOpen } -> answerGuideBeforeTour()
-                device.findObject(By.text(allHere)) != null -> {
+                findFresh(By.text(allHere), 0) != null -> { // the box changes its words in place: UiAutomator's cache kept the old ones for minutes
                     if (tapsInBox++ > 3) { pic("box-go-does-nothing"); fail("„Los geht's“ in the box „$allHere“ starts nothing – ${state()}") }
                     pic("start-box-all-here")
                     // the box's own button (the top one; the sheet's button carries TalkBack's longer words)
                     device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).minByOrNull { it.visibleBounds.top }?.click()
                     pause(1_500, "the tour starts after the tap")
                 }
-                device.findObject(By.text(notAll)) != null -> { if (!sawNotAll) { sawNotAll = true; pic("start-box-maps-loading") }; pause(1_000, "the maps of the route load") }
+                findFresh(By.text(notAll), 0) != null -> { if (!sawNotAll) { sawNotAll = true; pic("start-box-maps-loading") }; pause(1_000, "the maps of the route load") }
                 else -> pause(500, "poll interval until Navigate")
             }
         }

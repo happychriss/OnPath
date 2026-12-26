@@ -337,10 +337,10 @@ object MapBeside {
             }.coerceAtLeast(0L)
         } + (routing?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }?.let { it.totalBytes - it.doneBytes } ?: 0L).coerceAtLeast(0L)
 
-    /** The same loads one by one, for the sum the window says ([BesideSum]): the packages of [focus] and the routing data. */
-    fun loads(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?): List<BesideLoad> =
-        CellId.packagesFor(focus).mapNotNull { p ->
-            fun load(got: Long = 0L, total: Long? = known(p), done: Boolean = false) = BesideLoad(p.id, got, total, LoadAmount.PACKAGE_MAX_BYTES, done, pack = true)
+    /** The same loads one by one, for the sum the window says ([BesideSum]): the packages of [focus] and the routing data, and the areas [around] it that nobody waits for. */
+    fun loads(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?, around: Collection<CellId> = emptyList()): List<BesideLoad> =
+        (around - focus.toSet() + CellId.packagesFor(focus + around)).mapNotNull { p ->
+            fun load(got: Long = 0L, total: Long? = known(p), done: Boolean = false) = BesideLoad(p.id, got, total, LoadAmount.PACKAGE_MAX_BYTES, done, pack = p.isPackage, area = !p.isPackage)
             when (val s = state(p)) {
                 is CellState.Downloading -> load(s.doneBytes, s.totalBytes.takeIf { it > 0 } ?: known(p))
                 CellState.Requested, is CellState.Queued, is CellState.Building, is CellState.WaitingForWifi, is CellState.Offline -> load()

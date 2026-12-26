@@ -23,6 +23,7 @@ import com.onpath.app.routing.PlanAnchors
 import com.onpath.app.routing.PlanReach
 import com.onpath.app.routing.PlanResult
 import com.onpath.app.routing.PlanStitch
+import com.onpath.app.routing.PlannedLeg
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.RouteCancel
@@ -47,8 +48,13 @@ import java.util.Locale
  * (`:app`, a lazy of the view model: the adapter touches it when used, never at construction).
  */
 interface MapDataPort {
-    /** What a computed route needs for its corridor: [routingKeys] / [cells] null = that check failed (reported by the app). */
-    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<CellId>?)
+    /**
+     * What a computed route needs for its corridor: [routingKeys] / [cells] null = that check failed (reported by the app).
+     * [tilesMissing]: routing data under a plan point is not on the phone; [missingOn]: under the straight way of this leg it is not
+     * yet – for a leg with a way only when it loads already.
+     */
+    class PostRoute(val routingKeys: List<String>?, val tilesMissing: Boolean, val cells: List<CellId>?,
+                    val missingOn: (PlannedLeg) -> Boolean = { tilesMissing })
 
     /** The corridor work of a result, pure geometry and file checks (`MapDataFlow.postRoute`); blocking, called off the main thread. */
     fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): PostRoute
@@ -347,7 +353,7 @@ open class PlanRecalcState(
      * Points are never moved by it (no snap): a plan point sits where the run before put it.
      */
     fun takeQuiet(run: Run, res: PlanResult): Boolean {
-        if (!routeRun.isCurrent(run.gen) || routing || waypoints.toList() != run.pts) return false
+        if (!routeRun.isCurrent(run.gen) || routing || waitsForData || waypoints.toList() != run.pts) return false
         if (recordingTour || navigating) return false // a tour began while it settled: the line stays under it
         show(withModelTime(res.route, run.act, planFactors(run.act)), RouteOwner(run.pts, run.act, run.level, stored = false, trails = run.trails)) // the pace now: a change during the settling stays
         planResult = res.withNamed(namedStops(run.pts))
@@ -395,7 +401,7 @@ open class PlanRecalcState(
         val stand = standIn?.takeIf { it.points == pts && it.activity == activity && it.sac == sac }; standIn = null
         routeCancel?.cancel(); routeCancel = null // an older request stops at once
         newRunStarts()
-        planReach = null
+        planReach = null; waitsForData = false
         routeProgress = null; routeShare = null
         tour.followCancel?.cancel(); tour.followCancel = null // the tour's follow line of the old plan: a new one comes with this run
         val act = activity; val level = sac
@@ -430,6 +436,27 @@ open class PlanRecalcState(
 
     /** In [begin], also when nothing is routed: work the side runs beside the plan's route ends here (the app's detour check). */
     protected open fun newRunStarts() = Unit
+
+    /** The route shown has legs that wait for routing data on their way ([untilDataIsHere]); the run after the data ends it. */
+    var waitsForData = false
+        private set
+
+    /**
+     * [res] while routing data on the way loads ([post]): the router knew only what is on the phone. Its „no way“ is no answer, and
+     * neither is a way round what is missing: such a leg waits (straight, blue dashed, no numbers) until the run after the data,
+     * instead of being red or taking another way first (owner 2026-12-25, route-not-ready rule 2). When nothing comes (no
+     * network, the load failed) the router's answer stays, and on a tour, whose plan is not run again when data arrives.
+     * The same object = nothing waits. Main thread.
+     */
+    protected fun untilDataIsHere(res: PlanResult, post: MapDataPort.PostRoute?): PlanResult {
+        val wait = if (post == null || mode != AppMode.PLAN || tour.recording) emptySet() else
+            res.route.legs.filterTo(HashSet()) { l -> (l.noWay || !l.straight && !l.direct) && l.points.size >= 2 && post.missingOn(l) }
+        waitsForData = wait.isNotEmpty() && mapData.routingComing
+        if (!waitsForData) return res
+        Problems.trace("routing", "${wait.size} leg(s) wait for routing data on their way – neither „no way“ nor a way round it is taken")
+        val legs = res.route.legs.map { l -> if (l in wait) PlannedLeg(listOf(l.points.first(), l.points.last()), straight = true) else l }
+        return res.copy(route = res.route.copy(legs = legs, noRoute = emptyList(), numbersKnown = false), gaps = emptyList(), spots = emptyList())
+    }
 
     /** Stage 3 (main): the wait card's legs done / to route ([routeProgress]) – only while the run [gen] is the current one. */
     fun progress(gen: Int, done: Int, total: Int) { if (routeRun.isCurrent(gen) && routing) routeProgress = done to total }
@@ -473,7 +500,8 @@ open class PlanRecalcState(
             // a loaded route whose run could only draw straight legs because routing data is still missing (field bug):
             // the saved line stays on the map and waits for the run after the data – no straight lines
             // over a real route, and no "changed" compared with a fallback
-            val keepStored = standBefore != null && post?.tilesMissing == true && it.legs.any { l -> l.straight }
+            val missing = post?.tilesMissing == true || waitsForData
+            val keepStored = standBefore != null && missing && it.legs.any { l -> l.straight }
             if (keepStored) {
                 standIn = run.stand
                 Problems.trace("routing", "Route #$gen: routing data missing – the stored line stays until the data is there")
@@ -504,7 +532,7 @@ open class PlanRecalcState(
             // routing data missing in the route's corridor (hike 10 km, bike 20 km – OfflineCorridor): it loads now; the notice (plain words, no path)
             // only when a part under a planned point is missing – those make the straight line
             post?.routingKeys?.let { k -> mapData.routingForLine(k) }
-            routeError = RoutingDataNotice.forRoute(it.error, post?.tilesMissing == true, mapData.routingComing)
+            routeError = RoutingDataNotice.forRoute(it.error, missing && it.legs.any { l -> l.straight }, mapData.routingComing)
             // T4: the corridor – named after the plan's destination (round trip: its start) in the loading chip
             // the last point: a round trip closes at its ① (also with stops on the way before the loop)
             val dest = pts.lastOrNull()

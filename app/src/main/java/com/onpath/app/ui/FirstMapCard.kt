@@ -68,11 +68,12 @@ object FirstMapCard {
 
     /**
      * The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's
-     * caller's); [why]: the phone's very first map, its window also says offline that the map comes with the network.
+     * caller's) – until its own area, the first, is on the map; the neighbours come behind it (owner 2026-12-25); [why]: the phone's very first map, its window also says offline that the map comes with the network.
      */
     fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean,
               hidden: Set<CellId> = emptySet(), why: Boolean = false): Boolean {
         if (hidden.containsAll(job.cells)) return false
+        if (job.cells.firstOrNull()?.let { CellCards.areaState(states[it], it in sizes) } is CellState.Ready) return false
         val ui = of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available)
         return ui == Ui.Loading || why && ui == Ui.Offline
     }

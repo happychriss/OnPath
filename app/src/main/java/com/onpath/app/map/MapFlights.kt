@@ -7,6 +7,7 @@ import com.onpath.app.domain.FarView
 import com.onpath.app.domain.FlightLook
 import com.onpath.app.domain.MapFlight
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.ui.progress.WaitMotion
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -26,7 +27,8 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
     /** Counts the flights and the starts of following: a callback of an older one does nothing. */
     private var no = 0
     var flying = false
-        private set
+        private set(v) { field = v; if (!v) WaitMotion.mapFlies = false }
+    init { flying = false } // a flight of the style before this one never keeps the signs still
     /** The flight goes to my position, to follow it there ([toFollow]); a camera mode set on the way ends that plan. */
     private var followsThen = false
 
@@ -40,7 +42,7 @@ internal class MapFlights(private val map: MapLibreMap, private val density: Flo
             override fun onFinish() { if (mine == no) { flying = false; detail.arrive(soft = !stutters()); arrived() } }
         }
         flying = ms > 0
-        if (flying && far(goal?.target)) detail.flightStarts() else detail.now()
+        if (flying && far(goal?.target)) { WaitMotion.mapFlies = true; detail.flightStarts() } else { WaitMotion.mapFlies = false; detail.now() }
         if (ms > 0) map.animateCamera(update, ms, end) else map.moveCamera(update, end)
     }
 

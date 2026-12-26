@@ -90,7 +90,7 @@ object MapBackground {
 
     /**
      * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
-     * is the route's words. [loads]: what of the route is on its way; [amount]: how much ([LoadAmount.signText]). [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
+     * is the route's words. [loads]: what of the route is on its way, without one MARGIN = the own area is there, its neighbours load; [amount]: how much ([LoadAmount.signText]). [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
      * [held]: why nothing of all that is asked for runs ([holding]) – a route that „loads“ says that instead, it does not turn.
      */
     fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false, held: Sign? = null,
@@ -101,7 +101,7 @@ object MapBackground {
         // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
         route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING) loading(loads, amount) else null
         route == OfflineReady.State.LOADING -> loading(loads ?: OfflineReady.Loads.ROUTE, amount)
-        sign == Sign.LOADING -> loading(null, amount)
+        sign == Sign.LOADING -> loading(loads, amount)
         route == OfflineReady.State.READY && green -> Label(OfflineReady.pillWord(route), Look.GREEN)
         route != null || sign == null -> null
         sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), if (green) Look.GREEN else Look.GREY)

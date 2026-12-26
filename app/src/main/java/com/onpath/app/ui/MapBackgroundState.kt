@@ -36,7 +36,14 @@ class MapBackgroundState(
     private val counted get() = BackgroundAction.counted
     private val signAmount = SignAmount(cellsOf, routingData)
 
-    fun hide(ids: Collection<CellId>) { areas = areas + ids; counted.ask(areas) }
+    /** Of [areas]: the user's own ones, on the map first. */
+    private var own by mutableStateOf(emptySet<CellId>())
+    /** The own area is on the map, its neighbours still load: the sign says „Umgebung lädt“. */
+    val around: OfflineReady.Loads? get() = OfflineReady.Loads.MARGIN.takeIf { own.isNotEmpty() && cells.installed.value.mapTo(HashSet()) { it.id }.containsAll(own) }
+
+    fun hide(ids: Collection<CellId>, own: Set<CellId> = emptySet()) { areas = areas + ids; if (ids.isNotEmpty()) this.own = own; counted.ask(areas) }
+    /** The window stands for one of [ids]: the sign after it goes on with the same sum. */
+    fun follow(ids: Set<CellId>) { signAmount.text(null, null, null) { ids } }
     /** The hidden window's run goes on in the sign's window. */
     fun takeOver(window: MapWaits) = window.handOver(waits, KEY)
     /** Nothing loads any more: the next window measures its own run. */
@@ -44,7 +51,7 @@ class MapBackgroundState(
         waits.drop(); focus = emptySet(); signAmount.rest()
         counted.background(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, routing = false)
     }
-    fun clear() { areas = emptySet(); counted.ask(areas); open = false }
+    fun clear() { areas = emptySet(); own = emptySet(); counted.ask(areas); open = false }
     /** The sign tapped in [where] (Plan / Navigate): the window opens. */
     fun tapped(where: String) { Problems.trace("cells", "Map sign tapped in $where: the loading window opens"); open = true }
     /** Plan ⇄ Navigate: a window tapped open in the other mode never pops up here (owner, Samsung). */

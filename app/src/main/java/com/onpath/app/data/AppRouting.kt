@@ -41,6 +41,10 @@ object AppRouting {
             onInstalled = { names -> listeners.forEach { it.installed(names) } },
             onChange = { listeners.forEach { it.changed() } },
             storage = DataStorage.get(app),
-        ).also { loader -> net.listen { loader.retry() } }
+            mapFirst = { com.onpath.app.cells.AppCells.peek()?.ownAreaComing() == true },
+        ).also { loader ->
+            net.listen { loader.retry() }
+            scope.launch { com.onpath.app.cells.AppCells.get(app).states.collect { loader.mapChanged() } }
+        }
     }
 }
