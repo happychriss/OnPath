@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -165,9 +167,10 @@ fun BoxScope.MessageSlot(message: Message?, topDp: Int, modifier: Modifier = Mod
  * The one message box (style B, owner): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
  * kind's colour, ⚠ for attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
  * (own row at a large font); two or more get their own row, right-aligned, last = primary (filled green).
+ * [scrollText]: where the height is limited the text scrolls and the buttons stay in sight (needs a bounded height).
  */
 @Composable
-fun MessageCard(message: Message, modifier: Modifier = Modifier) {
+fun MessageCard(message: Message, modifier: Modifier = Modifier, scrollText: Boolean = false) {
     // Navigate's questions have a green edge (owner: "in der Navigation sind alle Meldungen grün")
     val edge = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionEdge else message.kind.edge()
     val large = LocalDensity.current.fontScale > LARGE_FONT
@@ -175,7 +178,7 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper, contentColor = OnPathColors.Ink, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
         Box(Modifier.drawBehind { drawRect(edge, size = Size(EDGE_DP.dp.toPx(), size.height)) }) {
             Column(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = if (beside) 12.dp else 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(if (scrollText) Modifier.weight(1f, fill = false) else Modifier, verticalAlignment = Alignment.CenterVertically) {
                     val tap = message.onTap
                     Row(Modifier.weight(1f)
                         .then(if (tap == null) Modifier
@@ -189,7 +192,8 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                                 tint = edge, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(12.dp))
                         }
-                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)
+                            .then(if (scrollText) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
                             Text(message.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                                 color = OnPathColors.Ink)
                             message.detail?.let {
