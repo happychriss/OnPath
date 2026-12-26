@@ -284,14 +284,14 @@ export async function search(text, near, reader, regionOf) {
             const dist = km(s.lat, s.lon, lat, lon);
             const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (!s.mask ? 0.8 * Math.log10(1 + dist) : (s.mask & said) === s.mask ? Math.min(1, 0.03 * dist) : 0.12 * dist)
               + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
-            if (!best || v > best.value) best = { value: v, mask, begun: Boolean(s.begun) };
+            if (!best || v > best.value) best = { value: v, mask, begun: Boolean(s.begun), similar: s.typos && !words.some((w, b) => own2 & 1 << b && !KIND.has(w) && !COMMON.has(w)) };
           }
           if (!best) continue;
           const extra = unsaid(names.name(i), words), part = (best.mask & full) !== full;
           if (part && extra) continue;
           // a name that the query says completely, close by, stands before famous names that only begin like it
           const complete = whole2 && !extra && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
-          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask), begun: h.begun || best.begun, cell: c, whole: whole2, part });
+          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part });
         }
       }
       return rows;
