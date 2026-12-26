@@ -12,16 +12,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.LinkOff
-import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Pin
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -40,6 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.plansync.BrowserLink
 import com.onpath.app.plansync.PlanSync
 import com.onpath.app.routing.PlanLinks
@@ -330,13 +329,10 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
         }
         if (ui.askCheck == null && !ui.paired) PairInfoBox()
     }
-    if (askUnpair) AlertDialog(
-        onDismissRequest = { askUnpair = false },
-        title = { Text(str(Res.string.sync_unpair_title)) },
-        text = { DialogText(str(Res.string.sync_unpair_text)) },
-        confirmButton = { TextButton(onClick = { askUnpair = false; cb.onUnpair() }, Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.sync_unpair)) } },
-        dismissButton = { TextButton(onClick = { askUnpair = false }, Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
-    )
+    // the middle, a red button: only pairing anew brings the browser back
+    if (askUnpair) FloatDialog(str(Res.string.sync_unpair_title), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT) { askUnpair = false },
+        FloatButton(str(Res.string.sync_unpair), FloatTone.DELETE) { askUnpair = false; cb.onUnpair() }), onDismiss = { askUnpair = false },
+        texts = listOf(str(Res.string.sync_unpair_text)), middle = true)
 }
 
 private const val AGO_TICK_MS = 20_000L

@@ -1,6 +1,9 @@
 package com.onpath.app
 
 import android.Manifest
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.cells.label
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -19,11 +22,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,8 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.onpath.app.ui.LocalRestoreRow
@@ -155,7 +151,7 @@ class MainActivity : ComponentActivity() {
                 vm.notices.sayError(Txt.s(Res.string.msg_something_wrong), com.onpath.app.ui.NoticePlace.BACKGROUND)
                 com.onpath.app.debug.Problems.announcedSerious()
             }
-            OnPathTheme {
+            OnPathTheme { androidx.compose.runtime.CompositionLocalProvider(com.onpath.app.ui.common.LocalFloatLayer provides true) {
                 // with the overview in the APK and map downloads, a fresh install opens on the map (DataFiles.blocking)
                 val needData = vm.blockingMissing.isNotEmpty() && !vm.dataScreenDismissed
 
@@ -410,13 +406,10 @@ class MainActivity : ComponentActivity() {
                 vm.restoreProgress?.let { com.onpath.app.ui.RestoreProgressDialog(it) }
                 // "Allow all the time" is never asked (owner) – only the quiet hint in Settings → Navigation
                 if (vm.updates.askUpdateDuringTour) {
-                    AlertDialog(
-                        onDismissRequest = { vm.updates.putOffUntilAfterTour() },
-                        title = { Text(str(Res.string.msg_update_tour_title)) },
-                        text = { com.onpath.app.ui.DialogText(str(Res.string.msg_update_tour_text)) },
-                        confirmButton = { TextButton(onClick = { vm.updates.putOffUntilAfterTour() }) { Text(str(Res.string.msg_update_after_tour)) } },
-                        dismissButton = { TextButton(onClick = { vm.updates.install(from = this@MainActivity, duringTourOk = true) }) { Text(str(Res.string.msg_update_install_now)) } },
-                    )
+                    FloatDialog(str(Res.string.msg_update_tour_title), listOf(
+                        FloatButton(str(Res.string.msg_update_install_now), FloatTone.WAY_OUT) { vm.updates.install(from = this@MainActivity, duringTourOk = true) },
+                        FloatButton(str(Res.string.msg_update_after_tour), FloatTone.GO) { vm.updates.putOffUntilAfterTour() }),
+                        onDismiss = { vm.updates.putOffUntilAfterTour() }, texts = listOf(str(Res.string.msg_update_tour_text)))
                 }
                 // Continue may open the phone setup guide (a required step missing): the modal dialog steps aside while
                 // the guide is open – in front of it, it swallowed every touch (crash hunt 2026-11-12: a dead end). Back
@@ -439,7 +432,7 @@ class MainActivity : ComponentActivity() {
                 vm.tour.shortBinned?.let { t ->
                     com.onpath.app.ui.ShortRecordingDialog(t, onUndo = vm.tourEnd::undoShortRecording, onOk = vm.tourEnd::closeShortRecording)
                 }
-            }
+            } }
         }
         if (!vm.prefs.setupWelcomeSeen) {
             refreshPhone() // what is missing now: the first page is the first missing step (Chriss 2026-11-30)

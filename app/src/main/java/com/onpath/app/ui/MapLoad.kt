@@ -1,19 +1,16 @@
 package com.onpath.app.ui
 
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.domain.Countdown
 import com.onpath.strings.*
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.MapCells
 import com.onpath.app.data.RoutingDataLoader
 import com.onpath.app.data.RoutingTiles
-import com.onpath.app.domain.CellProgress
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.OneBar
@@ -21,11 +18,7 @@ import com.onpath.app.domain.PrepareProgress
 import com.onpath.app.domain.StepClock
 import com.onpath.app.domain.StepShares
 import com.onpath.app.domain.TimeLeft
-import com.onpath.app.domain.WaitStep
-import com.onpath.app.domain.WaitSteps
 import com.onpath.app.ui.progress.WaitButton
-import com.onpath.app.ui.progress.WaitSign
-import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.app.ui.progress.WaitWindowView
 
 /**
@@ -399,11 +392,6 @@ else listOfNotNull(WaitButton(str(Res.string.maps_to_background), onClick = cb.o
 /** A tap on the world map where there is no detailed map: never a silent download from a tap (owner). */
 @Composable
 fun LoadAskDialog(regions: Int, amount: LoadAmount, onLoad: () -> Unit, onNotNow: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onNotNow,
-        title = { Text(str(Res.string.maps_ask_title)) },
-        text = { DialogText(MapLoads.askText(regions, amount)) },
-        confirmButton = { TextButton(onClick = onLoad, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.maps_btn_load)) } },
-        dismissButton = { TextButton(onClick = onNotNow, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_not_now)) } },
-    )
+    FloatDialog(str(Res.string.maps_ask_title), listOf(FloatButton(str(Res.string.common_not_now), FloatTone.WAY_OUT, onClick = onNotNow),
+        FloatButton(str(Res.string.maps_btn_load), FloatTone.PLAN, onClick = onLoad)), onNotNow, texts = listOf(MapLoads.askText(regions, amount)))
 }

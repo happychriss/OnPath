@@ -41,8 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -312,7 +310,7 @@ fun MapScreen(
     // Navigate → ⚙ opens Settings "on the way" (owner) – MainActivity draws it like Plan's Settings
     vm.selectedPoi?.let { poi ->
         // the place info: read-only in Navigate / a shown track; in Plan the hold menu's rows (placeInfoActions, owner)
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { vm.selectedPoi = null }) {
+        com.onpath.app.ui.common.FloatSheet({ vm.selectedPoi = null }) {
             com.onpath.app.poi.PoiDetails(poi = poi, onClose = { vm.selectedPoi = null }, actions = placeInfoActions(vm, poi, gps))
         }
     }
@@ -554,7 +552,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     )
     if (vm.planRoute.spotsOpen) {
         // the spots of the amber line: tap one → the map shows it
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = vm.planRoute::closeSpots) {
+        com.onpath.app.ui.common.FloatSheet(vm.planRoute::closeSpots) {
             RouteSpotsList(vm.planRoute.routeSpots, vm.planRoute.sac, onShow = vm::showSpot)
         }
     }

@@ -1,5 +1,10 @@
 package com.onpath.app.ui
 
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatSheet
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
+import com.onpath.app.ui.common.FloatAway
 import com.onpath.app.backup.RecycleBin
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
@@ -30,7 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.outlined.Warning
@@ -41,11 +45,9 @@ import androidx.compose.runtime.remember
 import com.onpath.app.debug.Problems
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -99,23 +101,15 @@ fun EndTourDialog(
 private fun EndSheet(onDismiss: () -> Unit, inline: Boolean, answerOnly: Boolean = false, content: @Composable () -> Unit) {
     if (inline) {
         Box(Modifier.fillMaxSize()) {
-            Surface(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column {
-                    androidx.compose.material3.BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
-                    content()
-                }
-            }
+            com.onpath.app.ui.common.FloatSheetSurface(Modifier.align(Alignment.BottomCenter)) { content() }
         }
         return
     }
     // A real bottom sheet (owner on the Pixel: Weiterfahren | Löschen were cut off at the bottom – the
     // full-screen Dialog window started under the status bar but was laid out a full screen high, so its lowest
     // ~50 dp were below the glass). ModalBottomSheet knows the status and gesture bars; opened fully, never half.
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true,
-            confirmValueChange = { !answerOnly || it != androidx.compose.material3.SheetValue.Hidden }),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow) { content() }
+    FloatSheet(onDismiss, androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true,
+        confirmValueChange = { !answerOnly || it != androidx.compose.material3.SheetValue.Hidden })) { content() }
 }
 
 /** The end sheet's inside: title, numbers, Save, Weiter | Löschen, bin note. */
@@ -371,15 +365,10 @@ internal object ArrivalButtons {
  */
 @Composable
 fun RouteBackDialog(onYes: () -> Unit, onNo: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = {},
-        icon = { Icon(Icons.Filled.Flag, null) },
-        title = { Text(str(Res.string.nav_route_back_title)) },
-        // title + two buttons, no text (owner)
-        confirmButton = { TextButton(colors = ActionButtons.goText(), onClick = onYes) { Text(str(Res.string.nav_route_back)) } },
-        dismissButton = { TextButton(onClick = onNo) { Text(str(Res.string.nav_just_record)) } },
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-    )
+    // title + two buttons, no text (owner)
+    FloatDialog(str(Res.string.nav_route_back_title), listOf(FloatButton(str(Res.string.nav_just_record), FloatTone.WAY_OUT, onClick = onNo),
+        FloatButton(str(Res.string.nav_route_back), FloatTone.GO, onClick = onYes)), onDismiss = {}, away = FloatAway.NEVER,
+        sign = Icons.Filled.Flag to OnPathColors.Green)
 }
 
 /**
@@ -397,34 +386,21 @@ fun LongRouteDialog(seconds: Double, activity: Activity, onPlan: () -> Unit, onC
                     leg: LongLegNames? = LongLegShown.leg, onStartThere: (GeoPoint) -> Unit = {}) {
     val shown = leg?.takeIf { it.ask.estimateS == seconds }
     if (shown != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
-            title = { Text(RouteCost.askTitle(shown.ask, phone = true)) },
-            text = { DialogText(RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)) },
-            confirmButton = {
-                if (!shown.ask.beyond) TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) }
-                else if (shown.farPoint == null) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }
-                else TextButton(onClick = { onStartThere(shown.farPoint) }) { Text(str(Res.string.plan_far_start)) }
-            },
-            dismissButton = if (shown.ask.beyond && shown.farPoint == null) null else ({
-                TextButton(onClick = onCancel) { Text(str(Res.string.common_cancel)) }
-                if (!shown.ask.beyond && shown.farPoint != null) TextButton(onClick = { onStartThere(shown.farPoint) }) { Text(str(Res.string.plan_far_start)) }
-            }),
-            properties = LongRouteDialogRules.properties,
-        )
+        val cancel = FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel)
+        val far = shown.farPoint
+        val go = if (!shown.ask.beyond) FloatButton(str(Res.string.plan_calculate), FloatTone.PLAN, onClick = onPlan)
+            else if (far == null) FloatButton(str(Res.string.common_ok), FloatTone.GO, onClick = onCancel)
+            else FloatButton(str(Res.string.plan_far_start), FloatTone.PLAN) { onStartThere(far) }
+        FloatDialog(RouteCost.askTitle(shown.ask, phone = true), listOfNotNull(cancel.takeUnless { shown.ask.beyond && far == null },
+            if (!shown.ask.beyond && far != null) FloatButton(str(Res.string.plan_far_start), FloatTone.WAY_OUT) { onStartThere(far) } else null, go),
+            onDismiss = {}, away = LongRouteDialogRules.properties, sign = Icons.Outlined.Warning to OnPathColors.Warn,
+            texts = listOf(RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)))
         return
     }
-    AlertDialog(
-        onDismissRequest = {},
-        icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
-        title = { Text(str(Res.string.nav_long_route_title)) },
-        text = { DialogText(LongRoute.text(seconds, activity)) },
-        // owner: fits → Abbrechen / Berechnen, never „Trotzdem planen“ (this form too: a question without its leg)
-        confirmButton = { TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) } },
-        dismissButton = { TextButton(onClick = onCancel) { Text(str(Res.string.common_cancel)) } },
-        properties = LongRouteDialogRules.properties,
-    )
+    // owner: fits → Abbrechen / Berechnen, never „Trotzdem planen“ (this form too: a question without its leg)
+    FloatDialog(str(Res.string.nav_long_route_title), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel),
+        FloatButton(str(Res.string.plan_calculate), FloatTone.PLAN, onClick = onPlan)), onDismiss = {}, away = LongRouteDialogRules.properties,
+        sign = Icons.Outlined.Warning to OnPathColors.Warn, texts = listOf(LongRoute.text(seconds, activity)))
 }
 
 /**
@@ -432,5 +408,5 @@ fun LongRouteDialog(seconds: Double, activity: Activity, onPlan: () -> Unit, onC
  * (Berechnen / Abbrechen) answers it.
  */
 internal object LongRouteDialogRules {
-    val properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+    val properties = FloatAway.NEVER
 }

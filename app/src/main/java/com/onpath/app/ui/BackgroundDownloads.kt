@@ -21,7 +21,6 @@ import com.onpath.app.domain.PrepareProgress
 import com.onpath.app.domain.StepShares
 import com.onpath.app.ui.progress.BesideDetails
 import com.onpath.app.ui.progress.BesideRow
-import com.onpath.app.ui.progress.BesideSign
 import com.onpath.app.ui.progress.BesideCount
 
 /**
@@ -163,7 +162,7 @@ object BackgroundAction {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BackgroundDownloadSheet(ui: BackgroundDownloadUi, onCancelAll: () -> Unit, onClose: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = OnPathColors.Paper) {
+    com.onpath.app.ui.common.FloatSheet(onClose) {
         BackgroundDownloadDetailsContent(ui, onCancelAll, onClose)
     }
 }

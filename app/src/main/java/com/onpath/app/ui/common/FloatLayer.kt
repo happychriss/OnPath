@@ -62,9 +62,11 @@ import kotlin.math.roundToInt
 object Floats {
     /**
      * One card: [blocks] = the map and all else take no tap and no Back while it is up. [onAway] = a question: Back and a tap
-     * beside it are its safe way out, a light veil lies behind it, and no wait takes its place while it is open.
+     * beside it are its safe way out ([onBack]: where Back does something else), a light veil lies behind it, and no wait takes
+     * its place while it is open. [middle] = what cannot be taken back: it fades in in the middle, the card under it stays.
      */
-    class Card internal constructor(val blocks: Boolean, internal val onAway: State<(() -> Unit)?>, internal val content: State<@Composable () -> Unit>) {
+    class Card internal constructor(val blocks: Boolean, internal val onAway: State<(() -> Unit)?>, internal val onBack: State<(() -> Unit)?>, internal val middle: Boolean,
+                                    internal val content: State<@Composable () -> Unit>) {
         internal val asks = onAway.value != null
 
         /** Since when it stands still (uptime ms); it still moves: never. */
@@ -89,7 +91,7 @@ object Floats {
     /** On what lies behind the cards: while one [blocks], TalkBack reads and taps nothing there either. */
     fun Modifier.quietBehind(): Modifier = if (blocks) clearAndSetSemantics {} else this
     /** The card under it is hidden: from the moment the paper over it is opaque. */
-    internal val covers: Boolean by derivedStateOf { drawn != null && (takesOver != null || progress >= FADE) }
+    internal val covers: Boolean by derivedStateOf { drawn?.middle == false && (takesOver != null || progress >= FADE) }
 
     /** The part of the way in which the old content goes. */
     internal const val FADE = 0.3f
@@ -101,11 +103,12 @@ internal val LocalFloat = compositionLocalOf<Floats.Card?> { null }
 
 /** While this is composed, its [content] ([FloatCardContent]) stands in the floating card ([FloatLayer] draws it). [onAway]: see [Floats.Card]. */
 @Composable
-fun FloatOver(blocks: Boolean, onAway: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun FloatOver(blocks: Boolean, onAway: (() -> Unit)? = null, onBack: (() -> Unit)? = onAway, middle: Boolean = false, content: @Composable () -> Unit) {
     val now = rememberUpdatedState(content)
     val away = rememberUpdatedState(onAway)
-    DisposableEffect(blocks) {
-        val card = Floats.Card(blocks, away, now)
+    val back = rememberUpdatedState(onBack)
+    DisposableEffect(blocks, middle) {
+        val card = Floats.Card(blocks, away, back, middle, now)
         Floats.open += card
         onDispose { Floats.open -= card }
     }
@@ -134,7 +137,7 @@ fun FloatLayer() {
         if (top == null && Floats.drawn == null) return@LaunchedEffect
         Floats.drawn?.stillSinceMs = Long.MAX_VALUE
         if (top != null) {
-            Floats.takesOver = if (Floats.drawn != null) last[0] else null
+            Floats.takesOver = if (Floats.drawn != null && !top.middle && Floats.drawn?.middle == false) last[0] else null
             way.snapTo(0f); Floats.progress = 0f
             Floats.drawn = top
         } else Floats.takesOver = null
@@ -148,8 +151,8 @@ fun FloatLayer() {
     if (card.blocks) {
         // no way out by Back or beside it (a wait): its buttons are the ways out; a question that goes already takes nothing more
         val away = { if (Floats.top === card) card.onAway.value?.invoke(); Unit }
-        BackHandler { away() }
-        if (card.asks) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = VEIL * Floats.progress) }
+        BackHandler { if (Floats.top === card) card.onBack.value?.invoke() }
+        if (card.asks) Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = FLOAT_VEIL * Floats.progress) }
             .pointerInput(card) { detectTapGestures { away() } })
         else PressBlocker()
     }
@@ -165,27 +168,28 @@ fun FloatLayer() {
         val from = nav.getLeft(this, layoutDirection) + edge
         val to = c.maxWidth - nav.getRight(this, layoutDirection) - edge
         val bottom = c.maxHeight - maxOf(nav.getBottom(this), keyboard.getBottom(this)) - edge // above the keyboard
-        val w = (to - from).coerceIn(0, MAX_WIDTH_DP.dp.roundToPx())
+        val w = (to - from).coerceIn(0, FLOAT_MAX_WIDTH_DP.dp.roundToPx())
         val body = inside.single().measure(Constraints(minWidth = w, maxWidth = w, maxHeight = (bottom - status.getTop(this) - edge).coerceAtLeast(0)))
+        val up = if (card.middle) ((bottom - status.getTop(this) - body.height) / 2).coerceAtLeast(0) else 0 // the middle of what is free
         val x = from + (to - from - w) / 2
-        val goal = Rect(x.toFloat(), (bottom - body.height).toFloat(), (x + w).toFloat(), bottom.toFloat())
+        val goal = Rect(x.toFloat(), (bottom - up - body.height).toFloat(), (x + w).toFloat(), (bottom - up).toFloat())
         val p = Floats.progress
         // the card under it: its place without the margins
         val under = Floats.under?.second?.let { Rect(from.toFloat(), it.top, to.toFloat(), bottom.toFloat()) }?.takeIf { it.height > 2 * edge }
         val other = Floats.takesOver
-        val start = other ?: under
+        val start = if (card.middle) null else other ?: under
         val afterFade = ((p - Floats.FADE) / (1 - Floats.FADE)).coerceIn(0f, 1f)
         val now = if (start == null) goal else lerp(start, goal, FastOutSlowInEasing.transform(afterFade))
-        val below = if (start == null) ((1 - FastOutSlowInEasing.transform(p)) * (c.maxHeight - goal.top)).roundToInt() else 0
+        val below = if (start == null && !card.middle) ((1 - FastOutSlowInEasing.transform(p)) * (c.maxHeight - goal.top)).roundToInt() else 0
         last[0] = now.translate(0f, below.toFloat())
         val sheet = paper.single().measure(Constraints.fixed(now.width.roundToInt().coerceAtLeast(0), now.height.roundToInt().coerceAtLeast(0)))
         val cut = (body.height - now.height).coerceAtLeast(0f)
         layout(c.maxWidth, c.maxHeight) {
             sheet.placeWithLayer(now.left.roundToInt(), now.top.roundToInt() + below) {
-                alpha = if (other != null || start == null) 1f else (p / Floats.FADE).coerceAtMost(1f)
+                alpha = if (card.middle) p else if (other != null || start == null) 1f else (p / Floats.FADE).coerceAtMost(1f)
             }
-            body.placeWithLayer(x, bottom - body.height + below) {
-                alpha = if (start == null) 1f else afterFade
+            body.placeWithLayer(x, bottom - up - body.height + below) {
+                alpha = if (card.middle) p else if (start == null) 1f else afterFade
                 if (cut > 0f) { clip = true; shape = FromTop(cut) }
             }
         }
@@ -198,6 +202,6 @@ private class FromTop(val cut: Float) : Shape {
 }
 
 /** Wider screens (landscape, tablet): the card stays this wide, in the middle. */
-private const val MAX_WIDTH_DP = 480
+internal const val FLOAT_MAX_WIDTH_DP = 480
 /** Behind a question; behind a wait the map stays as it is. */
-private const val VEIL = 0.2f
+internal const val FLOAT_VEIL = 0.2f

@@ -71,10 +71,4 @@ class PlanSheetLayoutTest {
         assertEquals("a round trip shows Rundtour on, to take the way back out", all, pills(3, on = true, canLoop = false))
         assertEquals(listOf(PlanRow.Pill.CLEAR, PlanRow.Pill.REVERSE), pills(3, canLoop = false))
     }
-
-    /** The rolled-up row (owner 2026-11-07, A): centred facts in whole pieces – a large font wraps between them, never inside. */
-    /** The decision buttons stay on one row only while they fit. */
-    @Test fun decisionButtonsOneRowOnlyWhenTheyFit() {
-        assertTrue(DecisionLayout.oneRow(300f, 312f)); assertFalse(DecisionLayout.oneRow(330f, 312f))
-    }
 }

@@ -1,8 +1,8 @@
 package com.onpath.app.ui
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatAway
 import com.onpath.app.data.Format
 import com.onpath.app.data.Tour
 import com.onpath.strings.*
@@ -13,11 +13,7 @@ import com.onpath.strings.*
  */
 @Composable
 fun UnfinishedDialog(t: Tour, onContinue: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(str(Res.string.routes_unfinished_title)) },
-        text = { DialogText(str(Res.string.routes_unfinished_text, Format.distance(t.distanceM), Format.duration(t.durationS))) },
-        confirmButton = { DeleteApartButtons(onDelete, str(Res.string.routes_unfinished_continue), onContinue,
-            str(Res.string.common_save), onSave) },
-    )
+    FloatDialog(str(Res.string.routes_unfinished_title), emptyList(), onDismiss = {}, away = FloatAway.NEVER,
+        texts = listOf(str(Res.string.routes_unfinished_text, Format.distance(t.distanceM), Format.duration(t.durationS))),
+        foot = { DeleteApartButtons(onDelete, str(Res.string.routes_unfinished_continue), onContinue, str(Res.string.common_save), onSave) })
 }

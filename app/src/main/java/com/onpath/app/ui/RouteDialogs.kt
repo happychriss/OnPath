@@ -9,12 +9,7 @@ import com.onpath.app.ui.common.FloatOver
 import com.onpath.app.ui.common.FloatTone
 import com.onpath.app.domain.SaveAsk
 import com.onpath.strings.*
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,8 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,27 +87,17 @@ fun SaveNameCard(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, onC
     )
 }
 
-/** When the dialog's actions fit in one row (dp). */
-object DecisionLayout {
-    fun oneRow(needDp: Float, widthDp: Float): Boolean = needDp <= widthDp
-}
-
 /**
  * "Planning a route from the track…" (owner): a modal box while TrackToPlan runs – nothing else at the same
  * time, one way out: Cancel (nothing changes). Not closed by a tap outside or Back.
  */
 @Composable
 fun PlanFromTrackDialog(onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = {},
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
-        title = { Text(str(Res.string.plan_from_track_busy_title)) },
-        text = {
+    FloatOver(blocks = true) { FloatCardContent(FloatCardUi(str(Res.string.plan_from_track_busy_title)),
+        listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel)), field = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp); Spacer(Modifier.width(12.dp))
                 Text(str(Res.string.plan_from_track_busy_text))
             }
-        },
-        confirmButton = { TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
-    )
+        }) }
 }

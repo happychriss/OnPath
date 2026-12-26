@@ -54,7 +54,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -84,9 +83,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatFrame
+import com.onpath.app.ui.common.FloatCardUi
+import com.onpath.app.ui.common.FloatCardContent
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.data.Format
 import com.onpath.app.routing.Activity
-import com.onpath.app.suggest.SuggestAbout
 import com.onpath.app.suggest.SuggestCard
 import com.onpath.app.suggest.SuggestPill
 import com.onpath.app.ui.ActionButtons
@@ -136,19 +139,11 @@ private fun zielText(z: String): String = Txt.s(when (z) {
 @Composable
 fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCancel: () -> Unit, onOk: () -> Unit, onBack: () -> Unit = onCancel,
                       sizeMissing: Boolean = false) {
-    AlertDialog(
-        onDismissRequest = onCancel, // a tap beside it: as Abbrechen
-        title = { Text(str(Res.string.suggest_ui_from_here)) },
-        // Back is its own step (owner): the dialog's window hears it here, not as a dismiss
-        text = { androidx.activity.compose.BackHandler(onBack = onBack); WishFields(wish, sizeMissing, onChange) },
-        confirmButton = {
-            TextButton(colors = ActionButtons.editText(), onClick = onOk, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_ok)) }
-        },
-        dismissButton = {
-            TextButton(colors = ActionButtons.editText(), onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
-        },
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false),
-    )
+    // a tap beside it: as Abbrechen; Back is its own step (owner)
+    FloatFrame(onCancel, onBack = onBack) {
+        FloatCardContent(FloatCardUi(str(Res.string.suggest_ui_from_here)), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel),
+            FloatButton(str(Res.string.common_ok), FloatTone.PLAN, onClick = onOk)), field = { WishFields(wish, sizeMissing, onChange) })
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -156,7 +151,7 @@ fun SuggestWishDialog(wish: SuggestWish, onChange: (SuggestWish) -> Unit, onCanc
 internal fun WishFields(wish: SuggestWish, sizeMissing: Boolean = false, onChange: (SuggestWish) -> Unit) {
     // holding a button steps on from the newest wish, not from the one this composition saw
     val wishNow = rememberUpdatedState(wish)
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // activity: plain labels, the plan's one pre-set; the T level beside it for a hike
         Column {
             FieldHead(str(Res.string.suggest_ui_activity), null)
