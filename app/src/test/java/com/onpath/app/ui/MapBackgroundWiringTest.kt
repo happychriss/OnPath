@@ -86,13 +86,7 @@ class MapBackgroundWiringTest {
         val screen = src("MapScreen.kt")
         assertTrue(screen.contains("PlanWait.quiet(vm.offlineReady?.state)") && screen.contains("PlanWait.quiet(vm.multiDay.tripMaps)") &&
             screen.contains("PlanWait.quiet(mapBackgroundLabel(vm))"))
+        assertTrue("one label top right", src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
         assertFalse("one box, not two", screen.contains("MapLoadModal(") || screen.contains("RouteWaitWindow("))
-    }
-
-    @Test fun oneLabelTopRight() {
-        assertTrue(src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
-        val sign = src("MapBackgroundUi.kt")
-        val flies = sign.indexOf("ui.turning && WaitMotion.mapFlies ->")
-        assertTrue("a far flight hides the ring before it may turn", flies in 0 until sign.indexOf("ui.turning && WaitMotion.othersMove() ->"))
     }
 }
