@@ -1,5 +1,5 @@
 // The search of the trial (README.md): towns from memory, then the names of the areas the query may mean, all at once.
-import { Names, oneMistake, queryWords, tokens } from "./names.js";
+import { Names, oneMistake, queryWords, tokens, unpack } from "./names.js";
 
 export const TOWNS_KEY = "towns.bin.gz";
 const PEAKS_KEY = "peaks.bin.gz"; // peaks, huts, stations and well-known sights, kept in memory like the towns
@@ -117,7 +117,7 @@ export class Reader {
     let names = null;
     if (o) {
       this.bytes += range?.range.length ?? o.size ?? 0;
-      names = new Names(await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      names = new Names(await unpack(o.body.pipeThrough(new DecompressionStream("gzip"))));
     }
     if (!KEPT.includes(key)) while (this.memory.size > 12) this.memory.delete([...this.memory.keys()].find((k) => !KEPT.includes(k)));
     this.memory.set(key, names);
@@ -286,7 +286,7 @@ async function finish(rows, number, reader) {
     if (!first) out.push(r);
     // a sight is in memory with its country and in its area with its town: the town says more
     else if (/^[A-Z]{2}$/.test(first.names.areaOf(first.i)) && !r.town) first.area ??= r.names.areaOf(r.i) || undefined;
-    if (number && r.kind === "street" && r.names.houseLen[r.i] && pieces.length < HOUSE_READS) pieces.push([first ?? r, r]);
+    if (number && r.kind === "street" && r.names.houseLen?.[r.i] && pieces.length < HOUSE_READS) pieces.push([first ?? r, r]);
   }
   await reader.step("house numbers", () => Promise.all(pieces.map(async ([, r]) => {
     const list = await reader.houses(r.cell, r.names.houseOff[r.i], r.names.houseLen[r.i]);
