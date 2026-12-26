@@ -45,7 +45,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
-- [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search – since 2026-12-26
+- [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
 - [cloud] **one floating window for all windows, part 1** (Chriss 2026-12-26 „Ja, das gefällt mir gut“; concept /mnt/project-files/wartefenster/gesamtkonzept.md): branch feat/floating-window – shared FloatCard (app) / floatcard.ts (planner), WaitWindow, StartBox, loadoverlay. Planner on a computer: loading windows and questions in the optical centre of the whole browser window (Chriss 2026-12-26), a deliberate parity difference – since 2026-12-26
 - [cloud] **ascent: „möglichst eben“ by +** (Chriss 2026-12-26): branch fix/flat-by-plus – since 2026-12-26
 - [cloud] **no position to outside services** (Chriss 2026-12-26: Photon and Nominatim get only the text): branch fix/no-position-to-others – since 2026-12-26
