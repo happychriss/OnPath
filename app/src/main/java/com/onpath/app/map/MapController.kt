@@ -14,7 +14,6 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
-import com.onpath.app.routing.Turn
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -53,10 +52,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val POINT_GOAL_COLOR = "#A32020"
         /** U-turn sign: a soft blue, clearly lighter than the position dot (owner). */
         const val TURN_HINT_COLOR = "#7C8FD0"
-        /** The turn arrow on the route: white, wider than the route, with an edge in Navigate's green (OnPathColors.NavGreen). */
-        const val TURN_EDGE_COLOR = "#245F46"
-        private const val TURN_BODY_DP = 9f
-        private const val TURN_EDGE_DP = 2.5f
         const val GPX_COLOR = RouteLayers.GPX_COLOR       // purple
         const val REC_COLOR = RouteLayers.REC_COLOR       // orange
         const val NAV_ORIGINAL_COLOR = RouteLayers.NAV_ORIGINAL_COLOR // grey: the original route while a new one is followed
@@ -80,8 +75,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val SRC_GAPS = RouteLayers.GAPS_SOURCE
         private const val GAP_COLOR = RouteLayers.GAP_COLOR
         // --- Navigate: orientation + next-turn arrow ---
-        const val SRC_TURN = "nav-turn"
-        const val LAYER_TURN = "nav-turn-arrow"
         /** U-turn sign where a way back starts by turning round. */
         const val SRC_UTURN = "nav-uturn"
         /** The found place's pin (search result / shared place, not yet taken – [CandidateMarker]) and its preview line. */
@@ -106,11 +99,10 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
          */
         val ROUTE_OVERLAY_LAYERS = NAV_LAYERS + listOf(
             "planned-route-casing", "planned-route", "planned-straight-casing", "planned-straight",
-            "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, "$LAYER_TURN-edge", "$LAYER_TURN-body", LAYER_TURN, "$LAYER_TURN-back", SRC_UTURN,
+            "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, SRC_UTURN,
             "planned-route-arrows", "$SRC_GPX-arrows", SRC_GAPS, SRC_SPOT, SRC_MARK_JOIN,
-        ) + FerryLine.LAYERS
+        ) + FerryLine.LAYERS + TurnArrowLayer.LAYERS
         private const val ARROW_IMAGE = "route-arrow"
-        private const val IMG_TURN = "nav-turn-arrow"
         private const val IMG_UTURN = "nav-uturn-sign"
         /** Map tilt in heading-up Navigate (degrees). 0 = flat; try 30–40 for a "navigation" look. */
         const val NAV_TILT_DEG = 0.0
@@ -215,7 +207,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // variant A – [poiMarker]); every other point is the plain numbered dot.
         addBelowPosition(SymbolLayer(LAYER_WPT, SRC_WPT).withProperties(*PointMarkSize.layerProps())) // size by zoom (owner)
         addNavOverlays()
-        addTurnLayer()
+        TurnArrowLayer.add(style, context, IMG_UTURN, ::addBelowPosition)
         addUTurnLayer()
         activateLocation()
         PointsOverDot.add(style, SRC_WPT) // visible = Plan; the controller is made in Plan, setNavigateMode hides it
@@ -557,20 +549,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /** The next turn's arrow along the route ([TurnArrow]), the U-turn sign where the route goes back; null hides it. */
-    fun setTurnArrow(arrow: TurnArrow?) = guarded("turn arrow") {
-        val src = source(SRC_TURN) ?: return
-        src.setGeoJson(FeatureCollection.fromFeatures(when {
-            arrow == null -> emptyList()
-            arrow.turnRound -> listOf(Feature.fromGeometry(Point.fromLngLat(arrow.at.lon, arrow.at.lat)).apply { addStringProperty("part", "back") })
-            else -> arrow.pieces.flatMap { p ->
-                val end = p.line.last()
-                listOf(
-                    Feature.fromGeometry(LineString.fromLngLats(p.line.map { Point.fromLngLat(it.lon, it.lat) })).apply { addStringProperty("part", "body") },
-                    Feature.fromGeometry(Point.fromLngLat(end.lon, end.lat)).apply { addStringProperty("part", "head"); addNumberProperty("rot", p.bearing) },
-                ).onEach { it.addNumberProperty("z0", p.minZoom); it.addNumberProperty("z1", p.maxZoom) }
-            }
-        }))
-    }
+    fun setTurnArrow(arrow: TurnArrow?) = guarded("turn arrow") { source(TurnArrowLayer.SRC)?.setGeoJson(TurnArrowLayer.features(arrow)) }
 
     /** The U-turn sign at [p] (where to turn round), or none. Never throws. */
     fun setUTurn(p: GeoPoint?) = guarded("U-turn sign") {
@@ -626,54 +605,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             close()
         }
         c.drawPath(head, p)
-        return bmp
-    }
-
-    private fun addTurnLayer() {
-        style.addImage(IMG_TURN, turnArrowHead())
-        style.addSource(GeoJsonSource(SRC_TURN))
-        fun part(name: String) = Expression.eq(Expression.get("part"), Expression.literal(name))
-        fun shown(name: String) = Expression.all(part(name), Expression.gte(Expression.zoom(), Expression.get("z0")),
-            Expression.lt(Expression.zoom(), Expression.get("z1")))
-        for ((id, color, width) in listOf(Triple("$LAYER_TURN-edge", TURN_EDGE_COLOR, TURN_BODY_DP + 2 * TURN_EDGE_DP), Triple("$LAYER_TURN-body", "#FFFFFF", TURN_BODY_DP)))
-            addBelowPosition(LineLayer(id, SRC_TURN).withProperties(PF.lineColor(color), PF.lineWidth(width),
-                PF.lineJoin(Property.LINE_JOIN_ROUND), PF.lineCap(Property.LINE_CAP_ROUND)).withFilter(shown("body")))
-        addBelowPosition(SymbolLayer(LAYER_TURN, SRC_TURN).withProperties(
-            PF.iconImage(IMG_TURN),
-            PF.iconRotate(Expression.get("rot")),
-            PF.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
-            PF.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
-            PF.iconAllowOverlap(true), PF.iconIgnorePlacement(true),
-        ).withFilter(shown("head")))
-        addBelowPosition(SymbolLayer("$LAYER_TURN-back", SRC_TURN).withProperties(
-            PF.iconImage(IMG_UTURN), PF.iconAnchor(Property.ICON_ANCHOR_BOTTOM), PF.iconOffset(arrayOf(0f, -6f)),
-            PF.iconAllowOverlap(true), PF.iconIgnorePlacement(true),
-        ).withFilter(part("back")))
-    }
-
-    /**
-     * The arrow's head pointing up (north), rotated by the layer: white with the dark green edge of its body. The
-     * middle of the picture is the end of the body; the white runs over the body's edge there, so both are one shape.
-     */
-    private fun turnArrowHead(): Bitmap {
-        val px = (56 * density).toInt()
-        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        bmp.density = context.resources.displayMetrics.densityDpi
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val m = px / 2f; val u = px / 56f
-        val head = android.graphics.Path().apply {
-            moveTo(m, m - 19 * u); lineTo(m + 13 * u, m + 1 * u); lineTo(m - 13 * u, m + 1 * u); close()
-        }
-        p.strokeJoin = Paint.Join.ROUND
-        p.color = android.graphics.Color.parseColor(TURN_EDGE_COLOR)
-        p.style = Paint.Style.FILL_AND_STROKE; p.strokeWidth = (3 + 2 * TURN_EDGE_DP) * u
-        c.drawPath(head, p)
-        p.color = android.graphics.Color.WHITE
-        p.strokeWidth = 3 * u
-        c.drawPath(head, p)
-        p.style = Paint.Style.FILL
-        c.drawRect(m - TURN_BODY_DP / 2 * u, m, m + TURN_BODY_DP / 2 * u, m + 6 * u, p)
         return bmp
     }
 
