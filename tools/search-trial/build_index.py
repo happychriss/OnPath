@@ -44,7 +44,7 @@ def letters():
 
 
 OTHER, OTHER_SCRIPT = letters(), re.compile("[\u0530-\u139f\u1780-\u17ff\u2d30-\u2d7f]")
-FRONT = ("\u0627\u0644", "\u0e1a\u0e49\u0e32\u0e19", "\u0e9a\u0ec9\u0eb2\u0e99", "\u1797\u17bc\u1798\u17b7")
+FRONT = "ال บ้าน อำเภอ จังหวัด ตำบล เขต แขวง เทศบาล เมือง ບ້ານ ເມືອງ ແຂວງ ភូមិ ស្រុក ខេត្ត ក្រុង ឃុំ".split()
 PLAIN = {0xff01 + i: 0x21 + i for i in range(94)} | {z + i: 48 + i for i in range(10) for z in (
     0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0xf20, 0x1040, 0x17e0)}
 LONGEST = 31
@@ -60,8 +60,9 @@ def others_of(s):
             run += c
             continue
         if run:
-            front = next((f for f in FRONT if run.startswith(f) and len(run) > len(f) + 2), "")
-            word = "".join(OTHER.get(x, "") for x in run[len(front):])
+            while front := next((f for f in FRONT if run.startswith(f) and len(run) > len(f) + 2), ""):
+                run = run[len(front):]
+            word = "".join(OTHER.get(x, "") for x in run)
             out.append(f" 0y{word} " if word else "")
             run = ""
         out.append(c)

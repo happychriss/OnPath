@@ -21,12 +21,13 @@ const pairs = (s) => { const r = [...s].map((c) => c.charCodeAt(0).toString(16).
 // Arabic, Hebrew, Armenian, Georgian, the scripts of India and South-East Asia, Ethiopic … (letters.js): a word begins with "0y", so that it is never
 // taken for one in Latin letters. Thai and Khmer write without spaces: what stands together is one word, found from its beginning on.
 const OTHER = new Map(Object.entries(LETTERS).flatMap(([from, to]) => to.split(" ").map((l, i) => [parseInt(from, 16) + i, l === "-" ? "" : l]).filter(([, l]) => l !== "_")));
-const FRONT = ["\u0627\u0644", "\u0e1a\u0e49\u0e32\u0e19", "\u0e9a\u0ec9\u0eb2\u0e99", "\u1797\u17bc\u1798\u17b7"]; // the Arabic article, "village" in Thai, Lao and Khmer: often left out
+const FRONT = "ال บ้าน อำเภอ จังหวัด ตำบล เขต แขวง เทศบาล เมือง ບ້ານ ເມືອງ ແຂວງ ភូមិ ស្រុក ខេត្ត ក្រុង ឃុំ".split(" "); // the Arabic article; village, district, province, town in Thai, Lao and Khmer: often left out
 function others(s) {
   if (!/[\u0530-\u139f\u1780-\u17ff\u2d30-\u2d7f]/.test(s)) return s;
   let out = "", run = "";
   const close = () => {
-    const front = FRONT.find((f) => run.startsWith(f) && run.length > f.length + 2), word = [...run.slice(front?.length ?? 0)].map((c) => OTHER.get(c.codePointAt(0)) ?? "").join("");
+    for (let f; (f = FRONT.find((f) => run.startsWith(f) && run.length > f.length + 2));) run = run.slice(f.length);
+    const word = [...run].map((c) => OTHER.get(c.codePointAt(0)) ?? "").join("");
     if (word) out += ` 0y${word} `;
     run = "";
   };
