@@ -1,0 +1,3 @@
+# far flight without the overview
+
+- [donald] **far flight without the overview** (cloud 2026-12-26, before any release; blocks feat/first-map-sooner): on a busy device the first drawn frame of a far flight comes only 1.8–2.2 s after its start; the flight runs by the clock, so the overview part is never drawn and the details stay. Run 51882267733 (12 turns each): main 2 flight reds, own area first forced 11–12 of 12 (with or without the join at low priority). Trail: while the neighbour area loads, the main thread keeps drawing the UI (the turning „Umgebung lädt“ sign or its MB text recomposing); a flight should count as motion in `WaitMotion` so the sign stands still. Measure on the Pixel 7: first frame of a far flight 5 s after a new area, before / after.

@@ -142,15 +142,15 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   await waitStrip(page, MSG_429);
   await page.evaluate(() => window.__notices.set('areas', { kind: 'info', title: 'AREAS NOTE' }));
   // the strip drawn again after the set (train run 49530333690 read it in the moment between: no line at all) – waited for
-  // its lines, then exactly „cells“ expected
-  await page.waitForFunction(() => {
+  // its lines, then exactly „cells“ expected. The lines come from the wait itself: read once more after it, the strip was
+  // empty again (train run 51877640879) – every line steps back while the wait window shows (MapNotices.cover)
+  const lines = await page.waitForFunction(() => {
     const k = [...document.querySelectorAll('#mapnotes .mapnote')].map((n) => n.dataset.slot ?? n.className).join(',');
     if (!k) { window.__stripK = null; return false; }
     if (window.__stripK !== k) { window.__stripK = k; window.__stripAt = performance.now(); return false; }
-    return performance.now() - window.__stripAt > 300; // the same lines for 300 ms: the strip at rest
-  }, null, { timeout: 20_000, polling: 50 }).catch(() => {}); // expected: checked below
-  const lines = await page.evaluate(() => [...document.querySelectorAll('#mapnotes .mapnote')].map((n) => n.dataset.slot ?? n.className));
-  check(lines.join(',') === 'cells', `D 429: one line in the strip, not the areas' note beside it (${lines.join(',')})`);
+    return performance.now() - window.__stripAt > 300 && k; // the same lines for 300 ms: the strip at rest
+  }, null, { timeout: 20_000, polling: 50 }).then((h) => h.jsonValue(), () => 'no lines at rest in 20 s');
+  check(lines === 'cells', `D 429: one line in the strip, not the areas' note beside it (${lines})`);
   await page.evaluate(() => window.__notices.set('areas', null));
   await pan(page, 6);
   await page.waitForTimeout(Math.max(0, 30_000 - (Date.now() - since))); // stays off: no request storm in 30 s
