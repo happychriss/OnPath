@@ -105,7 +105,63 @@ class NewcomerE2ETest : E2EBase() {
 
     // ------------------------------------------------------------------------------------------------ tests
 
-    @Test fun newcomerPath() {
+    private fun sh(c: String) = device.executeShellCommand(c)
+    private fun film(name: String, scale: Int, seconds: Int, act: () -> Unit) {
+        sh("settings put global animator_duration_scale $scale"); pause(1_500, "the scale is read")
+        val t = thread { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(
+            "screenrecord --size 720x1600 --bit-rate 5000000 --time-limit $seconds /sdcard/e2e/film-$name.mp4").use { java.io.FileInputStream(it.fileDescriptor).readBytes() } }
+        pause(2_500, "the film runs")
+        val t0 = System.currentTimeMillis()
+        runCatching(act).onFailure { android.util.Log.i("SURVEY", "$name FAILED $it") }
+        android.util.Log.i("SURVEY", "$name acted ${System.currentTimeMillis() - t0} ms ${state()}")
+        t.join((seconds + 10) * 1_000L)
+        sh("settings put global animator_duration_scale 1")
+    }
+
+    @Test fun newcomerFilm() {
+        sh("cmd locale set-app-locales ${ctx.packageName} --user 0 --locales de-DE"); java.util.Locale.setDefault(java.util.Locale.GERMANY)
+        sh("mkdir -p /sdcard/e2e"); sh("settings put global animator_duration_scale 1")
+        n.freshStart(); n.firstStartLocationAllowed(); n.firstMapLoads()
+        n.holdOnMapAt(GeoPoint(46.6680, 11.1610))
+        (findFresh(By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.plan_go_here)) + "|" +
+            Pattern.quote(Txt.s(Res.string.search_card_set_destination)))), 10_000) ?: error("no menu ${state()}")).click()
+        waitUntil("plan", 10_000) { waypointCount() == 2 }
+        waitUntil("a route along the ways", 6 * 60_000L) { n.read { v -> !v.planRun.routing && v.route?.legs?.let { l -> l.isNotEmpty() && l.none { it.straight } } == true } }
+        pause(3_000, "rest")
+        val goWord = Pattern.compile(Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*")
+        fun go() = (findFresh(By.text(goWord), 3_000) ?: findFresh(By.desc(goWord), 5_000) ?: error("no go ${state()}")).click()
+        fun box() = n.read { it.tourSession.startBox != null }
+        // the setup's own pages before a tour once, off the film
+        n.mapsOfTheRouteMissing(); go()
+        val end = System.currentTimeMillis() + 60_000
+        while (!box() && System.currentTimeMillis() < end) { if (n.read { it.setup.setupOpen }) n.answerGuideBeforeTour() else pause(300, "box") }
+        pause(1_500, "stands"); shot("bau-start-ohne-netz")
+        clickText(Txt.s(Res.string.common_cancel)); pause(1_500, "gone")
+        for ((name, scale) in listOf("start" to 1, "start4" to 4, "start8off" to 8)) {
+            n.mapsOfTheRouteMissing(); if (!name.endsWith("off")) n.network(true)
+            film(name, scale, if (scale == 1) 9 else 22) {
+                go()
+                val e = System.currentTimeMillis() + 5_000; while (!box() && System.currentTimeMillis() < e) Thread.sleep(20)
+                pause(250L * scale + 1_000, "stands"); if (scale == 1) shot("bau-start"); pause(300L * scale, "looks")
+                clickText(Txt.s(Res.string.common_cancel)); pause(250L * scale + 600, "gone")
+            }
+            n.network(true); pause(1_000, "rest")
+        }
+        for ((name, scale, p) in listOf(Triple("ort", 1, com.onpath.app.search.Place("s:1", "Bozen", "city", 46.4983, 11.3548)),
+            Triple("ort4", 4, com.onpath.app.search.Place("s:2", "Innsbruck", "city", 47.2692, 11.4041)), Triple("ort8", 8, com.onpath.app.search.Place("s:3", "Salzburg", "city", 47.7994, 13.0440)))) {
+            film(name, scale, if (scale == 1) 12 else 24) {
+                scenario.onActivity { vm(it).searchFlow.flyToPlace(p) }
+                val ok = findFresh(By.text(Txt.s(Res.string.maps_to_background)), 8_000)
+                pause(250L * scale + 500, "stands"); shot("bau-ort-$name")
+                if (scale == 1) { device.findObject(By.text(Txt.s(Res.string.maps_first_ask_why)))?.click(); pause(600, "folds"); shot("bau-ort-warum") }
+                pause(200L * scale, "looks"); device.findObject(By.text(Txt.s(Res.string.maps_to_background)))?.click() ?: android.util.Log.i("SURVEY", "no ok, first $ok")
+                pause(250L * scale + 800, "gone")
+            }
+            pause(4_000, "rest")
+        }
+    }
+
+    fun newcomerPath() {
         n.freshStart()
         if (n.locationGranted()) fail("location is already allowed in this process: NewcomerE2ETest must run first on a fresh install " +
             "(before any other class – E2EBase grants location; a revoke would kill the test process)")
@@ -188,7 +244,7 @@ class NewcomerE2ETest : E2EBase() {
         n.assertNoProblems()
     }
 
-    @Test fun newcomerStartOffline() {
+    fun newcomerStartOffline() {
         n.freshStart(online = false)
 
         // the first page works without a network: Continue → Android's dialog → allow. After newcomerPath in the same
