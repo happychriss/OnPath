@@ -243,7 +243,7 @@ data class WaitWindowUi(
 }
 
 /** A button of the window: a verb ("Abbrechen", "Erneut versuchen"). */
-class WaitButton(val label: String, val onClick: () -> Unit)
+class WaitButton(val label: String, /** The one filled button; false = a text button. */ val main: Boolean = true, val onClick: () -> Unit)
 
 /** One load in the details: its name and where it stands ("fertig", "lädt", "wird vorbereitet", "fast fertig"). */
 data class BesideRow(val name: String, val state: String)

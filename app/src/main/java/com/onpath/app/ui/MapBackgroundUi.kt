@@ -138,9 +138,9 @@ internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
 /** OK; waiting for Wi-Fi also „Jetzt über Mobilfunk laden“, failed „Erneut versuchen“. */
 @Composable
 internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> Unit, onLoadOnMobile: () -> Unit): List<WaitButton> = listOfNotNull(
-    WaitButton(str(Res.string.common_ok), onOk),
-    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, onLoadOnMobile) else null,
-    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onRetry) else null)
+    WaitButton(str(Res.string.common_ok), main = !(ui.kind == MapLoadUi.Kind.FAILED && ui.retryable), onClick = onOk),
+    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, main = false, onClick = onLoadOnMobile) else null,
+    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onClick = onRetry) else null)
 
 /**
  * "Offline verfügbar / lädt / unvollständig" (owner): recomputed off the main thread when the line changes, every 3 s while

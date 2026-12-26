@@ -88,8 +88,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     it.
 
 **Waiting and progress**
-31. One progress design in two forms, in doubt the first: **A – must wait**: one window over the map, the same frame
-    always – sign, title, one bar over the whole action with its number, at most three step rows with ticks, the time
+31. One progress design in two forms, in doubt the first: **A – must wait**: one sheet from the bottom, the same frame
+    always – title (a sign when offline or failed), one bar over the whole action with its number, at most three step rows with ticks, the time
     left once it can be estimated, Cancel. **B – can go on**, in two places (the one description of the loading
     signs; other files point here): a map whose window the user left with „Weitermachen“ has one sign
     top right in Plan under the scale, at the place of the route's offline state – green and turning while it loads, green
@@ -99,7 +99,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     versions – have no sign over the Plan map: Settings → Offline maps shows them,
     once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
     with one line per load and „Alle abbrechen“, and the notification says the same.
-    The phone's first map is form A as a sheet from the bottom, with „Abbrechen“ beside „Weitermachen“ (`FirstMapSheet`).
+    A wait's „Weitermachen“ is the filled button, „Abbrechen“ a text button beside it; why it takes longer folds out.
 32. The same three words everywhere: preparing, loading N %, almost done.
 33. A percent never goes back and never stands still: each step owns a learned share of the bar, measures itself and
     creeps on by time between measurements; 100 only at the end.

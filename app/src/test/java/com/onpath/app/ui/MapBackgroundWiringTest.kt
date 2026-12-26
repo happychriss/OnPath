@@ -14,8 +14,8 @@ class MapBackgroundWiringTest {
     /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27); the day's / map's box sends to the background (variant A 2026-12-04). */
     @Test fun theRouteWindowStillCancels() {
         val host = src("progress/PlanWait.kt")
-        assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel)) { stop(); vm.planRun.cancelRouting() })"))
-        assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), toBackground)"))
+        assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), main = false) { stop(); vm.planRun.cancelRouting() })"))
+        assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), onClick = toBackground)"))
         assertTrue("the box goes, the maps load on", host.contains("val toBackground = { owner.toBackground(); shown = OneWait.Shown.NONE; vm.mapData.cancelLoadModal() }"))
     }
 

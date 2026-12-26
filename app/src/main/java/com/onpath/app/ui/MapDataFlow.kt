@@ -365,7 +365,7 @@ class MapDataFlow(
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around)) }
-            ?.copy(here = here, firstMap = first && why, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
+            ?.copy(here = here, firstMap = first && why, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done() } // everything waited for is there
         return readyHold.next(ui, now, cells.generation.value)
     }
@@ -587,8 +587,8 @@ class MapDataFlow(
     /** Card → OK / Not now / ×: the card goes; cells still loading go on (Settings → Offline maps shows them). */
     fun closeCellCard() { if (cellJob == null) firstStartHidden = true; cellJob = null; mobileDeclined = false }
 
-    /** The first map's „Abbrechen“ (owner 2026-12-25): it really stops, the routing data beside it too, also after a restart ([FirstMapReason.stop]). */
-    fun stopFirstMap() { firstMapWhy.stop(); if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading(); hideLoadModal() }
+    /** „Abbrechen“ (owner 2026-12-25): it really stops, the routing data beside it too; the [first] map also after a restart ([FirstMapReason.stop]). */
+    fun stopMap(first: Boolean) { if (first) firstMapWhy.stop(); if (waypoints.isEmpty()) safeRouting("cancel") { routingData.cancel() }; cancelCellLoading(); hideLoadModal() }
     /** Overlay → Cancel: stop loading the areas of this job (installed ones stay; setting a point there asks again). */
     fun cancelCellLoading() {
         val job = cellJob ?: return; Problems.trace("cells", "Loading of ${job.cells.size} region(s) stopped by the user")

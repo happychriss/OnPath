@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (cloud 2026-12-26, wait windows from the bottom, Chriss): parity reason (1) app only – sheet, layout and „Abbrechen“ of a place's map (the planner keeps no maps); (3) shared – LoadAmount says „2 von 2 MB“ once all is here. The planner's wait window stays in the middle of its wide map. Nothing to do.
 - → [hp] (cloud 2026-12-25, own map area first, Chriss): parity reason (1) app only – the order of the map store's joins, the window that waits for the own area, routing data after it; the planner has no map store. Nothing to do.
 - → [donald] (cloud 2026-12-25, own map area first, Chriss): on return – Pixel 7, fresh install, 2.6 Mbit/s, Innsbruck: `tools/dev/measure_map_load.sh` before (217aa1aa6) / after; on the JVM own area 142 → 54 s, all 162 s both.
 - → [hp] (cloud 2026-12-26, feat/own-search-test, Chriss): parity reason (1) app only – „OnPath Test“ asks OnPath's own search before Photon, a trial; the planner follows once it stays (Later). Nothing to do.
@@ -40,13 +41,12 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [cloud] **„Karte für diesen Ort“ from the bottom, the bottom sheet more compact** (Chriss 2026-12-26, thread cmsg_013t5aYvZh8bLa2ckv1bvKXV1NvWMQxFAgt2BnCweofRk8; touches the start box thread's files – agree before merging) – since 2026-12-26
+- [cloud] **every wait window from the bottom, more compact; „Abbrechen“ for a place's map** (Chriss 2026-12-26), branch claude/project-thread-dt6lv3: WaitWindow, PlanWait, MapLoad, MapBackgroundUi, MapDataFlow, MapWaitRules, LoadAmount – since 2026-12-26
 - [cloud] **start box: no second OK once all maps are loaded** (Chriss 2026-12-26, thread cmsg_013t5aYvZh8bLa2ckv1bvKXV33pmSqmTKTPyaqqUkKMxVF) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
 - [cloud] **found place: the pin flies alone, its menu opens softly out of it** (Chriss 2026-12-25), branch `feat/pin-menu-soft` (on train 6): SharedPlaceMenu, SearchFlow, MapOverlays, MapScreen, MapFlights, search.ts, style.css – since 2026-12-25
 - [cloud] **welcome page at the very first start** (Chriss 2026-12-25, his picture and words; no merge before the captain's go), branch `feat/welcome-page`: ui/setup/WelcomePage.kt (new), PhoneSetupState, SetupGuideScreen, MainActivity, Prefs, StoredState, strings_setup, NewcomerSteps, FirstStartE2ETest. Parity: app only (reason 1, the planner has no phone setup) – since 2026-12-25
-- [cloud] **first map as a sheet from the bottom: „Weitermachen“ / „Abbrechen“ (really stops, also after a restart), no „im Hintergrund“ to the user** (Chriss 2026-12-25), branch claude/project-thread-dt6lv3: FirstMapSheet, FirstMapWhy, FirstMapCard, PlanWait, MapDataFlow, strings_maps – since 2026-12-25
 - [cloud] **round-trip wish: − on „egal“ + „möglichst eben“** (Chriss 2026-12-20, next release, no merge before the captain's go), branch fix/suggest-minus-flat: core suggest, SuggestSheet.kt, suggest.ts – since 2026-12-20
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [hp] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
