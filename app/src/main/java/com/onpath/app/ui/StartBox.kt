@@ -8,9 +8,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.onpath.app.ui.tour.StartBox
 import com.onpath.app.ui.tour.StartBoxLoad
 import androidx.compose.runtime.getValue
@@ -20,7 +17,7 @@ import kotlinx.coroutines.delay
 /**
  * The ONE box before a tour starts (owner): maps of the route or its margin missing, straight parts in
  * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything
- * came while it was open: the box goes and the tour starts, without a second tap ([com.onpath.app.ui.tour.TourSession.recheckMaps]).
+ * came while it was open: the box goes and the tour starts, without a second tap, also behind the lock screen ([com.onpath.app.ui.tour.TourSession]).
  */
 fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null): Message {
     val go = Txt.s(Res.string.plan_bar_go)
@@ -42,7 +39,7 @@ fun routeAskMessage(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit): Messa
     Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_ask_title), Txt.s(Res.string.plan_maps_ask_text, "${(bytes + 524_288) / 1_048_576} MB"),
         listOf(MessageButton(Txt.s(Res.string.setup_later), onLater), MessageButton(Txt.s(Res.string.maps_btn_load), onLoad)), tone = ButtonTone.EDIT)
 
-private fun boxLoad(vm: AppViewModel): StartBoxLoad? =
+internal fun boxLoad(vm: AppViewModel): StartBoxLoad? =
     StartBoxLoad.of(vm.mapData.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis()))
 
 /** The box where every Plan box stands, above whatever page „Los geht’s“ was tapped on. */
@@ -52,13 +49,6 @@ fun StartBoxHost(vm: AppViewModel) {
     LaunchedEffect(about) { vm.tourSession.dropStaleStart() }
     val box = vm.tourSession.startBox ?: return
     BackHandler { vm.tourSession.startCancelled() }
-    // only while the app is in front: maps that came behind a locked screen start the tour when the user is back
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(box.mapsMissing, lifecycle) {
-        if (box.mapsMissing) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) { delay(2_000); vm.tourSession.recheckMaps { lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) } }
-        }
-    }
     // the progress of the map wait behind the orange sign, every second while the maps are missing (the sign itself hides meanwhile)
     val load by androidx.compose.runtime.produceState(if (box.mapsMissing) boxLoad(vm) else null, box.mapsMissing) {
         while (box.mapsMissing) {

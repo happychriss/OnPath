@@ -45,7 +45,7 @@ class OnPathApp : Application() {
         installMapLibreLogger()
         // Must happen before any MapView is created. No API key / network needed.
         MapLibre.getInstance(this)
-        RecordingService.createChannels(this)
+        RecordingChannels.create(this)
         // on screen or not: the off-route question is a heads-up only when the app is not on screen (AppVisibility)
         registerActivityLifecycleCallbacks(AppVisibility.callbacks)
         // the search index's size in the health line (only when it was built – the line never builds it)

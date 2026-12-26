@@ -38,7 +38,6 @@ import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_go_here
-import com.onpath.strings.plan_maps_not_all
 import com.onpath.strings.routes_just_saved
 import com.onpath.strings.routes_saved_open
 import com.onpath.strings.routes_track_saved

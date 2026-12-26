@@ -538,6 +538,20 @@
     "confidence": "sicher",
     "max": 60
   },
+  "nav_notif_wait_title": {
+    "area": "Notification",
+    "context": "„Los geht’s“ tapped while maps of the route load: the service's notification, its text is plan_maps_not_all",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 40
+  },
+  "nav_notif_no_maps_title": {
+    "area": "Notification",
+    "context": "The tour started by itself behind the lock screen although maps are missing: title, its text is plan_maps_not_all",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 40
+  },
   "nav_notif_following": {
     "area": "Notification",
     "context": "Recording notification text: %1$s = status ('Recording'), %2$s = name of the followed route",

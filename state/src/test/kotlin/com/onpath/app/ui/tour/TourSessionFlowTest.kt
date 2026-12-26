@@ -694,15 +694,15 @@ class TourSessionFlowTest {
         assertEquals(StartBox(straight = false, mapsMissing = true), session.startBox)
         assertEquals(listOf("a.b.c.d.e"), mapsAsked)
         assertTrue("what is missing is asked for while the box is open", log.any { it.startsWith("loadMissingMaps(a.b.c.d.e") })
-        assertEquals("nothing sent", emptyList<String>(), actions())
+        assertEquals("recorded from the tap on, no tour yet", listOf("WAIT"), actions())
         assertEquals(AppMode.PLAN, session.mode)
         ui { session.startCancelled() }
         assertNull(session.startBox)
-        assertEquals(emptyList<String>(), actions())
+        assertEquals("what was recorded goes", listOf("WAIT", "DROP_WAIT"), actions())
         ui { session.startNavigation() }
         ui { session.startConfirmed() }
         assertNull(session.startBox)
-        assertEquals(listOf("START"), actions())
+        assertEquals(listOf("WAIT", "DROP_WAIT", "WAIT", "START"), actions())
         assertEquals("abcde", filesNow())
     }
 
@@ -747,7 +747,7 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         routeNow = routeFor(plan.points.toList())
         ui { mapsDone!!(false) }
-        assertEquals(listOf("START"), actions())
+        assertEquals(listOf("WAIT", "DROP_WAIT", "START"), actions())
     }
 
     @Test fun allMapsThereStartsAtOnceWithoutABox() {
@@ -840,9 +840,9 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         ui { session.startNavigation() } // a second tap while it is looked up
         assertEquals("looked up once more only", 2, mapsAsked.size)
-        assertEquals(emptyList<String>(), actions())
+        assertEquals("no tour, the first tap's recording is off", listOf("WAIT", "DROP_WAIT"), actions())
         ui { mapsDone!!(false) }
-        assertEquals(listOf("START"), actions())
+        assertEquals(listOf("WAIT", "DROP_WAIT", "START"), actions())
     }
 
     /** A followed track is looked up too, and its margin is asked for (a tour on a GPX goes without a network as well). */
@@ -855,7 +855,7 @@ class TourSessionFlowTest {
         assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadMissingMaps(") })
         ui { session.startConfirmed() }
         assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })
-        assertEquals(listOf("START"), actions())
+        assertEquals(listOf("WAIT", "START"), actions())
     }
 
     /** A tour is never refused: record only and a running tour never look maps up. */
