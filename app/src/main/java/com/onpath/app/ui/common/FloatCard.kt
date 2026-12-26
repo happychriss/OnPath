@@ -128,7 +128,7 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                      unfolded: Boolean = false, guarded: Boolean = false, field: (@Composable () -> Unit)? = null) {
     var open by rememberSaveable { mutableStateOf(unfolded) }
     val type = MaterialTheme.typography
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Column(Modifier.weight(1f, fill = false).fadeAtEdges(scroll, OnPathColors.Paper, above = false).verticalScroll(scroll)) {
             // the time goes under the title when both do not fit on one line
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -138,8 +138,8 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                 }
                 ui.time?.let { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.align(Alignment.CenterVertically)) }
             }
-            ui.bar?.let { Bar(it, Modifier.padding(top = 10.dp)) }
-            if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 8.dp else 4.dp),
+            ui.bar?.let { Bar(it, Modifier.padding(top = 8.dp)) }
+            if (ui.status != null || ui.network != null) FlowRow(Modifier.fillMaxWidth().padding(top = if (onChange == null) 6.dp else 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(buildAnnotatedString {
                     ui.status?.let { withStyle(SpanStyle(OnPathColors.Ink, fontWeight = FontWeight.SemiBold)) { append(it) } }
@@ -149,8 +149,8 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                     Text(str(Res.string.maps_change_setting), color = OnPathColors.ActionEdit)
                 }
             }
-            ui.texts.forEach { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 6.dp)) }
-            field?.let { Box(Modifier.padding(top = 8.dp)) { it() } }
+            ui.texts.forEach { Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 4.dp)) }
+            field?.let { Box(Modifier.padding(top = 4.dp)) { it() } }
             ui.question?.let { q ->
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open }
                     .semantics { if (open) collapse { open = false; true } else expand { open = true; true } },
@@ -160,15 +160,15 @@ fun FloatCardContent(ui: FloatCardUi, buttons: List<FloatButton>, onChange: (() 
                 }
                 // the card grows upwards, its buttons stand still
                 AnimatedVisibility(open, enter = expandVertically(tween(UNFOLD_MS)) + fadeIn(tween(UNFOLD_MS)), exit = shrinkVertically(tween(UNFOLD_MS)) + fadeOut(tween(UNFOLD_MS))) {
-                    Text(ui.answer ?: "", style = type.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.padding(bottom = 10.dp))
+                    Text(ui.answer ?: "", style = type.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.padding(bottom = 8.dp))
                 }
             }
         }
         ui.hint?.let {
-            HorizontalDivider(color = OnPathColors.Line, modifier = Modifier.padding(top = if (ui.question == null) 10.dp else 0.dp))
-            Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            HorizontalDivider(color = OnPathColors.Line, modifier = Modifier.padding(top = if (ui.question == null) 8.dp else 0.dp))
+            Text(it, style = type.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         }
-        if (buttons.isNotEmpty()) Buttons(buttons, guarded, Modifier.padding(top = if (ui.hint == null && ui.question != null) 0.dp else 10.dp))
+        if (buttons.isNotEmpty()) Buttons(buttons, guarded, Modifier.padding(top = if (ui.hint == null && ui.question != null) 0.dp else 8.dp))
     }
 }
 
