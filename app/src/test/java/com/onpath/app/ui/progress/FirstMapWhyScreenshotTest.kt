@@ -11,17 +11,18 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.onpath.app.ui.LoadAmount
+import com.onpath.app.ui.MapLoadCallbacks
 import com.onpath.app.ui.MapLoadUi
 import com.onpath.app.ui.MapPlaceholder
 import com.onpath.app.ui.OnPathTheme
-import com.onpath.strings.*
+import com.onpath.app.ui.mapLoadButtons
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** The first start's map window with the reason for the download ([FirstMapWhy], owner 2026-12-25): loading, offline, the server builds. */
+/** The first start's map sheet ([FirstMapSheetView], owner 2026-12-25): loading (German, English), folded out while the server builds, slow, offline. */
 abstract class FirstMapWhyShots(fontScale: Float) {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale), showSystemUi = false)
@@ -34,16 +35,19 @@ abstract class FirstMapWhyShots(fontScale: Float) {
     @Test fun window() {
         shot("loading", MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, amount = LoadAmount(24 * mb, 8 * mb), asked = true))
         shot("offline", MapLoadUi(MapLoadUi.Kind.OFFLINE, 0, null, regions = 1, amount = LoadAmount(0, unknownAreas = 1), asked = true))
-        shot("building", MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, amount = LoadAmount(0, unknownAreas = 1), asked = true, building = true))
+        shot("building", unfolded = true, m = MapLoadUi(MapLoadUi.Kind.PREPARING, 12, 300, regions = 1, amount = LoadAmount(0, unknownAreas = 1), asked = true, building = true))
+        shot("slow", unfolded = true, m = MapLoadUi(MapLoadUi.Kind.LOADING, 60, null, regions = 1, amount = LoadAmount(24 * mb, 8 * mb), asked = true, late = true))
+        Locale.setDefault(Locale.UK)
+        shot("english", unfolded = true, m = MapLoadUi(MapLoadUi.Kind.LOADING, 34, 40, regions = 1, amount = LoadAmount(24 * mb, 8 * mb), asked = true))
     }
 
-    private fun shot(name: String, m: MapLoadUi) = paparazzi.snapshot(name) {
+    private fun shot(name: String, m: MapLoadUi, unfolded: Boolean = false) = paparazzi.snapshot(name) {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
-                Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                    WaitWindowView(FirstMapWhy.window(m), listOf(WaitButton(str(Res.string.setup_continue)) {}))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
+                Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
+                    FirstMapSheetView(FirstMapWhy.window(m), mapLoadButtons(m.copy(firstMap = true), MapLoadCallbacks()), unfolded = unfolded)
                 }
             }
         }

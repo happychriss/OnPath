@@ -732,7 +732,7 @@ if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrou
 (window as unknown as { __areas: MapAreas | null }).__areas = areas; // for the browser tests
 (window as unknown as { __t: (k: string) => string }).__t = (k) => t(k); // the page's words by key, for the browser tests
 if (areas) {
-  // a map sent to the background („Im Hintergrund laden“): one sign top right on the map (the app's MapBackground, F-PLAN-33)
+  // a map sent to the background („Weitermachen“): one sign top right on the map (the app's MapBackground, F-PLAN-33)
   let last = '', greenTimer = 0;
   const draw = (states: string, notice: boolean) => {
     last = states;

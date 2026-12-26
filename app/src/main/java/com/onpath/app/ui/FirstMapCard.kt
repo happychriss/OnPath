@@ -79,12 +79,19 @@ object FirstMapCard {
 }
 
 /**
- * Whether the wait window of the first map also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only for the
- * phone's very first map ([noMapYet]) and until „Weiter“ closed it once ([closed], kept in [prefs]). Main thread.
+ * Whether the wait for the first map is the sheet that also says why it loads ([com.onpath.app.ui.progress.FirstMapWhy]): only
+ * for the phone's very first map ([noMapYet]) and until „Weitermachen“ or „Abbrechen“ closed it once ([closed], kept in
+ * [prefs]). After „Abbrechen“ ([stop]) no map for here comes by itself, also after a restart, until the user asks for a map
+ * ([asked]: the pill „Detailkarte laden“, a point, a route, a search); [onStopped] tells the screen. Main thread.
  */
-class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com.onpath.app.data.Prefs) {
+class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com.onpath.app.data.Prefs, private val onStopped: (Boolean) -> Unit = {}) {
     /** The first map's areas – kept while the first of them are joined already. */
     private var areas = emptySet<CellId>()
+
+    /** The user stopped the first map: the pill shows from farther away then ([OverviewHintRule.near]). */
+    var stopped: Boolean
+        get() = prefs.firstMapStopped
+        private set(v) { prefs.firstMapStopped = v; onStopped(v) }
 
     fun of(job: CellJob?): Boolean {
         if (job?.why != CellWhy.HERE) return false
@@ -93,6 +100,21 @@ class FirstMapReason(private val noMapYet: () -> Boolean, private val prefs: com
     }
 
     fun closed() { if (areas.isNotEmpty()) { areas = emptySet(); prefs.firstMapWhySeen = true } }
+
+    fun stop() { closed(); stopped = true }
+
+    /** The user asked for a map ([why]) – or cleared all maps (null: as on a new install). */
+    fun asked(why: CellWhy? = null) {
+        if (stopped && why != CellWhy.HERE && why != CellWhy.UPDATE) stopped = false
+    }
+
+    companion object {
+        /** What „Abbrechen“ drops of [job]: its areas not on the phone, and the region packages only they need. */
+        fun dropped(job: CellJob, installed: Set<CellId>, others: Set<CellId>): List<CellId> {
+            val areas = job.cells.filter { it !in installed }
+            return areas + (CellId.packagesFor(areas) - CellId.packagesFor((installed + others - areas.toSet()).filter { !it.isPackage }).toSet())
+        }
+    }
 }
 
 /** At this font scale and above the card may be wider (no map controls beside it then). */

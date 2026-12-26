@@ -43,7 +43,7 @@ class SameAreaCountTest {
         assertEquals(window(states), notification(states, onPhone, ActionPercent()))
     }
 
-    /** „Im Hintergrund laden“: the window behind the sign and the notification, with the areas that load beside (the corridor's margin). */
+    /** „Weitermachen“: the window behind the sign and the notification, with the areas that load beside (the corridor's margin). */
     @Test fun sentToTheBackgroundBothCountOn() {
         val margin = CellId(530, 341)
         val loading = route.drop(4).associateWith<CellId, CellState> { CellState.Downloading(1, 10) } + (margin to CellState.Requested)

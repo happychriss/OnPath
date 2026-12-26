@@ -440,7 +440,7 @@ export class MapAreas {
       return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined, message: x?.s === 'offline' ? x.message : undefined,
         wait: x?.s === 'queued' ? x.wait : undefined, retryAt: x?.s === 'queued' ? x.retryAt : undefined }; }) : [],
       job?.why !== 'searched' && job?.why !== 'planned');
-    // a map the user sent to the background (the window's „Im Hintergrund laden“): its sign top right (the app's
+    // a map the user sent to the background (the window's „Weitermachen“): its sign top right (the app's
     // MapBackground, F-PLAN-33); the route's quiet margin shows none
     if (this.background.length && !wait) {
       // the handed areas and those of the same job that joined later (the route's corridor): „Karte geladen“ only when
@@ -461,7 +461,7 @@ export class MapAreas {
   onAnswered: ((on: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
-  /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */
+  /** The areas sent to the background with „Weitermachen“ (the app's MapBackground): their sign top right. */
   private background: string[] = [];
   handOver() { this.handedOver = true; this.background = this.job ? [...this.job.ids] : []; this.show(); }
   /** The sign's tap: the window comes back for the same areas (the app's sign opens the progress window). */
