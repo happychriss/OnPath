@@ -10,18 +10,15 @@ class MapBackgroundWiringTest {
     private fun src(p: String) = File("src/main/java/com/onpath/app/ui/$p").readText()
     private val flow = src("MapDataFlow.kt")
 
-    /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27); the day's / map's box sends to the background (variant A 2026-12-04). */
+    /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27). The map's „OK“: MapBackgroundE2ETest. */
     @Test fun theRouteWindowStillCancels() {
         val host = src("progress/PlanWait.kt")
         assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), main = false) { stop(); vm.planRun.cancelRouting() })"))
-        assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), onClick = toBackground)"))
-        assertTrue("the box goes, the maps load on", host.contains("val toBackground = { owner.toBackground(); shown = OneWait.Shown.NONE; vm.mapData.cancelLoadModal() }"))
     }
 
-    @Test fun hiddenAreasAreRemembered_andNotDroppedAsStale() {
+    @Test fun theHiddenWindowsRunGoesOnBehindTheSign() {
         val hide = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
         assertTrue("the same run goes on", hide.indexOf("background.takeOver(mapWaits)") in 0 until hide.indexOf("hideLoadModal()"))
-        assertTrue("a search closed afterwards must not drop the map", flow.substringAfter("override fun waiting()").substringBefore("override fun stillNear").contains("background.areas"))
     }
 
     /** Bonn (Chriss 2026-11-30 21:43): a wait for a map has the box, never the pill before it (the first map too: 22:02); routing data alone and routes as before. */

@@ -350,13 +350,12 @@ class MapLoadFlowTest {
 
     /**
      * „Abbrechen“ only hides the window (Chriss 2026-11-29 22:10; Pixel 7, 2026-11-30 01:34: it stopped the areas, nothing came any
-     * more). End to end with the real server: FirstMapDownloadE2ETest.
+     * more). That the window goes and the areas load on: MapBackgroundE2ETest; with the real server FirstMapDownloadE2ETest.
      */
     @Test fun abbrechenHidesTheWindowAndStopsNothing() {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         val body = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
-        for (stop in listOf("cells.cancel", "routingData.cancel", "cancelCellLoading", "clearSearchRing")) assertFalse(stop, body.contains(stop))
-        assertTrue(body.contains("hideLoadModal()"))
+        for (stop in listOf("routingData.cancel", "cancelCellLoading")) assertFalse(stop, body.contains(stop))
         assertTrue("the card's job stays: its areas still belong to the user", !body.contains("cellJob = null"))
     }
 
