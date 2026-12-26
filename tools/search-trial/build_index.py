@@ -4,7 +4,7 @@
   build_index.py OUT_DIR towns [CC.places.tsv …]  # the towns of Europe, from Overture's open divisions (needs pyarrow); with
                                                   # extract_cells.py's places and after "cells": also districts, more names,
                                                   # and the map cells in which a town has streets
-  build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py
+  build_index.py OUT_DIR peaks COUNTRY.tsv …      # peaks and huts, from extract_osm.py; stations and well-known sights
   build_index.py OUT_DIR cells PARTS_DIR          # every map cell of Europe, from extract_cells.py's output
 
 Output: towns.bin.gz, peaks.bin.gz, and the names and house numbers of all cells in pack-N.bin, read in ranges (cells.json.gz).
@@ -26,7 +26,7 @@ EUROPE = (-25.0, 34.0, 40.0, 71.0)
 PACK = 200_000_000  # bytes; wrangler puts at most 300 MB at once
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 CLASS_IMP = {"city": 50, "town": 40, "village": 25}
-POI_IMP = {"peak": 25, "hut": 30, "saddle": 20, "castle": 22, "museum": 20, "train": 25, "waterfall": 20}
+NOT_EUROPE = "MA DZ TN LY EG SY LB IL PS JO IQ SA IR EH".split()  # inside the box, but nobody's names or streets are in the index
 
 
 def normalize(s):
@@ -130,6 +130,8 @@ def build_towns(out, places):
         columns=["names", "bbox", "class", "population", "country"], filter=where)
     items = []
     for r in table.to_pylist():
+        if r["country"] in NOT_EUROPE:
+            continue
         name = r["names"]["primary"]
         others = {v for k, v in (r["names"]["common"] or []) if k in LANGS and v != name}
         words = words_of(name, *others)
@@ -232,8 +234,21 @@ def peak_words(*names):
     return out
 
 
+SIGHTS = ("castle", "museum", "attraction", "church", "hotel")
+
+
+def worth(kind, ele, known):
+    """How important a peak, hut, station or sight is; None: a sight too little known to be found from far away."""
+    if kind not in SIGHTS:
+        return ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
+    languages = int(ele)
+    if languages < {"church": 2, "hotel": 0}.get(kind, 1) and known != "2":
+        return None
+    return 14 + min(32, round(5 * math.log2(1 + languages))) + 2 * int(known)
+
+
 def build_peaks(out, files):
-    items, seen = [], set()
+    items, seen, count = [], set(), defaultdict(int)
     for path in files:
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
@@ -241,10 +256,14 @@ def build_peaks(out, files):
             if osm in seen or not words:  # a peak on the border stands in both countries' extracts
                 continue
             seen.add(osm)
-            imp = ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
+            imp = worth(kind, ele, known)
+            count[kind, imp is not None] += 1
+            if imp is None:
+                continue
             items.append({"name": name, "words": words, "imp": imp, "kind": kind, "area": os.path.basename(path)[:2],
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
     items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))
+    print("peaks file: " + ", ".join(f"{n} {k}{'' if kept else ' left out'}" for (k, kept), n in sorted(count.items())))
     write_names(os.path.join(out, "peaks.bin.gz"), items)
 
 

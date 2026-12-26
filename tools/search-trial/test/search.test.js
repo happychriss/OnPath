@@ -44,13 +44,19 @@ peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
 open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t51.19\\t7.01\\t\\t0\\ntrain\\ts2\\tHilden Hauptbahnhof\\t\\t51.169\\t6.934\\t\\t0\\n")
-build_peaks(out, [out + "/AT.tsv", out + "/DE.stations.tsv"])
+open(out + "/DE.sights.tsv", "w").write("""castle\\tw7\\tSchloss Neuschwanstein\\tNeuschwanstein Castle\\t47.5576\\t10.7498\\t60\\t2
+hotel\\tr8\\tRheinkempinski\\tHotel Rheinadlon\\t51.17\\t6.935\\t0\\t2
+church\\tw9\\tSankt Unbekannt\\t\\t47.0\\t11.0\\t0\\t1
+castle\\tw10\\tSchloss Gruiten\\t\\t51.191\\t7.011\\t3\\t1
+""")
+build_peaks(out, [out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
 houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
 piece = "90\\t0\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
     item("Randweg", 51.1, 6.9, 5, "street", "Weitstadt"),
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
+    item("Schloss Gruiten", 51.191, 7.011, 27, "castle", "Haan"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
@@ -94,6 +100,22 @@ test("a hut or peak is found without a town, written together, apart or with a m
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
+});
+
+test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
+  for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
+  assert.equal((await ask("Hotel Rheinadlon Hilden")).rows[0]?.name, "Rheinkempinski");
+  assert.deepEqual((await ask("Sankt Unbekannt")).rows, [], "a church that hardly anybody knows is only found in its own area");
+});
+
+test("a sight that stands in the list and in its area is one row, with its town", async () => {
+  assert.deepEqual((await ask("Schloss Gruiten")).rows.filter((r) => r.kind === "castle").map((r) => [r.name, r.area]), [["Schloss Gruiten", "Haan"]]);
+});
+
+test("the worker reads the index of its own version", async () => {
+  log = [];
+  await worker.fetch(new Request("https://trial.test/search?q=Hilden&cold"), { INDEX: store, INDEX_DIR: "77/" });
+  assert.ok(log.length && log.every((k) => k.startsWith("77/")));
 });
 
 test("at most three steps after a start, none for a town once the towns are in memory", async () => {

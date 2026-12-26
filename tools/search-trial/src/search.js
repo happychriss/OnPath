@@ -2,7 +2,7 @@
 import { Names, oneMistake, queryWords, tokens } from "./names.js";
 
 export const TOWNS_KEY = "towns.bin.gz";
-const PEAKS_KEY = "peaks.bin.gz"; // peaks and huts, kept in memory like the towns
+const PEAKS_KEY = "peaks.bin.gz"; // peaks, huts, stations and well-known sights, kept in memory like the towns
 const CELLS_KEY = "cells.json.gz"; // where the areas are
 const KEPT = [TOWNS_KEY, PEAKS_KEY, CELLS_KEY];
 const SPACES = 3;        // towns a query may mean, searched side by side
@@ -20,11 +20,13 @@ const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao
   [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum", "museum musee museo"]].flatMap(([k, l]) => l.split(" ").map((w) => [w, k])));
 // kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos".split(" "));
+const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel"]); // the well-known ones, in memory
 export const KIND = new Set([...KINDS.keys(), ...WAY]); // words that need not match
 const LONG_KINDS = [...KINDS.keys()].filter((w) => w.length > 5);
 
-// words that many peaks share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
-const COMMON = new Set("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti".split(" "));
+// words that many peaks and sights share: with a town's name they do not mean a peak ("Cerro …" near Estrella for "Cerro de la Estrella")
+const COMMON = new Set(("monte mont mount montagne cerro pico pic puy puig punta pointe pizzo piz poggio cima cime col colle sasso croix croce dealul muntele varful vrh hora gora hoher kleiner grosser grosse kleine berg san santa santo sankt st saint sveti "
+  + "schloss burg castle chateau castello castillo kasteel zamek hrad palais palace palazzo kirche church eglise chiesa iglesia kerk dom cathedral cathedrale museum musee museo muzeum stadion stadium stade turm tower tour torre pont bridge brucke notre dame").split(" "));
 
 const km = (aLat, aLon, bLat, bLon) => Math.hypot((aLat - bLat) * 111.3, (aLon - bLon) * 111.3 * Math.cos(((aLat + bLat) / 2) * Math.PI / 180));
 const cellOf = (lat, lon) => {
@@ -69,8 +71,8 @@ function hits(names, words, last) {
 
 /** Does the shown name say none of the words that led to it? */
 function byOtherName(name, h, words) {
-  const shown = tokens(name).join("");
-  return h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && !COMMON.has(w) && shown.includes(w));
+  const shown = tokens(name).join(""), all = words.every((w) => COMMON.has(w)); // the town of Burg is called so
+  return h.typos === 0 && !words.some((w, b) => h.mask & 1 << b && (all || !COMMON.has(w)) && shown.includes(w));
 }
 
 const bits = (m) => { let n = 0; for (; m; m &= m - 1) n++; return n; };
@@ -193,19 +195,19 @@ export async function search(text, near, reader, regionOf) {
   for (const s of spaces) if (!s.typos && !s.begun && s.mask & must) rows.push({ names: towns, i: s.at, lat: s.lat, lon: s.lon, imp: s.imp, value: s.value - 20, exact: false, begun: false, town: true, part: true });
   const here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
   if (peaks) for (const [i, h] of hits(peaks, words, last)) {
-    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length, station = peaks.kindOf(i) === "train";
+    const lat = peaks.lat[i] / 1e5, lon = peaks.lon[i] / 1e5, imp = peaks.imp[i], own = tokens(peaks.name(i)).length, kind = peaks.kindOf(i), station = kind === "train";
     let mask = h.mask, near2 = 0;
     if ((mask & full) !== full) {
       if (words.every((w, b) => !(mask & 1 << b) || KIND.has(w) || COMMON.has(w))) continue;
       // "Zugspitze Grainau": the rest of the words is a town close by
-      const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < (station ? MARGIN_KM : PEAK_KM));
+      const s = spaces.find((s) => ((mask | s.mask) & full) === full && km(s.lat, s.lon, lat, lon) < (station || SIGHTS.has(kind) ? MARGIN_KM : PEAK_KM));
       if (!s) continue;
       mask |= s.mask; near2 = station ? -1 : 1; // "Hauptbahnhof Düsseldorf" is not the one of the next town
     }
     const away = 1.5 * Math.log10(1 + km(near.lat, near.lon, lat, lon) / 10);
     // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
     const other = byOtherName(peaks.name(i), h, words);
-    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(peaks.kindOf(i)) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
+    rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + kindValue(kind) - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost + 2.2 * (bits(mask) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask), begun: h.begun });
   }
 
   const areas = async (cells) => {
@@ -278,6 +280,8 @@ async function finish(rows, number, reader) {
     r.kind = r.names.kindOf(r.i);
     const first = out.find((o) => twin(o, r));
     if (!first) out.push(r);
+    // a sight is in memory with its country and in its area with its town: the town says more
+    else if (/^[A-Z]{2}$/.test(first.names.areaOf(first.i)) && !r.town) first.area ??= r.names.areaOf(r.i) || undefined;
     if (number && r.kind === "street" && r.names.houseLen[r.i] && pieces.length < HOUSE_READS) pieces.push([first ?? r, r]);
   }
   await reader.step("house numbers", () => Promise.all(pieces.map(async ([, r]) => {

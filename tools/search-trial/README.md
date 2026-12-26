@@ -17,7 +17,9 @@ important town stays beside them ("Bozn" begins "Bozner", but means Bozen).
 
 **Run it.** Tests: `node --test`. The index: Actions → Search trial → quality (about an hour, on GitHub alone). Online:
 deploy with `reuse` = the number of that run. That makes a bucket and a worker of its own, both named `onpath-search-trial`,
-at search-test.free-your-pictures.org; remove deletes both again. To measure, open the address on a phone in Germany and leave it open
+at search-test.free-your-pictures.org; remove deletes both again.
+Every index lies in a folder named after its run: a new one goes online only when it is complete and answers, and `back` puts
+the version before online again within seconds. To measure, open the address on a phone in Germany and leave it open
 for about a minute: it asks fixed questions, sends no position, stores nothing, and shows a result to copy.
 
 Or Actions → Search trial → time, with `reuse` = the run that holds the questions: a GitHub machine asks the service as the
@@ -33,10 +35,11 @@ under 50 ms of computing per question.
 **Hit rate.** "quality" counts how often the right place stands in the first three rows, for all of Europe. It uses no key
 and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik's country extracts. The questions come from
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
-open registers and business lists in Overture Maps (`questions_overture.py`), also with a typing mistake and without the
-town. `ask_questions.mjs` counts. Half of the questions ("dev") may be looked at while improving the search; the other half
+open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
+(`questions_sights.py`), also with a typing mistake and without the
+town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer OpenStreetMap does not have.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
-extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, and Overture Maps. Index files are never committed.
+extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.
 Queries are neither stored nor logged.
