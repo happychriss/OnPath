@@ -14,6 +14,8 @@ class RecordingWireTest {
 
     private val all = listOf(
         Wire("ACTION_START", "com.onpath.app.START", RecordingWire.ACTION_START, RecordingService.ACTION_START),
+        Wire("ACTION_WAIT", "com.onpath.app.WAIT", RecordingWire.ACTION_WAIT, RecordingService.ACTION_WAIT),
+        Wire("ACTION_DROP_WAIT", "com.onpath.app.DROP_WAIT", RecordingWire.ACTION_DROP_WAIT, RecordingService.ACTION_DROP_WAIT),
         Wire("ACTION_PAUSE", "com.onpath.app.PAUSE", RecordingWire.ACTION_PAUSE, RecordingService.ACTION_PAUSE),
         Wire("ACTION_RESUME", "com.onpath.app.RESUME", RecordingWire.ACTION_RESUME, RecordingService.ACTION_RESUME),
         Wire("ACTION_STOP", "com.onpath.app.STOP", RecordingWire.ACTION_STOP, RecordingService.ACTION_STOP),
@@ -45,11 +47,11 @@ class RecordingWireTest {
     )
 
     @Test fun everyActionAndExtraStringIsWhatItAlwaysWas() {
-        assertEquals("19 actions + 8 extras + 2 SAY values", 29, all.size)
+        assertEquals("21 actions + 8 extras + 2 SAY values", 31, all.size)
         for (w in all) {
             assertEquals("${w.name} in RecordingWire", w.literal, w.inWire)
             assertEquals("${w.name} on RecordingService", w.literal, w.inService)
         }
-        assertEquals("every name once", 29, all.map { it.name }.toSet().size)
+        assertEquals("every name once", 31, all.map { it.name }.toSet().size)
     }
 }

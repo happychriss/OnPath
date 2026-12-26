@@ -3,7 +3,6 @@ package com.onpath.app.recording
 import com.onpath.strings.*
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -283,7 +282,7 @@ class RecordingService : Service() {
         super.onCreate()
         db = TourDb.get(this)
         tracker = LocationTracker(this, 1000L, useNetwork = false) // the track is GPS only; no network fixes (battery)
-        createChannels(this)
+        RecordingChannels.create(this)
         routeChannelOk = Build.VERSION.SDK_INT < 26 || try {
             nm().getNotificationChannel(TourChannels.NAVIGATION) != null
         } catch (e: Exception) { Problems.warn("recording", "Navigation notification channel not readable; tour uses the recording channel", e); false }
@@ -305,13 +304,14 @@ class RecordingService : Service() {
         val control = intent?.action in setOf(ACTION_PAUSE, ACTION_RESUME, ACTION_STOP, ACTION_FOLLOW_CHANGED, ACTION_NAVIGATING,
             ACTION_SETTINGS, ACTION_TAKE_ROUTE, ACTION_TAKE_VIA, ACTION_KEEP_ROUTE, ACTION_CHECK_NOW, ACTION_PROPOSE_SWITCH,
             ACTION_LEAD_THERE, ACTION_JUST_RECORD, ACTION_CANCEL_LEAD, ACTION_LEAD_FAILED_OK, ACTION_JOIN_HERE, ACTION_SAY,
-            ACTION_ACTIVITY_CHANGED)
+            ACTION_ACTIVITY_CHANGED, ACTION_DROP_WAIT)
         // (a SAY sent just before End reaches a service that finish() now keeps for a newer start: it must stop too)
         if (control && tourId < 0) { stopSelf(startId); return START_NOT_STICKY } // nothing is recording
         when (intent?.action) {
             ACTION_PAUSE -> { setPaused(true); return START_STICKY }
             ACTION_RESUME -> { setPaused(false); return START_STICKY }
             ACTION_STOP -> { finish(startId); return START_NOT_STICKY }
+            ACTION_DROP_WAIT -> return if (waiting) { dropWait(startId); START_NOT_STICKY } else START_STICKY // the tour has begun: it stays
             ACTION_NAVIGATING -> {
                 // Plan mode: no new questions; a pending one stays (owner: nothing disappears by itself)
                 navigating = intent.getBooleanExtra(EXTRA_ON, true)
@@ -398,10 +398,14 @@ class RecordingService : Service() {
         }
         // Already recording: every startForegroundService() must be answered with startForeground(), or the
         // system kills the process ("did not call startForeground") – a double tap on Start must not do that.
-        if (tourId >= 0) { goForeground(); return START_STICKY }
+        if (tourId >= 0) {
+            if (waiting && intent?.action == ACTION_START) waitIsOver()
+            goForeground(); return START_STICKY
+        }
         if (!scope.isActive) scope = newScope() // a tour ended on this instance a moment ago (finish cancelled it)
 
-        // ACTION_START, or a sticky restart by the system (null intent): continue an active recording.
+        // ACTION_START, ACTION_WAIT, or a sticky restart by the system (null intent): continue an active recording – also one
+        // that waited for its maps: the app is gone, nobody else would start the tour.
         val continueId = intent?.getLongExtra(EXTRA_CONTINUE_ID, -1L) ?: -1L
         val existing = try {
             if (continueId >= 0) db.getTour(continueId) else if (intent == null) db.findActiveRecording() else null
@@ -417,6 +421,7 @@ class RecordingService : Service() {
             return START_NOT_STICKY
         }
         if (!tracker.hasGps()) { failLoud(Txt.s(Res.string.nav_rec_fail_no_gps), "Recording stopped: this device has no GPS."); return START_NOT_STICKY }
+        waiting = intent?.action == ACTION_WAIT
         if (!goForeground()) {
             failLoud(Txt.s(Res.string.nav_rec_fail_blocked), "Recording could not start – Android blocked it. Open OnPath and try again.")
             return START_NOT_STICKY
@@ -469,14 +474,14 @@ class RecordingService : Service() {
         }
         safeDb("stats") { db.updateStats(tourId, distance, ascent, descent, elapsedS.toDouble(), "active") }
         safeDb("close older") { db.finishOtherActive(tourId) }
-        loadFollow()
+        if (waiting) { navigator = null; follow = null } else loadFollow()
         // terrain for the ascent: opened on its own thread now, so the first points already have ground heights
         try {
             val t = terrain ?: TerrainHeights({ DataFiles(this).mapDir() }).also { terrain = it }
             t.prepare()
         } catch (e: Exception) { Problems.warn("elevation", "Terrain for the ascent not prepared; ascent from GPS altitude", e) }
-        // T5 in the background (owner): map areas ahead load also with the screen off; joined after the tour
-        try { AppCells.get(this).apply { tourInBackground = true; holdUpdates = true } } catch (e: Exception) {
+        // T5 in the background (owner): map areas ahead load also with the screen off; joined after the tour – those a start waits for at once
+        try { AppCells.get(this).apply { tourInBackground = true; holdUpdates = !waiting } } catch (e: Exception) {
             Problems.warn("cells", "Map loading during the tour not prepared; the map ahead loads when the app is open", e)
         }
         acquireWakeLock()
@@ -494,6 +499,27 @@ class RecordingService : Service() {
         startTicker()
         publish()
         return START_STICKY
+    }
+
+    /** The maps the start waited for are here, or the user goes without them: the tour begins, its points since the tap are its first. */
+    private fun waitIsOver() {
+        waiting = false
+        Problems.trace("recording", "Tour $tourId begins; recorded since Los geht's: $elapsedS s, ${distance.toInt()} m")
+        try { AppCells.get(this).holdUpdates = true } catch (e: Exception) {
+            Problems.warn("cells", "Map switch not held during the tour", e)
+        }
+        loadFollow()
+        publish(force = true)
+    }
+
+    /** The waiting start is off: no tour, what was recorded since the tap goes (the user's choice), the service ends. */
+    private fun dropWait(startId: Int) {
+        Problems.trace("recording", "The start that waited for maps is off; its recording goes")
+        val id = tourId
+        tourId = -1; pointQueue.clear() // nothing writes to the row any more
+        safeDb("dropped start") { db.deleteTour(id) }
+        try { tripWriter.delete() } catch (e: Exception) { Problems.warn("time", "Trip file of a dropped start not removed", e) }
+        release(startId)
     }
 
     private fun goForeground(): Boolean = try {
@@ -756,21 +782,23 @@ class RecordingService : Service() {
 
     private fun notifyNoGpsAfterRestart() {
         Problems.error("recording", "Service restarted by itself and got no GPS fix for 5 min – user told")
-        try {
-            val text = Txt.s(Res.string.nav_watchdog_text)
-            nm().notify(SAVE_FAIL_ID, NotificationCompat.Builder(this, CHANNEL_NAV)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(Txt.s(Res.string.nav_watchdog_title))
-                .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ERROR)
-                .setAutoCancel(true)
-                .setContentIntent(openAppIntent())
-                .build())
-        } catch (e: Exception) {
-            Problems.warn("recording", "\"No GPS after restart\" notification could not be shown", e)
-        }
+        loudNote(Txt.s(Res.string.nav_watchdog_title), Txt.s(Res.string.nav_watchdog_text), "No GPS after restart")
         vibrate()
+    }
+
+    /** One loud notification in the [SAVE_FAIL_ID] slot; [stays] until it is over, else gone with a tap. [what] = its name in the log. */
+    private fun loudNote(title: String, text: String, what: String, category: String? = NotificationCompat.CATEGORY_ERROR, stays: Boolean = false) = try {
+        nm().notify(SAVE_FAIL_ID, NotificationCompat.Builder(this, CHANNEL_NAV)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(category)
+            .setOngoing(stays).setAutoCancel(!stays)
+            .setContentIntent(openAppIntent())
+            .build())
+    } catch (e: Exception) {
+        Problems.warn("recording", "\"$what\" notification could not be shown", e)
     }
 
     /** Name, created time and T level of the running tour – to put its row back after a corrupt database (M7). */
@@ -801,17 +829,7 @@ class RecordingService : Service() {
     }
 
     private fun notifyRescued() {
-        try {
-            val text = Txt.s(Res.string.nav_rec_rescued)
-            nm().notify(SAVE_FAIL_ID, NotificationCompat.Builder(this, CHANNEL_NAV)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(Txt.s(Res.string.nav_rec_rescued_title))
-                .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .setContentIntent(openAppIntent())
-                .build())
-        } catch (e: Exception) { Problems.warn("recording", "\"Tour rescued\" notification could not be shown", e) }
+        loudNote(Txt.s(Res.string.nav_rec_rescued_title), Txt.s(Res.string.nav_rec_rescued), "Tour rescued", category = null)
         vibrate()
     }
 
@@ -853,20 +871,7 @@ class RecordingService : Service() {
     }
 
     private fun notifySaveFailed() {
-        try {
-            val text = Txt.s(Res.string.nav_rec_save_failed)
-            nm().notify(SAVE_FAIL_ID, NotificationCompat.Builder(this, CHANNEL_NAV)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(Txt.s(Res.string.nav_rec_save_failed_title))
-                .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ERROR)
-                .setOngoing(true)
-                .setContentIntent(openAppIntent())
-                .build())
-        } catch (e: Exception) {
-            Problems.warn("recording", "\"Recording cannot be saved\" notification could not be shown", e)
-        }
+        loudNote(Txt.s(Res.string.nav_rec_save_failed_title), Txt.s(Res.string.nav_rec_save_failed), "Recording cannot be saved", stays = true)
     }
 
     /**
@@ -875,20 +880,9 @@ class RecordingService : Service() {
      * [text] = what the user reads (app language), [log] = the English line for the problem log.
      */
     private fun failLoud(text: String, log: String, cause: Throwable? = null) {
+        waiting = false
         Problems.error("recording", log, cause)
-        try {
-            nm().notify(SAVE_FAIL_ID, NotificationCompat.Builder(this, CHANNEL_NAV)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(Txt.s(Res.string.nav_rec_stopped_title))
-                .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_ERROR)
-                .setAutoCancel(true)
-                .setContentIntent(openAppIntent())
-                .build())
-        } catch (e: Exception) {
-            Problems.warn("recording", "\"Recording stopped\" notification could not be shown", e)
-        }
+        loudNote(Txt.s(Res.string.nav_rec_stopped_title), text, "Recording stopped")
         vibrate()
         _startFailed.value = text
         stopSelf()
@@ -1336,9 +1330,6 @@ class RecordingService : Service() {
      * service that had just begun the new tour (its GPS off until Continue; CoreFieldE2ETest.endAndANewStart…).
      */
     private fun finish(startId: Int) {
-        try { AppCells.get(this).apply { tourInBackground = false; holdUpdates = false } } catch (e: Exception) {
-            Problems.warn("cells", "Map areas loaded during the tour not released; they join at the next app start", e)
-        }
         if (tourId >= 0) {
             if (pointQueue.size > 0) writePoints() // the last waiting points, if the storage is back
             climb.flush().let { (up, down) -> ascent += up; descent += down }
@@ -1360,14 +1351,22 @@ class RecordingService : Service() {
             } catch (e: Exception) { Problems.error("time", "Tour times could not be saved at tour end", e) }
             _finished.value = tourId
         }
-        tourId = -1
+        release(startId)
+        _state.value = null
+    }
+
+    /** Recording is over (a tour's end, a dropped start): GPS, wake lock, notifications and map loading back to normal, the service stops. */
+    private fun release(startId: Int) {
+        try { AppCells.get(this).apply { tourInBackground = false; holdUpdates = false } } catch (e: Exception) {
+            Problems.warn("cells", "Map areas loaded during the tour not released; they join at the next app start", e)
+        }
+        tourId = -1; waiting = false
         tracker.stop()
         restGps.reset()
         tracker.setInterval(RestWatch.normalMs()) // a tour ended while paused / resting must not start the next one slowly
         cancelReroute()
         scope.cancel()
-        nm().cancel(ALERT_ID); nm().cancel(PAUSE_ALERT_ID); nm().cancel(WalkReminders.PLAN_WALK_ID)
-        _state.value = null
+        nm().cancel(ALERT_ID); nm().cancel(PAUSE_ALERT_ID); nm().cancel(WalkReminders.PLAN_WALK_ID); StartWaitNotes.clear(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         wakeLock?.let { if (it.isHeld) it.release() }
         stopSelf(startId)
@@ -1394,12 +1393,13 @@ class RecordingService : Service() {
             saveTrip(wait = true)
         }
         tripExec.shutdown() // the waiting writes still run
+        waiting = false
         _state.value = null
         super.onDestroy()
     }
 
     private fun publish(force: Boolean = false) {
-        if (tourId < 0) return
+        if (tourId < 0 || waiting) return // a start that waits for its maps is no tour yet
         _state.value = RecState(
             tourId, paused, distance, ascent, descent, elapsedS, gpsLost(),
             navigator?.state?.offM, navigator?.prompt != null, follow?.first, track.snapshot(),
@@ -1583,6 +1583,7 @@ class RecordingService : Service() {
     private var routeChannelOk = false
 
     private fun buildNotification(): Notification {
+        if (waiting) return StartWaitNotes.waiting(this)
         val status = notifStatus()
         val b = NotificationCompat.Builder(this, tourPost().channel)
             .setSmallIcon(R.drawable.ic_notification)
@@ -1619,6 +1620,9 @@ class RecordingService : Service() {
         const val T5_STEP_M = 300.0
         const val T5_ROUTING_MARGIN_M = 5_000.0
         const val ACTION_START = RecordingWire.ACTION_START
+        /** Records from now on, the tour begins with [ACTION_START]; [ACTION_DROP_WAIT] ends it without a tour ([RecordingClient.waitForMaps]). */
+        const val ACTION_WAIT = RecordingWire.ACTION_WAIT
+        const val ACTION_DROP_WAIT = RecordingWire.ACTION_DROP_WAIT
         const val ACTION_PAUSE = RecordingWire.ACTION_PAUSE
         const val ACTION_RESUME = RecordingWire.ACTION_RESUME
         const val ACTION_STOP = RecordingWire.ACTION_STOP
@@ -1678,6 +1682,9 @@ class RecordingService : Service() {
         /** Trip state (breaks, pace learning) of the running tour. */
         const val TRIP_FILE = "trip-pace.json"
 
+        /** Recording since „Los geht's“, the tour not begun: the route's maps still load. */
+        @Volatile internal var waiting = false
+            private set
         private val _state = MutableStateFlow<RecState?>(null)
         val state: StateFlow<RecState?> = _state
         private val _finished = MutableStateFlow<Long?>(null)
@@ -1695,36 +1702,6 @@ class RecordingService : Service() {
         /** The split-off tours of the last stopped tour, handed out once. */
         internal fun takeFinishedParts(): List<Long> = _finishedParts.also { _finishedParts = emptyList() }
 
-        fun createChannels(context: Context) {
-            if (Build.VERSION.SDK_INT < 26) return
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_REC, Txt.s(Res.string.nav_channel_recording), TourChannels.recordingSpec.importance).apply {
-                    description = Txt.s(Res.string.nav_channel_recording_desc)
-                }
-            )
-            // following a route: on the lock screen (importance DEFAULT, Android 14+ hides silent ones there) but
-            // never a sound, buzz, light or heads-up popup – TourChannels.navigationSpec
-            val nav = TourChannels.navigationSpec
-            nm.createNotificationChannel(
-                NotificationChannel(nav.id, Txt.s(Res.string.nav_channel_navigation), nav.importance).apply {
-                    description = Txt.s(Res.string.nav_channel_navigation_desc)
-                    if (!nav.sound) setSound(null, null)
-                    enableVibration(nav.vibration)
-                    if (!nav.vibration) vibrationPattern = null
-                    enableLights(nav.lights)
-                    if (nav.lockScreenPublic) lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                }
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_NAV, Txt.s(Res.string.nav_channel_off_route), NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = Txt.s(Res.string.nav_channel_off_route_desc)
-                    enableVibration(false)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                }
-            )
-        }
-
         /** The app sends through [RecordingClient] (typed commands); this plain form is for the E2E tests. */
         fun send(context: Context, action: String, configure: Intent.() -> Unit = {}) =
             deliver(context, action, Intent(context, RecordingService::class.java).setAction(action).apply(configure))
@@ -1733,7 +1710,8 @@ class RecordingService : Service() {
 
         private fun deliver(context: Context, action: String, i: Intent) {
             try {
-                if (action == ACTION_START) ContextCompat.startForegroundService(context, i)
+                // a waiting service is in the foreground already: Android refuses a new foreground start from behind the lock screen
+                if (action == ACTION_WAIT || action == ACTION_START && !waiting) ContextCompat.startForegroundService(context, i)
                 else context.startService(i)
             } catch (e: Exception) {
                 Problems.error("recording", "Recording service command could not be delivered ($action)", e)

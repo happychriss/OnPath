@@ -59,7 +59,7 @@ class QuestionNotificationTest {
     /** Review M1: every notification of a tour has its own id – Pause / Resume never cancels "cannot be saved". */
     @Test fun notificationIdsAreDistinct() {
         val ids = listOf(TourChannels.NOTIF_ID, RecordingService.ALERT_ID, RecordingService.PAUSE_ALERT_ID,
-            RecordingService.SAVE_FAIL_ID, TourInterruptedReceiver.INTERRUPTED_ID, com.onpath.app.cells.MapLoadService.NOTE_ID)
+            RecordingService.SAVE_FAIL_ID, StartWaitNotes.NO_MAPS_ID, TourInterruptedReceiver.INTERRUPTED_ID, com.onpath.app.cells.MapLoadService.NOTE_ID)
         assertEquals(ids.size, ids.toSet().size)
     }
 

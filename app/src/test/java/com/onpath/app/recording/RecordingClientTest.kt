@@ -53,9 +53,9 @@ class RecordingClientTest {
     }
 
     @Test fun everyExtraHasATypeTheRealIntentCarries() {
-        client.start("HIKE", 2); client.continueTour(7L); client.followChanged(true); client.navigating(true)
+        client.start("HIKE", 2); client.waitForMaps("HIKE", 2); client.continueTour(7L); client.followChanged(true); client.navigating(true)
         client.say("arrived"); client.proposeSwitch(1.5); client.activityChanged("BIKE", 2); client.takeRoute(1)
-        assertEquals("every command with extras was sent", 8, client.sent.size)
+        assertEquals("every command with extras was sent", 9, client.sent.size)
         for (c in client.sent) for ((k, v) in c.extras)
             assertTrue("${c.action} extra $k (${v::class.simpleName}) has a type intent() carries", v is String || v is Int || v is Long || v is Boolean || v is Double)
     }
@@ -66,17 +66,17 @@ class RecordingClientTest {
         val contract = File("../core/src/main/kotlin/com/onpath/app/recording/RecordingClient.kt").readText()
         val wire = contract.substringAfter("object RecordingWire").substringBefore("\n}\n")
         val declared = Regex("""const val (ACTION_\w+) = "com\.onpath\.app\.""").findAll(wire).map { it.groupValues[1] }.toSet()
-        assertEquals("the service's actions", 19, declared.size)
+        assertEquals("the service's actions", 21, declared.size)
         val companion = contract.substringAfter("companion object")
         assertEquals("actions without a typed command", emptySet<String>(), declared.filterNot { companion.contains("RecordingWire.$it") }.toSet())
         val wireNames = Regex("""const val ((?:ACTION|EXTRA|SAY)_\w+) = """).findAll(wire).map { it.groupValues[1] }.toSet()
-        assertEquals("19 actions, 8 extras, 2 SAY values", 29, wireNames.size)
+        assertEquals("21 actions, 8 extras, 2 SAY values", 31, wireNames.size)
         assertEquals("a wire string the service has no alias for", emptySet<String>(),
             wireNames.filterNot { svc.contains("const val $it = RecordingWire.$it") }.toSet())
-        // … and each is taken by onStartCommand: a control action in its set and its branch (START is the fall-through)
+        // … and each is taken by onStartCommand: a control action in its set and its branch (START and WAIT, which begin a recording, are the fall-through)
         val control = svc.substringAfter("val control = intent?.action in setOf(").substringBefore("\n        //")
         val branches = svc.substringAfter("when (intent?.action) {").substringBefore("// Already recording")
-        for (a in declared - "ACTION_START") {
+        for (a in declared - "ACTION_START" - "ACTION_WAIT") {
             assertTrue("$a is a control action", Regex("""\b$a\b""").containsMatchIn(control))
             assertTrue("$a has its branch", branches.contains("$a ->"))
         }

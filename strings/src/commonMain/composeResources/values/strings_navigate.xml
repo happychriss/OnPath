@@ -127,6 +127,8 @@
     <string name="nav_notif_paused_in_plan">On the way · you are planning</string>
     <string name="nav_plan_walk_text">You’re on the move – back to your tour?</string>
     <string name="nav_plan_walk_go">Let’s go on</string>
+    <string name="nav_notif_wait_title">Your track is being recorded</string>
+    <string name="nav_notif_no_maps_title">Your tour is running</string>
     <string name="nav_notif_following">%1$s · following %2$s</string>
     <string name="nav_notif_recorded">On the way %1$s · %2$s</string>
     <string name="nav_pause">Pause</string>
