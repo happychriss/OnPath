@@ -36,7 +36,7 @@ class FirstMapCardTest {
     }
 
     /**
-     * „Weitermachen“ hides the window, the loading goes on; another place = the window again. „Abbrechen“ on the first map
+     * „OK“ hides the window, the loading goes on; another place = the window again. „Abbrechen“ on the first map
      * (owner 2026-12-25) stops it, also for the next start, until the user asks for a map; what others need stays.
      */
     @Test fun hiddenByTheUserItStaysAwayForTheseAreasOnly() {

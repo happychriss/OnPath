@@ -49,7 +49,7 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
 
     /** A searched place, the server builds it, with its estimate (12 min). */
     @Test fun mapEta() = map(single)
-    /** A searched place's map loads (Chriss 2026-12-26): the bar, how much, „Abbrechen“ beside „Weitermachen“. */
+    /** A searched place's map loads (Chriss 2026-12-26): the bar, how much, „Abbrechen“ beside „OK“. */
     @Test fun mapPlace() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 60, 20, regions = 1, amount = LoadAmount(23 * mb, 8 * mb), here = false, asked = true, mobile = true, stoppable = true))
     /** Item a) after: a trip's areas (multiDay) without a followed day – the multi-day sentence is gone. */
     @Test fun multiDayNoDayAfter() = flow(trip.copy(multiDay = true), null)

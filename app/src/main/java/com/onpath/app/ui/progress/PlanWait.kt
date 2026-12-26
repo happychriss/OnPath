@@ -38,7 +38,7 @@ object PlanWait {
 /**
  * The ONE wait sign while the user waits for a plan or a day (item route-not-ready, rule 3; owner's variant A): the map
  * wait and the route's run feed [OneWait], which alone decides nothing / pill / box; the box is drawn here, once. Its buttons:
- * the flow and the map „Weitermachen“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
+ * the flow and the map „OK“ (the box goes, maps and route go on, the chip takes over; Wi-Fi: once over mobile
  * data; failed: Close · Try again), the route alone „Abbrechen“ (it stops the run). The phone's first map
  * and a place's map have „Abbrechen“ too, it stops the load ([com.onpath.app.ui.MapLoadWait.stoppable]). Never over the phone setup or Settings.
  */

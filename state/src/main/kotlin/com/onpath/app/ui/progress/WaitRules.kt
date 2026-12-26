@@ -223,7 +223,7 @@ data class WaitWindowUi(
     /** A question that folds out its answer („Warum lädt OnPath die Karte?“ – the first map's sheet, [FirstMapWhy]); null = none. */
     val question: String? = null,
     val answer: String? = null,
-    /** Small above the buttons: what „Weitermachen“ keeps going; null = none. */
+    /** Small above the buttons: what „OK“ keeps going; null = none. */
     val goesOn: String? = null,
 ) {
     /** The router reports real progress for the running piece. */

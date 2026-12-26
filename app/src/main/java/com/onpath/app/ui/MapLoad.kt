@@ -384,7 +384,7 @@ class MapLoadCallbacks(
 @Composable
 fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
-/** „Weitermachen“ – the window goes, nothing stops (the phone's first map, a place's map: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
+/** „OK“ – the window goes, nothing stops (the phone's first map, a place's map: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
 internal fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
     listOfNotNull(WaitButton(str(Res.string.common_close), main = !ui.retryable, onClick = cb.onClose),

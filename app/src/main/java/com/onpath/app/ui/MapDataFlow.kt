@@ -496,7 +496,7 @@ class MapDataFlow(
     }
 
     /**
-     * The window's „Weitermachen“: only the window goes. Map areas, a trip's other days and routing data load on, the
+     * The window's „OK“: only the window goes. Map areas, a trip's other days and routing data load on, the
      * found place and the points stay; another place may show it again.
      */
     fun cancelLoadModal() {
