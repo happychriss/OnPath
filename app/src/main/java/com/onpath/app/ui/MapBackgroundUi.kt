@@ -35,6 +35,7 @@ import com.onpath.app.ui.progress.WaitButton
 import com.onpath.app.ui.progress.WaitMotion
 import com.onpath.app.ui.progress.WaitWindowDialog
 import com.onpath.strings.*
+import kotlinx.coroutines.flow.first
 
 /** The sign at the place of „Offline verfügbar“. [still]: the ring for screenshots. */
 @Composable
@@ -144,7 +145,7 @@ internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> U
 
 /**
  * "Offline verfügbar / lädt / unvollständig" (owner): recomputed off the main thread when the line changes, every 3 s while
- * loading, else every 20 s (a map region joined, the network back) – file checks only, no downloads. In Plan and in Navigate (Samsung,
+ * loading or explained ([AppViewModel.offlineInfo]: at once when it opens), else every 20 s (a map region joined, the network back) – file checks only, no downloads. In Plan and in Navigate (Samsung,
  * 0.18.18: computed only in Plan, the Navigate sign stood at the last Plan answer): Navigate counts the followed line (the day it
  * follows), and shows no trip line.
  */
@@ -163,7 +164,11 @@ internal fun OfflineStateLoop(vm: AppViewModel) {
             }
             vm.offlineReady = r
             vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }
-            kotlinx.coroutines.delay(if (r?.state == OfflineReady.State.LOADING || r?.loads != null || vm.multiDay.tripMaps != null) 3_000 else 20_000)
+            val read = vm.offlineInfo
+            val pace = if (read || r?.state == OfflineReady.State.LOADING || r?.loads != null || vm.multiDay.tripMaps != null) 3_000 else 20_000
+            kotlinx.coroutines.withTimeoutOrNull(pace.toLong()) {
+                androidx.compose.runtime.snapshotFlow { vm.offlineInfo }.first { it && !read }
+            }
         }
     }
 }

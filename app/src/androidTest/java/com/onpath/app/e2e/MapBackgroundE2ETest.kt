@@ -20,6 +20,8 @@ import com.onpath.strings.common_ok
 import com.onpath.strings.maps_bg_areas_count
 import com.onpath.strings.maps_sign_loading
 import com.onpath.strings.maps_to_background
+import com.onpath.strings.plan_maps_ask_title
+import com.onpath.strings.setup_later
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -108,8 +110,19 @@ class MapBackgroundE2ETest : E2EBase() {
         }
         shot("window")
         assertNotNull("the wait window with its button – ${areaState()} ${state()}", button)
+        // a large route's question (Chriss 2026-12-26: „Doppelt?“) waits behind the window, comes after its „OK“ and asks once
+        val ask = By.text(Txt.s(Res.string.plan_maps_ask_title))
+        val far = (0..60).map { GeoPoint(50.5 - it * 0.045, 8.8 - it * 0.01) }
+        scenario.onActivity { vm(it).mapData.routeComputed(far, null, far.last(), com.onpath.app.routing.Activity.HIKE) }
+        scenario.onActivity { assertNotNull("the question is open", vm(it).mapData.routeAsk) }
+        assertTrue("never beside the window", !device.wait(Until.hasObject(ask), 3_000))
+        shot("question-waits")
         button.click()
         assertTrue("the window goes", device.wait(Until.gone(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
+        assertTrue("now it asks", device.wait(Until.hasObject(ask), 5_000))
+        shot("question")
+        device.findObject(By.text(Txt.s(Res.string.setup_later))).click()
+        assertTrue("answered: gone", device.wait(Until.gone(ask), 5_000))
         val label = device.wait(Until.findObject(By.textStartsWith(sign)), 10_000)
         shot("sign")
         assertNotNull("the green sign top right – ${areaState()} ${state()}", label)

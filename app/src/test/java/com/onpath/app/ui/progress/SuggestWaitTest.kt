@@ -32,13 +32,15 @@ class SuggestWaitTest {
         assertEquals(listOf("Wege lesen", "Runden suchen", "bewerten"), first.steps.map { it.label })
         assertEquals(listOf(WaitStepState.NOW, WaitStepState.LATER, WaitStepState.LATER), first.steps.map { it.state })
         assertEquals("Rundtouren werden gesucht", first.window.title)
+        // nothing of the search is measured: the calm running bar, never one that time moves on (captain 2026-12-26)
+        assertEquals("one piece, running", 1 to -1f, first.window.pieces to first.window.pieceFill)
         assertEquals(listOf(0, 0, 1, 1, 2, 2, 2), (0..6).map { SuggestWait.stepOf(it) })
         val judging = w.update(true, false, laps(4), 3_000)!!
         assertEquals(listOf(WaitStepState.DONE, WaitStepState.DONE, WaitStepState.NOW), judging.steps.map { it.state })
         assertTrue("never more than 3 rows", WaitSteps.shown(judging.steps).size <= WaitSteps.MAX)
     }
 
-    /** Over a whole search – a first run, then a second one after fetched suggest files – the bar never goes back. */
+    /** Over a whole search – a first run, then a second one after fetched suggest files – the share by time (it tells „late“, it is not drawn) never goes back. */
     @Test fun theBarNeverGoesBackNorStands() {
         val w = SuggestWait(ProgressMemory.InMemory())
         // a phase ends every 3 s; the second run's phases (6..10) come after a fetch
@@ -53,24 +55,17 @@ class SuggestWaitTest {
     }
 
     /**
-     * A long phase (the loops, 15 s after three quick ones): the time left falls or stays, it never counts UP while the
-     * search works (a review of the release hardening: an estimate from the measured share alone did, 10 → 25 s).
+     * A long phase (the loops, 15 s after three quick ones): what the window draws does not change with the time that passes –
+     * the same running bar, no time beside it; only „late“ adds its line (captain 2026-12-26: a bar moved by time is a guess).
      */
-    @Test fun theTimeLeftNeverCountsUpInALongPhase() {
+    @Test fun noTimeAndNoGuessedShareInALongPhase() {
         val w = SuggestWait(ProgressMemory.InMemory())
         val done = listOf(3.0, 2.0, 1.0).mapIndexed { i, s -> phases[i] to s }
         val ends = listOf(3_000L, 5_000L, 6_000L)
-        val left = (0..42).mapNotNull { t ->
-            val now = t * 500L
-            val ui = w.update(true, false, done.take(ends.count { it <= now }), now)!!
-            // Chriss 2026-12-06, Fassung C: the time only at the bar's right end, never in the line
-            if (!ui.late) assertEquals(ui.secondsLeft?.let(com.onpath.app.domain.TimeLeft::barLabel), ui.window.barLabel)
-            else assertNull("late: no time at the bar", ui.window.barLabel)
-            if (!ui.late) assertNull("no time in the line: ${ui.window.line}", ui.window.line)
-            ui.secondsLeft.takeIf { now >= 6_000 && !ui.late }
-        }
-        assertTrue("a time is said in the long phase", left.size > 10)
-        assertTrue("never more: $left", left.zipWithNext().all { (a, b) -> b <= a })
+        val uis = (0..42).map { t -> w.update(true, false, done.take(ends.count { it <= t * 500L }), t * 500L)!! }
+        assertEquals("the bar runs the whole search", setOf(Triple(1, 0, -1f)), uis.map { Triple(it.window.pieces, it.window.piecesDone, it.window.pieceFill) }.toSet())
+        assertTrue("no time at the bar", uis.all { it.window.barLabel == null })
+        assertTrue("a line only when it is late", uis.all { it.late || it.window.line == null })
     }
 
     /** Loading routing data first: step 1 with its own line, the bar creeps; then the phases as usual. */

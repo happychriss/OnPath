@@ -13,6 +13,9 @@ interface PlaceStore {
     /** What the phone keeps now. */
     fun read(): SavedPlaces
 
+    /** Nothing was ever written here: no place was kept, or the file was lost. After the user removed the last place it is false. */
+    fun lost(): Boolean = false
+
     /** Read, [change], write in one step, alone among every writer of the places; true when they changed. */
     fun update(change: (SavedPlaces) -> SavedPlaces): Boolean
 
@@ -26,6 +29,8 @@ interface PlaceStore {
 /** The app's kept places: SearchStore's `onpath-places` (written to disk before the ledger counts an import as done). */
 class SearchPlaceStore(private val search: SearchStore) : PlaceStore {
     override fun read(): SavedPlaces = search.savedOrThrow()
+
+    override fun lost(): Boolean = search.neverKept()
 
     override fun update(change: (SavedPlaces) -> SavedPlaces): Boolean {
         var changed = false

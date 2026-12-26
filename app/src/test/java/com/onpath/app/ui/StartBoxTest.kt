@@ -78,7 +78,25 @@ class StartBoxTest {
         assertNull("all there: no bar", startCard(StartBox(true, false), {}, {}, StartBoxLoad(100, null, false, null)).ui.bar)
     }
 
-    @Test fun theLargeRoutesQuestionNamesTheSize() {
+    /** „Doppelt?“ (Chriss 2026-12-26): it stood at the top while the wait window for the routing data stood below. */
+    @Test fun theLargeRoutesQuestionNamesTheSizeAndWaitsForTheWaitWindow() {
+        val wait = com.onpath.app.ui.progress.OneWait()
+        val data = MapLoadUi(MapLoadUi.Kind.LOADING, 34, null, asked = true)
+        fun top(map: MapLoadUi?, now: Long) = wait.next(com.onpath.app.ui.progress.OneWait.In(map = map), now).let { s ->
+            s.sign to PlanTop.routeAsk("ask", startBox = false, waits = s.chipSilent, window = false)
+        }
+        val box = com.onpath.app.ui.progress.OneWait.Sign.BOX
+        assertEquals("before the window comes: no question that goes again at once", null, top(data, 0).second)
+        assertEquals("the window alone", box to null, top(data, 1_000))
+        wait.toBackground()
+        assertEquals("OK: the data load on, now it asks", com.onpath.app.ui.progress.OneWait.Sign.NONE to "ask", top(data, 1_500))
+        top(null, 9_000) // that wait is over
+        assertEquals("a new wait", null, top(data, 20_000).second)
+        top(data, 21_000)
+        assertEquals("all there: it asks", "ask", (22_000L..30_000L step 500).map { top(null, it) }.last().second)
+        assertNull("the sign's own window is one too", PlanTop.routeAsk("ask", startBox = false, waits = false, window = true))
+        assertNull("the start's box asks itself", PlanTop.routeAsk("ask", startBox = true, waits = false, window = false))
+
         val m = routeAskMessage(420L * 1_048_576, {}, {})
         assertEquals("Karten für die Tour laden?", m.title)
         assertEquals("Ohne Karten geht die Tour unterwegs nicht offline. Etwa 420 MB.", m.detail)
@@ -168,7 +186,7 @@ class StartBoxTest {
     @Test fun wiring() {
         val ui = "src/main/java/com/onpath/app/ui"
         assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
-        assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
+        assertTrue(File("$ui/MapScreen.kt").readText().contains("PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
         assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers("))

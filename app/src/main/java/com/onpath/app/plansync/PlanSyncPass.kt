@@ -29,10 +29,15 @@ interface TourStore {
     fun segments(id: Long): List<List<TrackPoint>>
     /** How many of [tours] the sync brings (live, with a uuid) – a count only, no tour read: the hello during a tour. */
     fun count(): Int
-    /** A new planned route from another device; returns the new tour (its line is routed later – [SyncPassResult.toRoute]). */
-    fun addPlan(name: String, plan: PlanContent): Tour
+    /** uuids of the tours the user deleted for good on this phone – only those are deleted in the browser. A tour that is just not in [tours] was lost here. */
+    fun deletedForGood(): Set<String>
+    /**
+     * A new planned route from another device; returns the new tour (its line is routed later – [SyncPassResult.toRoute]).
+     * [uuid] = the id of the tour that was lost here (a restored backup then never adds it twice); null = a new one.
+     */
+    fun addPlan(name: String, plan: PlanContent, uuid: String? = null): Tour
     fun replacePlan(t: Tour, plan: PlanContent): Boolean
-    fun addTrack(name: String, track: TrackContent): Tour
+    fun addTrack(name: String, track: TrackContent, uuid: String? = null): Tour
     fun replaceTrack(t: Tour, track: TrackContent): Boolean
     fun rename(t: Tour, name: String)
     /** Starred or not (owner, item field 9). */
@@ -45,7 +50,8 @@ interface TourStore {
 /**
  * One sync pass of the phone (docs/design/web-sync.md + §11.3):
  * 1. **export** – the saved routes / imported tracks into the ledger (new → a new item, renamed, changed, moved to
- *    the recycle bin or deleted for good → a tombstone, restored → back);
+ *    the recycle bin or deleted for good by the user ([TourStore.deletedForGood]) → a tombstone, restored → back; a tour
+ *    that is missing without that note is never a delete: it comes back in step 3);
  * 2. **round** – hello, pull + merge, push ([SyncRound]);
  * 3. **import** – what came from the other side into the tours: a new plan / track is added (a plan is routed
  *    afterwards, [SyncPassResult.toRoute]), a change updates it, a delete moves it to the recycle bin – never deletes it.
@@ -223,15 +229,23 @@ class PlanSyncPass(
                 Problems.warn("sync", "Sync: a saved route could not be prepared for the browser; tried again next time", e)
             }
         }
-        // deleted for good on the phone (recycle bin emptied): a tombstone, then the link goes
-        for ((id, uuid) in links.all.toList()) {
-            if (uuid in byUuid || links.isPending(id)) continue
+        // linked but not in the tours: deleted for good by the user (the note says so) → a tombstone, then the link goes; without
+        // the note the tour was lost here (a corrupt database replaced by an empty one, 2026-12-26) → the import brings it back
+        val missing = links.all.toList().filter { (id, uuid) -> uuid !in byUuid && !links.isPending(id) }
+        if (missing.isEmpty()) return
+        val byUser = try { store.deletedForGood() } catch (e: Exception) {
+            Problems.warn("sync", "Sync: which tours were deleted here could not be read – no delete sent, tried again next time", e); return
+        }
+        var lost = 0
+        for ((id, uuid) in missing) {
             val e = ledger.entries[id]
             when {
+                e != null && !e.item.deleted && e.item.isUserItem && uuid !in byUser -> { links.markPending(id); lost++ }
                 e != null && !e.item.deleted -> ledger.delete(id, now, device)
                 e == null || !e.dirty -> links.unlink(id)
             }
         }
+        if (lost > 0) Problems.warn("sync", "Sync: $lost tour(s) missing on this phone, not deleted by the user – nothing deleted in the browser, they come back")
     }
 
     private fun save(ledger: SyncLedger, id: String, t: Tour, now: Long, device: String): Boolean {
@@ -281,13 +295,15 @@ class PlanSyncPass(
                         if (own != null && own != id) ledger.delete(own, now, device) // our fresh duplicate item goes
                     }
                     tour == null || RouteItems.kindOf(tour) != item.kind -> {
-                        val t = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(name, it) }
-                            else RouteItems.trackContent(item)?.let { store.addTrack(name, it) }
+                        // lost on this phone (its id is still linked): back under its id and without the "New" tag – the user knows it
+                        val back = if (tour == null) links.tourOf(id)?.takeIf { it !in store.deletedForGood() } else null
+                        val t = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(name, it, back) }
+                            else RouteItems.trackContent(item)?.let { store.addTrack(name, it, back) }
                         if (t == null) unreadable++
                         else {
                             if (item.favourite == true) store.setFavourite(t, true)
                             links.link(id, t.uuid); added++
-                            files.marks.arrived(t.uuid) // My routes: a "New" / "Changed" tag until opened
+                            if (back == null) files.marks.arrived(t.uuid) // My routes: a "New" / "Changed" tag until opened
                             if (t.kind == TourKind.PLANNED) { toRoute += t.id; routedWith(item) }
                         }
                     }
@@ -368,6 +384,10 @@ class PlanSyncPass(
     private fun exportPlaces(ledger: SyncLedger, links: SyncLinks, now: Long, device: String, recording: () -> Boolean): SavedPlaces? {
         val store = places ?: return null
         val sync = placeSync ?: return null
+        // the places file is gone, not emptied by the user (he would have left an empty list): they come back, never a delete
+        try { if (store.lost()) ledger.places().forEach { links.markPending(it.id) } } catch (e: Exception) {
+            Problems.warn("sync", "Sync: kept places not read – left out of this pass, tried again next time", e); return null
+        }
         if (waitingPlaces(ledger, links).isNotEmpty()) {
             if (recording()) return null
             importPlaces(ledger, links, null)

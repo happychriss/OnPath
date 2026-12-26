@@ -451,7 +451,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         // Pair with browser (My routes, Settings), the first time (owner): the one step, then the camera
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
-        here?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
+        here?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
         upd?.release?.version?.takeIf { rec == null && it != vm.updates.updateDismissed }?.let { v ->
             updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v }, size = upd.release.apkSize)
         },
@@ -533,7 +533,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             points = rows,
             notRouted = vm.planRun.notRouted, gapText = vm.planGapText(), warnText = vm.planRoute.warningLineText(), warnCount = vm.planRoute.warningCount(),
             changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking, routeFits = vm.tourSession.startReady,
-            offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) },
+            offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) }, offlineButton = vm.offlineReady?.let(OfflineReady::button),
             dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk, startApprox = com.onpath.app.domain.FromMe.hint(vm.plan.approxStartM)),
         PlanCallbacks(
             onSheetDrag = { if (it) vm.tapHoldHint = false; vm.mapGesture(it) }, onUndo = vm.planEdit::undoStep, onRedo = vm.planEdit::redoStep, onClear = vm.planEdit::clearPlan,
@@ -549,7 +549,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             onPause = vm.tourEnd::pauseRecording, onEndTour = onEndTour,
             onMovePoint = vm.planEdit::movePointInList, onDeletePoint = vm.planEdit::deletePointFromList, onShowPoint = vm::showPointFromList,
             onSearch = vm.searchFlow::openSearch, onMyRoutes = vm.routesGo::openRoutes,
-            menu = menu, onOffline = vm::toggleOfflineInfo,
+            menu = menu, onOffline = vm::toggleOfflineInfo, onLoadMaps = { RouteOffline.load(vm) },
         ),
     )
     if (vm.planRoute.spotsOpen) {
@@ -742,7 +742,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         pending.forEach { e ->
             when (e) {
                 is UiEvent.Fit -> { vm.map.farEnds(); c.fitTo(e.points, fitPadding()) }
-                is UiEvent.CenterOn -> c.flyTo(e.point, e.zoom, fitPadding())
+                is UiEvent.CenterOn -> c.flyTo(e.point, e.zoom, fitPadding().middleMovedDown(vm.placeMenus.pinMenuMove)) // an open menu keeps its room
                 is UiEvent.PanTo -> { vm.map.farEnds(); c.panTo(e.point) }
                 is UiEvent.Share -> runCatching { context.startActivity(e.intent) }
                     .onFailure { Problems.warn("ui", "Share screen could not be opened (no app?)", it) }

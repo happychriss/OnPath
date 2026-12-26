@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "f134630c6844a0c9a2b9396e3aeffef06aa5ac7c"
+      "blob": "62143eed667704b10e499087ab6affd96a832bc6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754"
+      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "872b46e45df6538fab30b99943d964212710e023"
+      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "5846654bdc2dc1d14db7882b64b908cf35b4a958"
+      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "0de87e21c082e7e40f6579a876f817a728940a54"
+      "blob": "543c60188de87d06784bb3dc7ab05f2015d1addf"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are · 2026-12-26 floating card: no step rows and no area count in the window, the status is MB or the step that runs, „Etwa 12 Min.“ while the server builds – the planner changed the same (WebWait.barLabel, loadoverlay.ts)",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are · 2026-12-26 floating card: no step rows and no area count in the window, the status is MB or the step that runs, „Etwa 12 Min.“ while the server builds – the planner changed the same (WebWait.barLabel, loadoverlay.ts) · 2026-12-26 fix/map-bar-measured: the bar is MapLoadUi.loaded (megabytes here of all), nothing measured = the calm running bar – the planner changed the same: loadoverlay.ts loaded() (the routing data's bytes; map tiles have no known size)",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "7a443f0677b3248b65cd0b97f26ae60691399b88"
+      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
@@ -416,7 +416,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "da759863c6c496f83bd524f8f2ff246d6d4f2611"
+      "blob": "51feb12c1ba9e749474eca43c3b841dc474b54e5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -435,7 +435,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "82e7fb3c6adce0210d3b6f8b528aad81a2f18058"
+      "blob": "e85311738cc60dc1981eb41989665e4e2a4296f6"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/SuggestWait.kt",
-      "what": "the round-trip search's wait (three faces – same: app and planner serve the same situation): the pill „Rundtouren werden gesucht“ from 0.4 s, the box from 5 s with Cancel, the map takes no press meanwhile, no spinner line in the panel (SuggestSheet's WAIT row gone) – suggest.ts find(), waitfaces.ts SuggestWaitBox. Exception: the box's three learned steps (SuggestWait / ProgressMemory.suggestShares) app only – the planner's engine reports no phase of the search but the routing data's bytes: one bar (bytes, else the calm running bar), the line suggest_ui_loading_routing while they load",
+      "what": "the round-trip search's wait (three faces – same: app and planner serve the same situation): the pill „Rundtouren werden gesucht“ from 0.4 s, the box from 5 s with Cancel, the map takes no press meanwhile, no spinner line in the panel (SuggestSheet's WAIT row gone) – suggest.ts find(), waitfaces.ts SuggestWaitBox. Exception: the box's three learned steps (SuggestWait / ProgressMemory.suggestShares) app only – the planner's engine reports no phase of the search but the routing data's bytes: one bar (bytes, else the calm running bar), the line suggest_ui_loading_routing while they load · 2026-12-26 fix/map-bar-measured: the app's box shows the calm running bar too, no time",
       "web": [
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "b40793cc356dde561df5d39032dbf4f4858bebed"
+      "blob": "b4ef5618309f5664fb3b2d45ae02834b710f0840"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -590,7 +590,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "7ef27aa2565969a1765aa4f80f421c593fc6d4cc"
+      "blob": "055ccaad8659d9b5426071325d527b44d6f8f79b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -644,7 +644,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
       "why": "plan sheet layout and actions",
-      "blob": "299bc6a210f0829c82149c6f3ea06205408eabb4"
+      "blob": "9dbdca0068c3383c80a3512c575541d5f82020ad"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
@@ -659,7 +659,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "781e5f0922f71ad47e241b63ed777b201beb551e"
+      "blob": "11a92d2b3121cf55d8451605a35065cee723a939"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -744,7 +744,7 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
       "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route",
-      "blob": "5bebf77092853854a4c958563b023fab2e3b48de"
+      "blob": "83ee6f6e02d7dfaeb9a07d8f55073950111941b9"
     }
   ],
   "shared": {
@@ -840,9 +840,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "5846654bdc2dc1d14db7882b64b908cf35b4a958",
+      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647",
       "perf": [
-        "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
+        "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself, but its open",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
         "private fun bytesOf(want: List<CellId>): Long = want.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES }",
         "/** Whether [want] of the [corridor] loads now: below [ASK_BYTES] always, above it as answered; not answered yet = the question opens. */",
@@ -873,7 +873,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "d140cd403ef99d92413c76741017881512da095b",
+      "blob": "1be5fe6b5c4b5319504071947adb68124ae47107",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
@@ -995,7 +995,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/AppSettings.kt": {
-      "blob": "5f2ea63d94bdd43f0efd8bc9346237ac97f04b1b",
+      "blob": "4b2f30d8f528d8728ca99c8f78e4d59008d5a2a3",
       "perf": [
         "* turn and on a tap; [PHONE] = no keep-screen-on, the phone's own timeout.",
         "val navHoldMs: Int = HoldSetting.DEFAULT_MS,"
@@ -1052,15 +1052,17 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/HoldSetting.kt": {
-      "blob": "0e7665a2b27688655dc2150da146fb141caac7f8",
+      "blob": "e0af50c705608dfc94cee6a4a4a3d2363bfee5fe",
       "perf": [
         "const val STEP_MS = 500",
         "const val MAX_MS = 2_000",
-        "const val DEFAULT_MS = 1_000",
+        "const val DEFAULT_MS = 500",
+        "private const val DEFAULT_V1_MS = 1_000",
         "val STEPS_MS: List<Int> = (0..MAX_MS step STEP_MS).toList()",
         "val SLIDER_STEPS = STEPS_MS.size - 2",
         "fun snap(ms: Float): Int = ((ms.coerceIn(0f, MAX_MS.toFloat()) / STEP_MS).roundToInt() * STEP_MS)",
         "* on or never set → [DEFAULT_MS].",
+        "storedMs != null && storedVersion < DEFAULT_VERSION && snap(storedMs) == DEFAULT_V1_MS -> DEFAULT_MS",
         "else -> DEFAULT_MS"
       ]
     },
@@ -1235,7 +1237,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/OfflineReady.kt": {
-      "blob": "4f17f8f92d970a00d39f6ba20e5aa56a8d97430e",
+      "blob": "4bcd4e8546cd1b9b00030e7b799e01a039cf6b99",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {
@@ -1284,7 +1286,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "e687d46a8b32a9e255e4dac100a36f3f48c3f754",
+      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
@@ -2916,7 +2918,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "76a4719ad5f457ce9e0f186fe3f72af9a77b0dd2",
+      "blob": "af08da4e072de2b429bcf821beb59aa53745e2f6",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>",
         "fun searchAgain(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place> = search(query, lat, lon, limit)",
@@ -3855,7 +3857,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": {
-      "blob": "8eba5876361988fe579dcbd75bb9d3490eec0fe6",
+      "blob": "3ca93cea74cada4f06c9dc4cbb3d8c1af7e10ef9",
       "perf": [
         "/** The longest leg this device routes, straight km (the phone's or the browser's limit). */",
         "* place ([PlaceAddSlice.holdMeasuring], same time limit, fallback and cancel as the hold's measure) – the menu opens with"
@@ -3910,7 +3912,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": {
-      "blob": "811d58e6343da9525e9916172035d3fdba2c8039",
+      "blob": "51f9289781594823f70bce8fef62f9a39725a400",
       "perf": [
         "const val SETTLE_MS = 500L"
       ]
@@ -3985,7 +3987,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "82e7fb3c6adce0210d3b6f8b528aad81a2f18058",
+      "blob": "e85311738cc60dc1981eb41989665e4e2a4296f6",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4018,7 +4020,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "7a443f0677b3248b65cd0b97f26ae60691399b88",
+      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4505,7 +4507,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/StoredSettings.kt": {
-      "blob": "872b46e45df6538fab30b99943d964212710e023",
+      "blob": "1bb51bb27989b17c0559e30f77ee73d438815101",
       "perf": [
         "const val NAV_HOLD_MS = \"navHoldMs\"",
         "storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,",
@@ -4617,15 +4619,16 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "1233b00a95c4fcee8a9882a18609744093518e19",
+      "blob": "a3993ab28ee17c14e3c371755c81d75c5710ade3",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
-        "val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {",
+        "val (mine, coverage) = try { own.answer(query, lat, lon, limit) } catch (e: Exception) {",
         "val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {",
         "override fun searchAgain(query: String, lat: Double, lon: Double, limit: Int): List<Place> = next.searchAgain(query, lat, lon, limit)",
         "class OwnSearchProvider(private val userAgent: String, private val baseUrl: String, private val timeoutMs: Int = TIMEOUT_MS) : SearchProvider {",
-        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> =",
-        "PhotonProvider.fetch(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs)",
+        "fun answer(query: String, lat: Double, lon: Double, limit: Int): Answer =",
+        "PhotonProvider.fetchText(urlOf(baseUrl, query, lat, lon, limit), userAgent, timeoutMs).let { Answer(PhotonParser.parse(it), OwnSearchCoverage.parse(it)) }",
+        "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> = answer(query, lat, lon, limit).places",
         "const val TIMEOUT_MS = 2_500",
         "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =",
         "PhotonProvider.urlOf(base, query, limit) + \"&lat=${coarse(lat)}&lon=${coarse(lon)}\""
@@ -4637,6 +4640,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/search/PlaceNames.kt": {
       "blob": "996a37566b66407f6d968c846d830e9bfcebf50b",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/NetworkKind.kt": {
+      "blob": "e3b775b5ceb837aa4a95a1267a2a94b8ed3d9589",
       "perf": []
     }
   },

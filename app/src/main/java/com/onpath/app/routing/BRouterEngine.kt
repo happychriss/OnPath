@@ -58,7 +58,9 @@ class BRouterEngine(
 
     /** Small LRU of recent results; guarded by [LOCK]. */
     /** The BRouter search running now ([searchProgress]); null = none. */
-    private class Running(val engine: BRouter, val goal: GeoPoint, val straightM: Double, val thread: Thread)
+    private class Running(val engine: BRouter, val goal: GeoPoint, val straightM: Double, val thread: Thread) {
+        val share = com.onpath.app.domain.SearchShare()
+    }
     @Volatile private var running: Running? = null
 
     /**
@@ -67,7 +69,8 @@ class BRouterEngine(
      * the open set – BRouter's app draws its search area from it): the frontier node nearest the goal, against the
      * straight distance start → goal. BRouter searches twice – a fast guide pass (`airDistanceCostFactor` > 0, ~20 % of
      * the time on a 98 km bike leg), then the exact pass (~80 %, its frontier closes in on the goal almost linearly) –
-     * so the guide pass maps to 0..[GUIDE_SHARE] and the exact pass to [GUIDE_SHARE]..1. It may go back between two
+     * so each fills its part ([com.onpath.app.domain.SearchShare], which also leaves out BRouter's island check: that one
+     * starts at the goal). It may go back between two
      * searches of one request (island retry): the caller keeps the highest value. Cheap (≤ 500 nodes); call it from any
      * thread except the searching one, a few times a second.
      */
@@ -85,8 +88,7 @@ class BRouterEngine(
             if (d < nearest) nearest = d
             i += 2
         }
-        val pass = (1.0 - nearest / r.straightM).coerceIn(0.0, 1.0)
-        return if (r.engine.airDistanceCostFactor > 0.0) pass * GUIDE_SHARE else GUIDE_SHARE + pass * (1.0 - GUIDE_SHARE)
+        return r.share.next(r.engine.airDistanceCostFactor > 0.0, 1.0 - nearest / r.straightM)
     }
 
     private val cache = object : LinkedHashMap<CacheKey, RouteResult>(CACHE_SIZE + 1, 0.75f, true) {
@@ -472,8 +474,6 @@ class BRouterEngine(
         /** An engine bug (details in the problem log): plain text, no exception message. */
         val UNEXPECTED: String get() = Txt.s(Res.string.plan_err_unexpected)
         private const val MIN_BUDGET_MS = 500L
-        /** [searchProgress]: BRouter's fast guide pass is this share of a search, the exact pass the rest. */
-        const val GUIDE_SHARE = 0.2
         /** Isolated ways skipped per request before giving up (each failed try is fast, ~0.1 s). */
         private const val MAX_ISLAND_SKIPS = 3
         /** BRouter retries a start on an island this often (its `freezeCount` limit) before "no track found". */

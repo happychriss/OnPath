@@ -184,15 +184,29 @@ private fun Bar(bar: FloatBar, modifier: Modifier) {
         return
     }
     // the route's bar in pieces (owner): one per leg routed, the finished ones green, the running one filled by the router's share
-    Row(size.semantics(mergeDescendants = true) { progressBarRangeInfo = ProgressBarRangeInfo(bar.filled / bar.pieces, 0f..1f) },
+    Row(size.semantics(mergeDescendants = true) { progressBarRangeInfo =
+        if (bar.running != null && bar.pieces == 1) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(bar.filled / bar.pieces, 0f..1f) },
         horizontalArrangement = Arrangement.spacedBy(if (bar.pieces > 1) 3.dp else 0.dp)) {
         for (k in 0 until bar.pieces) {
             val part = (bar.filled - k).coerceIn(0f, 1f)
             Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(OnPathColors.PaperDeep)) {
-                if (k == bar.running) LinearProgressIndicator(color = on, trackColor = OnPathColors.PaperDeep, modifier = Modifier.fillMaxSize().clip(CircleShape))
+                if (k == bar.running) RunningBar(on)
                 else if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).clip(CircleShape).background(on))
             }
         }
+    }
+}
+
+/**
+ * Nothing is measured: Android's calm bar. With the phone's animations off it would stand still at any place: then a stripe in
+ * the middle, which is neither a beginning nor an end (the planner: style.css, `prefers-reduced-motion`).
+ */
+@Composable
+private fun RunningBar(on: Color) {
+    if (android.animation.ValueAnimator.areAnimatorsEnabled())
+        LinearProgressIndicator(color = on, trackColor = OnPathColors.PaperDeep, modifier = Modifier.fillMaxSize().clip(CircleShape))
+    else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(STILL_STRIPE).clip(CircleShape).background(on))
     }
 }
 
@@ -248,5 +262,6 @@ private fun ButtonView(b: FloatButton, guarded: Boolean) {
 }
 
 private const val BAR_DP = 5
+private const val STILL_STRIPE = 0.3f
 private const val WAY_OUT_SHARE = 0.43f
 private const val UNFOLD_MS = 180

@@ -74,7 +74,10 @@ object WholeRoute {
  * take instead, which may name another one in turn (Plan: below the activity button instead of beside it, the whole
  * width above the map buttons – [FitPaddingRule]); the one that shows the route biggest wins ([FitPaddingRule.pick]).
  */
-data class FitPadding(val left: Int, val top: Int, val right: Int, val bottom: Int, val above: FitPadding? = null)
+data class FitPadding(val left: Int, val top: Int, val right: Int, val bottom: Int, val above: FitPadding? = null) {
+    /** The room whose middle lies [px] lower (negative: higher): a place centred again stays where its open menu moved it ([com.onpath.app.domain.PinMenuPlace.Decision.panPx]). */
+    fun middleMovedDown(px: Int): FitPadding = if (px >= 0) copy(top = top + 2 * px) else copy(bottom = bottom - 2 * px)
+}
 
 /**
  * One padding rule for every fit (opening a route, "Show whole route"): nothing of the route hides under the top

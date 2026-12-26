@@ -30,6 +30,7 @@ object SettingKeys {
     const val VOICE_HIKE = "voiceHike"
     const val POSITION_ON_ROUTE = "positionOnRoute"
     const val NAV_HOLD_MS = "navHoldMs"
+    const val NAV_HOLD_VER = "navHoldVer"
     const val NAV_LOCK = "navLock"
     const val MAP_THEME = "mapTheme"
     const val NAV_HEADING_UP = "navHeadingUp"
@@ -114,13 +115,14 @@ object StoredSettings {
     }
 
     /**
-     * The hold time of the tour's bar ([HoldSetting]); without the new key the old lock switch decides (off → 0, on → 1 s).
+     * The hold time of the tour's bar ([HoldSetting]); without the new key the old lock switch decides (off → 0, on → the default).
      * A value of the wrong type never crashes: the default, reported.
      */
     private fun navHoldMs(sp: KeyValueStore): Int = try {
         HoldSetting.fromPrefs(
             storedMs = if (sp.contains(SettingKeys.NAV_HOLD_MS)) sp.getInt(SettingKeys.NAV_HOLD_MS, HoldSetting.DEFAULT_MS) else null,
-            oldLock = if (sp.contains(SettingKeys.NAV_LOCK)) sp.getBoolean(SettingKeys.NAV_LOCK, true) else null)
+            oldLock = if (sp.contains(SettingKeys.NAV_LOCK)) sp.getBoolean(SettingKeys.NAV_LOCK, true) else null,
+            storedVersion = sp.getInt(SettingKeys.NAV_HOLD_VER, 1))
     } catch (e: ClassCastException) {
         Problems.warn("settings", "Setting navHoldMs / navLock unreadable, using ${HoldSetting.DEFAULT_MS} ms", e)
         HoldSetting.DEFAULT_MS
@@ -169,6 +171,7 @@ object StoredSettings {
         .putString(SettingKeys.JUNCTION_GUIDE, v.junctionGuide.name)
         .putBoolean(SettingKeys.POSITION_ON_ROUTE, v.positionOnRoute)
         .putInt(SettingKeys.NAV_HOLD_MS, v.navHoldMs).remove(SettingKeys.NAV_LOCK) // the old on/off switch, migrated by [navHoldMs]
+        .putInt(SettingKeys.NAV_HOLD_VER, HoldSetting.DEFAULT_VERSION)
         .putString(SettingKeys.MAP_THEME, v.mapTheme)
         .putBoolean(SettingKeys.NAV_HEADING_UP, v.navHeadingUp)
         .putString(SettingKeys.HIKE_PACE_LEVEL, v.hikePace.name)

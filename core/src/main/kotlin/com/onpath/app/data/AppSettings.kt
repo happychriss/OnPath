@@ -83,7 +83,7 @@ data class AppSettings(
     val positionOnRoute: Boolean = true,
     /**
      * Navigate: how long a button of the tour's bottom bar must be held until it fires (owner, the
-     * slider 0–2 s in 0,5 s steps, [HoldSetting]; replaces the lock on/off switch): 0 = off, a plain tap; default 1 s.
+     * slider 0–2 s in 0,5 s steps, [HoldSetting]; replaces the lock on/off switch): 0 = off, a plain tap; default 0,5 s.
      */
     val navHoldMs: Int = HoldSetting.DEFAULT_MS,
     /** Map theme key, see map/StyleLoader. Only "classic" is bundled; others = adb overrides. */

@@ -193,7 +193,8 @@ class CellTriggers(
      * A tour starts on the planned route [line] (F-OFF-02 "started route", owner: "new route – even without signal"):
      * what of its corridor is still missing – the loading was cancelled, the server failed, a part waited – is asked for
      * again (quiet; the background-download chip shows it, the mobile-data rule applies as for T4). A large
-     * corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the
+     * corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself, but its open
+     * question stays open. Returns the
      * cells asked for.
      */
     fun tourStarted(line: List<GeoPoint>, corridorCells: List<CellId>? = null, activity: Activity? = null): List<CellId> {
@@ -203,7 +204,7 @@ class CellTriggers(
         cells.keepCorridor(corridor) // a followed track's requests are the ones kept now, not an older plan's
         val all = needed(corridor)
         val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()
-        routeAsk = null
+        routeAsk = routeAsk?.takeIf { want.isEmpty() && all.isNotEmpty() && answerFor(corridor) == null && same(it.corridor.toSet(), corridor) }
         return if (want.isEmpty()) emptyList() else cells.request(want, CellReason.CORRIDOR, ownPoint = false)
     }
 
@@ -220,7 +221,12 @@ class CellTriggers(
     private fun bytesOf(want: List<CellId>): Long = want.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES }
 
     private fun answerFor(corridor: List<CellId>): Boolean? =
-        answered?.takeIf { (old, _) -> corridor.count { it in old } * 2 >= corridor.size }?.second
+        answered?.takeIf { (old, _) -> same(old, corridor) }?.second
+
+    private fun same(old: Set<CellId>, corridor: List<CellId>) = corridor.count { it in old } * 2 >= corridor.size
+
+    /** „Laden“ under the plan's offline line: the answer for this route is yes from now on, also after a „Später“. */
+    fun sayYes(line: List<GeoPoint>, activity: Activity?) { corridorOf(line, activity).takeIf { it.isNotEmpty() }?.let { answered = it.toSet() to true } }
 
     /** Whether [want] of the [corridor] loads now: below [ASK_BYTES] always, above it as answered; not answered yet = the question opens. */
     private fun mayLoad(line: List<GeoPoint>, corridor: List<CellId>, want: List<CellId>, activity: Activity?, ask: Boolean): Boolean {

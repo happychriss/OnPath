@@ -155,9 +155,13 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
     /** [TourDb.rename]. */
     fun rename(id: Long, name: String) { write(); exec("UPDATE tours SET name=? WHERE id=?", name, id) }
 
-    /** [TourDb.deleteTour]: the row, its points and its plan copy – gone for good. */
+    /** [TourDb.deletedForGood]. */
+    fun deletedForGood(): Set<String> = db.createStatement().use { s -> s.executeQuery(TourSchema.DELETED_UUIDS).use { r -> buildSet { while (r.next()) add(r.getString(1)) } } }
+
+    /** [TourDb.deleteTour]: the note of one from the bin, the row, its points and its plan copy – gone for good. */
     fun deleteTour(id: Long) {
         write()
+        exec(TourSchema.NOTE_DELETED, id)
         exec("DELETE FROM points WHERE tour_id=?", id); exec("DELETE FROM tours WHERE id=?", id); exec(TourSchema.PLAN_DELETE, id)
     }
 

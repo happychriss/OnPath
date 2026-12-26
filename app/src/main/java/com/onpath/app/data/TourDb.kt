@@ -92,6 +92,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
      * null (a normal route).
      * 9 → 10 (detour stitch): `tours.anchors` and `tour_plan.anchors` – a plan's hidden via points; every existing row null.
      * 10 → 11 (owner): `tour_plan.day` – the day of a multi-day route a recorded tour rode; every existing row null.
+     * 14 → 15: the table `deleted_tours` ([TourSchema.CREATE_DELETED]).
      * 11 → 12 (owner): `tours.trails` / `tour_plan.trails` – a plan's marked-trails level; every existing row null (the device's counts; filling it in would edit every synced plan).
      */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -128,6 +129,8 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         if (!db.isReadOnly) try { assignMissingUuids(db) } catch (e: Exception) { Problems.warn("db", "Tour ids for the backup not assigned", e) }
         // the plan copies' table (schema 6) must exist before My routes reads `has_plan` – also when the upgrade could not add it
         if (!db.isReadOnly) try { db.execSQL(TourSchema.CREATE_PLAN) } catch (e: Exception) { Problems.error("db", "Table of the followed plans not there", e) }
+        // the delete notes' table (schema 15): without it no tour could be deleted for good
+        if (!db.isReadOnly) try { db.execSQL(TourSchema.CREATE_DELETED) } catch (e: Exception) { Problems.error("db", "Table of the deleted tours not there", e) }
         // schema 10 – 13: a swallowed ALTER must not leave a database at version 10 / 11 without the columns (every route write would fail)
         if (!db.isReadOnly) for (step in TourSchema.stepsFrom(9)) addColumn(db, step, quiet = true)
     }
@@ -240,6 +243,11 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         return old.map { it.second }.filter { it.isNotEmpty() }
     }
 
+    /** uuids of the tours the user deleted for good ([TourSchema.CREATE_DELETED]). */
+    fun deletedForGood(): Set<String> = readableDatabase.rawQuery(TourSchema.DELETED_UUIDS, null).use { c ->
+        buildSet { while (c.moveToNext()) add(c.getString(0)) }
+    }
+
     fun getTour(id: Long): Tour? = readableDatabase.rawQuery(
         "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE id=?", arrayOf(id.toString())
     ).use { c -> if (c.moveToFirst()) readTour(c) else null }
@@ -334,10 +342,12 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         writableDatabase.update("tours", ContentValues().apply { put("name", name) }, "id=?", arrayOf(id.toString()))
     }
 
+    /** Removes a tour for good; one from the recycle bin leaves its note ([TourSchema.NOTE_DELETED]) in the same transaction. */
     fun deleteTour(id: Long) {
         val db = writableDatabase
         db.beginTransaction()
         try {
+            db.execSQL(TourSchema.NOTE_DELETED, arrayOf(id))
             db.delete("points", "tour_id=?", arrayOf(id.toString()))
             db.delete("tours", "id=?", arrayOf(id.toString()))
             db.execSQL(TourSchema.PLAN_DELETE, arrayOf(id))

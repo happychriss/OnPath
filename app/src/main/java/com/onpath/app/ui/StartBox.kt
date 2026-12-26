@@ -39,7 +39,7 @@ fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: Start
     val missing = if (!box.mapsMissing) null else now?.offlineTitle ?: Txt.s(if (loads) Res.string.plan_maps_loading else Res.string.plan_maps_not_all)
     return StartCard(FloatCardUi(
         title = if (box.straight) Txt.s(Res.string.plan_straight_title) else if (loads) Txt.s(Res.string.plan_maps_box_title) else missing ?: "",
-        time = now?.barLabel, bar = now?.let { FloatBar(it.percent, it.paused) }, status = now?.line, network = now?.network,
+        time = now?.barLabel, bar = now?.let { if (it.running) FloatBar(0, pieces = 1, running = 0) else FloatBar(it.percent, it.paused) }, status = now?.line, network = now?.network,
         texts = if (box.straight) listOfNotNull(Txt.s(Res.string.plan_straight_text), missing) else emptyList(),
         question = if (loads) Txt.s(Res.string.maps_ask_why_many) else null, answer = if (loads) Txt.s(Res.string.plan_maps_loading_why) else null,
         hint = if (loads) Txt.s(Res.string.plan_start_goes_on) else null,
