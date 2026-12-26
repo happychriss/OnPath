@@ -92,21 +92,21 @@ export class Reader {
   /** Where the areas are in the packs (build_index.py "pack"): area → [pack, offset, length, pack and offset of the house numbers]. */
   where() { return this.list(CELLS_KEY); }
 
-  /** One of the two lists of what lies where; asked for by several at once it is read once. */
-  list(key) {
-    let kept = this.memory.get(key);
-    if (!kept) {
+  /** One of the two lists of what lies where. Asked for by several at once it is read once – within this request: a worker must not wait for
+   *  what another request reads. */
+  async list(key) {
+    const kept = this.memory.get(key);
+    if (kept) return kept;
+    if (!this.flight.has(key)) this.flight.set(key, (async () => {
       this.reads++;
-      kept = (async () => {
-        const o = await this.store.get(key);
-        if (!o) throw new Error(`${key} is missing`);
-        this.bytes += o.size ?? 0;
-        return new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).json();
-      })();
-      this.memory.set(key, kept);
-      kept.catch(() => this.memory.delete(key)); // the next question tries again
-    }
-    return kept;
+      const o = await this.store.get(key);
+      if (!o) throw new Error(`${key} is missing`);
+      this.bytes += o.size ?? 0;
+      const list = await new Response(o.body.pipeThrough(new DecompressionStream("gzip"))).json();
+      this.memory.set(key, list);
+      return list;
+    })());
+    return this.flight.get(key);
   }
 
   /** A piece of the index (build_index.py "shards"); null: no word begins so. */

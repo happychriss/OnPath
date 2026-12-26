@@ -25,7 +25,7 @@ const store = {
 const FOUND_KM = { village: 3, town: 5, station: 1, address: 0.15, restaurant: 0.2, sight: 1, hotel: 0.5 }, WRONG_KM = 10, STREET_KM = 1;
 const memory = new Map(), counts = new Map(), costs = new Map();
 await search("x", HILDEN, new Reader(store, memory)); // the lists of what lies where into memory
-const kept = [...memory].filter(([k]) => k.endsWith(".json.gz")), where = await memory.get("cells.json.gz");
+const kept = [...memory].filter(([k]) => k.endsWith(".json.gz")), where = memory.get("cells.json.gz");
 const tables = await Promise.all(["towns", "peaks"].map(async (n) => new Names(await unpack((await store.get(`${n}.bin.gz`)).body.pipeThrough(new DecompressionStream("gzip"))))));
 const km = (a, b) => Math.hypot((a.lat - b.lat) * 111.3, (a.lon - b.lon) * 111.3 * Math.cos(a.lat * Math.PI / 180));
 const at = (names, i) => ({ lat: names.lat[i] / 1e5, lon: names.lon[i] / 1e5 });

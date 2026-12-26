@@ -110,6 +110,8 @@ test("a hut or peak is found without a town, written together, apart or with a m
 });
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
+  for (const q of ["Attraktion Neuschwanstein", "Sehenswürdigkeit Neuschwanstein", "Attraction Neuschwanstein"]) assert.equal((await ask(q)).rows[0].name, "Schloss Neuschwanstein", q);
+  assert.deepEqual((await ask("Gipfel Rothorn")).rows.map((r) => r.kind), ["peak", "peak"]);
   for (const q of ["Schloss Neuschwanstein", "Neuschwanstein", "Neuschwanstein Castle", "Château Neuschwanstein", "Schloss Neuschwanstien"]) assert.equal((await ask(q)).rows[0]?.name, "Schloss Neuschwanstein", q);
   assert.equal((await ask("Schloss Neuschwanstein")).rows[0].area, "DE", "the side of the border");
   assert.equal((await ask("Hotel Rheinadlon Hilden")).rows[0]?.name, "Rheinkempinski");
