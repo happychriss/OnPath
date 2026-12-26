@@ -33,7 +33,7 @@ paths:
   `OnPathColors`, sizes from `OnPathType` only. Dialogs only for decisions that can lose something. **No dark message
   bar**: a result goes where the user acted (`vm.say(text, NoticeKind, NoticePlace)` → `NoticeRouting`). Developer tools
   (Settings → About → Diagnostics) appear after 7 taps on the version in Settings → About (remembered; also in debug builds – testers get those).
-- **Map labels** in German (`name:de` → `name`). **UI texts EN + DE** (owner, `docs/i18n.md`): every user
+- **Place names**: the local one first, the app language's small beside it (`docs/i18n.md` „Place names“). **UI texts EN + DE** (owner, `docs/i18n.md`): every user
   text in `strings/…/composeResources/values[-de]/strings_<area>.xml` (Compose Multiplatform resources), used via
   `str(Res.string.x)` in Compose / `Txt.s(…)` elsewhere – no new hard-coded texts; review sheet round trip
   `tools/i18n/i18n.py export|import`. Diagnostics, Developer tools and the problem log stay English.

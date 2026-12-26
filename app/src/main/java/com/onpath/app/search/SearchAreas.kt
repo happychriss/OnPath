@@ -9,7 +9,8 @@ import java.io.File
 /**
  * One searchable map area: an installed map cell (key "cell-<id>", version = the cell's version, read from the
  * store generation [dir] – only what the cell owns) or the map package in the data folder (key "region", version =
- * size + mtime of its files, [cell] null – everything in [dir]).
+ * size + mtime of its files, [cell] null – everything in [dir]). The app's language is part of the version: it decides
+ * which name is shown ([PlaceNames]), so another language reads the areas again.
  */
 data class AreaSpec(val key: String, val version: String, val dir: File, val cell: CellId?) {
     val isRegion: Boolean get() = cell == null
@@ -29,11 +30,12 @@ data class AreaPlan(val areas: List<AreaSpec>, val installed: Set<CellId> = empt
          * or – without cells – the data folder. Never throws.
          */
         fun of(dataDir: File): AreaPlan {
-            val region = AreaSpec(REGION, OfflineIndex.signature(dataDir), dataDir, null)
+            val lang = "~" + com.onpath.strings.Txt.language()
+            val region = AreaSpec(REGION, OfflineIndex.signature(dataDir) + lang, dataDir, null)
             val gen = try { CellStore(dataDir).current()?.takeIf { it.cells.isNotEmpty() } } catch (e: Exception) {
                 Problems.warn("search", "Downloaded map areas unreadable; search uses the map package in the data folder", e); null
             } ?: return AreaPlan(listOf(region))
-            val cells = gen.cells.sortedBy { it.id }.map { AreaSpec("cell-${it.id.id}", it.version, gen.dir, it.id) }
+            val cells = gen.cells.sortedBy { it.id }.map { AreaSpec("cell-${it.id.id}", it.version + lang, gen.dir, it.id) }
             return AreaPlan(cells + if (gen.region.isNotEmpty()) listOf(region) else emptyList(), gen.cellIds)
         }
 
@@ -151,7 +153,7 @@ class SearchAreas(
                 d.exec("CREATE TABLE IF NOT EXISTS entry(rid INTEGER PRIMARY KEY AUTOINCREMENT, area TEXT NOT NULL, " +
                     "part INTEGER NOT NULL, cell INTEGER NOT NULL, pid TEXT, kind TEXT NOT NULL, sub TEXT, name TEXT, alt TEXT, " +
                     "lat REAL NOT NULL, lon REAL NOT NULL, ele INTEGER, len REAL, oh TEXT, phone TEXT, web TEXT, wiki TEXT, " +
-                    "cuisine TEXT, full TEXT)")
+                    "cuisine TEXT, full TEXT, second TEXT)")
                 d.exec("CREATE INDEX IF NOT EXISTS entry_area ON entry(area, part)")
                 d.exec("CREATE INDEX IF NOT EXISTS entry_pid ON entry(pid)")
                 d.exec("CREATE INDEX IF NOT EXISTS entry_lat ON entry(lat)")
@@ -185,22 +187,22 @@ class SearchAreas(
     private fun write(d: SearchDb, s: AreaSpec, c: Content, complete: Boolean) = d.transaction {
         d.exec("DELETE FROM entry WHERE area = ?", s.key)
         d.exec("DELETE FROM area WHERE key = ?", s.key)
-        d.prepare("INSERT INTO entry(area, part, cell, pid, kind, sub, name, alt, lat, lon, ele, len, oh, phone, web, wiki, cuisine, full) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").use { ins ->
+        d.prepare("INSERT INTO entry(area, part, cell, pid, kind, sub, name, alt, lat, lon, ele, len, oh, phone, web, wiki, cuisine, full, second) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").use { ins ->
             for (p in c.pois) {
                 val o = p.poi ?: p.toPoi()
                 ins.run(s.key, DiskIndex.PART_POI, SearchArea.pack(o.lat, o.lon), o.id, o.kind, null, o.name, null, o.lat, o.lon, o.ele,
-                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, emptyList()))
+                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, emptyList()), null)
             }
             for (i in c.places) {
                 val p = OfflineIndex.placeOf(i)
                 ins.run(s.key, DiskIndex.PART_PLACE, SearchArea.pack(p.lat, p.lon), p.id, p.kind, p.sub, p.name,
                     p.alt.joinToString(DiskIndex.ALT_SEP.toString()), p.lat, p.lon, p.ele, null, null, null, null, null, null,
-                    DiskIndex.fullOf(p.name, p.alt))
+                    DiskIndex.fullOf(p.name, p.alt), p.second)
             }
             for (t in c.trails) {
                 ins.run(s.key, DiskIndex.PART_TRAIL, SearchArea.pack(t.lat, t.lon), null, "trail", null, t.name, null, t.lat, t.lon,
-                    null, t.len, null, null, null, null, null, DiskIndex.fullOf(t.name, emptyList()))
+                    null, t.len, null, null, null, null, null, DiskIndex.fullOf(t.name, emptyList()), null)
             }
         }
         d.exec("INSERT INTO area(key, version, complete) VALUES (?, ?, ?)", s.key, s.version, if (complete) 1 else 0)
@@ -284,7 +286,7 @@ class SearchAreas(
     companion object {
         /** The index file in [dir]; another [SCHEMA] = built again. */
         const val FILE = "places.sqlite"
-        const val SCHEMA = "1"
+        const val SCHEMA = "2"
 
         /** Entries of the last index built in this process (0 = none yet) – cheap, for the health line. */
         @Volatile var entryCount: Int = 0

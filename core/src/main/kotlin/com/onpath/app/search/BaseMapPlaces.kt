@@ -16,11 +16,13 @@ import java.io.RandomAccessFile
  */
 object BaseMapPlaces {
 
-    /** One extracted named point: display name (German first), other names, kind, class, elevation. */
-    data class Item(val name: String, val alt: List<String>, val kind: String, val sub: String?, val lat: Double, val lon: Double, val ele: Int?)
+    /** One extracted named point: name and second name in the app's language ([PlaceNames]), every other name, kind, class, elevation. */
+    data class Item(val name: String, val alt: List<String>, val kind: String, val sub: String?, val lat: Double, val lon: Double, val ele: Int?,
+                    val second: String? = null)
 
     private val PLACE_CLASSES = setOf("city", "town", "village", "hamlet", "suburb", "neighbourhood", "quarter",
         "isolated_dwelling", "locality")
+    private val OTHER_NAMES = listOf("name", "name:de", "name_de", "name:it", "name_int", "name_en", "name:latin")
 
     fun read(file: File): List<Item> = readGrouped(file) { _, _, _ -> Unit }[Unit].orEmpty()
 
@@ -245,11 +247,11 @@ object BaseMapPlaces {
             "saddle" -> "saddle" to null
             else -> return null
         } else if (cls in PLACE_CLASSES) "place" to cls else return null
-        val full = s("name") ?: return null
-        val display = s("name:de") ?: s("name_de")?.takeIf { it != full } ?: full
-        val alt = listOfNotNull(full, s("name:it"), s("name_int"), s("name_en")).distinct().filter { it != display }
+        val names = PlaceNames.of(p) ?: return null
+        // found by every name the map knows, whatever the app's language
+        val alt = OTHER_NAMES.mapNotNull { s(it) }.distinct().filter { it != names.shown }
         val ele = (p["ele"] as? Number)?.toInt()
-        return Item(display, alt, kind, sub, lat, lon, ele)
+        return Item(names.shown, alt, kind, sub, lat, lon, ele, names.second)
     }
 
     private fun decodeValue(b: ByteArray, s: Int, e: Int): Any? {

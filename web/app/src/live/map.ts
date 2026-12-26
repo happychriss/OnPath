@@ -84,7 +84,7 @@ export class LiveMap {
     maplibregl.addProtocol('pmtiles', pmtiles.tile);
     const cells = new Cells(new URLSearchParams(location.search).get('data') ?? base + 'data/');
     maplibregl.addProtocol('cell', cells.protocol);
-    const s: StyleSpecification = (await overviewStyle(base, pmtiles)) ?? await (await fetch(base + 'style/onpath.json')).json();
+    const s: StyleSpecification = (await overviewStyle(base, pmtiles)) ?? await styleOf(await fetch(base + 'style/onpath.json'));
     s.glyphs = base + 'fonts/{fontstack}/{range}.pbf';
     s.sprite = base + 'sprites/onpath';
     return new LiveMap(cells.style(s), box, back, cells);

@@ -511,7 +511,7 @@ map.on('load', () => {
 // The style the app ships, pointed at web URLs; sources whose file is not there are left out (no blank errors).
 async function loadStyle(): Promise<StyleSpecification> {
   // cells: with the world overview below z10 when its files are deployed (overview.ts – the app's Overview.merge)
-  const s: StyleSpecification = (useCells ? await overviewStyle(base, pmtiles) : null) ?? await (await fetch(base + 'style/onpath.json')).json();
+  const s: StyleSpecification = (useCells ? await overviewStyle(base, pmtiles) : null) ?? await styleOf(await fetch(base + 'style/onpath.json'));
   plannerRouteZooms(s); // routes further out than on the phone (routezooms.ts, owner 2026-11-20)
   if (useCells) {
     s.glyphs = PACKED ? packedGlyphs(base) : base + 'fonts/{fontstack}/{range}.pbf';
