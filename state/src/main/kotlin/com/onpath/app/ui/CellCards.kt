@@ -269,6 +269,15 @@ object OverviewHintRule {
         return now.any { it == CellState.Requested || it is CellState.Queued || it is CellState.Building || it is CellState.Downloading || it == CellState.Installing } ||
             now.isNotEmpty() && now.none { it == CellState.None || it is CellState.Failed }
     }
+
+    /** × on the pill (Chriss 2026-12-26) counts for the areas without a map in view and their neighbours: a small pan does not bring it back. */
+    fun around(missing: Set<CellId>): Set<CellId> = missing.flatMap { c ->
+        val n = 1 shl c.z
+        (-1..1).flatMap { dx -> (-1..1).mapNotNull { dy -> (c.y + dy).takeIf { it in 0 until n }?.let { CellId((c.x + dx + n) % n, it, c.z) } } }
+    }.toSet()
+
+    /** The user closed the pill for every area of the view that has no detailed map ([missing]). */
+    fun closed(missing: Set<CellId>, closed: Set<CellId>): Boolean = missing.isNotEmpty() && closed.containsAll(missing)
 }
 
 /**

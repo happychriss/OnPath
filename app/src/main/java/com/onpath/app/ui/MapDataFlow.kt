@@ -705,6 +705,10 @@ class MapDataFlow(
     /** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */
     fun overviewOnly(south: Double, west: Double, north: Double, east: Double) = OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
 
+    /** Areas whose overview pill the user closed (this app run); a tap on the map or a point there still offers the map. */
+    var overviewClosed by mutableStateOf(emptySet<com.onpath.app.cells.CellId>()); private set
+    fun closeOverview(missing: Set<com.onpath.app.cells.CellId>) { overviewClosed = overviewClosed + OverviewHintRule.around(missing) }
+
     /** Every fix: T3 (first usable fix after start / return in Plan). */
     private fun cellsForFix(loc: android.location.Location) {
         val p = GeoPoint(loc.latitude, loc.longitude)

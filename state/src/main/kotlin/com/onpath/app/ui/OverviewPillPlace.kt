@@ -5,8 +5,8 @@ package com.onpath.app.ui
  * the loading sign stands above it in that block and never moves it. Only a message box in its place pushes it down ([topDp]). Pure, unit-tested.
  */
 object OverviewPillPlace {
-    /** Two lines: what is there, and the action with how much it is. */
-    const val HEIGHT_DP = 50
+    /** One line: the action with how much it is, and ×. */
+    const val HEIGHT_DP = 48
     const val EDGE_DP = 12
     /** The activity button: 48 dp at [EDGE_DP], plus a gap. */
     const val BESIDE_ACTIVITY_DP = EDGE_DP + 48 + 10

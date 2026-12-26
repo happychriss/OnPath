@@ -97,6 +97,16 @@ class OverviewHintRuleTest {
         assertTrue("a tap on the map still asks", flow.substringAfter("fun mapTapped(").substringBefore("\n    }").contains("loadAsk = LoadAsk("))
     }
 
+    /** Chriss 2026-12-26: × puts the pill away for this area; a small pan does not bring it back, another area has its own. */
+    @Test fun closedForThisAreaOnly() {
+        val far = CellId(cell.x + 3, cell.y)
+        val closed = OverviewHintRule.around(setOf(cell))
+        assertFalse(OverviewHintRule.closed(setOf(cell), emptySet()))
+        assertTrue(OverviewHintRule.closed(setOf(cell, CellId(cell.x + 1, cell.y - 1)), closed))
+        assertFalse(OverviewHintRule.closed(setOf(cell, far), closed))
+        assertEquals("the edge of the grid", 6, OverviewHintRule.around(setOf(CellId(0, 0))).size)
+    }
+
     @Test fun pillGoesBelowTheDownloadStrip() {
         assertEquals(120, OverviewPillPlace.topDp(rowTopDp = 120, stripBottomDp = null))
         assertEquals(150 + MessagePlacement.GAP_DP, OverviewPillPlace.topDp(rowTopDp = 120, stripBottomDp = 150))

@@ -233,7 +233,7 @@ fun MapScreen(
             }
         }
         val viewComing = rememberDerived(vm.cells.states, vm.cells.installed) { s, _ -> OverviewHintRule.coming(viewMissing, s) }.value || vm.mapData.hereChecking || vm.planRun.routing // a route brings its maps
-        val overviewOnly = rememberNoFlash(if (overviewView && !viewComing && !vm.mapData.loadWindowShown) Unit else null, remember { NoFlash<Unit>() }) != null
+        val overviewOnly = rememberNoFlash(if (overviewView && !viewComing && !vm.mapData.loadWindowShown && !OverviewHintRule.closed(viewMissing, vm.mapData.overviewClosed)) Unit else null, remember { NoFlash<Unit>() }) != null
         // the first-map card (owner): the map for here still loading / offline after the setup – at the
         // overview pill's place, which it replaces (they would say the same); no flash for a map that comes at once
         val firstCardTarget by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
@@ -255,7 +255,7 @@ fun MapScreen(
             // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
             if (overviewOnly && !viewComing && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
                 vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
-                OverviewPill(onLoad = { OverviewHintRule.target(cam.hintKey, viewMissing)?.let(vm.mapData::loadArea) },
+                OverviewPill(onLoad = { OverviewHintRule.target(cam.hintKey, viewMissing)?.let(vm.mapData::loadArea) }, onClose = { vm.mapData.closeOverview(viewMissing) },
                     Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
                         top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize), viewAmount)
             }

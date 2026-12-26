@@ -207,7 +207,7 @@ object StyleLoader {
     fun withOverview(styleJson: String, overviewFiles: Set<String>, cover: List<DoubleArray> = emptyList(),
                      packages: List<DoubleArray> = emptyList(),
                      exists: (String) -> Boolean = { File(it).isFile }): String =
-        OptionalSources.strip(Overview.merge(styleJson, overviewFiles, cover, packages), standIn = { true }, exists = exists)
+        OptionalSources.strip(RegionView.add(Overview.merge(styleJson, overviewFiles, cover, packages), cover, packages), standIn = { true }, exists = exists)
 
     /** Small but usable style: base map basics + route overlays, if the data files exist. */
     fun fallback(dataDir: File): String {
