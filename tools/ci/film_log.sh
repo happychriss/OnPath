@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # helper branch only, never on main: films and pictures into the job log
 adb logcat -d -s SURVEY:I AndroidRuntime:E | tail -60 | sed 's/^/SURV|/'
+adb logcat -d | grep -E ' (OnPath|SURVEY|NewcomerE2E|TestRunner) *: ' | grep -E 'Generation|Style load|Joined|Download (start|finished)|Failed to load|pbf|started:|finished:|network|Offline|hidden|stopped|installed|Requested' | cut -c1-330 | tail -250 | sed 's/^/GEN|/'
 grep -rh "<failure" -A12 app/build/outputs/androidTest-results | head -30 | sed 's/^/FAIL|/'
 adb pull /sdcard/e2e /tmp/e2e-pics >/dev/null 2>&1
 python3 - <<'P'
