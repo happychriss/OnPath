@@ -383,12 +383,27 @@ object SearchRanking {
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
             // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
             if (p.kind == "place" && (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it) == qFull }) score += OnlineRanking.EXACT_PLACE_BONUS
-            SearchHit(p, score, tier, d, false, part = match == null)
-        }
+            SearchHit(p, score, tier, d, false, part = p.exact?.not() ?: (match == null))
+        }.let { inOwnOrder(it) }
     }
 
-    /** Every word of [text] is in the place's name, other names, town, address, postcode or country. */
-    fun fullMatch(p: Place, text: String): Boolean = textMatch(SearchText.tokens(text), SearchText.normalize(text), onlineEntry(p)) != null
+    /**
+     * OnPath's own search ([OwnSearchFirst]) has weighed town, distance and house number already: its rows keep their order
+     * among each other – a row ranks at least as high as the ones behind it, on the shared scale. Also one that is only near the
+     * text before one that fits it: „Meraan“ is Meran, not the village in Tunisia with that name.
+     */
+    private fun inOwnOrder(hits: List<SearchHit>): List<SearchHit> {
+        val out = hits.toMutableList()
+        var next: SearchHit? = null // the own row behind; Photon's rows between them count for themselves
+        for (i in out.indices.reversed()) if (out[i].place.exact != null) {
+            next?.let { n -> if (ORDER.compare(out[i], n) >= 0) out[i] = out[i].copy(part = n.part, tier = n.tier, score = n.score + 0.001) }
+            next = out[i]
+        }
+        return out
+    }
+
+    /** The own search says so ([Place.exact]), else: every word of [text] is in the place's name, other names, town, address, postcode or country. */
+    fun fullMatch(p: Place, text: String): Boolean = p.exact ?: (textMatch(SearchText.tokens(text), SearchText.normalize(text), onlineEntry(p)) != null)
 
     /**
      * The offline [hits] with the places picked before and the favourites ([kept]) that fit every typed word, on the same

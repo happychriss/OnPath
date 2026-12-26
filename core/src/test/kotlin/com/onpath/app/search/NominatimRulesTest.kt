@@ -31,9 +31,7 @@ class NominatimRulesTest {
         assertEquals("Perth and Kinross, Schottland", p[1].address)
         assertEquals("street", p[2].kind); assertEquals("Hilden", p[2].town)
         assertTrue(p.all { it.source == Place.Source.ONLINE })
-    }
-
-    @Test fun brokenAnswerIsNoPlaces() {
+        // a broken answer is no places
         assertTrue(NominatimParser.parse("<html>busy</html>").isEmpty())
         assertTrue(NominatimParser.parse("{\"error\":\"x\"}").isEmpty())
     }
