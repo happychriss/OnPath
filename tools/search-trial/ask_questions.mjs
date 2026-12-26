@@ -7,7 +7,7 @@
 import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Names, queryWords, tokens, unpack } from "./src/names.js";
-import { cellsAround, KIND, parts, Reader, search } from "./src/search.js";
+import { cellsAround, houseIn, KIND, parts, Reader, search } from "./src/search.js";
 
 const [dir, list, ...flags] = process.argv.slice(2), HILDEN = { lat: 51.17, lon: 6.93 };
 const show = flags.includes("show");
@@ -53,8 +53,8 @@ async function known(kind, name, p, within) {
     if (poi) { if (named(names, name, p, within).length) return true; continue; }
     for (const i of named(names, words.join(" "), p, 5)) {
       if (!names.houseLen[i]) continue;
-      const from = at(names, i), houses = (await reader.houses(c, names.houseOff[i], names.houseLen[i])).split("\n").map((l) => l.split("\t"));
-      if (houses.some(([n, a, o]) => tokens(n).join("") === number && km(p, { lat: from.lat + a / 1e5, lon: from.lon + o / 1e5 }) < within)) return true;
+      const from = at(names, i), house = houseIn(await reader.houses(c, names.houseOff[i], names.houseLen[i]), number);
+      if (house && km(p, { lat: from.lat + house.at[0] / 1e5, lon: from.lon + house.at[1] / 1e5 }) < within) return true;
     }
   }
   return false;

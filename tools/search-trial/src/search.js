@@ -1,5 +1,5 @@
 // The search of the trial (README.md): the pieces of the index for the query's words, then the names of the areas it may mean, all at once.
-import { Names, nearPieces, oneMistake, queryWords, tokens, unpack, Where } from "./names.js";
+import { Names, nearPieces, oneMistake, plain, queryWords, tokens, unpack, Where } from "./names.js";
 
 const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and well-known sights by the letters of their words; the names of each area
 const LISTS = [PIECES, CELLS], MEMORY = 60e6; // bytes of names kept, of the 128 MB a worker has
@@ -17,13 +17,13 @@ const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side b
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const joins = (w) => [...JOIN].some((j) => j.length > 2 && oneMistake(w, j)); // "an derE rms"
-const EAT = "restaurant cafe bar fast_food", STAY = "hotel guest_house hostel";
+const EAT = "restaurant cafe bar fast_food bakery", STAY = "hotel guest_house hostel";
 const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"], ["peak", "gipfel peak"], ["museum attraction castle church", "attraktion attraction sehenswurdigkeit sehenswurdigkeiten sight"],
-  [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe"], [STAY, "hotel"], ["museum attraction castle", "museum musee museo muzeum"],
+  [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe restaurante restoran restorant kafe مطعم رستوران كافيه مقهى מסעדת מסעדה קפה ռեստորան რესტორანი"], [STAY, "hotel فندق מלון"], ["bakery cafe", "backerei boulangerie bakery panaderia padaria panetteria"], ["museum attraction castle", "museum musee museo muzeum"],
   // "Schloss Rambouillet" is "Château de Rambouillet" on the map, "Flughafen Bologna" is "Aeroporto di Bologna"
   ["castle museum attraction", "schloss burg festung castle chateau castello castillo castell castelo kasteel zamek hrad slot slott palais palast palace palazzo palacio"],
   ["church museum attraction", "kathedrale dom kirche basilika kloster abtei cathedral church basilica abbey monastery cathedrale eglise basilique abbaye cattedrale duomo chiesa abbazia catedral iglesia monasterio kerk katedra kosciol"],
-  ["airport", "flughafen airport aeroport aeroporto aeropuerto lufthavn flygplats lotnisko letiste letisko"]].flatMap(([k, l]) => l.split(" ").map((w) => [w, k])));
+  ["airport", "flughafen airport aeroport aeroporto aeropuerto lufthavn flygplats lotnisko letiste letisko"]].flatMap(([k, l]) => l.split(" ").flatMap(tokens).map((w) => [w, k])));
 // kinds of streets, often shortened or left out ("R Fogueteiros" for "Rua dos Fogueteiros")
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos street road rd drive dr lane ln court ct circle cir way boulevard parkway pkwy highway hwy terrace ter trail trl".split(" "));
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
@@ -166,9 +166,10 @@ export class Reader {
 }
 
 /** The house number of a query and its other words, without the postcode: "Hauptstr. 5 a, 40721 Hilden", "12 Rue des Clefs". */
-export function parts(text) {
-  const all = queryWords(text).slice(0, 12);
-  let at = all.findIndex((t, i) => /^\d{1,3}[a-z]?$/.test(t) && (i > 0 || all.length > 1));
+export function parts(asked) {
+  // "中山路12巷5號": the house is the number before "number"
+  const text = plain(asked), house = /(\d+)(?:[-之]\d+)?\s*[號号]/.exec(text), all = queryWords(house ? text.replace(/[號号]/g, " ") : text).slice(0, 12);
+  let at = house ? all.lastIndexOf(house[1]) : all.findIndex((t, i) => /^\d{1,3}[a-z]?$/.test(t) && (i > 0 || all.length > 1));
   if (at < 0) { // four digits are a postcode, unless a comma or the end follows
     const m = /[^\d,]\s(\d{4})\s*(,|$)/.exec(text);
     at = m ? all.indexOf(m[1]) : -1;
@@ -179,6 +180,19 @@ export function parts(text) {
   if (number && /^[a-z]$/.test(all[at + 1] ?? "") && all.length > at + 1 && /\d\s?[a-z]\s*(,|$)/i.test(text)) { number += all[at + 1]; skip = at + 1; }
   const named = all.filter((t, i) => (at < 0 || i < at || i > skip) && !/^\d{4,}$/.test(t) && !(number && /^\d+[a-z]?$/.test(t)));
   return { number, named };
+}
+
+/** Where the house [number] stands in a street's list, relative to the street: { number, at }; "648/12": either number. Without the house
+ *  itself, a line of numbers from one point to another ("12~30~2") tells about where. */
+export function houseIn(list, number) {
+  const lines = list.split("\n").map((l) => l.split("\t")), of = (l) => l && { number: l[0], at: [+l[1], +l[2]] };
+  const own = lines.find(([n]) => !n.includes("~") && tokens(n).join("") === number) ?? lines.find(([n]) => !n.includes("~") && tokens(n).includes(number));
+  if (own || !/^\d+$/.test(number)) return of(own);
+  for (const [range, a, o, a2, o2] of lines) {
+    const [from, to, step] = range.split("~").map(Number), k = (number - from) / (to - from);
+    if (step && k >= 0 && k <= 1 && (number - from) % step === 0) return { number, at: [Math.round(+a + k * (a2 - a)), Math.round(+o + k * (o2 - o))] };
+  }
+  return undefined;
 }
 
 /** The rows for [text]; [near]: the rough position. */
@@ -291,8 +305,8 @@ export async function search(text, near, reader) {
             const mask = own | s.mask | said;
             const own2 = h.mask & ~s.mask & ~said, missing = full & ~mask;
             if (!own2 || (s.typos && !(own2 & must))) continue; // together they say the whole query, the item more than the town
-            // one word that nobody knows may be missing beside a name that is said completely
-            if (missing && (h.typos || h.begun || !(own2 & must) || bits(full) < 3 && !number || bits(missing) > 1)) continue;
+            // one word that nobody knows may be missing beside a name that is said completely, of a longer question with its town two
+            if (missing && (h.typos || h.begun || !(own2 & must) || bits(full) < 3 && !number || bits(missing) > (s.mask && !s.typos && bits(full) > 4 ? 2 : 1))) continue;
             const dist = km(s.lat, s.lon, lat, lon);
             const v = names.imp[i] / 20 - 1.5 * h.cost + 1.2 * bits(h.mask) + Math.max(0, s.value) * 0.3 - (!s.mask ? 0.8 * Math.log10(1 + dist) : (s.mask & said) === s.mask ? Math.min(1, 0.03 * dist) : 0.12 * dist)
               + (said ? 1 : 0) + kindValue(kind) - (kind === "street" ? 0 : noStreet(names.name(i)));
@@ -344,9 +358,8 @@ async function finish(rows, number, reader, near) {
   }
   await reader.step("house numbers", () => Promise.all(pieces.map(async ([, r]) => {
     const list = await reader.houses(r.cell, r.names.houseOff[r.i], r.names.houseLen[r.i]);
-    const lines = list.split("\n").map((l) => l.split("\t"));
-    const line = lines.find(([n]) => tokens(n).join("") === number) ?? lines.find(([n]) => tokens(n).includes(number)); // "648/12": either number
-    if (line) r.house = { number: line[0], lat: r.lat + line[1] / 1e5, lon: r.lon + line[2] / 1e5, area: r.names.areaOf(r.i) };
+    const found = houseIn(list, number);
+    if (found) r.house = { number: found.number, lat: r.lat + found.at[0] / 1e5, lon: r.lon + found.at[1] / 1e5, area: r.names.areaOf(r.i) };
   })));
   for (const [row, r] of pieces) if (r.house && !row.number) Object.assign(row, r.house);
   // no town named: the streets that have the house first

@@ -146,14 +146,6 @@ jobs:
           set -o pipefail
           node tools/search-trial/time_service.mjs https://search-test.free-your-pictures.org data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 
-  probe: # not for main
-    if: inputs.action == 'questions'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: bash tools/search-trial/probe_areas.sh
-
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''
     runs-on: ubuntu-latest
@@ -162,7 +154,7 @@ jobs:
       fail-fast: false
       max-parallel: 3 # gentle to the download server, and leaves runners for everyone else
       matrix:
-        part: ${{ fromJSON(inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
+        part: ${{ fromJSON(inputs.countries == 'world' && '["us-west","us-south","us-midwest","us-northeast","canada-west","canada-east","canada-north","central-america","caribbean","brazil","south-america","africa-north","africa-west","africa-south","middle-east","india","south-asia","china","japan","korea-philippines","indonesia","oceania","russia-west","russia-east","europe-rest"]' || inputs.countries && '["try"]' || '["germany","france","italy","iberia","islands","poland","middle","alps","north","balkans","east"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Names from the OpenStreetMap extracts
@@ -179,11 +171,18 @@ jobs:
           mkdir names cells
           for c in $countries; do
             cc=${c%%:*}
-            curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/map.osm.pbf" "https://download.geofabrik.de/${c#*:}-latest.osm.pbf"
+            path=${c#*:} box=
+            if [[ "$path" == *@* ]]; then box=${path#*@} path=${path%@*}; fi # a part of the extract
+            if [ "$path" != "${got:-}" ]; then # the next box may be in the same one
+              curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o "$RUNNER_TEMP/whole.osm.pbf" "https://download.geofabrik.de/$path-latest.osm.pbf"
+              got=$path
+            fi
+            if [ -n "$box" ]; then osmium extract --no-progress --overwrite -b "$box" -o "$RUNNER_TEMP/map.osm.pbf" "$RUNNER_TEMP/whole.osm.pbf"
+            else ln -f "$RUNNER_TEMP/whole.osm.pbf" "$RUNNER_TEMP/map.osm.pbf"; fi
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
             /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
             tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
-            mv "cells/$cc.stations.tsv" "cells/$cc.places.tsv" "cells/$cc.sights.tsv" names/
+            mv cells/"$cc".*.tsv names/
             rm -rf "$RUNNER_TEMP/map.osm.pbf" names/*.osm.pbf "cells/$cc"
           done
           ls -l names
