@@ -11,9 +11,13 @@ import type * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, StyleSpecification } from 'maplibre-gl';
 import { PMTiles, type Protocol, type RangeResponse, type Source } from 'pmtiles';
 import { problem } from './diag';
+import { lang } from './i18n';
 
 const FILES = ['base.pmtiles', 'hillshade.pmtiles'];
 const ASSET = 'pmtiles://asset://overview/';
+
+/** The app's style in [r] for the page's language ({LANG}: which name the labels show small – the app: map/StyleLoader.kt). */
+export const styleOf = async (r: Response): Promise<StyleSpecification> => JSON.parse((await r.text()).replaceAll('{LANG}', lang));
 
 /**
  * The merged style when the overview files are deployed next to the page, else null (the plain style is used). The
@@ -29,7 +33,7 @@ export async function overviewStyle(base: string, protocol: Protocol): Promise<S
     r = await fetch(base + 'style/onpath-overview.json').catch(() => null); // expected: offline – the plain style
   }
   if (!r || !r.ok) return null;
-  const s = (await r.json()) as StyleSpecification;
+  const s = await styleOf(r);
   for (const src of Object.values(s.sources)) {
     const x = src as { url?: string };
     if (typeof x.url === 'string' && x.url.startsWith(ASSET)) {

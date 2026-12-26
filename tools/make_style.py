@@ -35,7 +35,24 @@ STYLE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"
 DEFAULT_THEME = "classic"
 
 T, Z = token, zoom
-NAME = ["coalesce", ["get", "name:de"], ["get", "name_de"], ["get", "name"]]
+# Labels of the base map (owner 2026-12-26): the LOCAL name, as on the signs; at towns and peaks the name in the app's
+# language small below it, when it is another one. The same rule in Kotlin: core search/PlaceNames.kt. {LANG} is replaced when
+# the style is loaded ("de" / "en"). The tiles fill name_de / name_en up with the local name where there is no own one;
+# name:nonlatin stands only at names in another script; the world overview has no local names and no name:latin.
+LOCAL = ["get", "name"]
+OWN = ["coalesce", ["get", "name_{LANG}"], LOCAL]
+# OWN is the whole local name or one whole language of it ("Meran" of "Merano - Meran", not "Rom" of "Roma")
+ON_SIGN = ["any", *(["in", ["concat", s, OWN, s], ["concat", s, LOCAL, s]] for s in (" - ", " – ", " / ", "/", ";"))]
+SIGN = ["case", ["any", ["!", ["has", "name:latin"]], ON_SIGN], OWN, LOCAL]
+OTHER_SCRIPT = ["has", "name:nonlatin"]
+# the second line with its line break; "" = none
+LATIN_LINE = ["case", ["!", OTHER_SCRIPT], "", ["concat", "\n", ["case", ["==", OWN, LOCAL], ["get", "name:latin"], OWN]]]
+SECOND_LINE = ["case", OTHER_SCRIPT, LATIN_LINE, ["any", ["!", ["has", "name:latin"]], ON_SIGN], "", ["concat", "\n", OWN]]
+SECOND_LOOK = {"font-scale": 0.75}
+ONE_NAME = ["format", SIGN, {}, LATIN_LINE, SECOND_LOOK]    # villages, waters, passes: a second line only for another script
+TWO_NAMES = ["format", SIGN, {}, SECOND_LINE, SECOND_LOOK]  # towns, cities (and peaks)
+# along a line there is no second line
+LINE_NAME = ["case", OTHER_SCRIPT, ["concat", SIGN, " · ", ["get", "name:latin"]], SIGN]
 # country labels left out when zoomed out (their names would cover their neighbours): ISO 3166 codes
 MICRO_STATES = ["AD", "LI", "MC", "SM", "VA", "MT", "JE", "GG", "IM", "FO", "AX", "GI"]
 
@@ -1530,17 +1547,17 @@ def labels():
     # water names
     layer(id_="waterway-label", type="symbol", source="base", **{"source-layer": "waterway"}, minzoom=13,
           filter=["==", ["get", "class"], "river"],
-          layout={"symbol-placement": "line", "text-field": NAME, "text-font": ITA, "text-size": 12,
+          layout={"symbol-placement": "line", "text-field": LINE_NAME, "text-font": ITA, "text-size": 12,
                   "symbol-spacing": 400, "text-letter-spacing": 0.05},
           paint={"text-color": T("label.water.color"), **h})
     layer(id_="water-label", type="symbol", source="base", **{"source-layer": "water_name"}, minzoom=10,
-          layout={"text-field": NAME, "text-font": ITA, "text-size": interp(10, 11, 15, 14),
+          layout={"text-field": ONE_NAME, "text-font": ITA, "text-size": interp(10, 11, 15, 14),
                   "text-max-width": 7},
           paint={"text-color": T("label.water.color"), **h})
     # road names
     layer(id_="road-label", type="symbol", source="base", **{"source-layer": "transportation_name"}, minzoom=14,
           filter=["!", ["in", ["get", "class"], ["literal", ["path", "track", "rail", "transit"]]]],
-          layout={"symbol-placement": "line", "text-field": NAME, "text-font": MINOR,
+          layout={"symbol-placement": "line", "text-field": LINE_NAME, "text-font": MINOR,
                   "text-size": interp(14, 10, 17, 12.5), "symbol-spacing": 300, "text-padding": 4},
           paint={"text-color": T("label.road.color"), **h})
     layer(id_="road-shield", type="symbol", source="base", **{"source-layer": "transportation_name"},
@@ -1555,7 +1572,8 @@ def labels():
     # saddles / passes
     layer(id_="pass-label", type="symbol", source="base", **{"source-layer": "mountain_peak"}, minzoom=12,
           filter=["all", ["==", ["get", "class"], "saddle"], ["has", "name"]],
-          layout={"text-field": ["case", ["has", "ele"], ["concat", NAME, "\n", ["to-string", ["get", "ele"]], " m"], NAME],
+          layout={"text-field": ["format", SIGN, {}, LATIN_LINE, SECOND_LOOK,
+                                 ["case", ["has", "ele"], ["concat", "\n", ["to-string", ["get", "ele"]], " m"], ""], {}],
                   "text-font": ITA, "text-size": 11,
                   "text-max-width": 8, "text-padding": 6},
           paint={"text-color": T("label.pass.color"), **h})
@@ -1563,7 +1581,7 @@ def labels():
     # peaks
     peak = ["all", ["in", ["get", "class"], ["literal", ["peak", "volcano"]]], ["has", "name"]]
     peak_text = ["format", "▲", {"font-scale": 0.8, "text-color": T("label.peak.icon.color")}, "\n", {},
-                 NAME, {}, "\n", {},
+                 SIGN, {}, SECOND_LINE, SECOND_LOOK, "\n", {},
                  ["case", ["has", "ele"], ["concat", ["to-string", ["get", "ele"]], " m"], ""],
                  {"font-scale": 0.85}]
     layer(id_="peak-label", type="symbol", source="base", **{"source-layer": "mountain_peak"}, minzoom=10,
@@ -1573,45 +1591,45 @@ def labels():
                   "text-padding": 8,
                   "symbol-sort-key": ["-", 0, ["coalesce", ["get", "ele"], 0]]},
           paint={"text-color": T("label.peak.color"), **h})
-    # places. Zoomed out (overview, docs/map-pipeline.md §9b): countries z2-6, capitals and big cities (OpenMapTiles
+    # places: countries stand on no sign, they are named in the app's language. Zoomed out (overview, docs/map-pipeline.md §9b): countries z2-6, capitals and big cities (OpenMapTiles
     # rank <= 3: Munich, Milan, Vienna …) z4-5, every city from z6, towns from z8. rank = 1 is the biggest; the
     # sort key places big ones first where labels collide. Lowest layer = lowest placement priority.
     place = ["get", "class"]
     by_rank = ["coalesce", ["get", "rank"], 99]
     layer(id_="place-country", type="symbol", source="base", **{"source-layer": "place"}, minzoom=2, maxzoom=7,
           filter=["all", ["==", place, "country"], ["!", ["in", ["coalesce", ["get", "iso_a2"], ""], ["literal", MICRO_STATES]]]],
-          layout={"text-field": NAME, "text-font": MED, "text-size": interp(2, 10, 6, 13),
+          layout={"text-field": OWN, "text-font": MED, "text-size": interp(2, 10, 6, 13),
                   "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-max-width": 6,
                   "text-padding": 6, "symbol-sort-key": by_rank},
           paint={"text-color": T("label.country.color"), **h})
     layer(id_="place-hamlet", type="symbol", source="base", **{"source-layer": "place"}, minzoom=12,
           filter=["in", place, ["literal", ["hamlet", "isolated_dwelling", "neighbourhood", "quarter", "locality"]]],
-          layout={"text-field": NAME, "text-font": MINOR, "text-size": interp(12, 10.5, 16, 13),
+          layout={"text-field": ONE_NAME, "text-font": MINOR, "text-size": interp(12, 10.5, 16, 13),
                   "text-max-width": 7, "text-padding": 4},
           paint={"text-color": T("label.hamlet.color"), **h})
     layer(id_="place-suburb", type="symbol", source="base", **{"source-layer": "place"}, minzoom=11, maxzoom=16,
           filter=["==", place, "suburb"],
-          layout={"text-field": NAME, "text-font": MED, "text-size": interp(11, 11, 15, 13),
+          layout={"text-field": ONE_NAME, "text-font": MED, "text-size": interp(11, 11, 15, 13),
                   "text-transform": "uppercase", "text-letter-spacing": 0.1, "text-max-width": 7},
           paint={"text-color": T("label.suburb.color"), **h})
     layer(id_="place-village", type="symbol", source="base", **{"source-layer": "place"}, minzoom=10,
           filter=["==", place, "village"],
-          layout={"text-field": NAME, "text-font": MED, "text-size": interp(10, 11, 14, 14, 16, 16),
+          layout={"text-field": ONE_NAME, "text-font": MED, "text-size": interp(10, 11, 14, 14, 16, 16),
                   "text-max-width": 7},
           paint={"text-color": T("label.village.color"), **h})
     layer(id_="place-town", type="symbol", source="base", **{"source-layer": "place"}, minzoom=8,
           filter=["==", place, "town"],
-          layout={"text-field": NAME, "text-font": MED, "text-size": interp(8, 11.5, 12, 15, 15, 18),
+          layout={"text-field": TWO_NAMES, "text-font": MED, "text-size": interp(8, 11.5, 12, 15, 15, 18),
                   "text-max-width": 7, "symbol-sort-key": by_rank},
           paint={"text-color": T("label.town.color"), **h})
     layer(id_="place-city", type="symbol", source="base", **{"source-layer": "place"}, minzoom=6, maxzoom=15,
           filter=["==", place, "city"],
-          layout={"text-field": NAME, "text-font": MED, "text-size": interp(6, 12.5, 10, 16, 14, 21),
+          layout={"text-field": TWO_NAMES, "text-font": MED, "text-size": interp(6, 12.5, 10, 16, 14, 21),
                   "text-max-width": 7, "symbol-sort-key": by_rank},
           paint={"text-color": T("label.city.color"), **h})
     layer(id_="place-city-major", type="symbol", source="base", **{"source-layer": "place"}, minzoom=4, maxzoom=6,
           filter=["all", ["==", place, "city"], ["any", ["<=", by_rank, 3], ["all", ["==", ["get", "capital"], 2], ["<=", by_rank, 6]]]],
-          layout={"text-field": NAME, "text-font": MED, "text-size": interp(4, 11, 6, 12.5),
+          layout={"text-field": TWO_NAMES, "text-font": MED, "text-size": interp(4, 11, 6, 12.5),
                   "text-max-width": 7, "symbol-sort-key": by_rank},
           paint={"text-color": T("label.city.color"), **h})
 

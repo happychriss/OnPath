@@ -318,7 +318,8 @@ await page.click('#menuSavePlan');
 await page.waitForFunction(() => document.getElementById('saveTitle')?.value?.includes('→'), null, { timeout: 30_000 }).catch(() => {});
 const proposed = await page.inputValue('#saveTitle');
 console.log('proposed name:', proposed);
-check(proposed === 'Vellau → Ifinger Hütte', 'Save proposes "Vellau → Ifinger Hütte" (RouteNamer)');
+// in English the whole local name of the bilingual village (docs/i18n.md „Place names“)
+check(proposed === 'Vellau - Velloi → Ifinger Hütte', 'Save proposes the two places by their local names (RouteNamer)');
 await page.click('#saveCancel');
 
 // A POI in view, away from the markers (a marker opens its own menu) and from an open menu or card (a click there is the menu's;

@@ -8,11 +8,18 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Locale
 
 class AddPreviewAndDataTest {
 
     private val a = GeoPoint(46.60, 11.10)
     private val b = GeoPoint(46.60, 11.20)
+
+    private fun <T> inGerman(block: () -> T): T {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        return try { block() } finally { Locale.setDefault(before) }
+    }
 
     /** Owner: with only a start the next point is the destination – the button says so, not "Add to route". */
     @Test fun buttonSaysWhatAddingDoes() {
@@ -62,13 +69,13 @@ class AddPreviewAndDataTest {
 
     @Test fun readsPeaksAndPlacesFromBaseMap() {
         val f = File(javaClass.classLoader!!.getResource("search/mini.pmtiles")!!.toURI())
-        val items = BaseMapPlaces.read(f)
+        val items = inGerman { BaseMapPlaces.read(f) }
         val byName = items.associateBy { it.name }
         assertEquals(setOf("Hohe Weiße", "Eisjöchl", "Meran", "Algund"), byName.keys) // cliff + country skipped, duplicate merged
         val peak = byName.getValue("Hohe Weiße")
         assertEquals("peak", peak.kind); assertEquals(3281, peak.ele)
         assertEquals(46.75, peak.lat, 0.0005); assertEquals(11.1, peak.lon, 0.0005)
-        assertTrue("Cima Bianca" in peak.alt)
+        assertTrue("${peak.alt}", "Hohe Weiße - Cima Bianca" in peak.alt)
         assertEquals("saddle", byName.getValue("Eisjöchl").kind)
         assertEquals("town", byName.getValue("Meran").sub)
         assertTrue("Merano" in byName.getValue("Meran").alt)
@@ -95,23 +102,23 @@ class AddPreviewAndDataTest {
             {"type":"Feature","geometry":{"type":"LineString","coordinates":[[11.12,46.68],[11.13,46.68]]},"properties":{"t":"n","name":"Algunder Waalweg","tier":1,"len":700}},
             {"type":"Feature","geometry":{"type":"LineString","coordinates":[[11.10,46.68],[11.11,46.68]]},"properties":{"t":"r","ref":"24"}}]}""")
         javaClass.classLoader!!.getResourceAsStream("search/mini.pmtiles")!!.use { File(dir, OfflineIndex.BASE).outputStream().use(it::copyTo) }
-        val idx = OfflineIndex.load(dir, dir)
+        val idx = inGerman { OfflineIndex.load(dir, dir) }
         val kinds = idx.entries.groupingBy { it.place.kind }.eachCount()
         assertEquals(1, kinds["hut"]); assertEquals(1, kinds["water"]); assertEquals(1, kinds["trail"]) // parts merged
         assertEquals(1, kinds["peak"]); assertEquals(2, kinds["place"])
         val hut = idx.entries.first { it.place.kind == "hut" }.place
         assertEquals(1960, hut.ele); assertEquals(listOf("Jun-Oct"), hut.openingHoursLines)
-        assertNotNull(File(dir, "search-places-v1.tsv").takeIf { it.isFile })
+        assertNotNull(File(dir, "search-places-v2.tsv").takeIf { it.isFile })
         // Second load comes from the cache, same result.
-        assertEquals(idx.entries.size, OfflineIndex.load(dir, dir).entries.size)
+        assertEquals(idx.entries.size, inGerman { OfflineIndex.load(dir, dir) }.entries.size)
         assertEquals("Algunder Waalweg", idx.search(SearchQuery("algunder waal", null, 46.68, 11.11)).first().place.name)
         assertEquals("Meran", idx.search(SearchQuery("merano", null, 46.68, 11.11)).first().place.name)
     }
 
     @Test fun cacheLineRoundTrip() {
-        val i = BaseMapPlaces.Item("Hohe\tWeiße", listOf("Cima | Bianca"), "peak", null, 46.75, 11.1, 3281)
+        val i = BaseMapPlaces.Item("Hohe\tWeiße", listOf("Cima | Bianca"), "peak", null, 46.75, 11.1, 3281, "Weiße | Wand")
         val back = OfflineIndex.parseCacheLine(OfflineIndex.cacheLine(i))!!
         assertEquals("Hohe Weiße", back.name); assertEquals(listOf("Cima / Bianca"), back.alt); assertEquals(3281, back.ele)
-        assertNull(back.sub)
+        assertNull(back.sub); assertEquals("Weiße / Wand", back.second)
     }
 }

@@ -4,11 +4,13 @@ import android.content.Context
 import android.util.Log
 import com.onpath.app.data.DataFiles
 import com.onpath.app.debug.Problems
+import com.onpath.strings.Txt
 import org.json.JSONObject
 import java.io.File
 
 /**
- * Builds the style JSON for a map theme ("classic"; others only as overrides), with {DATA_DIR} replaced.
+ * Builds the style JSON for a map theme ("classic"; others only as overrides), with {DATA_DIR} and {LANG} replaced
+ * ({LANG} = the app's language: the labels show the local name and, small, the one in this language).
  *
  * Styling is meant to change often, so the app looks for the theme file in this order:
  * 0. developer tools only: the test style `<dataDir>/dev/style.json` ([devStyleFile], tools/dev/push_style.sh);
@@ -183,7 +185,7 @@ object StyleLoader {
                 if (!json.trimStart().startsWith("{")) error("not JSON")
                 Log.i("OnPath", "Map style: $what")
                 lastLoaded = what
-                return withOverview(json.replace("{DATA_DIR}", dir), Overview.bundled(context), cover = cover, packages = packages)
+                return withOverview(json.replace("{DATA_DIR}", dir).replace("{LANG}", Txt.language()), Overview.bundled(context), cover = cover, packages = packages)
             } catch (e: Exception) {
                 Problems.warn("map", "Map style $what not usable, trying the next one", e)
             }
