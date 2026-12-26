@@ -10,7 +10,8 @@ their areas and the person's own side by side and, for an address, the numbers o
 in a row: towns (only after a start), areas, house numbers.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
-property more: `exact` is false when the row is only similar. Nothing found: 200 and no features. Errors: 400 and above.
+property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) and kinds that the
+service knows itself (`src/coverage.js`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
 
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
 important town stays beside them ("Bozn" begins "Bozner", but means Bozen).

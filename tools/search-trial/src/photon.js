@@ -1,3 +1,5 @@
+import { COVERAGE } from "./coverage.js";
+
 // The rows in the form of Photon's answer (GeoJSON), which the app already reads; "exact" is ours: false = only similar.
 const TAGS = {
   street: ["highway", "residential"], address: ["place", "house"], peak: ["natural", "peak"], hut: ["tourism", "alpine_hut"], train: ["railway", "station"],
@@ -16,6 +18,7 @@ export function photon(rows, language, limit) {
   const lang = /^[a-z]{2}$/.test(language ?? "") ? language : "en";
   return {
     type: "FeatureCollection",
+    coverage: COVERAGE,
     features: rows.slice(0, Math.max(1, limit)).map((r) => {
       const place = r.kind === "place" || r.kind === "hamlet", [osm_key, osm_value] = place ? ["place", r.sub === "area" ? "locality" : r.sub] : TAGS[r.kind] ?? ["other", r.kind];
       // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own
