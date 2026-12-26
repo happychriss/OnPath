@@ -9,7 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [hp] (donald 2026-12-26, fix/map-bar-measured, captain): parity reason (4) planner changed the same – the wait window's map part shows the routing data's bytes, else the calm running bar (loadoverlay.ts); the round-trip box already did. Nothing to do.
+- → [hp] (donald 2026-12-26, fix/map-bar-measured, captain): parity reason (4) planner changed the same – map part: routing data's bytes, else the calm bar (loadoverlay.ts). Nothing to do.
 - → [hp] (donald 2026-12-26, fix/route-bar-measured, Chriss): parity reason (4) planner changed the same – the route's bar is full only with the route: „prüfen“ runs the last piece (WebWait.kt), reduced motion shows a stripe in the middle (style.css). Nothing to do.
 - → [hp] (cloud 2026-12-26, feat/floating-window, Chriss): parity reason (4) planner changed the same – every wait on one floating card (floatcard.ts), on a computer in the middle of the browser window. Nothing to do.
 - → [hp] (cloud 2026-12-26, fix/flat-by-plus, Chriss): parity reason (4) planner changed the same – round-trip wish, ascent: „egal“ → + → „möglichst eben“ → + → 50 m …, − the same way back, rests at „egal“. Nothing to do.
@@ -46,7 +46,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **Map loading and round-trip search: the bar shows only what is measured** (captain 2026-12-26), branch fix/map-bar-measured (on top of fix/route-bar-measured): MapWaitRules, MapLoad, OneWait, StartBoxLoad, StartBox, SuggestWait, loadoverlay.ts; no merge before the captain's go
+- [donald] **Map loading, round-trip search: the bar shows only what is measured** (captain 2026-12-26), branch fix/map-bar-measured (on fix/route-bar-measured); no merge before the captain's go
 - [donald] **„Route wird berechnet“ stood full from the first moment** (Chriss 2026-12-26), branch fix/route-bar-measured: SearchShare + WaitBar (PlanStatus.kt), BRouterEngine.searchProgress, WaitRules, FloatCard, WebWait, style.css; no merge before the captain's go
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **search note only with the own search** (captain 2026-12-26, after train 16): branch `fix/search-note-own-only`: SearchSession, OnlineSearch, OwnSearch, strings_search; at a large font the note's text scrolls and OK stays in sight (MessageCard scrollText, SearchScreen). Parity: app only (reason 1, the note is for the own search, which only the app has; font scale is Android) – since 2026-12-26
