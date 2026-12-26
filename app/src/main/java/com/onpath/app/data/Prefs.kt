@@ -263,7 +263,12 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = StoredState.notificationsAnswered(store)
         set(v) = StoredState.setNotificationsAnswered(store, v)
 
-    /** The welcome ("Set up now / Later") was answered – it is shown once. */
+    /** „Los geht's“ on the welcome page ([com.onpath.app.ui.setup.WelcomePage]) was tapped – it is shown once. */
+    var welcomePageSeen: Boolean
+        get() = StoredState.welcomePageSeen(store)
+        set(v) = StoredState.setWelcomePageSeen(store, v)
+
+    /** The first start's guide was answered – it is shown once. */
     var setupWelcomeSeen: Boolean
         get() = StoredState.setupWelcomeSeen(store)
         set(v) = StoredState.setSetupWelcomeSeen(store, v)
@@ -272,6 +277,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var firstMapWhySeen: Boolean
         get() = StoredState.firstMapWhySeen(store)
         set(v) = StoredState.setFirstMapWhySeen(store, v)
+
+    /** „Abbrechen“ on the first map: no map for here by itself until the user asks for one ([com.onpath.app.ui.FirstMapReason]). */
+    var firstMapStopped: Boolean
+        get() = StoredState.firstMapStopped(store)
+        set(v) = StoredState.setFirstMapStopped(store, v)
 
     /** How often each system dialog was shown (location, notifications) – after a denial Android may stop showing it. */
     fun asks(what: String): Int = StoredState.asks(store, what)

@@ -8,7 +8,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.LooperMode
 import org.robolectric.annotation.SQLiteMode
 
 /**
@@ -17,7 +16,6 @@ import org.robolectric.annotation.SQLiteMode
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-@LooperMode(LooperMode.Mode.LEGACY)
 @SQLiteMode(SQLiteMode.Mode.LEGACY) // as the other Robolectric tests in this JVM (Paparazzi)
 class ScrollCaptureOffTest {
     @Test fun windowRootExcludesItselfAndItsViewsFromScrollCapture() {

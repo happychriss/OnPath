@@ -6,7 +6,8 @@ import com.onpath.app.debug.Problems
  * OnPath's own place search first, [next] (Photon) behind it (owner 2026-12-25): the own one covers Europe and is on trial in
  * „OnPath Test“ only ([OnlineServices.main] without its address = Photon alone). It answers in Photon's form with one
  * request instead of three. [next] is asked by itself when the own one fails, finds nothing or has no row that fits every
- * typed word ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). Fails only when [next] fails and the own one
+ * typed word ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). A search from outside
+ * Europe always asks both ([OwnSearchArea]): the place meant there is not in the own one, a namesake in Europe may be. Fails only when [next] fails and the own one
  * brought nothing.
  */
 class OwnSearchFirst(private val own: SearchProvider, private val next: SearchProvider) : SearchProvider {
@@ -16,7 +17,7 @@ class OwnSearchFirst(private val own: SearchProvider, private val next: SearchPr
         val mine = try { own.search(query, lat, lon, limit) } catch (e: Exception) {
             Problems.info("search", "OnPath's own search failed; Photon asked instead", e); emptyList()
         }
-        if (mine.any { SearchRanking.fullMatch(it, query) }) return mine
+        if (OwnSearchArea.contains(lat, lon) && mine.any { SearchRanking.fullMatch(it, query) }) return mine
         val more = try { next.search(query, lat, lon, limit) } catch (e: Exception) {
             if (mine.isEmpty()) throw e
             Problems.info("search", "Photon failed too; shown with the own search's rows that fit in part", e)
@@ -39,5 +40,19 @@ class OwnSearchProvider(private val userAgent: String, private val baseUrl: Stri
     companion object {
         /** Shorter than Photon's: a slow own search must not hold Photon back for long. */
         const val TIMEOUT_MS = 2_500
+    }
+}
+
+/**
+ * Where the own search may answer alone: Europe, drawn roughly and rather too small – outside it Photon is only asked as well.
+ * A box from the Azores to Moscow without North Africa, the Levant and Greenland; the Canaries and Madeira lie outside.
+ */
+object OwnSearchArea {
+    fun contains(lat: Double, lon: Double): Boolean = lat in 34.0..72.0 && lon in -32.0..40.0 && when {
+        lon < -10.0 -> lat < 67.5 // Greenland's coast; Iceland and the Azores are in
+        lon < -1.0 -> lat > 35.97 // Morocco; Tarifa is in
+        lon < 11.6 -> lat > 37.6 // Algeria, Tunisia; Sicily lies east of it
+        lon > 35.0 -> lat > 37.0 // Syria, Lebanon; Cyprus is in
+        else -> true
     }
 }

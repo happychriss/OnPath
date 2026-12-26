@@ -496,7 +496,7 @@ object WebWaitFaces {
 }
 
 /**
- * The sign of a map sent to the background with „Im Hintergrund laden“ (the app's MapBackground, F-PLAN-33; planner
+ * The sign of a map sent to the background with „Weitermachen“ (the app's MapBackground, F-PLAN-33; planner
  * 2026-12-04): its words, look and whether a tap opens the window – MapBackground.label, never the page's own.
  */
 object WebBgSign {

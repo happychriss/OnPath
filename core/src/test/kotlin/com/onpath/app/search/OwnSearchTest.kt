@@ -45,6 +45,15 @@ class OwnSearchTest {
             assertEquals("one request", 1, asked.size)
             assertTrue("only the rough position goes out: $asked", asked[0].contains("lat=${PhotonProvider.coarse(46.684213)}&lon=${PhotonProvider.coarse(11.144987)}&"))
 
+            // from outside Europe Photon is asked as well (owner on Sal, Cape Verde), also with a full match
+            asked.clear()
+            assertEquals(listOf("Gasthof Rose", "Rose"), both.search("Rose Meran", 16.73, -22.94).map { it.name })
+            assertTrue(photonAsked() && asked.any { it.startsWith("/own/") })
+            for ((lat, lon) in listOf(51.17 to 6.94, 46.67 to 11.16, 36.01 to -5.60, 37.6 to 15.1, 35.5 to 12.6, 34.9 to 33.6, 64.1 to -21.9, 38.5 to -28.6, 71.0 to 25.8))
+                assertTrue("in Europe: $lat, $lon", OwnSearchArea.contains(lat, lon))
+            for ((lat, lon) in listOf(16.73 to -22.94, 28.1 to -15.4, 35.77 to -5.8, 36.75 to 3.06, 36.8 to 10.18, 33.9 to 35.5, 40.7 to -74.0, 70.5 to -22.0, -33.9 to 18.4))
+                assertFalse("outside: $lat, $lon", OwnSearchArea.contains(lat, lon))
+
             own = { 200 to answer() }
             assertEquals("nothing found", listOf("Gasthof Rose"), ask())
             own = { 200 to answer(place(3, "Rosengarten", "Bozen", 46.5, false), place(2, "Gasthof Rose", "Bozen", 46.68, false)) }

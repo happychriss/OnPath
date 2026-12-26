@@ -106,7 +106,7 @@
     <string name="maps_row_area_south">Gebiet im Süden</string>
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
-    <string name="maps_to_background">Im Hintergrund laden</string>
+    <string name="maps_to_background">Weitermachen</string>
     <string name="maps_sign_route">Route lädt</string>
     <string name="maps_sign_around">Umgebung lädt</string>
     <string name="maps_sign_loading">Karte lädt</string>
@@ -135,15 +135,15 @@
     <string name="maps_server_day_limit">Kartenserver hat sein Tageslimit erreicht – weiter ab %1$s Uhr. Fertige Karten laden weiter.</string>
     <string name="maps_server_builds_off">Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter.</string>
 
-    <!-- Laden im Hintergrund -->
+    <!-- Was gerade lädt -->
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>
     <string name="maps_bg_areas_count">%1$d von %2$d Kartenbereichen</string>
     <string name="maps_bytes_count">%1$d von %2$d MB</string>
     <string name="maps_bytes">%1$d MB</string>
     <string name="maps_bytes_under">unter %1$d MB</string>
     <string name="maps_bytes_got">%1$d MB geladen, insgesamt unter %2$d MB</string>
-    <string name="maps_bg_chip_click">Downloads im Hintergrund anzeigen</string>
-    <string name="maps_bg_dialog_title">Laden im Hintergrund</string>
+    <string name="maps_bg_chip_click">Anzeigen, was gerade lädt</string>
+    <string name="maps_bg_dialog_title">Wird gerade geladen</string>
     <string name="maps_bg_newer_ready">Neuere Karte in etwa %1$d min bereit.</string>
     <string name="maps_group_areas">%1$s (%2$d Gebiete)</string>
     <string name="maps_name_near">bei %1$s</string>
@@ -161,6 +161,11 @@
     <string name="maps_phase_preparing">wird vorbereitet</string>
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>
+    <string name="maps_first_note">Danach auch ohne Netz verfügbar.</string>
+    <string name="maps_first_ask_why">Warum lädt OnPath die Karte?</string>
+    <string name="maps_first_ask_longer">Warum dauert es länger?</string>
+    <string name="maps_first_goes_on">Die Karte lädt dabei weiter.</string>
+    <string name="maps_first_why_slow">Die Daten kommen gerade langsam an.</string>
     <string name="maps_first_why_loading">Damit dein Standort auf deinem Handy bleibt, laden wir jetzt die Karte herunter.</string>
     <string name="maps_first_why_offline">Damit dein Standort auf deinem Handy bleibt, lädt OnPath die Karte herunter, sobald du online bist.</string>
     <string name="maps_first_why_sent">Übertragen wird dabei nur deine ungefähre Gegend (größer als 5 × 5 km), niemals dein genauer Standort.</string>

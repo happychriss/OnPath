@@ -51,11 +51,13 @@ object StateKeys {
     const val VOICE_FIX = "voiceFix"
     const val VOICE_DETAIL = "voiceDetail"
     const val VIBRATION_FELT = "vibrationFelt"
+    const val WELCOME_PAGE_SEEN = "welcomePageSeen"
     const val BRAND_STEPS_DONE = "brandStepsDone"
     const val BRAND_ANSWERED = "brandAnswered"
     const val NOTIFICATIONS_ANSWERED = "notificationsAnswered"
     const val SETUP_WELCOME_SEEN = "setupWelcomeSeen"
     const val FIRST_MAP_WHY_SEEN = "firstMapWhySeen"
+    const val FIRST_MAP_STOPPED = "firstMapStopped"
     const val LAST_SEEN_AT = "lastSeenAt"
     const val LAST_SEEN_OK = "lastSeenOk"
     const val DEV_TOOLS_UNLOCKED = "devToolsUnlocked"
@@ -185,6 +187,9 @@ object StoredState {
     fun vibrationFelt(s: KeyValueStore): Felt = com.onpath.app.debug.enumOrNull<Felt>(s.getString(StateKeys.VIBRATION_FELT, null), "settings") ?: Felt.UNKNOWN
     fun setVibrationFelt(s: KeyValueStore, v: Felt) = s.putStr(StateKeys.VIBRATION_FELT, v.name)
 
+    fun welcomePageSeen(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.WELCOME_PAGE_SEEN, false)
+    fun setWelcomePageSeen(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.WELCOME_PAGE_SEEN, v)
+
     fun brandStepsDone(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.BRAND_STEPS_DONE, false)
     fun setBrandStepsDone(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.BRAND_STEPS_DONE, v)
     fun brandAnswered(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.BRAND_ANSWERED, false)
@@ -195,6 +200,8 @@ object StoredState {
     fun setSetupWelcomeSeen(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.SETUP_WELCOME_SEEN, v)
     fun firstMapWhySeen(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.FIRST_MAP_WHY_SEEN, false)
     fun setFirstMapWhySeen(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.FIRST_MAP_WHY_SEEN, v)
+    fun firstMapStopped(s: KeyValueStore): Boolean = s.getBoolean(StateKeys.FIRST_MAP_STOPPED, false)
+    fun setFirstMapStopped(s: KeyValueStore, v: Boolean) = s.putBool(StateKeys.FIRST_MAP_STOPPED, v)
 
     fun asks(s: KeyValueStore, what: String): Int = s.getInt(StateKeys.asks(what), 0)
     fun countAsk(s: KeyValueStore, what: String) = s.edit().putInt(StateKeys.asks(what), asks(s, what) + 1).apply()

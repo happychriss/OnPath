@@ -1181,5 +1181,40 @@
     "priority": 1,
     "confidence": "sicher",
     "decided": "Owner 2026-12-25 (onboarding texts)"
+  },
+  "maps_first_note": {
+    "area": "Map loading",
+    "context": "First start, the map sheet, line under the title: once loaded, the map works without a network",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (first map sheet)"
+  },
+  "maps_first_ask_why": {
+    "area": "Map loading",
+    "context": "First start, the map sheet: the line that folds out why OnPath loads a map (maps_first_why_loading / _offline + _sent)",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (first map sheet)"
+  },
+  "maps_first_ask_longer": {
+    "area": "Map loading",
+    "context": "First start, the map sheet: the same line while the server builds the map or the data comes slowly; not „this time“ – it is the first",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (first map sheet)"
+  },
+  "maps_first_goes_on": {
+    "area": "Map loading",
+    "context": "First start, the map sheet: small line above the button „Continue“ (maps_to_background)",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (first map sheet)"
+  },
+  "maps_first_why_slow": {
+    "area": "Map loading",
+    "context": "First start, the map sheet, folded out when the load takes longer than announced; the cause (phone's network or server) is not known, so never „your network is slow“",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-12-25 (first map sheet)"
   }
 }

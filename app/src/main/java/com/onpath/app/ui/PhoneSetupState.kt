@@ -91,14 +91,24 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
         setupGuide = SetupGuide.single(id); voiceTest = null
     }
 
+    /** The welcome page stands over the first start's guide ([com.onpath.app.ui.setup.WelcomePage]) until „Los geht's“. */
+    var welcomeOpen by mutableStateOf(false)
+        private set
+
+    /** „Los geht's“ on the welcome page: the guide's first page comes; the welcome never comes again. */
+    fun welcomeDone() {
+        prefs.welcomePageSeen = true
+        welcomeOpen = false
+    }
+
     /**
-     * The first start (owner): the first missing step is the first page, no welcome page before it; with the
-     * location allowed already nothing comes. Asked once ([com.onpath.app.data.Prefs.setupWelcomeSeen]), from the first answer on.
+     * The first start (owner): the welcome page once, then the first missing step; with the location allowed already
+     * (an update, a restored phone) nothing comes. Asked once ([com.onpath.app.data.Prefs.setupWelcomeSeen]), from the first answer on.
      */
     fun firstStart() {
         if (prefs.setupWelcomeSeen || setupGuide != null) return
         if (phone.location != LocationGrant.NONE) prefs.setupWelcomeSeen = true
-        else openSetup(Purpose.FIRST_SETUP)
+        else { welcomeOpen = !prefs.welcomePageSeen; openSetup(Purpose.FIRST_SETUP) }
     }
 
     private fun firstStartSeen() {
@@ -179,7 +189,7 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
     /** Closes the guide (Back, Close). */
     fun closeSetup() {
         firstStartSeen()
-        setupGuide = null; voiceTest = null
+        setupGuide = null; voiceTest = null; welcomeOpen = false
         setupThen = null
     }
 

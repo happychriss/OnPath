@@ -218,6 +218,13 @@ object OverviewHintRule {
     /** Share of the sampled points without detailed map from which the hint shows. */
     const val MIN_SHARE = 0.3
 
+    /** How near the view is, the map key's last value: 1 = the hint may show, [FAR] = only [near] a stopped first map, 0 = too far. */
+    fun nearness(zoom: Double): Double = if (zoom >= MIN_ZOOM) 1.0 else if (zoom >= com.onpath.app.domain.FarView.ZOOM - 0.1) FAR else 0.0
+    private const val FAR = 0.5
+
+    /** Near enough for the hint: from [MIN_ZOOM] – with the first map stopped ([firstMapStopped]) already where a place without its map is shown. */
+    fun near(nearness: Double, firstMapStopped: Boolean): Boolean = nearness >= 1.0 || firstMapStopped && nearness >= FAR
+
     /** Sample points (lat, lon) over the box, cell centres of a [GRID] × [GRID] grid. */
     fun samples(south: Double, west: Double, north: Double, east: Double): List<Pair<Double, Double>> =
         (0 until GRID).flatMap { i -> (0 until GRID).map { j ->
