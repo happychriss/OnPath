@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -26,7 +27,7 @@ abstract class StartBoxProgressGallery(private val fontScale: Float = 1f, privat
     @get:Rule val paparazzi = ShotGallery.paparazzi(fontScale)
 
     @Composable private fun Slot(m: StartCard) = OnPathTheme {
-        Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth)) { FloatCard(m.ui, m.buttons) }
+        Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth).heightIn(max = 800.dp)) { FloatCard(m.ui, m.buttons) }
     }
 
     private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null, bar: String? = null) =
