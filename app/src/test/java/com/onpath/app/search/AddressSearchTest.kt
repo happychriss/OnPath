@@ -113,6 +113,8 @@ class AddressSearchTest {
         assertEquals("Meran", p.municipality)
         assertTrue(com.onpath.app.ui.search.resultSubtitle(SearchHit(p, 0.0, 3, 1200.0, false))
             .startsWith("Address · Meran · "))
+        // a place's second name stands there too
+        assertTrue(com.onpath.app.ui.search.resultSubtitle(SearchHit(p.copy(second = "Hohenelbe"), 0.0, 3, 1200.0, false)).contains(" · Hohenelbe · "))
         // no village near: the municipality is the name, nothing repeated on line 2
         val bz = find("via Roma 3 Bolzano").first().place
         assertEquals("Bozen", bz.village)

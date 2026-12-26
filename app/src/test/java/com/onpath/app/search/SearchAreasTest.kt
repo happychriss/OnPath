@@ -3,6 +3,7 @@ package com.onpath.app.search
 import com.onpath.app.cells.CellFixtures
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellStore
+import com.onpath.strings.Txt
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -13,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.Locale
 
 /**
  * Per-area offline search index (a full rebuild after every map store generation is too slow):
@@ -100,6 +102,17 @@ class SearchAreasTest {
         assertEquals(1, again.lastStats!!.extracted); assertEquals(1, again.lastStats!!.removed)
         assertTrue(idx3.places().any { it.name == "Zoggler Hütte" })
         assertEquals(1, File(files, "search-areas").listFiles()!!.size)
+        // another app language: the names are read again, the same places stay
+        val before = idx3.places()
+        val locale = Locale.getDefault()
+        try {
+            Locale.setDefault(if (Txt.language() == "de") Locale.US else Locale.GERMANY)
+            val idx4 = again.build(AreaPlan.of(dir))
+            assertEquals(1, again.lastStats!!.extracted)
+            assertEquals(before.map { it.id }, idx4.places().map { it.id })
+            assertEquals(OfflineIndex.load(dir, tmp.newFolder()).entries.map { it.place }, idx4.places())
+            assertTrue(before.map { it.name } != idx4.places().map { it.name })
+        } finally { Locale.setDefault(locale) }
     }
 
     /** A damaged or foreign index file is deleted and built again – same index, no crash. */

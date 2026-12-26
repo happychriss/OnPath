@@ -320,7 +320,7 @@ class BrokenAppFilesTest {
             val cacheDir = File(root, "cache").apply { mkdirs() }
             val base = File(root, "base.pmtiles").apply { writeBytes(ByteArray(300) { 7 }); setLastModified(1_700_000_000_000L) } // not a PMTiles file: no places, no throw
             assertTrue(OfflineIndex.baseMapPlaces(base, cacheDir).isEmpty())
-            val cacheKey = "${base.length()}:${base.lastModified()}"
+            val cacheKey = cacheDir.listFiles()!!.single().readLines().first()
             val line = OfflineIndex.cacheLine(com.onpath.app.search.BaseMapPlaces.Item("Meran", listOf("Merano"), "place", "town", 46.67, 11.16, 325))
             File(cacheDir.listFiles()!!.single().path).writeText("$cacheKey\n$line\n")
             return Triple(base, cacheDir, cacheKey to line)

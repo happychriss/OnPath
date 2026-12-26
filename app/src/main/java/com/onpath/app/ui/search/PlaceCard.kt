@@ -70,7 +70,7 @@ fun PlaceCard(ui: PlaceCardUi, actions: PlaceCardActions, modifier: Modifier = M
                 Column(Modifier.weight(1f)) {
                     Text(p.title(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(kind.label + (p.ele?.let { " · $it m" } ?: "") + (p.municipality?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium,
+                    Text(kind.label + (p.second?.let { " · $it" } ?: "") + (p.ele?.let { " · $it m" } ?: "") + (p.municipality?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium,
                         color = color, maxLines = 1)
                 }
                 IconButton(onClick = actions.onClose, modifier = Modifier.size(48.dp)) {
