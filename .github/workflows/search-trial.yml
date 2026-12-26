@@ -178,7 +178,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Question lists from GeoNames, Overture and Wikidata
+      - name: Question lists from GeoNames and Overture
         run: |
           set -euo pipefail
           mkdir geonames questions
@@ -189,7 +189,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/questions_overture.py questions/overture.tsv
-          python3 tools/search-trial/questions_sights.py questions/sights.tsv
+          cp tools/search-trial/questions-sights.tsv questions/sights.tsv # from Wikidata, drawn once
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: search-questions

@@ -4,7 +4,7 @@
   questions_sights.py OUT.tsv      # format: questions.py
 
 How well known a place is: the number of Wikipedias (and sisters) that write about it. A sample of every sort, so that the
-many churches do not decide the result. Wikidata changes daily: another day gives a slightly different list.
+many churches do not decide the result. Wikidata changes daily, so the list is drawn once and kept: questions-sights.tsv.
 """
 import json
 import math
