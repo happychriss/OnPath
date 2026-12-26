@@ -33,6 +33,7 @@ import com.onpath.strings.maps_to_background
 import com.onpath.strings.common_cancel
 import com.onpath.strings.maps_card_offline
 import com.onpath.strings.nav_action_pause
+import com.onpath.strings.nav_change_plan
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
@@ -168,6 +169,21 @@ class NewcomerE2ETest : E2EBase() {
             android.util.Log.i("NewcomerE2E", "PROOF z$z features $ids")
             n.pic("proof-zoom-$z")
         }
+        // the network comes back on the way: does Navigate's map get the area?
+        n.network(true)
+        val own = CellId.at(meran)!!
+        waitUntil("the own area is downloaded on the way", 6 * 60_000L, onTimeout = { n.pic("proof-not-downloaded"); "own ${n.ownState(own).label()}; ${state()}" }) {
+            n.ownState(own).let { it == CellState.Downloaded || it is CellState.Ready }
+        }
+        onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(46.6690, 11.1600), 14.0)) }
+        pause(20_000, "time to join, if it did")
+        android.util.Log.i("NewcomerE2E", "PROOF own area in Navigate after the network came back: ${n.ownState(own).label()}")
+        n.pic("proof-online-navigate")
+        holdButton(Txt.s(Res.string.nav_change_plan))
+        waitUntil("Plan during the tour", 15_000, onTimeout = { n.pic("proof-no-plan"); state() }) { n.read { it.tourSession.mode == AppMode.PLAN } }
+        waitUntil("the area joins in Plan", 60_000, onTimeout = { n.pic("proof-not-joined"); state() }) { n.ownState(own) is CellState.Ready }
+        pause(4_000, "draws")
+        n.pic("proof-online-plan")
     }
 
     @Test fun newcomerStartOffline() {
