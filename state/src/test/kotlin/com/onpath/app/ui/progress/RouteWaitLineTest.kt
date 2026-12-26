@@ -30,7 +30,7 @@ class RouteWaitLineTest {
     @Test fun theEstimateStandsAtTheBarNotInTheSentence() {
         // 90 s estimate → „etwa 1–2 min“ before; its upper end 135 s, 42 s run: 93 s left → „2 Min.“
         val w = ui(42, 90.0).window
-        assertEquals("the time left at the bar's right end", "2 Min.", w.barLabel)
+        assertEquals("the time left at the bar's right end", "Noch ca. 2 Min.", w.barLabel)
         assertNoNumber("with an estimate", w.line)
         assertEquals(1, w.pieces)
         assertEquals(WaitStepState.NOW, w.steps[0].state)

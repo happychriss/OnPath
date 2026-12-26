@@ -368,7 +368,7 @@ private fun PlanMode(
                 footer()
             }
         }, sheet = {
-            Column(Modifier.fillMaxWidth().onSizeChanged { sheetHeight.intValue = it.height }) {
+            com.onpath.app.ui.common.UnderFloat { Column(Modifier.fillMaxWidth().onSizeChanged { sheetHeight.intValue = it.height }) {
                 // During a tour the way back to Navigate is the green "Navigation ›" at the bottom, in the plan sheet's foot
                 // and under a place card / shown tour too (owner, C + F1: no status card with Weiter / Pause /
                 // Beenden over them any more – those are in Navigate).
@@ -384,7 +384,7 @@ private fun PlanMode(
                     }
                 }
                 else PlanBottom(vm, rec, onStartNavigation, onActivity, onEndTour, onRequestLocation, menu)
-            }
+            } }
         })
         PlanMessageHost(vm, rec, onRequestLocation) // over a sheet pulled up under it: its button always takes the tap
         com.onpath.app.ui.suggest.SuggestWishHost(vm); com.onpath.app.ui.suggest.SuggestBackToCards(vm) // the wish sheet while open; Back in the plan just after „Übernehmen“: the cards again
@@ -468,7 +468,8 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
     // the recording shows on Plan's tab (owner, „● PLANEN · 0:42 ■“), no pill at the top any more
     val placed = PlanTop.of(vm.tourSession.startBox != null, message, pill)
-    LaunchedEffect(placed.boxStands) { vm.mapData.backgroundStripShown = placed.boxStands; vm.mapData.topBoxShown = placed.boxStands }
+    val atTop = placed.boxStands && vm.tourSession.startBox == null // the start's box stands at the lower edge: nothing moves down for it
+    LaunchedEffect(placed.boxStands, atTop) { vm.mapData.backgroundStripShown = atTop; vm.mapData.topBoxShown = placed.boxStands }
     val density = LocalDensity.current
     fun Modifier.measured(topDp: Int) = // the bottom below the status bar: top + measured height (hints under the search bar go below it)
         onSizeChanged { vm.mapData.backgroundStripBottomDp = topDp + with(density) { it.height.toDp().value.toInt() } }

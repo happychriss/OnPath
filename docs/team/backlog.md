@@ -41,6 +41,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [cloud] **one floating card for the wait windows and the box before the start** (Chriss 2026-12-26 „Ja, das gefällt mir gut“; captain: part 1 of 2; no merge before his go), branch `feat/floating-window`: ui/common/FloatCard + FloatLayer (new), WaitWindow, StartBox, MapWaitRules texts, web floatcard.ts (new), loadoverlay.ts, waitfaces.ts
 - [cloud] **map labels: local name large, the app's language small below** (Chriss 2026-12-26, stage 1, thread „Ortsnamen in richtiger Sprache zeigen“), branch feat/local-names-first: make_style.py, BaseMapPlaces, OverviewTowns, StreetNames, planner style – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.onpath.app.ui.common.FloatCard
 import com.onpath.strings.*
 import org.junit.After
 import org.junit.Before
@@ -24,23 +25,23 @@ import java.util.Locale
 abstract class StartBoxProgressGallery(private val fontScale: Float = 1f, private val boxWidth: Dp = 366.dp) {
     @get:Rule val paparazzi = ShotGallery.paparazzi(fontScale)
 
-    @Composable private fun Slot(m: Message) = OnPathTheme {
-        Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth)) { MessageCard(m) }
+    @Composable private fun Slot(m: StartCard) = OnPathTheme {
+        Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth)) { FloatCard(m.ui, m.buttons) }
     }
 
     private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null, bar: String? = null) =
         com.onpath.app.ui.tour.StartBoxLoad(percent, line, paused, offline, bar)
     private fun box(maps: Boolean, straight: Boolean = false, l: com.onpath.app.ui.tour.StartBoxLoad? = null) =
-        startMessage(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l)
-    private fun count(done: Int, all: Int) = Txt.s(Res.string.maps_bg_areas_count, done, all)
+        startCard(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l)
+    private fun count(done: Int, all: Int) = Txt.s(Res.string.maps_bytes_count, done, all)
     private val missing = true
 
     /** Loading with the time (at the bar's right end, Fassung C), without a reliable time (only the lower box of the two: at font 2.0 a second row does not fit), with the straight parts too. */
     @Test fun loading() = paparazzi.snapshot {
         Gallery {
-            cell("loading") { Slot(box(missing, l = load(43, count(3, 7), bar = com.onpath.app.domain.TimeLeft.barLabel(120)))) }
-            if (fontScale == 1f) cell("loading, no time yet") { Slot(box(missing, l = load(12, count(1, 7)))) }
-            cell("straight parts + loading") { Slot(box(missing, straight = true, l = load(43, count(3, 7)))) }
+            cell("loading") { Slot(box(missing, l = load(43, count(117, 242), bar = com.onpath.app.domain.TimeLeft.barLabel(120)))) }
+            if (fontScale == 1f) cell("loading, no time yet") { Slot(box(missing, l = load(12, count(12, 242)))) }
+            cell("straight parts + loading") { Slot(box(missing, straight = true, l = load(43, count(117, 242)))) }
         }
     }
 

@@ -377,7 +377,7 @@ fun NavigateOverlay(
         }
         Column(Modifier.align(Alignment.BottomCenter).modeEdge(ModeEdge.BOTTOM).fillMaxWidth()) {
             ControlsRoom(topColumnDp, sliderDp + NAV_FABS_LIFT.value.toInt()) { footer() } // map controls: the column gives way to a short screen
-            NavThumbCard(Modifier.onSizeChanged { sliderDp = with(density) { it.height.toDp().value.toInt() } }) { bottom ->
+            com.onpath.app.ui.common.UnderFloat { NavThumbCard(Modifier.onSizeChanged { sliderDp = with(density) { it.height.toDp().value.toInt() } }) { bottom ->
                 // a tour: Anhalten | Planen (paused: ▶ Weiter · Beenden · ✎); no tour: one big blue Planen – held while
                 // locked, plain inside the unlock window
                 androidx.compose.runtime.CompositionLocalProvider(LocalOnHoldFired provides unlockOnFire) {
@@ -385,7 +385,7 @@ fun NavigateOverlay(
                         windowOpen = barOpen)
                     else ChangePlanButton(barPlan, bottom, hold = planHeld)
                 }
-            }
+            } }
         }
         // "Neuer Plan – deine Aufnahme läuft weiter" just above the bottom bar, over the map (nothing moves under it), left
         // of the map controls' column (it covered "locate" across the full width)

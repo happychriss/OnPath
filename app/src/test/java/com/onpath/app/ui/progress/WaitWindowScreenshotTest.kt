@@ -1,6 +1,5 @@
 package com.onpath.app.ui.progress
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
@@ -111,8 +109,8 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
     @Composable private fun Window(ui: WaitWindowUi, buttons: List<WaitButton>) =
         Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) { WaitWindowView(ui, buttons) }
 
-    /** The plan screen (as the app draws it, the map a placeholder), dimmed as Android's dialog does, then [over]. */
-    private fun shot(points: Int, dim: Boolean = true, over: @Composable () -> Unit) = paparazzi.snapshot {
+    /** The plan screen (as the app draws it, the map a placeholder), then [over]. */
+    private fun shot(points: Int, over: @Composable () -> Unit) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
@@ -128,7 +126,6 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
                                 activity = Activity.HIKE, size = PlanSize.COMPACT), PlanCallbacks())
                         } })
                 }
-                if (dim) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
                 over()
             }
         }

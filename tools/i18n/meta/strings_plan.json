@@ -1394,5 +1394,17 @@
     "priority": 2,
     "confidence": "bitte prüfen",
     "max": 34
+  },
+  "plan_maps_box_title": {
+    "area": "Route hints",
+    "context": "Title of the box before the start while the route's maps load",
+    "priority": 1,
+    "confidence": "unsicher"
+  },
+  "plan_start_goes_on": {
+    "area": "Route hints",
+    "context": "The same box, above its buttons: what the yellow „Los geht’s“ does",
+    "priority": 1,
+    "confidence": "unsicher"
   }
 }

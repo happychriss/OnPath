@@ -29,7 +29,7 @@ class MapWaitBuildNoticeTest {
         val first = w.update(all, states(CellState.Downloading(0, 20 * mb), CellState.Building("base", 0.1, 540)), emptyMap(), null, null, 0, known = sizes)!!
         assertEquals(MapLoadUi.Kind.LOADING, first.kind)
         assertEquals("one text, no number in it", FEW, first.window.note)
-        assertEquals("the time left at the bar's right end", com.onpath.app.domain.TimeLeft.barLabel(first.secondsLeft!!), first.window.barLabel)
+        assertEquals("the time left beside the title", com.onpath.app.domain.TimeLeft.buildLabel(first.secondsLeft!!, false), first.window.barLabel)
         assertEquals("Detailed maps for this area", first.window.title)
         assertTrue("no step rows while built", first.window.steps.isEmpty())
         assertNull("no second number", first.window.line)
@@ -50,10 +50,10 @@ class MapWaitBuildNoticeTest {
         val none = MapWait().update(all, states(CellState.Downloading(0, 20 * mb), CellState.Building("base", 0.1, null)), emptyMap(), null, null, 0, known = sizes)!!
         assertNull("no estimate from the server: no number", none.secondsLeft)
         assertEquals("the same text without an estimate", FEW, none.window.note)
-        assertNull("no estimate: no label at the bar", none.window.barLabel)
+        assertEquals("no estimate: words, never nothing (Chriss 2026-12-26)", "A few minutes", none.window.barLabel)
         val zero = MapWait().update(all, states(CellState.Downloading(0, 20 * mb), CellState.Building("base", 0.1, 0)), emptyMap(), null, null, 0, known = sizes)!!
         assertEquals(FEW, zero.window.note)
-        assertTrue("an estimate of 0 s never reads „0 min“: ${zero.window.barLabel}", zero.window.barLabel != "0 min")
+        assertTrue("an estimate of 0 s never reads „0 min“: ${zero.window.barLabel}", "0 min" !in zero.window.barLabel!!)
     }
 
     @Test fun twoInBuildAndUnderAMinute() {
@@ -61,7 +61,7 @@ class MapWaitBuildNoticeTest {
         val ui = MapWait().update(all, st, emptyMap(), null, null, 0, known = sizes)!!
         assertEquals(FEW, ui.window.note)
         assertNotNull("the time at the bar: ${ui.window.barLabel}", ui.window.barLabel)
-        assertTrue("whole minutes: ${ui.window.barLabel}", ui.window.barLabel!!.matches(Regex("[1-9]\\d* min")))
+        assertTrue("whole minutes: ${ui.window.barLabel}", ui.window.barLabel!!.matches(Regex("About [1-9]\\d* min")))
     }
 
     @Test fun oneAreaKeepsItsSentenceAndNoNoticeWhenNothingIsBuilt() {

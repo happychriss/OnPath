@@ -32,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -87,14 +86,7 @@ data class Message(
      * the navigation (every Navigate question), [ButtonTone.EDIT] blue – it plans, [ButtonTone.NEUTRAL] walnut.
      */
     val tone: ButtonTone = if (navigate) ButtonTone.GO else ButtonTone.NEUTRAL,
-    /** A wait the box shows itself (the start box while the route's maps load, owner): bar and / or line. */
-    val progress: MessageProgress? = null,
 )
-
-/** [percent] 0..100 = a bar (null = none), [line] under it (count, time left). The numbers come from the map wait, never made up. */
-data class MessageProgress(val percent: Int?, val line: String?, val paused: Boolean = false,
-                           /** The time left at the bar's right end, „7 Min.“ (owner, Fassung C) – never in [line]. */
-                           val barLabel: String? = null)
 
 /** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, owner). */
 enum class ButtonTone { GO, EDIT, NEUTRAL, WARN }
@@ -194,20 +186,6 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                                 color = OnPathColors.Ink)
                             message.detail?.let {
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted)
-                            }
-                            message.progress?.let { p ->
-                                p.percent?.let { pc ->
-                                    Row(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        androidx.compose.material3.LinearProgressIndicator(progress = { pc / 100f },
-                                            color = if (p.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.weight(1f).clip(androidx.compose.foundation.shape.CircleShape))
-                                        // the time left only here, at the bar's right end (owner, Fassung C)
-                                        p.barLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
-                                            maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp)) }
-                                    }
-                                }
-                                p.line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
-                                    modifier = Modifier.padding(top = if (p.percent != null) 6.dp else 2.dp)) }
                             }
                         }
                     }

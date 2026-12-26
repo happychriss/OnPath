@@ -13,7 +13,11 @@ import androidx.compose.ui.unit.dp
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
+import com.onpath.app.ui.common.FloatBar
+import com.onpath.app.ui.common.FloatCard
+import com.onpath.app.ui.common.FloatTone
 import com.onpath.app.ui.tour.StartBox
+import com.onpath.app.ui.tour.StartBoxLoad
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,43 +37,45 @@ class StartBoxTest {
     @Before fun german() = Locale.setDefault(Locale.GERMANY)
     @After fun back() = Locale.setDefault(before)
 
-    private fun of(straight: Boolean, maps: Boolean) = startMessage(StartBox(straight, maps), {}, {})
+    private fun of(straight: Boolean, maps: Boolean) = startCard(StartBox(straight, maps), {}, {})
 
     @Test fun missingMapsAreOneSentenceWithAYellowLosGehts() {
         val m = of(false, true)
-        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", m.title)
-        assertNull("no second line, no „5 von 9“", m.detail)
+        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", m.ui.title)
+        assertEquals("no second line, no „5 von 9“", emptyList<String>(), m.ui.texts)
         assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
-        assertEquals(ButtonTone.WARN, m.tone)
+        assertEquals(listOf(FloatTone.WAY_OUT, FloatTone.WARN), m.buttons.map { it.tone })
         assertNotNull("with a warning sign", m.buttons.last().icon)
     }
 
     @Test fun straightPartsAndMapsAreOneBox() {
         val m = of(true, true)
-        assertEquals("Teile dieser Route wurden nicht gefunden", m.title)
-        assertEquals("Die gestrichelten Teile sind gerade Linien, keine Wege.\nEs sind noch nicht alle Karten für die Route geladen.", m.detail)
+        assertEquals("Teile dieser Route wurden nicht gefunden", m.ui.title)
+        assertEquals(listOf("Die gestrichelten Teile sind gerade Linien, keine Wege.", "Es sind noch nicht alle Karten für die Route geladen."), m.ui.texts)
         assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
         assertEquals("the maps came meanwhile: only the straight parts are left",
-            "Die gestrichelten Teile sind gerade Linien, keine Wege.", of(true, false).detail)
+            listOf("Die gestrichelten Teile sind gerade Linien, keine Wege."), of(true, false).ui.texts)
     }
 
     /** V1A (Chriss 2026-12-03 22:50): the bar and line of the map wait in the box; without a network the box says what is here. */
     @Test fun whileTheMapsLoadTheBoxShowsTheirProgress() {
-        val loading = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, "3 von 7 Kartenbereichen", false, null))
-        assertEquals(Txt.s(Res.string.plan_maps_loading), loading.title)
-        assertEquals(Txt.s(Res.string.plan_maps_loading_why), loading.detail)
-        val stopped = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, null))
+        val loading = startCard(StartBox(false, true), {}, {}, StartBoxLoad(43, "117 von 242 MB", false, null)).ui
+        assertEquals("Karten für deine Route", loading.title)
+        assertEquals("117 von 242 MB", loading.status)
+        assertEquals("why folds out", Txt.s(Res.string.plan_maps_loading_why), loading.answer)
+        assertEquals("the start waits for nothing", Txt.s(Res.string.plan_start_goes_on), loading.hint)
+        val stopped = startCard(StartBox(false, true), {}, {}, StartBoxLoad(43, null, true, null)).ui
         assertEquals("failed or held: as before", Txt.s(Res.string.plan_maps_not_all), stopped.title)
-        assertNull(stopped.detail)
-        assertEquals(MessageProgress(43, "3 von 7 Kartenbereichen"), loading.progress)
-        val off = startMessage(StartBox(false, true), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, "Offline: 3 von 7 Karten da, der Rest kommt mit Netz."))
-        assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", off.title)
-        assertEquals(MessageProgress(43, null, paused = true), off.progress)
+        assertNull(stopped.question); assertNull(stopped.hint)
+        assertEquals(FloatBar(43), loading.bar)
+        val off = startCard(StartBox(false, true), {}, {}, StartBoxLoad(43, null, true, "Offline: 3 von 7 Karten da, der Rest kommt mit Netz."))
+        assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", off.ui.title)
+        assertEquals(FloatBar(43, paused = true), off.ui.bar)
         assertEquals(listOf("Abbrechen", "Los geht’s"), off.buttons.map { it.label })
-        val changed = startMessage(StartBox(false, false), {}, {}, null, ready = false)
-        assertEquals("the route changed while the start waits: it says that it records", Txt.s(Res.string.nav_notif_wait_title), changed.title)
+        val changed = startCard(StartBox(false, false), {}, {}, null, ready = false)
+        assertEquals("the route changed while the start waits: it says that it records", Txt.s(Res.string.nav_notif_wait_title), changed.ui.title)
         assertEquals("Los geht’s waits for the new route, Abbrechen never", listOf(false, true), changed.buttons.map { it.busy })
-        assertNull("all there: no bar", startMessage(StartBox(true, false), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(100, null, false, null)).progress)
+        assertNull("all there: no bar", startCard(StartBox(true, false), {}, {}, StartBoxLoad(100, null, false, null)).ui.bar)
     }
 
     @Test fun theLargeRoutesQuestionNamesTheSize() {
@@ -77,6 +83,8 @@ class StartBoxTest {
         assertEquals("Karten für die Tour laden?", m.title)
         assertEquals("Ohne Karten geht die Tour unterwegs nicht offline. Etwa 420 MB.", m.detail)
         assertEquals(listOf("Später", "Laden"), m.buttons.map { it.label })
+        assertEquals("before the start the same words", listOf(m.title, m.detail) to listOf("Später", "Laden"),
+            routeAskCard(420L * 1_048_576, {}, {}).let { listOf(it.ui.title, it.ui.texts.single()) to it.buttons.map { b -> b.label } })
     }
 
     private fun answer(known: com.onpath.app.domain.OfflineReady.Result?, limitMs: Long = 2_000, check: () -> com.onpath.app.domain.OfflineReady.Result?): Boolean {
@@ -148,7 +156,6 @@ class StartBoxTest {
         if (map.contains("BackgroundDownloadChip(")) assertTrue(map.substringBefore("BackgroundDownloadChip(").takeLast(200).contains("placed.strip"))
         assertTrue(map.substringBefore("OverviewPill(onLoad").takeLast(700).contains("PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview"))
         assertTrue(map.contains("vm.mapData.topBoxShown = placed.boxStands"))
-        assertTrue("what hangs below moves under the box", File("src/main/java/com/onpath/app/ui/StartBox.kt").readText().contains("onBottomDp = { vm.mapData.backgroundStripBottomDp = it }"))
     }
 
     @Test fun theSignBesideTheOfflineLineSaysTheSame() {
@@ -193,7 +200,7 @@ open class StartBoxScreenshotTest {
             OnPathTheme {
                 Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     for (b in listOf(StartBox(false, true), StartBox(true, true), StartBox(false, false)))
-                        MessageCard(startMessage(b, {}, {}))
+                        startCard(b, {}, {}).let { FloatCard(it.ui, it.buttons) }
                     MessageCard(routeAskMessage(420L * 1_048_576, {}, {}))
                 }
             }

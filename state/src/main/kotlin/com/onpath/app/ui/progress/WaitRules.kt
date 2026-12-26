@@ -179,10 +179,11 @@ class RouteWait(private val memory: ProgressMemory) {
 enum class WaitSign { MAP, ROUTE, OFFLINE, FAILED }
 
 /**
- * Form A ("ich muss warten", owner): one window over the map, always the same frame – sign + title, ONE bar
- * 0–100 over all steps with its number beside it (never back, never standing – [com.onpath.app.domain.OneBar]), at most
- * 3 step rows with ticks ([WaitSteps]), the time left at the bar's right end („7 Min.“, [barLabel]), why it waits ([line]), the buttons
- * (Cancel). [paused]: the bar stands grey (offline, waiting for Wi-Fi); [bar] false: no bar (failed).
+ * Form A ("ich muss warten", owner): one window over the map, always the same frame – title with the time left beside it
+ * ([barLabel]), ONE bar 0–100 over all steps (never back, never standing – [com.onpath.app.domain.OneBar]), one status line
+ * ([status]), why it waits ([line]), a question that folds out why it loads, the buttons. [steps] are what the wait knows; the
+ * window shows only the running one, and only without a size. [paused]: the bar stands grey (offline, waiting for Wi-Fi);
+ * [bar] false: no bar (failed).
  */
 data class WaitWindowUi(
     val sign: WaitSign,
@@ -213,7 +214,7 @@ data class WaitWindowUi(
     val count: String? = null,
     /** Under [count]: „1 Kartenbereich konnte nicht geladen werden“; null = none. */
     val hint: String? = null,
-    /** „Lädt über Mobilfunk.“ – with the link „Einstellung ändern“ beside it; null = none. */
+    /** „Mobilfunk“ – with the link „Ändern“ beside it; null = none. */
     val mobileLine: String? = null,
     /**
      * The time left at the right end of the bar, „7 Min.“ ([com.onpath.app.domain.TimeLeft.barLabel]) – the one place a
@@ -225,7 +226,13 @@ data class WaitWindowUi(
     val answer: String? = null,
     /** Small above the buttons: what „OK“ keeps going; null = none. */
     val goesOn: String? = null,
+    /** What loads: the window asks and answers why ([WaitLoads], [FirstMapWhy.folded]); null = nothing to ask (a route, a failure). */
+    val loads: WaitLoads? = null,
+    /** With [loads]: it still loads now – false once all is there and only the route is left: „OK“ keeps nothing loading. */
+    val loading: Boolean = true,
 ) {
+    /** The one status line: how much it is, else the running step's words (owner 2026-12-26: no step rows). */
+    val status: String? get() = count ?: steps.takeIf { it.size > 1 }?.firstOrNull { it.state == WaitStepState.NOW }?.label
     /** The router reports real progress for the running piece. */
     val measured: Boolean get() = pieceFill >= 0f
     /** How many pieces are filled, the running one partly: [pieceFill] of [shownPieces] while measured, else the finished ones – never fewer than [doneShown]. */
@@ -240,6 +247,18 @@ data class WaitWindowUi(
     companion object {
         const val MAX_PIECES = 20
     }
+}
+
+/** What a wait window loads: its question that folds out, the answer, and what „OK“ keeps going (owner 2026-12-26). */
+enum class WaitLoads {
+    MAP, MAPS, ROUTING;
+
+    val ask: String get() = Txt.s(when (this) {
+        MAP -> Res.string.maps_first_ask_why; MAPS -> Res.string.maps_ask_why_many; ROUTING -> Res.string.maps_ask_why_routing })
+    val why: String get() = Txt.s(when (this) {
+        MAP -> Res.string.maps_why_one; MAPS -> Res.string.plan_maps_loading_why; ROUTING -> Res.string.maps_why_routing })
+    val goesOn: String get() = Txt.s(when (this) {
+        MAP -> Res.string.maps_first_goes_on; MAPS -> Res.string.maps_goes_on_many; ROUTING -> Res.string.maps_goes_on_routing })
 }
 
 /** A button of the window: a verb ("Abbrechen", "Erneut versuchen"). */

@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
@@ -159,7 +160,8 @@ class MainActivity : ComponentActivity() {
                 // with the overview in the APK and map downloads, a fresh install opens on the map (DataFiles.blocking)
                 val needData = vm.blockingMissing.isNotEmpty() && !vm.dataScreenDismissed
 
-                Box(Modifier.fillMaxSize()) {
+                // a wait window is up: TalkBack reads and taps nothing behind it either
+                Box(Modifier.fillMaxSize().then(if (com.onpath.app.ui.common.Floats.blocks) Modifier.clearAndSetSemantics {} else Modifier)) {
                     if (needData) {
                         MissingDataScreen(
                             checks = vm.dataFiles.check(),
@@ -402,7 +404,7 @@ class MainActivity : ComponentActivity() {
                     ScreenMessageHost(vm); com.onpath.app.ui.TestPillLayer(Modifier.align(androidx.compose.ui.Alignment.TopEnd)) // „OnPath Test“ only
                 }
 
-                RouteDialogs(vm)
+                RouteDialogs(vm); com.onpath.app.ui.common.FloatLayer()
                 if (vm.setup.setupOpen && !vm.setup.welcomeOpen) BackHandler { vm.setup.closeSetup() } // on the welcome page Back leaves the app
                 PageFade(vm.setup.setupOpen) {
                     com.onpath.app.ui.setup.FirstStart(vm.setup.welcomeOpen, vm.setup::welcomeDone) { com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest) }
