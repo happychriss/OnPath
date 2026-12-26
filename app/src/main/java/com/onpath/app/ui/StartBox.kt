@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import com.onpath.app.domain.AppMode
 import com.onpath.app.ui.common.FloatBar
 import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.ui.common.FloatCardContent
