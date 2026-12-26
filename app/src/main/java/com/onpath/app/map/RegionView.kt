@@ -1,6 +1,5 @@
 package com.onpath.app.map
 
-import android.app.ActivityManager
 import android.content.Context
 import com.onpath.app.debug.Problems
 import org.json.JSONArray
@@ -25,8 +24,7 @@ object RegionView {
     val SOURCES = mapOf("base" to "regionbase", "overlays" to "regionoverlays")
 
     /** Its tiles need about 60 MB (emulator, 2026-12-26): a phone with little memory keeps the plain overview there. */
-    fun fits(context: Context): Boolean =
-        context.getSystemService(ActivityManager::class.java)?.let { it.isLowRamDevice || it.memoryClass <= StillPicture.LITTLE_MB } != true
+    fun fits(context: Context): Boolean = !StillPicture.littleMemory(context)
 
     /** [cover]: the areas with the detailed map. Without packages or an overview in the style: unchanged. Never throws. */
     fun add(styleJson: String, cover: List<DoubleArray>, packages: List<DoubleArray>): String {
