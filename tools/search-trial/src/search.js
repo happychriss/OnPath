@@ -208,7 +208,7 @@ export async function search(text, near, reader, regionOf) {
   await reader.step("mistakes", () => load((w, b) => (open[b] && !known[b] ? piecesOf(w).near : [])));
   const rows = await look();
   // no name is exactly that: perhaps the word that is another name was meant differently ("Coma" for "Cima")
-  const sure = rows.some((r) => r.exact && (r.begun ? r.imp + FAMOUS.begun >= GREAT : !r.town || r.imp + FAMOUS.whole >= GREAT));
+  const sure = rows.some((r) => r.exact && (r.begun ? r.imp + FAMOUS.begun >= GREAT : !r.town && bits(full) > 1 || r.imp + FAMOUS.whole >= GREAT));
   if (sure || !words.some((w, b) => open[b] && known[b] && piecesOf(w).near.length)) return finish(rows, number, reader);
   await reader.step("mistakes", () => load((w, b) => (open[b] && known[b] ? piecesOf(w).near : [])));
   return finish(await look(), number, reader);
