@@ -12,7 +12,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.live.LiveEdge
 import com.onpath.app.recording.AppVisibility
 import com.onpath.app.recording.BatteryWatch
-import com.onpath.app.recording.RecordingService
+import com.onpath.app.recording.RecordingChannels
 import com.onpath.app.routing.PlanLinks
 import com.onpath.app.ui.StartupWarmUp
 import com.onpath.app.ui.search.SearchSession
