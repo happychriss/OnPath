@@ -596,15 +596,18 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // (2) the bar after „OK“ and the sign
   await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === window.__t('maps_to_background'), null, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  const pct = () => page.evaluate(() => parseFloat(document.querySelector('#waitwin .wwbar i')?.style.width ?? 'NaN'));
-  const before = await pct();
+  const pct = () => page.evaluate(() => parseFloat(document.getElementById('waitwin')?.dataset.pct ?? 'NaN'));
+  // the server only prepares: no byte is measured, so the calm bar runs – never one moved by time (captain 2026-12-26)
+  const calm = () => page.evaluate(() => !!document.querySelector('#waitwin .wwbar .pc.run'));
+  const before = await pct(), calmBefore = await calm();
   await page.click('#waitwin .wwcancel');
   await page.waitForTimeout(5000);
   await page.click('#bgsign', { timeout: 5_000 }).catch(() => {});
   const again = await page.waitForSelector('#waitwin', { timeout: 5_000 }).then(() => true, () => false);
   await page.waitForTimeout(600); // stays off: the bar never goes back
   const after = await pct();
-  check(again && after >= before, `the sign tapped: the window again, its bar where the loading stands – never back (${before} % → ${after} %)`);
+  const calmAfter = await calm();
+  check(again && after >= before && calmBefore && calmAfter, `the sign tapped: the window again, never back (${before} % → ${after} %), the calm bar while nothing is measured (${calmBefore}, ${calmAfter})`);
   await ctx.close(); server.close();
   fs.rmSync(emptyStore, { recursive: true, force: true });
 }

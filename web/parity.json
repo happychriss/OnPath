@@ -388,17 +388,17 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "0de87e21c082e7e40f6579a876f817a728940a54"
+      "blob": "543c60188de87d06784bb3dc7ab05f2015d1addf"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are · 2026-12-26 floating card: no step rows and no area count in the window, the status is MB or the step that runs, „Etwa 12 Min.“ while the server builds – the planner changed the same (WebWait.barLabel, loadoverlay.ts)",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-12-15 cleanup/app-u7-d13 (captain U7): MapLoadUi.opensBox deleted – dead code, the app decides through OneWait; the planner never called it (WebWaitFaces / loadoverlay.ts unchanged) · 2026-12-25 feat/first-map-why: MapLoadUi.firstMap (the phone's very first map says why it loads) is app only, WebWait never sets it · 2026-12-25 first map sheet: question / answer / goesOn and „Abbrechen“ of the first map are app only (the planner keeps no maps), the button's words „OK“ are shared · 2026-12-25 own area first: MapLoadWait.areas (the window waits for the point's own area, its neighbours load behind it) is app only – reason 1, the planner has no map store join and reads tiles as they are · 2026-12-26 floating card: no step rows and no area count in the window, the status is MB or the step that runs, „Etwa 12 Min.“ while the server builds – the planner changed the same (WebWait.barLabel, loadoverlay.ts) · 2026-12-26 fix/map-bar-measured: the bar is MapLoadUi.loaded (megabytes here of all), nothing measured = the calm running bar – the planner changed the same: loadoverlay.ts loaded() (the routing data's bytes; map tiles have no known size)",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "7a443f0677b3248b65cd0b97f26ae60691399b88"
+      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
@@ -567,12 +567,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/SuggestWait.kt",
-      "what": "the round-trip search's wait (three faces – same: app and planner serve the same situation): the pill „Rundtouren werden gesucht“ from 0.4 s, the box from 5 s with Cancel, the map takes no press meanwhile, no spinner line in the panel (SuggestSheet's WAIT row gone) – suggest.ts find(), waitfaces.ts SuggestWaitBox. Exception: the box's three learned steps (SuggestWait / ProgressMemory.suggestShares) app only – the planner's engine reports no phase of the search but the routing data's bytes: one bar (bytes, else the calm running bar), the line suggest_ui_loading_routing while they load",
+      "what": "the round-trip search's wait (three faces – same: app and planner serve the same situation): the pill „Rundtouren werden gesucht“ from 0.4 s, the box from 5 s with Cancel, the map takes no press meanwhile, no spinner line in the panel (SuggestSheet's WAIT row gone) – suggest.ts find(), waitfaces.ts SuggestWaitBox. Exception: the box's three learned steps (SuggestWait / ProgressMemory.suggestShares) app only – the planner's engine reports no phase of the search but the routing data's bytes: one bar (bytes, else the calm running bar), the line suggest_ui_loading_routing while they load · 2026-12-26 fix/map-bar-measured: the app's box shows the calm running bar too, no time",
       "web": [
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "b40793cc356dde561df5d39032dbf4f4858bebed"
+      "blob": "b4ef5618309f5664fb3b2d45ae02834b710f0840"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -744,7 +744,7 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
       "why": "(Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route",
-      "blob": "5bebf77092853854a4c958563b023fab2e3b48de"
+      "blob": "83ee6f6e02d7dfaeb9a07d8f55073950111941b9"
     }
   ],
   "shared": {
@@ -4018,7 +4018,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "7a443f0677b3248b65cd0b97f26ae60691399b88",
+      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",

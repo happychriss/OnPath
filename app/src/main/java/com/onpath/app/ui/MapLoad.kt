@@ -62,6 +62,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
     private var speedBytes = 0L
     private var lastMs = -1L
     private var last: MapLoadUi? = null
+    /** The most the bar showed ([MapLoadUi.loadedMin]). */
+    private var loadedMax = 0
     private var ended = false
     /** What loads beside, and this wait's routing data, for the sum the window says ([LoadAmount]). */
     private val besideSum = BesideSum()
@@ -256,7 +258,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
             at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
             building = inBuild.isNotEmpty(), buildingAreas = inBuild.size, buildEtaS = buildLeftS,
             serverWait = serverWait, retryAtMs = retryAtMs, unanswered = unanswered,
-            retryZoneMin = retryAtMs?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0).also { last = it }
+            retryZoneMin = retryAtMs?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0, loadedMin = loadedMax)
+            .also { last = it; loadedMax = it.loaded ?: loadedMax }
     }
 
     /** How long each step of this wait really ran – what [StepShares.learn] learns from. */

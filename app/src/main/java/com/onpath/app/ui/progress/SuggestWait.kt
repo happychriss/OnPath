@@ -18,14 +18,17 @@ import com.onpath.app.ui.suggest.SuggestPhase
 import com.onpath.app.ui.suggest.SuggestSlice
 import com.onpath.strings.*
 
-/** The round-trip search's wait window: the ONE bar with the time left at its end („1 Min.“), its three steps – or why it waits (routing data). */
-data class SuggestWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsLeft: Int?, val late: Boolean = false,
+/**
+ * The round-trip search's wait window: its three steps – or why it waits (routing data). Nothing of the search is measured, so the
+ * calm bar runs, without a time (captain 2026-12-26; the planner's SuggestWaitBox); [percent] only tells [late].
+ */
+data class SuggestWaitUi(val percent: Int, val steps: List<WaitStep>, val late: Boolean = false,
                          val loadingRouting: Boolean = false) {
     val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_suggest), percent, steps, when {
         loadingRouting -> Txt.s(Res.string.suggest_ui_loading_routing)
         late -> TimeLeft.LATE
         else -> null
-    }, barLabel = secondsLeft?.takeIf { !late && !loadingRouting }?.let(TimeLeft::barLabel))
+    }, pieces = 1, pieceFill = -1f)
 }
 
 /**
@@ -66,7 +69,7 @@ class SuggestWait(private val memory: ProgressMemory) {
         val pct = bar.next(raw, before + mine, stepLeftMs, now, stepStart = before)
         val rows = listOf(Res.string.wait_step_suggest_read, Res.string.wait_step_suggest_search, Res.string.wait_step_suggest_judge)
             .map { Txt.s(it) to null }
-        return SuggestWaitUi(pct, WaitSteps.of(rows, step), TimeLeft.seconds(bar.share, gone, null), bar.late, loading)
+        return SuggestWaitUi(pct, WaitSteps.of(rows, step), bar.late, loading)
     }
 
     /** The search ended: a run that came to its cards teaches the steps' shares by its phases' times; then afresh. */
