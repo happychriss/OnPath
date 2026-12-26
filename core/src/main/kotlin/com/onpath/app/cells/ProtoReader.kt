@@ -3,7 +3,8 @@ package com.onpath.app.cells
 import java.io.IOException
 
 /**
- * A tiny protobuf reader over [b] from [pos] until [end] – the Mapbox vector tiles ([Mvt]). Never reads past [end]: a truncated or broken message throws [IOException].
+ * A tiny protobuf reader over [b] from [pos] until [end] – the Mapbox vector tiles ([Mvt]). Never reads past [end]:
+ * a truncated or broken message throws [IOException].
  */
 class ProtoReader(val b: ByteArray, var pos: Int, val end: Int) {
     fun more() = pos < end
