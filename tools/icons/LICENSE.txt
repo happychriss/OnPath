@@ -8,7 +8,7 @@ Pictograms:
   charging-station.
 - Temaki by the Rapid editor team (https://github.com/rapideditor/temaki), version 5.13.0 - CC0 1.0 Universal.
   Used: binoculars, sleep_shelter, ruins, gondola_lift, bicycle_repair.
-- custom-hut, custom-cave, custom-park: drawn for OnPath, CC0 1.0 Universal.
+- custom-hut, custom-cave, custom-park, custom-ferry, custom-rescue, custom-tram, custom-ferrata: drawn for OnPath, CC0 1.0 Universal.
 
 Badge design (colours, ring, shadow) is part of OnPath (Apache-2.0).
 CC0 needs no attribution; this file is kept for provenance.

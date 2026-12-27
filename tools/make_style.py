@@ -1647,7 +1647,7 @@ POI_TIERS = [
     # lost the collision to every tier-1 POI, water, bars and snack bars; a roof in the rain matters on foot and by bike)
     # lift stations before restaurants and cafés (Chriss 2026-12-27: „der Sessellift ist natürlich wichtiger als der
     # Gasthof“ – the inn at a top station took the lift's place)
-    (1, 13, 14, ["hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle"]),
+    (1, 13, 14, ["hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle", "via_ferrata"]),
     # places to stay (owner 2026-11-26, „Übernachten“) next to camping; hidden by default (PoiKinds.defaultHidden)
     (2, 13, 15, ["water", "bar", "fast_food", "camping", "hotel", "guest_house", "hostel", "church", "ruins", "cave",
                  "museum", "chapel"]),
@@ -1666,7 +1666,9 @@ POI_DENSITY_FILTER = [">=", ["zoom"], ["to-number", ["get", "dz"], 0]]
 # other there "x13" / "y13" … "x16" / "y16" = how far the icon moves at that zoom, in icon pixels. Without them: 0.
 POI_SPREAD_MAX = 36          # PoiSpread.MAX_SHIFT
 POI_SPREAD_ZOOMS = range(13, 17)
-POI_PRIO_EXTRA = ["bus"]
+# tram stops are drawn like the bus stops, before them; rescue points and emergency phones come last of all: about 100,000,
+# they never take the place of anything else (Chriss 2026-12-27)
+POI_PRIO_EXTRA = ["tram", "bus", "rescue"]
 POI_PRIO = ["train"] + [k for _, _, _, kinds in POI_TIERS for k in kinds] + POI_PRIO_EXTRA
 POI_KINDS = set(POI_PRIO)
 POI_SORT_UNNAMED = 50000    # > every "pr" (extract_pois.PR_LEVELS * PR_TIE)
@@ -1775,9 +1777,10 @@ def pois():
                   paint={"text-color": text_color, **halo, "text-opacity": ["case", has_name, 1, 0]})
 
     # Bottom-most layer = least important tier; MapLibre places symbols of upper layers first.
-    # Bus stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
-    is_bus = ["==", kind, "bus"]
+    # Bus and tram stops: the merged pair symbol (plus unpaired stops) until BUS_DETAIL_ZOOM, then every stop.
+    is_bus = ["in", kind, ["literal", ["tram", "bus"]]]
     specs = [
+        ("poi-rescue", 3, BUS_ZOOM, None, POI_NAME_ZOOM, ["==", kind, "rescue"]),
         (f"poi-bus-detail", 3, BUS_DETAIL_ZOOM, None, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "merged"]]]),
         (f"poi-bus", 3, BUS_ZOOM, BUS_DETAIL_ZOOM, POI_NAME_ZOOM, ["all", is_bus, ["!", ["has", "detail"]]]),
     ] + [(f"poi-tier{tier}", tier, minz, None, POI_NAME_ZOOM, ["all", ["in", kind, ["literal", kinds]], POI_DENSITY_FILTER])

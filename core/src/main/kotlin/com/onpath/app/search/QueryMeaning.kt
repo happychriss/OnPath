@@ -200,9 +200,10 @@ object KindWords {
         add("train", "bahnhof, bahnhöfe, bhf, bahn, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, " +
             "u-bahn, u bahn, ubahn, metro, subway")
         add("train", "hauptbahnhof, hbf", narrow = 0.3) // the station called so first (search service 3ff467b97)
-        add("train bus", "tram, straßenbahn, tramway, postaja")
+        add("tram", "tram, trams, straßenbahn, straßenbahnhaltestelle, tramway, tram stop, tramhaltestelle", named = "train bus")
+        add("train bus", "postaja")
         add("train", "železniška postaja")
-        add("bus train", "öffis, öpnv, nahverkehr, public transport")
+        add("bus tram train", "öffis, öpnv, nahverkehr, public transport")
         add("bus", "avtobusna postaja")
         add("lift", "seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, " +
             "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica")
@@ -214,6 +215,8 @@ object KindWords {
         add("hut", "alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", named = "restaurant guest_house cafe bar bivouac shelter", narrow = 0.15)
         add("bivouac", "biwak, biwakschachtel, bivacco, bivacchi, bivouac, wilderness hut", named = "hut shelter")
         add("shelter", "unterstand, unterstände, shelter, wetterschutz, riparo, abri", named = "bivouac")
+        add("via_ferrata", "klettersteig, klettersteige, via ferrata, vie ferrate, ferrata, eisenweg")
+        add("rescue", "rettungspunkt, rettungspunkte, notrufsäule, notrufsäulen, notruf, rescue point, emergency phone, sos")
         add("viewpoint", "aussicht, aussichtsturm, observation tower, aussichtspunkt, aussichtspunkte, viewpoint, view point, view, lookout, belvedere, panorama, punto panoramico, point de vue", named = "peak restaurant")
         add("water", "wasser, trinkwasser, trinkbrunnen, brunnen, wasserstelle, water, drinking water, water fountain, fountain, acqua, acqua potabile, fontana, fontanella, eau, eau potable, fontaine", named = "spring")
         add("spring", "quelle, quellen, spring, sorgente, fonte, source", named = "water")

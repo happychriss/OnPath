@@ -69,6 +69,13 @@ def classify(t):
     if (am == "ferry_terminal" or g("ferry") == "yes" and g("public_transport") in ("platform", "station", "stop_position")) \
             and g("foot") != "no" and g("access") not in ("private", "no"):
         return "ferry"
+    if g("railway") == "tram_stop":
+        return "tram"
+    if g("highway") == "via_ferrata" and g("access") not in ("private", "no"):
+        return "via_ferrata"
+    # a sign with a number to tell the rescue service, or an emergency phone (those of a motorway go: off_motorway())
+    if g("highway") == "emergency_access_point" or g("emergency") == "phone":
+        return "rescue"
     if g("waterway") == "waterfall" or nat == "waterfall":
         return "waterfall"
     if hist == "castle":
@@ -99,7 +106,13 @@ def classify(t):
         return "charging"
     if g("shop") in ("supermarket", "convenience", "bakery"):
         return "shop"
+    # an alp that is only a name on the map (no house, no inn): found by the search, no sign (Chriss 2026-12-27)
+    if g("place") in ("locality", "isolated_dwelling", "farm") and PASTURE.search(g("name") or ""):
+        return "place"
     return None
+
+
+PASTURE = re.compile(r"(alm|alpe?|malga|alpage)( |$|-|/)|malga|\balpe ", re.I)
 
 
 def clean(v, maxlen=200):
@@ -183,6 +196,9 @@ def alt_names(shown, names):
 def props(prefix, oid, kind, t):
     p = {"id": f"{prefix}{oid}", "kind": kind}
     name = clean(t.get("name:de")) or clean(t.get("name"))
+    ref = clean(t.get("ref"), 40) if t.get("highway") == "emergency_access_point" else None
+    if ref and ref not in (name or ""):  # the number is what the rescue service asks for
+        name = f"{name} ({ref})" if name else ref
     if name:
         p["name"] = name
     alt = alt_names(name, [t.get(k) for k in ALT_NAMES])
@@ -214,6 +230,7 @@ class Handler(osmium.SimpleHandler):
         super().__init__()
         self.feats = []
         self.seen = set()
+        self.motorways = []  # [(lon, lat)…]
         self.lines = []  # (name, [(lon, lat)…]) of the cable cars, chairlifts and funiculars with a name
 
     def add(self, prefix, oid, kind, t, lon, lat):
@@ -238,6 +255,8 @@ class Handler(osmium.SimpleHandler):
             pts = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if pts:
                 self.lines.append((name, pts))
+        if w.tags.get("highway") in ("motorway", "motorway_link") or w.tags.get("motorroad") == "yes":
+            self.motorways.append([(n.lon, n.lat) for n in w.nodes if n.location.valid()])
         kind = classify(w.tags)
         if not kind:
             return
@@ -305,26 +324,45 @@ def name_lifts(feats, lines):
     return named
 
 
-FERRY_REACH = 150.0  # metres: one landing mapped twice (the pier and its building, the berths of one ferry)
+MOTORWAY_REACH = 40.0  # metres from the middle of a carriageway to its emergency phones
 
 
-def one_ferry(feats):
-    """Ferry landings within [FERRY_REACH] whose names say the same („Barreiro“, „Terminal Fluvial do Barreiro“, a berth
+def off_motorway(feats, motorways):
+    """Without the emergency phones of the motorways: nobody walks there."""
+    from shapely.geometry import Point
+    from shapely.strtree import STRtree
+    phones = [f for f in feats if f["properties"]["kind"] == "rescue"]
+    if not phones or not motorways:
+        return feats
+    k = 111320 * math.cos(math.radians(phones[0]["geometry"]["coordinates"][1]))  # one map area is small
+    flat = lambda lon, lat: (lon * k, lat * 110540)
+    tree = STRtree([LineString([flat(*c) for c in line]) for line in motorways if len(line) >= 2])
+    gone = {id(f) for f in phones if len(tree.query(Point(flat(*f["geometry"]["coordinates"])), "dwithin", MOTORWAY_REACH))}
+    return [f for f in feats if id(f) not in gone]
+
+
+# metres: one landing mapped twice (the pier and its building, the berths of one ferry), one via ferrata in several pieces
+ONE_REACH = {"ferry": 150.0, "via_ferrata": 500.0}
+
+
+def one_each(feats):
+    """Ferry landings (via ferratas) within [ONE_REACH] whose names say the same („Barreiro“, „Terminal Fluvial do Barreiro“, a berth
     without a name) are one: the one with the most tags stays. Piers with names of their own all stay."""
     kept, out = [], []
     for f in sorted(feats, key=lambda f: ("name" not in f["properties"], -len(f["properties"]), f["properties"]["id"])):
-        if f["properties"]["kind"] == "ferry":
+        kind = f["properties"]["kind"]
+        if kind in ONE_REACH:
             lon, lat = f["geometry"]["coordinates"]
             says = set(words(f["properties"].get("name") or ""))
             k = 111320 * math.cos(math.radians(lat))
-            if any(math.hypot((x - lon) * k, (y - lat) * 110540) <= FERRY_REACH and (says <= w or w <= says) for x, y, w in kept):
+            if any(math.hypot((x - lon) * k, (y - lat) * 110540) <= ONE_REACH[kind] and (says <= w or w <= says) for of, x, y, w in kept if of == kind):
                 continue
-            kept.append((lon, lat, says))
+            kept.append((kind, lon, lat, says))
         out.append(f)
     return out
 
 
-MERGE_KINDS = {"bus": 80.0}  # kind -> merge radius in metres (same-name stops on both sides of a road)
+MERGE_KINDS = {"bus": 80.0, "tram": 80.0}  # kind -> merge radius in metres (same-name stops on both sides of a road)
 
 
 def merge_duplicates(feats):
@@ -377,7 +415,7 @@ def main():
     h = Handler()
     h.apply_file(pbf, locations=True)
     print("lifts named by their line", name_lifts(h.feats, h.lines))
-    h.feats = one_ferry(h.feats)
+    h.feats = one_each(off_motorway(h.feats, h.motorways))
     h.feats, merged = merge_duplicates(h.feats)
     add_priorities(h.feats)
     print("merged duplicates", merged)

@@ -9204,6 +9204,755 @@
    }
   },
   {
+   "id": "poi-rescue",
+   "type": "symbol",
+   "source": "pois",
+   "minzoom": 13,
+   "maxzoom": 17,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "rescue"
+   ],
+   "layout": {
+    "icon-image": [
+     "concat",
+     "poi-",
+     [
+      "get",
+      "kind"
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.45,
+     12.9,
+     0.5,
+     13,
+     0.78,
+     15,
+     0.92,
+     17,
+     1.05
+    ],
+    "icon-allow-overlap": false,
+    "icon-padding": 1,
+    "symbol-sort-key": [
+     "+",
+     [
+      "*",
+      [
+       "match",
+       [
+        "get",
+        "kind"
+       ],
+       "train",
+       0,
+       "hut",
+       1,
+       "bivouac",
+       2,
+       "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
+       9,
+       "waterfall",
+       10,
+       "castle",
+       11,
+       "via_ferrata",
+       12,
+       "water",
+       13,
+       "bar",
+       14,
+       "fast_food",
+       15,
+       "camping",
+       16,
+       "hotel",
+       17,
+       "guest_house",
+       18,
+       "hostel",
+       19,
+       "church",
+       20,
+       "ruins",
+       21,
+       "cave",
+       22,
+       "museum",
+       23,
+       "chapel",
+       24,
+       "picnic",
+       25,
+       "toilets",
+       26,
+       "info",
+       27,
+       "bike_shop",
+       28,
+       "charging",
+       29,
+       "shop",
+       30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
+       99
+      ],
+      100000
+     ],
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      0,
+      50000
+     ],
+     [
+      "-",
+      49999,
+      [
+       "max",
+       0,
+       [
+        "min",
+        49999,
+        [
+         "coalesce",
+         [
+          "to-number",
+          [
+           "get",
+           "pr"
+          ]
+         ],
+         0
+        ]
+       ]
+      ]
+     ]
+    ],
+    "symbol-z-order": "auto",
+    "icon-offset": [
+     "step",
+     [
+      "zoom"
+     ],
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y13"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x13"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     14,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y14"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x14"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     15,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y15"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x15"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ],
+     16,
+     [
+      "interpolate",
+      [
+       "linear"
+      ],
+      [
+       "to-number",
+       [
+        "get",
+        "y16"
+       ],
+       0
+      ],
+      -36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         -36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         -36
+        ]
+       ]
+      ],
+      36,
+      [
+       "interpolate",
+       [
+        "linear"
+       ],
+       [
+        "to-number",
+        [
+         "get",
+         "x16"
+        ],
+        0
+       ],
+       -36,
+       [
+        "literal",
+        [
+         -36,
+         36
+        ]
+       ],
+       36,
+       [
+        "literal",
+        [
+         36,
+         36
+        ]
+       ]
+      ]
+     ]
+    ],
+    "text-field": [
+     "to-string",
+     [
+      "coalesce",
+      [
+       "get",
+       "id"
+      ],
+      [
+       "get",
+       "pr"
+      ],
+      "·"
+     ]
+    ],
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-size": 1,
+    "text-allow-overlap": true,
+    "text-ignore-placement": true,
+    "text-optional": true
+   },
+   "paint": {
+    "text-opacity": 0
+   }
+  },
+  {
+   "id": "poi-rescue-named",
+   "type": "symbol",
+   "source": "pois",
+   "minzoom": 17,
+   "filter": [
+    "==",
+    [
+     "get",
+     "kind"
+    ],
+    "rescue"
+   ],
+   "layout": {
+    "icon-image": [
+     "concat",
+     "poi-",
+     [
+      "get",
+      "kind"
+     ]
+    ],
+    "icon-size": [
+     "interpolate",
+     [
+      "exponential",
+      1
+     ],
+     [
+      "zoom"
+     ],
+     12,
+     0.45,
+     12.9,
+     0.5,
+     13,
+     0.78,
+     15,
+     0.92,
+     17,
+     1.05
+    ],
+    "icon-allow-overlap": false,
+    "icon-padding": 1,
+    "symbol-sort-key": [
+     "+",
+     [
+      "*",
+      [
+       "match",
+       [
+        "get",
+        "kind"
+       ],
+       "train",
+       0,
+       "hut",
+       1,
+       "bivouac",
+       2,
+       "lift",
+       3,
+       "ferry",
+       4,
+       "shelter",
+       5,
+       "restaurant",
+       6,
+       "cafe",
+       7,
+       "viewpoint",
+       8,
+       "spring",
+       9,
+       "waterfall",
+       10,
+       "castle",
+       11,
+       "via_ferrata",
+       12,
+       "water",
+       13,
+       "bar",
+       14,
+       "fast_food",
+       15,
+       "camping",
+       16,
+       "hotel",
+       17,
+       "guest_house",
+       18,
+       "hostel",
+       19,
+       "church",
+       20,
+       "ruins",
+       21,
+       "cave",
+       22,
+       "museum",
+       23,
+       "chapel",
+       24,
+       "picnic",
+       25,
+       "toilets",
+       26,
+       "info",
+       27,
+       "bike_shop",
+       28,
+       "charging",
+       29,
+       "shop",
+       30,
+       "parking",
+       31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
+       99
+      ],
+      100000
+     ],
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      0,
+      50000
+     ],
+     [
+      "-",
+      49999,
+      [
+       "max",
+       0,
+       [
+        "min",
+        49999,
+        [
+         "coalesce",
+         [
+          "to-number",
+          [
+           "get",
+           "pr"
+          ]
+         ],
+         0
+        ]
+       ]
+      ]
+     ]
+    ],
+    "symbol-z-order": "auto",
+    "text-field": [
+     "coalesce",
+     [
+      "get",
+      "name"
+     ],
+     [
+      "to-string",
+      [
+       "coalesce",
+       [
+        "get",
+        "id"
+       ],
+       [
+        "get",
+        "pr"
+       ],
+       "·"
+      ]
+     ]
+    ],
+    "text-size": [
+     "interpolate",
+     [
+      "exponential",
+      1
+     ],
+     [
+      "zoom"
+     ],
+     14,
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      10.5,
+      1
+     ],
+     17,
+     [
+      "case",
+      [
+       "has",
+       "name"
+      ],
+      12.5,
+      1
+     ]
+    ],
+    "text-optional": true,
+    "text-allow-overlap": false,
+    "text-ignore-placement": false,
+    "text-padding": 2,
+    "text-justify": "auto",
+    "text-font": [
+     "Noto Sans Regular"
+    ],
+    "text-variable-anchor": [
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "text-radial-offset": 1.05,
+    "text-max-width": 8
+   },
+   "paint": {
+    "text-color": "#38332e",
+    "text-halo-color": "rgba(255,255,255,0.92)",
+    "text-halo-width": 1.5,
+    "text-opacity": [
+     "case",
+     [
+      "has",
+      "name"
+     ],
+     1,
+     0
+    ]
+   }
+  },
+  {
    "id": "poi-bus-detail",
    "type": "symbol",
    "source": "pois",
@@ -9212,12 +9961,18 @@
    "filter": [
     "all",
     [
-     "==",
+     "in",
      [
       "get",
       "kind"
      ],
-     "bus"
+     [
+      "literal",
+      [
+       "tram",
+       "bus"
+      ]
+     ]
     ],
     [
      "!",
@@ -9292,46 +10047,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -9718,12 +10479,18 @@
    "filter": [
     "all",
     [
-     "==",
+     "in",
      [
       "get",
       "kind"
      ],
-     "bus"
+     [
+      "literal",
+      [
+       "tram",
+       "bus"
+      ]
+     ]
     ],
     [
      "!",
@@ -9798,46 +10565,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -9969,12 +10742,18 @@
    "filter": [
     "all",
     [
-     "==",
+     "in",
      [
       "get",
       "kind"
      ],
-     "bus"
+     [
+      "literal",
+      [
+       "tram",
+       "bus"
+      ]
+     ]
     ],
     [
      "!",
@@ -10049,46 +10828,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -10574,46 +11359,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -11098,46 +11889,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -11372,46 +12169,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -11901,46 +12704,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -12090,7 +12899,8 @@
        "viewpoint",
        "spring",
        "waterfall",
-       "castle"
+       "castle",
+       "via_ferrata"
       ]
      ]
     ],
@@ -12174,46 +12984,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000
@@ -12618,7 +13434,8 @@
        "viewpoint",
        "spring",
        "waterfall",
-       "castle"
+       "castle",
+       "via_ferrata"
       ]
      ]
     ],
@@ -12702,46 +13519,52 @@
        10,
        "castle",
        11,
-       "water",
+       "via_ferrata",
        12,
-       "bar",
+       "water",
        13,
-       "fast_food",
+       "bar",
        14,
-       "camping",
+       "fast_food",
        15,
-       "hotel",
+       "camping",
        16,
-       "guest_house",
+       "hotel",
        17,
-       "hostel",
+       "guest_house",
        18,
-       "church",
+       "hostel",
        19,
-       "ruins",
+       "church",
        20,
-       "cave",
+       "ruins",
        21,
-       "museum",
+       "cave",
        22,
-       "chapel",
+       "museum",
        23,
-       "picnic",
+       "chapel",
        24,
-       "toilets",
+       "picnic",
        25,
-       "info",
+       "toilets",
        26,
-       "bike_shop",
+       "info",
        27,
-       "charging",
+       "bike_shop",
        28,
-       "shop",
+       "charging",
        29,
-       "parking",
+       "shop",
        30,
-       "bus",
+       "parking",
        31,
+       "tram",
+       32,
+       "bus",
+       33,
+       "rescue",
+       34,
        99
       ],
       100000

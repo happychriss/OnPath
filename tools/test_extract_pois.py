@@ -61,7 +61,27 @@ class Names(unittest.TestCase):
         f = lambda oid, lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [9.18, lat]}, "properties": ep.props("n", oid, "ferry", t)}
         fs = [f(1, 47.660, name="Hafen"), f(2, 47.6605, name="Hafen", website="x"), f(3, 47.67, name="Hafen"), f(4, 47.660), f(5, 47.68), f(6, 47.6601, name="Terminal Hafen"),
               f(7, 47.6601, name="Seestraße")]
-        self.assertEqual({"n2", "n3", "n5", "n7"}, {x["properties"]["id"] for x in ep.one_ferry(fs)})
+        self.assertEqual({"n2", "n3", "n5", "n7"}, {x["properties"]["id"] for x in ep.one_each(fs)})
+
+    def test_tram_via_ferrata_rescue_and_pastures(self):
+        self.assertEqual("tram", ep.classify({"railway": "tram_stop", "name": "Markt"}))
+        self.assertEqual("via_ferrata", ep.classify({"highway": "via_ferrata"}))
+        self.assertIsNone(ep.classify({"highway": "via_ferrata", "access": "no"}))
+        self.assertEqual("rescue", ep.classify({"emergency": "phone"}))
+        point = {"highway": "emergency_access_point", "ref": "WM-123"}
+        self.assertEqual("rescue", ep.classify(point))
+        self.assertEqual("WM-123", ep.props("n", 1, "rescue", point)["name"])
+        self.assertEqual("Forsthaus (WM-123)", ep.props("n", 1, "rescue", {**point, "name": "Forsthaus"})["name"])
+        self.assertEqual("place", ep.classify({"place": "locality", "name": "Obere Stiegalm"}))
+        self.assertEqual("place", ep.classify({"place": "locality", "name": "Malga Fane"}))
+        self.assertIsNone(ep.classify({"place": "locality", "name": "Kreuzacker"}))
+        self.assertEqual("hut", ep.classify({"place": "locality", "name": "Stiegalm", "tourism": "alpine_hut"}))
+
+    def test_motorway_phones_go(self):
+        f = lambda lat: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.0, lat]}, "properties": ep.props("n", 1, "rescue", {})}
+        fs = [f(47.0001), f(47.01)]
+        self.assertEqual(fs[1:], ep.off_motorway(fs, [[(10.9, 47.0), (11.1, 47.0)]]))
+        self.assertEqual(fs, ep.off_motorway(fs, []))
 
 
 class Priority(unittest.TestCase):

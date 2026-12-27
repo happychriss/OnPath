@@ -45,7 +45,7 @@ object SearchMerge {
     const val SAME_WIDE_M = 2_000.0
 
     /** Kinds that stand twice under one name close by (stops, shops, inns, car parks); streets have [sameStreet]. */
-    private val BRANCHES = setOf("bus", "shop", "store", "bike_shop", "restaurant", "cafe", "bar", "fast_food", "hotel", "guest_house",
+    private val BRANCHES = setOf("bus", "tram", "shop", "store", "bike_shop", "restaurant", "cafe", "bar", "fast_food", "hotel", "guest_house",
         "parking", "toilets", "charging", "water", "info", "street", "address")
 
     /** The two sides (or bays) of one bus stop, the S-Bahn's and the U-Bahn's station, a lift's station and its building: the same name, less than [SAME_STOP_M] apart. */
@@ -59,7 +59,7 @@ object SearchMerge {
         Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_ROW_M
 
     const val SAME_ROW_M = 30.0
-    private val STOPS = setOf("bus", "train", "lift")
+    private val STOPS = setOf("bus", "tram", "train", "lift", "ferry")
 
     /**
      * One town from two sources: a common name, both a settlement ([SearchKinds.SETTLEMENTS]), at most [SAME_TOWN_M] apart

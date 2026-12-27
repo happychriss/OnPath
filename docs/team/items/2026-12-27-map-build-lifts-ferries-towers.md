@@ -15,8 +15,8 @@ only after the big test version.
 | + U-Bahn stations | 3,043 |
 | + more drinking-water wells (all that is in) | 3,141 |
 
-**Not in, Chriss decides:** rescue points and emergency phones (3,681 areas with them), via ferratas (3,190), tram stops
-(3,169), pastures that are only a place name (3,143, counted in the Alps only); all four 3,712. All 5,048 areas would also give
+**Also in since 22:43 (Chriss: „alle vier ist ok“):** rescue points and emergency phones (3,681 areas with them), via ferratas (3,190), tram stops
+(3,169), pastures that are only a place name (3,143, counted in the Alps only); all four together 3,712 areas – the motorway's emergency phones are left out, so a few fewer. All 5,048 areas would also give
 the rest their second-language names for the search; on the places-only way about 8-10 h (estimated).
 
 

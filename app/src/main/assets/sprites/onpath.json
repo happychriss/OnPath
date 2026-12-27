@@ -3,64 +3,64 @@
   "height": 16,
   "pixelRatio": 1,
   "width": 16,
-  "x": 48,
-  "y": 192
+  "x": 0,
+  "y": 216
  },
  "bike-both-ways": {
   "height": 10,
   "pixelRatio": 1,
   "width": 18,
-  "x": 96,
-  "y": 192
+  "x": 48,
+  "y": 216
  },
  "bike-oneway-arrow": {
   "height": 8,
   "pixelRatio": 1,
   "width": 14,
-  "x": 120,
-  "y": 192
+  "x": 72,
+  "y": 216
  },
  "oneway-arrow": {
   "height": 8,
   "pixelRatio": 1,
   "width": 14,
-  "x": 72,
-  "y": 192
+  "x": 24,
+  "y": 216
  },
  "pattern-orchard": {
   "height": 12,
   "pixelRatio": 1,
   "width": 14,
   "x": 32,
-  "y": 216
+  "y": 240
  },
  "pattern-rock": {
   "height": 32,
   "pixelRatio": 1,
   "width": 32,
   "x": 54,
-  "y": 216
+  "y": 240
  },
  "pattern-sand": {
   "height": 9,
   "pixelRatio": 1,
   "width": 9,
   "x": 86,
-  "y": 216
+  "y": 240
  },
  "pattern-vineyard": {
   "height": 12,
   "pixelRatio": 1,
   "width": 8,
   "x": 46,
-  "y": 216
+  "y": 240
  },
  "pattern-wetland": {
   "height": 26,
   "pixelRatio": 1,
   "width": 32,
   "x": 0,
-  "y": 216
+  "y": 240
  },
  "poi-bar": {
   "height": 24,
@@ -80,15 +80,15 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 96,
-  "y": 168
+  "x": 0,
+  "y": 192
  },
  "poi-bike_shop-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 120,
-  "y": 168
+  "x": 24,
+  "y": 192
  },
  "poi-bivouac": {
   "height": 24,
@@ -108,14 +108,14 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 96,
+  "x": 144,
   "y": 120
  },
  "poi-bus-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 120,
+  "x": 168,
   "y": 120
  },
  "poi-cafe": {
@@ -192,15 +192,15 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 144,
-  "y": 168
+  "x": 96,
+  "y": 192
  },
  "poi-charging-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 168,
-  "y": 168
+  "x": 120,
+  "y": 192
  },
  "poi-church": {
   "height": 24,
@@ -220,14 +220,14 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 0,
+  "x": 144,
   "y": 192
  },
  "poi-default-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 24,
+  "x": 168,
   "y": 192
  },
  "poi-fast_food": {
@@ -248,14 +248,14 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 48,
+  "x": 96,
   "y": 144
  },
  "poi-ferry-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 72,
+  "x": 120,
   "y": 144
  },
  "poi-guest_house": {
@@ -318,71 +318,85 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 48,
+  "x": 144,
   "y": 168
  },
  "poi-info-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 72,
+  "x": 168,
   "y": 168
  },
  "poi-lift": {
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 0,
+  "x": 48,
   "y": 144
  },
  "poi-lift-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 24,
+  "x": 72,
   "y": 144
  },
  "poi-museum": {
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 48,
+  "x": 96,
   "y": 120
  },
  "poi-museum-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 72,
+  "x": 120,
   "y": 120
  },
  "poi-parking": {
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 96,
-  "y": 144
+  "x": 0,
+  "y": 168
  },
  "poi-parking-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 120,
-  "y": 144
+  "x": 24,
+  "y": 168
  },
  "poi-picnic": {
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 0,
+  "x": 96,
   "y": 168
  },
  "poi-picnic-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 24,
+  "x": 120,
   "y": 168
+ },
+ "poi-rescue": {
+  "height": 24,
+  "pixelRatio": 1,
+  "width": 24,
+  "x": 48,
+  "y": 192
+ },
+ "poi-rescue-small": {
+  "height": 12,
+  "pixelRatio": 1,
+  "width": 12,
+  "x": 72,
+  "y": 192
  },
  "poi-restaurant": {
   "height": 24,
@@ -458,28 +472,56 @@
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 144,
-  "y": 144
+  "x": 48,
+  "y": 168
  },
  "poi-toilets-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
-  "x": 168,
-  "y": 144
+  "x": 72,
+  "y": 168
  },
  "poi-train": {
   "height": 24,
   "pixelRatio": 1,
   "width": 24,
-  "x": 144,
-  "y": 120
+  "x": 0,
+  "y": 144
  },
  "poi-train-small": {
   "height": 12,
   "pixelRatio": 1,
   "width": 12,
+  "x": 24,
+  "y": 144
+ },
+ "poi-tram": {
+  "height": 24,
+  "pixelRatio": 1,
+  "width": 24,
+  "x": 144,
+  "y": 144
+ },
+ "poi-tram-small": {
+  "height": 12,
+  "pixelRatio": 1,
+  "width": 12,
   "x": 168,
+  "y": 144
+ },
+ "poi-via_ferrata": {
+  "height": 24,
+  "pixelRatio": 1,
+  "width": 24,
+  "x": 48,
+  "y": 120
+ },
+ "poi-via_ferrata-small": {
+  "height": 12,
+  "pixelRatio": 1,
+  "width": 12,
+  "x": 72,
   "y": 120
  },
  "poi-viewpoint": {

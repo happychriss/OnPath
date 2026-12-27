@@ -113,9 +113,12 @@ object SearchAnswerParser {
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {
             "bus_stop" -> "bus" to null
+            "via_ferrata" -> "via_ferrata" to null
+            "emergency_access_point" -> "rescue" to null
             else -> "street" to null
         }
-        "railway" -> when (value) { "station", "halt", "stop" -> "train" to null; else -> "other" to value }
+        "railway" -> when (value) { "station", "halt", "stop" -> "train" to null; "tram_stop" -> "tram" to null; else -> "other" to value }
+        "emergency" -> if (value == "phone") "rescue" to null else "other" to value
         "public_transport" -> "bus" to null
         "aerialway" -> "lift" to null
         "amenity" -> when (value) {
