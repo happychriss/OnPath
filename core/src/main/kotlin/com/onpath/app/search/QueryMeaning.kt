@@ -28,7 +28,8 @@ class QueryMeaning(val tokens: List<String>) {
             if (i + 1 < n) KindWords.of(tokens[i] + " " + tokens[i + 1])?.let { word[i] = it; word[i + 1] = it }
             // „Kaffee und Kuchen“: one expression, the „und“ only joins
             if (word[i] == null && i + 2 < n && tokens[i + 1] in AND) KindWords.of(tokens[i] + " " + tokens[i + 2])?.let { word[i] = it; word[i + 2] = it }
-            if (word[i] == null && (tokens[i].length > 1 || n > 1)) word[i] = KindWords.of(tokens[i]) // „Meran S“ is its station, an „s“ alone is nothing yet
+            // „Meran S“ is its station; an „s“ alone is nothing yet, before a name a saint („S. Martino“)
+            if (word[i] == null && (tokens[i].length > 1 || n > 1 && i == n - 1)) word[i] = KindWords.of(tokens[i])
         }
         begun = tokens.indices.map { if (word[it] == null && it == n - 1) KindWords.begunBy(tokens[it]) else emptySet() }
         for (i in 0 until n) if (word[i] == null && begun[i].isEmpty()) KindWords.near(tokens[i])?.let { word[i] = it; slip[i] = true }

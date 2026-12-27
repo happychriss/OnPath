@@ -76,6 +76,9 @@ class SearchTextRulesTest {
         for ((word, kind, not) in listOf(Triple("mountain", "peak", "water"), Triple("fountain", "water", "peak"), Triple("trail", "trail", "train"), Triple("train", "train", "trail")))
             assertTrue(word, kind in QueryMeaning(listOf(word)).kinds && not !in QueryMeaning(listOf(word)).kinds)
         for (word in listOf("ponte", "baden", "sasso", "butte", "steil")) assertTrue(word, QueryMeaning(listOf(word)).kinds.isEmpty())
+        // „S“ is the station only as the last word („Marling S“), never as the saint before a name („S. Martino“)
+        assertTrue("train" in QueryMeaning(SearchText.tokens("Marling S")).kinds)
+        for (text in listOf("S. Martino", "S Martino", "s")) assertTrue(text, QueryMeaning(SearchText.tokens(text)).kinds.isEmpty())
     }
 
     /** Every kind a search result can have: the POI kinds plus the search-only ones. */
