@@ -191,9 +191,9 @@ class StartBoxTest {
         assertTrue(File("src/main/java/com/onpath/app/ui/PlanPanel.kt").readText().contains("OfflineSign.of(state) ?: Icons.Filled.CloudDone"))
     }
 
+    /** That the box itself comes: NewcomerE2ETest. */
     @Test fun wiring() {
         val ui = "src/main/java/com/onpath/app/ui"
-        assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
         assertTrue(File("$ui/MapScreen.kt").readText().contains("PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
