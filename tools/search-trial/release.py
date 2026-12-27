@@ -3,6 +3,9 @@
 
   release.py HITS.txt COUNTRIES.tsv OUT.js      # HITS: what ask_questions.mjs printed for questions_world.py's list;
                                                   # COUNTRIES: written by build_index.py "towns" (needs numpy, scipy)
+  release.py PHOTON.tsv COUNTRIES.tsv OUT.js 85   # the same questions put to Photon as well: a kind is released where this search has
+                                                  # at least 85 of 100 of Photon's right answers. PHOTON: group, half, where the
+                                                  # person is, questions, right here, right in Photon (first three rows; tabs)
 
 A kind is released in a country when enough of its questions have the right answer in the first three rows, in every script asked;
 otherwise the app keeps asking Photon for it there.
@@ -33,11 +36,32 @@ def rates(path, which="all"):
     return count
 
 
-def released(count):
+def beside_photon(path):
+    """The right answers of this search and of Photon, for the questions of the countries."""
+    ours, photon = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
+    for line in open(path, encoding="utf-8"):
+        group, _, where, *n = line.rstrip("\n").split("\t")[:6]
+        m = re.fullmatch(r"(\w+), ([A-Z]{2})(, own script)?", group)
+        if m and m[1] in KIND and where == "30 km away":
+            for c, right in ((ours, n[1]), (photon, n[2])):
+                c[m[2], KIND[m[1]], bool(m[3])][0] += int(n[0])
+                c[m[2], KIND[m[1]], bool(m[3])][1] += int(right)
+    return ours, photon
+
+
+def as_good_as(photon, share):
+    return lambda key, n, right: 100 * right >= share * photon[key][1]
+
+
+def good_enough(key, n, right):
+    return 100 * right / n >= LEAST[key[1]]
+
+
+def released(count, good=good_enough):
     out = defaultdict(set)
     for cc, kind in {k[:2] for k in count}:
-        some = [count[cc, kind, own] for own in (False, True) if (cc, kind, own) in count]
-        if cc not in UNREADABLE and some[0][0] >= ENOUGH and all(100 * right / n >= LEAST[kind] for n, right in some if n >= ENOUGH):
+        some = [((cc, kind, own), *count[cc, kind, own]) for own in (False, True) if (cc, kind, own) in count]
+        if cc not in UNREADABLE and some[0][1] >= ENOUGH and all(good(key, n, right) for key, n, right in some if n >= ENOUGH):
             out[cc].add(kind)
     return out
 
@@ -61,16 +85,27 @@ def boxes(cells):
     return sorted(out)
 
 
-def main(hits, countries, out):
+def main(hits, countries, out, share=None):
     import numpy as np
     from scipy.spatial import cKDTree
-    count, there = rates(hits), rates(hits, "in the data")
-    may = released(count)
+    if share:
+        count, there = beside_photon(hits)
+        may = released(count, as_good_as(there, float(share)))
+    else:
+        count, there = rates(hits), rates(hits, "in the data")
+        may = released(count)
     cell = lambda v: "–" if not v[0] else f"{100 * v[1] / v[0]:.0f} % ({v[0]})"
-    print("| Land | Orte | davon in den Daten | eigene Schrift | Gipfel | eigene Schrift | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|---|---|---|")
+    if share:
+        print("| Land | Orte: wir / Photon | Gipfel | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|")
+    else:
+        print("| Land | Orte | davon in den Daten | eigene Schrift | Gipfel | eigene Schrift | Adressen | Lokale | eigene Suche für |\n|---|---|---|---|---|---|---|---|---|")
     for cc in sorted({k[0] for k in count}):
-        v = [cell(count.get((cc, "place", False), (0, 0))), cell(there.get((cc, "place", False), (0, 0)))]
-        v += [cell(count.get((cc, k, own), (0, 0))) for k, own in (("place", True), ("peak", False), ("peak", True), ("address", False), ("poi", False))]
+        if share:
+            both = [((count[cc, k, False]), there[cc, k, False]) for k in LEAST]
+            v = [f"{ours[1]} / {photon[1]} von {ours[0]}" if ours[0] else "–" for ours, photon in both]
+        else:
+            v = [cell(count.get((cc, "place", False), (0, 0))), cell(there.get((cc, "place", False), (0, 0)))]
+            v += [cell(count.get((cc, k, own), (0, 0))) for k, own in (("place", True), ("peak", False), ("peak", True), ("address", False), ("poi", False))]
         print(f"| {cc} | " + " | ".join(v) + f" | {', '.join(k for k in LEAST if k in may[cc]) or '–'} |")
     towns = [line.rstrip("\n").split("\t") for line in open(countries, encoding="utf-8")]
     towns = [(c, int(la) / 1e5, int(lo) / 1e5) for c, la, lo in towns if c]
@@ -100,4 +135,4 @@ def main(hits, countries, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:]) if len(sys.argv) == 4 else sys.exit(__doc__)
+    main(*sys.argv[1:]) if len(sys.argv) in (4, 5) else sys.exit(__doc__)
