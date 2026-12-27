@@ -53,7 +53,7 @@ name = "RATE"
 namespace_id = "7332"
 simple = { limit = 3000, period = 60 }
 
-# one phone or browser, by its IP address: Cloudflare counts it, nothing here stores or logs it
+# one phone or browser, by a hash of its IP address (device() in src/index.js): Cloudflare counts it, nothing here stores or logs it
 [[env.production.ratelimits]]
 name = "RATE_EACH"
 namespace_id = "7333"
