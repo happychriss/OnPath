@@ -246,7 +246,7 @@
     <string name="web_about_how_4">Teilen: ein QR-Code, den die OnPath-App scannt – oder verbinde das Handy einmal (Handy verbinden, oben) und speichere deinen Plan in Meine Touren.</string>
     <string name="web_credit_photon">Online-Suche: Photon von komoot (OpenStreetMap-Daten)</string>
     <string name="web_credit_maplibre">Kartendarstellung: MapLibre GL JS (BSD-Lizenz)</string>
-    <string name="web_credit_font">Schrift: Manrope, © The Manrope Project Authors,</string>
+    <string name="web_credit_font">Schrift: Roboto, © The Roboto Project Authors,</string>
     <string name="web_phone_title">Handy</string>
     <string name="web_phone_why">Deine geplanten Touren erscheinen auf dem Handy und hier.</string>
     <string name="web_phone_fresh">Verbunden · abgeglichen %1$s</string>

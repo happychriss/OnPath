@@ -35,13 +35,13 @@
 }
 /* Always light, like the app (owner 2026-10-30: the app has no dark mode; the map is light) – no dark scheme. */
 :root { color-scheme: light; }
-html, body { margin: 0; height: 100%; font: 14px/1.4 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); }
+html, body { margin: 0; height: 100%; font: 14px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
 [hidden] { display: none !important; }
 #app { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; }
 #stage { position: relative; flex: 1; min-height: 0; }
 #map { position: absolute; inset: 0; }
 
-/* ---- header (onpath.earth: Manrope, soft line; the one green = the app's, owner 2026-10-29) ---- */
+/* ---- header (onpath.earth: soft line; the one green = the app's, owner 2026-10-29) ---- */
 #header { flex: none; position: relative; z-index: 6; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 16px;
   padding: 0 16px; background: var(--site-bg); color: var(--site-fg); border-bottom: 1px solid var(--site-line);
 }
