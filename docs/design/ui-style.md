@@ -70,7 +70,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     is the floating card (rule 31) from below, a field above the keyboard, a light veil behind it; only what cannot be
     brought back stands in the middle, with a red button. On a computer everything stands in the middle of the browser window.
     In the middle on a phone, only: delete a tour for good, clear all maps, unpair; in the app also „Unterwegs / Am Ende bist
-    du gefahren“ (Chriss 2026-12-27: „ist ja schon was besonders“); in the planner also My tours and Share with its QR code (Chriss 2026-12-27: „wie vorher“). The building blocks: app
+    du gefahren“ (Chriss 2026-12-27: „ist ja schon was besonders“); in the planner also My tours and the two windows with a QR code, Share and pairing (Chriss 2026-12-27: „wie vorher“). The building blocks: app
     `FloatDialog` / `FloatSheet` (`ui/common/FloatDialog.kt`), planner `floatDialog` (class `mid` = the middle). One row of
     buttons everywhere, the message box too: the way out grey on the left, the main one coloured on the right, 43 : 57; one alone
     takes the full width, words that do not fit stand under each other with the main one on top; three only for a real three-way question.

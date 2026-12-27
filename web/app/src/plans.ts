@@ -1146,7 +1146,7 @@ async function copyRoute(sync: PlanSync, host: PlanHost, p: SavedPlan, folder: s
  * Unpair lives in the Phone window only (owner 2026-10-30: not three "Unpair").
  */
 export async function pairDialog(sync: PlanSync, page: string, then?: () => void) {
-  const d = dialog('pair', `<h2>${esc(t('web_pair_phone'))}</h2><div id="pairBody"><p class="muted">${esc(t('web_pair_preparing'))}</p></div>
+  const d = dialog('pair mid', `<h2>${esc(t('web_pair_phone'))}</h2><div id="pairBody"><p class="muted">${esc(t('web_pair_preparing'))}</p></div>
     <div id="pairStatus" class="status muted"></div>
     <div class="floatrow" id="pairButtons"><button id="closePair" class="out">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;

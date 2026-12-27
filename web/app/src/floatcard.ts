@@ -54,7 +54,7 @@ function move(el: HTMLElement, back: boolean): Animation {
 /**
  * Shows the question [d] (`dialog.float`, its content [html]) on the floating card: the same surface, way and place as
  * [FloatCard], above the keyboard while one types. [d] with the class `mid` stands in the middle at phone width too: what cannot be
- * taken back (red button), and My tours and Share (Chriss 2026-12-27: „wie vorher“). Closing it stays the dialog's own matter; it leaves the page by itself.
+ * taken back (red button), and My tours, Share and the pairing's QR code (Chriss 2026-12-27: „wie vorher“). Closing it stays the dialog's own matter; it leaves the page by itself.
  */
 export function floatDialog(d: HTMLDialogElement, html: string) {
   d.classList.add('float');

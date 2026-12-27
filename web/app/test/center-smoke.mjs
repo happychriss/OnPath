@@ -60,9 +60,9 @@ const r1 = (v) => Math.round(v * 10) / 10;
 function judge(tag, m, img) {
   if (!m) { check(false, `${tag}: the dialog is open`); return; }
   const tall = m.h >= m.H - 1;
-  // the floating card (floatcard.ts): at phone width from below, 12 px from the edges – but Share and My tours in the middle
+  // the floating card (floatcard.ts): at phone width from below, 12 px from the edges – but Share, My tours and pairing in the middle
   // there too (Chriss 2026-12-27 „wie vorher“)
-  if (m.float && m.W <= 700 && !/ (share|plans)$/.test(tag)) check(Math.abs(m.l - 12) <= TOL && Math.abs(m.r - 12) <= TOL && Math.abs(m.b - 12) <= TOL && m.t >= 0, `${tag}: floats 12 px from the edges at the bottom (left ${r1(m.l)} / right ${r1(m.r)} / bottom ${r1(m.b)})`);
+  if (m.float && m.W <= 700 && !/ (share|plans|pair)$/.test(tag)) check(Math.abs(m.l - 12) <= TOL && Math.abs(m.r - 12) <= TOL && Math.abs(m.b - 12) <= TOL && m.t >= 0, `${tag}: floats 12 px from the edges at the bottom (left ${r1(m.l)} / right ${r1(m.r)} / bottom ${r1(m.b)})`);
   else check(Math.abs(m.l - m.r) <= TOL && Math.abs(m.t - m.b) <= TOL && m.l >= 0 && (tall || m.t >= 0),
     `${tag}: in the middle of the window (left ${r1(m.l)} / right ${r1(m.r)}, top ${r1(m.t)} / bottom ${r1(m.b)}, ${r1(m.w)}×${r1(m.h)} in ${m.W}×${m.H})`);
   if (img) {
