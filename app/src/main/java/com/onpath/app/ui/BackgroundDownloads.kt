@@ -135,6 +135,8 @@ object BackgroundAction {
 
     /** The map areas „x von y“ counts – the same for the windows, the notification and Settings. */
     val counted = CountedAreas()
+    /** The megabytes of all of it – the same for the sign, the windows, the notification and Settings. */
+    val sum = LoadSum()
 
     /** (done, all) for the notification and Settings: what the window says; only newer versions of areas on the phone load (no window then) – those. */
     fun areas(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, routing: Boolean,
@@ -142,15 +144,18 @@ object BackgroundAction {
         counted.count(states, installed, held, routing).takeIf { it.second > 0 } ?: action.areas()
 
     /**
-     * How much what loads now is, for the notification and the sheet: the areas the window counts that are not on the phone
-     * (else the newer versions that load, without [quiet]), their packages, the routing data – what is still to come and
-     * what of it is here.
+     * How much what loads now is, for the notification and the sheet: what loads for the user in the one [sum]; else the newer
+     * versions that load, without [quiet], with their packages – what is still to come and what of it is here.
      */
-    fun amount(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?,
+    fun amount(states: Map<CellId, CellState>, /** Packages too ([com.onpath.app.cells.MapCells.state]). */ state: (CellId) -> CellState,
+               installed: Set<CellId>, held: Boolean, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?,
                quiet: Set<CellId> = emptySet(), counted: CountedAreas = this.counted): LoadAmount {
+        val ways = routing?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
+        val users = counted.background(states, installed, held, ways != null)
+        if (users.isNotEmpty() || ways != null) sum.next(users, state, installed, known, routing)?.let { return it }
         val loading = states.filter { (c, s) -> !c.isPackage && BackgroundProgress.loading(s) }.keys
-        val areas = counted.waited(states, installed, held, routing != null).filter { it !in installed }.toSet().ifEmpty { loading - quiet }
-        val beside = MapBeside.loads(areas, { states[it] ?: CellState.None }, known, routing).filter { !it.done }
+        val areas = loading - quiet
+        val beside = MapBeside.loads(areas, state, known, ways).filter { !it.done }
         return LoadAmount.of(areas, states, known) + BesideSum().next(beside)
     }
 }

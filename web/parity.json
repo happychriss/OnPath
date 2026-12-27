@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647"
+      "blob": "181014c368706c9513dd401581cf2046c4f2e72b"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "543c60188de87d06784bb3dc7ab05f2015d1addf"
+      "blob": "1dbc932d41b298c8997ad8619514b5a964d93cd8"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -590,7 +590,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "055ccaad8659d9b5426071325d527b44d6f8f79b"
+      "blob": "1c1f0bee063f6ed39d3d64dfb58767ebcf7e9453"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -840,7 +840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "5631c9c59a573cfd2474783244ebaddc1b625647",
+      "blob": "181014c368706c9513dd401581cf2046c4f2e72b",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself, but its open",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",

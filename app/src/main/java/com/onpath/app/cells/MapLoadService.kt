@@ -126,8 +126,8 @@ class MapLoadService : Service() {
 
     /** How much it is, as the sheet says it ([BackgroundAction.amount]); null = not known. */
     private fun amount(cells: MapCells): String? = try {
-        BackgroundAction.amount(cells.states.value, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, cells::knownSize,
-            AppRouting.get(this).status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }).text
+        BackgroundAction.amount(cells.states.value, cells::state, cells.installed.value.mapTo(HashSet()) { it.id }, cells.holdUpdates, cells::knownSize,
+            AppRouting.get(this).status).text
     } catch (e: Exception) {
         Problems.warn("cells", "Size of what loads unknown for the loading notification", e); null
     }

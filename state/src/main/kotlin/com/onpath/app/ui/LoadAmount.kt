@@ -21,15 +21,20 @@ data class LoadAmount(
     val unknownRest: Long = 0,
     /** Of [known] and [unknownRest]: region packages – the most of an unknown area holds them already. */
     val packages: Long = 0,
+    /** What the question before the load said it is about (0 = none asked): it stands while a size is unknown, never less than what is known. */
+    val about: Long = 0,
 ) {
     val exact: Boolean get() = unknownAreas <= 0 && unknownRest <= 0
+
+    /** The size is not known, but the question said about how much: the same number goes on. */
+    private val asAsked: Boolean get() = !exact && about > 0
 
     /** At most this many MB, in steps of 5 while something is unknown. */
     val mostMb: Int get() = if (exact) up(known) else (up(known + unknownRest - (if (unknownAreas > 0) packages else 0L)) + newAreasMb(unknownAreas) + 4) / 5 * 5
 
     /** How much of it is here, 0..99 (100 is „everything joined“, never said by bytes); null = nothing to load. */
     val percent: Int? get() {
-        val all = if (exact) known else mostMb * MB
+        val all = if (exact) known else if (asAsked) maxOf(about, known) else mostMb * MB
         return if (all <= 0) null else (got.coerceIn(0, all) * 100 / all).toInt().coerceAtMost(99)
     }
 
@@ -43,13 +48,19 @@ data class LoadAmount(
             exact && known <= 0 -> null
             exact && got <= 0 -> Txt.s(Res.string.maps_bytes, up(known))
             exact -> Txt.s(Res.string.maps_bytes_count, gotOfKnown, up(known))
+            asAsked -> aboutText(gotMb)
             gotMb <= 0 -> Txt.s(Res.string.maps_bytes_under, mostMb)
             else -> Txt.s(Res.string.maps_bytes_got, gotMb, mostMb)
         }
     }
 
+    /** „etwa 370 MB“, once bytes came „8 von etwa 370 MB“. */
+    private fun aboutText(gotMb: Int): String = up(maxOf(about, known)).let { all ->
+        if (gotMb <= 0) Txt.s(Res.string.maps_bytes_about, all) else Txt.s(Res.string.maps_bytes_count_about, gotMb, all) }
+
     /** The sign's amount beside its words, while it loads: „8 von 23 MB“; the whole not known yet: „unter 60 MB“, never only what is here (it reads as the whole); null = nothing to say. */
     val signText: String? get() = when {
+        asAsked -> text
         !exact -> Txt.s(Res.string.maps_bytes_under, mostMb)
         known <= 0 -> null
         else -> Txt.s(Res.string.maps_bytes_count, gotOfKnown, up(known))
@@ -57,7 +68,8 @@ data class LoadAmount(
 
     companion object {
         private const val MB = 1_048_576L
-        private fun up(bytes: Long): Int = ((bytes + MB - 1) / MB).toInt()
+        /** Whole MB of [bytes], rounded up – every place that says a size of a load. */
+        fun up(bytes: Long): Int = ((bytes + MB - 1) / MB).toInt()
 
         /**
          * The largest [n] neighbouring map areas together with their region package, rounded up (all 4,830 built areas measured
@@ -78,7 +90,7 @@ data class LoadAmount(
     }
 
     operator fun plus(o: LoadAmount?): LoadAmount = if (o == null) this else
-        LoadAmount(known + o.known, got + o.got, unknownAreas + o.unknownAreas, unknownRest + o.unknownRest, packages + o.packages)
+        LoadAmount(known + o.known, got + o.got, unknownAreas + o.unknownAreas, unknownRest + o.unknownRest, packages + o.packages, maxOf(about, o.about))
 }
 
 /** One load of a sum: a region package, the routing data, for the sign a map area too. [total] null = its size is not known, [most] = what it is at most then. */

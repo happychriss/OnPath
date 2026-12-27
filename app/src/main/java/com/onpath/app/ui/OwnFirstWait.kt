@@ -34,7 +34,7 @@ class OwnFirstWait(private val background: MapBackgroundState) {
     }
 
     /** While the window stands: the sign's sum counts from here. */
-    fun follow() { if (waiting) background.follow((first?.cells.orEmpty() + all).toSet()) }
+    fun follow() { if (waiting) background.amount() }
 
     /** The own area is on the map: the rest goes on behind the sign. */
     fun done() { if (all.isNotEmpty()) background.hide(all, own); clear() }

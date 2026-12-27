@@ -153,5 +153,5 @@ object OfflineReady {
         Why.OFFLINE, Why.SERVER, null -> null
     }
 
-    private fun mb(bytes: Long): String = "${((bytes + 524_288) / 1_048_576).coerceAtLeast(1)} MB"
+    private fun mb(bytes: Long): String = "${((bytes + 1_048_575) / 1_048_576).coerceAtLeast(1)} MB" // rounded up like every size of a load (LoadAmount)
 }

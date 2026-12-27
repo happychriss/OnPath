@@ -208,8 +208,8 @@ class CellTriggers(
         return if (want.isEmpty()) emptyList() else cells.request(want, CellReason.CORRIDOR, ownPoint = false)
     }
 
-    /** A large route's question (owner, a1): "Karten für die Tour laden?" with about [bytes] – asked once, then all of it loads. */
-    data class RouteAsk(val line: List<GeoPoint>, val corridor: List<CellId>, val activity: Activity?, val bytes: Long)
+    /** A large route's question (owner, a1): "Karten für die Tour laden?" with about [bytes] – asked once, then all of it loads: [want], what of the corridor is not there. */
+    data class RouteAsk(val line: List<GeoPoint>, val corridor: List<CellId>, val activity: Activity?, val bytes: Long, val want: List<CellId>)
 
     /** The open question; null = none. */
     var routeAsk: RouteAsk? = null
@@ -233,7 +233,7 @@ class CellTriggers(
         val bytes = bytesOf(want)
         if (!ask || bytes < ASK_BYTES) return true
         answerFor(corridor)?.let { load -> corridor.toSet().let { if (it != answered?.first) answered = it to load }; return load }
-        routeAsk = RouteAsk(line, corridor, activity, bytes)
+        routeAsk = RouteAsk(line, corridor, activity, bytes, want)
         return false
     }
 
