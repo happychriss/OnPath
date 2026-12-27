@@ -407,7 +407,7 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
 
 /**
  * The short credit on the map (Plan top left, Navigate bottom left): no pill, dark ink with a light edge like the map's own
- * names, so it reads on every ground (owner 2026-12-25); a tap opens Legal & credits (terrain included). Map furniture: it
+ * names, so it reads on every ground; a tap opens Legal & credits (terrain included). Map furniture: it
  * grows with the phone's font up to [CREDIT_MAX_FONT] only, so it stays whole – "© OpenStreetMap ·" / "OpenMapTiles" on two
  * lines where one is too narrow.
  */
@@ -427,7 +427,7 @@ internal fun MapCredit(onCredits: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * Plan's top line on the map (owner 2026-12-25): the credit stands left ([MapCredit]); right the scale (DEMO beside it) and
+ * Plan's top line on the map: the credit stands left ([MapCredit]); right the scale (DEMO beside it) and
  * under it the one offline sign, which comes, changes and goes without moving anything. Reads the camera's scale itself, so a
  * zoom recomposes only this block.
  */

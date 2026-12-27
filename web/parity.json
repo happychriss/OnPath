@@ -28,7 +28,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114"
+      "blob": "67255359685e24c66e43db52ba5c37a062a45b88"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
@@ -54,7 +54,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "3606a5820362d505e7bd6bfc48ad55cf8e346fab"
+      "blob": "1fc6dd0fab1ff8a30f12f6f976856c2084386381"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -398,7 +398,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7"
+      "blob": "c51bb4965bdd97505d8b4f2bdda88f2fc0c098bb"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
@@ -435,7 +435,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "e85311738cc60dc1981eb41989665e4e2a4296f6"
+      "blob": "e6c88569c8aef4daf0e0648ad24314c561e4be41"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -572,7 +572,7 @@
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "b4ef5618309f5664fb3b2d45ae02834b710f0840"
+      "blob": "4cb5f9c5017a07bffbfc9e9fa992eceb146cd19f"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/suggest/SuggestSlice.kt",
@@ -1286,7 +1286,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": {
-      "blob": "f0d6d98e71c89b036d58dce54bb0a748e55c6114",
+      "blob": "67255359685e24c66e43db52ba5c37a062a45b88",
       "perf": [
         "* Keeps the highest value it gave – a new search inside the same leg (a retry) or a leg from the cache never moves it"
       ]
@@ -3987,7 +3987,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "e85311738cc60dc1981eb41989665e4e2a4296f6",
+      "blob": "e6c88569c8aef4daf0e0648ad24314c561e4be41",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -4020,7 +4020,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7",
+      "blob": "c51bb4965bdd97505d8b4f2bdda88f2fc0c098bb",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",

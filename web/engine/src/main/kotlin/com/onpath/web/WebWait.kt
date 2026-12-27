@@ -274,16 +274,12 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         // estimate is not another's, an area only requested has none yet
         val buildEta = if (t.areas.filter { it.state == "requested" || it.state == "queued" || it.state == "building" }.all { it.etaS != null })
             inBuild.mapNotNull { it.etaS }.maxOrNull() else null
-        // the time left beside the title, the app's MapLoadUi.barSeconds: the map part's countdown, before it while the server
-        // builds its own time (past it words: TimeLeft.buildLabel); none while paused / held; in the route part only the run's estimate
-        // (RouteWaitUi.barLeftS) – its legs are no measure
+        // the time left beside the title: the map part's by the app's own rule; none while paused / held; in the route part only
+        // the run's estimate (RouteWaitUi.barLeftS) – its legs are no measure
         val barLeftS = when {
             !running || t.paused || hold != null -> null
             !inMap -> routeUi?.barLeftS
-            late -> null
-            left != null -> left
-            building -> buildEta?.takeIf { it > 0 }
-            else -> null
+            else -> com.onpath.app.ui.MapLoadUi.barSecondsOf(left, building, buildEta, late)
         }
         // the server builds at least one area (an area only refreshed is „ready“, served at once): the app's words – its own
         // title, one text, the bar with the time left at its end; no step rows, no second number (Chriss 2026-12-05 / 12-06)
@@ -295,7 +291,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs - 1 else done,
             pieceFill = -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
-            barLabel = if (building) TimeLeft.buildLabel(barLeftS, late) else barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
+            barLabel = com.onpath.app.ui.MapLoadUi.barLabelOf(barLeftS, building, late), barLeftS = barLeftS).also { last = it }
     }
 
     /**
