@@ -43,6 +43,14 @@ ${part("Orte schon im Speicher", r.warm, 500)}
 Frisch gestartet: ${r.fresh}, Fehler: ${r.failed}${r.failed ? ` (${Object.entries(r.why).map(([k, n]) => `${n} × ${k}`).join(", ")})` : ""}`;
 }
 
+const LICENCE = `<p><small lang="en">The search index is a derivative of OpenStreetMap data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a href="https://github.com/happychriss/OnPath/tree/main/tools/search-trial">Build it yourself with this code</a>, or ask us for the files: <a href="mailto:info@onpath.earth">info@onpath.earth</a>. <a href="/sources">Its map extracts and their dates</a></small></p>`;
+
+/** What production says at its address. */
+export const ABOUT = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>OnPath place search</title></head>
+<body><h1>OnPath place search</h1><p>The place search of the <a href="https://onpath.earth">OnPath</a> app and planner. © OpenStreetMap contributors, Overture Maps Foundation</p>
+${LICENCE}</body></html>`;
+
 export const PAGE = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>OnPath: Suche messen</title>
@@ -61,7 +69,7 @@ small{opacity:.75}
 <pre id="result" hidden></pre>
 <button id="copy" hidden>Ergebnis kopieren</button>
 <p><small>Feste Testfragen, kein Standort, nichts wird gespeichert.<br>© OpenStreetMap contributors, Overture Maps Foundation</small></p>
-<p><small lang="en">The search index is a derivative of OpenStreetMap data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a href="https://github.com/happychriss/OnPath/tree/main/tools/search-trial">Build it yourself with this code</a>, or ask us for the files: <a href="mailto:info@onpath.earth">info@onpath.earth</a>. <a href="/sources">Its map extracts and their dates</a></small></p>
+${LICENCE}
 <script type="module">
 const measure = ${measure};
 const report = ${report};

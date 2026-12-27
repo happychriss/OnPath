@@ -29,4 +29,32 @@ jurisdiction = "eu"
 [[ratelimits]]
 name = "RATE"
 namespace_id = "7331"
-simple = { limit = 300, period = 60 }
+simple = { limit = 3000, period = 60 }
+
+# --------------------------------------------------------------------------------------------------- production
+# the service of the published app and planner: a bucket, an address and limits of its own (README.md "Production")
+[env.production]
+name = "onpath-search-production"
+routes = [{ pattern = "search.onpath.earth", custom_domain = true }]
+
+[env.production.observability] # as above: the privacy text says that nothing is stored
+enabled = false
+
+[env.production.version_metadata]
+binding = "VERSION"
+
+[[env.production.r2_buckets]]
+binding = "INDEX"
+bucket_name = "onpath-search-production"
+jurisdiction = "eu"
+
+[[env.production.ratelimits]]
+name = "RATE"
+namespace_id = "7332"
+simple = { limit = 3000, period = 60 }
+
+# one phone or browser, by a hash of its IP address (device() in src/index.js): Cloudflare counts it, nothing here stores or logs it
+[[env.production.ratelimits]]
+name = "RATE_EACH"
+namespace_id = "7333"
+simple = { limit = 60, period = 60 }

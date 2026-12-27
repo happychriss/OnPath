@@ -31,7 +31,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
-- [donald] **own search alone, Photon and Nominatim out** (owner 2026-12-27, captain; NO merge before the measurement holds 80 % and search.onpath.earth runs), branch `feat/own-search-only` (holds fix/one-location-sentence): core/app search, SearchState, WebSearch, search.ts, web/host/src/search.js, smokes – since 2026-12-27
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25
@@ -44,7 +43,10 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [captain] **before the next release: Play's prominent disclosure for the search position**: the note before the first search is gone (Chriss 2026-12-27); the only words before sending are maps_first_why_sent, behind a fold. Check Play's User Data policy (prominent disclosure) and the Data safety form (search text, ~3 × 3 km); if the sentence must be visible without a fold, ask Chriss with a picture.
+- [cloud] **own search, next index: alms, alps, bivouacs** (captain 2026-12-27, after release 0.18.25): huts trail Photon 61 % (named alm buildings, meadows, signposts, amenity=shelter, „Alpe“ = „Alm“); check whether the 12 hits lost to the 40-read cap (6 villages, 3 peaks) come back. Rule stays: no row −2, sum not lower.
+- [donald] **turn cue at a small jog: sign says „Links“, arrow nearly straight** (Pixel 7 2026-12-27, Lazagsteig, test-118796cf5): at a small offset in the way the text and the map arrow disagree; one rule for both (JogRule).
+- [hp] **planner: console „Executing inline script violates the Content Security Policy“** (HP 2026-12-27, on plan-test and plan.onpath.earth alike, not new): find the inline script and move it out or allow it by hash in `_headers`.
+- [donald] **overview: darker square around a loaded detailed map** (Pixel 7, detail-fade): the relief of a loaded area at z9 is stronger than the region map's around it – match the relief strength at the seam (app + planner).
 - [cloud] **own search: other spellings of places**: Wikidata names (CC0; GeoNames CC BY 4.0 does not fit ODbL without extra permission), gain at most 14 %; measured with an independent question list. Table /mnt/project-files/architektur-bei-bedarf/welt-tabelle-regionen.md.
 - [donald] **map labels stage 2, with the next due rebuild** (Chriss 2026-12-26, „Örtlich groß, eigene Sprache klein“): trails, POI, route names and addresses keep the local name (extract_overlays, extract_pois, package_routes, extract_addresses prefer German today), plus the local name in the world overview.
 - [app] **after „OK“ no sign while only routing data load** (cloud 2026-12-26, older than the OK button): a place without a planned route whose routing data still load shows nothing after „OK“ in the wait window; the sign top right should say it (MapBackground).
