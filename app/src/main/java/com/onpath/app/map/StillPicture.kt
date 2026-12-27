@@ -21,6 +21,8 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         var image: ImageView? = null
         var still: Bitmap? = null
         var idle: MapView.OnDidBecomeIdleListener? = null
+        var frame: MapView.OnDidFinishRenderingFrameListener? = null
+        var frames = 0
         var watch: MapLibreMap.OnCameraMoveListener? = null
         /** Starts the fade; null until the change is made ([fadeWhenDrawn]). */
         var fade: (() -> Unit)? = null
@@ -82,8 +84,11 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
             }
         }
         l.fade = fade
-        l.idle = MapView.OnDidBecomeIdleListener { if (SystemClock.uptimeMillis() - l.zoomedAt > ZOOM_GAP_MS) fade() }
-            .also { view.addOnDidBecomeIdleListener(it) }
+        l.frame = MapView.OnDidFinishRenderingFrameListener { _, _, _ -> l.frames++ }.also { view.addOnDidFinishRenderingFrameListener(it) }
+        l.idle = MapView.OnDidBecomeIdleListener {
+            val at = l.frames
+            view.postDelayed({ if (l.frames == at) fade() }, REST_MS)
+        }.also { view.addOnDidBecomeIdleListener(it) }
         val since = SystemClock.uptimeMillis()
         fun late() {
             val left = maxOf(since, l.zoomedAt) + FlightLook.WAIT_MS - SystemClock.uptimeMillis()
@@ -97,6 +102,7 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
         val l = laid ?: return
         laid = null
         l.idle?.let { view.removeOnDidBecomeIdleListener(it) }
+        l.frame?.let { view.removeOnDidFinishRenderingFrameListener(it) }
         l.watch?.let { map.removeOnCameraMoveListener(it) }
         l.image?.let { it.animate().cancel(); view.removeView(it); it.setImageDrawable(null) }
         l.still?.recycle() // as large as the screen: freed now, not at the next garbage collection
@@ -131,8 +137,8 @@ internal class StillPicture(private val map: MapLibreMap, private val view: MapV
 
     companion object {
         const val PICTURE_MS = 500L
-        /** Longer than between two frames of a zoom: the map is idle in between when it has its tiles. */
-        private const val ZOOM_GAP_MS = 150L
+        /** The map is at rest when no frame follows an idle for this long: a new style is idle once before its tiles are asked for, a zoom between two steps. */
+        private const val REST_MS = 150L
         /** [ActivityManager.getMemoryClass] (MB an app may use) of small phones; larger ones have 192 and more. */
         const val LITTLE_MB = 128
 
