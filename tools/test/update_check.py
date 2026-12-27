@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """The update over an older „OnPath Test“ (docs/team/full-suite.md, captain 2026-12-27): nothing the user made may be lost.
 
 The older build on a cleared app, used as a person does: two multi-day trips from plan links, the maps of the place loaded,
@@ -16,9 +16,9 @@ import xml.etree.ElementTree as ET
 PKG = "com.onpath.app.test"
 EXT = f"/sdcard/Android/data/{PKG}/files/onpath"
 START = (46.6700, 11.1600)  # Meran, where the links' trips start
-LINKS = {
-    "Flow3-old-1": "https://plan.onpath.earth/p/#p=AQUCA_DZuQTAnYgB0A_PD9APnx8AAQtGbG93My1vbGQtMQMBAgUCAQE",
-    "Flow3-old-2": "https://plan.onpath.earth/p/#p=AQUCA_DZuQTAnYgB5wegH9gJqBQAAQtGbG93My1vbGQtMgMBAgUCAQE",
+LINKS = {  # the debug build opens the test planner's links
+    "Flow3-old-1": "https://plan-test.onpath.earth/p/#p=AQUCA_DZuQTAnYgB0A_PD9APnx8AAQtGbG93My1vbGQtMQMBAgUCAQE",
+    "Flow3-old-2": "https://plan-test.onpath.earth/p/#p=AQUCA_DZuQTAnYgB5wegH9gJqBQAAQtGbG93My1vbGQtMgMBAgUCAQE",
 }
 # what a fresh app or „Los geht’s“ may ask, the first one shown is tapped (German, both builds' words)
 ANSWERS = ["Zulassen", "Bei Nutzung der App", "Weiter", "Später", "Schließen", "Im Hintergrund laden", "Verstanden", "OK"]
@@ -67,7 +67,8 @@ class Phone:
     def find(self, *words, nodes=None):
         for w in words:
             for t, d, x, y in nodes if nodes is not None else self.nodes():
-                if w in (t, d):
+                # a button may say more than its word: „Los geht’s · Meran“
+                if w in (t, d) or d.startswith(w + " · ") or t.startswith(w + " · "):
                     return w, x, y
         return None
 
@@ -87,6 +88,23 @@ class Phone:
                 raise Red(f"„{words[0]}“ not shown – on the screen: {[t or d for t, d, _, _ in ns if t or d][:40]}")
             time.sleep(1)
 
+    def quiet(self):
+        """Awake, no voice, no vibration (Chriss 2026-12-27); [loud] puts back what was there."""
+        engine = self.sh("settings get secure tts_default_synth").strip()
+        engine = engine if "." in engine else "com.google.android.tts"
+        self.was = {"vibrate": self.sh("settings get system vibrate_on").strip(), "awake": self.sh("settings get global stay_on_while_plugged_in").strip(),
+                    "ops": {a: "deny" if "deny" in self.sh(f"cmd appops get {a} PLAY_AUDIO") else "default" for a in (engine, PKG)}}
+        self.sh("settings put system vibrate_on 0; svc power stayon usb; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+        for a in self.was["ops"]:
+            self.sh(f"cmd appops set {a} PLAY_AUDIO deny")
+
+    def loud(self):
+        v = self.was["vibrate"]
+        self.sh("settings delete system vibrate_on" if v == "null" else f"settings put system vibrate_on {v}")
+        self.sh(f"settings put global stay_on_while_plugged_in {self.was['awake']}")
+        for a, op in self.was["ops"].items():
+            self.sh(f"cmd appops set {a} PLAY_AUDIO {op}")
+
     def recording(self):
         return "RecordingService" in self.sh(f"dumpsys activity services {PKG}")
 
@@ -104,10 +122,11 @@ class Phone:
         d = os.path.join(self.out, name)
         os.makedirs(d, exist_ok=True)
         for f in ("onpath.db", "onpath.db-wal"):
-            data = self.adb("exec-out", "run-as", PKG, "sh", "-c", f"'cat databases/{f} 2>/dev/null'", binary=True)
-            if data:
+            data = self.adb("exec-out", "run-as", PKG, "cat", f"databases/{f}", binary=True)
+            if data and not data.startswith(b"cat:"):
                 open(os.path.join(d, f), "wb").write(data)
         prefs = self.adb("exec-out", "run-as", PKG, "cat", "shared_prefs/onpath.xml")
+        prefs = re.sub(r"&#(x[0-9a-fA-F]+|\d+);", lambda m: f"[{m[1]}]", prefs)  # Android writes control characters no XML reader takes
         db = sqlite3.connect(os.path.join(d, "onpath.db"))
         db.row_factory = sqlite3.Row
         snap = {"schema": db.execute("PRAGMA user_version").fetchone()[0], "integrity": db.execute("PRAGMA integrity_check").fetchone()[0], "tours": {}}
@@ -154,7 +173,7 @@ def run(p, old, new):
     p.sh(f"am force-stop {PKG}")
     p.sh(f"pm clear {PKG}")
     p.adb("install", "-r", "-d", "-t", old, check=True)
-    p.sh(f"pm clear {PKG}")
+    p.sh(f"pm clear {PKG}; cmd appops set {PKG} PLAY_AUDIO deny")
     for g in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS"):
         p.sh(f"pm grant {PKG} android.permission.{g}")
     p.sh("appops set com.android.shell android:mock_location allow; cmd location providers add-test-provider gps; cmd location providers set-test-provider-enabled gps true")
@@ -163,7 +182,9 @@ def run(p, old, new):
     p.tap("Menü", s=60, answers=True)
     p.adb("shell", "input", "keyevent", "KEYCODE_BACK")
     for name, link in reversed(LINKS.items()):  # the first one last: its day sheet stands open
-        p.sh(f"am start -a android.intent.action.VIEW -d '{link}' -p {PKG}")
+        said = p.sh(f"am start -a android.intent.action.VIEW -d '{link}' -p {PKG} 2>&1")
+        if "Error" in said:
+            raise Red(f"the link does not open the older build: {said.strip()[-200:]}")
         time.sleep(8)
         p.shot(f"link-{name}")
     print("a day of the trip: started, walked, saved")
@@ -240,6 +261,7 @@ def main():
     o = ap.parse_args()
     os.makedirs(o.out, exist_ok=True)
     p = Phone(o.serial, o.out)
+    p.quiet()
     try:
         lost = run(p, o.old, o.new)
     except (Red, subprocess.TimeoutExpired) as e:
@@ -248,6 +270,7 @@ def main():
         p.walking = False
         time.sleep(2)
         p.sh("cmd location providers remove-test-provider gps; cmd connectivity airplane-mode disable")
+        p.loud()
     for x in lost:
         print(f"RED: {x}")
     if not lost:

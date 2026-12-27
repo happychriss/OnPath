@@ -620,7 +620,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun updateCleanup() {
         // the older build's data (tools/test/flow3.sh installed it before the flow, then the current build over it)
         val tours = cfg("flow3.old_tours").toInt()
-        if (tours <= 0) error("the older build made no data (flow3.sh: flow3.old_link_*)")
+        if (tours <= 0) error("the older build made no data (tools/test/update_check.py)")
         val all = db.listTours()
         if (all.size < tours) throw AssertionError("after the update ${all.size} tours and plans, the older build made $tours")
         val oldTitles = cfg("flow3.old_titles").split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(tours)
