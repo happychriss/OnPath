@@ -14,11 +14,16 @@ function country(code, lang) {
   return { countrycode: code, country: new Intl.DisplayNames([lang], { type: "region" }).of(code) };
 }
 
-export function photon(rows, language, limit) {
+const AROUND = 5; // degrees
+/** The part of COVERAGE around the asking person: for the whole world it is far longer than an answer. What is not said counts as not known. */
+const coverageAt = ({ lat, lon }) => COVERAGE.map(({ kinds, boxes }) => ({ kinds, boxes: boxes.filter(([w, s, e, n]) =>
+  lat > s - AROUND && lat < n + AROUND && [lon - 360, lon, lon + 360].some((x) => x > w - AROUND && x < e + AROUND)) })).filter((r) => r.boxes.length);
+
+export function photon(rows, language, limit, near) {
   const lang = /^[a-z]{2}$/.test(language ?? "") ? language : "en";
   return {
     type: "FeatureCollection",
-    coverage: COVERAGE,
+    coverage: coverageAt(near),
     features: rows.slice(0, Math.max(1, limit)).map((r) => {
       const place = r.kind === "place" || r.kind === "hamlet", [osm_key, osm_value] = place ? ["place", r.sub === "area" ? "locality" : r.sub] : TAGS[r.kind] ?? ["other", r.kind];
       // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own; "京都市 / Kyoto" stays as it is

@@ -41,8 +41,8 @@ export default {
     const started = fresh, t = Date.now(), reader = new Reader(storeOf(env, ctx, url.host, !cold), memory);
     fresh = false;
     try {
-      const rows = await search(q, { lat: num("lat", 51.17, 85), lon: num("lon", 6.93, 180) }, reader);
-      if (url.pathname.startsWith("/api")) return answer(photon(rows, url.searchParams.get("lang"), num("limit", 10, 50)));
+      const near = { lat: num("lat", 51.17, 85), lon: num("lon", 6.93, 180) }, rows = await search(q, near, reader);
+      if (url.pathname.startsWith("/api")) return answer(photon(rows, url.searchParams.get("lang"), num("limit", 10, 50), near));
       return answer({ rows, trial: { ms: Date.now() - t, fresh: started, reads: reader.reads, kB: Math.round(reader.bytes / 1000), steps: reader.steps, colo: request.cf?.colo } });
     } catch (e) {
       console.error(`search failed: ${String(e?.message ?? e).slice(0, 200)}`); // never the query itself

@@ -77,6 +77,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
             // old fix, and the map for here waits for a fresh one ("Waiting for GPS for the detailed map")
             if (tick++ % 4 == 0) device.executeShellCommand(
                 "cmd location providers set-test-provider-location gps --location ${meran.lat},${meran.lon} --accuracy 4")
+            watchFrames()
             var s: Sample? = null
             scenario.onActivity { a ->
                 val v = vm(a)
@@ -111,6 +112,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
             onMap { m -> zoom = m.cameraPosition.zoom }
             zoom > FarView.POSITION_ZOOM - 0.1
         }
+        assertMapDrawn()
         shot("map-ready")
 
         assertTrue("the very first place was asked about", !asked)
@@ -180,7 +182,9 @@ class FirstMapDownloadE2ETest : E2EBase() {
 
         // "perf" (MainStall: the main thread blocked at a frame) is the emulator's speed, not the first map: GitHub's
         // software-rendered emulator stalls on the plan sheet's first frames (first run of the job, 2026-11-20)
-        val bad = Problems.snapshot().filter { it.level != Problems.Level.INFO && it.area != "perf" }
+        assertMapDrawn()
+        aLostFrameIsDrawnAgain()
+        val bad = mapProblems()
         assertTrue("problems on the first map: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
     }
 

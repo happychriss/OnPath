@@ -16,7 +16,7 @@ Pieces and areas stay in the worker's memory (`MEMORY`) and in Cloudflare's cach
 letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scripts of India only by a name in Latin letters.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
-property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) and kinds that the
+property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
 service knows itself (`src/coverage.js`, written by `release.py`); elsewhere the app asks another search as well. Nothing found: 200 and no features. Errors: 400 and above.
 
 **Which rows.** Rows that match exactly stand alone; without one the approximate ones appear. One exception: a far more
@@ -51,9 +51,11 @@ open registers and business lists in Overture Maps (`questions_overture.py`), we
 town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
 
-**Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). `release.py` makes the table: a kind is
-released in a country when the right answer stands in the first three rows for 95 of 100 places, 90 peaks, 80 addresses or 80 restaurants;
-elsewhere the app keeps asking another search as well. It also writes `coverage.js` into the index artifact: compare it with the one in `src/` and take it over after reading the table.
+**Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). The yardstick is Photon with the same
+questions (an own Photon, never the public one): a kind is released in a country when this search has at least 85 of 100 of Photon's right
+answers in the first three rows. Elsewhere, and where the names are in letters that it cannot read yet, the app asks another search as
+well. `release.py` makes the table and `src/coverage.js` from the counts (its head says how). Without a comparison, as in "quality", it uses
+fixed limits: 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants; that `coverage.js` lies in the index artifact and is only for looking.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.
