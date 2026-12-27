@@ -6,6 +6,8 @@ import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parts, Reader, search, twice } from "../src/search.js";
+import { onlyKind } from "../src/kinds.js";
+import { queryWords } from "../src/names.js";
 import worker from "../src/index.js";
 import { photon } from "../src/photon.js";
 import { measure, report } from "../src/page.js";
@@ -142,6 +144,10 @@ test("a street at the far edge of a large town is found, also with a word nobody
 
 test("a station is the one of the town in the query, also with a mistake in the word station", async () => {
   for (const q of ["Hauptbahnhof Hilden", "Hilden Hbf", "Hautpbahnhof Hilden"]) assert.deepEqual((await ask(q, new Map(), { lat: 51.19, lon: 7.02 })).rows.filter((r) => r.kind === "train").map((r) => r.name), ["Hilden Hauptbahnhof"], q);
+});
+
+test("the landing stage is a word for the ferry, as the app says it", () => {
+  for (const q of ["Fähranleger", "Faehranleger", "Anlegestelle", "ferry terminal", "imbarcadero"]) assert.ok(onlyKind(queryWords(q))?.main.has("ferry"), q);
 });
 
 test("a stop is found from far away by its name, not one that is only called like its street", async () => {
