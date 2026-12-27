@@ -407,7 +407,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "9faed231926ac9a60902fd0d7473663e67baa8eb"
+      "blob": "d730205040bd53d1fc65edd2edb52d431cac6d16"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
