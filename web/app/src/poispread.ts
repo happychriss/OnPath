@@ -30,7 +30,7 @@ const SIZE = [0.78, 0.85, 0.92, 0.985];
 
 /** The kinds counted here, most important first: the style's placement order (make_style.py POI_PRIO) without the kinds
  *  hidden by default (PoiKinds.defaultHidden – they are not on the map). */
-export const ORDER = ['train', 'hut', 'bivouac', 'lift', 'shelter', 'restaurant', 'cafe', 'viewpoint', 'spring', 'waterfall', 'castle',
+export const ORDER = ['train', 'hut', 'bivouac', 'lift', 'ferry', 'shelter', 'restaurant', 'cafe', 'viewpoint', 'spring', 'waterfall', 'castle',
   'water', 'bar', 'fast_food', 'camping', 'church', 'ruins', 'cave', 'museum', 'chapel', 'bus'];
 
 /** One sign: Web Mercator position (0..1), the first and the last zoom it is drawn at, a train station or not, its

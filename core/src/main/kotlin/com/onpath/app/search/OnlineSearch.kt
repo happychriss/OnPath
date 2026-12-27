@@ -123,6 +123,7 @@ object SearchAnswerParser {
             "drinking_water", "fountain", "water_point" -> "water" to null
             "shelter" -> "shelter" to null
             "parking" -> "parking" to null
+            "ferry_terminal" -> "ferry" to null
             "toilets" -> "toilets" to null
             "bus_station" -> "bus" to null
             "place_of_worship" -> "church" to null

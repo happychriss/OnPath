@@ -77,7 +77,7 @@ class SearchTextRulesTest {
             "street" to SearchKinds.Category.PLACES, "address" to SearchKinds.Category.PLACES,
             "hut" to SearchKinds.Category.FOOD, "bar" to SearchKinds.Category.FOOD /* beer gardens */,
             "peak" to SearchKinds.Category.SIGHTS, "waterfall" to SearchKinds.Category.SIGHTS,
-            "spring" to SearchKinds.Category.WATER, "lift" to SearchKinds.Category.TRANSIT,
+            "spring" to SearchKinds.Category.WATER, "lift" to SearchKinds.Category.TRANSIT, "ferry" to SearchKinds.Category.TRANSIT,
             "parking" to SearchKinds.Category.PARKING, "toilets" to null,
             "hotel" to SearchKinds.Category.SLEEP, "guest_house" to SearchKinds.Category.SLEEP,
             "hostel" to SearchKinds.Category.SLEEP, "camping" to SearchKinds.Category.SLEEP,

@@ -367,7 +367,7 @@
         "web/app/src/cells.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448"
+      "blob": "e3368f8d33db4a38a4ffdad281793ff8dc721988"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
@@ -4625,7 +4625,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt": {
-      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448",
+      "blob": "e3368f8d33db4a38a4ffdad281793ff8dc721988",
       "perf": [
         "* Per map zoom [MIN_ZOOM]..[MAX_ZOOM] (from 17 the places are far enough apart on the screen): signs whose boxes touch",
         "* form a group; a group of at most [MAX_GROUP] signs with at most [MAX_AROUND] others near it is pushed apart along the",

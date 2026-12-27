@@ -1647,7 +1647,7 @@ POI_TIERS = [
     # lost the collision to every tier-1 POI, water, bars and snack bars; a roof in the rain matters on foot and by bike)
     # lift stations before restaurants and cafés (Chriss 2026-12-27: „der Sessellift ist natürlich wichtiger als der
     # Gasthof“ – the inn at a top station took the lift's place)
-    (1, 13, 14, ["hut", "bivouac", "lift", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle"]),
+    (1, 13, 14, ["hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle"]),
     # places to stay (owner 2026-11-26, „Übernachten“) next to camping; hidden by default (PoiKinds.defaultHidden)
     (2, 13, 15, ["water", "bar", "fast_food", "camping", "hotel", "guest_house", "hostel", "church", "ruins", "cave",
                  "museum", "chapel"]),

@@ -51,6 +51,7 @@ object PoiKinds {
         PoiKind("bus", PoiGroup.TRANSPORT, "⛟", Res.string.poi_kind_bus),
         PoiKind("train", PoiGroup.TRANSPORT, "☰", Res.string.poi_kind_train),
         PoiKind("lift", PoiGroup.TRANSPORT, "△", Res.string.poi_kind_lift),
+        PoiKind("ferry", PoiGroup.TRANSPORT, "⛴", Res.string.poi_kind_ferry),
         PoiKind("parking", PoiGroup.TRANSPORT, "P", Res.string.poi_kind_parking),
         PoiKind("toilets", PoiGroup.FACILITY, "WC", Res.string.poi_kind_toilets),
         PoiKind("picnic", PoiGroup.FACILITY, "⛱", Res.string.poi_kind_picnic),
@@ -66,7 +67,7 @@ object PoiKinds {
      * Kinds hidden until the user turns them on: keep the map calm like Komoot, which shows only
      * highlights by default. On by default: huts, shelters, camping, water, waterfalls, all sights (viewpoints,
      * castles, ruins, churches, chapels, caves, museums – owner), all food (restaurants, cafés, bars,
-     * snack bars), bus stops (where a hike starts or ends – owner), train and lift stations. Parking stays off (owner).
+     * snack bars), bus stops (where a hike starts or ends – owner), train and lift stations, ferry landings. Parking stays off (owner).
      */
     val defaultHidden: Set<String> = setOf(
         "shop", "parking", "toilets", "picnic", "info", "bike_shop", "charging",

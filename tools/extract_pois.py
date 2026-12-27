@@ -29,7 +29,8 @@ def classify(t):
     """Return the short kind key for an OSM tag set, or None."""
     g = t.get
     am, tour, nat, hist = g("amenity"), g("tourism"), g("natural"), g("historic")
-    if tour == "viewpoint":
+    # a tower to climb for the view (Chriss 2026-12-27): the viewpoint's sign, so the apps that are out show it too
+    if tour == "viewpoint" or g("man_made") == "tower" and g("tower:type") == "observation" and g("access") not in ("private", "no"):
         return "viewpoint"
     if tour == "alpine_hut":
         return "hut"
@@ -64,6 +65,8 @@ def classify(t):
         return "train"
     if g("aerialway") == "station":
         return "lift"
+    if am == "ferry_terminal" and g("foot") != "no" and g("access") not in ("private", "no"):
+        return "ferry"
     if g("waterway") == "waterfall" or nat == "waterfall":
         return "waterfall"
     if hist == "castle":
@@ -298,6 +301,25 @@ def name_lifts(feats, lines):
     return named
 
 
+FERRY_REACH = 150.0  # metres: one landing mapped twice (the pier and its building, the berths of one ferry)
+
+
+def one_ferry(feats):
+    """Ferry landings within [FERRY_REACH] whose names say the same („Barreiro“, „Terminal Fluvial do Barreiro“, a berth
+    without a name) are one: the one with the most tags stays. Piers with names of their own all stay."""
+    kept, out = [], []
+    for f in sorted(feats, key=lambda f: ("name" not in f["properties"], -len(f["properties"]), f["properties"]["id"])):
+        if f["properties"]["kind"] == "ferry":
+            lon, lat = f["geometry"]["coordinates"]
+            says = set(words(f["properties"].get("name") or ""))
+            k = 111320 * math.cos(math.radians(lat))
+            if any(math.hypot((x - lon) * k, (y - lat) * 110540) <= FERRY_REACH and (says <= w or w <= says) for x, y, w in kept):
+                continue
+            kept.append((lon, lat, says))
+        out.append(f)
+    return out
+
+
 MERGE_KINDS = {"bus": 80.0}  # kind -> merge radius in metres (same-name stops on both sides of a road)
 
 
@@ -351,6 +373,7 @@ def main():
     h = Handler()
     h.apply_file(pbf, locations=True)
     print("lifts named by their line", name_lifts(h.feats, h.lines))
+    h.feats = one_ferry(h.feats)
     h.feats, merged = merge_duplicates(h.feats)
     add_priorities(h.feats)
     print("merged duplicates", merged)

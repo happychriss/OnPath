@@ -96,6 +96,7 @@ object SearchText {
         add(setOf("train"), "bahnhof", "station", "train", "stazione", "zug", "bahn")
         add(setOf("bus"), "bus", "bushaltestelle", "haltestelle", "fermata", "stop")
         add(setOf("lift"), "seilbahn", "lift", "gondel", "funivia", "bergbahn", "cable", "sessellift", "station")
+        add(setOf("ferry"), "fähre", "fähranleger", "schiffsanleger", "anleger", "anlegestelle", "schiff", "ferry", "traghetto", "imbarcadero")
         add(setOf("parking"), "parkplatz", "parking", "parcheggio")
         add(setOf("restaurant"), "restaurant", "gasthaus", "gasthof", "ristorante", "essen", "food", "trattoria", "pizzeria")
         add(setOf("cafe"), "cafe", "café", "kaffee", "coffee")

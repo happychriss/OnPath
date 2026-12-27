@@ -41,6 +41,20 @@ class Names(unittest.TestCase):
         self.assertEqual([None, "Vellaubahn", None], [f["properties"].get("alt") for f in fs])
 
 
+    def test_observation_towers(self):
+        self.assertEqual("viewpoint", ep.classify({"man_made": "tower", "tower:type": "observation", "name": "Turm"}))
+        self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "communication"}))
+        self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "observation", "access": "private"}))
+
+    def test_ferries(self):
+        self.assertEqual("ferry", ep.classify({"amenity": "ferry_terminal", "name": "Konstanz"}))
+        self.assertIsNone(ep.classify({"amenity": "ferry_terminal", "foot": "no"}))  # freight
+        f = lambda oid, lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [9.18, lat]}, "properties": ep.props("n", oid, "ferry", t)}
+        fs = [f(1, 47.660, name="Hafen"), f(2, 47.6605, name="Hafen", website="x"), f(3, 47.67, name="Hafen"), f(4, 47.660), f(5, 47.68), f(6, 47.6601, name="Terminal Hafen"),
+              f(7, 47.6601, name="Seestraße")]
+        self.assertEqual({"n2", "n3", "n5", "n7"}, {x["properties"]["id"] for x in ep.one_ferry(fs)})
+
+
 class Priority(unittest.TestCase):
     def test_range(self):
         bare = ep.priority(ep.importance({}), 11.16, 46.67)

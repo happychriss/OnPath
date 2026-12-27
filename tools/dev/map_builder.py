@@ -259,7 +259,7 @@ class Builder:
                "--cpu-shares", "64", "--blkio-weight", "10", "--user", f"{os.getuid()}:{os.getgid()}",
                "--network", "host", "-e", f"CELLS={' '.join(cells)}", "-e", "FORMAT=2", "-e", "SRC_DIR=/src",
                "-e", "WORK=/work", "-e", "DATA_ROOT=/store", "-e", "OMP_NUM_THREADS=1", "-e", "JAVA_XMX=2g",
-               "-e", "HOME=/tmp", "-e", f"CLOUD_RUN_EXECUTION=donald-{slot}-{datetime.now():%Y%m%d%H%M%S}",
+               "-e", "HOME=/tmp", *(["-e", f"ONLY_LAYERS={self.a.only_layers}"] if self.a.only_layers else []), "-e", f"CLOUD_RUN_EXECUTION=donald-{slot}-{datetime.now():%Y%m%d%H%M%S}",
                "-v", f"{CELL_WORK}/src:/src", "-v", f"{work}:/work", "-v", f"{store}:/store",
                *(["-e", "R2_LOCAL_DIR=/r2", "-v", f"{self.a.local}:/r2"] if self.a.local else ["--env-file", ENVF]),
                f"onpath-cell-job:{self.tag}"]
@@ -440,6 +440,7 @@ def main():
     p.add_argument("--tick", type=float, default=45)
     p.add_argument("--load-factor", type=float, default=1.0, help="start only below this × cores of 1-min load (full power: 1.5)")
     p.add_argument("--limit", type=int, default=0, help="build only the first N of the queue (a trial)")
+    p.add_argument("--only-layers", default="", help="\"pois\": build just this layer, the other files of the published version stay (job_build.py ONLY_LAYERS)")
     p.add_argument("--stagger", type=float, default=40, help="seconds between two starts")
     Builder(p.parse_args()).run()
 

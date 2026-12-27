@@ -17,6 +17,7 @@ Named POIs win over unnamed ones of the same kind. Place and peak labels always 
 | `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
 | `bivouac` | hut | Bivouac / Biwak | 1 | on |
 | `lift` | transport | Cable car / lift station | 1 | on |
+| `ferry` | transport | Ferry landing / Fähranleger (amenity=ferry_terminal) | 1 | on |
 | `shelter` | hut | Shelter / Unterstand | 1 | on |
 | `restaurant` | food | Restaurant / Gasthaus | 1 | on |
 | `cafe` | food | Café | 1 | on |

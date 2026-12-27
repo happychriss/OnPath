@@ -70,7 +70,7 @@ object PoiSpread {
      * PoiTilesStyleTest) without the kinds hidden by default ([PoiKinds.defaultHidden] – they are not on the map).
      */
     val ORDER = listOf(
-        "train", "hut", "bivouac", "lift", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle",
+        "train", "hut", "bivouac", "lift", "ferry", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle",
         "water", "bar", "fast_food", "camping", "church", "ruins", "cave", "museum", "chapel", "bus",
     )
     private val orderOf = ORDER.withIndex().associate { it.value to it.index }

@@ -55,6 +55,7 @@ KINDS = {
     "bus": ("transport", "maki-bus"),
     "train": ("transport", "maki-rail"),
     "lift": ("transport", "temaki-gondola_lift"),
+    "ferry": ("transport", "custom-ferry"),
     "parking": ("transport", "maki-parking"),
     "toilets": ("facility", "maki-toilet"),
     "picnic": ("facility", "maki-picnic-site"),
