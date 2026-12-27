@@ -59,7 +59,7 @@ object JogRule {
      * and the other ways', all relative to that heading) turned by the difference – only when that makes the route's
      * turn larger the same way (a turn is never made smaller or quiet here; close opposite turns: [needed]). A turn grown
      * past [TURN_DEG] becomes "left" / "right" (past [SHARP_DEG] "sharp"). Returns [given] with the hints corrected,
-     * hooks first ([unhook]).
+     * hooks first ([unhook]), on foot the bends of a pavement last ([BendCue]).
      */
     fun approach(given: List<GeoPoint>, hike: Boolean): List<GeoPoint> {
         if (given.size < 3 || given.none { it.turn != null }) return given
@@ -94,7 +94,7 @@ object JogRule {
                 s.copy(angle = g, others = s.others.map { it.copy(angle = wrap(it.angle + d)) }, against = s.against.map { it.copy(angle = wrap(it.angle + d)) })
             })
         }
-        return out
+        return if (hike) BendCue.add(out, cum) else out
     }
 
     /** Two hints this close can be a hook ([unhook]); nobody rides or sees 6 m as a way of its own. */
@@ -206,7 +206,7 @@ object JogRule {
     }
 
     /** The point [d] metres along the line (clamped to its ends). */
-    private fun at(line: List<GeoPoint>, cum: DoubleArray, d: Double): GeoPoint {
+    internal fun at(line: List<GeoPoint>, cum: DoubleArray, d: Double): GeoPoint {
         if (d <= 0) return line.first()
         if (d >= cum.last()) return line.last()
         var i = java.util.Arrays.binarySearch(cum, d).let { if (it >= 0) it else -it - 2 }.coerceIn(0, line.size - 2)
