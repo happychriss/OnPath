@@ -116,6 +116,9 @@ object SearchKinds {
         PoiKind("street", PoiGroup.OTHER, "═", Res.string.search_kind_street),
         PoiKind("store", PoiGroup.FOOD, "■", Res.string.search_kind_store),
         PoiKind("park", PoiGroup.SIGHT, "♣", Res.string.search_kind_park),
+        PoiKind("attraction", PoiGroup.SIGHT, "★", Res.string.search_kind_attraction),
+        PoiKind("lake", PoiGroup.WATER, "≈", Res.string.search_kind_lake),
+        PoiKind("airfield", PoiGroup.OTHER, "✈", Res.string.search_kind_airfield),
     ).associateBy { it.key }
 
     private val placeSub: Map<String, StringResource> = mapOf(
@@ -143,8 +146,9 @@ object SearchKinds {
     fun of(kind: String, sub: String? = null): PoiKind {
         if (kind == "place" && sub != null) placeSub[sub]?.let { return PoiKind("place", PoiGroup.OTHER, "●", it) }
         if (kind == "other") {
-            // an OSM value we have no name for ("clothes" -> "Clothes") shows as it is in both languages
-            return if (sub == null) PoiKind("other", PoiGroup.OTHER, "•", Res.string.search_kind_place)
+            // an OSM value we have no name for ("clothes" -> "Clothes") shows as it is in English; in another language a
+            // plain „Ort“, never an English word (user-eye test 2026-12-27: „Attraction“, „Water“)
+            return if (sub == null || Txt.language() != "en") PoiKind("other", PoiGroup.OTHER, "•", Res.string.search_kind_place)
             else PoiKind("other", PoiGroup.OTHER, "•", null, sub.replace('_', ' ').replaceFirstChar { it.uppercase() })
         }
         return extra[kind] ?: PoiKinds.of(kind)

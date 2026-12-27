@@ -223,10 +223,8 @@ object WebSearch {
             // a park's area [west, south, east, north]: picking it shows the whole park (captain 2026-12-11)
             (p.extent?.let { e -> ",\"extent\":" + e.joinToString(",", "[", "]") } ?: "") + "}"
 
-    /** The app's result line (ui/search/SearchScreen.resultSubtitle – a Compose file, so the same pieces here). */
-    private fun subtitle(h: SearchHit): String = listOfNotNull(h.place.kindLine, h.place.second, h.place.ele?.let { "$it m" }, h.place.municipality,
-        Format.distance(h.distanceM), if (h.nearRoute) "near your route" else null,
-        if (h.place.source == Place.Source.ONLINE && !h.kept) "online" else null).joinToString(" · ")
+    /** The app's result line (SearchScreen.resultSubtitle): the one shared function, in the page's language. */
+    private fun subtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h)
 
     /** A category's sign colour: the map's colour of a kind it shows (the app's SearchScreen Category.sign). */
     private val SIGN_KIND = mapOf(SearchKinds.Category.PLACES to "place", SearchKinds.Category.SIGHTS to "viewpoint",

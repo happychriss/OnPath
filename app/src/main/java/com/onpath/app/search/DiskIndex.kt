@@ -41,13 +41,13 @@ class DiskIndex internal constructor(
     override fun search(q: SearchQuery, addresses: List<AddressHit>): List<SearchHit> = try {
         val w = wordIndex()
         val ranked = rank(w, q, addresses)
-        val rows = rowsOf(ranked.mapNotNull { c -> c.i.takeIf { it >= 0 }?.let { w.rid[it] } })
+        val rows = rowsOf(ranked.mapNotNull { c -> c.i.takeIf { it >= 0 }?.let { w.rid[it] } } + ranked.mapNotNull { c -> c.via.takeIf { it >= 0 }?.let { w.rid[it] } })
         ranked.mapNotNull { c ->
             if (c.addr != null) return@mapNotNull c.addr.copy(nearRoute = c.nearRoute)
             val trail = c.i - w.trailStart
             val p = rows[w.rid[c.i]]?.let { r -> if (trail in 0 until w.trailCount) r.trail(trail) else r.place() }
                 ?: return@mapNotNull null // its area was replaced meanwhile (the new index is on its way)
-            SearchHit(p, c.score, c.tier, c.d, c.nearRoute)
+            SearchHit(p, c.score, c.tier, c.d, c.nearRoute, via = if (c.via >= 0) rows[w.rid[c.via]]?.name else null)
         }
     } catch (e: Exception) {
         fail("search", e); addresses.filter { a -> q.category?.kinds?.let { a.place.kind in it } ?: true }.map { SearchRanking.addressHit(it, q) }
@@ -216,7 +216,7 @@ class DiskIndex internal constructor(
     // ------------------------------------------------------------------------------------------- ranking
 
     /** A candidate: entry [i] (or an address, i = -1). */
-    private class Cand(val i: Int, val score: Double, val tier: Int, val d: Double, val addr: SearchHit?) {
+    private class Cand(val i: Int, val score: Double, val tier: Int, val d: Double, val addr: SearchHit?, val via: Int = -1) {
         var nearRoute = false
         val lat: Double get() = addr!!.place.lat
         val lon: Double get() = addr!!.place.lon
@@ -243,7 +243,7 @@ class DiskIndex internal constructor(
         if (runs.isNotEmpty()) for (i in 0 until w.n) {
             val kc = w.kindCode[i].toInt()
             if (reach[kc] > 0) for ((bits, ids) in runs) townNamed(w, i, ids).let {
-                if (it > 0) towns.add(bits, w.kinds[kc], w.subs[kc], it == 2, w.lat[i], w.lon[i], Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i]))
+                if (it > 0) towns.add(bits, w.kinds[kc], w.subs[kc], it == 2, w.lat[i], w.lon[i], Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i]), i)
             }
         }
         val meant = BooleanArray(nk) { w.kinds[it] in meaning.kinds }
@@ -264,8 +264,8 @@ class DiskIndex internal constructor(
             fun fit(near: Int) = meaning.judge(w.kinds[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId, qTokens) },
                 { canBeCalled && isCalled(w, i, rest) }) { MATCHES[best[it]] }
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])
-            val (score, tier) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
-            cand += Cand(i, score, tier, d, null)
+            val (score, tier, via) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
+            cand += Cand(i, score, tier, d, null, via)
         }
         addresses.forEach { a ->
             if (kinds == null || a.place.kind in kinds) SearchRanking.addressHit(a, q).let { cand += Cand(-1, it.score, it.tier, it.distanceM, it) }

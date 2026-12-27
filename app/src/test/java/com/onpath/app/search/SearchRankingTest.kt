@@ -205,13 +205,14 @@ class SearchRankingTest {
         val a = index.search(SearchQuery("hochganghaus", null, 46.71, 11.06)).first()
         val b = index.search(SearchQuery("hochganghaus", null, 47.5, 12.0)).first()
         assertTrue(a.score > b.score)
-        // the sides of one bus stop: one row, the nearest; another stop, another kind or 100 m away stays
+        // the sides of one bus stop: one row, the nearest; another stop, another kind or 100 m away stays; a place mapped twice: one
         val stops = listOf(place("Meran, Brunnenplatz", "bus", 46.6735, 11.16), place("Meran, Brunnenplatz", "bus", 46.6733, 11.16), place("Meran, Brunnenplatz", "bus", 46.6737, 11.16),
             place("Meran, Angerweg", "bus", 46.6733, 11.16), place("Meran, Brunnenplatz", "train", 46.6733, 11.16), place("Meran, Brunnenplatz", "bus", 46.6760, 11.16),
             place(null, "bus", 46.6733, 11.16), place(null, "bus", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6733, 11.16), place("Pizzeria Meran", "restaurant", 46.6734, 11.16),
             place("Vigiljoch", "lift", 46.6733, 11.16), place("Vigiljoch", "lift", 46.67331, 11.16))
         val once = SearchRanking.stopsOnce(stops.map { SearchHit(it, 0.0, 2, com.onpath.app.data.Geo.distance(centre.first, centre.second, it.lat, it.lon), false) })
-        assertEquals(stops.drop(1).filter { it !== stops[2] && it !== stops.last() }.map { it.kind + it.lat }, once.map { it.place.kind + it.place.lat })
+        // one name and kind within 30 m is one place mapped twice (user-eye test 2026-12-27): the second pizzeria (11 m) goes too
+        assertEquals(stops.drop(1).filter { it !== stops[2] && it !== stops.last() && it !== stops[9] }.map { it.kind + it.lat }, once.map { it.place.kind + it.place.lat })
     }
 
     @Test fun loadsRealRegionFastWhenAvailable() {

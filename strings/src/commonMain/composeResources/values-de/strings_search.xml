@@ -15,6 +15,8 @@
     <string name="search_preparing">Offline-Suche wird vorbereitet…</string>
     <string name="search_near_route">nahe deiner Route</string>
     <string name="search_online">online</string>
+    <string name="search_height">%1$s m ü. M.</string>
+    <string name="search_at_place">bei %1$s</string>
 
     <string name="search_cat_places">Orte</string>
     <string name="search_cat_food">Essen</string>
@@ -32,6 +34,9 @@
     <string name="search_kind_street">Straße</string>
     <string name="search_kind_store">Geschäft</string>
     <string name="search_kind_park">Park</string>
+    <string name="search_kind_attraction">Sehenswürdigkeit</string>
+    <string name="search_kind_lake">See</string>
+    <string name="search_kind_airfield">Flugplatz</string>
     <string name="search_place_city">Stadt</string>
     <string name="search_place_town">Stadt</string>
     <string name="search_place_village">Dorf</string>

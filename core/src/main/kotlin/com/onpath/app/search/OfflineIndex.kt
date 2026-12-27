@@ -31,7 +31,9 @@ data class SearchQuery(
  * search ([com.onpath.app.ui.search.SearchState]). [kept]: a place picked before or a favourite, found on the device.
  */
 data class SearchHit(val place: Place, val score: Double, val tier: Int, val distanceM: Double, val nearRoute: Boolean, val people: Int = 0, val part: Boolean = false,
-                     val kept: Boolean = false)
+                     val kept: Boolean = false,
+                     /** The name of the town, peak or pass the hit was found at („Kirche Marling“: Marling), or null. */
+                     val via: String? = null)
 
 /**
  * In-memory offline search index over one map folder: POIs (pois.geojson), peaks/passes and place names
@@ -316,13 +318,15 @@ object SearchRanking {
 
     /** The towns, peaks and passes the typed text names beside another word („Bahnhof Marling“): a place at one of them has its words. */
     class Towns(private val meaning: QueryMeaning) {
-        class Town(val bits: Int, val lat: Double, val lon: Double, val reach: Double, val distanceM: Double)
+        class Town(val bits: Int, val lat: Double, val lon: Double, val reach: Double, val distanceM: Double, val ref: Int)
+        /** A place's tier and score; [via]: the [Town.ref] of the town it was found at, -1 = none. */
+        data class Scored(val score: Double, val tier: Int, val via: Int = -1)
         private val found = ArrayList<Town>()
 
         /** A town of the index whose name is ([whole]) or begins with the words [bits] of the text. */
-        fun add(bits: Int, kind: String, sub: String?, whole: Boolean, lat: Double, lon: Double, distanceM: Double) {
+        fun add(bits: Int, kind: String, sub: String?, whole: Boolean, lat: Double, lon: Double, distanceM: Double, ref: Int = -1) {
             val reach = QueryMeaning.reach(kind, sub)
-            if (reach > 0 && (whole || sub in SearchKinds.SETTLEMENTS)) found += Town(bits, lat, lon, reach, distanceM)
+            if (reach > 0 && (whole || sub in SearchKinds.SETTLEMENTS)) found += Town(bits, lat, lon, reach, distanceM, ref)
         }
 
         /** The nearest few for each run of words. */
@@ -344,13 +348,13 @@ object SearchRanking {
          * Tier and score of a place: [plain] = how it fits by itself, else [there] = with the words of the town it is at; then
          * its distance to the town counts, and a little which of several towns of the name is nearer.
          */
-        inline fun score(plain: QueryMeaning.Fit?, lat: Double, lon: Double, boost: Double, distanceM: Double, there: (Int) -> QueryMeaning.Fit?): Pair<Double, Int>? {
-            val own = plain?.let { 100.0 * it.text + boost - distancePenalty(distanceM) to it.tier }
-            if (best.isEmpty() || own != null && own.second > 1) return own
+        inline fun score(plain: QueryMeaning.Fit?, lat: Double, lon: Double, boost: Double, distanceM: Double, there: (Int) -> QueryMeaning.Fit?): Scored? {
+            val own = plain?.let { Scored(100.0 * it.text + boost - distancePenalty(distanceM), it.tier) }
+            if (best.isEmpty() || own != null && own.tier > 1) return own
             val (town, d) = at(lat, lon) ?: return own
             val fit = there(town.bits)?.takeIf { it.anchored } ?: return own
-            if (own != null && own.second >= fit.tier) return own
-            return 100.0 * fit.text + boost - distancePenalty(d) - FAR_TOWN * distancePenalty(town.distanceM) to fit.tier
+            if (own != null && own.tier >= fit.tier) return own
+            return Scored(100.0 * fit.text + boost - distancePenalty(d) - FAR_TOWN * distancePenalty(town.distanceM), fit.tier, town.ref)
         }
     }
     const val FAR_TOWN = 0.3
@@ -375,17 +379,17 @@ object SearchRanking {
         val kinds = q.category?.kinds
         val meaning = QueryMeaning(qTokens)
         val towns = Towns(meaning)
-        for (e in entries) if (meaning.towns.isNotEmpty() && QueryMeaning.reach(e.place.kind, e.place.sub) > 0) for ((bits, run) in meaning.towns) {
+        for ((k, e) in entries.withIndex()) if (meaning.towns.isNotEmpty() && QueryMeaning.reach(e.place.kind, e.place.sub) > 0) for ((bits, run) in meaning.towns) {
             val whole = e.fullNames.any { it == run }
             if (whole || e.fullNames.any { it.startsWith("$run ") })
-                towns.add(bits, e.place.kind, e.place.sub, whole, e.place.lat, e.place.lon, Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon))
+                towns.add(bits, e.place.kind, e.place.sub, whole, e.place.lat, e.place.lon, Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon), k)
         }
         val cand = ArrayList<SearchHit>()
         for (e in entries) {
             if (kinds != null && e.place.kind !in kinds) continue
             val d = Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon)
-            val (score, tier) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, SearchKinds.boost(e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
-            cand += SearchHit(e.place, score, tier, d, false)
+            val (score, tier, via) = towns.score(textMatch(meaning, e), e.place.lat, e.place.lon, SearchKinds.boost(e.place.kind, e.place.sub), d) { near -> textMatch(meaning, e, near) } ?: continue
+            cand += SearchHit(e.place, score, tier, d, false, via = if (via >= 0) entries[via].place.name else null)
         }
         addresses.forEach { if (kinds == null || it.place.kind in kinds) cand += addressHit(it, q) }
         // Best few hundred by text, then the (more expensive) route check.
@@ -580,12 +584,13 @@ object SearchRanking {
 
     /**
      * The map's rows with each bus stop once, the nearest ([SearchMerge.sameStop]; OpenStreetMap has a point per side of the
-     * road: „Meran, Brunnenplatz“ stood three times), and each station once. Only these: two shops or huts of one name side by side stay two.
+     * road: „Meran, Brunnenplatz“ stood three times), and each station once. Any other kind: one name, one kind within
+     * [SearchMerge.SAME_ROW_M] is one place mapped twice (user-eye test 2026-12-27); farther apart two stay two.
      */
     fun stopsOnce(hits: List<SearchHit>): List<SearchHit> {
         val out = ArrayList<SearchHit>()
         for (h in hits) {
-            val at = out.indexOfFirst { SearchMerge.sameStop(it.place, h.place) }
+            val at = out.indexOfFirst { SearchMerge.sameStop(it.place, h.place) || SearchMerge.sameRow(it.place, h.place) }
             if (at < 0) out += h else if (h.distanceM < out[at].distanceM) out[at] = h
         }
         return out

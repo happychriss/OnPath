@@ -436,9 +436,7 @@ fun KindIcon(place: Place, size: Int = 36) {
 }
 
 /** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
-fun resultSubtitle(h: SearchHit): String = listOfNotNull(h.place.kindLine, h.place.second, h.place.ele?.let { "$it m" }, h.place.municipality,
-    Format.distance(h.distanceM), if (h.nearRoute) Txt.s(Res.string.search_near_route) else null,
-    if (h.place.source == Place.Source.ONLINE && !h.kept) Txt.s(Res.string.search_online) else null).joinToString(" · ")
+fun resultSubtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h) // the planner's WebSearch.subtitle too
 
 @Composable
 private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {

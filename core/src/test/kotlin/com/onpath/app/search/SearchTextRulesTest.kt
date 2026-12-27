@@ -2,6 +2,7 @@ package com.onpath.app.search
 
 import com.onpath.app.poi.PoiKinds
 import com.onpath.app.search.SearchText.Match
+import com.onpath.strings.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -175,5 +176,39 @@ class SearchTextRulesTest {
         assertEquals(listOf("Zugspitze"), online("Zugspitze", pl("Zugspitze", "peak", 47.42, 10.98, online = true)))
         // only a part of the words fits, far away: dropped
         assertEquals(emptyList<String>(), online("Burg Kinshasa Hilden", pl("Kinshasa", "place", -4.3, 15.3, sub = "city", online = true)))
+    }
+
+    @Test fun theGreyLineNamesTheTownItWasFoundAtAndMarksTheHeight() {
+        val hits = rank("Restaurant Marling", pl("Marling", "place", 46.65, 11.12, sub = "village"), pl("Zur Linde", "restaurant", 46.652, 11.121))
+        val linde = hits.single { it.place.name == "Zur Linde" }
+        assertEquals("Marling", linde.via)
+        val line = SearchLines.subtitle(linde)
+        assertTrue(line, line.contains(Txt.s(Res.string.search_at_place, "Marling")))
+        // the height is marked as one, never two numbers in metres side by side („695 m · 605 m“)
+        val peak = SearchLines.subtitle(SearchHit(pl("Hirzer", "peak", 46.7, 11.2).copy(ele = 2781), 0.0, 2, 605.0, false))
+        assertTrue(peak, peak.contains(Txt.s(Res.string.search_height, "2781")))
+        // a lift's line from its other names tells two stations of one name apart
+        val lift = SearchLines.subtitle(SearchHit(pl("Furi", "lift", 46.0, 7.7, alt = listOf("Matterhorn Express")), 0.0, 2, 900.0, false))
+        assertTrue(lift, lift.contains("Matterhorn Express"))
+    }
+
+    @Test fun onePlaceMappedTwiceIsOneRowAndNamelessOnesComeAfter() {
+        fun hit(p: Place, d: Double) = SearchHit(p, 0.0, 2, d, false)
+        val once = SearchRanking.stopsOnce(listOf(hit(pl("Zuegghütte", "hut", 46.7, 11.1), 900.0), hit(pl("Zuegghütte", "hut", 46.7001, 11.1), 920.0),
+            hit(pl("Zuegghütte", "hut", 46.72, 11.1), 3000.0)))
+        assertEquals("a point and its building: one; 2 km away: another", 2, once.size)
+        // a lift with a name before the nameless station beside you
+        val lifts = rank("Seilbahn", pl(null, "lift", 47.5, 11.0), pl("Kreuzeckbahn", "lift", 47.505, 11.0))
+        assertEquals("Kreuzeckbahn", lifts.first().place.name)
+    }
+
+    @Test fun onlineKindsHaveAName() {
+        for ((tag, kind) in listOf(("tourism" to "attraction") to "attraction", ("natural" to "water") to "lake", ("aeroway" to "aerodrome") to "airfield"))
+            assertEquals(kind, SearchAnswerParser.kindOf(tag.first, tag.second).first)
+        val locale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals(Txt.s(Res.string.search_kind_place), SearchKinds.of("other", "clothes").label)
+        } finally { java.util.Locale.setDefault(locale) }
     }
 }

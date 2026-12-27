@@ -1,5 +1,7 @@
 package com.onpath.app.search
 
+import com.onpath.app.data.Format
+import com.onpath.strings.*
 import java.util.Locale
 
 /** The kept places' and "Recent"'s line format and the Recent rule – pure, shared with the planner (WebKept). */
@@ -14,6 +16,22 @@ object SearchLines {
         val (before, rest) = recent.partition { it.id == p.id || SearchMerge.samePlace(it, p) }
         val old = before.firstOrNull() ?: return (listOf(p) + rest).take(MAX_RECENT)
         return (listOf(p.copy(searched = p.searched ?: old.searched, alt = p.alt.ifEmpty { old.alt }, cc = p.cc ?: old.cc)) + rest).take(MAX_RECENT)
+    }
+
+    /**
+     * A search result's second line, app (SearchScreen) and planner (WebSearch) alike: „Schutzhütte · 2325 m ü. M. · bei Marling · 3,4 km“ –
+     * kind (not when it is the title), second name, a lift's line, the height marked as such, the municipality, the town it was
+     * found at ([SearchHit.via]), the distance, near the route, online.
+     */
+    fun subtitle(h: SearchHit): String {
+        val p = h.place
+        val said = listOfNotNull(p.name, p.second, p.municipality).map { SearchText.normalize(it) }
+        val line = if (p.kind == "lift") p.alt.firstOrNull { a -> SearchText.normalize(a).let { it.isNotEmpty() && it !in said } } else null
+        val via = h.via?.takeIf { v -> SearchText.normalize(v).let { n -> n.isNotEmpty() && said.none { it == n } } }
+        return listOfNotNull(p.kindLine, p.second, line, p.ele?.let { Txt.s(Res.string.search_height, it.toString()) }, p.municipality,
+            via?.let { Txt.s(Res.string.search_at_place, it) }, Format.distance(h.distanceM),
+            if (h.nearRoute) Txt.s(Res.string.search_near_route) else null,
+            if (p.source == Place.Source.ONLINE && !h.kept) Txt.s(Res.string.search_online) else null).joinToString(" · ")
     }
 
     fun clean(s: String?) = s.orEmpty().replace('\t', ' ').replace('\n', ' ')

@@ -53,6 +53,12 @@ object SearchMerge {
         sameName(a, b) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_STOP_M
 
     const val SAME_STOP_M = 250.0
+
+    /** One place mapped twice: the same kind and name, less than [SAME_ROW_M] apart (a hut as a point and as its building). */
+    fun sameRow(a: Place, b: Place): Boolean = a.kind == b.kind && a.name != null && b.name != null && sameName(a, b) &&
+        Geo.distance(a.lat, a.lon, b.lat, b.lon) < SAME_ROW_M
+
+    const val SAME_ROW_M = 30.0
     private val STOPS = setOf("bus", "train", "lift")
 
     /**
