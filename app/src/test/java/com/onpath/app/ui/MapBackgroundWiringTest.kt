@@ -16,6 +16,9 @@ class MapBackgroundWiringTest {
         val host = src("progress/PlanWait.kt")
         assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), main = false) { stop(); vm.planRun.cancelRouting() })"))
         assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), onClick = toBackground)"))
+        // emulator 2026-12-27, no network: „Maps along the route“ came up over the box before the start
+        assertTrue("no wait window over the box before the start", host.contains("rememberUpdatedState(starts || vm.planRun.slowPlanAsk"))
+        assertTrue("nor after it for the same maps", host.contains("if (starts && map != null) { owner.toBackground(); vm.mapData.cancelLoadModal() }"))
         assertTrue("the box goes, the maps load on", host.contains("val toBackground = { owner.toBackground(); shown = OneWait.Shown.NONE; vm.mapData.cancelLoadModal() }"))
     }
 
