@@ -160,7 +160,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
-      "what": "importGpx (its note is the shared GpxData.skippedNote; the activity from the file's sport, the one import stats, the name rule ImportRules.gpxName) = gpximport.ts / WebImport.kt – moved here from AppViewModel, rebuild phase 2 piece 7; the rest (map-data import, Export all, restore, the GPX share sheet) is the phone's",
+      "what": "importGpx (its note is the shared GpxData.skippedNote; the activity from the file's sport, the one import stats, the name rule ImportRules.gpxName) = gpximport.ts / WebImport.kt – moved here from AppViewModel, rebuild phase 2 piece 7; planner only (Chriss 2026-12-27): after an import the eye's menu „Geplanter Weg / GPX-Track“ opens once by itself – the app lays no track under a plan and its eye is held, no menu; the rest (map-data import, Export all, restore, the GPX share sheet) is the phone's",
       "web": [
         "web/app/src/gpximport.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebImport.kt"

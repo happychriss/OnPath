@@ -435,6 +435,9 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   const plan = () => page.evaluate(() => JSON.stringify([window.__map.getSource('planned-route').serialize().data, window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible']));
   const before = await plan();
   check(!(await page.$('#gpxField')), 'no field on the map for the track any more');
+  // it opened by itself after the import (Chriss 2026-12-27): closed first, then the eye's own click
+  await page.waitForSelector('#eyeMenu', { timeout: 10_000 }).catch(() => {});
+  await page.keyboard.press('Escape');
   await page.click('#eye');
   await page.waitForSelector('#eyeMenu', { timeout: 5_000 }).catch(() => {});
   const items = await page.evaluate(() => [...document.querySelectorAll('#eyeMenu [role=menuitemcheckbox]')].map((b) => [b.textContent.trim(), b.getAttribute('aria-checked')]));
