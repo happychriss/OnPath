@@ -300,6 +300,9 @@ async function find(text, near, reader, strict = false) {
   const behind = new Set(text.includes(",") ? queryWords(text.slice(text.lastIndexOf(",") + 1)) : []), from = words.findLastIndex((w) => !behind.has(w)) + 1;
   // the town as it stands behind the comma, whole and without a mistake, before towns that are only like a word of the street ("Juan José Morosoli, Rocha")
   const tail = words.reduce((m, w, b) => (b < from ? m : m | 1 << b), 0) & full, isTail = (h) => from > 0 && tail > 0 && !h.typos && !h.begun && (h.mask & tail) === tail;
+  // the stops of Switzerland are written the other way round: "Bergün/Bravuogn, posta"
+  const front = from > 0 ? full & ~tail : 0;
+  const asked = tokens(text).join(" "), same = (name) => name.split(" / ").some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I"
   const rare = words.map((w, b) => (dull[b] || !(full & 1 << b) ? Infinity : common.get(w) ?? 0)), leastOf = (some) => some.reduce((m, v, b) => (v < (some[m] ?? Infinity) ? b : m), -1);
   const least = new Set([leastOf(rare), leastOf(rare.map((v, b) => (b < from ? Infinity : v)))]);
   words.forEach((w, b) => { if (!least.has(b) && common.has(w)) dull[b] = true; });
@@ -354,8 +357,8 @@ async function find(text, near, reader, strict = false) {
       if (words.length > 1 && h.mask !== whole) places.push({ names: towns, at: i, imp, begun: h.begun, lat, lon, mask: h.mask, typos: h.typos, value: value + (h.mask & (1 << last) ? 3 : 0) - (h.mask & 1 ? 1 : 0) + (isTail(h) ? 4 : 0) });
     }
     places.sort((a, b) => b.value - a.value);
-    const spaces = [];
-    for (const p of places) {
+    const spaces = [], first = front && places.find((p) => (p.mask & front) === front && !p.typos && !p.begun); // it has its place beside many of the other name
+    for (const p of first ? [...places.slice(0, SPACES - 1), first, ...places.slice(SPACES - 1)] : places) {
       if (spaces.length === SPACES) break;
       // "Pizzeria Francesco" is one that is called so, not any pizzeria in San Francesco
       if (!spaces.some((s) => s.mask === p.mask && km(s.lat, s.lon, p.lat, p.lon) < 5)) spaces.push({ ...p, unsaid: p.imp < KNOWN_TOWN && unsaid(p.names.name(p.at), words) > 0 });
@@ -378,7 +381,7 @@ async function find(text, near, reader, strict = false) {
       // found by another name only ("Watzmann" is also one of Hocheck's names): behind those that are called so
       const other = byOtherName(peaks.name(i), h, words);
       const own = peaks.wordsIn(i), { value: sort, alien, right } = fit(kind, peaks.name(i), h.mask);
-      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
+      rows.push({ names: peaks, i, lat, lon, imp, value: 2 + near2 + sort - noStreet(peaks.name(i)) - (other ? 1 : 0) + imp / 10 - 0.8 * away - 1.5 * h.cost - strayed(h, lat, lon) + (same(peaks.name(i)) ? 1.5 : 0) + 2.2 * (bits(mask | right) - 1) - 0.6 * Math.max(0, own - bits(h.mask)), exact: exact(h, mask) && !alien && !town?.typos, begun: h.begun || Boolean(town?.begun) });
     }
 
     const areas = async (cells) => {
@@ -409,7 +412,7 @@ async function find(text, near, reader, strict = false) {
           if (part && extra) continue;
           // a name that the query says completely, close by, stands before famous names that only begin like it
           const complete = whole2 && !extra && !h.begun && !h.typos ? (km(near.lat, near.lon, lat, lon) < 10 ? 3 : 1) : 0;
-          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete, exact: !part && !alien && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
+          rows.push({ names, i, lat, lon, imp: names.imp[i], value: best.value - 0.4 * Math.min(extra, 4) + complete + (same(names.name(i)) ? 0.3 : 0), exact: !part && !alien && exact(h, best.mask) && !best.similar, begun: h.begun || best.begun, cell: c, whole: whole2, part, mask: best.mask });
         }
       }
       return rows;

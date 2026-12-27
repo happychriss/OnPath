@@ -38,7 +38,7 @@ def item(name, lat, lon, imp, kind, area="", **more):
     return dict(name=name, words=words_of(name), lat=round(lat * 1e5), lon=round(lon * 1e5), imp=imp, kind=kind, area=area, **more)
 write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
-    item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Meran", 46.6715, 11.1595, 47, "town", "IT", cells=[543 << 10 | 361]), *(item("Posta", 40 + i, 25, 22, "village", "RO") for i in range(6)), item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
@@ -87,7 +87,7 @@ write_names(out + "/cells/531-342.bin.gz", [
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
 write_names(out + "/cells/543-361.bin.gz", [{**item(n, la, lo, 5, k, "Meran"), "words": build_index.peak_words(n)} for k, n, la, lo in [
-    ("train", "Meran", 46.6735, 11.1500), ("train", "Marling", 46.6560, 11.1390), ("train", "Untermais", 46.6590, 11.1620),
+    ("train", "Meran", 46.6735, 11.1500), ("train", "Marling", 46.6560, 11.1390), ("bus", "Meran, Posta", 46.6700, 11.1700), ("train", "Untermais", 46.6590, 11.1620),
     ("bus", "Rennweg", 46.6712, 11.1600), ("bus", "Bahnhof Marling", 46.6562, 11.1392), ("bus", "Haltestelle Vellau", 46.6880, 11.1200), ("bus", "Bahnhofstraße", 46.6720, 11.1510),
     ("lift", "Korblift Vellau", 46.6950, 11.1180), ("lift", "Sessellift Vellau", 46.6880, 11.1210), ("lift", "Hirzer", 46.7000, 11.2000),
     ("restaurant", "Gasthof Sessellift", 46.6890, 11.1220), ("restaurant", "Pizzeria Francesco", 46.6800, 11.1700), ("restaurant", "Pizzeria Mamma", 46.6720, 11.1580), ("restaurant", "Zum Francesco", 46.6716, 11.1596),
@@ -238,6 +238,7 @@ test("a word for a kind says what is looked for, the other words what it is call
     ["Meraner Hütte", "hut Meranerhütte"], ["Meraner Huette", "hut Meranerhütte"], ["Alm", "hut Leiteralm"], ["Schloss Tirol", "castle Schloss Tirol"], ["Schloss", "castle Landesfürstliche Burg"],
     ["Bushaltestelle", "bus Rennweg"], ["Bushaltestele", "bus Rennweg"], ["Haltestelle Vellau", "bus Haltestelle Vellau"],
     ["Pizzeria", "restaurant Pizzeria Mamma"], ["Pizzeria Francesco", "restaurant Pizzeria Francesco"], ["Francesco Pizzeria", "restaurant Pizzeria Francesco"], ["Pizeria Francesco", "restaurant Pizzeria Francesco"], ["Sessellift Velau", "lift Sessellift Vellau"], ["Meranner Hütte", "hut Meranerhütte"], ["Francesko Pizzeria", "restaurant Pizzeria Francesco"]]) assert.equal(await first(q), want, q);
+  assert.equal((await ask("Meran, Posta")).rows[0].name, "Meran, Posta", "a stop as Switzerland writes it, from far away");
   for (const q of ["Seilbahn Vellau", "Gondel Vellau", "Korblift Vellau", "Sessellift Vellau"]) assert.deepEqual((await rows(q)).slice(0, 2).map((r) => r.kind), ["lift", "lift"], q);
   assert.deepEqual((await rows("Bahnhof")).slice(0, 3).map((r) => r.kind), ["train", "train", "train"]);
   assert.deepEqual((await rows("Gasthof Sessellift")).map((r) => r.name), ["Gasthof Sessellift"]);
