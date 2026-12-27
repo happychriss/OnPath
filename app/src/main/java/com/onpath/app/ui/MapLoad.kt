@@ -377,14 +377,17 @@ object MapBeside {
         else -> BesideLoad(ROUTING, r.doneBytes, null, r.totalBytes + r.unsized * (RoutingTiles.MAX_BYTES - RoutingTiles.ESTIMATED_BYTES))
     }
 
-    /** How much a map for [at] would load – [want], their region packages, the missing routing data – with the sizes known here (the server is not asked). */
+    /** How much a map for [at] would load – [want], their region packages, the missing routing data – with the sizes known here (the server is asked before: [SizeAsk]). */
     fun amountFor(at: GeoPoint, want: List<CellId>, cells: MapCells, routing: RoutingDataLoader): LoadAmount {
         val packages = CellId.packagesFor(want).filter { p -> cells.installed.value.none { it.id == p } }.map(cells::knownSize)
         return LoadAmount.of(want, cells.states.value, cells::knownSize) +
             LoadAmount(packages.sumOf { it ?: 0L }, unknownRest = packages.count { it == null } * LoadAmount.PACKAGE_MAX_BYTES,
                 packages = packages.sumOf { it ?: LoadAmount.PACKAGE_MAX_BYTES }) +
-            routing.amount((RoutingTiles.forPoints(listOf(at)) + RoutingTiles.forCells(want)).distinct())
+            routing.amount(routingFor(at, want))
     }
+
+    /** The routing data a map for [at] with the areas [want] brings. */
+    fun routingFor(at: GeoPoint, want: List<CellId>): List<String> = (RoutingTiles.forPoints(listOf(at)) + RoutingTiles.forCells(want)).distinct()
     private const val ROUTING = "routing"
 }
 

@@ -165,13 +165,13 @@ data class NavUi(
  * "Pause heißt Ruhe" (owner, Pixel: paused, yet "Route beginnt 58 km entfernt – Hinführen" on top and "Kein GPS"
  * in the card): while a tour is paused Navigate asks nothing and warns about nothing. The navigation questions (off
  * route, far start, mid route, lead failed, searching) are hidden – not answered, not dropped: they stay in the
- * navigator and show again after Weiter if still valid; no turn card, no GPS line, no Wi-Fi-position line. The pause
- * band over the buttons explains the rest. Pure.
+ * navigator and show again after Weiter if still valid; no turn card, no GPS line, no Wi-Fi-position line. Only the switch
+ * the user has just chosen is asked at once ([com.onpath.app.navigation.OffRouteSteps.whileStopped]). Pure.
  */
 object PauseQuiet {
     fun calm(ui: NavUi): NavUi =
         if (!ui.paused || ui.recordedM == null) ui
-        else ui.copy(offRoute = null, turn = null, waitingGps = false, approx = null, calm = true)
+        else ui.copy(offRoute = ui.offRoute?.takeIf { com.onpath.app.navigation.OffRouteSteps.whileStopped(it.prompt) }, turn = null, waitingGps = false, approx = null, calm = true)
 }
 
 /** [roundabout]: non-null = the turn is a roundabout, with the exit to take (0 = unknown). */
@@ -993,7 +993,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     // the map shows the arrow on the route – not while the card says "Roundabout" (it would say left / right there)
     val shownTurn = next?.first?.takeIf { turnHint(next.first.kind to next.second, roundabout)?.roundabout == null }
     LaunchedEffect(line, shownTurn) { vm.navTurn = shownTurn?.let { t -> line?.let { com.onpath.app.map.TurnArrow.of(it, t) } } }
-    DisposableEffect(Unit) { onDispose { vm.navTurn = null } }
+    QuestionTurnWatch(vm.map, nav, turns, total, remaining?.distanceM, remaining?.offM); DisposableEffect(Unit) { onDispose { vm.navTurn = null } }
     // provisional: the service knows no position yet – its time state ("no GPS") does not apply, the plain model counts
     val tt = rec?.time?.takeIf { prov == null }
     // the service's calm, learned value while it knows the line; else the plain model from here
@@ -1065,7 +1065,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         arriveAt = arrive,
         movingS = rec?.time?.movingS, breakS = rec?.time?.breakS,
         paceNote = rec?.time?.learned?.let { paceNote(it) },
-        routeNote = if (rec?.routeLost == true) str(Res.string.nav_just_record) else rec?.time?.lineNote?.text(), autoLine = nav?.autoReplan?.let { it.version to com.onpath.app.navigation.AutoReplan.line(it.extraM) },
+        routeNote = if (rec?.routeLost == true) str(Res.string.nav_just_record) else rec?.time?.lineNote?.takeIf { nav?.autoReplan?.sameWayFor == null }?.text(), autoLine = nav?.autoReplan?.let { it.version to com.onpath.app.navigation.AutoReplan.line(it) },
         stopNote = remaining?.let { r -> nav?.session?.let { NextStop.passedByNote(it, (total - r.distanceM).coerceAtLeast(0.0))?.text } },
         // what the service navigates is the truth; free recording: the app's activity
         activity = rec?.nav?.session?.activity ?: vm.planRoute.activity,

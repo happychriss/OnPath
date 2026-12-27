@@ -93,6 +93,7 @@ object SearchAnswerParser {
             "museum" -> "museum" to null
             "information" -> "info" to null
             "picnic_site" -> "picnic" to null
+            "attraction", "theme_park", "zoo" -> "attraction" to null
             else -> "other" to value
         }
         "natural" -> when (value) {
@@ -101,11 +102,13 @@ object SearchAnswerParser {
             "spring" -> "spring" to null
             "waterfall" -> "waterfall" to null
             "cave_entrance" -> "cave" to null
+            "water" -> "lake" to null
             else -> "other" to value
         }
         "mountain_pass" -> "saddle" to null
         "boundary" -> "park" to null // only parks get here (skipped)
-        "leisure" -> if (value == "nature_reserve") "park" to null else "other" to value
+        "leisure" -> if (value == "nature_reserve" || value == "park") "park" to null else "other" to value
+        "aeroway" -> if (value == "aerodrome" || value == "airport" || value == "airstrip") "airfield" to null else "other" to value
         "waterway" -> if (value == "waterfall") "waterfall" to null else "other" to value
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {

@@ -38,6 +38,7 @@ class RecordingClientTest {
         client.checkNow(); assertEquals("com.onpath.app.CHECK_NOW" to emptyMap<String, Any>(), last())
         client.say(RecordingService.SAY_ARRIVED); assertEquals("com.onpath.app.SAY" to mapOf<String, Any>("say" to "arrived"), last())
         client.proposeSwitch(1234.5); assertEquals("com.onpath.app.PROPOSE_SWITCH" to mapOf<String, Any>("timeS" to 1234.5), last())
+        client.proposeSwitch(2.0, sameWay = true); assertEquals("com.onpath.app.PROPOSE_SWITCH" to mapOf<String, Any>("timeS" to 2.0, "sameWay" to true), last())
         client.activityChanged("BIKE_TREKKING", 2); assertEquals("com.onpath.app.ACTIVITY_CHANGED" to mapOf<String, Any>("activity" to "BIKE_TREKKING", "sac" to 2), last())
         val answers = listOf<Pair<(Int) -> Unit, String>>(
             client::takeRoute to "TAKE_ROUTE", client::takeVia to "TAKE_VIA", client::keepRoute to "KEEP_ROUTE",
@@ -70,7 +71,7 @@ class RecordingClientTest {
         val companion = contract.substringAfter("companion object")
         assertEquals("actions without a typed command", emptySet<String>(), declared.filterNot { companion.contains("RecordingWire.$it") }.toSet())
         val wireNames = Regex("""const val ((?:ACTION|EXTRA|SAY)_\w+) = """).findAll(wire).map { it.groupValues[1] }.toSet()
-        assertEquals("21 actions, 8 extras, 2 SAY values", 31, wireNames.size)
+        assertEquals("21 actions, 9 extras, 2 SAY values", 32, wireNames.size)
         assertEquals("a wire string the service has no alias for", emptySet<String>(),
             wireNames.filterNot { svc.contains("const val $it = RecordingWire.$it") }.toSet())
         // … and each is taken by onStartCommand: a control action in its set and its branch (START and WAIT, which begin a recording, are the fall-through)

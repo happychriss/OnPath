@@ -589,9 +589,11 @@ class ReleaseRundgang : E2EBase() {
         scenario.onActivity { vm(it).activityCheckSlice.chooseActivity(Activity.HIKE) }
         waitUntil("the switch question", 60_000) { (nav()?.prompt as? NavPrompt.Question)?.switch?.activity == Activity.HIKE }
         assertNotNull("\"${NavText.TAKE}\" in the box", findFresh(By.text(NavText.TAKE), 10_000))
+        waitUntil("the map shows where the ways differ (Chriss 2026-12-27)", 10_000) { !read { it.map.followMe } }
         shot("2-switch-question")
         clickText(NavText.TAKE)
         waitUntil("navigated as Hike", 20_000) { nav()?.let { it.prompt == null && it.session?.activity == Activity.HIKE } == true }
+        waitUntil("after the answer the map follows again", 10_000) { read { it.map.followMe } }
         pause(3_000, "the service must not load the old session back (the bug did at once)")
         assertEquals("still Hike in the service", Activity.HIKE, nav()?.session?.activity)
         assertEquals("the app follows", Activity.HIKE, read { it.planRoute.activity })

@@ -88,6 +88,8 @@ bivouac 21, cave 15.
   `poi-default`/`poi-default-small`. The app may reuse them, e.g. in the settings list, by reading the PNG
   regions from the JSON – or draw its own coloured circles with the `PoiGroup` colour.
 - Regenerate: `pip install cairosvg pillow && python3 tools/make_sprite.py` (then `python3 tools/make_style.py`).
+- Lists (search, favourites, place card, POI details; the planner's search and map content) draw the same pictograms from paths:
+  `python3 tools/make_kind_signs.py` writes `core/…/poi/KindSigns.kt` from `KINDS` + `tools/icons/`; run it with the sprite (`KindSignsTest`).
 - Icons: Maki + Temaki (CC0); see `assets/sprites/LICENSE-icons.txt`.
 
 ## Data change

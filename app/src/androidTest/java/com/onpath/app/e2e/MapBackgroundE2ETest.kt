@@ -163,6 +163,13 @@ class MapBackgroundE2ETest : E2EBase() {
         val end = SystemClock.uptimeMillis() + 12_000
         while (SystemClock.uptimeMillis() < end) { assertTrue("still loading: ${areaState()}", areaState() is CellState.Building); pause(1_000, "two server polls") }
         shot("still-loading")
+        // the map leaves the area and comes back while the server still builds it: its window again (Chriss 2026-12-27)
+        fun show(p: GeoPoint) = onMap { it.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(p.lat, p.lon), 11.0)) }
+        show(GeoPoint(MERAN_LAT, MERAN_LON)); pause(2_000, "the map rests there")
+        assertTrue("no window away from it", !device.hasObject(By.text(Txt.s(Res.string.maps_to_background))))
+        show(moscow)
+        assertNotNull("back: its window", device.wait(Until.findObject(By.text(Txt.s(Res.string.maps_to_background))), 10_000))
+        pause(1_000, "the picture"); shot("back-again")
     }
 
     private companion object { var factorySet = false }

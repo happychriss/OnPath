@@ -189,7 +189,28 @@ class OneMapSizeTest {
             assertEquals("$how: the second stops", CellState.None, cells.state(own(two)))
             assertTrue("$how: the first loads on", cells.state(own(one)) is CellState.Building && own(one) in data.background.areas)
         }
-        data.placeSearched(one, "Sal"); routing.cancel()
+        // back at the first one, still being built (Chriss 2026-12-27): its window comes again, once; after „OK“ not again while the map stays
+        first(); routing.cancel()
+        data.mapRests(own(one)); assertNull("never left: no window", ui())
+        data.mapRests(own(two)); assertNull("away", ui())
+        data.mapRests(own(one)); assertTrue("back: its window", ui()!!.let { it.newMap && it.stoppable })
+        data.cancelLoadModal(); data.mapRests(own(one)); assertNull("after „OK“ not again there", ui())
+        data.mapRests(own(two)); data.mapRests(own(one)); assertNotNull("the next time", ui())
+        data.stopMap(first = false)
+        assertTrue("its „Abbrechen“ stops it", cells.state(own(one)) == CellState.None && own(one) !in data.background.areas)
+        // „OK“ while it still waits for its turn, then away: the window comes too – then, or once the server builds; loading only: the sign alone
+        for (waits in listOf(CellState.Requested, CellState.Queued(3, 600))) for (later in listOf(waits, CellState.Building("", 0.1, 300))) {
+            first(); state(listOf(own(one))) { waits }; routing.cancel()
+            data.mapRests(own(two)); assertNull("$waits, away", ui())
+            state(listOf(own(one))) { CellState.Offline("no connection") }; data.mapRests(own(one)); assertNull("$waits, no connection", ui())
+            data.mapRests(own(two)); state(listOf(own(one))) { later }
+            data.mapRests(own(one)); assertNotNull("$waits, then $later: its window", ui())
+            data.stopMap(first = false)
+        }
+        first(); routing.cancel(); data.mapRests(own(two))
+        state(listOf(own(one))) { CellState.Downloading(1 * mb, 9 * mb) }; data.mapRests(own(one)); assertNull("only loading: the sign", ui())
+        data.stopMap(first = false)
+        first(); data.placeSearched(one, "Sal"); routing.cancel()
         assertNull("asked for already: no window", ui())
         data.stopMap(first = false)
         assertEquals("the sign's window stops it", CellState.None, cells.state(own(one)))

@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64"
+      "blob": "e039e2c4e5efd6cc0f6d0b06183215d4c6b34882"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -54,7 +54,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "3606a5820362d505e7bd6bfc48ad55cf8e346fab"
+      "blob": "4053f00d16ba86871472d493827fb464818ad5f9"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "3e8a16236b1f9b8ec8b5f97067e0569740ad9f67"
+      "blob": "0d88aa21b08b189177e734f7414ef070fe6f39a6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -360,34 +360,15 @@
       "blob": "030d996c975cea07d9058d89bd0592b28e1ea41a"
     },
     {
-      "app": "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt",
-      "what": "signs close together in quiet surroundings moved apart (Chriss 2026-12-27, reason 4 planner changed alike): shifts, ORDER, sign, onScreen; PoiTiles.placing (\"x13\" / \"y13\" … \"x16\" / \"y16\" per cell) – the web sets them on each cell's pois.geojson (cells.ts loadPois), a click looks at the moved sign (main.ts poiSignAt – ShownPois.signAt)",
-      "web": [
-        "web/app/src/poispread.ts",
-        "web/app/src/cells.ts",
-        "web/app/src/main.ts"
-      ],
-      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448"
-    },
-    {
-      "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
-      "what": "the density limit for city POIs: KINDS / CAP / ALL_FROM / PROP and firstZooms; PoiTiles.placing (one cell's POIs, \"dz\" only when later than the kind) – the web sets \"dz\" on each cell's pois.geojson (cells.ts loadPois)",
-      "web": [
-        "web/app/src/poidensity.ts",
-        "web/app/src/cells.ts"
-      ],
-      "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61"
-    },
-    {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
-      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-27 the note before the first online search is gone (Chriss): neither side shows one · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike",
+      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-27 the note before the first online search is gone (Chriss): neither side shows one · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike · 2026-12-27 KindIcon draws the map's pictogram (KindSigns, shared): the page alike, html.ts kindSign · 2026-12-27 resultSubtitle is the shared SearchLines.subtitle (core: height marked, the town it was found at, a lift's line, the words in the page's language) – WebSearch.subtitle calls the same",
       "web": [
         "web/app/src/pinmenu.ts",
         "web/app/src/search.ts",
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "f9e60e6cf93324f9ede24dd9cfd670687eaa0cdf"
+      "blob": "07374bcc91bc72e5032b280ab5255537c844e1ee"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -398,7 +379,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "eba2c35d3a4d5567af32c3625ec0277a2afda391"
+      "blob": "126c29fc06dfbff2330506024b064f8d64bb1efd"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -461,7 +442,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64"
+      "blob": "e039e2c4e5efd6cc0f6d0b06183215d4c6b34882"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -643,6 +624,25 @@
         "web/app/src/rubberband.ts"
       ],
       "blob": "d83bbca6c5ae17b845e14adca4cd36b537211b5a"
+    },
+    {
+      "app": "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt",
+      "what": "signs close together in quiet surroundings moved apart (Chriss 2026-12-27, reason 4 planner changed alike): shifts, ORDER, sign, onScreen; PoiTiles.placing (\"x13\" / \"y13\" … \"x16\" / \"y16\" per cell) – the web sets them on each cell's pois.geojson (cells.ts loadPois), a click looks at the moved sign (main.ts poiSignAt – ShownPois.signAt)",
+      "web": [
+        "web/app/src/poispread.ts",
+        "web/app/src/cells.ts",
+        "web/app/src/main.ts"
+      ],
+      "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448"
+    },
+    {
+      "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
+      "what": "the density limit for city POIs: KINDS / CAP / ALL_FROM / PROP and firstZooms; PoiTiles.placing (one cell's POIs, \"dz\" only when later than the kind) – the web sets \"dz\" on each cell's pois.geojson (cells.ts loadPois)",
+      "web": [
+        "web/app/src/poidensity.ts",
+        "web/app/src/cells.ts"
+      ],
+      "blob": "6d3bd70abb865f9941f1b472fe462234173e7a61"
     }
   ],
   "watch": [
@@ -3967,7 +3967,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64",
+      "blob": "e039e2c4e5efd6cc0f6d0b06183215d4c6b34882",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
@@ -3976,9 +3976,9 @@
         "companion object { const val FREE = 20; const val GAP_MS = 1_500L }",
         "const val DEBOUNCE_MS = 350L",
         "const val PART_WAIT_MS = 2_000L",
-        "/** The online search failed at once ([QUICK_FAIL_MS] at most): it is asked once more after this (ms). */",
+        "/** The online search failed within [SLOW_MS]: it is asked once more after this (ms). */",
         "const val RETRY_MS = 1_000L",
-        "const val QUICK_FAIL_MS = 2_000L",
+        "const val SLOW_MS = 2_500L",
         "else SearchRanking.withTowns(once, TownList.hits(towns.find(s.text), s.q), s.q.limit)",
         "* „s.Oliver“ near Meran; captain 2026-12-24). The driver calls [releaseHeld] after [PART_WAIT_MS]."
       ]
@@ -4624,6 +4624,27 @@
       "blob": "0f79df5e8a1bcdb0840f02710abe8e3f8511097d",
       "perf": []
     },
+    "core/src/main/kotlin/com/onpath/app/navigation/QuestionTurn.kt": {
+      "blob": "c78a4f5058cd1ad3658571bb600320a097bf6f9a",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/RouteDifference.kt": {
+      "blob": "aac47c315a5b89675284a7a3761f096532a18f57",
+      "perf": [
+        "private const val MAX_STEPS = 3000",
+        "private fun steps(l: NavLine) = (l.lengthM / STEP_M).toInt().coerceIn(1, MAX_STEPS)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/poi/KindSigns.kt": {
+      "blob": "22a5c62ee297dd7d592a92432e293591c7705109",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/BendCue.kt": {
+      "blob": "fcc0605e19348b91439e9803b1acc54c5a60e325",
+      "perf": [
+        "* this limit 1); a way that turns back on itself is a ramp or [Reversals]. Pure."
+      ]
+    },
     "core/src/main/kotlin/com/onpath/app/cells/PoiSpread.kt": {
       "blob": "1d856acd1c59cbb93de86c4be6485cafdb8fd448",
       "perf": [
@@ -4643,9 +4664,16 @@
         "/** The whole-pixel shifts that take the boxes off each other while [first] stays, null when they do not fit within [MAX_SHIFT]. */",
         "if (r.any { abs(it.x) > MAX_SHIFT || abs(it.y) > MAX_SHIFT }) return null"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
+      "blob": "b83f649e73b6381a94109a9825076a16dac650f9",
+      "perf": []
     }
   },
   "refs": {
+    "web/app/src/html.ts": {
+      "core/src/main/kotlin/com/onpath/app/poi/KindSigns.kt": "engine: the page only draws the path the engine sends with a hit / a kind (WebSearch.hitJson, WebUi.poiKinds: sign); the disc's share is the app's KindSign"
+    },
     "web/app/src/activity.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); main.ts setFerriesAvoided sets it like the app's setAvoidFerries"

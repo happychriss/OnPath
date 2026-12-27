@@ -32,8 +32,11 @@ navigating"); the tests that guard all this (`../core-features/C5-navigate.md`).
 
 **The question**
 9. Once off the route is confirmed, the new route is computed in the background, then one question: **New route** or
-   **Keep original**, with how much longer or shorter it is and where it rejoins; the proposal shows dashed on the map.
-   It stays until answered or until the user is back on the route.
+   **Keep original**, with how much longer or shorter it is and where it rejoins; the proposal shows dashed on the map
+   – only the pieces that really differ. The map shows all of them, old and new way, one zoom step further out (Chriss
+   2026-12-27); my position only when that hardly widens the view. It returns to the position after the answer, or riding on
+   before the next turn (the question stays); moved by hand it stays. The question
+   stays until answered or until the user is back on the route.
 10. With a question open, its numbers follow the user. After 150 m (at most every 30 s) the route is computed again;
     only the first renewal in one off-route episode reminds again.
 11. "New route" tapped after walking on 10 m and 10 m beside the shown line: the route is computed again from here and

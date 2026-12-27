@@ -31,6 +31,8 @@ object RecordingWire {
     const val EXTRA_QUESTION = "question"
     const val ACTION_PROPOSE_SWITCH = "com.onpath.app.PROPOSE_SWITCH"
     const val EXTRA_TIME_S = "timeS"
+    /** With [ACTION_PROPOSE_SWITCH]: the way stays the same, the switch is taken without a question. Missing = asked. */
+    const val EXTRA_SAME_WAY = "sameWay"
     const val EXTRA_CHECK_NOW = "checkNow"
     const val ACTION_SAY = "com.onpath.app.SAY"
     const val EXTRA_SAY = "say"
@@ -70,7 +72,8 @@ data class RecordingCommand(val action: String, val extras: Map<String, Any> = e
         val settingsChanged = RecordingCommand(RecordingWire.ACTION_SETTINGS)
         val checkNow = RecordingCommand(RecordingWire.ACTION_CHECK_NOW)
         fun say(what: String) = RecordingCommand(RecordingWire.ACTION_SAY, mapOf(RecordingWire.EXTRA_SAY to what))
-        fun proposeSwitch(timeS: Double) = RecordingCommand(RecordingWire.ACTION_PROPOSE_SWITCH, mapOf(RecordingWire.EXTRA_TIME_S to timeS))
+        fun proposeSwitch(timeS: Double, sameWay: Boolean = false) = RecordingCommand(RecordingWire.ACTION_PROPOSE_SWITCH,
+            mapOf<String, Any>(RecordingWire.EXTRA_TIME_S to timeS) + if (sameWay) mapOf(RecordingWire.EXTRA_SAME_WAY to true) else emptyMap())
         // answers to the question [questionId]
         fun takeRoute(questionId: Int) = answer(RecordingWire.ACTION_TAKE_ROUTE, questionId)
         fun takeVia(questionId: Int) = answer(RecordingWire.ACTION_TAKE_VIA, questionId)
@@ -129,8 +132,8 @@ interface RecordingClient {
     fun checkNow() = send(RecordingCommand.checkNow)
     /** Speak an app event ([RecordingWire.SAY_ARRIVED] / [RecordingWire.SAY_NO_DESTINATION]). */
     fun say(what: String) = send(RecordingCommand.say(what))
-    /** Activity check: a proposed session waits in the hand-over file (FollowStore.propose); [timeS] = its time. */
-    fun proposeSwitch(timeS: Double) = send(RecordingCommand.proposeSwitch(timeS))
+    /** Activity check: a proposed session waits in the hand-over file (FollowStore.propose); [timeS] = its time; [sameWay]: taken without a question. */
+    fun proposeSwitch(timeS: Double, sameWay: Boolean = false) = send(RecordingCommand.proposeSwitch(timeS, sameWay))
     fun takeRoute(questionId: Int) = send(RecordingCommand.takeRoute(questionId))
     fun takeVia(questionId: Int) = send(RecordingCommand.takeVia(questionId))
     fun keepRoute(questionId: Int) = send(RecordingCommand.keepRoute(questionId))

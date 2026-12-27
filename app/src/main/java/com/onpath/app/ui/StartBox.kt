@@ -26,12 +26,13 @@ class StartCard(val ui: FloatCardUi, val buttons: List<FloatButton>)
 
 /**
  * The ONE box before a tour starts (owner): maps of the route or its margin missing, straight parts in
- * it, or both. The yellow ⚠ button goes anyway – with maps missing it says so: „Mit Kartenlücken los“ (Chriss 2026-12-26); „Abbrechen“
- * stays in Plan, the loading goes on by itself. [known]: what [OfflineReady] says of the route, null = it cannot tell. Everything
+ * it, or both. The yellow ⚠ button goes anyway – with maps missing it says so: „Mit Kartenlücken los“ (Chriss 2026-12-26). The
+ * way out stays in Plan, the loading goes on by itself; it is named after what comes (Chriss 2026-12-27): maps loading „Auf Karten
+ * warten“ ([onWait]: Plan says when they are all here, [mapsCompleteMessage]), nothing loading „Zurück zum Plan“, no map missing „Abbrechen“. [known]: what [OfflineReady] says of the route, null = it cannot tell. Everything
  * came while it was open: the box goes and the tour starts, without a second tap, also behind the lock screen ([com.onpath.app.ui.tour.TourSession]).
  */
 fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null, ready: Boolean = true,
-              known: OfflineReady.Result? = null): StartCard {
+              known: OfflineReady.Result? = null, onWait: () -> Unit = onCancel): StartCard {
     val go = Txt.s(Res.string.plan_bar_go)
     val cancel = FloatButton(Txt.s(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel)
     // the route changed while the start waits: what is recorded stays in sight, the start is the user's (its button waits for the new route)
@@ -40,6 +41,13 @@ fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: Start
     val now = load.takeIf { box.mapsMissing }
     // they load: how far, why, and that the start waits for nothing; else: for how much of the route the map is missing, and why nothing loads
     val loads = now?.loading == true && !now.offline
+    // asked for a moment ago: the load has no progress yet, but the route's state knows of it
+    val comes = loads || now == null && known?.state == OfflineReady.State.LOADING
+    val wayOut = when {
+        !box.mapsMissing -> cancel
+        comes -> FloatButton(Txt.s(Res.string.plan_wait_maps), FloatTone.WAY_OUT, onClick = onWait)
+        else -> FloatButton(Txt.s(Res.string.plan_back_to_plan), FloatTone.WAY_OUT, onClick = onCancel)
+    }
     val gap = known?.missingMapM?.takeIf { box.mapsMissing && !loads && it >= OfflineReady.SHOWN_M }
     val title = gap?.let { Txt.s(Res.string.plan_maps_missing_km, Format.distance(it)) } ?: Txt.s(Res.string.plan_maps_box_title)
     val texts = if (!box.mapsMissing) emptyList() else if (loads) listOf(Txt.s(Res.string.plan_maps_loading)).filter { box.straight }
@@ -51,7 +59,7 @@ fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: Start
         texts = if (box.straight) listOf(Txt.s(Res.string.plan_straight_text)) + texts else texts,
         question = if (loads) Txt.s(Res.string.maps_ask_why_many) else null, answer = if (loads) Txt.s(Res.string.plan_maps_loading_why) else null,
         hint = if (loads) Txt.s(Res.string.plan_start_goes_on) else null,
-    ), listOf(cancel, FloatButton(if (box.mapsMissing) Txt.s(Res.string.plan_go_with_gaps) else go, FloatTone.WARN, Icons.Filled.Warning, onClick = onGo)))
+    ), listOf(wayOut, FloatButton(if (box.mapsMissing) Txt.s(Res.string.plan_go_with_gaps) else go, FloatTone.WARN, Icons.Filled.Warning, onClick = onGo)))
 }
 
 /** Nothing loads: why, and what is there on the stretch without a map ([gap]: the route itself has such a stretch, not only its margin). */
@@ -75,6 +83,10 @@ fun routeAskMessage(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit): Messa
     Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_ask_title), askText(bytes),
         listOf(MessageButton(Txt.s(Res.string.setup_later), onLater), MessageButton(Txt.s(Res.string.maps_btn_load), onLoad)), tone = ButtonTone.EDIT)
 
+/** The maps the user waited for („Auf Karten warten“) are all here: the start is the user's (Chriss 2026-12-27). */
+fun mapsCompleteMessage(onGo: () -> Unit, onLater: () -> Unit): Message = Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_complete), null,
+    listOf(MessageButton(Txt.s(Res.string.setup_later), onLater), MessageButton(Txt.s(Res.string.plan_bar_go), onGo)))
+
 internal fun boxLoad(vm: AppViewModel): StartBoxLoad? =
     StartBoxLoad.of(vm.mapData.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis()))
 
@@ -90,7 +102,7 @@ fun StartBoxHost(vm: AppViewModel) {
     val about = vm.tourSession.startAbout
     LaunchedEffect(about) { vm.tourSession.aboutChanged() }
     val box = vm.tourSession.startBox ?: return
-    BackHandler(enabled = !vm.tourSession.waiting) { vm.tourSession.startCancelled() } // a track is dropped only by „Abbrechen“ itself
+    BackHandler(enabled = !vm.tourSession.waiting) { vm.tourSession.startCancelled() } // a track is dropped only by the way out itself
     // the progress of the map wait, every second while the maps are missing (the sign on the map hides meanwhile)
     val load by produceState(if (box.mapsMissing) boxLoad(vm) to boxKnown(vm) else null, box.mapsMissing) {
         while (box.mapsMissing) {
@@ -101,6 +113,6 @@ fun StartBoxHost(vm: AppViewModel) {
     // a large track's question comes first, in the same place ([MapDataFlow.routeAsk]); a route's was asked when it was planned
     val ask = vm.mapData.routeAsk
     val card = if (ask != null) routeAskCard(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) })
-        else startCard(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled, load?.first, vm.tourSession.startBoxGoes, load?.second)
+        else startCard(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled, load?.first, vm.tourSession.startBoxGoes, load?.second, vm.tourSession::waitForMaps)
     key(ask != null) { FloatOver(blocks = false) { FloatCardContent(card.ui, card.buttons, guarded = true) } }
 }

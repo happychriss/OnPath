@@ -287,6 +287,7 @@ export class MapAreas {
     const rest = ++this.restCount;
     const c = this.map.getCenter();
     const id = cellOf(c.lat, c.lng);
+    this.cameBack(id);
     if (this.map.getZoom() < CELL_Z) { this.centreAbsent = false; this.show(); return; }
     this.cells.exists(...xy(id)).then((there) => {
       if (rest !== this.restCount) return; // the map has rested again since (zoomed out on the same spot): that one counts
@@ -470,7 +471,20 @@ export class MapAreas {
   private handedOver = false;
   /** The areas sent to the background with „OK“ (the app's MapBackground): their sign top right. */
   private background: string[] = [];
-  handOver() { this.handedOver = true; this.background = this.job ? [...this.job.ids] : []; this.show(); }
+  handOver() { this.handedOver = true; this.away = false; this.background = this.job ? [...this.job.ids] : []; this.show(); }
+  /** The map left the areas sent behind the sign since the last „OK“ (their window comes again on the way back). */
+  private away = false;
+  /**
+   * Back at an area whose map is still being built after „OK“ (Chriss 2026-12-27): its window comes again – once each time the
+   * map comes back to it; after „OK“ not again while the map stays there ([id]: the area under the map's centre).
+   */
+  private cameBack(id: string) {
+    if (!this.handedOver || !this.job) return;
+    const building = this.background.filter((x) => !this.done(x));
+    if (!building.length) return;
+    if (!building.includes(id)) { this.away = true; return; }
+    if (this.away) { this.away = false; this.reopen(); }
+  }
   /**
    * „Abbrechen“ at a new map (Chriss 2026-12-27, the app's PlaceLoad.stopPlan): its open areas are neither asked for nor watched any more;
    * a point set there, a search or a reload asks again. What the server has begun it finishes for everyone.

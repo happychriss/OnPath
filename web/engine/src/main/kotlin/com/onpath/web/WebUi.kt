@@ -3,6 +3,7 @@
 package com.onpath.web
 
 import com.onpath.app.debug.Problems
+import com.onpath.app.poi.KindSigns
 import com.onpath.app.poi.PoiFilter
 import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
@@ -31,12 +32,12 @@ object WebUi {
     }
 
     /**
-     * The app's POI kinds: [{key, group, en, glyph, color}] in the app's order, the groups [{key, label}] (the names of
+     * The app's POI kinds: [{key, group, en, glyph, sign, color}] in the app's order, the groups [{key, label}] (the names of
      * the app's Settings → POIs page, ui/SettingsScreen PoiGroup.label – same string resources) and the kinds hidden
      * by default.
      */
     fun poiKinds(): String = "{\"kinds\":" + PoiKinds.all.joinToString(",", "[", "]") {
-        "{\"key\":" + q(it.key) + ",\"group\":" + q(it.group.name) + ",\"en\":" + q(it.label) + ",\"glyph\":" + q(it.glyph) +
+        "{\"key\":" + q(it.key) + ",\"group\":" + q(it.group.name) + ",\"en\":" + q(it.label) + ",\"glyph\":" + q(it.glyph) + (KindSigns.path(it.key)?.let { d -> ",\"sign\":" + q(d) } ?: "") +
             ",\"color\":" + q("#" + (it.group.argb and 0xFFFFFFL).toString(16).padStart(6, '0')) + "}"
     } + ",\"groups\":" + PoiGroup.entries.joinToString(",", "[", "]") { "{\"key\":" + q(it.name) + ",\"label\":" + q(groupLabel(it)) + "}" } +
         ",\"defaultHidden\":" + PoiKinds.defaultHidden.joinToString(",", "[", "]") { q(it) } + "}"
