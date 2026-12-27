@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64"
+      "blob": "e039e2c4e5efd6cc0f6d0b06183215d4c6b34882"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -451,7 +451,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64"
+      "blob": "e039e2c4e5efd6cc0f6d0b06183215d4c6b34882"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -3956,7 +3956,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "3041c128be5cfd7399b0a47cc5770083d076cc64",
+      "blob": "e039e2c4e5efd6cc0f6d0b06183215d4c6b34882",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
@@ -3965,9 +3965,9 @@
         "companion object { const val FREE = 20; const val GAP_MS = 1_500L }",
         "const val DEBOUNCE_MS = 350L",
         "const val PART_WAIT_MS = 2_000L",
-        "/** The online search failed at once ([QUICK_FAIL_MS] at most): it is asked once more after this (ms). */",
+        "/** The online search failed within [SLOW_MS]: it is asked once more after this (ms). */",
         "const val RETRY_MS = 1_000L",
-        "const val QUICK_FAIL_MS = 2_000L",
+        "const val SLOW_MS = 2_500L",
         "else SearchRanking.withTowns(once, TownList.hits(towns.find(s.text), s.q), s.q.limit)",
         "* „s.Oliver“ near Meran; captain 2026-12-24). The driver calls [releaseHeld] after [PART_WAIT_MS]."
       ]

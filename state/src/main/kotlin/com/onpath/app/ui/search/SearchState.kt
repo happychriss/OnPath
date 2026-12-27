@@ -185,9 +185,10 @@ abstract class SearchState(
         const val DEBOUNCE_MS = 350L
         /** How long after the keystroke a map row that fits only a part of the text waits for the online answer at most (ms). */
         const val PART_WAIT_MS = 2_000L
-        /** The online search failed at once ([QUICK_FAIL_MS] at most): it is asked once more after this (ms). */
+        /** The online search failed within [SLOW_MS]: it is asked once more after this (ms). */
         const val RETRY_MS = 1_000L
-        const val QUICK_FAIL_MS = 2_000L
+        /** No answer after this long (ms): asked once more beside the first request, the first answer counts (a hanging server, 2026-12-27). */
+        const val SLOW_MS = 2_500L
 
         /**
          * The change from [before] to [after] put several words in at once: pasted (or dictated), not typed – such a text is
