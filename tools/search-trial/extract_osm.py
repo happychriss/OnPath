@@ -24,8 +24,9 @@ HUT = re.compile(r"alm|alpe?|alpen?hütte|hütte|hytt[ae]|hütta|stuga|baita|mal
 HUT_END = re.compile(r"\w{3,}(?:alm|alpe|hütte|hytt[ae]|stuga|stugan|biwak)$", re.I)
 BUILT = {"landuse": {"meadow": "locality", "grass": "locality", "farmyard": "isolated_dwelling"}, "natural": {"grassland": "locality"}}
 FILTER = [f"nwr/{k}={','.join(v for v in d if v != 'water')}" for k, d in KINDS.items()]
-# the states and regions that have no point of their own on the map, as outlines: Toscana, Bayern, Bretagne. Below level 4 are the counties and districts.
-LEVELS, WIDE = ("3", "4"), ("island", "lake", "region", "country")
+# the states and regions that have no point of their own on the map, as outlines: Toscana, Bayern, Bretagne. Below level 4 are the counties, provinces and districts.
+# Those as well, when the encyclopedia knows them, as "county": Cornwall, Savoie, Oberbayern, South Tyrol (build_index.py leaves out what is called like its town).
+LEVELS, COUNTY, WIDE = ("3", "4"), ("5", "6"), ("island", "lake", "region", "country", "county")
 WIDE_FILTER = ["n/place=country", "nwr/place=state,province,region", "nwr/natural=mountain_range"]
 MORE = ["nwr/building", "nwr/amenity=shelter", *(f"nwr/{k}={','.join(d)}" for k, d in BUILT.items())]
 
@@ -49,7 +50,9 @@ def alp(t):
 
 
 def region(t):
-    return "region" if t.get("boundary") == "administrative" and t.get("admin_level") in LEVELS else None
+    if t.get("boundary") != "administrative":
+        return None
+    return "region" if t.get("admin_level") in LEVELS else "county" if t.get("admin_level") in COUNTY and ("wikidata" in t or "wikipedia" in t) else None
 
 
 def corners(c):
@@ -80,7 +83,7 @@ def named(pbf, out, what):
 def main(pbf, out, only=None):
     seen, parts = set(), [out + f".{i}.osm.pbf" for i in range(4)]
     subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", parts[0], pbf, *(WIDE_FILTER if only else FILTER)], check=True)
-    found = [True, not only and named(pbf, parts[1], MORE), not only and named(pbf, parts[2], ["wr/natural=water"]), named(pbf, parts[3], [f"r/admin_level={','.join(LEVELS)}"])]
+    found = [True, not only and named(pbf, parts[1], MORE), not only and named(pbf, parts[2], ["wr/natural=water"]), named(pbf, parts[3], [f"r/admin_level={','.join(LEVELS + COUNTY)}"])]
     with open(out, "w", encoding="utf-8") as f:
         for path, some in zip(parts, found):
             if some:
@@ -104,7 +107,7 @@ def write(small, f, seen):
             kind, num = "r" if num % 2 else "w", num // 2
         osm = f"{kind}{num}"
         same = (what, t["name"]) if what in ("region", "country") else osm  # the point and the outline of one region
-        if osm in seen or same in seen:
+        if osm in seen or same in seen or what == "county" and ("region", t["name"]) in seen:
             continue
         seen.add(same)
         seen.add(osm)
