@@ -196,7 +196,7 @@ jobs:
             fi
             if [ -n "$box" ]; then osmium extract --no-progress --overwrite -b "$box" -o "$RUNNER_TEMP/map.osm.pbf" "$RUNNER_TEMP/whole.osm.pbf"
             else ln -f "$RUNNER_TEMP/whole.osm.pbf" "$RUNNER_TEMP/map.osm.pbf"; fi
-            if [ "$TRY" = regions ]; then python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.regions.tsv" regions; cut -f1,3,4 "names/$cc.regions.tsv" | sort | awk -F'\t' '$1 != "ridge"' | head -40; rm -f "$RUNNER_TEMP/map.osm.pbf"; continue; fi
+            if [ "$TRY" = regions ]; then python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.regions.tsv" regions; cut -f1,3,4 "names/$cc.regions.tsv" | sort | awk -F'\t' '$1 != "ridge" && ++n <= 40'; rm -f "$RUNNER_TEMP/map.osm.pbf"; continue; fi
             python3 tools/search-trial/extract_osm.py "$RUNNER_TEMP/map.osm.pbf" "names/$cc.tsv"
             /usr/bin/time -f "$cc: %M kB memory, %E" "$RUNNER_TEMP/venv/bin/python" tools/search-trial/extract_cells.py "$RUNNER_TEMP/map.osm.pbf" cells "$cc"
             tar -C cells -I "zstd -T0" -cf "names/$cc.cells.tar.zst" "$cc"
@@ -335,6 +335,7 @@ jobs:
             "$RUNNER_TEMP/venv/bin/python" tools/search-trial/release.py tools/search-trial/photon.tsv index/countries.tsv beside.js 85
             cat beside.js
           fi
+          ask tools/search-trial/questions-regions.tsv show | tee -a "$GITHUB_STEP_SUMMARY"
           ask tools/search-trial/questions-islands.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # with and without the country
           ask tools/search-trial/questions-regions.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # regions and countries as goals
           ask tools/search-trial/questions-namesakes.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # "30 km away" is beside the other of that name
