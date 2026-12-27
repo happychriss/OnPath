@@ -422,6 +422,7 @@ object SearchRanking {
                    centreLat: Double = q.refLat, centreLon: Double = q.refLon): List<SearchHit> {
         val meaning = QueryMeaning(SearchText.tokens(q.text))
         val qFull = meaning.full
+        val farOff = HashSet<Place>() // far away and two typing mistakes from the text: not lifted by the service's order
         return places.mapIndexedNotNull { i, p ->
             val judged = textMatch(meaning, onlineEntry(p))
             val match = judged?.takeIf { it.tier > 0 }
@@ -442,8 +443,10 @@ object SearchRanking {
             // every typed word fits by our rule: a full match, also where the service did not see a word for the kind („Gipfel Zugspitze“)
             // far away it must fit well: „Plouvien“ 1071 km is no „Plönlien“
             val full = match != null && (dc <= FAR_ONLINE_M || match.text >= SURE_FAR)
-            SearchHit(p, score, tier, d, false, part = if (full) false else p.exact?.not() ?: true)
-        }.let { inOwnOrder(it) }
+            val farSlip = match != null && !full && match.text < SearchText.Match.TYPO.score // „Meraan“ is Meran from anywhere, „Plönlien“ no „Plouvien“
+            if (farSlip) farOff += p
+            SearchHit(p, score, tier, d, false, part = if (full) false else if (farSlip) true else p.exact?.not() ?: true)
+        }.let { inOwnOrder(it, farOff) }
     }
 
     /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */
@@ -456,10 +459,10 @@ object SearchRanking {
      * among each other – a row ranks at least as high as the ones behind it, on the shared scale. Also one that is only near the
      * text before one that fits it: „Meraan“ is Meran, not the village in Tunisia with that name.
      */
-    private fun inOwnOrder(hits: List<SearchHit>): List<SearchHit> {
+    private fun inOwnOrder(hits: List<SearchHit>, farOff: Set<Place> = emptySet()): List<SearchHit> {
         val out = hits.toMutableList()
         var next: SearchHit? = null // the own row behind
-        for (i in out.indices.reversed()) if (out[i].place.exact != null) {
+        for (i in out.indices.reversed()) if (out[i].place.exact != null && out[i].place !in farOff) {
             next?.let { n -> if (ORDER.compare(out[i], n) >= 0) out[i] = out[i].copy(part = n.part, tier = n.tier, score = n.score + 0.001) }
             next = out[i]
         }

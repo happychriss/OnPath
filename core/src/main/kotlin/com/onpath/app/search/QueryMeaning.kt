@@ -156,7 +156,7 @@ class QueryMeaning(val tokens: List<String>) {
         const val PLAIN = 0.15
 
         /** Kinds whose places have a name: one without comes after them. */
-        private val NAMED_KINDS = setOf("hut", "restaurant", "cafe", "bar", "hotel", "guest_house", "hostel", "castle", "peak", "camping", "museum", "lift", "viewpoint")
+        private val NAMED_KINDS = setOf("hut", "restaurant", "cafe", "bar", "hotel", "guest_house", "hostel", "castle", "peak", "camping", "museum", "lift")
 
         /** A word of a name that says its kind or only joins the others: the name is said without it. */
         fun isExtra(word: String) = word in JOINS || KindWords.of(word) != null

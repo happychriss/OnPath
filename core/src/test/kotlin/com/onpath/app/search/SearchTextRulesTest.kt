@@ -142,8 +142,11 @@ class SearchTextRulesTest {
         // a word still being typed is no mistake: „Kreuzeckb“ is the Kreuzeckbahn, not the peak Kreuzeck
         assertEquals("Kreuzeckbahn", rank("Kreuzeckb", pl("Kreuzeck", "peak", 47.45, 11.06), pl("Kreuzeckbahn", "lift", 47.47, 11.06)).first().place.name)
         // far online rows fit well or count as a part: „Plouvien“ 1071 km is no „Plönlien“
-        val far = SearchRanking.onlineHits(listOf(pl("Plouvien", "place", 48.53, -4.43, sub = "village", online = true)), SearchQuery("Plönlien", null, 49.37, 10.18))
-        assertTrue(far.all { it.part })
+        val far = SearchRanking.onlineHits(listOf(pl("Plouvien", "place", 48.53, -4.43, sub = "village", online = true, exact = true),
+            pl("Plönlein", "attraction", 49.375, 10.18, online = true, exact = true)), SearchQuery("Plönlien", null, 49.37, 10.18))
+        assertEquals(listOf(true, false), far.map { it.part })
+        // one mistake in a whole town's name: found from anywhere („Meraan“ from Hamburg)
+        assertTrue(SearchRanking.onlineHits(listOf(pl("Meran", "place", 46.67, 11.16, sub = "town", online = true, exact = true)), SearchQuery("Meraan", null, 53.55, 9.99)).none { it.part })
     }
 
     @Test fun moreWordsForKinds() {
