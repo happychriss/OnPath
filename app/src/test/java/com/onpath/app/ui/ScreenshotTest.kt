@@ -1684,8 +1684,7 @@ class ScreenshotTest {
             OnPathTheme {
                 val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-                    OverviewPill({}, {}, Modifier.align(Alignment.TopCenter).padding(start = OverviewPillPlace.boxStartDp(fontScale).dp, end = OverviewPillPlace.boxEndDp(fontScale).dp)
+                    OverviewPill({}, {}, Modifier.align(Alignment.TopCenter).overviewBoxSides()
                         .padding(top = OverviewPillPlace.topDp(rowTop, null).dp), LoadAmount(0, unknownAreas = 1))
                 }
             }

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +81,12 @@ fun OverviewPill(onLoad: () -> Unit, onClose: () -> Unit, modifier: Modifier = M
             }
         }
     }
+}
+
+/** The room left and right of [OverviewPill] for the phone's font size ([OverviewPillPlace.boxEndDp]). */
+@Composable
+internal fun Modifier.overviewBoxSides(): Modifier = LocalDensity.current.fontScale.let {
+    padding(start = OverviewPillPlace.boxStartDp(it).dp, end = OverviewPillPlace.boxEndDp(it).dp)
 }
 
 /** A large part of the visible box has no detailed map ([OverviewHintRule], any zoom): its areas; null = no. */

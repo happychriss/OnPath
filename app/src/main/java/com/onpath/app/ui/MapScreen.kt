@@ -245,7 +245,6 @@ fun MapScreen(
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             var pillPx by remember { mutableIntStateOf(0) }
             val pillSize = Modifier.onSizeChanged { pillPx = it.height }
-            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
             val card = firstCard?.takeIf { !vm.mapData.loadWindowShown } // the first start's window says it itself
             if (card != null) {
                 FirstMapCardView(card, Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
@@ -257,7 +256,7 @@ fun MapScreen(
             if (overviewOnly && !viewComing && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
                 vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
                 OverviewPill(onLoad = { OverviewHintRule.target(cam.hintKey, viewMissing)?.let(vm.mapData::loadArea) }, onClose = { vm.mapData.overviewClosed.close(viewMissing) },
-                    Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(start = OverviewPillPlace.boxStartDp(fontScale).dp, end = OverviewPillPlace.boxEndDp(fontScale).dp).padding(
+                    Modifier.align(Alignment.TopCenter).statusBarsPadding().overviewBoxSides().padding(
                         top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp).then(pillSize), viewAmount)
             }
             PlanNoteHost(vm, if (card != null || overviewOnly) pillPx else 0, sheetPx)

@@ -121,6 +121,9 @@ export class LoadOverlay {
     private onHandover: (percent: number) => void = () => {}, private onStopMap: () => void = () => {}) {}
 
   get shown() { return this.visible; }
+  /** Routing data the user waited for loads on and its window is gone (closed when the map stood, or „OK“): for the user
+   *  that is the map still loading – the sign top right says „Karte lädt“ (main.ts bgSign asks the engine). */
+  get routingBehind() { return (this.dismissed || !this.visible) && this.openJobs().some((j) => j.kind === 'routing'); }
   /** The window is coming (its pill / delay runs) – onewait.ts brings it at once when two other waits would show meanwhile. */
   get due() { return !this.visible && (!!this.showTimer || this.facing); }
   showNow() { if (!this.due) return; clearTimeout(this.showTimer); this.showTimer = 0; this.boxWanted = true; this.show(); }

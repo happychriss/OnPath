@@ -734,10 +734,10 @@ if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrou
 (window as unknown as { __t: (k: string) => string }).__t = (k) => t(k); // the page's words by key, for the browser tests
 if (areas) {
   // a map sent to the background („OK“): one sign top right on the map (the app's MapBackground, F-PLAN-33)
-  let last = '', greenTimer = 0;
+  let last = '', lastNotice = false, behind = false, greenTimer = 0;
   const draw = (states: string, notice: boolean) => {
-    last = states;
-    const s = states ? bgSign(states, notice, performance.now()) : null;
+    last = states; lastNotice = notice;
+    const s = states || behind ? bgSign(states, notice, performance.now(), behind) : null;
     let el = document.getElementById('bgsign') as HTMLButtonElement | null;
     if (!s) { el?.remove(); return; }
     if (!el) {
@@ -753,6 +753,12 @@ if (areas) {
     if (s.look === 'GREEN' && !s.turning) greenTimer = window.setTimeout(() => draw(last, notice), 10_100); // the app's GREEN_MS, then grey
   };
   areas.onBackground = draw;
+  // routing data still loading behind a closed window counts as the map (MapBackground.withRouting): asked twice a second
+  window.setInterval(() => {
+    let b = false;
+    try { b = overlay.routingBehind; } catch { /* expected: the wait window not set up yet (declared further down) */ }
+    if (b !== behind) { behind = b; draw(last, lastNotice); }
+  }, 500);
   addEventListener('resize', () => { const el = document.getElementById('bgsign'); if (el) placeBgSign(el); });
 }
 /** Top right on the map, under what stands there (the search card on a phone, the map's notes): never over them. */
