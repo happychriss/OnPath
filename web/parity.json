@@ -126,11 +126,11 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
-      "what": "the profile's look: ProfileFill.runs (stretches of one steepness step, filled in its green – Chriss 2026-12-26 „Kräftiges Grün“, reason 4 planner changed the same: profile.ts fillRuns), columnIndices, ProfileAxis – shared code – stays a mirror: profile.ts draws on the page's canvas at once on every resize / hover; the engine answers only asynchronously",
+      "what": "the profile's look: ProfileFill.runs (stretches of one steepness step, filled in its green – Chriss 2026-12-26 „Kräftiges Grün“, reason 4 planner changed the same: profile.ts fillRuns), columnIndices, ProfileAxis – shared code – stays a mirror: profile.ts draws on the page's canvas at once on every resize / hover; the engine answers only asynchronously · 2026-12-27 a way that ends without heights: axis = the whole way, line and area end at the last height (profile.ts wayLength), reason 4 planner changed the same",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "02d946c12e8655f9c0b0d693ddf138c1d273487c"
+      "blob": "e0977600988dbf2fa6576683217f2f87fd5fd181"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
@@ -138,7 +138,7 @@
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "0f018e169eab188dd5008b1b3b43567298ad1a31"
+      "blob": "44424702a0d3d39da2a2a76c30da122d0e9c4317"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -2700,7 +2700,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/ProfileData.kt": {
-      "blob": "ca9faa506dde5bf6bc9d427c8bf3c964758bf6e4",
+      "blob": "f51bf6cdd6bf166489fe2273b9851eb13cf53f29",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Rd5Parts.kt": {
@@ -4061,7 +4061,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt": {
-      "blob": "02d946c12e8655f9c0b0d693ddf138c1d273487c",
+      "blob": "e0977600988dbf2fa6576683217f2f87fd5fd181",
       "perf": []
     },
     "app/src/main/java/btools/router/OnPathHints.java": {
@@ -4831,6 +4831,7 @@
       "core/src/main/kotlin/com/onpath/app/domain/MapFlight.kt": "engine: the time of a flight, asked through slices.ts flightMs (WebRules.flightMs); the arc itself is MapLibre's flyTo on both sides"
     },
     "web/app/src/profile.ts": {
+      "core/src/main/kotlin/com/onpath/app/routing/ProfileData.kt": "engine: the profile's numbers come with the plan (WebApi.profileJson: dist, ele, up, steep, fill, total) – the page only draws them",
       "core/src/main/kotlin/com/onpath/app/data/Geo.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/recent.ts": {

@@ -7,6 +7,8 @@ import type { PlanResult } from './engine/types';
 import { t, number, distance } from './i18n';
 
 export type Profile = NonNullable<PlanResult['profile']>;
+/** The whole way in metres: the axis' end. The way may end without heights – the drawing stops at the last one (the app's ProfileData.total). */
+export const wayLength = (p: Profile): number => Math.max(p.total ?? 0, p.dist[p.dist.length - 1] ?? 0) || 1;
 /** The route's colour (OnPathColors.Route): a profile without steepness. */
 export const ROUTE_COLOUR = '#1E3FAE';
 /** The four steepness steps, one green (Chriss 2026-12-26, "Kräftiges Grün", no red): the profile's fill, the legend and
@@ -67,7 +69,7 @@ const TOP = 3;
  */
 function drawing(p: Profile, W: number, H: number, colour: string, gradient: boolean): string {
   const { dist: d, ele, steep } = p;
-  const total = d[d.length - 1] || 1;
+  const total = wayLength(p);
   const lo = Math.min(...ele), hi = Math.max(...ele);
   const range = Math.max(hi - lo, 20), minE = lo - range * 0.08, maxE = hi + range * 0.08;
   const top = TOP, bottom = H;
@@ -81,7 +83,7 @@ function drawing(p: Profile, W: number, H: number, colour: string, gradient: boo
   if (!gradient) {
     const id = `pf${++gradIds}`;
     return `<defs><linearGradient id="${id}" x1="0" y1="${top}" x2="0" y2="${bottom}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${colour}" stop-opacity="0.3"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></linearGradient></defs>`
-      + `<path class="pfarea" d="${line} L${f(W)},${bottom} L0,${bottom} Z" fill="url(#${id})"/>${stroke(colour, 2)}`;
+      + `<path class="pfarea" d="${line} L${f(x(d[d.length - 1]))},${bottom} L${f(x(d[0]))},${bottom} Z" fill="url(#${id})"/>${stroke(colour, 2)}`;
   }
   const areas = STEEP_COLOURS.map(() => '');
   for (const r of fillRuns(keep, p.fill ?? steep)) {
@@ -99,7 +101,7 @@ function drawing(p: Profile, W: number, H: number, colour: string, gradient: boo
 export function profileSvg(p: Profile, W = 300, H = 90, extra = '', inPlot = '', colour = ROUTE_COLOUR, gradient = true): string {
   const { dist: d, ele } = p;
   if (d.length < 2) return '';
-  const total = d[d.length - 1] || 1;
+  const total = wayLength(p);
   const lo = Math.min(...ele), hi = Math.max(...ele);
   // the app's ProfileAxis.labels (owner's Pixel 2026-11-06, "47 m" over "46 m"): heights that read the same → only the top
   const range = Math.round(lo) === Math.round(hi) ? `${Math.round(hi)} m` : `${Math.round(lo)} – ${Math.round(hi)} m`;
@@ -157,7 +159,7 @@ export function mountProfile(host: HTMLElement, p: Profile, onCursor: (m: number
   const plot = host.querySelector<HTMLElement>('.profplot')!;
   const svg = plot.querySelector<SVGSVGElement>(':scope > svg')!;
   const line = plot.querySelector<HTMLElement>('.profcursor')!, label = plot.querySelector<HTMLElement>('.proflabel')!;
-  const total = p.dist[p.dist.length - 1] || 1;
+  const total = wayLength(p);
   const draw = (m: number | null) => {
     line.hidden = label.hidden = m == null;
     if (m == null) return;

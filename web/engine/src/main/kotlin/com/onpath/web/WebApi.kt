@@ -787,12 +787,12 @@ object Engine {
 
     /**
      * The elevation profile JSON of the app's [ProfileData] (points with elevation, distance along the whole line) with
-     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"up":[…],"steep":[…],"fill":[…]}` (fill = the area's colour, [ProfileData.fillSteps]; up = [ProfileData.climbAlong]), or `null` = not enough
+     * its gradient classes ([ProfileData.steepness]): `{"total":…,"dist":[…],"ele":[…],"up":[…],"steep":[…],"fill":[…]}` (fill = the area's colour, [ProfileData.fillSteps]; up = [ProfileData.climbAlong]), or `null` = not enough
      * elevation (the app's "No elevation data").
      */
     internal fun StringBuilder.profileJson(d: com.onpath.app.routing.ProfileData?) {
         if (d == null) { append("null"); return }
-        append("{\"dist\":").append(d.dist.joinToString(",", "[", "]") { num(it, 1) })
+        append("{\"total\":").append(num(d.total, 1)).append(",\"dist\":").append(d.dist.joinToString(",", "[", "]") { num(it, 1) })
         append(",\"ele\":").append(d.ele.joinToString(",", "[", "]") { num(it, 1) })
         append(",\"up\":").append(d.climbAlong().joinToString(",", "[", "]") { num(it, 1) })
         append(",\"steep\":").append(d.steepness().joinToString(",", "[", "]") { it.ordinal.toString() })
