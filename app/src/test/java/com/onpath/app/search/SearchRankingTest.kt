@@ -81,6 +81,9 @@ class SearchRankingTest {
         assertEquals("still typed", "Bozner Eck", list("bozne").first())
         val alike = OfflineIndex(listOf(place("Vellau", "parking", 46.80, 11.16), place("Velleu", "lift", 46.671, 11.161)).map { OfflineIndex.Entry(it) })
         assertEquals("as typed before alike, of any kind", listOf("Vellau", "Velleu"), names(alike.search(q("vellau"))))
+        val high = OfflineIndex(listOf(place("Hohe Weiße", "peak", 46.80, 11.16), place("Weiße Höhle", "cave", 46.671, 11.161)).map { OfflineIndex.Entry(it) })
+        assertEquals("„Hohe“ is no mistyped „Höhle“", "Hohe Weiße", names(high.search(q("hohe weiße"))).first())
+        assertEquals("a mistake in the word for the kind", "Weiße Höhle", names(high.search(q("weiße höle"))).first())
         assertEquals("nothing as typed: alike leads", "Velleu", names(alike.search(q("vellew"))).first())
     }
 

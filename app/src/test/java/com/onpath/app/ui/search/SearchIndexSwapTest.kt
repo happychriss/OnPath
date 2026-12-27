@@ -96,7 +96,7 @@ class SearchIndexSwapTest {
                 after.onQuery("einserberg")
                 waitFor("the old index answers after the update") { after.ui.hits.isNotEmpty() }
                 assertEquals("Monte Uno / Einserberg", after.ui.hits.first().place.name)
-                assertEquals("called so, in either language", 2, after.ui.hits.first().tier)
+                assertEquals("called so, in either language", 3, after.ui.hits.first().tier)
                 assertFalse(after.ui.indexing)
             } finally { reading.countDown() }
             waitFor("the areas read again") { runBlocking { after.offlineIndex() }.places().any { it.name == "Zonser Alm" } }

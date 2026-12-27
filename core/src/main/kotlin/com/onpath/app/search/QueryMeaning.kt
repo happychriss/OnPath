@@ -129,7 +129,7 @@ class QueryMeaning(val tokens: List<String>) {
         return when {
             // goals called as typed lead; a shop of that name does not jump ahead of nearer ones (owner's „Olive“, 2026-11-28)
             // a word for a kind says what is looked for: a waterfall called „Meraner Hütte“ does not lead „Meraner Hütte“
-            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.all { it == null }) -> Fit(text + NAMED_SO, 3, false)
+            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.indices.all { word[it] == null || slip[it] }) -> Fit(text + NAMED_SO, 3, false)
             named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }
@@ -272,7 +272,8 @@ object KindWords {
      * A word for a kind itself never gets here ([QueryMeaning] takes it as typed): „mountain“, „fountain“, „hütten“, „trail“.
      */
     private val REAL_WORDS = ("ponte ponti conte baden faden alpen sasso butte steil malta basta plage moste mente monde " +
-        "hotte halle stelle porte forte fonts rouge").split(' ').map { SearchText.normalize(it) }.toSet()
+        "hotte halle stelle porte forte fonts rouge " +
+        "hohe hohl hole ohle steg rain rail aqua baia life lite sack tran muse mala paso reno font lade fahr rune runs tail ruin mone alme").split(' ').map { SearchText.normalize(it) }.toSet()
 
     /** The word (5+ letters) that [q] is but for one typing mistake. Not two: a „Kidergarten“ is no „Biergarten“. With 4 letters
      * only beside other words („Hüte Europahütte“), [alone] „Hotl“ is still being typed. */
