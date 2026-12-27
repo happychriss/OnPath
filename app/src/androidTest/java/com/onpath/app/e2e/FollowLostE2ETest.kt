@@ -32,6 +32,7 @@ import java.io.File
  * The phone went off in the moment after the navigation was written and its file is gone (captain 2026-12-14): the tour goes on
  * with guidance built from the saved plan – or, without one, recording on with „Ohne Route weiter“ on the card, never in silence.
  * The trip file is the one of the start before (another boot count), as `RecordingService` writes it.
+ * The same running tour also shows that a map loaded on the way changes only the picture.
  */
 @RunWith(AndroidJUnit4::class)
 class FollowLostE2ETest : E2EBase() {
@@ -88,8 +89,8 @@ class FollowLostE2ETest : E2EBase() {
     @Test fun aMapThatComesDuringTheTourChangesOnlyThePicture() {
         continued(withPlan = true)
         waitUntil("the camera follows", 10_000) { read { it.map.followMe } }
-        var at = 3
-        fun walk(steps: Int) = repeat(steps) { at++; gpsAt(line[at].lat, line[at].lon); pause(1_100, "one position a second, as on a tour") }
+        var lat = line[3].lat
+        fun walk(steps: Int) = repeat(steps) { lat += 0.0001; gpsAt(lat, MERAN_LON); pause(1_100, "one position a second, as on a tour (11 m: faster is a GPS jump)") }
         fun track() = RecordingService.state.value!!.track.sumOf { it.size }
         walk(6)
         waitUntil("the walk is recorded and guided", 20_000) { track() >= 6 && RecordingService.state.value?.nav?.shownAlongM != null }
@@ -110,15 +111,15 @@ class FollowLostE2ETest : E2EBase() {
             var now: Any? = null; onMap { m -> now = m.style?.takeIf { s -> s.isFullyLoaded } }
             now != null && now !== firstStyle
         }
-        waitUntil("every position of the walk is recorded", 20_000, onTimeout = { "$points points before, ${track()} now, walked to $at" }) { track() >= points + 10 }
+        waitUntil("every position of the walk is recorded", 20_000, onTimeout = { "$points points before, ${track()} now, walked to $lat" }) { track() >= points + 10 }
         val after = RecordingService.state.value!!
         assertEquals("the same tour, in one piece", before.tourId to before.track.size, after.tourId to after.track.size)
         assertEquals("the same guidance", before.nav!!.session!!.name, after.nav?.session?.name)
-        assertTrue("it went on along the line: ${before.nav!!.shownAlongM} → ${after.nav!!.shownAlongM}", after.nav!!.shownAlongM!! > before.nav!!.shownAlongM!! + 300)
+        assertTrue("it went on along the line: ${before.nav!!.shownAlongM} → ${after.nav!!.shownAlongM}", after.nav!!.shownAlongM!! > before.nav!!.shownAlongM!! + 60)
         assertTrue("still in Navigate, still following", read { it.tourSession.mode == AppMode.NAVIGATE && it.map.followMe })
         waitUntil("the camera is at the position", 15_000) {
-            var off = 9.9; onMap { m -> off = kotlin.math.abs(m.cameraPosition.target!!.latitude - line[at].lat) }
-            off < 0.0015
+            var off = 9.9; onMap { m -> off = kotlin.math.abs(m.cameraPosition.target!!.latitude - lat) }
+            off < 0.0005
         }
         var drawn = 0
         waitUntil("the line is on the new map", 15_000) {
