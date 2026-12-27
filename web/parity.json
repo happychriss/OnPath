@@ -4643,7 +4643,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/TurnArrow.kt": {
-      "blob": "9a18e877e3db79864aa78516eb24580f65474595",
+      "blob": "881ddbc7916bd3341c69e668ecae6cd11c4f4dd3",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/SpurCue.kt": {
