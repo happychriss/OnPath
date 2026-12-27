@@ -78,5 +78,68 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(["cells/f2/10/1/2/v1/manifest.json", "cells/f2/10/1/2/current.json"], self.dst.puts)
 
 
+class UpdatePlacesTest(unittest.TestCase):
+    """A places-only version beside the published one: production has v1, the PC built v2 (pois) from it."""
+    AREA, P = ("10", "1", "2"), "cells/f2/10/1/2/"
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.src, self.dst, self.notes = os.path.join(t.name, "src"), Store(os.path.join(t.name, "dst")), []
+        self.put_version(self.dst.root, "v1", {"base.pmtiles": b"map", "pois.geojson": b"old"})
+        self.put_version(self.src, "v2", {"base.pmtiles": b"map", "pois.geojson": b"new"}, reused_from="v1")
+        os.remove(os.path.join(self.src, self.P, "v2/base.pmtiles"))
+
+    def put_version(self, root, v, files, **more):
+        d = os.path.join(root, self.P, v)
+        os.makedirs(d)
+        for n, data in files.items():
+            with open(os.path.join(d, n), "wb") as f:
+                f.write(data)
+        with open(os.path.join(d, "manifest.json"), "w") as f:
+            json.dump({"cell": "10-1-2", "version": v, "files": [
+                {"name": n, "size": len(b), "sha256": hashlib.sha256(b).hexdigest()} for n, b in files.items()], **more}, f)
+        with open(os.path.join(root, self.P, "current.json"), "w") as f:
+            json.dump({"version": v}, f)
+
+    def update(self, write=True):
+        return up.update_area(self.dst, self.src, self.AREA, write, self.notes.append)[0]
+
+    def test_new_places_the_rest_copied_and_the_way_back(self):
+        self.assertEqual("updated", self.update(write=False))
+        self.assertEqual(([], []), (self.dst.puts, self.notes))
+        self.assertEqual("updated", self.update())
+        self.assertEqual([self.P + n for n in ("v2/pois.geojson", "v2/manifest.json", "current.json")], self.dst.puts)
+        self.assertEqual((b"map", b"new", b"old"), tuple(self.dst.get_bytes(self.P + n) for n in (
+            "v2/base.pmtiles", "v2/pois.geojson", "v1/pois.geojson")))
+        self.assertEqual("there", self.update())
+        line = {"area": "10-1-2", "from": "v1", "to": "v2"}
+        self.assertEqual([line], self.notes)
+        self.assertEqual("back", up.rollback_area(self.dst, line, True)[0])
+        self.assertEqual("v1", up.shown(self.dst, self.P))
+        self.assertEqual("there", up.rollback_area(self.dst, line, True)[0])
+
+    def test_an_area_rebuilt_meanwhile_stays_both_ways(self):
+        self.put_version(self.dst.root, "v3", {"base.pmtiles": b"newer", "pois.geojson": b"x"})
+        self.assertEqual("changed", self.update())
+        self.assertEqual("changed", up.rollback_area(self.dst, {"area": "10-1-2", "from": "v1", "to": "v2"}, True)[0])
+        self.assertEqual([], self.dst.puts)
+
+    def test_a_kept_file_that_is_not_the_published_one_publishes_nothing(self):
+        p = os.path.join(self.src, self.P, "v2/manifest.json")
+        with open(p) as f:
+            m = json.load(f)
+        m["files"][0]["sha256"] = "0" * 64
+        with open(p, "w") as f:
+            json.dump(m, f)
+        with self.assertRaises(ValueError):
+            self.update()
+        self.assertEqual(([], "v1"), (self.dst.puts, up.shown(self.dst, self.P)))
+
+    def test_only_the_published_manifest_here_is_not_built_yet(self):
+        os.remove(os.path.join(self.src, self.P, "v2/pois.geojson"))
+        self.assertEqual("unbuilt", self.update())
+
+
 if __name__ == "__main__":
     unittest.main()

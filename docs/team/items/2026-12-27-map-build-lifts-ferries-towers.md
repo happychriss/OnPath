@@ -40,3 +40,27 @@ drawn, the search finds a landing by its name and calls it „Ferry“. No error
 - „Only the places“ keeps the data date. Areas of 2026-11-26 are over a month old, so their normal refresh is due as well.
 - „Map labels stage 2“ needs whole areas (trails, addresses): with the places-only way it waits for the next whole rebuild.
 - U-Bahn stations are drawn from z13 (`detail`), railway stations from z10; app 0.18.24 does not know that and draws both from z10.
+
+## Running it (Chriss 2026-12-27: step by step; the map files may go online when they are good and tested once)
+
+1. **Build, local only:** `tools/dev/map_builder.py --local ~/onpath-cells-work/pois-all/store --only-layers pois --rev c4571bd69 …`
+   (the store holds the published `current.json` + `manifest.json` of 3,712 areas, read 23:22-23:31). Packages: Alps 448, then lifts /
+   funiculars / ferries 1,396, then the rest 1,868. The files stay right as long as `tools/extract_pois.py` and the `pois` step of
+   `tools/cells/build_cell.sh` do not change.
+2. **Test with a few areas** (one with via ferratas, one with a ferry): app 0.18.24, the new app, the planner of today.
+3. **Online, package by package:** `tools/dev/upload_maps_to_production.py ~/onpath-cells-work/pois-all/store --update-places
+   --journal … --cells <package>/cells.txt` (dry run first). An area rebuilt on the server meanwhile is left alone. Back:
+   `--rollback <journal>`, all or single areas; the old version's folder stays.
+
+## The map job on the production server needs this code before 2026-12-31 (prepared, NOT done – Chriss' own word)
+
+Why: most areas have data of 2026-11-26, and `REFRESH_DAYS` is 35. From 12-31 on an area somebody asks for is built again
+by the server's job. With today's job the new places are gone from it. From that day the doorman also no longer takes over
+(`adoptable`) a new version with that data date, so the upload has to be done before.
+
+- **What goes out:** Actions → „Maps deploy“ → `production` on the `main` commit that contains this branch: the builder image
+  (Cloud Run job) and the doorman Worker of the same commit. The diff to the last production deploy has to be read first – it brings
+  everything on `main` under `tools/cloud/`, `tools/cells/`, `tools/*.py` since then, not only the places.
+- **Before:** the same commit runs on TEST (automatic on `main`); there one area is refreshed and its `pois.geojson` has the new kinds.
+- **Check after:** `/v1/health`; one stale area asked for on production: built, `pipeline` = the new commit, new kinds in it.
+- **Way back:** the same workflow on the commit of the last production deploy; areas built meanwhile stay readable for every app.
