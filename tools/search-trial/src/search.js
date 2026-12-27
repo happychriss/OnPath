@@ -13,6 +13,7 @@ const FAMOUS = { begun: 12, whole: 25 }; // how much more important (10 × log10
 const GREAT = 60;        // a city of a million: no typing mistake hides a town more important than that
 const FAR = { km: 3000, imp: 38 }; // a place of less than 6,000 people on another continent: hardly what somebody means who writes a name nearly right
 const ROWS = 10;
+const AROUND_KM = 50, KNOWN_TOWN = 50; // a name without its town: how far it may be; a town of 100,000 is meant also from far away
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
@@ -197,6 +198,20 @@ export function houseIn(list, number) {
 
 /** The rows for [text]; [near]: the rough position. */
 export async function search(text, near, reader) {
+  const rows = await find(text, near, reader), comma = text.lastIndexOf(",");
+  return (comma > 0 && rows.every((r) => r.part && r.kind === "place") ? await withoutTown(rows, text.slice(0, comma), near, reader) : rows)
+    .map(({ part, imp, ...row }) => row);
+}
+
+/** Nothing has the name and the town: "Red Fish, Aruba", "Subway, Central District". What is called just so near the town that was
+ *  understood, or near the person if none was, as approximate rows behind the best town. A street only without a town: most towns have a Main Street. */
+async function withoutTown(rows, name, near, reader) {
+  const town = rows.find((r) => r.imp >= KNOWN_TOWN || km(near.lat, near.lon, r.lat, r.lon) < 2 * AROUND_KM), from = town ?? near;
+  const found = (await find(name, from, reader)).filter((r) => r.exact && r.kind !== "place" && !(town && (r.kind === "street" || r.kind === "address")) && km(from.lat, from.lon, r.lat, r.lon) < AROUND_KM);
+  return [...rows.slice(0, 1), ...found.map((r) => ({ ...r, exact: false })), ...rows.slice(1)].slice(0, ROWS);
+}
+
+async function find(text, near, reader) {
   const { number, named } = parts(text);
   let core = named.filter((t) => !JOIN.has(t));
   if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
@@ -369,5 +384,5 @@ async function finish(rows, number, reader, near) {
     const r = out[k], first = out.findIndex((o) => !o.number && o.kind === "street" && o.name === r.name && km(o.lat, o.lon, r.lat, r.lon) < 3);
     if (r.number && first >= 0 && first < k) out.splice(first, 0, ...out.splice(k, 1));
   }
-  return out.map((r) => ({ sub: r.kind, street: r.name, number: r.number, name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact }));
+  return out.map((r) => ({ sub: r.kind, street: r.name, number: r.number, name: r.number ? `${r.name} ${r.number}` : r.name, kind: r.number ? "address" : r.town ? "place" : r.kind, area: r.area ?? r.names.areaOf(r.i), lat: r.lat, lon: r.lon, exact: r.exact, part: Boolean(r.part), imp: r.imp }));
 }

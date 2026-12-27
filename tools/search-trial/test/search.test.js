@@ -86,6 +86,12 @@ test("a restaurant with its town is found in every way to say it, also with typi
   for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn", "Restaurnat Olive Hilden"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
 });
 
+test("a restaurant whose town nobody knows is found near the person, not exact; not one far from a known city", async () => {
+  const show = async (q, near) => (await ask(q, new Map(), near)).rows.map((r) => [r.name, r.exact]);
+  assert.deepEqual(await show("Restaurant Olive, Quxland"), [["Restaurant Olive", false]]);
+  assert.deepEqual(await show("Olive, Bangkok"), [["กรุงเทพมหานคร / Bangkok", false]]);
+});
+
 test("an address: the house where the data has it, else the street in the right town – never the house of another town", async () => {
   const house = (await ask("Mittelstr. 40, 40721 Hilden")).rows[0];
   assert.deepEqual([house.name, house.area, house.lat], ["Mittelstraße 40", "Hilden", 51.169]);
