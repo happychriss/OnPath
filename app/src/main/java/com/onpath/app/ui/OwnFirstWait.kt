@@ -4,7 +4,7 @@ import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellJob
 
 /**
- * The wait window waits for the user's own area only (owner 2026-12-25 „Ja, so bauen“): once it is drawn the window goes, its neighbours,
+ * The wait window waits for the user's own area only (owner „Ja, so bauen“): once it is drawn the window goes, its neighbours,
  * region packages and routing data load on behind the sign („Umgebung lädt · 15 von 47 MB“) – one sum from the window to the sign.
  * Main thread.
  */
@@ -34,7 +34,7 @@ class OwnFirstWait(private val background: MapBackgroundState) {
     }
 
     /** While the window stands: the sign's sum counts from here. */
-    fun follow() { if (waiting) background.follow((first?.cells.orEmpty() + all).toSet()) }
+    fun follow() { if (waiting) background.amount() }
 
     /** The own area is on the map: the rest goes on behind the sign. */
     fun done() { if (all.isNotEmpty()) background.hide(all, own); clear() }

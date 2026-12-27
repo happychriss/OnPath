@@ -68,9 +68,9 @@ const trackSegs = (segs: [number, number, number | null][][]) => segs.map((g) =>
 import { plannerRouteZooms } from './routezooms';
 import { setupSheetPanel } from './sheetpanel';
 import { oneTab, inactiveCover } from './onetab';
-import './fonts/manrope.css';
+import './fonts/roboto.css';
 import './style.css';
-import manropeLicence from './fonts/manrope/OFL.txt?url';
+import robotoLicence from './fonts/roboto/OFL.txt?url';
 // the licence texts of the open-source parts the bundle ships (MapLibre GL JS, PMTiles, qrcode-generator) – as the app shows its own licence texts
 import thirdPartyLicences from './licences/third-party.txt?url';
 import { prefGet, prefSet } from './prefs';
@@ -4031,7 +4031,7 @@ function credits() {
     <b>${esc(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
       'settings_credit_ne', 'settings_credit_brouter', 'web_credit_photon', 'settings_credit_icons', 'web_credit_maplibre'].map(li).join('')}
       <li><a href="https://www.geonames.org" target="_blank" rel="noopener">${esc(t('settings_credit_geonames'))}</a></li>
-      <li>${esc(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
+      <li>${esc(t('web_credit_font'))} <a href="${robotoLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
     ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${esc(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
     <b>${esc(t('settings_links'))}</b><ul class="credits aboutlinks">${aboutLinks().map(([k, href]) =>
       `<li><a href="${href}" target="_blank" rel="noopener">${esc(t(k))}</a></li>`).join('')}

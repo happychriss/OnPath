@@ -39,8 +39,8 @@ internal object CellLoadOrder {
     }
 
     /**
-     * The user's own new area is downloaded: does it go on the map now, before its neighbours and region packages (owner
-     * 2026-12-25)? Yes when these [restBytes] at the measured [loadBps] take longer than the join it costs more (the whole
+     * The user's own new area is downloaded: does it go on the map now, before its neighbours and region packages (owner)?
+     * Yes when these [restBytes] at the measured [loadBps] take longer than the join it costs more (the whole
      * store, [storeBytes] at [joinBps]) and longer than [minMs]. No measured pace: no, they come together.
      */
     fun ownFirst(restBytes: Long, loadBps: Double?, storeBytes: Long, joinBps: Double, minMs: Long): Boolean {
@@ -50,8 +50,8 @@ internal object CellLoadOrder {
 
     /**
      * The own area is on the map and the user looks at it: the join of what comes [behind] it (it rewrites the whole store for seconds)
-     * leaves the processor to the map being drawn. On a slow device it ran for 35 s beside a flight, whose first frames never came
-     * (GitHub run 51878283189). The thread goes back to its pool as it was.
+     * leaves the processor to the map being drawn. On a slow device it runs for half a minute, and a flight beside it
+     * would get no frame. The thread goes back to its pool as it was.
      */
     inline fun behindTheMap(behind: Boolean, work: () -> Unit) {
         if (!behind) return work()

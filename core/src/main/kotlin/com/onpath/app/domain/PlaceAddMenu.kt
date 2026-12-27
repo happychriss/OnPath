@@ -17,7 +17,7 @@ import com.onpath.app.routing.GeoPoint
  *   [keepsOldGoal]; Undo brings the plan before back). On a tour or a round trip both, the likelier one ([zone]) tinted.
  *   While PLANNING (owner): only the matching row in a clear case, both in between – the rule of a hold on the
  *   empty map ([planningRows]). One line each, only the label – where it goes shows on the map; no stop numbers.
- * - A place too far from the plan's last point to route ([tooFar], Chriss 2026-12-24): „Als Start“ in place of „Als Ziel“
+ * - A place too far from the plan's last point to route ([tooFar], Chriss): „Als Start“ in place of „Als Ziel“
  *   ([withinReach]) – a new plan begins there, Undo brings the old one back. Never during a tour.
  *
  * [Menu.main] keeps the decision's order (the likelier first, [Menu.emphasised]) and the menu shows it as it is

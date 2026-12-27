@@ -19,7 +19,6 @@ import com.onpath.strings.sync_open_camera
 import com.onpath.strings.sync_pair
 import com.onpath.strings.sync_paired_plan
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -43,10 +42,8 @@ class PairFromToursE2ETest : E2EBase() {
     @Before fun setUp() {
         mailbox = RundgangMailbox()
         PlanSync.mailboxForTests = { mailbox.box(it) }
-        val sync = java.io.File(ctx.filesDir, com.onpath.app.plansync.SyncFiles.DIR)
-        // the tours are emptied here: never in an app paired with a real browser (the rule of WipeGuard, docs/team/testing.md)
-        assertFalse("App ist mit einem Browser gekoppelt, erst von Hand trennen", java.io.File(sync, "pair.txt").exists())
-        sync.deleteRecursively()
+        WipeGuard.check() // the tours are emptied here
+        java.io.File(ctx.filesDir, com.onpath.app.plansync.SyncFiles.DIR).deleteRecursively()
         launch()
     }
     private lateinit var mailbox: RundgangMailbox

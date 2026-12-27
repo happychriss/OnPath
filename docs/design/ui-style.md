@@ -99,7 +99,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 **Waiting and progress**
 31. One progress design in two forms, in doubt the first: **A – must wait**: one sheet from the bottom, the same frame
     always, the floating card (`FloatCard`, planner `floatcard.ts`; the box before the start is one too) – a title that
-    says what loads (a sign only when offline or failed) with the time beside it, one bar over the whole action, one
+    says what loads (a sign only when offline or failed) with the time beside it (under a long title: at the end of the status line), one bar over the whole action, one
     status line (MB or the step that runs), Cancel. While the server builds a map the time still says something („Etwa
     12 Min.“, „Ein paar Minuten“, „Dauert noch etwas“). It covers the plan's card completely, comes from its height in
     250 ms and goes the same way back; on a computer the planner's stands in the middle of the whole browser window. **B – can go on**, in two places (the one description of the loading
@@ -111,7 +111,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     versions – have no sign over the Plan map: Settings → Offline maps shows them,
     once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
     with one line per load and „Alle abbrechen“, and the notification says the same.
-    A wait's „OK“ is the green button on the right (43 : 57), „Abbrechen“ grey on the left; why it takes longer folds
+    A wait's „OK“ is the green button on the right (43 : 57; a longer main label may take what „Abbrechen“ does not need), „Abbrechen“ grey on the left; why it takes longer folds
     out. Where a second tap could hit a button by mistake (the box before the start), they take none in the first half second.
 32. The same three words everywhere: preparing, loading N %, almost done.
 33. A bar shows only what is measured and never goes back; time alone never moves it; full only at the end (captain

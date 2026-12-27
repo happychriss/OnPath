@@ -12,7 +12,7 @@ import { esc } from './html';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { PlanResult } from './engine/types';
-import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
+import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, PROFILE_LINE, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
 import { t } from './i18n';
 import { problem } from './diag';
 import { prefGet, prefSet } from './prefs';
@@ -74,9 +74,9 @@ export class RouteProfile {
       paint: { 'line-color': this.routeColour, 'line-width': 14, 'line-blur': 6, 'line-opacity': 0.35 } }, before);
     m.addLayer({ id: RANGE, type: 'line', source: RANGE, layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': this.routeColour, 'line-width': 7 } }, before);
-    // a white edge under the steepness colours: the flat green must stay visible on the green map
+    // the profile's dark green line as an edge: the light steps must stay visible on the green map
     m.addLayer({ id: STEEP + '-edge', type: 'line', source: STEEP, layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
-      paint: { 'line-color': '#fff', 'line-width': 9 } }, before);
+      paint: { 'line-color': PROFILE_LINE, 'line-width': 9 } }, before);
     m.addLayer({ id: STEEP, type: 'line', source: STEEP, layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
       paint: { 'line-color': ['get', 'colour'], 'line-width': 6 } }, before);
     const el = document.createElement('div');

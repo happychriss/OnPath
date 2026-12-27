@@ -13,7 +13,7 @@ import java.io.File
 import java.util.Locale
 
 /**
- * The offline search names a place as the map does (owner 2026-12-26): the local name, and small the one in the app's
+ * The offline search names a place as the map does (owner): the local name, and small the one in the app's
  * language – and finds it by both, in the German and the English app.
  */
 class PlaceNamesSearchTest {

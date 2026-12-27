@@ -254,7 +254,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^About \d+ min$/
   await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
   // 1 MB a second of 150 MB: about 2–3 minutes left once the rate is measured
   await page.evaluate(() => { let d = 0; window.__rdTimer = setInterval(() => { d += 250_000; window.__wait.overlay().job('rd-test', d, 150_000_000, 'routing'); }, 250); });
-  // the time left stands beside the title, „About 3 min left“ (Chriss 2026-12-26) – no sentence with a running number
+  // the time left stands beside the title, „About 3 min left“ (Chriss) – no sentence with a running number
   const said = await page.waitForFunction(() => /^About \d+ min left$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
   const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (!w) return null; const head = w.querySelector('.wwtitle').getBoundingClientRect(), left = w.querySelector('.wwleft')?.getBoundingClientRect() ?? { left: -1, top: 0, bottom: 0 };
     return { title: w.querySelector('.wwtitle')?.textContent, rows: (window.__wait.overlay().now?.steps ?? []).length, left: w.querySelector('.wwleft')?.textContent,
@@ -597,7 +597,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === window.__t('maps_to_background'), null, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const pct = () => page.evaluate(() => parseFloat(document.getElementById('waitwin')?.dataset.pct ?? 'NaN'));
-  // the server only prepares: no byte is measured, so the calm bar runs – never one moved by time (captain 2026-12-26)
+  // the server only prepares: no byte is measured, so the calm bar runs – never one moved by time (captain)
   const calm = () => page.evaluate(() => !!document.querySelector('#waitwin .wwbar .pc.run'));
   const before = await pct(), calmBefore = await calm();
   await page.click('#waitwin .wwcancel');

@@ -4,7 +4,7 @@ import com.onpath.app.ui.MapLoadUi
 import com.onpath.strings.*
 
 /**
- * The first start's map sheet (owner 2026-12-25): once the location is allowed and the setup is closed, the wait for the
+ * The first start's map sheet (owner): once the location is allowed and the setup is closed, the wait for the
  * phone's very first map ([MapLoadUi.firstMap]) comes up from the bottom – title, the bar, how much it is, and one line that
  * folds out why OnPath loads a map, what is sent for it and that it works offline afterwards. The line asks what the
  * user wonders about now: why at all, or why it takes longer (the server builds the map; the data comes slowly – whether
@@ -33,7 +33,7 @@ object FirstMapWhy {
             goesOn = if (offline) null else Txt.s(Res.string.maps_first_goes_on))
     }
 
-    /** Any other wait window that loads (owner 2026-12-26): why folds out, its notes with it; while the server builds the map, why it takes longer. */
+    /** Any other wait window that loads (owner): why folds out, its notes with it; while the server builds the map, why it takes longer. */
     fun folded(w: WaitWindowUi): WaitWindowUi {
         val loads = w.loads
         if (w.question != null || loads == null) return w

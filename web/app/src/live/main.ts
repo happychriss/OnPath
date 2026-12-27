@@ -5,7 +5,7 @@
 // soft sheet below with the name, the one sentence that matters and three facts – friendly, not technical. From 900 px
 // (owner 2026-11-27, variant A): the map on the left, the same sheet as a panel on the right with the OnPath logo on top.
 import 'maplibre-gl/dist/maplibre-gl.css';
-import '../fonts/manrope.css';
+import '../fonts/roboto.css';
 import './live.css';
 import { lang, t } from '../i18n';
 import { loadEngine, type LiveEngine, type StatusLine } from './engine';

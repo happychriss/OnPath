@@ -24,10 +24,9 @@ import com.onpath.strings.*
  * then. The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
- * entlang der Route“), one bar in two pieces that never goes back, exactly two rows „Karte laden · Route berechnen“ (owner:
- * „Im Prinzip reicht es doch Karte laden und Route berechnen.“) – preparing, downloading, routing data and the join into the
- * map store all count to „Karte laden“, ticked only once everything is joined (rule 4). Maps alone ([Content.MAP]) keep their
- * window, its rows the same words: „Karte laden“ (+ „Route berechnen“ once a run is on); a route alone ([Content.ROUTE]) its own.
+ * entlang der Route“), one bar in two pieces that never goes back, exactly two steps „Karte laden · Route berechnen“ (owner) – preparing, downloading, routing data and the join into the
+ * map store all count to „Karte laden“, done only once everything is joined (rule 4). Maps alone ([Content.MAP]) keep their
+ * window, its steps the same words: „Karte laden“ (+ „Route berechnen“ once a run is on); a route alone ([Content.ROUTE]) its own.
  */
 class OneWait {
     /** What is waited for this tick. */
@@ -195,7 +194,7 @@ class OneWait {
             WaitStep(label, state)
         }
         // one piece per row, each filled by its own measure – how long the maps take beside the route nobody knows, so no share
-        // of one bar is made up for them (captain 2026-12-26); nothing measured: the running piece's calm bar
+        // of one bar is made up for them (captain); nothing measured: the running piece's calm bar
         val part = if (phase == 0) map?.loaded?.let { it / 100f } else route?.pieceFill?.takeIf { it >= 0f }
         fill = maxOf(fill, if (allDone) 1f else (phase + (part ?: 0f)) / 2)
         val paused = map?.paused == true

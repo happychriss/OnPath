@@ -228,7 +228,7 @@ class MultiDayRandomStepsFlowTest {
     }
 
     /**
-     * Captain 2026-12-24: a saved plan is open and a new one begins at a place too far to route – the menu's „Als Start“ or the
+     * Captain: a saved plan is open and a new one begins at a place too far to route – the menu's „Als Start“ or the
      * window's „Von hier starten“: Save stores a tour of its own, the saved one stays as it was – also when the new plan
      * comes back over the saved start (was RED: it overwrote the saved plan). ↶ of that step is the saved plan again.
      */

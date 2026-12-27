@@ -109,7 +109,7 @@ try {
     check(s.every((x) => !x.pill), `${lang}: paused – no pill`);
     check(pBox >= 950 && pBox <= 1_500, `${lang}: paused – the box at 1 s (at ${pBox} ms)`);
     // 5. a map sent to the background („OK“): the app's MapBackground sign top right on the map – green
-    // and turning while it loads, then with a ✓ „Karte geladen“ once there, nothing over the search card or a note (Chriss 2026-12-02,
+    // and turning while it loads, then with a ✓ „Karte geladen“ once there, nothing over the search card or a note (Chriss,
     // captain 2026-12-04); a note that says it already: no sign; a tap while it loads brings the window back
     await p.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});
     const sign = () => p.evaluate(() => { const e = document.getElementById('bgsign'); if (!e) return null; const r = e.getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();

@@ -186,7 +186,6 @@ class TourSessionFlowTest {
     private var here: GeoPoint? = b
     private var gpsFix = true
     private var headingUp = false
-    private var hasErrorBox = false
 
     private lateinit var plan: PlanDocument
     private lateinit var planRoute: PlanRouteSlice

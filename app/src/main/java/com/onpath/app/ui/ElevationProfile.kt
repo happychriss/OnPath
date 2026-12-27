@@ -57,7 +57,7 @@ fun ElevationProfile(
     modifier: Modifier = Modifier,
     height: Dp = 96.dp,
     color: Color = OnPathColors.Route,
-    /** Colour the line by steepness (< 5 % route colour, 5–10 amber, 10–15 orange, > 15 red). */
+    /** Fill the area by steepness, one green in four steps ([ProfileFill]) under a dark green line. */
     gradient: Boolean = false,
     onHighlight: (GeoPoint?) -> Unit = {},
     /** The finger left the profile (drag end / tap release). */
@@ -82,8 +82,7 @@ fun ElevationProfile(
         return
     }
     val steep = remember(data, gradient) { if (gradient) data.steepness() else null }
-    // the gradient profile is one green in steps (owner, variant A): light = flat, strong = steep
-    @Suppress("NAME_SHADOWING") val color = if (gradient) OnPathColors.ProfileFlat else color
+    @Suppress("NAME_SHADOWING") val color = if (gradient) OnPathColors.ProfileLine else color
     val cache = remember(data, steep, color) { ProfileCache(data, steep, color) }
     var cursor by remember { mutableStateOf<Int?>(null) }
     // the gesture survives new data (a GPS fix shortens the remaining profile mid-drag)
@@ -167,17 +166,10 @@ fun ElevationProfile(
         drawText(endLabel, topLeft = Offset(size.width - endLabel.size.width, bottom + 1.dp.toPx()))
         drawText(measurer.measure("0", labelStyle), topLeft = Offset(left, bottom + 1.dp.toPx()))
 
-        // area + line (cached paths): the fill fades from the line's colour to nothing, steeper stretches a bit stronger
-        // (owner, polish 8 – [ProfileFill]: a wide window, fine steps, so it shades instead of striping)
-        drawPath(g.area, g.areaBrush)
-        g.steepFill?.forEachIndexed { k, p ->
-            if (k > 0 && !p.isEmpty) {
-                val a = ProfileFill.alpha(k)
-                drawPath(p, Brush.verticalGradient(listOf(color.copy(alpha = a), color.copy(alpha = a * 0.4f)), top, bottom))
-            }
-        }
-        if (g.byClass == null) drawPath(g.line, color, style = g.lineStroke)
-        else g.byClass.forEachIndexed { k, p -> if (!p.isEmpty) drawPath(p, steepColor(STEEP_ORDER[k], color), style = g.lineStroke) }
+        // area + line (cached paths): by steepness in full colour ([ProfileFill]), else the line's colour fading to nothing
+        if (g.steepFill == null) drawPath(g.area, g.areaBrush)
+        else g.steepFill.forEachIndexed { k, p -> if (!p.isEmpty) drawPath(p, STEEP_COLORS[k]) }
+        drawPath(g.line, color, style = g.lineStroke)
 
         // the way done (Navigate): pale over the part behind, a thin line and the position dot where the walker is – the
         // cached paths stay, only this moves
@@ -222,7 +214,8 @@ fun ElevationProfile(
 }
 
 private val GRID = Color(0x22000000)
-private val STEEP_ORDER = RouteSummary.Steepness.entries
+/** The four steps of green, in the order of [RouteSummary.Steepness]: light = flat, strong = steep. */
+private val STEEP_COLORS = listOf(OnPathColors.ProfileFlat, OnPathColors.ProfileModerate, OnPathColors.ProfileSteep, OnPathColors.ProfileVerySteep)
 
 /**
  * The profile's paths for one route, built once per drawing size. Unit tested (ProfileCacheTest): asking again for the
@@ -232,9 +225,8 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
     class Geometry(
         val x: (Double) -> Float, val y: (Double) -> Float,
         val line: Path, val area: Path, val areaBrush: Brush,
-        /** Steepness classes (FLAT, MODERATE, STEEP, VERY_STEEP) as one path each; null = one colour. */
-        val byClass: List<Path>?, val lineStroke: Stroke,
-        /** The fill under the line per [ProfileFill] level (0 = none extra); null without steepness. */
+        val lineStroke: Stroke,
+        /** The fill under the line, one path per steepness step (4 draws, not one per segment); null without steepness. */
         val steepFill: List<Path>? = null,
     )
     private var key: List<Float>? = null
@@ -278,47 +270,20 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
             addPath(line)
             lineTo(x(data.total), bottom); lineTo(left, bottom); close()
         }
-        // one path per steepness class: 4 draws instead of one per segment (thousands on a long route)
-        val byClass = steep?.let { s ->
-            val paths = List(STEEP_ORDER.size) { Path() }
-            val lastEnd = IntArray(STEEP_ORDER.size) { -1 }
-            // per kept span (keep[j] .. keep[j + 1]) the steepest class of the segments in it: short steep bits stay visible
-            for (j in 0 until keep.size - 1) {
-                val a = keep[j]; val b = keep[j + 1]
-                var k = 0
-                for (i in a until minOf(b, s.size)) if (s[i].ordinal > k) k = s[i].ordinal
-                val p = paths[k]
-                if (lastEnd[k] != a) p.moveTo(x(data.dist[a]), y(data.ele[a]))
-                p.lineTo(x(data.dist[b]), y(data.ele[b]))
-                lastEnd[k] = b
-            }
-            paths
-        }
-        // the fill's extra strength per kept span (its points' smoothed level); equal neighbours join into one shape
-        val steepFill = steep?.let {
-            val level = ProfileFill.levels(data.dist, data.ele)
-            val paths = List(ProfileFill.LEVELS) { Path() }
-            fun spanLevel(q: Int): Int = maxOf(level[keep[q]], level[keep[q + 1]])
-            var j = 0
-            while (j < keep.size - 1) {
-                val k = spanLevel(j)
-                var e = j + 1
-                while (e < keep.size - 1 && spanLevel(e) == k) e++
-                if (k > 0) paths[k].apply {
-                    // the step edges on whole pixels: two steps meet without a light seam or a dark double line
-                    val x0 = kotlin.math.round(x(data.dist[keep[j]])); val x1 = kotlin.math.round(x(data.dist[keep[e]]))
-                    moveTo(x0, bottom); lineTo(x0, y(data.ele[keep[j]]))
-                    for (q in j + 1 until e) lineTo(x(data.dist[keep[q]]), y(data.ele[keep[q]]))
-                    lineTo(x1, y(data.ele[keep[e]])); lineTo(x1, bottom); close()
-                }
-                j = e
+        val steepFill = steep?.let { s ->
+            val paths = List(STEEP_COLORS.size) { Path() }
+            for (r in ProfileFill.runs(keep, s.map { it.ordinal })) paths[r.cls].apply {
+                // the step edges on whole pixels: two steps meet without a light seam or a dark double line
+                val x0 = kotlin.math.round(x(data.dist[keep[r.from]])); val x1 = kotlin.math.round(x(data.dist[keep[r.to]]))
+                moveTo(x0, bottom); lineTo(x0, y(data.ele[keep[r.from]]))
+                for (q in r.from + 1 until r.to) lineTo(x(data.dist[keep[q]]), y(data.ele[keep[q]]))
+                lineTo(x1, y(data.ele[keep[r.to]])); lineTo(x1, bottom); close()
             }
             paths
         }
         val g = Geometry(x, y, line, area,
-            Brush.verticalGradient(listOf(color.copy(alpha = ProfileFill.BASE_ALPHA), color.copy(alpha = 0f)), top, bottom),
-            byClass,
-            if (byClass == null) Stroke(width = lineW) else Stroke(width = steepW, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            Brush.verticalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0f)), top, bottom),
+            if (steep == null) Stroke(width = lineW) else Stroke(width = steepW, cap = StrokeCap.Round, join = StrokeJoin.Round),
             steepFill)
         key = k
         geometry = g
@@ -326,28 +291,17 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
     }
 }
 
-// one green in steps (owner, variant A – was amber / orange / red): tokens in OnPathColors
-private val STEEP_COLORS get() = listOf(OnPathColors.ProfileModerate, OnPathColors.ProfileSteep, OnPathColors.ProfileVerySteep)
-
-private fun steepColor(s: RouteSummary.Steepness, flat: Color) = when (s) {
-    RouteSummary.Steepness.FLAT -> flat
-    RouteSummary.Steepness.MODERATE -> STEEP_COLORS[0]
-    RouteSummary.Steepness.STEEP -> STEEP_COLORS[1]
-    RouteSummary.Steepness.VERY_STEEP -> STEEP_COLORS[2]
-}
-
 /** One-line legend for the gradient colours. */
 @Composable
-fun GradientLegend(flat: Color = OnPathColors.Route) {
+fun GradientLegend() {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("< 5 %" to flat, "5–10 %" to STEEP_COLORS[0], "10–15 %" to STEEP_COLORS[1], "> 15 %" to STEEP_COLORS[2])
-            .forEach { (t, c) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(12.dp).height(3.dp).background(c))
-                    Spacer(Modifier.width(4.dp))
-                    Text(t, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        listOf("< 5 %", "5–10 %", "10–15 %", "> 15 %").forEachIndexed { k, t ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(12.dp).height(10.dp).background(STEEP_COLORS[k]))
+                Spacer(Modifier.width(4.dp))
+                Text(t, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
     }
 }
 

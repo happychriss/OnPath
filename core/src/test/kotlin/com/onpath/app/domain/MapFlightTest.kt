@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** How long the map flies to a place (owner 2026-12-25: Hilden → Hurghada). */
+/** How long the map flies to a place (owner: Hilden → Hurghada). */
 class MapFlightTest {
     private val hilden = GeoPoint(51.17, 6.94)
     private val hurghada = GeoPoint(27.26, 33.81)

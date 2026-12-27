@@ -60,7 +60,9 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
     val share by rememberUpdatedState(vm.planRun.routeShare)
     val legs by rememberUpdatedState(labels)
     val gen by rememberUpdatedState(vm.planRun.routeRun.gen)
-    val question by rememberUpdatedState(vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null || vm.mapData.loadAsk != null)
+    // the box before the start says itself what loads: no wait window over it, and none after it for the same maps – as after „OK“
+    val starts by rememberUpdatedState(vm.tourSession.startBox != null)
+    val question by rememberUpdatedState(starts || vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null || vm.mapData.loadAsk != null)
     val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)
     val day by rememberUpdatedState(vm.multiDay.followedDay()?.second)
     var shown by remember { mutableStateOf(OneWait.Shown.NONE) }
@@ -71,6 +73,7 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
             val r = route.update(routing, progress, share, legs, now, gen)
             shown = owner.next(OneWait.In(map, r, question, day, blocked), now)
             PlanWait.set(shown, owner.busy)
+            if (starts && map != null) { owner.toBackground(); vm.mapData.cancelLoadModal() }
             if (!on && !owner.busy) break
             delay(TICK_MS)
         }

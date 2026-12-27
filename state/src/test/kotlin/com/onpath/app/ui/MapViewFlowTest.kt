@@ -250,7 +250,7 @@ class MapViewFlowTest {
         assertTrue(app.map.hasPlanLine() && app.map.hasShownLine() && app.map.hasFollowLine())
     }
 
-    /** Chriss 2026-12-25: locate shows me, "Show whole route" the plan – from Santo Domingo back to a plan in Hilden, also of one point. */
+    /** Chriss: locate shows me, "Show whole route" the plan – from Santo Domingo back to a plan in Hilden, also of one point. */
     @Test fun fromMyFarPositionTheButtonShowsThePlanWithoutMe() {
         val hilden = GeoPoint(51.17, 6.93); val second = GeoPoint(51.18, 6.95)
         val app = App()

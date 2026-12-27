@@ -338,7 +338,7 @@ class PlaceMenusFlowTest {
     }
 
     /**
-     * Chriss 2026-12-24 „So machen“: a saved tour (or one point) and a place too far from its last one – „Als Start“ in place
+     * Chriss „So machen“: a saved tour (or one point) and a place too far from its last one – „Als Start“ in place
      * of „Als Ziel“, a plan of its own; ↶ is the saved tour with its name again. A stop near the way stays a stop.
      */
     @Test fun aPlaceTooFarFromTheLastPointStartsANewPlanAndUndoBringsTheSavedTourBack() {

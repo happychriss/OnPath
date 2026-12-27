@@ -67,7 +67,7 @@ class BrowserToursCellsTest {
     }
 
     /**
-     * „Abbrechen“ at a searched place (captain 2026-12-26): the place's own area stops; the one a browser tour needs too loads on, as the
+     * „Abbrechen“ at a searched place (captain): the place's own area stops; the one a browser tour needs too loads on, as the
      * tour's – and the one of the own position, and of a tour that waits for its maps to start. Before, all of the window's areas went.
      */
     @Test fun abbrechenAtAPlaceLetsABrowserToursAreaLoadOn() {

@@ -261,7 +261,7 @@
     <string name="web_about_how_4">Share: a QR code the OnPath app scans – or connect the phone once (Connect phone, at the top) and save your plan in My tours.</string>
     <string name="web_credit_photon">Search online: Photon by komoot (OpenStreetMap data)</string>
     <string name="web_credit_maplibre">Map renderer: MapLibre GL JS (BSD license)</string>
-    <string name="web_credit_font">Typeface: Manrope, © The Manrope Project Authors,</string>
+    <string name="web_credit_font">Typeface: Roboto, © The Roboto Project Authors,</string>
     <string name="web_phone_title">Phone</string>
     <string name="web_phone_why">Your planned tours appear on the phone and here.</string>
     <string name="web_phone_fresh">Connected · synced %1$s</string>

@@ -30,10 +30,11 @@ abstract class StartBoxProgressGallery(private val fontScale: Float = 1f, privat
         Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth).heightIn(max = 800.dp)) { FloatCard(m.ui, m.buttons) }
     }
 
-    private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null, bar: String? = null) =
+    private fun load(percent: Int, line: String?, paused: Boolean = false, offline: Boolean = false, bar: String? = null) =
         com.onpath.app.ui.tour.StartBoxLoad(percent, line, paused, offline, bar)
     private fun box(maps: Boolean, straight: Boolean = false, l: com.onpath.app.ui.tour.StartBoxLoad? = null) =
-        startCard(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l)
+        startCard(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l, known = com.onpath.app.domain.OfflineReady.Result(
+            com.onpath.app.domain.OfflineReady.State.MISSING, 1_200.0, false, 0, marginMissing = true, why = com.onpath.app.domain.OfflineReady.Why.OFFLINE))
     private fun count(done: Int, all: Int) = Txt.s(Res.string.maps_bytes_count, done, all)
     private val missing = true
 
@@ -41,8 +42,9 @@ abstract class StartBoxProgressGallery(private val fontScale: Float = 1f, privat
     @Test fun loading() = paparazzi.snapshot {
         Gallery {
             cell("loading") { Slot(box(missing, l = load(43, count(117, 242), bar = com.onpath.app.domain.TimeLeft.barLabel(120)))) }
+            cell("no network") { Slot(box(missing, l = load(43, null, paused = true, offline = true))) }
             if (fontScale == 1f) cell("loading, no time yet") { Slot(box(missing, l = load(12, count(12, 242)))) }
-            cell("straight parts + loading") { Slot(box(missing, straight = true, l = load(43, count(117, 242)))) }
+            if (fontScale == 1f) cell("straight parts + loading") { Slot(box(missing, straight = true, l = load(43, count(117, 242)))) }
         }
     }
 

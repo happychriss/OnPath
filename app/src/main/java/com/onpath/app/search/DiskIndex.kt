@@ -350,7 +350,7 @@ class DiskIndex internal constructor(
 
         /** Normalized full names of a name and its other names, as stored in the full column. */
         fun fullOf(name: String?, alt: List<String>): String =
-            (listOfNotNull(name) + alt).map { SearchText.normalize(it) }.filter { it.isNotEmpty() }.distinct().joinToString("|")
+            SearchText.fullNames(listOfNotNull(name) + alt).joinToString("|")
 
         internal fun quote(s: String) = "'" + s.replace("'", "''") + "'"
         private fun num(d: Double) = if (d.isFinite()) d.toString() else "0"

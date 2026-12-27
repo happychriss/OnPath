@@ -446,7 +446,7 @@ open class PlanEditState(
     /**
      * The new point that made the leg of [ask] long or too long to route: the one point the last edit added, at an end of
      * that leg. The window then offers „Von hier starten“ ([startAtFarPoint]) and its „Abbrechen“ takes the point back
-     * (Chriss 2026-12-24), as the planner's (longroute.ts farPoint). Null: another reason, or a tour (it never gets a new
+     * (Chriss), as the planner's (longroute.ts farPoint). Null: another reason, or a tour (it never gets a new
      * plan by one tap).
      */
     fun farNewPoint(ask: LongAsk?): GeoPoint? {

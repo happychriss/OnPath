@@ -14,7 +14,6 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
-import com.onpath.app.routing.Turn
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -51,7 +50,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val POINT_START_COLOR = "#245F46"
         const val POINT_STOP_COLOR = "#262A2E"
         const val POINT_GOAL_COLOR = "#A32020"
-        /** Turn badge / U-turn sign: a soft blue, clearly lighter than the position dot (owner). */
+        /** U-turn sign: a soft blue, clearly lighter than the position dot (owner). */
         const val TURN_HINT_COLOR = "#7C8FD0"
         const val GPX_COLOR = RouteLayers.GPX_COLOR       // purple
         const val REC_COLOR = RouteLayers.REC_COLOR       // orange
@@ -76,8 +75,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         const val SRC_GAPS = RouteLayers.GAPS_SOURCE
         private const val GAP_COLOR = RouteLayers.GAP_COLOR
         // --- Navigate: orientation + next-turn arrow ---
-        const val SRC_TURN = "nav-turn"
-        const val LAYER_TURN = "nav-turn-arrow"
         /** U-turn sign where a way back starts by turning round. */
         const val SRC_UTURN = "nav-uturn"
         /** The found place's pin (search result / shared place, not yet taken – [CandidateMarker]) and its preview line. */
@@ -102,11 +99,10 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
          */
         val ROUTE_OVERLAY_LAYERS = NAV_LAYERS + listOf(
             "planned-route-casing", "planned-route", "planned-straight-casing", "planned-straight",
-            "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, LAYER_TURN, SRC_UTURN,
+            "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, SRC_UTURN,
             "planned-route-arrows", "$SRC_GPX-arrows", SRC_GAPS, SRC_SPOT, SRC_MARK_JOIN,
-        ) + FerryLine.LAYERS
+        ) + FerryLine.LAYERS + TurnArrowLayer.LAYERS
         private const val ARROW_IMAGE = "route-arrow"
-        private const val IMG_TURN = "nav-turn-arrow"
         private const val IMG_UTURN = "nav-uturn-sign"
         /** Map tilt in heading-up Navigate (degrees). 0 = flat; try 30–40 for a "navigation" look. */
         const val NAV_TILT_DEG = 0.0
@@ -211,7 +207,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // variant A – [poiMarker]); every other point is the plain numbered dot.
         addBelowPosition(SymbolLayer(LAYER_WPT, SRC_WPT).withProperties(*PointMarkSize.layerProps())) // size by zoom (owner)
         addNavOverlays()
-        addTurnLayer()
+        TurnArrowLayer.add(style, context, IMG_UTURN, ::addBelowPosition)
         addUTurnLayer()
         activateLocation()
         PointsOverDot.add(style, SRC_WPT) // visible = Plan; the controller is made in Plan, setNavigateMode hides it
@@ -552,14 +548,8 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             CameraPosition.Builder(cp).bearing(0.0).tilt(0.0).padding(0.0, 0.0, 0.0, 0.0).build()), 600)
     }
 
-    /** Next-turn arrow at [turn], pointing in its outgoing direction; null hides it. */
-    fun setTurnArrow(turn: Turn?) = guarded("turn arrow") {
-        val src = source(SRC_TURN) ?: return
-        if (turn == null) { src.setGeoJson(FeatureCollection.fromFeatures(emptyList())); return }
-        src.setGeoJson(Feature.fromGeometry(Point.fromLngLat(turn.point.lon, turn.point.lat)).apply {
-            addNumberProperty("rot", turn.bearingOut)
-        })
-    }
+    /** The next turn's arrow along the route ([TurnArrow]), the U-turn sign where the route goes back; null hides it. */
+    fun setTurnArrow(arrow: TurnArrow?) = guarded("turn arrow") { source(TurnArrowLayer.SRC)?.setGeoJson(TurnArrowLayer.features(arrow)) }
 
     /** The U-turn sign at [p] (where to turn round), or none. Never throws. */
     fun setUTurn(p: GeoPoint?) = guarded("U-turn sign") {
@@ -615,49 +605,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             close()
         }
         c.drawPath(head, p)
-        return bmp
-    }
-
-    private fun addTurnLayer() {
-        style.addImage(IMG_TURN, turnArrow())
-        style.addSource(GeoJsonSource(SRC_TURN))
-        addBelowPosition(SymbolLayer(LAYER_TURN, SRC_TURN).withProperties(
-            PF.iconImage(IMG_TURN),
-            PF.iconRotate(Expression.get("rot")),
-            PF.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
-            PF.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
-            PF.iconAllowOverlap(true), PF.iconIgnorePlacement(true),
-        ))
-    }
-
-    /**
-     * Round white badge with a soft blue arrow pointing up (north); rotated by the layer. Soft and small (owner), so
-     * the strong blue position dot stands out from it.
-     */
-    private fun turnArrow(): Bitmap {
-        val px = (26 * density).toInt()
-        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        bmp.density = context.resources.displayMetrics.densityDpi
-        val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val r = px / 2f
-        p.color = android.graphics.Color.parseColor(TURN_HINT_COLOR)
-        c.drawCircle(r, r, r, p)
-        p.color = android.graphics.Color.WHITE
-        c.drawCircle(r, r, r - 2.5f * density, p)
-        p.color = android.graphics.Color.parseColor(TURN_HINT_COLOR)
-        val path = android.graphics.Path().apply {
-            val u = px / 30f
-            moveTo(r, 5 * u)               // tip
-            lineTo(r + 9 * u, 15 * u)
-            lineTo(r + 3.5f * u, 15 * u)
-            lineTo(r + 3.5f * u, 24 * u)
-            lineTo(r - 3.5f * u, 24 * u)
-            lineTo(r - 3.5f * u, 15 * u)
-            lineTo(r - 9 * u, 15 * u)
-            close()
-        }
-        c.drawPath(path, p)
         return bmp
     }
 

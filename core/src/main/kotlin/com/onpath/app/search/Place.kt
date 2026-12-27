@@ -67,6 +67,12 @@ data class Place(
 
     val kindInfo: PoiKind get() = SearchKinds.of(kind, sub)
 
+    /** Its name and its other names. */
+    val names: List<String> get() = listOfNotNull(name) + alt
+
+    /** One of its names is the (normalized) text [q]. */
+    fun isNamed(q: String): Boolean = names.any { SearchText.normalize(it) == q }
+
     /** Name, or the kind label in the app's language when unnamed. */
     fun title(): String = name ?: kindInfo.label
 

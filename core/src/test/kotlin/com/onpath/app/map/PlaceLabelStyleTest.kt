@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Which name the map draws (owner 2026-12-26): the local one, as on the signs, large; below it, at towns and peaks, the
+ * Which name the map draws (owner): the local one, as on the signs, large; below it, at towns and peaks, the
  * name in the app's language when it is another one. Every bundled style, with the tags the map tiles really have: `name_de`
  * and `name_en` are filled up with the local name where there is none of their own; `name:nonlatin` stands only at names in
  * another script; the world overview knows no local names at all (no `name:latin`).

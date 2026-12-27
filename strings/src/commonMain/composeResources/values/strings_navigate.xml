@@ -132,7 +132,6 @@
     <string name="nav_notif_following">%1$s · following %2$s</string>
     <string name="nav_notif_recorded">On the way %1$s · %2$s</string>
     <string name="nav_pause">Pause</string>
-    <string name="nav_route_fallback">Route</string>
 
     <!-- recording notifications and problems -->
     <string name="nav_channel_recording">Recording</string>
@@ -177,7 +176,6 @@
     <string name="nav_keep_recording">Keep going</string>
     <string name="nav_end_tour">End tour</string>
     <string name="nav_notif_arrived">Tour still running · end it in the app</string>
-    <string name="nav_continue">Continue</string>
     <string name="nav_change_plan">Plan</string>
     <string name="nav_straight_on">Straight on</string>
     <string name="nav_save_recording">Save tour</string>
@@ -275,6 +273,8 @@
 
     <!-- rest view while cycling (smart screen) -->
     <string name="nav_rest_destination">Destination</string>
+    <string name="nav_rest_time">to go</string>
+    <string name="nav_rest_climb">to climb</string>
     <string name="nav_rest_tap">Tap for the map</string>
     <string name="nav_rest_cd">%1$s in %2$s. Tap for the map</string>
     <string name="nav_no_route_ahead">No route to point %1$d found. The tour goes on.</string>

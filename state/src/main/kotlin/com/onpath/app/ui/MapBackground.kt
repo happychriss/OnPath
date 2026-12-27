@@ -9,7 +9,7 @@ import com.onpath.strings.*
  * A map the user sent to the background with the window's „OK“ (F-PLAN-33, owner): the
  * one sign top right in Plan, at the place of the route's offline state – green and turning while a map loads (with what loads
  * and how much), orange when nothing runs, grey when it is there. A route says apart whether something at the line itself loads
- * or only its margin (owner 2026-12-25). Newer versions and the map ahead stay quiet. Pure.
+ * or only its margin (owner). Newer versions and the map ahead stay quiet. Pure.
  */
 object MapBackground {
     enum class Sign { LOADING, WIFI, OFFLINE, SERVER, FAILED, DONE }

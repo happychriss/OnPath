@@ -152,7 +152,7 @@ class OneWaitTest {
         assertEquals(listOf(WaitStepState.DONE, WaitStepState.NOW, WaitStepState.LATER), loading.steps.map { it.state })
     }
 
-    /** Variant A's words: „Tag 1 wird vorbereitet“, the two rows (Chriss 2026-12-05), the trip's other maps. */
+    /** Variant A's words: „Tag 1 wird vorbereitet“, the two rows (Chriss), the trip's other maps. */
     @Test fun theDaysBoxSaysItsWords() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading, day = 1), 0)
@@ -289,7 +289,7 @@ class OneWaitTest {
     }
 
     /**
-     * „Karte laden“ fills by the megabytes that are here, never by the time that passes (captain 2026-12-26: a bar moved by time
+     * „Karte laden“ fills by the megabytes that are here, never by the time that passes (captain: a bar moved by time
      * is a guess); the insert into the map store (12–27 s on the S10) measures nothing: the calm bar runs, the time left
      * counts on, and „Karte laden“ gets its tick only when everything is joined.
      */
@@ -365,7 +365,7 @@ class OneWaitTest {
         assertEquals(OneWait.Content.MAP, s.content)
         assertEquals("Detailkarten für diese Gegend", s.window!!.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, s.window!!.note)
-        // the app folds that text behind the question of the first map (owner 2026-12-26); every other window stays as it is
+        // the app folds that text behind the question of the first map (owner); every other window stays as it is
         val folded = FirstMapWhy.folded(s.window!!)
         assertEquals(listOf(null, "Warum dauert es länger?", MapLoadUi.BUILD_NEW_TEXT), listOf(folded.note, folded.question, folded.answer))
         assertEquals("Etwa 12 Min.", s.window!!.barLabel)

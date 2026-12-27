@@ -75,7 +75,7 @@ const low = await page.evaluate(() => ({ prof: document.getElementById('bigProfi
 inside(await menuAt(5, midX, Math.round((low.bar + low.prof) / 2)), `a low window (${Math.round(low.prof - low.bar)} px of map): a stop in the middle`);
 
 // a small phone, the sheet half up: the strip of map is lower than the menu – every row still shows and takes its tap, none
-// lies under the search (Chriss 2026-12-25: nothing on the map covers a menu)
+// lies under the search (Chriss: nothing on the map covers a menu)
 await page.keyboard.press('Escape');
 await page.setViewportSize({ width: 360, height: 640 });
 await page.waitForFunction(() => innerWidth === 360 && !document.getElementById('bigProfile').getBoundingClientRect().height, null, { timeout: 60_000 }).catch(() => {});

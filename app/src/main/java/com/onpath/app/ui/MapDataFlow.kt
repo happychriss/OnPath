@@ -172,15 +172,15 @@ class MapDataFlow(
             if (fresh) null else knownOffline(line, activity), { offlineReady(line, activity) }, done)
     /** The box before the start: what is missing of the margin is asked for like a computed route's. */
     fun loadMissingMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, yes: Boolean = false) {
-        if (yes) cellTriggers.sayYes(line, activity); routeComputed(line, null, line.lastOrNull(), activity)
+        if (yes) { cellTriggers.sayYes(line, activity); background.asks(); background.asked(knownOffline(line, activity)?.missingBytes ?: 0L) }; routeComputed(line, null, line.lastOrNull(), activity)
         safeRouting("track") { routingForLine(com.onpath.app.data.RoutingTiles.forLine(line, activity)) }
     }
 
     /** A large route's question is open (from 300 MB, owner): Laden = all of its corridor, Später = nothing now. */
-    var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set
+    var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set; private fun askRoute() { routeAsk = cellTriggers.routeAsk?.let { background.asks(); it.copy(bytes = RouteOffline.bytes(cells, it.want, routingData.status)) } }
     fun answerRouteAsk(load: Boolean) = safeCells("route") {
-        val dest = routeAsk?.line?.lastOrNull()
-        showCellJob(cellTriggers.answerRouteAsk(load).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk
+        val a = routeAsk; if (load) background.asked(a?.bytes ?: 0L)
+        showCellJob(cellTriggers.answerRouteAsk(load).tagged(LoadTag(LoadWhy.ROUTE, a?.line?.lastOrNull()))); askRoute()
     }
 
     /**
@@ -188,7 +188,7 @@ class MapDataFlow(
      * chip; [corridor] from [postRoute], else computed here for [activity]).
      */
     fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: com.onpath.app.routing.Activity?) =
-        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity, ask = cells.tourCells.isEmpty()).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk }
+        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity, ask = cells.tourCells.isEmpty()).tagged(LoadTag(LoadWhy.ROUTE, dest))); askRoute() }
 
     /** A searched / shared place flown to in Plan: without a detailed map there its regions and routing data load in the modal. */
     fun placeSearched(at: GeoPoint, name: String) {
@@ -215,7 +215,7 @@ class MapDataFlow(
             }
             safeCells("tour") {
                 val asked = cellTriggers.tourStarted(line, corridor, activity)
-                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest)); routeAsk = cellTriggers.routeAsk
+                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest)); askRoute()
                 if (asked.isNotEmpty()) Problems.info("cells", "Tour started: ${asked.size} map area(s) of its corridor were missing; loading them")
             }
             routingForLine(keys)
@@ -362,9 +362,9 @@ class MapDataFlow(
             else -> null
         }
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
-        val many = key == "modal" && multiDayModal
-        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around)) }
-            ?.copy(here = here, firstMap = first && why && !host.startWaits, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null || host.startWaits), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
+        val many = key == "modal" && multiDayModal; val route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size
+        val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, if (ownFirst.waiting) 0L else MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null), beside = MapBeside.loads(focus, cells::state, cells::knownSize, routingData.status, around), whole = if (route && !many) background.amount() else null) }
+            ?.copy(here = here, firstMap = first && why && !host.startWaits, stoppable = key == "modal" && !many && MapLoadWait.stoppable(job, waypoints.isNotEmpty(), recState.value != null || host.startWaits), asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = route).also { BackgroundAction.counted.window(if (it == null) emptySet() else focus.toSet()) }
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false; ownFirst.done(); placeLoad.kept() } // everything waited for is there
         return readyHold.next(ui, now, cells.generation.value)
     }
@@ -776,7 +776,7 @@ class MapDataFlow(
         }
         val eta = (MapUpdates.of(states, installed) as? MapUpdateUi.Preparing)?.minutes
         val groups = loadGroups(states, cellItems, installed, r)
-        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))?.let { val (done, all) = BackgroundAction.areas(states, installed, cells.holdUpdates, r != null); it.copy(areasDone = done, areasTotal = all, amount = BackgroundAction.amount(states, installed, cells.holdUpdates, cells::knownSize, r, if (all > 0) emptySet() else cells.tourCells)) } // the window's and the notification's count
+        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))?.let { val (done, all) = BackgroundAction.areas(states, installed, cells.holdUpdates, r != null); it.copy(areasDone = done, areasTotal = all, amount = BackgroundAction.amount(states, cells::state, installed, cells.holdUpdates, cells::knownSize, routingData.status, if (all > 0) emptySet() else cells.tourCells)) } // the window's and the notification's count
     } catch (e: Exception) {
         Problems.warn("cells", "Background download status unknown; strip hidden", e); null
     }

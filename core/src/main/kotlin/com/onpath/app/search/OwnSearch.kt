@@ -5,7 +5,7 @@ import com.onpath.app.debug.Problems
 import java.util.Locale
 
 /**
- * OnPath's own place search first, [next] (Photon) behind it (owner 2026-12-25): the own one is on trial in „OnPath Test“
+ * OnPath's own place search first, [next] (Photon) behind it (owner): the own one is on trial in „OnPath Test“
  * only ([OnlineServices.main] without its address = Photon alone). It answers in Photon's form with one request instead of
  * three. [next] is asked by itself when the own one fails, finds nothing or has no row that fits every typed word
  * ([Place.exact]); then both answers count, the ranking decides ([OnlineRanking]). The own one stands alone only where it

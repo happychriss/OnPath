@@ -2,7 +2,7 @@ Open-source parts in the OnPath web planner (plan.onpath.earth)
 =================================================================
 
 Each part below is shipped inside the planner's JavaScript files. Its licence text follows in full.
-The Manrope typeface has its own file (SIL Open Font License 1.1), linked beside its credit.
+The Roboto typeface has its own file (SIL Open Font License 1.1), linked beside its credit.
 
 
 -----------------------------------------------------------------

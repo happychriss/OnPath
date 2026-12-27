@@ -1,0 +1,7 @@
+/* Roboto (SIL Open Font License 1.1, roboto/OFL.txt) – the app's typeface (Android's own), served from this host (no
+   font service requests). Latin subset, woff2, only the weights the page uses: 400 text, 500 list names, 600 buttons,
+   700 headings / brand. Files from @fontsource/roboto 6.0.0. */
+@font-face { font-family: Roboto; font-style: normal; font-display: swap; font-weight: 400; src: url(./roboto/roboto-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Roboto; font-style: normal; font-display: swap; font-weight: 500; src: url(./roboto/roboto-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Roboto; font-style: normal; font-display: swap; font-weight: 600; src: url(./roboto/roboto-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Roboto; font-style: normal; font-display: swap; font-weight: 700; src: url(./roboto/roboto-latin-700-normal.woff2) format('woff2'); }

@@ -11,7 +11,7 @@
 }
 /* no pull-to-refresh (owner 2026-11-29: a pull on the sheet reloaded the page) – the page never scrolls as a whole */
 html, body { margin: 0; height: 100%; overscroll-behavior: none; }
-body { font-family: Manrope, system-ui, sans-serif; color: var(--fg); background: var(--sage); font-size: 15px; -webkit-text-size-adjust: 100%; }
+body { font-family: Roboto, system-ui, sans-serif; color: var(--fg); background: var(--sage); font-size: 15px; -webkit-text-size-adjust: 100%; }
 #live { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background: var(--sage); }
 
 /* the map: everything above the sheet */

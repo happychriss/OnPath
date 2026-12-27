@@ -12,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** „Route ist zu lang“ for one new point: „Abbrechen“ · „Von hier starten“, as in the planner (Chriss 2026-12-24): German at the normal and the largest font. */
+/** „Route ist zu lang“ for one new point: „Abbrechen“ · „Von hier starten“, as in the planner (Chriss): German at the normal and the largest font. */
 abstract class TooLongShots(fontScale: Float) {
     @get:Rule
     val paparazzi = Paparazzi(
