@@ -14,13 +14,13 @@ Named POIs win over unnamed ones of the same kind. Place and peak labels always 
 | --- | --- | --- | --- | --- |
 | `hut` | hut | Mountain hut / Schutzhütte | 1 | on |
 | `bivouac` | hut | Bivouac / Biwak | 1 | on |
+| `lift` | transport | Cable car / lift station | 1 | on |
 | `shelter` | hut | Shelter / Unterstand | 1 | on |
 | `restaurant` | food | Restaurant / Gasthaus | 1 | on |
 | `cafe` | food | Café | 1 | on |
 | `viewpoint` | sight | Viewpoint / Aussichtspunkt | 1 | on |
 | `spring` | water | Spring / Quelle | 1 | on |
 | `waterfall` | water | Waterfall / Wasserfall | 1 | on |
-| `lift` | transport | Cable car / lift station | 1 | on |
 | `castle` | sight | Castle / Burg | 1 | on |
 | `water` | water | Drinking water / Trinkwasser | 2 | on |
 | `bar` | food | Bar / Kneipe | 2 | on |

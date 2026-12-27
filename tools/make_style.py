@@ -1645,7 +1645,9 @@ POI_TIERS = [
     # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
     # shelters right after huts (owner 2026-11-06: "Unterstände verschwinden zwischendurch beim Zoomen" – in tier 2 they
     # lost the collision to every tier-1 POI, water, bars and snack bars; a roof in the rain matters on foot and by bike)
-    (1, 13, 14, ["hut", "bivouac", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "lift", "castle"]),
+    # lift stations before restaurants and cafés (Chriss 2026-12-27: „der Sessellift ist natürlich wichtiger als der
+    # Gasthof“ – the inn at a top station took the lift's place)
+    (1, 13, 14, ["hut", "bivouac", "lift", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "castle"]),
     # places to stay (owner 2026-11-26, „Übernachten“) next to camping; hidden by default (PoiKinds.defaultHidden)
     (2, 13, 15, ["water", "bar", "fast_food", "camping", "hotel", "guest_house", "hostel", "church", "ruins", "cave",
                  "museum", "chapel"]),
