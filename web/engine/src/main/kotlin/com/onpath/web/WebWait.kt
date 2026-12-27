@@ -228,11 +228,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         }.let { raw -> if (inMap && running) countdown.next(raw, now, paused = stopped) else raw }
         val overLeg = running && !inMap && !checking && done > 0 && left == null
         // the rows: the map steps' words as the app's MapLoadUi, the legs as the app's RouteWait
-        val load = when {
-            !hadMap && !hadPrepare && hadRouting -> Txt.s(Res.string.wait_step_loading_routing)
-            hadRouting -> Txt.s(Res.string.wait_step_loading_map_routing)
-            else -> Txt.s(Res.string.wait_step_loading_map)
-        }
+        val load = Txt.s(Res.string.wait_step_loading_map)
         val labels = ArrayList<Pair<String, String?>>()
         mapSteps.forEachIndexed { i, s ->
             val st = if (i < cur) WaitStepState.DONE else if (i == cur) WaitStepState.NOW else WaitStepState.LATER
@@ -512,11 +508,12 @@ object WebBgSign {
      * [areas]: one state per line of the areas the user sent to the background (areas.ts: requested, queued, building,
      * ready, failed, offline = no network, server = the server not reached; „queued day“ = queued with the doorman's reason
      * it waits – a day limit or builds off hold it: „Karte wartet auf Server“, as MapBackground.holding); [notice]: the map's notice says it already;
-     * [now]: ms. "text\tLOOK\tturning\topens"; "" = no sign.
+     * [now]: ms; [routing]: routing data the user waited for loads on after its window went – for the user the map too
+     * (MapBackground.withRouting, „Karte lädt“). "text\tLOOK\tturning\topens"; "" = no sign.
      */
-    fun label(areas: String, notice: Boolean, now: Double): String {
+    fun label(areas: String, notice: Boolean, now: Double, routing: Boolean = false): String {
         val states = areas.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-        val sign = signOf(states)
+        val sign = com.onpath.app.ui.MapBackground.withRouting(signOf(states), routing)
         done.seen(sign == com.onpath.app.ui.MapBackground.Sign.LOADING, sign == com.onpath.app.ui.MapBackground.Sign.DONE, now.toLong())
         val l = com.onpath.app.ui.MapBackground.label(null, sign, trip = false, notice = notice, green = done.green(now.toLong())) ?: return ""
         return "${l.text}\t${l.look.name}\t${l.turning}\t${l.opens}"
@@ -553,7 +550,7 @@ object WebBgSign {
 @JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
     WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
 /** The background map's sign (WebBgSign / the app's MapBackground): "text\tLOOK\tturning\topens", "" = none. */
-@JSExport fun bgSign(areas: String, notice: Boolean, now: Double): String = WebBgSign.label(areas, notice, now)
+@JSExport fun bgSign(areas: String, notice: Boolean, now: Double, routing: Boolean): String = WebBgSign.label(areas, notice, now, routing)
 /** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
 @JSExport fun waitLimits(): String = WebWaitFaces.limits()
 /** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */

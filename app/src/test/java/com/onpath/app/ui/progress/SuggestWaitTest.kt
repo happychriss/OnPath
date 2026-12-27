@@ -72,7 +72,7 @@ class SuggestWaitTest {
     @Test fun routingDataFirstSaysSo() {
         val w = SuggestWait(ProgressMemory.InMemory())
         val ui = (0 until 20).map { t -> w.update(true, true, emptyList(), t * 500L)!! }
-        assertEquals("Wegedaten werden geladen …", ui.last().window.line)
+        assertEquals("Karte lädt", ui.last().window.line)
         assertNull("no time at the bar while the routing data loads", ui.last().window.barLabel)
         assertEquals(WaitStepState.NOW, ui.last().steps[0].state)
         val after = w.update(true, false, laps(1), 10_500)!!

@@ -11,7 +11,7 @@
     <string name="routes_missing_check_again">Check again</string>
     <string name="routes_missing_continue">Continue without map data</string>
     <string name="routes_data_import">Import map data (.zip) from this phone</string>
-    <string name="routes_data_download_paths">Download route data for planning (≈ 10 MB)</string>
+    <string name="routes_data_download_paths">Load map for planning (≈ 10 MB)</string>
 
     <string name="routes_activity_title">Activity</string>
     <string name="routes_sac_button_desc">T%1$d · %2$s</string>

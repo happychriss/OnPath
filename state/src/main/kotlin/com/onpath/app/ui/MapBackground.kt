@@ -88,6 +88,9 @@ object MapBackground {
         }
     }
 
+    /** [sign] while routing data the user waited for loads on behind the window: for the user that is the map too (Chriss 2026-12-27) – „Karte lädt“. */
+    fun withRouting(sign: Sign?, loads: Boolean): Sign? = if (loads && (sign == null || sign == Sign.DONE)) Sign.LOADING else sign
+
     /**
      * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
      * is the route's words. [loads]: what of the route is on its way, without one MARGIN = the own area is there, its neighbours load; [amount]: how much ([LoadAmount.signText]). [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].

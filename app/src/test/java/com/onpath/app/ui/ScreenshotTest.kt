@@ -1599,7 +1599,7 @@ class ScreenshotTest {
                     DataFiles.Check("terrain.pmtiles", false, "Relief / elevation"),
                     DataFiles.Check("routes.geojson", true, "Marked route networks"),
                     DataFiles.Check("trails.geojson", false, "Trail difficulty"),
-                    DataFiles.Check("segments/*.rd5", false, "Routing data"),
+                    DataFiles.Check("segments/*.rd5", false, "Map for planning"),
                 ),
                 "/storage/emulated/0/Android/data/com.onpath.app/files/onpath",
                 {}, {}, {},

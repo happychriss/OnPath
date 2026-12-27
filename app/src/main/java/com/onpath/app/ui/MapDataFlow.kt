@@ -470,7 +470,7 @@ class MapDataFlow(
 
     /** Main thread: progress / phase changed – the plan's notice follows (loading ↔ not yet). */
     private fun routingDataChanged() {
-        val s = routingData.status
+        val s = routingData.status; background.routingChanged()
         if (s != null && s.phase != com.onpath.app.data.RoutingDataLoader.Phase.LOADING) host.routingDataStopped()
         if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(routingData.coming)
         val name = manualRouting ?: return
@@ -488,7 +488,7 @@ class MapDataFlow(
             }
             else -> {
                 manualRouting = null; dataBusy = null
-                sayError(Txt.s(if (s.phase == com.onpath.app.data.RoutingDataLoader.Phase.OFFLINE) Res.string.msg_routing_data_offline
+                sayError(Txt.s(if (s.phase == com.onpath.app.data.RoutingDataLoader.Phase.OFFLINE) Res.string.maps_offline_text
                     else Res.string.msg_routing_data_stopped), NoticePlace.SETTINGS)
             }
         }
@@ -959,7 +959,7 @@ class MapDataFlow(
         if (miss.isEmpty()) { sayInfo(Txt.s(Res.string.msg_routing_data_present), NoticePlace.SETTINGS); return }
         // the same loader as the automatic download (one writer per file); an explicit tap loads on mobile data too
         manualRouting = miss.first()
-        dataBusy = Txt.s(Res.string.msg_routing_data_busy)
+        dataBusy = Txt.s(Res.string.maps_sign_loading)
         safeRouting("manual") { routingData.ensure(miss, ignoreWifiOnly = true) }
     }
 }

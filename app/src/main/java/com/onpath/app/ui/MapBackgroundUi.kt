@@ -68,10 +68,11 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
     val data = vm.mapData
     val route = vm.offlineReady?.state
     val trip = vm.multiDay.tripMaps != null
-    val sign by rememberDerived(vm.cells.states, vm.cells.installed) { s, i ->
+    val maps by rememberDerived(vm.cells.states, vm.cells.installed) { s, i ->
         val here = i.mapTo(HashSet()) { it.id }
         MapBackground.sign(data.background.areas, { s[it] ?: CellState.None }, { it in here })
     }
+    val sign = MapBackground.withRouting(maps, data.background.routing)
     // all that is asked for (what the window behind the sign shows): held by the server or without a connection, nothing runs
     val holding by rememberDerived(vm.cells.states, vm.cells.installed) { s, i ->
         MapBackground.holding(MapBackground.loading(s, i.mapTo(HashSet()) { it.id }, vm.cells.holdUpdates).mapNotNull { s[it] })

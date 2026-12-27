@@ -25,7 +25,7 @@ import com.onpath.strings.*
 data class SuggestWaitUi(val percent: Int, val steps: List<WaitStep>, val late: Boolean = false,
                          val loadingRouting: Boolean = false) {
     val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_suggest), percent, steps, when {
-        loadingRouting -> Txt.s(Res.string.suggest_ui_loading_routing)
+        loadingRouting -> Txt.s(Res.string.maps_sign_loading)
         late -> TimeLeft.LATE
         else -> null
     }, pieces = 1, pieceFill = -1f)

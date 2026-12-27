@@ -19,8 +19,7 @@ import com.onpath.strings.*
  * of their area, a point set / searched / tapped where there is no detailed map, a route computed while the visible map
  * has none ([MapLoadWait]), routing data. One frame: "Karte für deine Gegend", ONE bar 0–100 over all steps with its
  * number – each step its learned share ([StepShares]), never back, never standing ([OneBar]) –, at most 3 step rows
- * „vorbereitet · lädt Karte + Routendaten · einfügen“ (missing routing data is part of the loading step, never a 4th
- * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel hides it, the
+ * „vorbereitet · lädt Karte · einfügen“ (missing routing data is part of the map, never said: for the user it is one, Chriss 2026-12-27), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel hides it, the
  * loading goes on (owner). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
  * show a small sign instead (Plan: top right, [MapBackground]).
  */
@@ -38,7 +37,7 @@ data class MapLoadUi(
     val regions: Int = 1,
     /** How much all of it is, region packages and routing data too ([LoadAmount]); null = nothing to say. */
     val amount: LoadAmount? = null,
-    /** Routing data loads too: part of the loading step („lädt Karte + Routendaten“). */
+    /** Routing data loads too: part of the loading step, never named. */
     val routing: Boolean = false,
     /** Of [regions]: already on the phone. */
     val regionsDone: Int = 0,
@@ -144,15 +143,10 @@ data class MapLoadUi(
     val barLabel: String? get() = if (newBuild) TimeLeft.buildLabel(barSeconds, late) else barSeconds?.let(TimeLeft::barLabel)
 
     /**
-     * The step rows: „vorbereitet · lädt Karte + Routendaten · einfügen“ (routing data only: „lädt Routendaten ·
-     * einfügen“) – never more than 3 ([WaitSteps]).
+     * The step rows: „vorbereitet · lädt Karte · einfügen“ (routing data only: „lädt Karte · einfügen“) – never more than 3 ([WaitSteps]).
      */
     val steps: List<WaitStep> get() {
-        val load = when {
-            regions == 0 -> Txt.s(Res.string.wait_step_loading_routing)
-            routing -> Txt.s(Res.string.wait_step_loading_map_routing)
-            else -> Txt.s(Res.string.wait_step_loading_map)
-        }
+        val load = Txt.s(Res.string.wait_step_loading_map)
         val now = step
         fun past(s: LoadStep) = done?.contains(s) ?: (now > s)
         fun label(s: LoadStep): Pair<String, String?> = when (s) {
@@ -175,7 +169,6 @@ data class MapLoadUi(
     /** What loads, for the window's „Warum …?“; null = nothing does (failed). */
     val loads: WaitLoads? get() = when {
         kind == Kind.FAILED -> null
-        regions == 0 -> WaitLoads.ROUTING
         multiDay || route && regions > 1 -> WaitLoads.MAPS
         else -> WaitLoads.MAP
     }
