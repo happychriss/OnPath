@@ -144,12 +144,29 @@ function fromLine(route: LatLon[], p: LatLon): number {
   return best;
 }
 
-/** A stretch of the track away from the plan: where it starts along the track, how long, how far at most, its points. */
-interface Stretch { atM: number; lengthM: number; awayM: number; pts: LatLon[] }
+/**
+ * A row of the deviation list: a stretch of the track away from the plan – where it starts along the track, how long, how far
+ * at most, its points – or ([detour]) an extra way of the plan where the track itself is followed ([pts] = the plan's points).
+ * [look] = the track there and a little round it, for the reason; [why] = its code once asked ('' = none in the data).
+ */
+interface Stretch { atM: number; lengthM: number; awayM: number; pts: LatLon[]; detour?: boolean; look: LatLon[]; why?: string }
+/** An extra way of the plan gets a row from this length on (a turning loop at a junction is none). */
+const DETOUR_MIN_M = 150;
+/** The track looked at for a reason: so far before and behind the stretch (the closed bit often begins before the plan is 40 m off). */
+const LOOK_M = 100;
+/** The reasons the engine names (routing/TrackReasons.Reason) → their words. */
+const WHY: Record<string, (hike: boolean) => string> = {
+  CONSTRUCTION: () => t('web_gpx_why_construction'), BLOCKED: () => t('web_gpx_why_blocked'),
+  FORBIDDEN: (hike) => t(hike ? 'web_gpx_why_no_foot' : 'web_gpx_why_no_bike'), PRIVATE: () => t('web_gpx_why_private'),
+  ONEWAY: () => t('web_gpx_why_oneway'), HARD: () => t('web_gpx_why_hard'), NO_WAY: () => t('web_gpx_why_no_way'),
+};
 /** Shorter stretches stay red on the map but get no row (GPS noise at a bend). */
 const STRETCH_MIN_M = 50;
 /** Rows shown before „Alle N anzeigen“. */
 const ROWS_SHOWN = 5;
+
+/** Points as the engine reads them. */
+const enc = (p: LatLon[]) => p.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
 
 export function setupGpxImport(h: GpxHost) {
   let shown: Track | null = null;
@@ -397,7 +414,6 @@ export function setupGpxImport(h: GpxHost) {
     if (!trim) return track;
     const total = trim.cum[trim.cum.length - 1];
     if (trim.from <= 1 && trim.to >= total - 1) return track;
-    const enc = (p: LatLon[]) => p.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
     const cut = await h.engine.call('trackCut', enc(track), trim.from, trim.to);
     return cut ? cut.split(';').map((q) => q.split(',').map(Number) as LatLon) : track;
   }
@@ -490,32 +506,102 @@ export function setupGpxImport(h: GpxHost) {
     const unknown = plan!.legs.filter((l) => l.straight && !l.direct).length;
     // the stretches away from the plan: along the track, longest first
     const stretches: Stretch[] = [];
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + metres(pts[i - 1], pts[i]));
     let at = 0, cur: Stretch | null = null;
     for (let i = 0; i < pts.length; i++) {
       const d = i > 0 ? metres(pts[i - 1], pts[i]) : 0;
       at += d;
       if (devs[i]) {
-        if (!cur) { cur = { atM: at, lengthM: 0, awayM: 0, pts: i > 0 ? [pts[i - 1]] : [] }; stretches.push(cur); }
+        if (!cur) { cur = { atM: at, lengthM: 0, awayM: 0, pts: i > 0 ? [pts[i - 1]] : [], look: [] }; stretches.push(cur); }
         else cur.lengthM += d;
         cur.pts.push(pts[i]);
       } else if (cur) { cur.lengthM += d; cur.pts.push(pts[i]); cur = null; }
     }
-    const listed = stretches.filter((x) => x.lengthM >= STRETCH_MIN_M).sort((a, b) => b.lengthM - a.lengthM);
+    const listed = stretches.filter((x) => x.lengthM >= STRETCH_MIN_M);
+    for (const x of listed) x.look = lookAt(pts, cum, x.atM, x.atM + x.lengthM);
+    listed.push(...detours(route, pts, cum, listed));
+    listed.sort((a, b) => b.lengthM - a.lengthM);
     for (const x of listed) {
+      if (x.detour) continue; // measured already
       const step = Math.max(1, Math.floor(x.pts.length / 60)); // a long stretch: every few points are enough for „bis M m“
       for (let i = 0; i < x.pts.length; i += step) x.awayM = Math.max(x.awayM, fromLine(route, x.pts[i]));
     }
     devsAll = devsAll && lastListed === listed.length;
     lastListed = listed.length;
+    whyRun++;
     devList({ pct, unknown, listed });
     (window as unknown as { __under: unknown }).__under = { pct, unknown, dev: devs.filter(Boolean).length }; // for the browser tests
+  }
+
+  /** The track from [from] to [to] metres along it and LOOK_M on either side. */
+  function lookAt(pts: LatLon[], cum: number[], from: number, to: number): LatLon[] {
+    const a = cum.findIndex((m) => m >= from - LOOK_M), b = cum.findIndex((m) => m > to + LOOK_M);
+    return pts.slice(Math.max(0, a - 1), b < 0 ? pts.length : b + 1);
+  }
+
+  /**
+   * The plan's extra ways that no stretch of the track shows (Chriss 2026-12-27): the plan leaves the track and is back at
+   * nearly the same place – round a building site, a street against its direction. Those beside a listed stretch belong to it.
+   */
+  function detours(route: LatLon[], pts: LatLon[], cum: number[], listed: Stretch[]): Stretch[] {
+    const near = nearLine(pts), out: Stretch[] = [];
+    let run: LatLon[] = [];
+    /** where along the track the place [p] lies, nearest to [m] metres when it passes there more than once */
+    const along = (p: LatLon, m: number) => {
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < pts.length; i++) { const d = metres(pts[i], p) + Math.abs(cum[i] - m) * 0.01; if (d < bd) { bd = d; best = i; } }
+      return cum[best];
+    };
+    let planM = 0;
+    const end = (back: LatLon | null) => {
+      if (run.length > 1) {
+        if (back) run.push(back);
+        let length = 0;
+        for (let i = 1; i < run.length; i++) length += metres(run[i - 1], run[i]);
+        if (length >= DETOUR_MIN_M) {
+          const a = along(run[0], planM), b = along(run[run.length - 1], planM), from = Math.min(a, b), to = Math.max(a, b);
+          const extra = length - (to - from), last = out[out.length - 1];
+          let away = 0;
+          const step = Math.max(1, Math.floor(run.length / 60));
+          for (let i = 0; i < run.length; i += step) away = Math.max(away, fromLine(pts, run[i]));
+          if (listed.some((x) => from <= x.atM + x.lengthM + DETOUR_MIN_M && to >= x.atM - DETOUR_MIN_M)) { /* its stretch has a row */ }
+          else if (last && from - last.atM < 2 * DETOUR_MIN_M) { // twice round the same place: one row
+            last.lengthM += extra; last.awayM = Math.max(last.awayM, away); last.pts.push(...run); last.look = lookAt(pts, cum, Math.min(last.atM, from), to);
+          } else if (extra >= DETOUR_MIN_M) out.push({ atM: from, lengthM: extra, awayM: away, pts: [...run], detour: true, look: lookAt(pts, cum, from, to) });
+        }
+      }
+      run = [];
+    };
+    for (let i = 0; i < route.length; i++) {
+      if (i > 0) planM += metres(route[i - 1], route[i]);
+      if (near(route[i])) { end(route[i]); continue; }
+      if (!run.length && i > 0) run.push(route[i - 1]);
+      run.push(route[i]);
+    }
+    end(null);
+    return out;
+  }
+
+  let whyRun = 0;
+  /** The reason of the rows on show, read from the routing data under the track (TrackReasons.kt); a row without one says none. */
+  async function askWhy(rows: Stretch[], again: () => void) {
+    const open = rows.filter((x) => x.why === undefined && x.look.length > 1);
+    if (!open.length) return;
+    const run = whyRun, { activity, sac } = h.activity();
+    try {
+      const said = JSON.parse(await h.engine.call('trackReasons', open.map((x) => enc(x.look)).join('|'), activity, sac)) as string[];
+      if (run !== whyRun) return; // another plan by now
+      open.forEach((x, i) => { x.why = said[i] ?? ''; });
+      if (said.some(Boolean)) again();
+    } catch (e) { console.warn('GPX deviations: no reasons', e); }
   }
 
   let lastListed = -1;
   /**
    * The sheet's deviation list (#gpxDevs, under the difficulty – no heading): „Der geplante Weg folgt dem Track auf 87 %.“
    * (+ the places the map does not know) „7 Abweichungen:“, then a row per stretch „km 6,8 · 1,2 km abseits · bis 400 m
-   * entfernt“, the longest first, five and „Alle 7 anzeigen“; a click brings the stretch onto the map. null = none.
+   * entfernt“ (or „km 6,8 · 1,2 km Umweg · …“) and the reason under it where the data has one, the longest first, five and „Alle 7 anzeigen“; a click brings the stretch onto the map. null = none.
    */
   function devList(d: { pct: number; unknown: number; listed: Stretch[] } | null) {
     const box = document.getElementById('gpxDevs');
@@ -524,7 +610,7 @@ export function setupGpxImport(h: GpxHost) {
     const { pct, unknown, listed } = d;
     const rows = devsAll ? listed : listed.slice(0, ROWS_SHOWN);
     box.innerHTML = `<div class="followrow${pct < 100 || unknown > 0 ? ' dev' : ''}"><span id="underFollow">${esc(t('web_gpx_follows', pct) + (unknown ? ' ' + tp('web_gpx_unknown_ways', unknown, unknown) : ''))}</span>${listed.length ? ` <span id="devCount">${esc(tp('web_gpx_devs', listed.length, listed.length))}</span>` : ''}</div>
-      ${rows.length ? `<ul>${rows.map((x, i) => `<li><button class="devrow" data-i="${i}">${esc(t('web_gpx_dev_row', number(x.atM / 1000, 1), distance(x.lengthM), distance(x.awayM)))}</button></li>`).join('')}
+      ${rows.length ? `<ul>${rows.map((x, i) => `<li><button class="devrow" data-i="${i}">${esc(t(x.detour ? 'web_gpx_detour_row' : 'web_gpx_dev_row', number(x.atM / 1000, 1), distance(x.lengthM), distance(x.awayM)))}${x.why && WHY[x.why] ? `<span class="why">${esc(WHY[x.why](h.activity().activity === 'HIKE'))}</span>` : ''}</button></li>`).join('')}
         ${listed.length > rows.length ? `<li><button class="devall">${esc(t('web_gpx_devs_all', listed.length))}</button></li>` : ''}</ul>` : ''}`;
     box.hidden = false;
     box.querySelectorAll<HTMLButtonElement>('.devrow').forEach((b) => {
@@ -539,6 +625,7 @@ export function setupGpxImport(h: GpxHost) {
     const all = box.querySelector<HTMLButtonElement>('.devall');
     if (all) all.onclick = (e) => { e.stopPropagation(); devsAll = true; devList(d); };
     h.propsChanged?.();
+    void askWhy(rows, () => devList(d));
   }
 
   /** Keeps the track with the saved plan [id] in this browser (only a track under a plan; once per plan). */

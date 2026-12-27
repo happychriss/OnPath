@@ -109,6 +109,20 @@ object WebTrackToPlan {
         }
     }
 
+    /**
+     * Why the plan is off the track at each of [stretches] ("lat,lon;…|lat,lon;…", the track there): JSON list of
+     * [com.onpath.app.routing.TrackReasons.Reason] names, "" where the routing data has no reason.
+     */
+    fun reasons(stretches: String, activity: String, sac: Int): String {
+        val act = Activity.valueOf(activity)
+        val reader = com.onpath.app.suggest.NetReader(java.io.File(WebSuggest.root(), "segments"))
+        val profile = com.onpath.app.suggest.RouterProfile.of(java.io.File(WebSuggest.root(), "assets/brouter"), act, sac, Engine.markedTrails)
+        return stretches.split('|').joinToString(",", "[", "]") { s ->
+            Engine.str(try { com.onpath.app.routing.TrackReasons.of(Engine.parsePoints(s), reader, profile, act)?.name ?: "" } catch (e: Exception) {
+                Problems.warn("routing", "No reason read for a deviation", e); "" })
+        }
+    }
+
     /** The scratch plan's My routes: empty – nothing is listed or written here. */
     private object NoRoutes : RoutesStore {
         override fun listTours(): List<Tour> = emptyList()
@@ -161,6 +175,8 @@ object WebTrackToPlan {
 // the track panel's „Als Plan übernehmen“: the app's TrackToPlanState on the page's points (WebTrackToPlan.kt)
 @JSExport fun trackToPlan(plan: String, segments: String, waypoints: String, activity: String, sac: Int): String =
     WebTrackToPlan.plan(plan, segments, waypoints, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
+/** The deviation list's reasons (gpximport.ts askWhy). */
+@JSExport fun trackReasons(stretches: String, activity: String, sac: Int): String = WebTrackToPlan.reasons(stretches, activity, sac)
 /** TrackToPlan's range (the trim handles): the track between [fromM] and [toM] along it, "lat,lon;…". */
 @JSExport fun trackCut(track: String, fromM: Double, toM: Double): String =
     com.onpath.app.routing.TrackToPlan.cut(Engine.parsePoints(track), fromM, toM).joinToString(";") { Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) }
