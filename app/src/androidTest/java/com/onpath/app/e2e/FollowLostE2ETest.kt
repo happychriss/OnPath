@@ -6,6 +6,7 @@ import androidx.test.uiautomator.By
 import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellManifest
 import com.onpath.app.cells.CellStore
+import com.onpath.app.cells.PmTiles
 import com.onpath.app.data.FollowFile
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
@@ -96,12 +97,18 @@ class FollowLostE2ETest : E2EBase() {
         waitUntil("the walk is recorded and guided", 20_000) { track() >= 6 && RecordingService.state.value?.nav?.shownAlongM != null }
         val before = RecordingService.state.value!!; val points = track(); val old = read { it.dataFiles.mapDir() }
         var firstStyle: Any? = null
+        var zoom = 0.0; var bearing = 0.0
+        waitUntil("the follow camera is at rest", 10_000) { // Navigate's own zoom is taken in the first second
+            var z = 0.0; onMap { z = it.cameraPosition.zoom; bearing = it.cameraPosition.bearing }
+            (z > 10 && z == zoom).also { zoom = z }
+        }
+        waitUntil("the line is on the map before", 15_000) { lineDrawn() }
         onMap { firstStyle = it.style }
 
         // the area is joined as the map store does it, then the map is asked to show it – while the walk goes on
         val dir = File(ctx.cacheDir, "e2e-area").apply { deleteRecursively(); mkdirs() }
-        listOf("base.pmtiles", "terrain.pmtiles").forEach { File(dataDir, it).copyTo(File(dir, it)) }
         val cell = CellId.at(MERAN_LAT, MERAN_LON)!!
+        PmTiles.write(mapOf(Triple(cell.z, cell.x, cell.y) to PmTiles.gzip(ByteArray(0))), File(dir, "base.pmtiles"))
         val files = dir.listFiles()!!.map { CellManifest.File(it.name, it.length(), "0".repeat(64), "x") }
         CellStore(dataDir).apply(listOf(CellStore.Download(CellManifest(cell, 2, "e2e", null, null, files, files.sumOf { it.size }, "{}"), dir)))
         assertTrue("a new map store", read { it.dataFiles.mapDir() } != old)
@@ -121,12 +128,20 @@ class FollowLostE2ETest : E2EBase() {
             var off = 9.9; onMap { m -> off = kotlin.math.abs(m.cameraPosition.target!!.latitude - lat) }
             off < 0.0005
         }
-        var drawn = 0
-        waitUntil("the line is on the new map", 15_000) {
-            onMap { m -> drawn = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, 10_000f, 10_000f), MapController.SRC_GPX).size }
-            drawn > 0
+        onMap { m ->
+            assertEquals("the same zoom", zoom, m.cameraPosition.zoom, 0.05)
+            assertEquals("the same direction up", 0.0, kotlin.math.abs((m.cameraPosition.bearing - bearing + 540) % 360 - 180), 3.0)
         }
+        waitUntil("the line is on the new map", 15_000, onTimeout = { shot("tour-line-gone"); "" }) { lineDrawn() }
         shot("tour_map_came")
+    }
+
+    /** MapLibre draws the followed line on the screen. */
+    private fun lineDrawn(): Boolean {
+        var w = 0f; var h = 0f; var drawn = false
+        scenario.onActivity { a -> mapView(a)!!.let { w = it.width.toFloat(); h = it.height.toFloat() } }
+        onMap { m -> drawn = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, w, h), MapController.SRC_GPX).isNotEmpty() }
+        return drawn
     }
 
     private fun <T> read(block: (com.onpath.app.ui.AppViewModel) -> T): T {

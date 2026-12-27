@@ -184,6 +184,9 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /** The user moved the map: stop following; the reason goes to Diagnostics. */
     private fun dismissed(why: String) {
+        // a new style came (a map loaded during a tour): the next controller sets the location layer up afresh, which ends the
+        // tracking of this one – nobody moved the map, following goes on there
+        if (!live()) return
         val cb = onTrackingDismissed ?: return
         MapEvents.followingStopped(why)
         cb()
@@ -384,7 +387,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                 override fun onCameraTrackingDismissed() { dismissed("map gesture (pan / fling / turn)") }
                 override fun onCameraTrackingChanged(currentMode: Int) {
                     // Only noted: a mode change alone is never taken as a gesture.
-                    if (wantedCameraMode != CameraMode.NONE && currentMode != wantedCameraMode && onTrackingDismissed != null)
+                    if (live() && wantedCameraMode != CameraMode.NONE && currentMode != wantedCameraMode && onTrackingDismissed != null)
                         MapEvents.cameraModeChanged(currentMode, wantedCameraMode)
                 }
             })

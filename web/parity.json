@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "06ca1821cb6379f51971b46bfd99af24a6e08a2b"
+      "blob": "00006dd5bf3160322d4842adc132f27ed579569c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",

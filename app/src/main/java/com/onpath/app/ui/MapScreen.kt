@@ -734,7 +734,8 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.map.headingUp, startZoom) { vm.map.onMapGesture() }
         if (startZoom != null && zoomed) { if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom = null else vm.map.followZoomTaken() }
     }
-    LaunchedEffect(c, vm.map.northTick) { if (vm.map.northTick > 0) c.northUp() }
+    val northTurned = remember { intArrayOf(vm.map.northTick) } // each tap turns the map once, never again on a new style (a map loaded during a tour)
+    LaunchedEffect(c, vm.map.northTick) { if (northTurned[0] != vm.map.northTick) { northTurned[0] = vm.map.northTick; c.northUp() } }
     LaunchedEffect(c, vm.navTurn) { c.setTurnArrow(vm.navTurn) }
     LaunchedEffect(c, vm.events.size) {
         val pending = vm.events.toList()
