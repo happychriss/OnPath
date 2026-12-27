@@ -29,7 +29,7 @@ def classify(t):
     """Return the short kind key for an OSM tag set, or None."""
     g = t.get
     am, tour, nat, hist = g("amenity"), g("tourism"), g("natural"), g("historic")
-    if tour == "viewpoint":
+    if tour == "viewpoint" or g("man_made") == "tower" and g("tower:type") == "observation" and g("access") not in ("private", "no"):
         return "viewpoint"
     if tour == "alpine_hut":
         return "hut"
@@ -43,8 +43,8 @@ def classify(t):
         return "bar"
     if am == "fast_food":
         return "fast_food"
-    if am in ("drinking_water", "water_point") or (g("man_made") == "water_tap" and g("drinking_water") in YES) \
-            or (am == "fountain" and g("drinking_water") in YES):
+    if am in ("drinking_water", "water_point") or (g("man_made") in ("water_tap", "water_well") and g("drinking_water") in YES) \
+            or (am in ("fountain", "watering_place") and g("drinking_water") in YES):
         return "water"
     if nat == "spring":
         return "spring"
@@ -60,7 +60,7 @@ def classify(t):
         return "bus"
     if g("railway") in ("station", "halt") and g("station") == "funicular":
         return "lift"
-    if g("railway") in ("station", "halt") and g("station") not in ("subway", "funicular") and g("usage") != "tourism":
+    if g("railway") in ("station", "halt") and g("station") != "funicular" and g("usage") != "tourism":
         return "train"
     if g("aerialway") == "station":
         return "lift"

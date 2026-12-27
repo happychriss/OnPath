@@ -32,6 +32,10 @@ class Names(unittest.TestCase):
 
     def test_lifts_get_their_line(self):
         self.assertEqual("lift", ep.classify({"railway": "station", "station": "funicular"}))
+        self.assertEqual("train", ep.classify({"railway": "station", "station": "subway"}))
+        self.assertEqual("viewpoint", ep.classify({"man_made": "tower", "tower:type": "observation"}))
+        self.assertIsNone(ep.classify({"man_made": "tower", "tower:type": "observation", "access": "private"}))
+        self.assertEqual("water", ep.classify({"man_made": "water_well", "drinking_water": "yes"}))
         lift = lambda lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.1, lat]}, "properties": ep.props("n", 1, "lift", t)}
         fs = [lift(46.70), lift(46.71, name="Bergstation"), lift(46.75)]
         self.assertEqual("Vellaubahn", ep.lift_line({"aerialway": "chair_lift", "name": "Vellaubahn"}))
