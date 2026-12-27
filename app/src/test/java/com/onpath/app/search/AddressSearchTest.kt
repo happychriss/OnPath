@@ -111,6 +111,7 @@ class AddressSearchTest {
         assertEquals("Gratsch", p.village)
         assertEquals("Meran", p.town)
         assertEquals("Meran", p.municipality)
+        assertEquals("the kind is the title already", com.onpath.app.data.Format.distance(1200.0), com.onpath.app.ui.search.resultSubtitle(SearchHit(Place("n1", null, "lift", 46.6, 11.1), 0.0, 2, 1200.0, false)))
         assertTrue(com.onpath.app.ui.search.resultSubtitle(SearchHit(p, 0.0, 3, 1200.0, false))
             .startsWith("Address · Meran · "))
         // a place's second name stands there too

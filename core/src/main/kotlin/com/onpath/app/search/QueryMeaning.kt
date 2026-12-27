@@ -16,19 +16,20 @@ class QueryMeaning(val tokens: List<String>) {
 
     /** Per word: the kind it names as a whole word, alone or with its neighbour („cable car“). */
     private val word: Array<KindWord?> = arrayOfNulls(n)
-    /** Per word: the kinds of the words it only begins (the word being typed) or nearly is (a typing mistake). */
+    /** The word is one for a kind with a typing mistake („Banhof“): a name that has it as typed goes first. */
+    private val slip = BooleanArray(n)
+    /** Per word: the kinds of the words it only begins (the word being typed). */
     private val begun: List<Set<String>>
-    private val nearly: List<Set<String>>
     /** Joins the others („in“, „bei“, „della“): it may be missing. */
     private val joins: BooleanArray
 
     init {
         for (i in 0 until n) {
             if (i + 1 < n) KindWords.of(tokens[i] + " " + tokens[i + 1])?.let { word[i] = it; word[i + 1] = it }
-            if (word[i] == null) word[i] = KindWords.of(tokens[i])
+            if (word[i] == null && (tokens[i].length > 1 || n > 1)) word[i] = KindWords.of(tokens[i]) // „Meran S“ is its station, an „s“ alone is nothing yet
         }
         begun = tokens.indices.map { if (word[it] == null && it == n - 1) KindWords.begunBy(tokens[it]) else emptySet() }
-        nearly = tokens.indices.map { if (word[it] == null && begun[it].isEmpty()) KindWords.near(tokens[it]) else emptySet() }
+        for (i in 0 until n) if (word[i] == null && begun[i].isEmpty()) KindWords.near(tokens[i])?.let { word[i] = it; slip[i] = true }
         val some = tokens.indices.any { tokens[it] !in JOINS && word[it] == null } || tokens.indices.any { word[it] != null }
         joins = BooleanArray(n) { some && tokens[it] in JOINS }
     }
@@ -42,11 +43,14 @@ class QueryMeaning(val tokens: List<String>) {
     /** Nothing but words for a kind („Bahnhof“, „cable car“, „Hütte in der“): the nearest of them are meant. */
     val onlyKind: Boolean = n > 0 && (0 until n).all { word[it] != null || joins[it] } && word.any { it != null }
 
+    /** [onlyKind], and spelled right: no town is meant. */
+    val surelyKind: Boolean = onlyKind && slip.none { it }
+
     /** Such a word is also a usual part of names („Berg“, „Joch“, „Weg“): names with it stay beside the kind. */
     private val landscape = onlyKind && word.all { it == null || it.landscape }
 
     /** All kinds the words may mean: an unnamed place of them is a result too. */
-    val kinds: Set<String> = (word.flatMap { it?.all.orEmpty() } + begun.flatten() + nearly.flatten()).toSet()
+    val kinds: Set<String> = (word.flatMap { it?.all.orEmpty() } + begun.flatten()).toSet()
 
     /** The result of [judge]: [text] 0..~1.4 and the [tier] as in [SearchHit], 0 = only when nothing else fits
      *  („Seilbahn Kornmarkt“, a stop, where no lift has the name); [anchored]: some words name the place it is at. */
@@ -73,20 +77,21 @@ class QueryMeaning(val tokens: List<String>) {
         var missing = 0          // words that only the town around says
         for (i in 0 until n) {
             val m = match(i)
-            val w = word[i]
+            val w = word[i].takeUnless { slip[i] && m >= Match.PREFIX }
+            if (w != null && slip[i]) sure = false
             var s = m.score
+            val says = m >= (if (slip[i]) Match.FAR else Match.INFIX) // its name says the word
             if (m != Match.EXACT) exact = false
             if (w != null) {
                 when {
-                    kind in w.main || kind in w.named && (m >= Match.INFIX || w.cuisine and cuisine != 0) -> {
+                    kind in w.main || kind in w.named && (says || w.cuisine and cuisine != 0) -> {
                         s = if (kind in w.main) 1.0 else SAYS_KIND; right = true; if (!w.landscape) sort = true
-                        if (m < Match.INFIX && w.cuisine and cuisine == 0) plain = maxOf(plain, w.narrow)
+                        if (!says && w.cuisine and cuisine == 0) plain = maxOf(plain, w.narrow)
                     }
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
                     m == Match.NONE -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
                 }
             } else if (s < BEGUN_KIND && kind in begun[i]) { s = BEGUN_KIND; own = true }
-            else if (s < KIND_SCORE && kind in nearly[i]) s = if (m == Match.NONE) KIND_SCORE else NEARLY_KIND
             if (s > 0.0 && (w == null || right)) own = true
             if (s < Match.PREFIX.score && country != null) s = maxOf(s, country(i).score.takeIf { it >= Match.PREFIX.score } ?: 0.0)
             if (s < Match.PREFIX.score && near and (1 shl i) != 0) { s = AT_TOWN; missing++ }
@@ -102,9 +107,9 @@ class QueryMeaning(val tokens: List<String>) {
         if (onlyKind) {
             if (named == 2 && kind in SearchRanking.EXACT_NAME_LEADS) return Fit(text, 2, false) // „Burg“: a village, but no more than a castle
             text -= plain
-            if (landscape && named > 0) text += NAME_BEGINS
+            if ((landscape || n > 1) && named > 0) text += NAME_BEGINS // „Cascata del“ is still being typed
             if (!hasName && kind in NAMED_KINDS) text -= PLAIN
-            return Fit(text, if (right || landscape && sure) 2 else 1, false)
+            return Fit(text, if (if (surelyKind) right || landscape && sure else sure) 2 else 1, false)
         }
         // the town alone finds nothing: the place has another word, or is of the kind
         if (missing > 0 && !right && missing >= count) return null
@@ -134,8 +139,6 @@ class QueryMeaning(val tokens: List<String>) {
         /** A place of a wider kind whose name says the typed one („Sauerlandhütte“, a shelter). */
         const val SAYS_KIND = 0.92
         const val BEGUN_KIND = 0.85
-        /** A kind word with a typing mistake that is in the name too („Talsation“). */
-        const val NEARLY_KIND = 0.8
         const val UNSAID_KIND = 0.3
         const val AT_TOWN = 0.8
         const val SO_CALLED = 0.2
@@ -180,7 +183,7 @@ object KindWords {
     }
 
     init {
-        add("train", "bahnhof, bahnhöfe, bhf, hauptbahnhof, hbf, bahn, zug, s-bahn, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station")
+        add("train", "bahnhof, bahnhöfe, bhf, hauptbahnhof, hbf, bahn, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station")
         add("lift", "seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, " +
             "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine")
         add("lift", "sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular", narrow = 0.07)
@@ -239,7 +242,7 @@ object KindWords {
     /** The kinds of the words that [q] (4+ letters) only begins. */
     fun begunBy(q: String): Set<String> = if (q.length < 4) emptySet() else words.filterKeys { ' ' !in it && it.startsWith(q) }.values.flatMap { it.main }.toSet()
 
-    /** The kinds of the words (6+ letters) that [q] is one typing mistake away from. */
-    fun near(q: String): Set<String> = if (q.length < 6) emptySet()
-        else words.filterKeys { it.length >= 6 && ' ' !in it && SearchText.osaAtMostOne(q, it) }.values.flatMap { it.main }.toSet()
+    /** The word (5+ letters) that [q] is but for one typing mistake. Not two: a „Kidergarten“ is no „Biergarten“. */
+    fun near(q: String): KindWord? = if (q.length < 4) null
+        else words.keys.filter { it.length >= 5 && ' ' !in it && SearchText.osaAtMostOne(q, it) }.minOrNull()?.let { words[it] }
 }

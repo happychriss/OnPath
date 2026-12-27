@@ -76,6 +76,9 @@ data class Place(
     /** Name, or the kind label in the app's language when unnamed. */
     fun title(): String = name ?: kindInfo.label
 
+    /** The kind for line 2; null when it is the [title] already. */
+    val kindLine: String? get() = kindInfo.label.takeIf { name != null }
+
     /** The municipality for line 2 of an address, when it differs from the village in the name; else null. */
     val municipality: String?
         get() = town?.takeIf { village != null && SearchText.normalize(it) != SearchText.normalize(village) }

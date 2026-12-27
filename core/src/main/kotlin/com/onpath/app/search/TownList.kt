@@ -17,17 +17,24 @@ import kotlin.math.ln
  */
 class TownList private constructor(private val data: ByteArray) {
     /** A town found. Its [place] is built only when asked for: „san“ finds 1 700 towns, the list shows at most eight. */
-    class Town internal constructor(val lat: Double, val lon: Double, val population: Int, val exact: Boolean, build: (Town) -> Place) {
+    class Town internal constructor(val lat: Double, val lon: Double, val population: Int, val exact: Boolean, val near: Boolean, build: (Town) -> Place) {
         val place: Place by lazy(LazyThreadSafetyMode.NONE) { build(this) }
         val sub: String get() = if (population >= CITY_PEOPLE) "city" else if (population >= TOWN_PEOPLE) "town" else "village"
     }
 
     val isEmpty: Boolean get() = data.isEmpty()
 
-    /** The towns one of whose names is [text] ([Town.exact]) or starts with it; from [MIN_LETTERS] letters on. */
+    /**
+     * The towns one of whose names is [text] ([Town.exact]) or starts with it; from [MIN_LETTERS] letters on. None: those of
+     * [TOWN_PEOPLE] that it names but for a typing mistake ([Town.near], [SearchText.nearly]), the first letter right.
+     */
     fun find(text: String, lang: String = com.onpath.strings.Txt.language()): List<Town> {
         val q = SearchText.normalize(text)
         if (q.length < MIN_LETTERS) return emptyList()
+        return scan(q, lang, false).ifEmpty { if (SearchText.slips(q) > 0) scan(q, lang, true) else emptyList() }
+    }
+
+    private fun scan(q: String, lang: String, near: Boolean): List<Town> {
         val out = ArrayList<Town>()
         var at = 0
         while (at < data.size) {
@@ -36,7 +43,7 @@ class TownList private constructor(private val data: ByteArray) {
             var field = 0
             // the first five fields hold names
             while (field < 5) {
-                val m = match(q, end)
+                val m = if (near) nearly(q, end) else match(q, end)
                 if (m > best) best = m
                 while (data[end] != TAB && data[end] != BAR && data[end] != NEWLINE) end++
                 if (data[end] == NEWLINE) break
@@ -45,10 +52,21 @@ class TownList private constructor(private val data: ByteArray) {
             }
             val numbers = end
             while (data[end] != NEWLINE) end++
-            if (best != NONE && field == 5) town(at, numbers, end, best == EXACT, lang)?.let { out += it }
+            if (best != NONE && field == 5) town(at, numbers, end, best == EXACT, near, lang)?.let { if (!near || it.population >= TOWN_PEOPLE) out += it }
             at = end + 1
         }
         return out
+    }
+
+    /** [PREFIX] when [q] is the name starting at byte [start] but for a typing mistake. */
+    private fun nearly(q: String, start: Int): Int {
+        val b = data[start].toInt()
+        if (b >= 0 && ascii[b] != q[0]) return NONE
+        var e = start
+        while (data[e] != TAB && data[e] != BAR && data[e] != NEWLINE) e++
+        if (e - start < q.length - 2 || e - start > 3 * q.length + 6) return NONE
+        val name = SearchText.normalize(String(data, start, e - start, Charsets.UTF_8))
+        return if (name.isNotEmpty() && name[0] == q[0] && SearchText.nearly(q, name)) PREFIX else NONE
     }
 
     /** How the name starting at byte [start] (up to a tab or bar) matches the normalized [q]. */
@@ -89,11 +107,11 @@ class TownList private constructor(private val data: ByteArray) {
     }
 
     /** The town of the line [start] until [end], its fields after the names from [numbers] on: lat, lon, country, people. Null = damaged. */
-    private fun town(start: Int, numbers: Int, end: Int, exact: Boolean, lang: String): Town? {
+    private fun town(start: Int, numbers: Int, end: Int, exact: Boolean, near: Boolean, lang: String): Town? {
         val lonAt = after(numbers, end); val ccAt = after(lonAt, end); val peopleAt = after(ccAt, end)
         val lat = number(numbers, lonAt - 1); val lon = number(lonAt, ccAt - 1); val people = number(peopleAt, end)
         if (peopleAt >= end || lat.isNaN() || lon.isNaN() || people.isNaN()) return null
-        return Town(lat, lon, people.toInt(), exact) { t ->
+        return Town(lat, lon, people.toInt(), exact, near) { t ->
             val f = String(data, start, end - start, Charsets.UTF_8).split('\t')
             val shown = when (lang) { "de" -> f[1]; "en" -> f[2]; "it" -> f[3]; else -> "" }.ifEmpty { f[0] }
             val alt = (f.subList(0, 4) + f[4].split('|')).filter { it.isNotEmpty() && it != shown }.distinct()
@@ -183,13 +201,13 @@ class TownList private constructor(private val data: ByteArray) {
             val all = towns.map { t ->
                 val d = Geo.distance(q.refLat, q.refLon, t.lat, t.lon)
                 val size = 10.0 * ln(maxOf(t.population, TOWN_PEOPLE).toDouble() / TOWN_PEOPLE)
-                val text = if (t.exact) 135.0 + OnlineRanking.EXACT_PLACE_BONUS else 85.0
+                val text = if (t.exact) 135.0 + OnlineRanking.EXACT_PLACE_BONUS else if (t.near) 45.0 else 85.0
                 Scored(t, text + SearchKinds.boost("place", t.sub) + size - SearchRanking.distancePenalty(d), d)
             }.sortedByDescending { it.score }
             val exact = all.filter { it.town.exact }
             val nearest = exact.minByOrNull { it.distanceM }
             return (listOfNotNull(nearest) + exact.sortedByDescending { it.town.population }).distinct().take(MAX_EXACT).plus(all.filter { !it.town.exact }.take(MAX_PREFIX))
-                .map { SearchHit(it.town.place, it.score, if (it.town.exact) 3 else 2, it.distanceM, false, it.town.population) }
+                .map { SearchHit(it.town.place, it.score, if (it.town.exact) 3 else if (it.town.near) 1 else 2, it.distanceM, false, it.town.population) }
         }
     }
 }

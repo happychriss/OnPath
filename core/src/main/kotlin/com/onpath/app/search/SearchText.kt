@@ -29,20 +29,50 @@ object SearchText {
     fun tokens(s: String?): List<String> = normalize(s).split(' ').filter { it.isNotEmpty() }
 
     /** How well one query word matches one name word. Higher is better, 0 = no match. */
-    enum class Match(val score: Double) { NONE(0.0), TYPO(0.45), INFIX(0.6), PREFIX(0.85), EXACT(1.0) }
+    enum class Match(val score: Double) { NONE(0.0), FAR(0.35), TYPO(0.45), INFIX(0.6), PREFIX(0.85), EXACT(1.0) }
 
     /**
      * Rules: exact word; prefix ("mer" → "meraner"); inside a compound word for 3+ letters
-     * ("joch" → "hochjoch"); one typo (edit, swap, missing/extra letter) for words of 5+ letters,
-     * also against the start of a longer word ("hochgang" → "hochganghaus" with one typo).
+     * ("joch" → "hochjoch"); typos (edit, swap, missing/extra letter) as many as [slips] allows: one is also
+     * found in the start of a longer word from 5 letters on ("hochganh" → "hochganghaus").
      */
     fun matchWord(q: String, t: String): Match {
         if (q.isEmpty() || t.isEmpty()) return Match.NONE
         if (q == t) return Match.EXACT
         if (t.startsWith(q)) return Match.PREFIX
         if (q.length >= 3 && t.contains(q)) return Match.INFIX
-        if (q.length >= 5 && withinOneEdit(q, t)) return Match.TYPO
-        return Match.NONE
+        if (q.length >= 5 && withinOneEdit(q, t) || q.length == 4 && osaAtMostOne(q, t)) return Match.TYPO
+        return if (slips(q) == 2 && osaAtMostTwo(q, t)) Match.FAR else Match.NONE
+    }
+
+    /** So many typing mistakes a word may have: none up to 3 letters, one from 4 on, two from 8 on (Chriss' typo project 2026-12-25). */
+    fun slips(q: String): Int = if (q.length < 4) 0 else if (q.length < 8) 1 else 2
+
+    /** [q] is [t], the whole of it, but for the typing mistakes it may have ([slips]). */
+    fun nearly(q: String, t: String): Boolean = when (slips(q)) { 0 -> q == t; 1 -> osaAtMostOne(q, t); else -> osaAtMostTwo(q, t) }
+
+    /** [osaAtMostOne] with two: after the first difference each way to mend it is tried, the rest may have one more. */
+    fun osaAtMostTwo(a: String, b: String): Boolean {
+        val la = a.length; val lb = b.length
+        if (kotlin.math.abs(la - lb) > 2) return false
+        var i = 0
+        while (i < la && i < lb && a[i] == b[i]) i++
+        if (la - i <= 2 && lb - i <= 2) return true
+        return i < la && i < lb && rest(a, i + 1, b, i + 1) || i < la && rest(a, i + 1, b, i) || i < lb && rest(a, i, b, i + 1) ||
+            i + 1 < la && i + 1 < lb && a[i] == b[i + 1] && a[i + 1] == b[i] && rest(a, i + 2, b, i + 2)
+    }
+
+    /** [a] from [i] on and [b] from [k] on differ by at most one mistake. */
+    private fun rest(a: String, i: Int, b: String, k: Int): Boolean {
+        val la = a.length; val lb = b.length
+        if (kotlin.math.abs((la - i) - (lb - k)) > 1) return false
+        var x = i; var y = k
+        while (x < la && y < lb && a[x] == b[y]) { x++; y++ }
+        val ra = la - x; val rb = lb - y
+        if (ra <= 1 && rb <= 1) return true
+        if (ra == rb) return a.regionMatches(x + 1, b, y + 1, ra - 1) ||
+            a[x] == b[y + 1] && a[x + 1] == b[y] && a.regionMatches(x + 2, b, y + 2, ra - 2)
+        return if (ra > rb) a.regionMatches(x + 1, b, y, rb) else b.regionMatches(y + 1, a, x, ra)
     }
 
     private fun withinOneEdit(q: String, t: String): Boolean {
