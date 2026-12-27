@@ -59,7 +59,7 @@ object JogRule {
      * and the other ways', all relative to that heading) turned by the difference – only when that makes the route's
      * turn larger the same way (a turn is never made smaller or quiet here; close opposite turns: [needed]). A turn grown
      * past [TURN_DEG] becomes "left" / "right" (past [SHARP_DEG] "sharp"). Returns [given] with the hints corrected,
-     * hooks first ([unhook]), on foot the bends of a pavement last ([BendCue]).
+     * hooks first ([unhook]).
      */
     fun approach(given: List<GeoPoint>, hike: Boolean): List<GeoPoint> {
         if (given.size < 3 || given.none { it.turn != null }) return given
@@ -74,7 +74,7 @@ object JogRule {
             val c = cum[i]
             val gap = c - prevHint
             prevHint = c
-            if (i == 0 || cue == JunctionCue.ROUNDABOUT || cue == JunctionCue.U_TURN_LEFT || cue == JunctionCue.U_TURN_RIGHT) continue
+            if (i == 0 || cue == JunctionCue.ROUNDABOUT || cue == JunctionCue.U_TURN_LEFT || cue == JunctionCue.U_TURN_RIGHT || BendCue.isBend(p)) continue
             val arm = minOf(reach, gap * 0.9)
             if (arm < 5.0 || cum[i] - cum[i - 1] >= arm) continue   // the last piece is the approach itself
             val a = angleOf(p).toDouble()
@@ -94,7 +94,7 @@ object JogRule {
                 s.copy(angle = g, others = s.others.map { it.copy(angle = wrap(it.angle + d)) }, against = s.against.map { it.copy(angle = wrap(it.angle + d)) })
             })
         }
-        return if (hike) BendCue.add(out, cum) else out
+        return out
     }
 
     /** Two hints this close can be a hook ([unhook]); nobody rides or sees 6 m as a way of its own. */

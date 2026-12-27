@@ -96,6 +96,45 @@ class NetReader(private val segmentsDir: File) {
         }
     }
 
+    /**
+     * Do streets meet within [m] metres of [lon] / [lat]: a node with three or more street arms ([STREETS]; footways, paths,
+     * cycleways, tracks and service ways do not count), whether a way there touches the point or not. Reads the one to four
+     * micro tiles around the point. False without routing data.
+     */
+    fun streetsMeet(profile: Profile, lon: Double, lat: Double, m: Double): Boolean {
+        val rc = RoutingContext()
+        rc.localFunction = profile.file.absolutePath
+        rc.keyValues = HashMap(profile.keyValues)
+        ProfileCache.parseProfile(rc)
+        val tiles = Tiles(rc, DEFAULT_TILE_BUDGET)
+        try { return streetsMeet(tiles, WayNet.ilon(lon), WayNet.ilat(lat), m) } finally {
+            tiles.close()
+            ProfileCache.releaseProfile(rc)
+        }
+    }
+
+    private fun streetsMeet(tiles: Tiles, ilon: Int, ilat: Int, m: Double): Boolean {
+        val dy = (m / 0.11132).toInt() + 1
+        val dx = (dy / kotlin.math.cos(Math.toRadians(ilat / 1e6 - 90.0)).coerceAtLeast(0.05)).toInt() + 1
+        val around = listOf(ilon - dx to ilat - dy, ilon + dx to ilat - dy, ilon - dx to ilat + dy, ilon + dx to ilat + dy)
+            .mapNotNull { (x, y) -> tiles.tile(x, y) }.distinct()
+        fun street(kind: Int) = tiles.kinds.tag(kind, WayKinds.HIGHWAY) in STREETS
+        for (t in around) for (i in t.keys.indices) {
+            val nLon = t.baseLon + (t.keys[i] ushr 15); val nLat = t.baseLat + (t.keys[i] and 0x7fff)
+            if (WayNet.metres(ilon, ilat, nLon, nLat) > m || t.entryOff[i + 1] - t.entryOff[i] < 3) continue
+            val arms = (t.entryOff[i] until t.entryOff[i + 1]).count { k ->
+                if (t.entFwd[k] >= 0) street(t.fwdKind[t.entFwd[k]]) else {
+                    // described at its far end
+                    val far = tiles.tile(t.entLon[k], t.entLat[k]); val j = far?.find(t.entLon[k], t.entLat[k]) ?: -1
+                    far != null && j >= 0 && (far.entryOff[j] until far.entryOff[j + 1]).any { b ->
+                        far.entFwd[b] >= 0 && far.entLon[b] == nLon && far.entLat[b] == nLat && street(far.fwdKind[far.entFwd[b]]) }
+                }
+            }
+            if (arms >= 3) return true
+        }
+        return false
+    }
+
     /** BRouter's own snapping (as `RoutingEngine` and the POC): the first node of the way next to the point. */
     private fun matchStart(rc: RoutingContext, lon: Double, lat: Double, snapM: Double): Long {
         val nc = NodesCache(segmentsDir, rc.expctxWay, rc.forceSecondaryData, 64L shl 20, null, true)
@@ -563,6 +602,9 @@ class NetReader(private val segmentsDir: File) {
     }
 
     companion object {
+        /** The ways one calls a street ([streetsMeet]). */
+        private val STREETS = setOf("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street",
+            "pedestrian", "road", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link")
         /** Raw tiles kept beyond those with queued nodes (bytes): the tiles around the ring the walk works on. */
         const val DEFAULT_TILE_BUDGET = 12L shl 20
 
