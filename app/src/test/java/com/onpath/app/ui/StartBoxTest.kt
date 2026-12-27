@@ -46,7 +46,7 @@ class StartBoxTest {
         val m = of(false, true)
         assertEquals("not known how much: no made-up length", "Karten noch nicht vollständig", m.ui.title)
         assertEquals("no second line, no „5 von 9“", emptyList<String>(), m.ui.texts)
-        assertEquals(listOf("Abbrechen", "Mit Kartenlücken los"), m.buttons.map { it.label })
+        assertEquals("nothing loads (Chriss 2026-12-27)", listOf("Zurück zum Plan", "Mit Kartenlücken los"), m.buttons.map { it.label })
         assertEquals(listOf(FloatTone.WAY_OUT, FloatTone.WARN), m.buttons.map { it.tone })
         assertNotNull("with a warning sign", m.buttons.last().icon)
     }
@@ -55,7 +55,7 @@ class StartBoxTest {
         val m = of(true, true)
         assertEquals("Teile dieser Route wurden nicht gefunden", m.ui.title)
         assertEquals(listOf("Die gestrichelten Teile sind gerade Linien, keine Wege.", "Es sind noch nicht alle Karten für die Route geladen."), m.ui.texts)
-        assertEquals(listOf("Abbrechen", "Mit Kartenlücken los"), m.buttons.map { it.label })
+        assertEquals(listOf("Zurück zum Plan", "Mit Kartenlücken los"), m.buttons.map { it.label })
         assertEquals("only straight parts: no word of maps", listOf("Abbrechen", "Los geht’s"), of(true, false).buttons.map { it.label })
         assertEquals("the maps came meanwhile: only the straight parts are left",
             listOf("Die gestrichelten Teile sind gerade Linien, keine Wege."), of(true, false).ui.texts)
@@ -63,6 +63,18 @@ class StartBoxTest {
 
     /** V1A (Chriss 2026-12-03 22:50): the bar and line of the map wait in the box; without a network the box says what is here. */
     @Test fun whileTheMapsLoadTheBoxShowsTheirProgress() {
+        val taps = mutableListOf<String>()
+        fun words(load: StartBoxLoad?, known: OfflineReady.Result) = startCard(StartBox(false, true), {}, { taps += "back" }, load, known = known, onWait = { taps += "wait" })
+            .buttons.also { it.first().onClick() }.map { it.label }
+        val wait = listOf("Auf Karten warten", "Mit Kartenlücken los"); val back = listOf("Zurück zum Plan", "Mit Kartenlücken los")
+        assertEquals("they load", wait, words(StartBoxLoad(43, "117 von 242 MB", false), gap(1_200.0, null)))
+        assertEquals("asked for a moment ago, no progress yet", wait, words(null, OfflineReady.Result(OfflineReady.State.LOADING, 0.0, false, 0)))
+        assertEquals("paused: nothing to wait for", back, words(StartBoxLoad(43, null, true), gap(1_200.0, OfflineReady.Why.WIFI)))
+        assertEquals("no network", back, words(StartBoxLoad(43, null, true, offline = true), gap(1_200.0, OfflineReady.Why.OFFLINE)))
+        assertEquals("only „Auf Karten warten“ waits", listOf("wait", "wait", "back", "back"), taps)
+        val here = mapsCompleteMessage({ taps += "go" }, { taps += "later" })
+        assertEquals("then Plan says it, the start is the user's", listOf("Karten vollständig", "Später", "Los geht’s"), listOf(here.title) + here.buttons.map { it.label })
+        here.buttons.last().onClick(); assertEquals("go", taps.last())
         val loading = startCard(StartBox(false, true), {}, {}, StartBoxLoad(43, "117 von 242 MB", false), known = gap(1_200.0, null)).ui
         assertEquals("Karten noch nicht vollständig", loading.title)
         assertEquals("117 von 242 MB", loading.status)
@@ -77,11 +89,11 @@ class StartBoxTest {
         assertEquals("Für 1,2 km fehlt noch die Karte", off.ui.title)
         assertEquals(listOf("Gerade kein Netz. $SEES"), off.ui.texts)
         assertNull("nothing moves: no bar", off.ui.bar)
-        assertEquals(listOf("Abbrechen", "Mit Kartenlücken los"), off.buttons.map { it.label })
         val margin = startCard(StartBox(false, true), {}, {}, StartBoxLoad(43, null, true, offline = true), known = gap(0.0, OfflineReady.Why.OFFLINE)).ui
         assertEquals("only beside the route: no stretch of it is without a map", "Karten noch nicht vollständig" to listOf("Gerade kein Netz."), margin.title to margin.texts)
         val changed = startCard(StartBox(false, false), {}, {}, null, ready = false)
         assertEquals("the route changed while the start waits: it says that it records", Txt.s(Res.string.nav_notif_wait_title), changed.ui.title)
+        assertEquals("what is recorded is dropped by „Abbrechen“ only", "Abbrechen", changed.buttons.first().label)
         assertEquals("Los geht’s waits for the new route, Abbrechen never", listOf(false, true), changed.buttons.map { it.busy })
         assertNull("all there: no bar", startCard(StartBox(true, false), {}, {}, StartBoxLoad(100, null, false)).ui.bar)
     }
@@ -195,6 +207,7 @@ class StartBoxTest {
         val ui = "src/main/java/com/onpath/app/ui"
         assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
         assertTrue(File("$ui/PlanQuestion.kt").readText().contains("PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes"))
+        assertTrue(File("$ui/PlanQuestion.kt").readText().contains("if (vm.tourSession.mapsComplete && !covered) mapsCompleteMessage("))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
         assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers("))
@@ -215,18 +228,19 @@ open class StartBoxScreenshotTest {
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 3400, xdpi = 428, ydpi = 428, density = Density.create(420)),
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 4000, xdpi = 428, ydpi = 428, density = Density.create(420)),
         showSystemUi = false,
     )
 
     @Test fun boxes() {
-        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 3400, xdpi = 428, ydpi = 428,
+        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 4000, xdpi = 428, ydpi = 428,
             density = Density.create(420), fontScale = scale) })
         paparazzi.snapshot {
             OnPathTheme {
                 Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     for (b in listOf(StartBox(false, true), StartBox(true, true), StartBox(false, false)))
                         startCard(b, {}, {}).let { FloatCard(it.ui, it.buttons) }
+                    PlanQuestionCard(mapsCompleteMessage({}, {}))
                     PlanQuestionCard(routeAskMessage(420L * 1_048_576, {}, {}))
                 }
             }
