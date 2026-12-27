@@ -973,7 +973,7 @@ class ScreenshotTest {
 
     /** Every kind in the sizes of the lists (30, 36) and the details (44), and those the map has no pictogram for (Chriss 2026-12-27: the bus was a lorry). */
     @Test fun kindSigns() = paparazzi.snapshot {
-        val kinds = com.onpath.app.poi.PoiKinds.all.map { it.key } + listOf("store", "park", "peak", "saddle", "place", "trail", "address", "street", "other")
+        val kinds = com.onpath.app.poi.PoiKinds.all.map { it.key } + listOf("store", "park", "ferry", "peak", "saddle", "place", "trail", "address", "street", "other")
         OnPathTheme {
             Column(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface).padding(12.dp)) {
                 kinds.chunked(3).forEach { row -> androidx.compose.foundation.layout.Row { row.forEach { k ->
