@@ -69,4 +69,4 @@ The search index is a derivative of OpenStreetMap data under the [ODbL](https://
 [this code](https://github.com/happychriss/OnPath/tree/main/tools/search-trial), or ask us for the files: info@onpath.earth. `sources.txt` in every index, online at
 `/sources`, names the extracts and the state of the map in each. **Keep** the bucket's folder of every version that was online as long as it is in
 use and for 30 days afterwards, so that we can hand it out; the artifact on GitHub alone does not last that long, and "remove" deletes them all.
-Queries are neither stored nor logged.
+Neither the question nor the position is stored: logging is off (`wrangler.toml`), answers say "no-store", and the cache keeps only pieces of the index.
