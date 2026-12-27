@@ -90,6 +90,25 @@ class StyleFormatTest {
         }
     }
 
+    /** The path names' layers and their twins on the hidden lines (NameLineLayer) say and show the same; only the source and the place differ. */
+    @Test fun everyPathNameLayerHasItsTwinOnTheLines() {
+        for (s in listOf(f1, f2)) {
+            val layers = s.getJSONArray("layers")
+            val names = (0 until layers.length()).map { layers.getJSONObject(it) }.filter { it.getString("id").startsWith(NameLineLayer.LAYERS) }.associateBy { it.getString("id") }
+            val own = names.keys.filter { !it.endsWith(NameLineLayer.UP) }
+            assertTrue("name layers found", own.isNotEmpty())
+            assertEquals(own.map { it + NameLineLayer.UP }.toSet(), names.keys - own.toSet())
+            for (id in own) {
+                val a = names.getValue(id); val b = names.getValue(id + NameLineLayer.UP)
+                assertEquals(NameLineLayer.SOURCE, b.getString("source"))
+                assertEquals("on the line itself", "[0,0]", b.getJSONObject("layout").getJSONArray("text-offset").toString())
+                assertEquals(id, a.getJSONArray("filter").toString(), b.getJSONArray("filter").toString())
+                assertEquals(id, a.getJSONObject("paint").toString(), b.getJSONObject("paint").toString())
+            }
+            assertTrue(s.getJSONObject("sources").has(NameLineLayer.SOURCE))
+        }
+    }
+
     /** An inn must not vanish at some zooms because a route number ("40") above it wins the collision. */
     @Test fun poisArePlacedBeforeTrailNumbers() {
         for (s in listOf(f1, f2)) {
