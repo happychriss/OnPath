@@ -87,7 +87,8 @@ class OverviewMaker(
             } finally { shot.bitmap.recycle() }
             delay(pauseMs) // low priority: the app's own work goes first
         }
-        tidy(tours, wanted)
+        // the list as it is now: a tour saved during this pass is not a deleted one, the picture its overview just stored stays
+        latest.ifEmpty { tours }.let { tidy(it, OverviewRules.wanted(it)) } // never on an empty list: it would take every picture away
     }
 
     private fun tidy(tours: List<Tour>, wanted: List<Tour>) {
