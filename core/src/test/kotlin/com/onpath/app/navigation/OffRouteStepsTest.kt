@@ -51,6 +51,9 @@ class OffRouteStepsTest {
             assertFalse("$p", OffRouteSteps.card(p))
             assertFalse("$p", OffRouteSteps.question(p))
         }
+        // stopped: the switch the user chose himself is asked and drawn at once, no other question (Chriss 2026-12-27)
+        assertEquals(switch, OffRouteSteps.onMap(switch, navigating = true, paused = true))
+        assertEquals(null, OffRouteSteps.onMap(switch, navigating = false, paused = true))
     }
 
     /** The bike's rest view never covers the steps: an off-route prompt is something that needs the user. */

@@ -22,8 +22,14 @@ object OffRouteSteps {
     fun cardState(p: NavPrompt?): Boolean = card(p) && !question(p)
 
     /**
-     * What the map may draw for [p] – the dashed new route, the red guide to the route: only while Navigate shows its box or
-     * card, never in Plan or while stopped („Pause heißt Ruhe“). Both come back together when [p] still holds.
+     * Shown while the tour is stopped too: only the switch the user has just chosen himself (Chriss 2026-12-27, assumed); every
+     * other question waits for „Weiter“ („Pause heißt Ruhe“).
      */
-    fun onMap(p: NavPrompt?, navigating: Boolean, paused: Boolean): NavPrompt? = p?.takeIf { navigating && !paused }
+    fun whileStopped(p: NavPrompt?): Boolean = (p as? NavPrompt.Question)?.switch != null
+
+    /**
+     * What the map may draw for [p] – the dashed new route, the red guide to the route: only while Navigate shows its box or
+     * card, never in Plan, while stopped only [whileStopped]. Both come back together when [p] still holds.
+     */
+    fun onMap(p: NavPrompt?, navigating: Boolean, paused: Boolean): NavPrompt? = p?.takeIf { navigating && (!paused || whileStopped(p)) }
 }
