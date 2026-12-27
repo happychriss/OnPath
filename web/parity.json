@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "3e8a16236b1f9b8ec8b5f97067e0569740ad9f67"
+      "blob": "0d88aa21b08b189177e734f7414ef070fe6f39a6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -4612,6 +4612,17 @@
     "core/src/main/kotlin/com/onpath/app/navigation/FarHint.kt": {
       "blob": "0f79df5e8a1bcdb0840f02710abe8e3f8511097d",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/QuestionTurn.kt": {
+      "blob": "c78a4f5058cd1ad3658571bb600320a097bf6f9a",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/RouteDifference.kt": {
+      "blob": "aac47c315a5b89675284a7a3761f096532a18f57",
+      "perf": [
+        "private const val MAX_STEPS = 3000",
+        "private fun steps(l: NavLine) = (l.lengthM / STEP_M).toInt().coerceIn(1, MAX_STEPS)"
+      ]
     }
   },
   "refs": {

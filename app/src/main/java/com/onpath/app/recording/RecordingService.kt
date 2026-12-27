@@ -392,7 +392,7 @@ class RecordingService : Service() {
             ACTION_PROPOSE_SWITCH -> {
                 // activity check sheet: the app routed the rest for another activity and wrote it to a file
                 val proposed = followStore.takeProposal()
-                if (proposed != null) navigator?.let { handle(it.proposeSwitch(proposed, intent.getDoubleExtra(EXTRA_TIME_S, 0.0), intent.getBooleanExtra(RecordingWire.EXTRA_SAME_WAY, false))) }
+                if (proposed != null) navigator?.let { handle(it.proposeSwitch(proposed, intent.getDoubleExtra(EXTRA_TIME_S, 0.0), intent.getBooleanExtra(EXTRA_SAME_WAY, false))) }
                 return START_STICKY
             }
         }
@@ -1645,7 +1645,7 @@ class RecordingService : Service() {
         const val EXTRA_QUESTION = RecordingWire.EXTRA_QUESTION
         /** Activity check: a proposed session for another activity is in ActivityCheck.PROPOSAL_FILE ([EXTRA_TIME_S] = its time). */
         const val ACTION_PROPOSE_SWITCH = RecordingWire.ACTION_PROPOSE_SWITCH
-        const val EXTRA_TIME_S = RecordingWire.EXTRA_TIME_S
+        const val EXTRA_TIME_S = RecordingWire.EXTRA_TIME_S; const val EXTRA_SAME_WAY = RecordingWire.EXTRA_SAME_WAY
         /** With ACTION_FOLLOW_CHANGED ("Continue navigation"): check the next fix at once and ask when off route. */
         const val EXTRA_CHECK_NOW = RecordingWire.EXTRA_CHECK_NOW
         /** Speak an app event ([EXTRA_SAY] = [SAY_ARRIVED] / [SAY_NO_DESTINATION]) when spoken directions are on. */
