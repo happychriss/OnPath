@@ -30,7 +30,7 @@ const AND = new Set("und and e et y".split(" "));
 const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island region country".split(" "));
 // what is called just so, to the letter, leads; a summit before the lift and the viewpoint of its name. Not stations and hamlets: a town may have the name
 const KNOWN_ISLAND = 25; // its name is written in about eight languages
-const LEADS = new Map([["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
+const LEADS = new Map([["lake", 1.5], ["region", 1.5], ["country", 1.5], ["island", 1.5], ["peak", 1.5], ["hill", 1.5], ["ridge", 1.5], ...["saddle", "spring", "waterfall", "hut", "bivouac", "castle", "viewpoint", "lift", "cave", "glacier", "valley", "ruins", "park", "ferry", "bus", "tram"].map((k) => [k, 0.75])]);
 const TWO_SCRIPTS = /(?<=[^\p{Script=Latin}\P{L}]) +(?=\p{Script=Latin})|(?<=\p{Script=Latin}) +(?=[^\p{Script=Latin}\P{L}])/u; // "鳳凰山 Lantau Peak"
 // where to eat, sleep and shop: many have the same name, the near one is meant, not the one that is called so to the letter
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
@@ -380,7 +380,7 @@ async function find(text, near, reader, strict = false, land = null) {
   const tail = words.reduce((m, w, b) => (b < from ? m : m | 1 << b), 0) & full, isTail = (h) => from > 0 && tail > 0 && !h.typos && !h.begun && (h.mask & tail) === tail;
   // the stops of Switzerland are written the other way round: "Bergün/Bravuogn, posta"; "81A Ranfurly Road, Epsom" is not in Ranfurly
   const front = from > 0 && !number && !words.some((w) => WAY.has(w)) ? full & ~tail : 0;
-  const asked = tokens(text).join(" "), same = (name) => [...name.split(" / "), ...name.split(TWO_SCRIPTS)].some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
+  const asked = tokens(text).join(" "), same = (name) => [...name.split(/ [\/–-] /), ...name.split(TWO_SCRIPTS)].some((n) => tokens(n).join(" ") === asked); // to the letter: "Brandstadl I", "Kalthäusern, Dorf"
   const rare = words.map((w, b) => (dull[b] || !(full & 1 << b) ? Infinity : common.get(w) ?? 0)), leastOf = (some) => some.reduce((m, v, b) => (v < (some[m] ?? Infinity) ? b : m), -1);
   const least = new Set([leastOf(rare), leastOf(rare.map((v, b) => (b < from ? Infinity : v)))]);
   words.forEach((w, b) => { if (!least.has(b) && common.has(w)) dull[b] = true; });

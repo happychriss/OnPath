@@ -59,6 +59,10 @@ peak\tn32\t鳳凰山\tFenghuangshan\t23.40\t120.60\t1500\t0
 locality\tn33\tPosta Romania\t\t45.0\t24.0\t\t0
 peak\tn34\tSanto Antão\t\t41.0\t-8.0\t900\t0
 island\tr61\tSanto Antão\t\t17.07\t-25.17\t40\t2
+lake\tr62\tLac Violet\t\t45.98\t6.89\t0\t2
+lift\tw63\tLac Violet\t\t46.02\t6.70\t0\t0
+lake\tr64\tBraunsee - Lago Bruno\t\t46.69\t12.08\t3\t2
+lift\tw65\tLago Bruno\t\t46.70\t12.09\t0\t0
 isolated_dwelling\tw20\tKohleralm\t\t47.75\t12.80\t\t0
 locality\tw21\tKohleralm\t\t47.7502\t12.8004\t\t0
 locality\tw22\tStiegel-Alm\t\t47.73\t12.21\t\t0
@@ -233,6 +237,10 @@ test("of several numbers one is the house, the others are the street's", () => {
 test("a hamlet and a lake are found by name from far away", async () => {
   assert.deepEqual((await ask("Kleinweiler")).rows.map((r) => [r.name, r.kind]), [["Kleinweiler", "hamlet"]]);
   assert.equal((await ask("Eibsee")).rows[0].kind, "lake");
+});
+
+test("a lake that is called just so stands before the lift of its name, also by one of its two names", async () => {
+  for (const q of ["Lac Violet", "Lago Bruno"]) assert.deepEqual((await ask(q)).rows.slice(0, 2).map((r) => r.kind), ["lake", "lift"], q);
 });
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
