@@ -507,14 +507,14 @@ class MapDataFlow(
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */
     data class LoadAsk(val at: GeoPoint, val regions: Int, val amount: LoadAmount)
-    var loadAsk by mutableStateOf<LoadAsk?>(null); private set
+    var loadAsk by mutableStateOf<LoadAsk?>(null); private set; internal val sizeAsk = SizeAsk(scope, { cells }, { routingData })
 
     /** Short tap on the map (nothing else under the finger): asks before loading – never a silent download from a tap. */
     fun mapTapped(p: GeoPoint) {
         if (mode != AppMode.PLAN || !cells.downloadsAvailable) return
         safeCells("tap") {
             val want = cellTriggers.preview(p)
-            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapBeside.amountFor(p, want, cells, routingData))
+            if (want.isNotEmpty()) sizeAsk.tapped(p, want, { loadAsk?.at === p }) { if (mode == AppMode.PLAN) loadAsk = LoadAsk(p, want.size, it) }
         }
     }
 
@@ -725,7 +725,7 @@ class MapDataFlow(
                         Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
-                        hereAsk = HereAsk(p, acc, own, want.size, MapBeside.amountFor(p, want, cells, routingData),
+                        hereAsk = HereAsk(p, acc, own, want.size, sizeAsk.amount(p, want, SizeAsk.OFFER_MS) ?: LoadAmount(0, unknownAreas = want.size),
                             mustBuild = built != null)
                         Problems.trace("cells", "Asking whether to load the map for here (${want.size} area(s), " +
                             (if (built == null) "server status unknown" else "${want.size - built.size} to be built") + ")")

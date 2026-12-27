@@ -321,7 +321,7 @@ fun MapHost(
                         if (press == MapGestures.Press.TAP && poi == null) vm.mapData.mapTapped(p)
                         // an empty plan, where a tap did nothing: the pill at the spot until it is learned (HoldHint)
                         if (HoldHint.pillOnTap(edit, press, a, poi != null, marker, pts.isEmpty(),
-                                vm.mapData.loadAsk != null, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
+                                vm.mapData.loadAsk != null || vm.mapData.sizeAsk.tapWaits, vm.prefs.holdsDone)) holdPill.show(Offset(screen.x, screen.y))
                         edit
                     }
                 }

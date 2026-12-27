@@ -93,11 +93,12 @@ internal fun Modifier.overviewBoxSides(): Modifier = LocalDensity.current.fontSc
 internal fun MapDataFlow.overviewOnly(south: Double, west: Double, north: Double, east: Double) =
     OverviewHintRule.without(south, west, north, east, cells::hasDetailedMap)
 
-/** How much [MapDataFlow.loadArea] would load at [at] – the pill's amount; null = nothing to load there, or it cannot tell. Off the main thread. */
-internal fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? = try {
-    at?.let { p -> cellTriggers.preview(p).takeIf { it.isNotEmpty() }?.let { MapBeside.amountFor(p, it, cells, routingData) } }
-} catch (e: Exception) {
-    com.onpath.app.debug.Problems.warn("cells", "Size of the detailed map here unknown; the hint offers it without", e); null
+/** How much [MapDataFlow.loadArea] would load at [at] – the amount of „Karte hier laden?“, once the map stands still; null = nothing to load there, or it cannot tell. */
+internal suspend fun MapDataFlow.areaAmount(at: com.onpath.app.routing.GeoPoint?): LoadAmount? {
+    kotlinx.coroutines.delay(300)
+    val want = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { try { at?.let(cellTriggers::preview).orEmpty() } catch (e: Exception) {
+        com.onpath.app.debug.Problems.warn("cells", "Size of the detailed map here unknown; the hint offers it without", e); emptyList() } }
+    return if (at == null || want.isEmpty()) null else sizeAsk.amount(at, want, SizeAsk.OFFER_MS)
 }
 
 /**
