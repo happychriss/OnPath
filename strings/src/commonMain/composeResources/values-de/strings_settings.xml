@@ -163,7 +163,7 @@
     <string name="settings_privacy_intro">Kein Konto, keine Werbung, keine Analyse. Dein genauer Standort und deine Touren bleiben auf deinem Handy. Du entscheidest, was du teilst.</string>
     <string name="settings_privacy_yours">Was du tust und was dafür gebraucht wird</string>
     <string name="settings_privacy_act_maps">Karten und Routen nutzen</string>
-    <string name="settings_privacy_act_maps_sum">Karten und Routendaten kommen automatisch von unserem Server. Er erfährt dabei, für welche Gegend du sie brauchst, nie deinen genauen Standort.</string>
+    <string name="settings_privacy_act_maps_sum">Karten kommen automatisch von unserem Server. Er erfährt dabei, für welche Gegend du sie brauchst, nie deinen genauen Standort.</string>
     <string name="settings_privacy_act_search">Orte suchen</string>
     <string name="settings_privacy_act_search_sum">Beim Tippen gehen dein Suchtext und dein ungefährer Standort, auf etwa 3 × 3 km gerundet, an unseren Server. Er speichert beides nicht.</string>
     <string name="settings_privacy_act_sync">Mit dem Browser verbinden</string>

@@ -873,7 +873,7 @@
   },
   "settings_privacy_act_maps_sum": {
     "area": "Settings · Privacy",
-    "context": "Text under the row title, which data that needs and who gets it: map and route data from our server",
+    "context": "Text under the row title, which data that needs and who gets it: maps from our server (the data for the routes is part of the map, never named; Chriss 2026-12-27)",
     "priority": 1,
     "confidence": "sicher"
   },

@@ -10,7 +10,7 @@
     <string name="routes_missing_check_again">Erneut prüfen</string>
     <string name="routes_missing_continue">Ohne Kartendaten weiter</string>
     <string name="routes_data_import">Kartendaten (.zip) von diesem Handy importieren</string>
-    <string name="routes_data_download_paths">Wege für die Routenplanung laden (≈ 10 MB)</string>
+    <string name="routes_data_download_paths">Karte fürs Planen laden (≈ 10 MB)</string>
 
     <string name="routes_activity_title">Aktivität</string>
     <string name="routes_sac_button_desc">T%1$d · %2$s</string>

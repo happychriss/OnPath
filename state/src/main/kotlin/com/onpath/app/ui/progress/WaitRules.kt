@@ -250,14 +250,14 @@ data class WaitWindowUi(
 
 /** What a wait window loads: its question that folds out, the answer, and what „OK“ keeps going (owner 2026-12-26). */
 enum class WaitLoads {
-    MAP, MAPS, ROUTING;
+    MAP, MAPS;
 
     val ask: String get() = Txt.s(when (this) {
-        MAP -> Res.string.maps_first_ask_why; MAPS -> Res.string.maps_ask_why_many; ROUTING -> Res.string.maps_ask_why_routing })
+        MAP -> Res.string.maps_first_ask_why; MAPS -> Res.string.maps_ask_why_many })
     val why: String get() = Txt.s(when (this) {
-        MAP -> Res.string.maps_why_one; MAPS -> Res.string.plan_maps_loading_why; ROUTING -> Res.string.maps_why_routing })
+        MAP -> Res.string.maps_why_one; MAPS -> Res.string.plan_maps_loading_why })
     val goesOn: String get() = Txt.s(when (this) {
-        MAP -> Res.string.maps_first_goes_on; MAPS -> Res.string.maps_goes_on_many; ROUTING -> Res.string.maps_goes_on_routing })
+        MAP -> Res.string.maps_first_goes_on; MAPS -> Res.string.maps_goes_on_many })
 }
 
 /** A button of the window: a verb ("Abbrechen", "Erneut versuchen"). */

@@ -164,7 +164,7 @@
     <string name="settings_privacy_intro">No account, no ads, no analytics. Your exact location and your tours stay on your phone. You decide what you share.</string>
     <string name="settings_privacy_yours">What you do and what it needs</string>
     <string name="settings_privacy_act_maps">Using maps and routes</string>
-    <string name="settings_privacy_act_maps_sum">Maps and route data come from our server automatically. It learns which area you need them for, never your exact location.</string>
+    <string name="settings_privacy_act_maps_sum">Maps come automatically from our server. It learns which area you need them for, never your exact location.</string>
     <string name="settings_privacy_act_search">Searching for places</string>
     <string name="settings_privacy_act_search_sum">As you type, your search text and your approximate location, rounded to an area of about 3 × 3 km, go to our server. It stores neither.</string>
     <string name="settings_privacy_act_sync">Connecting with your browser</string>

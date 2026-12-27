@@ -95,6 +95,8 @@ class MapBackgroundTest {
             label(OfflineReady.State.LOADING, Sign.LOADING, loads = OfflineReady.Loads.ROUTE, amount = size)!!.let { it.text to it.look })
         assertEquals(says(Res.string.maps_sign_around, size), label(OfflineReady.State.LOADING, loads = OfflineReady.Loads.MARGIN, amount = size)!!.text)
         assertEquals("the route is there, another map still loads", says(Res.string.maps_sign_loading), label(OfflineReady.State.READY, Sign.LOADING)!!.text)
+        assertEquals("only routing data still loads: the map too", says(Res.string.maps_sign_loading), label(s = MapBackground.withRouting(Sign.DONE, loads = true))!!.text)
+        assertEquals(listOf(Sign.LOADING, null, Sign.WIFI), listOf(MapBackground.withRouting(null, true), MapBackground.withRouting(null, false), MapBackground.withRouting(Sign.WIFI, true)))
         assertNull("the route's own grey label", label(OfflineReady.State.READY, Sign.DONE))
         assertNull("the trip's label stands there", label(OfflineReady.State.READY, Sign.LOADING, trip = true))
         assertEquals(Look.GREY, label(s = Sign.DONE)!!.look)

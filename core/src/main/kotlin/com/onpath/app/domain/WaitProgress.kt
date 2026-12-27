@@ -159,8 +159,8 @@ object RouteShares {
 enum class WaitStepState { DONE, NOW, LATER }
 
 /**
- * One row under the bar: "✓ vorbereitet", "● lädt Karte + Routendaten", "○ einfügen" – or one leg of a route. [short]:
- * the label at a large font when [label] would not fit one line ("lädt" for "lädt Karte + Routendaten").
+ * One row under the bar: "✓ vorbereitet", "● lädt Karte", "○ einfügen" – or one leg of a route. [short]:
+ * the label at a large font when [label] would not fit one line ("lädt" for "lädt Karte").
  */
 data class WaitStep(val label: String, val state: WaitStepState, val short: String? = null)
 

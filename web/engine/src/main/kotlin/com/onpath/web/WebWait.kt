@@ -228,11 +228,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         }.let { raw -> if (inMap && running) countdown.next(raw, now, paused = stopped) else raw }
         val overLeg = running && !inMap && !checking && done > 0 && left == null
         // the rows: the map steps' words as the app's MapLoadUi, the legs as the app's RouteWait
-        val load = when {
-            !hadMap && !hadPrepare && hadRouting -> Txt.s(Res.string.wait_step_loading_routing)
-            hadRouting -> Txt.s(Res.string.wait_step_loading_map_routing)
-            else -> Txt.s(Res.string.wait_step_loading_map)
-        }
+        val load = Txt.s(Res.string.wait_step_loading_map)
         val labels = ArrayList<Pair<String, String?>>()
         mapSteps.forEachIndexed { i, s ->
             val st = if (i < cur) WaitStepState.DONE else if (i == cur) WaitStepState.NOW else WaitStepState.LATER

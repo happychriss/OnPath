@@ -167,19 +167,16 @@
     <string name="maps_first_note">Available offline afterwards.</string>
     <string name="maps_first_ask_why">Why is the map downloading?</string>
     <string name="maps_ask_why_many">Why are maps downloading?</string>
-    <string name="maps_ask_why_routing">Why is routing data downloading?</string>
     <string name="maps_first_ask_longer">Why is it taking longer?</string>
     <string name="maps_first_goes_on">After “OK”, the map keeps downloading while you plan.</string>
     <string name="maps_goes_on_many">After “OK”, the maps keep downloading while you plan.</string>
-    <string name="maps_goes_on_routing">After “OK”, the routing data keeps downloading while you plan.</string>
     <string name="maps_first_why_slow">The data is coming in slowly right now.</string>
     <string name="maps_first_why_loading">To keep your location on your phone, we are now downloading the map.</string>
     <string name="maps_first_why_offline">To keep your location on your phone, OnPath downloads the map as soon as you are online.</string>
     <string name="maps_first_why_sent">For maps and search only your approximate location goes to our server, rounded to an area of about 3 × 3 km, never your exact location.</string>
     <string name="maps_why_one">The map is not on your phone yet. Once downloaded, you can use it without a network too.</string>
-    <string name="maps_why_routing">With the routing data, OnPath calculates your route right on the phone, without a network too.</string>
     <string name="wait_title_map_place">Map for this place</string>
-    <string name="wait_title_routing">Routing data for this area</string>
+    <string name="wait_title_routing">Map for this area</string>
     <string name="wait_title_map_route">Maps along the route</string>
     <string name="wait_why_map_route">The new route still needs maps.</string>
     <string name="wait_why_map_route_long">The route changed. It still needs maps.</string>
@@ -188,8 +185,6 @@
     <string name="wait_step_load">load</string>
     <string name="wait_step_loaded">loaded</string>
     <string name="wait_step_loading_map">loading map</string>
-    <string name="wait_step_loading_map_routing">loading map + routing data</string>
-    <string name="wait_step_loading_routing">loading routing data</string>
     <string name="wait_step_join">add to the map</string>
     <!-- proposal (owner variant A 2026-12-04): the one box while a day / a route that needs maps is prepared -->
     <string name="wait_title_day">Preparing day %1$d</string>
@@ -293,7 +288,7 @@
     <!-- Missing map data screen: what each file is -->
     <string name="maps_check_base">Base map</string>
     <string name="maps_check_terrain">Hill shading / elevation</string>
-    <string name="maps_check_routing">Routing data</string>
+    <string name="maps_check_routing">Map for planning</string>
     <string name="maps_check_overlays">Trails and route networks</string>
     <string name="maps_check_routes">Marked route networks</string>
     <string name="maps_check_trails">Trail difficulty</string>

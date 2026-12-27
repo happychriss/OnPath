@@ -69,7 +69,7 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
     private val mb = 1_048_576L
 
 
-    /** The map and the routing data load (34 %): one row „lädt Karte + Routendaten“, never a 4th. */
+    /** The map and the routing data load (34 %): one row „lädt Karte“, never a 4th. */
     @Test fun mapLoading() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 20, regions = 2, amount = LoadAmount(27 * mb, 9 * mb), routing = true))
 
 

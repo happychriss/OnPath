@@ -169,13 +169,13 @@ class MapWaitTest {
         assertNull(w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 2000))
     }
 
-    /** Map and routing data: one row „loading map + routing data“; the routing file's rewrite is part of the join. */
+    /** Map and routing data: one row „loading map“; the routing file's rewrite is part of the join. */
     @Test fun routingDataIsPartOfTheLoadingStep() {
         val w = MapWait()
         val ui = w.update(listOf(a), mapOf(a to CellState.Downloading(5 * mb, 10 * mb)), emptyMap(), routing(2 * mb, 10 * mb), null, 0)!!
         assertTrue(ui.routing)
         assertEquals(LoadAmount(20 * mb, 7 * mb), ui.amount)
-        assertEquals(listOf("prepared", "loading map + routing data", "add to the map"), ui.steps.map { it.label })
+        assertEquals(listOf("prepared", "loading map", "add to the map"), ui.steps.map { it.label })
         assertEquals("loading", ui.steps[1].short)
         // the map is in, the routing file is still written: the join step
         val joining = w.update(listOf(a), mapOf(a to CellState.Ready("v")), emptyMap(),
@@ -190,7 +190,8 @@ class MapWaitTest {
         val ui = MapWait().update(emptyList(), emptyMap(), emptyMap(), routing(3 * mb, 10 * mb), null, 0)!!
         assertEquals(0, ui.regions)
         assertEquals(MapLoadUi.Kind.LOADING, ui.kind)
-        assertEquals(listOf("loading routing data", "add to the map"), ui.steps.map { it.label })
+        assertEquals(listOf("loading map", "add to the map"), ui.steps.map { it.label })
+        assertEquals("for the user it is the map", "Map for this area", ui.title)
         val off = MapWait().update(emptyList(), emptyMap(), emptyMap(), routing(0, 200 * mb, Phase.OFFLINE), null, 0)!!
         assertEquals(MapLoadUi.Kind.OFFLINE, off.kind)
         val failed = MapWait().update(emptyList(), emptyMap(), emptyMap(), routing(0, 200 * mb, Phase.FAILED), null, 0)!!

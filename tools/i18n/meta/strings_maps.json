@@ -919,8 +919,7 @@
     "area": "Missing map data",
     "context": "Missing map data screen: what one required file is (list with ✓ / ✗)",
     "priority": 3,
-    "confidence": "bitte prüfen",
-    "doubt": "\"Routing-Daten\" (technical word, as in English)"
+    "confidence": "bitte prüfen"
   },
   "maps_check_overlays": {
     "area": "Missing map data",
@@ -1060,19 +1059,7 @@
   },
   "wait_step_loading_map": {
     "area": "Wait window / background loads",
-    "context": "Wait window step row, running: the map downloads",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "wait_step_loading_map_routing": {
-    "area": "Wait window / background loads",
-    "context": "Wait window step row, running: map and routing data download (one row, never a 4th)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "wait_step_loading_routing": {
-    "area": "Wait window / background loads",
-    "context": "Wait window step row, running: only routing data downloads",
+    "context": "Wait window step row, running: the map downloads (the data for the routes too, never named)",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -1216,21 +1203,9 @@
     "priority": 2,
     "confidence": "unsicher"
   },
-  "maps_ask_why_routing": {
-    "area": "Wait window / background loads",
-    "context": "Wait window for routing data: the line that folds out why it loads (maps_why_routing)",
-    "priority": 2,
-    "confidence": "unsicher"
-  },
   "maps_why_one": {
     "area": "Wait window / background loads",
     "context": "Folded out under maps_first_ask_why for the map of a place",
-    "priority": 2,
-    "confidence": "unsicher"
-  },
-  "maps_why_routing": {
-    "area": "Wait window / background loads",
-    "context": "Folded out under maps_ask_why_routing",
     "priority": 2,
     "confidence": "unsicher"
   },
@@ -1240,15 +1215,9 @@
     "priority": 2,
     "confidence": "unsicher"
   },
-  "maps_goes_on_routing": {
-    "area": "Wait window / background loads",
-    "context": "Above „OK“ while routing data loads",
-    "priority": 2,
-    "confidence": "unsicher"
-  },
   "wait_title_routing": {
     "area": "Wait window / background loads",
-    "context": "Wait window title while only routing data loads",
+    "context": "Wait window title while only the data for the routes loads; for the user it is all one map, never named apart",
     "priority": 2,
     "confidence": "unsicher"
   },
