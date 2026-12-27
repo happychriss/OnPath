@@ -378,9 +378,15 @@ class Countries:
 
 def build_peaks(out, files):
     items, seen, alps, count, countries = [], {}, set(), defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
+    more = set()  # a summit or hut that is a viewpoint as well is the summit or the hut
+    for path in files:
+        if not re.search(r"\.(sights|stations)\.tsv$", path):
+            more.update(l.split("\t", 2)[1] for l in open(path, encoding="utf-8") if l.startswith(("peak\t", "saddle\t", "hut\t", "bivouac\t")))
     for path in files:
         for line in open(path, encoding="utf-8"):
             kind, osm, name, others, lat, lon, ele, known = line.rstrip("\n").split("\t")
+            if kind in ("viewpoint", "shelter") and osm in more:
+                continue
             words, codes = peak_words(name, *others.split("|")), codes_of(path)
             if kind != "train" and osm in seen:  # near a border it stands in both countries' extracts
                 seen[osm] += [c for c in codes if c not in seen[osm]]

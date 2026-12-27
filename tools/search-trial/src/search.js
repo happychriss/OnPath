@@ -492,6 +492,7 @@ async function finish(rows, number, reader, near) {
     r.name = r.names.name(r.i);
     r.kind = r.names.kindOf(r.i);
     const first = out.find((o) => twin(o, r));
+    if (first?.kind === "viewpoint" && (r.kind === "peak" || r.kind === "hut")) first.kind = r.kind; // it is both
     if (!first) out.push(r);
     // a sight is in memory with its country and in its area with its town: the town says more
     else if (/^[A-Z]{2}$/.test(first.names.areaOf(first.i)) && !r.town) first.area ??= r.names.areaOf(r.i) || undefined;

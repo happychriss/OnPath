@@ -65,6 +65,7 @@ open(out + "/DE.sights.tsv", "w").write("""castle\\tw7\\tSchloss Neuschwanstein\
 hotel\\tr8\\tRheinkempinski\\tHotel Rheinadlon\\t51.17\\t6.935\\t0\\t2
 church\\tw9\\tSankt Unbekannt\\t\\t47.0\\t11.0\\t0\\t1
 lift\\tn12\\tHirzer Seilbahn\\tFunivia Hirzer\\t46.7\\t11.2\\t0\\t0
+viewpoint\\tn1\\tRothorn\\t\\t46.70\\t8.20\\t0\\t0
 waterfall\\tn13\\tPartschinser Wasserfall\\t\\t46.69\\t11.05\\t3\\t1
 attraction\\tw11\\tAeroporto di Bologna\\t\\t44.535\\t11.288\\t12\\t2
 castle\\tw10\\tSchloss Gruiten\\t\\t51.191\\t7.011\\t3\\t1
@@ -152,6 +153,7 @@ test("a hut or peak is found without a town, written together, apart or with a m
     assert.deepEqual((await ask(q, new Map(), { lat: 47.7, lon: 12.5 })).rows.map((r) => r.name), [name], `${q}: an alp is an Alm or an Alpe, and there once`);
   }
   const rothorn = async (lat, lon) => (await ask("Rothorn", new Map(), { lat, lon })).rows[0].lat;
+  assert.equal((await ask("Rothorn", new Map(), { lat: 46.8, lon: 8.3 })).rows[0].kind, "peak", "also a viewpoint");
   assert.deepEqual([await rothorn(46.8, 8.3), await rothorn(47.1, 10.1)], [46.7, 47.2]);
   assert.deepEqual((await ask("Cerro Hilden")).rows.map((r) => r.name), ["Hilden"], "a common word and a town are no peak");
 });
