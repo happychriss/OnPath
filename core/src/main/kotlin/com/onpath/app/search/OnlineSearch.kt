@@ -80,6 +80,8 @@ object SearchAnswerParser {
         "place" -> when (value) {
             "city", "town", "village", "hamlet", "suburb", "neighbourhood", "quarter", "isolated_dwelling", "locality" -> "place" to value
             "house" -> "address" to null
+            // an island, islet or archipelago is a place of its own: „Insel“, weighed like a village (Santo Antão, 2026-12-28)
+            "island", "islet", "archipelago" -> "place" to "island"
             else -> "place" to null
         }
         "tourism" -> when (value) {

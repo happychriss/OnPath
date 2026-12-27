@@ -581,7 +581,7 @@ object SearchRanking {
      * The places named exactly like the query lead the list – over a station, a stop or a shop of that name, also when they
      * arrive after the other rows (the one exception to [keepShown]; owner, „Paris“ and „Meran“ from Hilden). Among them
      * (captain): one within [NEAR_PLACE_M] of the search's position first, farther away the larger one („Rom“:
-     * Italy before the German hamlet), the nearest never below the third row. A far hamlet goes up only behind a town of its
+     * Italy before the German hamlet; an island counts as a town), the nearest never below the third row. A far hamlet goes up only behind a town of its
      * name: alone it does not push a hut or peak down. Then [parksBeforeAreas]. All other rows keep their order.
      */
     fun goalsFirst(shownList: List<SearchHit>, query: String?): List<SearchHit> {
@@ -594,9 +594,11 @@ object SearchRanking {
             shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q), q), query)
         val list = withoutFarLikes(all, q)
         nearTown(all, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
-        val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
+        // an island called as typed counts like a town („Santo Antão“: the island of Cape Verde before the Portuguese villages)
+        fun townLike(p: Place) = SearchMerge.isTown(p) || p.kind == "place" && p.sub == "island"
+        val exact = list.filter { (townLike(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
-        val (towns, hamlets) = far.partition { SearchMerge.isTown(it.place) }
+        val (towns, hamlets) = far.partition { townLike(it.place) }
         // „Burg“, „Belvedere“: the kind is meant, the places of that name come behind the nearest three
         if (exact.isNotEmpty() && QueryMeaning(SearchText.tokens(query)).surelyKind) {
             val rest = list.filter { it !in exact }
