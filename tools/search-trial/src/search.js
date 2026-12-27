@@ -33,7 +33,7 @@ const LEADS = new Map([["peak", 1.5], ...["saddle", "spring", "waterfall", "hut"
 const NEAR_ONES = new Set("restaurant cafe bar fast_food bakery shop bike_shop hotel guest_house hostel charging parking".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
-const kindMeant = (w) => (w.length < 6 || KIND.has(w) ? w : LONG_KINDS.find((k) => oneMistake(w, k)) ?? w); // "Bahnhfo"
+const kindMeant = (w, common) => (w.length < 6 || KIND.has(w) || common.has(w) || w === "mountain" ? w : LONG_KINDS.find((k) => oneMistake(w, k)) ?? w); // "Bahnhfo"; many names have [common] words, they are no mistakes ("Mountain" is no "Fountain")
 // "Hüte", "Biwk": as short as names that differ in one letter ("Butte"), so only tried when nothing is called as typed
 const SHORT_KINDS = KIND_WORDS.filter((w) => w.length > 4 && w.length < 7 && !alsoTown(w)), shortKind = (w) => (w.length < 4 || w.length > 7 || KIND.has(w) ? w : SHORT_KINDS.find((k) => oneMistake(w, k)) ?? w);
 /** "Marling S", "Pasing S-Bahn": the station of a town. */
@@ -223,7 +223,8 @@ const reach = (r) => (r.imp >= 44 ? 9 : r.kind === "peak" || r.kind === "saddle"
 
 /** The rows for [text]; [near]: the rough position. A question that is only the word for a kind means the next one, with or without a name. */
 export async function search(text, near, reader) {
-  const all = stations(queryWords(text)), typed = all.filter((w) => !JOIN.has(w) && (!AND.has(w) || all.length < 3)), words = typed.map((w) => shortKind(kindMeant(w))), kind = onlyKind(words);
+  const { common } = await reader.step("lists", () => reader.where(PIECES));
+  const all = stations(queryWords(text)), typed = all.filter((w) => !JOIN.has(w) && (!AND.has(w) || all.length < 3)), words = typed.map((w) => shortKind(kindMeant(w, common))), kind = onlyKind(words);
   let [rows, next] = await Promise.all([named(text, near, reader), kind ? nextOnes(kind, words, near, reader) : []]);
   // "Sesellift" is the kind with a mistake, unless something is called just so
   if (!kind || words.some((w, i) => w !== typed[i] && rows.some((r) => tokens(r.name).includes(typed[i])))) {
@@ -324,7 +325,8 @@ async function find(text, near, reader, strict = false) {
   let core = (number ? named : stations(named)).filter((t) => !JOIN.has(t));
   if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
   // "Bahnhfo Hünfeld": a mistyped kind is the kind, not a name
-  core = core.map(kindMeant);
+  const { common } = await reader.step("lists", () => reader.where(PIECES));
+  core = core.map((w) => kindMeant(w, common));
   const words = core.length ? core : named;
   if (!words.length) return [];
   const last = words.length - 1, whole = (1 << words.length) - 1;
@@ -354,7 +356,6 @@ async function find(text, near, reader, strict = false) {
   // a word for a kind is not looked up beside others: thousands of names say "Hotel"; the names that the others find tell
   const dull = words.map((w, b) => isKind(w, b) && !alsoTown(w)), own = Promise.all(cellsOf({ lat: near.lat, lon: near.lon }).slice(0, 2).map((c) => reader.area(c)));
   own.catch(() => {}); // awaited below: the person's own surroundings are needed in any case, and wait for no word
-  const { common } = await reader.step("lists", () => reader.where(PIECES));
   // nor is "San" beside "Francisco"; of "San José" the word that fewer names have is, and of what stands behind the comma, the town, one as well
   const behind = new Set(text.includes(",") ? queryWords(text.slice(text.lastIndexOf(",") + 1)) : []), from = words.findLastIndex((w) => !behind.has(w)) + 1;
   // the town as it stands behind the comma, whole and without a mistake, before towns that are only like a word of the street ("Juan José Morosoli, Rocha")

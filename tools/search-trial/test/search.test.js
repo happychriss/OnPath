@@ -38,7 +38,7 @@ def item(name, lat, lon, imp, kind, area="", **more):
     return dict(name=name, words=words_of(name), lat=round(lat * 1e5), lon=round(lon * 1e5), imp=imp, kind=kind, area=area, **more)
 write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
-    item("Meran", 46.6715, 11.1595, 47, "town", "IT", cells=[543 << 10 | 361]), *(item("Posta", 40 + i, 25, 22, "village", "RO") for i in range(6)), item("Kneipe", 53.0, 8.0, 24, "village", "DE"), item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Meran", 46.6715, 11.1595, 47, "town", "IT", cells=[543 << 10 | 361]), *(item("Posta", 40 + i, 25, 22, "village", "RO") for i in range(6)), item("Fountain Green", 39.6, -111.6, 24, "village", "US"), item("Green Mountain", 39.7, -111.7, 20, "village", "US"), item("Kneipe", 53.0, 8.0, 24, "village", "DE"), item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
@@ -241,6 +241,7 @@ test("a word for a kind says what is looked for, the other words what it is call
     ["Bushaltestelle", "bus Rennweg"], ["Bushaltestele", "bus Rennweg"], ["Haltestelle Vellau", "bus Haltestelle Vellau"],
     ["Pizzeria", "restaurant Pizzeria Mamma"], ["Pizzeria Francesco", "restaurant Pizzeria Francesco"], ["Francesco Pizzeria", "restaurant Pizzeria Francesco"], ["Pizeria Francesco", "restaurant Pizzeria Francesco"], ["Sessellift Velau", "lift Sessellift Vellau"], ["Meranner Hütte", "hut Meranerhütte"], ["Francesko Pizzeria", "restaurant Pizzeria Francesco"]]) assert.equal(await first(q), want, q);
   assert.deepEqual((await rows("Café Tirol Dorf")).map((r) => r.name).slice(0, 1), ["Café Alma"], "none is called so: the ones in the village");
+  assert.deepEqual((await ask("Green Mountain", new Map(), { lat: 39.6, lon: -111.6 })).rows.map((r) => r.name), ["Green Mountain"], "a mountain is no mistyped fountain");
   assert.deepEqual((await rows("Kneipe")).map((r) => r.name), [], "none near by: no village of that name far away");
   assert.deepEqual((await rows("Kaffee und Kuchen")).map((r) => r.name).slice(0, 1), ["Café Alma"]);
   assert.equal((await rows("Olive Garten"))[0].name, "Olive Garten Meran", "the near one, not the one that is called just so");
