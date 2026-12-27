@@ -379,6 +379,11 @@ class Countries:
         return min(near)[1] if near else among[0]
 
 
+def few(words):
+    """In little memory: ten million names have to fit into a machine of 16 GB."""
+    return tuple(map(sys.intern, words))
+
+
 def build_peaks(out, files):
     items, seen, alps, count, countries = [], {}, set(), defaultdict(int), Countries(os.path.join(out, "countries.tsv"))
     more = set()  # a summit or hut that is a viewpoint as well is the summit or the hut
@@ -411,10 +416,11 @@ def build_peaks(out, files):
                 continue
             if kind == "attraction" and words & AIRPORT:
                 kind = "airport"
-            items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": words, "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
+            items.append({"name": name if codes[0] in GERMAN_FIRST else beside(name, others.split("|")), "words": few(words), "imp": imp, "kind": kind, "area": codes[0], "osm": osm,
                           "lat": round(float(lat) * 1e5), "lon": round(float(lon) * 1e5)})
-    where = lambda name, lat, lon, stop: (normalize(name), lat // 1000, lon // 1000, stop)  # both sides of the road, about 1 km
-    stops, once = os.path.join(out, "stops.tsv"), {where(it["name"], it["lat"], it["lon"], False) for it in items}
+    where = lambda name, lat, lon, stop: hash((normalize(name), lat // 1000, lon // 1000, stop))  # both sides of the road, about 1 km
+    stops = os.path.join(out, "stops.tsv")
+    once = {where(it["name"], it["lat"], it["lon"], False) for it in items if it["kind"] not in SMALL and it["kind"] not in ("peak", "train", "lake", "island")}
     for line in open(stops, encoding="utf-8") if os.path.exists(stops) else ():
         kind, name, words, codes, lat, lon = line.rstrip("\n").split("\t")
         stop = kind in ("bus", "tram")
@@ -422,14 +428,16 @@ def build_peaks(out, files):
         if here in once:
             continue
         once.add(here)
-        codes, osm = codes.split("_"), f"stop{len(once)}"
-        seen[osm] = codes
+        codes, osm = codes.split("_"), f"stop{len(once)}" if "_" in codes else ""
+        if osm:
+            seen[osm] = codes
         count[kind, True] += 1
-        items.append({"name": name, "words": set(words.split()) if stop else set(words.split()) | peak_words(name), "imp": STOP if stop else 8 if kind == "attraction" else 14, "kind": kind, "area": codes[0], "osm": osm, "lat": int(lat), "lon": int(lon)})
+        items.append({"name": name, "words": few(words.split() if stop else {*words.split(), *peak_words(name)}), "imp": STOP if stop else 8 if kind == "attraction" else 14, "kind": kind, "area": codes[0], "osm": osm, "lat": int(lat), "lon": int(lon)})
     if os.path.exists(stops):
         os.remove(stops)
+    seen = {osm: codes for osm, codes in seen.items() if len(codes) > 1}
     for it in items:
-        if len(seen[it["osm"]]) > 1:
+        if len(seen.get(it["osm"], ())) > 1:
             it["area"] = countries.of(it["lat"], it["lon"], seen[it["osm"]])
     items.sort(key=lambda i: (-i["imp"], i["name"], i["lat"]))
     print("peaks file: " + ", ".join(f"{n} {k}{'' if kept else ' left out'}" for (k, kept), n in sorted(count.items())))

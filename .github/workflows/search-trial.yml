@@ -295,6 +295,7 @@ jobs:
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q "pyarrow==27.0.0"
+          sudo fallocate -l 24G /names.swap && sudo chmod 600 /names.swap && sudo mkswap -q /names.swap && sudo swapon /names.swap # ten million names at once
           mkdir parts
           for f in data/*.cells.tar.zst; do tar -C parts -I zstd -xf "$f" && rm "$f"; done
           python3 tools/search-trial/build_index.py index cells parts $(ls data/*.tsv | grep -E "/[A-Za-z_-]+\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
