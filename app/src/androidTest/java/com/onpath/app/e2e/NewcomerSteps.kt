@@ -281,6 +281,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
             if (System.currentTimeMillis() > end || service.state.value != null) { pic("no-start-box"); fail("„Los geht's“ with maps missing: no waiting start – ${state()}") }
             if (read { it.setup.setupOpen }) answerGuideBeforeTour() else pause(300, "poll interval until the start waits")
         }
+        waitForTheMapsInPlan()
         moreTapsOnLosGehtsChangeNothing()
         val tap = System.currentTimeMillis()
         assertTrue("the box shows that maps are missing", read { it.tourSession.startBox?.mapsMissing } == true)
@@ -299,6 +300,39 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         android.util.Log.i("NewcomerE2E", "started in the pocket ${(System.currentTimeMillis() - tap) / 1000} s after the tap, first point ${first - tap} ms after it; ${trail()}")
         h.wakeScreen()
         waitUntil("Navigate when the phone is taken out", 15_000, onTimeout = { pic("no-navigate"); state() }) { read { it.tourSession.mode == AppMode.NAVIGATE } }
+    }
+
+    /**
+     * Chriss 2026-12-27: the network is back while the box is open, so the maps load and its way out reads „Auf Karten warten“. Tapped: the
+     * box goes, nothing is recorded, and once all maps are here Plan says „Karten vollständig“ – no tour begins by itself. „Später“
+     * closes it. Then the maps are taken away again and „Los geht's“ opens the box anew, for the steps after this one.
+     */
+    private fun waitForTheMapsInPlan() {
+        val service = com.onpath.app.recording.RecordingService
+        network(true)
+        waitUntil("„Auf Karten warten“ once the maps load", 60_000, onTimeout = { pic("no-wait-button"); "${state()}; ${trail()}" }) {
+            device.findObject(By.text(Txt.s(Res.string.plan_wait_maps))) != null
+        }
+        pic("start-box-maps-loading")
+        clickText(Txt.s(Res.string.plan_wait_maps))
+        waitUntil("the box goes, nothing is recorded", 5_000, onTimeout = { pic("box-stays"); "${state()}; ${trail()}" }) {
+            read { it.tourSession.startBox == null } && !service.waiting
+        }
+        pic("waiting-in-plan")
+        waitUntil("„Karten vollständig“ in Plan", 3 * 60_000L, onTimeout = { pic("no-maps-complete"); "${state()}; ${trail()}" }) {
+            device.findObject(By.text(Txt.s(Res.string.plan_maps_complete))) != null
+        }
+        pause(3_000, "proving that no tour begins by itself")
+        assertTrue("the start is the user's: ${trail()}", service.state.value == null && !service.waiting && read { it.tourSession.mode == AppMode.PLAN })
+        pic("maps-complete")
+        clickText(Txt.s(Res.string.setup_later))
+        waitUntil("„Später“ closes it", 5_000, onTimeout = { state() }) { read { !it.tourSession.mapsComplete } }
+        mapsOfTheRouteMissing()
+        val word = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
+        val go = findFresh(By.text(Pattern.compile(word)), 3_000) ?: findFresh(By.desc(Pattern.compile(word)), 10_000)
+        if (go == null) { pic("no-go-button"); fail("after „Später“: no „Los geht's“ on the plan – ${state()}") }
+        go!!.click()
+        waitUntil("the box again", 15_000, onTimeout = { pic("no-second-box"); "${state()}; ${trail()}" }) { service.waiting }
     }
 
     /**
