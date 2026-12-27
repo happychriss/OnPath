@@ -23,6 +23,9 @@ object SearchText {
         return NON_WORD.replace(APOSTROPHES.replace(noMarks, ""), " ").trim()
     }
 
+    /** [names] normalized, each once. */
+    fun fullNames(names: List<String>): List<String> = names.map { normalize(it) }.filter { it.isNotEmpty() }.distinct()
+
     fun tokens(s: String?): List<String> = normalize(s).split(' ').filter { it.isNotEmpty() }
 
     /** How well one query word matches one name word. Higher is better, 0 = no match. */

@@ -147,7 +147,7 @@ class WaitProgressTest {
         assertEquals("About 1 min left", TimeLeft.barLabel(60))
         assertEquals("rounded up", "About 2 min left", TimeLeft.barLabel(61))
         assertEquals("About 4 min left", TimeLeft.barLabel(185))
-        // while the server builds there is always a word (Chriss 2026-12-26: „irgendwas müssen wir angeben“)
+        // while the server builds there is always a word (Chriss: „irgendwas müssen wir angeben“)
         assertEquals(listOf("About 4 min", "A few minutes", "Taking a bit longer"), listOf(TimeLeft.buildLabel(185, false), TimeLeft.buildLabel(null, false), TimeLeft.buildLabel(0, true)))
         assertEquals("never 0", 1, TimeLeft.minutes(0))
         assertEquals("never 0, also below", 1, TimeLeft.minutes(-5))

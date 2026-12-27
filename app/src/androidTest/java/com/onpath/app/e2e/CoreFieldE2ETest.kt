@@ -381,7 +381,7 @@ class CoreFieldE2ETest : E2EBase() {
     }
 
     /**
-     * „Los geht's“ while maps load, the phone in the pocket at once (owner 2026-12-26, captain): the service starts with the tap and
+     * „Los geht's“ while maps load, the phone in the pocket at once (owner, captain): the service starts with the tap and
      * records; the tour begins behind the lock screen – where Android starts no recording – and its first point is from the tap. When the
      * maps are there is the session's part (TourSessionFlowTest). Given up instead: no tour is left.
      */
@@ -1117,7 +1117,7 @@ class CoreFieldE2ETest : E2EBase() {
     @Test fun backInPlanWithWalkingDirectionUpTheMapShowsThePlan() = planInFrontAfterNavigate(walkingDirectionUp = true)
 
     /**
-     * Plan far away, me off the map (Chriss 2026-12-25: the map stopped halfway over the ocean): the locate button says the
+     * Plan far away, me off the map (Chriss: the map stopped halfway over the ocean): the locate button says the
      * distance ("Du bist … km entfernt") and a tap goes to my position, also the next one; the plan has its own button.
      */
     @Test fun locateOffTheMapShowsTheDistanceAndATapShowsMe() {

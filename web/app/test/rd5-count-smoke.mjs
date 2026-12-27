@@ -1,4 +1,4 @@
-// Few requests for the routing data (captain 2026-12-09, after Chriss' long GPX import got HTTP 429 from the
+// Few requests for the routing data (captain, after Chriss' long GPX import got HTTP 429 from the
 // host's limit per IP): parts that lie side by side in an rd5 file come in ONE range request,
 // and the page never asks for more than 25 a minute. A plan across the Meran tile (E10_N45) needs many of its 1° parts.
 // Usage: node test/rd5-count-smoke.mjs [segmentsDir]

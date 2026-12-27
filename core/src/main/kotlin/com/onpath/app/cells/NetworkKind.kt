@@ -9,7 +9,7 @@ data class NetworkKind(val notMetered: Boolean, /** Wi-Fi or a cable. */ val wif
     companion object {
         /**
          * [active]: the network in use; [all]: every network the phone has, asked only for a metered VPN. Android calls a VPN
-         * metered unless its app says otherwise, also over Wi-Fi (Chriss 2026-12-26): then the Wi-Fi under it answers. A VPN
+         * metered unless its app says otherwise, also over Wi-Fi (Chriss): then the Wi-Fi under it answers. A VPN
          * that also runs over mobile data, or does not say what it runs over, stays metered – never mobile data unasked.
          */
         fun unmetered(active: NetworkKind?, all: () -> List<NetworkKind>): Boolean {

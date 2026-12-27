@@ -62,7 +62,7 @@ internal object LongLegs {
 }
 
 /**
- * „Abbrechen“ and Back in the menu of a found or shared place (Chriss 2026-12-25): the pin goes, the plan and the map stay
+ * „Abbrechen“ and Back in the menu of a found or shared place (Chriss): the pin goes, the plan and the map stay
  * as they are – also no later zoom to the place once its detailed map is there. During a tour the map goes back to my position.
  */
 internal fun AppViewModel.cancelFoundPlace() {
@@ -80,7 +80,7 @@ internal fun AppViewModel.backInPlan() = when {
     else -> routesFlow.closeShown()
 }
 
-/** The map shows the plan again after [what] (owner 2026-11-13 / 2026-11-27): the whole plan, during a tour my position. */
+/** The map shows the plan again after [what] (owner): the whole plan, during a tour my position. */
 internal fun AppViewModel.backToPlan(what: String) {
     val target = LongRouteCancelCamera.after(plan.points.toList(), route?.points, touring = recState.value != null,
         hasPosition = tracker.location.value != null)

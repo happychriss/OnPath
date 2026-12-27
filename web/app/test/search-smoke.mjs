@@ -19,7 +19,7 @@ const shot = process.argv[4] ?? path.join(here, '../../engine/build/search.png')
 const proxy = process.env.ONLINE === '1' && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
 const { server, url, browser, check, fails, errors } = await start({ segments, dataDir, launchOptions: { proxy } });
 {
-  // the airport of Sal (Chriss 2026-12-25), as the stand-in answers it
+  // the airport of Sal (Chriss), as the stand-in answers it
   const airport = JSON.stringify([{ osm_type: 'way', osm_id: 400064318, category: 'aeroway', type: 'aerodrome', addresstype: 'aeroway', lat: '16.7414', lon: '-22.9494', name: 'Aeroporto Internacional Amílcar Cabral',
     address: { road: 'Rua 5 de Março', town: 'Espargos', postcode: '4110', country: 'Cabo Verde', country_code: 'cv' }, namedetails: { name: 'Aeroporto Internacional Amílcar Cabral' } }]);
   const recorded = (q) => q.startsWith('Aeroporto') ? airport : fs.readFileSync(path.join(here, `../../../app/src/test/resources/nominatim/${q.toLowerCase()}-hilden.json`), 'utf8');
@@ -78,7 +78,7 @@ const { server, url, browser, check, fails, errors } = await start({ segments, d
   }
   check(asked.towns === 1, `the town list fetched once (${asked.towns})`);
   // a pasted address is a submitted search: the stand-in answers without a click, every word (the country too) fits; once
-  // picked, the place is found while typing, without any service – and not after „Löschen“ (Chriss 2026-12-25)
+  // picked, the place is found while typing, without any service – and not after „Löschen“ (Chriss)
   {
     const before = asked.nominatim, title = 'Aeroporto Internacional Amílcar Cabral', FOUND = '#results .hit:not(.compact)';
     await p.dispatchEvent('#q', 'paste'); await p.fill('#q', `${title}, Espargos 4110, Kap Verde`);
@@ -206,7 +206,7 @@ if (process.env.ONLINE !== '1') {
 }
 
 // pick → the pin and, once the map is there, the pin's own hold menu opens by itself (app 6714ad6f, owner 2026-11-13
-// "A mit Ausweich B"): the very rows a hold gives, in the same order (PinMenuItems), „Abbrechen“ last (Chriss 2026-12-24);
+// "A mit Ausweich B"): the very rows a hold gives, in the same order (PinMenuItems), „Abbrechen“ last (Chriss);
 // above the pin when it fits, else under it, else the same rows as a card at the bottom. No "Set as start" card any more.
 const menuRows = () => page.$$eval('.holdpopup.pinmenu .pointmenu button, #placecard.pinmenucard .pointmenu button',
   (b) => b.map((x) => x.querySelector('.txt > span')?.textContent?.trim() ?? ''));
@@ -224,7 +224,7 @@ let rows = await menuRows();
 console.log('empty plan, menu:', rows.join(' · '));
 check(rows.join('|') === `Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|${CANCEL}`, `empty plan: the pin's menu opens by itself with the hold's rows + Cancel, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
 check(await page.locator('#placecard #cadd, #placecard #cstart, .pinchip .pinadd').count() === 0, 'no old place card / "Hierhin" button');
-// one menu at a time (Chriss 2026-12-25): a click-menu left open when a place is looked for goes, as on the phone
+// one menu at a time (Chriss): a click-menu left open when a place is looked for goes, as on the phone
 {
   const m = await page.locator('#map').boundingBox(), beside = () => page.mouse.click(m.x + m.width - 120, m.y + m.height - 160);
   await beside(); // closes the place's menu, its pin and chip stay

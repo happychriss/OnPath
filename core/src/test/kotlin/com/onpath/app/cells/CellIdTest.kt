@@ -45,7 +45,7 @@ class CellIdTest {
     }
 
     /**
-     * What the map server can read from the request for the phone's first map (owner 2026-12-25: at least about 5 × 5 km, on every latitude): all places
+     * What the map server can read from the request for the phone's first map (owner: at least about 5 × 5 km, on every latitude): all places
      * that ask for the same areas lie in one box, and that box is never narrower or lower than 5 km. A step = 1/200 area.
      */
     @Test fun theFirstMapNeverTellsMoreThanFiveByFiveKilometres() {

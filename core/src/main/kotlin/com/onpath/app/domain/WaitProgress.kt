@@ -286,7 +286,7 @@ object TimeLeft {
     fun barLabel(s: Int): String = Txt.s(Res.string.wait_bar_min, minutes(s))
 
     /**
-     * While the map server builds, nothing is measured, but the user is never left without a word (owner 2026-12-26): the
+     * While the map server builds, nothing is measured, but the user is never left without a word (owner): the
      * server's estimate ([s] seconds) as „Etwa 12 Min.“, „Ein paar Minuten“ without one, „Dauert noch etwas“ once it is past ([late]).
      */
     fun buildLabel(s: Int?, late: Boolean): String = when {

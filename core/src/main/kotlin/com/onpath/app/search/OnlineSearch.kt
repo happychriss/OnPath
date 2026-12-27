@@ -22,7 +22,7 @@ interface SearchProvider {
 
     /**
      * Blocking; call off the main thread. Throws on network errors (callers stay silent). [lat] / [lon]: the search's centre, for
-     * OnPath's own search alone ([OwnSearchProvider]); another service gets the text and the language, never a position (owner 2026-12-26).
+     * OnPath's own search alone ([OwnSearchProvider]); another service gets the text and the language, never a position (owner).
      */
     fun search(query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): List<Place>
 
@@ -127,7 +127,7 @@ class PhotonProvider(
 
         /** Every one of [words] begins a word of [p]'s names. */
         fun named(p: Place, words: List<String>): Boolean {
-            val nameWords = (listOfNotNull(p.name) + p.alt).flatMap { SearchText.tokens(it) }
+            val nameWords = p.names.flatMap { SearchText.tokens(it) }
             return words.isNotEmpty() && words.all { w -> nameWords.any { it.startsWith(w) } }
         }
 
@@ -136,7 +136,7 @@ class PhotonProvider(
 
         /**
          * The text, the number of rows and the language (names in the app's / planner's own; Photon knows de / en / fr) – all
-         * that Photon gets: no position, no map section, no hint of either (owner 2026-12-26). Nearness is ranked here ([OnlineRanking]).
+         * that Photon gets: no position, no map section, no hint of either (owner). Nearness is ranked here ([OnlineRanking]).
          */
         fun urlOf(base: String, query: String, limit: Int = LIMIT, lang: String = com.onpath.strings.Txt.language()): String =
             "$base?q=${URLEncoder.encode(query.trim(), "UTF-8")}&limit=$limit&lang=$lang"
@@ -154,7 +154,7 @@ class PhotonProvider(
          */
         fun mergePlaces(query: String, places: List<Place>, main: List<Place>): List<Place> {
             val q = SearchText.normalize(query)
-            val named = places.filter { p -> (listOfNotNull(p.name) + p.alt).any { SearchText.normalize(it).startsWith(q) } }
+            val named = places.filter { p -> p.names.any { SearchText.normalize(it).startsWith(q) } }
             val out = ArrayList<Place>(named)
             for (p in main) if (out.none { it.id == p.id || SearchMerge.samePlace(it, p) }) out += p
             return out
@@ -303,7 +303,7 @@ object PhotonParser {
     }
 
     private fun sameStreet(a: Place, b: Place) = a.kind == "street" && b.kind == "street" && a.town == b.town &&
-        SearchText.normalize(a.name) == SearchText.normalize(b.name) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < 5000
+        SearchMerge.sameName(a, b) && Geo.distance(a.lat, a.lon, b.lat, b.lon) < 5000
 }
 
 /**

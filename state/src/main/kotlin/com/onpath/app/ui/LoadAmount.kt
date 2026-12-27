@@ -5,7 +5,7 @@ import com.onpath.app.cells.CellState
 import com.onpath.strings.*
 
 /**
- * How much one load is, in the one line every download says (owner 2026-12-25: whenever the app loads something, the size
+ * How much one load is, in the one line every download says (owner: whenever the app loads something, the size
  * stands there): map areas, their region packages and routing data in one sum. Every size known: „23 MB“ before, „8 von
  * 23 MB“ while it loads. A size not known yet (the server still builds the area): „unter 60 MB“ – the largest measured, never a
  * guess at the likely size –, and once bytes come „8 MB geladen, insgesamt unter 60 MB“: the whole is never left out. Pure.
@@ -72,8 +72,8 @@ data class LoadAmount(
         fun up(bytes: Long): Int = ((bytes + MB - 1) / MB).toInt()
 
         /**
-         * The largest [n] neighbouring map areas together with their region package, rounded up (all 4,830 built areas measured
-         * 2026-12-25: 57 MB Paris, 83, 107, 127 MB Holland); every further one 30 MB.
+         * The largest [n] neighbouring map areas together with their region package, rounded up (all 4,830 built areas
+         * measured: 57 MB Paris, 83, 107, 127 MB Holland); every further one 30 MB.
          */
         private val NEW_AREAS_MB = intArrayOf(0, 60, 85, 110, 130)
         private const val FURTHER_AREA_MB = 30

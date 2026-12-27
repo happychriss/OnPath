@@ -74,7 +74,7 @@ class RoundTripSuggestE2ETest : E2EBase() {
         assertNotNull("OK without both: the hint", findFresh(By.text(Txt.s(Res.string.suggest_ui_size_missing)), 5_000))
         assertTrue("the sheet stays, no search", read { it.suggest.wishOpen } && asks.isEmpty())
         shot("suggest-wish-missing")
-        // field bug (Chriss 2026-12-20): − on the „egal“ time did nothing – it is one step below the usual, etwa 1,5 h
+        // field bug (Chriss): − on the „egal“ time did nothing – it is one step below the usual, etwa 1,5 h
         tapDesc(Res.string.suggest_ui_time_less)
         waitUntil("− on „egal“ = etwa 1,5 h", 3_000) { read { it.suggest.wish!!.hours } == 1.5 }
         // the first + = the usual length; the time's first + = etwa 2 h and the length is „egal“ again
@@ -89,7 +89,7 @@ class RoundTripSuggestE2ETest : E2EBase() {
         waitUntil("− = 7,5 h", 3_000) { read { it.suggest.wish!!.hours } == 7.5 }
         tapDesc(Res.string.suggest_ui_time_more)
         waitUntil("the first tap on + after the hold counts: 8 h", 3_000) { read { it.suggest.wish!!.hours } == SuggestAbout.H_MAX }
-        // the first + on the „egal“ ascent = the flat value (owner 2026-12-26), then holding + counts up from there
+        // the first + on the „egal“ ascent = the flat value (owner), then holding + counts up from there
         tapDesc(Res.string.suggest_ui_up_more)
         waitUntil("+ on the „egal“ ascent = FLAT", 3_000) { read { it.suggest.wish!!.ascent } == SuggestAbout.FLAT }
         assertNotNull("the flat text shown", findFresh(By.text(Txt.s(Res.string.suggest_ui_ascent_flat)), 3_000))

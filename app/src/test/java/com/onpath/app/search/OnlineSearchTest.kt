@@ -136,7 +136,7 @@ class OnlineSearchTest {
         val de = pl("d", "Hauptstraße 10", "Peißenberg", "DE", 47.8, 11.07)
         val it = pl("i", "Hauptstraße 10", "Terlan", "IT", 46.53, 11.25)
         assertEquals("i", OnlineRanking.rank(listOf(de, it), 46.67, 11.16, "IT", emptySet()).first().id)
-        // Photon knows no position (Chriss 2026-12-26): its answer comes by importance, the namesake nearby may be its last
+        // Photon knows no position (Chriss): its answer comes by importance, the namesake nearby may be its last
         // row – 60 km away it still leads the ones 500 km away, in the provider's order and as shown (near Hilden)
         val far = (1..19).map { pl("f$it", "Schloss Burg", "Ort $it", "DE", 47.5 + it * 0.01, 11.0, "castle") }
         val near = pl("n", "Schloss Burg", "Solingen", "DE", 51.17, 7.80, "castle")

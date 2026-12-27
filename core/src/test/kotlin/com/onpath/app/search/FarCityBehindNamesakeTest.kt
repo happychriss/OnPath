@@ -11,7 +11,7 @@ import java.io.File
  * italien“. Photon's answers recorded 2026-12-06 from a rough position in the middle of Germany (Kassel, 51.30 / 9.51):
  * with the places request biased like the normal one (zoom 12), the five place rows are all German („Rom“ hamlet, Romrod,
  * Rommerode …) – Rome itself is not in either answer, so no ranking can bring it back. The places request is there for far
- * cities (owner 2026-11-27, „Berlin“ near Hilden). Since 2026-12-26 no request carries a position. Since 2026-12-23
+ * cities (owner, „Berlin“ near Hilden). Since 2026-12-26 no request carries a position. Since 2026-12-23
  * (captain, with the world's towns in the app): a place within 30 km leads its namesakes, farther away the larger one does.
  */
 class FarCityBehindNamesakeTest {

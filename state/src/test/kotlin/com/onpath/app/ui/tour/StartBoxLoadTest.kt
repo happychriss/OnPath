@@ -12,7 +12,7 @@ import java.util.Locale
 /**
  * The box before „Los geht’s“ while the route's maps load (Chriss 2026-12-03 22:50 „ich mag V1A“): the bar and the line
  * come from the map wait behind the orange sign ([MapLoadUi]) – how much of it, the time only when it is known and only at the
- * bar's right end (Chriss 2026-12-06, Fassung C: „Noch ca. 2 Min.“), without a network a grey bar and the sentence „Offline: 3 von 7
+ * bar's right end (Chriss, Fassung C: „Noch ca. 2 Min.“), without a network a grey bar and the sentence „Offline: 3 von 7
  * Karten da …“.
  */
 class StartBoxLoadTest {

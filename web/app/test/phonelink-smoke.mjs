@@ -139,7 +139,7 @@ const overlayGone = (page) => page.waitForFunction(() => !document.getElementByI
       left: r.left, right: r.right };
   });
   check(!!card && card.bar && card.pct === '', `phone, link loading: a bar, no number (VISION 2026-11-27) ("${card?.pct}")`);
-  // the wait window in the sheet's place (Chriss 2026-12-26): whole on screen at the lower edge, nothing of the sheet beside it
+  // the wait window in the sheet's place (Chriss): whole on screen at the lower edge, nothing of the sheet beside it
   check(!!card && card.bottom > card.high - 20 && card.bottom <= card.high && card.top >= card.barBottom && card.left >= 0 && card.right <= 412 && card.sheet === '0',
     `phone, link loading: the window stands at the lower edge in the sheet's place, clear of the top bar (${JSON.stringify(card)})`);
   const peek = await page.evaluate(() => document.getElementById('sheet').getBoundingClientRect().height / innerHeight);

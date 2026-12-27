@@ -20,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** The first start's map sheet ([WaitWindowView], owner 2026-12-25): loading (German, English), folded out while the server builds, slow, offline. */
+/** The first start's map sheet ([WaitWindowView], owner): loading (German, English), folded out while the server builds, slow, offline. */
 abstract class FirstMapWhyShots(fontScale: Float) {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = fontScale), showSystemUi = false)

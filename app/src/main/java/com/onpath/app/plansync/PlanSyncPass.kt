@@ -230,7 +230,7 @@ class PlanSyncPass(
             }
         }
         // linked but not in the tours: deleted for good by the user (the note says so) → a tombstone, then the link goes; without
-        // the note the tour was lost here (a corrupt database replaced by an empty one, 2026-12-26) → the import brings it back
+        // the note the tour was lost here (a corrupt database replaced by an empty one) → the import brings it back
         val missing = links.all.toList().filter { (id, uuid) -> uuid !in byUuid && !links.isPending(id) }
         if (missing.isEmpty()) return
         val byUser = try { store.deletedForGood() } catch (e: Exception) {

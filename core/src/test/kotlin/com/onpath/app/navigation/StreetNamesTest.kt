@@ -31,7 +31,7 @@ class StreetNamesTest {
 
     /**
      * The voice says what stands on the sign: a name in the app's language only when it is one part of the local name (South
-     * Tyrol), else the local name – its FIRST part when there are several (captain 2026-12-09, 2026-12-26).
+     * Tyrol), else the local name – its FIRST part when there are several (captain, 2026-12-26).
      */
     @Test fun theNameOnTheSignIsSaid() {
         assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "minor", "name" to "Laurinstraße", "name_de" to "Laurinstraße"), "de"))

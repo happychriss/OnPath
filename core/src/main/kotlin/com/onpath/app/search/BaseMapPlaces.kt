@@ -1,8 +1,7 @@
 package com.onpath.app.search
 
-import com.onpath.app.cells.CellId
+import com.onpath.app.cells.Mvt
 import com.onpath.app.cells.PmTiles
-import com.onpath.app.cells.ProtoReader
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import java.io.File
@@ -103,72 +102,15 @@ object BaseMapPlaces {
     }
 
     /** Trail-name lines (layer "trailnames", t = "n") of one tile → [out]. */
-    fun decodeTrailNames(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<TrailName>) {
-        val r = ProtoReader(b, 0, b.size)
-        while (r.more()) {
-            val (field, wire) = r.key()
-            if (field != 3 || wire != 2) { r.skip(wire); continue }
-            val (start, end) = r.slice()
-            var name: String? = null
-            val keys = ArrayList<String>(); val values = ArrayList<Any?>()
-            val feats = ArrayList<Long>()
-            var extent = 4096
-            val lr = ProtoReader(b, start, end)
-            while (lr.more()) {
-                val (f, w) = lr.key()
-                when {
-                    f == 1 && w == 2 -> name = lr.string()
-                    f == 2 && w == 2 -> { val (s, e) = lr.slice(); feats += (s.toLong() shl 32) or e.toLong() }
-                    f == 3 && w == 2 -> keys += lr.string()
-                    f == 4 && w == 2 -> { val (s, e) = lr.slice(); values += decodeValue(b, s, e) }
-                    f == 5 && w == 0 -> extent = lr.varint().toInt()
-                    else -> lr.skip(w)
-                }
-            }
-            if (name != "trailnames") continue
-            for (fe in feats) {
-                val fr = ProtoReader(b, (fe ushr 32).toInt(), (fe and 0xffffffffL).toInt())
-                var type = 0; var tags: IntArray? = null; var geom: IntArray? = null
-                while (fr.more()) {
-                    val (f, w) = fr.key()
-                    when {
-                        f == 2 && w == 2 -> tags = fr.packed()
-                        f == 3 && w == 0 -> type = fr.varint().toInt()
-                        f == 4 && w == 2 -> geom = fr.packed()
-                        else -> fr.skip(w)
-                    }
-                }
-                if (type != 2 || geom == null) continue
-                val props = HashMap<String, Any?>()
-                tags?.let { t -> var i = 0; while (i + 1 < t.size) { keys.getOrNull(t[i])?.let { k -> props[k] = values.getOrNull(t[i + 1]) }; i += 2 } }
-                if (props["t"] != "n") continue
-                val label = (props["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
-                val pts = lineVertices(geom)
-                if (pts.isEmpty()) continue
-                val (px, py) = pts[pts.size / 2]
-                if (px < 0 || py < 0 || px >= extent || py >= extent) continue // middle in the buffer: neighbour's piece
-                val len = (props["len"] as? Number)?.toDouble() ?: 0.0
-                out += TrailName(label, CellId.latOf(y + py.toDouble() / extent, z), CellId.lonOf(x + px.toDouble() / extent, z), len)
-            }
+    fun decodeTrailNames(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<TrailName>) =
+        Mvt.features(b, setOf("trailnames"), Mvt.LINE) { f ->
+            if (f.props["t"] != "n") return@features
+            val label = (f.props["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@features
+            val pts = f.parts().firstOrNull() ?: return@features // one part is enough for a search point
+            val (px, py) = pts[pts.size / 2]
+            if (f.inBuffer(px, py)) return@features // middle in the buffer: neighbour's piece
+            out += TrailName(label, f.lat(py, y, z), f.lon(px, x, z), (f.props["len"] as? Number)?.toDouble() ?: 0.0)
         }
-    }
-
-    /** Vertices (tile coordinates) of the first part of an MVT line geometry. */
-    fun lineVertices(geom: IntArray): List<Pair<Int, Int>> {
-        val pts = ArrayList<Pair<Int, Int>>()
-        var i = 0; var cx = 0; var cy = 0
-        while (i < geom.size) {
-            val cmd = geom[i] and 7; val count = geom[i] ushr 3; i++
-            if (cmd == 1 && pts.isNotEmpty()) break // second part: one is enough for a search point
-            if (cmd != 1 && cmd != 2) break
-            repeat(count) {
-                if (i + 1 >= geom.size) return pts // truncated geometry
-                cx += ProtoReader.zigzag(geom[i]); cy += ProtoReader.zigzag(geom[i + 1]); i += 2
-                pts += cx to cy
-            }
-        }
-        return pts
-    }
 
     /** Same name within 300 m (tile buffers, bilingual duplicates): keep one. */
     fun dedupe(items: List<Item>): List<Item> {
@@ -181,63 +123,13 @@ object BaseMapPlaces {
         return out
     }
 
-    // ---------------- Mapbox Vector Tile (points of two layers) ----------------
-
-    fun decodeTile(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<Item>) {
-        val r = ProtoReader(b, 0, b.size)
-        while (r.more()) {
-            val (field, wire) = r.key()
-            if (field == 3 && wire == 2) { val (s, e) = r.slice(); decodeLayer(b, s, e, z, x, y, out) } else r.skip(wire)
+    /** The places and peaks of one tile → [out]. */
+    fun decodeTile(b: ByteArray, z: Int, x: Int, y: Int, out: MutableList<Item>) =
+        Mvt.features(b, setOf("place", "mountain_peak"), Mvt.POINT) { f ->
+            val (px, py) = f.point() ?: return@features
+            if (f.inBuffer(px, py)) return@features // belongs to a neighbour
+            toItem(f.props, f.layer == "mountain_peak", f.lon(px, x, z), f.lat(py, y, z))?.let { out += it }
         }
-    }
-
-    private fun decodeLayer(b: ByteArray, start: Int, end: Int, z: Int, x: Int, y: Int, out: MutableList<Item>) {
-        // First pass: name, keys, values, extent; remember feature slices.
-        var name: String? = null
-        val keys = ArrayList<String>(); val values = ArrayList<Any?>()
-        val feats = ArrayList<Long>()
-        var extent = 4096
-        val r = ProtoReader(b, start, end)
-        while (r.more()) {
-            val (field, wire) = r.key()
-            when {
-                field == 1 && wire == 2 -> {
-                    name = r.string()
-                    if (name != "place" && name != "mountain_peak") return
-                }
-                field == 2 && wire == 2 -> { val (s, e) = r.slice(); feats += (s.toLong() shl 32) or e.toLong() }
-                field == 3 && wire == 2 -> keys += r.string()
-                field == 4 && wire == 2 -> { val (s, e) = r.slice(); values += decodeValue(b, s, e) }
-                field == 5 && wire == 0 -> extent = r.varint().toInt()
-                else -> r.skip(wire)
-            }
-        }
-        val isPeak = name == "mountain_peak"
-        if (name == null) return
-        for (f in feats) {
-            val s = (f ushr 32).toInt(); val e = (f and 0xffffffffL).toInt()
-            val fr = ProtoReader(b, s, e)
-            var type = 0
-            var tags: IntArray? = null
-            var geom: IntArray? = null
-            while (fr.more()) {
-                val (field, wire) = fr.key()
-                when {
-                    field == 2 && wire == 2 -> tags = fr.packed()
-                    field == 3 && wire == 0 -> type = fr.varint().toInt()
-                    field == 4 && wire == 2 -> geom = fr.packed()
-                    else -> fr.skip(wire)
-                }
-            }
-            if (type != 1 || geom == null || geom.size < 3 || (geom[0] and 7) != 1) continue
-            val px = ProtoReader.zigzag(geom[1]); val py = ProtoReader.zigzag(geom[2])
-            if (px < 0 || py < 0 || px >= extent || py >= extent) continue // tile buffer: belongs to a neighbour
-            val props = HashMap<String, Any?>()
-            tags?.let { t -> var i = 0; while (i + 1 < t.size) { keys.getOrNull(t[i])?.let { k -> props[k] = values.getOrNull(t[i + 1]) }; i += 2 } }
-            val item = toItem(props, isPeak, CellId.lonOf(x + px.toDouble() / extent, z), CellId.latOf(y + py.toDouble() / extent, z)) ?: continue
-            out += item
-        }
-    }
 
     private fun toItem(p: Map<String, Any?>, isPeak: Boolean, lon: Double, lat: Double): Item? {
         fun s(k: String) = (p[k] as? String)?.trim()?.takeIf { it.isNotEmpty() }
@@ -252,23 +144,5 @@ object BaseMapPlaces {
         val alt = OTHER_NAMES.mapNotNull { s(it) }.distinct().filter { it != names.shown }
         val ele = (p["ele"] as? Number)?.toInt()
         return Item(names.shown, alt, kind, sub, lat, lon, ele, names.second)
-    }
-
-    private fun decodeValue(b: ByteArray, s: Int, e: Int): Any? {
-        val r = ProtoReader(b, s, e)
-        var v: Any? = null
-        while (r.more()) {
-            val (field, wire) = r.key()
-            v = when (field) {
-                1 -> r.string()
-                2 -> java.lang.Float.intBitsToFloat(r.fixed32())
-                3 -> java.lang.Double.longBitsToDouble(r.fixed64())
-                4, 5 -> r.varint()
-                6 -> r.varint().let { (it ushr 1) xor -(it and 1) }
-                7 -> r.varint() != 0L
-                else -> { r.skip(wire); v }
-            }
-        }
-        return v
     }
 }

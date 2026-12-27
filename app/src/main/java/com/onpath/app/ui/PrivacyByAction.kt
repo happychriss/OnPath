@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.strings.*
 
 /**
- * Settings → Privacy by what the user does (owner 2026-12-25): per action what you do and which data that needs, short and
+ * Settings → Privacy by what the user does (owner): per action what you do and which data that needs, short and
  * flat – nothing opens. What holds for every row (IP address, Cloudflare, backup) stands once at the end, then the full
  * notice on the website. Checked against the code's network calls, named at each row in [PRIVACY_ACTIONS]. Must not
  * contradict onpath.earth/datenschutz.

@@ -371,20 +371,25 @@ open class PlaceAddState(
         asNewDestination(a.p)
     }
 
+    /** A menu's place becomes a plan point: its name and symbol are kept (the symbol at once, not only after the 5 m index lookup), its pin is taken. */
+    private fun takePlace(poi: Poi): Pair<GeoPoint, TakenPin?> {
+        val p = GeoPoint(poi.lat, poi.lon)
+        host.rememberPlaceName(p, Place.fromPoi(poi).title())
+        host.rememberPoiKind(p, poi.kind)
+        return p to host.takePin(poi.lat, poi.lon)?.let { TakenPin(it, p) }
+    }
+
     /** The bookkeeping of a place taken from its menu (name, pin, candidate fit), then [edit] with its point. */
     private fun addPoiWith(poi: Poi, how: String, edit: (GeoPoint) -> Unit) {
         val candidate = host.isCandidate(poi)
         host.closeMapOverlays()
         val idx = host.stopIndexAt(poi.lat, poi.lon)
         if (idx >= 0) { host.openPointMenu(idx, via = "POI that is a stop"); return }
-        val p = GeoPoint(poi.lat, poi.lon)
-        host.rememberPlaceName(p, Place.fromPoi(poi).title())
-        host.rememberPoiKind(p, poi.kind)
-        val pin = host.takePin(poi.lat, poi.lon)
+        val (p, pin) = takePlace(poi)
         plan.pin(p)
         val before = waypoints.size
         if (candidate) fittingPlaceAdd { edit(p) } else edit(p)
-        planEdit.pinTaken = pin?.let { TakenPin(it, p) }
+        planEdit.pinTaken = pin
         Problems.trace("plan", "Place menu: \"${poi.name ?: poi.kind}\" $how (plan $before → ${waypoints.size} points)")
     }
 
@@ -422,14 +427,11 @@ open class PlaceAddState(
         host.closeMapOverlays()
         val start = host.fromMeStart() ?: return // the menu only offers this with a usable position
         if (waypoints.isNotEmpty()) { addPoiPoint(poi); return }
-        val p = GeoPoint(poi.lat, poi.lon)
-        host.rememberPlaceName(p, Place.fromPoi(poi).title())
-        host.rememberPoiKind(p, poi.kind)
-        val pin = host.takePin(poi.lat, poi.lon)
+        val (p, pin) = takePlace(poi)
         plan.pin(p)
         plan.approxStart(start.p, start.approxM)
         planEdit.change { add(start.p); add(p) }
-        planEdit.pinTaken = pin?.let { TakenPin(it, p) }
+        planEdit.pinTaken = pin
         Problems.trace("plan", "Go here from my location: \"${poi.name ?: poi.kind}\" (plan 0 → ${waypoints.size} points)")
     }
 
@@ -439,13 +441,10 @@ open class PlaceAddState(
         host.closeMapOverlays()
         val idx = host.stopIndexAt(poi.lat, poi.lon)
         if (idx >= 0) { host.openPointMenu(idx, via = "POI that is a stop"); return }
-        val p = GeoPoint(poi.lat, poi.lon)
-        host.rememberPlaceName(p, Place.fromPoi(poi).title())
-        host.rememberPoiKind(p, poi.kind) // the symbol at once, not only after the 5 m index lookup
-        val pin = host.takePin(poi.lat, poi.lon)
+        val (p, pin) = takePlace(poi)
         val before = waypoints.size
         if (candidate) fittingPlaceAdd { addPoint(p, lineSnapM, onPoi = true) } else addPoint(p, lineSnapM, onPoi = true)
-        planEdit.pinTaken = pin?.let { TakenPin(it, p) }
+        planEdit.pinTaken = pin
         Problems.trace("plan", "POI menu: \"${poi.name ?: poi.kind}\" added to the route (plan $before → ${waypoints.size} points)")
     }
 

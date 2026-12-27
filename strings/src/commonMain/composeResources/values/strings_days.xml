@@ -64,7 +64,6 @@
     <string name="days_profile_day">Elevation profile · %1$s</string>
     <string name="days_gap_title">Day %1$d can't be calculated</string>
     <string name="days_gap_noway">There is no path for “%3$s” from point %1$d to point %2$d. Move point %1$d onto a path or road or add a point in between.</string>
-    <string name="days_gap_notrouted">The route from point %1$d to point %2$d could not be calculated.</string>
     <string name="days_gap_failed">The route from point %1$d to point %2$d could not be calculated.</string>
     <string name="days_chip_hours">%1$s h / day</string>
     <string name="days_chip_ascent">%1$s m ↑ / day</string>

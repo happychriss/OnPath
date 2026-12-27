@@ -83,8 +83,10 @@ export interface SearchHost {
   fitPadding(): maplibregl.PaddingOptions;
 }
 
-/** What the page can do with the found place's menu: close it (a map click elsewhere) and ask whether it is open. */
-/** [close] closes the menu only – the found place's pin stays (app 2026-11-02); [removePin] takes the pin away too (Escape). */
+/**
+ * What the page can do with the found place's menu: [close] it (a map click elsewhere; the pin stays), ask whether it is
+ * open; [removePin] takes the pin away too (Escape).
+ */
 export interface PlaceCard { close(): void; isOpen(): boolean; removePin(): void;
   /** The pin of [hit] again, without its menu (the app's TakenPin: a Cancel took back the add of this place). */
   showPin(hit: Hit): void; hasPin(): boolean;
@@ -414,14 +416,15 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       if (byHand) { nameHeld = false; showName(); console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };
-    // a park with its area (Photon's extent): the whole park in the free room (captain 2026-12-11 – who looks for a park
+    const flyTo = (center: maplibregl.LngLatLike, zoom: number, offset?: [number, number]) =>
+      map.flyTo({ center, zoom, ...(offset && { offset }), padding: NO_PADDING, duration: flightMs(map, center, zoom, 700) });
+    // a park with its area (Photon's extent): the whole park in the free room (captain – who looks for a park
     // wants to see it, not a corner at zoom 14); the pin at its point stays
     const ext = h.extent;
-    if (ext && ext.every(Number.isFinite) && ext[2] > ext[0] && ext[3] > ext[1]) {
-      const cam = map.cameraForBounds([[ext[0], ext[1]], [ext[2], ext[3]]], { padding: host.fitPadding(), maxZoom: 14 });
-      if (cam?.zoom != null) map.flyTo({ center: cam.center, zoom: cam.zoom, padding: NO_PADDING, duration: flightMs(map, cam.center ?? [h.lon, h.lat], cam.zoom, 700) });
-      else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING, duration: flightMs(map, [h.lon, h.lat], Math.max(map.getZoom(), 14), 700) });
-    } else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING, duration: flightMs(map, [h.lon, h.lat], Math.max(map.getZoom(), 14), 700) });
+    const cam = ext && ext.every(Number.isFinite) && ext[2] > ext[0] && ext[3] > ext[1]
+      ? map.cameraForBounds([[ext[0], ext[1]], [ext[2], ext[3]]], { padding: host.fitPadding(), maxZoom: 14 }) : undefined;
+    if (cam?.center && cam.zoom != null) flyTo(cam.center, cam.zoom);
+    else flyTo([h.lon, h.lat], Math.max(map.getZoom(), 14), offsetTo(tx, ty, w, hh));
     if (map.isMoving()) map.once('moveend', arrived); else arrived();
   };
 
@@ -442,7 +445,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
-    // the pin goes, the plan and the map stay as they are (the app's cancelFoundPlace, Chriss 2026-12-25)
+    // the pin goes, the plan and the map stay as they are (the app's cancelFoundPlace, Chriss)
     const cancel: MenuItem = { icon: 'close', label: t('common_cancel'), act: removePin };
     // an add takes the place: its pin goes (the app: the mark stays until the place is added)
     const adds = (m: MenuItem): MenuItem => ({ ...m, act: (b) => { removePin(); m.act(b); } });

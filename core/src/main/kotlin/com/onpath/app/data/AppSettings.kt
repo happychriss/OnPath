@@ -107,7 +107,6 @@ data class AppSettings(
     val navLock: Boolean get() = HoldSetting.locked(navHoldMs)
 
     companion object {
-        val OFF_ROUTE_CHOICES = listOf(25, 40, 75)
         const val MARKED_TRAILS_LESS = MarkedTrails.LESS
         const val MARKED_TRAILS_STANDARD = MarkedTrails.STANDARD
         const val MARKED_TRAILS_MORE = MarkedTrails.MORE

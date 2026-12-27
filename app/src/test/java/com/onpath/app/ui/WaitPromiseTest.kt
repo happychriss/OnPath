@@ -116,7 +116,7 @@ class WaitPromiseTest {
         assertTrue("not at 99 after 2 minutes of joining: ${shown[150]}", shown[150] < 99)
         assertStandsAtMost("long join", shown.take(200), 45)
         assertEquals("taking a bit longer…", uis[200].line)
-        // the bar itself: the bytes, then – nothing of the join is measured – the calm running bar (captain 2026-12-26)
+        // the bar itself: the bytes, then – nothing of the join is measured – the calm running bar (captain)
         assertEquals("15 of 30 MB", 0 to 50, uis[15].window.pieces to uis[15].window.percent)
         assertTrue("the join runs", uis.drop(30).all { it.window.pieces == 1 && it.window.pieceFill < 0f })
     }
@@ -241,7 +241,7 @@ class WaitPromiseTest {
     }
 
     /** Review step 6, finding 1: the filled pieces never run behind the finished legs, and never all full before the
-     * route is there (Chriss 2026-12-26, „Fortschritt nicht korrekt“): a search at its goal leaves its piece open, „prüfen“ runs. */
+     * route is there (Chriss, „Fortschritt nicht korrekt“): a search at its goal leaves its piece open, „prüfen“ runs. */
     @Test fun filledPiecesAreRealLegsAndNeverFullBeforeTheRoute() {
         val mem = ProgressMemory.InMemory().apply { routeCheck = 0.3 }
         val rw = RouteWait(mem)

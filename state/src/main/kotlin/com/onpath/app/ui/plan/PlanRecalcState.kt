@@ -444,7 +444,7 @@ open class PlanRecalcState(
     /**
      * [res] while routing data on the way loads ([post]): the router knew only what is on the phone. Its „no way“ is no answer, and
      * neither is a way round what is missing: such a leg waits (straight, blue dashed, no numbers) until the run after the data,
-     * instead of being red or taking another way first (owner 2026-12-25, route-not-ready rule 2). When nothing comes (no
+     * instead of being red or taking another way first (owner, route-not-ready rule 2). When nothing comes (no
      * network, the load failed) the router's answer stays, and on a tour, whose plan is not run again when data arrives.
      * The same object = nothing waits. Main thread.
      */

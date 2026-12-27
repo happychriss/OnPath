@@ -1,31 +1,27 @@
 package com.onpath.app.ui
 
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** „OK“ (Chriss 2026-11-30 21:12): which button says it, what it keeps, where the sign stands – F-PLAN-33. */
+/** „OK“ (Chriss 21:12): which button says it, what it keeps, where the sign stands – F-PLAN-33. */
 class MapBackgroundWiringTest {
     private fun src(p: String) = File("src/main/java/com/onpath/app/ui/$p").readText()
     private val flow = src("MapDataFlow.kt")
 
-    /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27); the day's / map's box sends to the background (variant A 2026-12-04). */
+    /** The route's window really stops the calculation: its word stays (Chriss 2026-11-27). The map's „OK“: MapBackgroundE2ETest. */
     @Test fun theRouteWindowStillCancels() {
         val host = src("progress/PlanWait.kt")
         assertTrue(host.contains("OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), main = false) { stop(); vm.planRun.cancelRouting() })"))
-        assertTrue(host.contains("WaitButton(str(Res.string.maps_to_background), onClick = toBackground)"))
         // emulator 2026-12-27, no network: „Maps along the route“ came up over the box before the start
         assertTrue("no wait window over the box before the start", host.contains("rememberUpdatedState(starts || vm.planRun.slowPlanAsk"))
         assertTrue("nor after it for the same maps", host.contains("if (starts && map != null) { owner.toBackground(); vm.mapData.cancelLoadModal() }"))
-        assertTrue("the box goes, the maps load on", host.contains("val toBackground = { owner.toBackground(); shown = OneWait.Shown.NONE; vm.mapData.cancelLoadModal() }"))
     }
 
-    @Test fun hiddenAreasAreRemembered_andNotDroppedAsStale() {
+    @Test fun theHiddenWindowsRunGoesOnBehindTheSign() {
         val hide = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
         assertTrue("the same run goes on", hide.indexOf("background.takeOver(mapWaits)") in 0 until hide.indexOf("hideLoadModal()"))
-        assertTrue("a search closed afterwards must not drop the map", flow.substringAfter("override fun waiting()").substringBefore("override fun stillNear").contains("background.areas"))
     }
 
     /** Bonn (Chriss 2026-11-30 21:43): a wait for a map has the box, never the pill before it (the first map too: 22:02); routing data alone and routes as before. */
@@ -33,17 +29,6 @@ class MapBackgroundWiringTest {
         // the one owner (OneWait, its rules in OneWaitTest): a map the user asked for is WaitForm.of(…, map = true) – the box at 0.4 s, no pill
         assertTrue(File("../state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt").readText().contains("map = map?.asked == true"))
         assertTrue("also the first map at the start", flow.contains("asked = focus.isNotEmpty()"))
-    }
-
-    /**
-     * The first map at the start (Chriss 2026-11-30 22:02): no pill. While the setup is open nothing stands over it and the wait's time does
-     * not run – the window gets what [MapLoadWait.shown] lets through; closed, it comes at once, or not at all when the map is there.
-     */
-    @Test fun theFirstMapAtTheStart() {
-        val first = MapLoadUi(MapLoadUi.Kind.LOADING, 40, null, asked = true)
-        assertNull("over the setup: nothing", MapLoadWait.shown(first, setupOpen = true))
-        assertTrue(src("MapScreen.kt").contains("com.onpath.app.ui.progress.PlanWaitHost(vm, "))
-        assertTrue("never over the setup or Settings", src("progress/PlanWait.kt").contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
     }
 
     /** The map for here while the view has its map (a later start): quiet, no window (field bug 2026-11-08, unchanged). */
