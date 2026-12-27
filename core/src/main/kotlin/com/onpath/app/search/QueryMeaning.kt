@@ -90,7 +90,7 @@ class QueryMeaning(val tokens: List<String>) {
                 when {
                     kind in w.main || kind in w.named && (says || w.cuisine and cuisine != 0) -> {
                         s = if (kind in w.main) 1.0 else SAYS_KIND; right = true; if (!w.landscape) sort = true
-                        if (!says && w.cuisine and cuisine == 0) plain = maxOf(plain, w.narrow)
+                        if (!says && w.cuisine and cuisine == 0 && (w.standIns.isEmpty() || kind in w.standIns)) plain = maxOf(plain, w.narrow)
                     }
                     // only a kind: a name never finds it by a mistake or a piece inside a word („Fähre“ is no „Fahrradladen“,
                     // „Burg“ no „RothenburgMuseum“)
@@ -180,19 +180,20 @@ class QueryMeaning(val tokens: List<String>) {
 }
 
 /** A word that names a kind. [main]: what it means; [named]: these too when their name says it. [narrow]: what a place of
- *  [main] loses whose name does not say the word: it may be another sort. [cuisine]: what is served says it as well. */
-class KindWord(val main: Set<String>, val named: Set<String>, val narrow: Double, val landscape: Boolean, val cuisine: Int) { val all get() = main + named }
+ *  [main] loses whose name does not say the word: it may be another sort; with [standIns] only these lose it – they answer
+ *  where the installed map does not know the kind yet („Tram“ on a map built before the tram stops). [cuisine]: what is served says it as well. */
+class KindWord(val main: Set<String>, val named: Set<String>, val narrow: Double, val landscape: Boolean, val cuisine: Int, val standIns: Set<String> = emptySet()) { val all get() = main + named }
 
 /** The words for kinds in German, English, Italian and French ([SearchText.normalize]d). */
 object KindWords {
     private val words = HashMap<String, KindWord>()
 
-    private fun add(main: String, text: String, named: String = "", narrow: Double = 0.0, landscape: Boolean = false, cuisine: Int = 0) {
+    private fun add(main: String, text: String, named: String = "", narrow: Double = 0.0, landscape: Boolean = false, cuisine: Int = 0, standIns: String = "") {
         fun set(s: String) = s.split(' ').filter { it.isNotEmpty() }.toSet()
         for (w in text.split(',')) {
             val k = SearchText.normalize(w)
             val o = words[k]
-            words[k] = KindWord(o?.main.orEmpty() + set(main), o?.named.orEmpty() + set(named), narrow, landscape, cuisine)
+            words[k] = KindWord(o?.main.orEmpty() + set(main), o?.named.orEmpty() + set(named), narrow, landscape, cuisine, set(standIns))
         }
     }
 
@@ -200,7 +201,7 @@ object KindWords {
         add("train", "bahnhof, bahnhöfe, bhf, bahn, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, " +
             "u-bahn, u bahn, ubahn, metro, subway")
         add("train", "hauptbahnhof, hbf", narrow = 0.3) // the station called so first (search service 3ff467b97)
-        add("tram", "tram, trams, straßenbahn, straßenbahnhaltestelle, tramway, tram stop, tramhaltestelle", named = "train bus")
+        add("tram train bus", "tram, trams, straßenbahn, straßenbahnhaltestelle, tramway, tram stop, tramhaltestelle", narrow = 0.2, standIns = "train bus")
         add("train bus", "postaja")
         add("train", "železniška postaja")
         add("bus tram train", "öffis, öpnv, nahverkehr, public transport")
