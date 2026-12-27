@@ -76,7 +76,7 @@ def known(t):
 def kind_of(t):
     if t.get("railway") in ("station", "halt") and t.get("station") != "funicular" and t.get("usage") != "tourism":
         return "train"
-    if t.get("aerialway") in LIFT or t.get("railway") == "station" and t.get("station") == "funicular":
+    if t.get("aerialway") in LIFT or t.get("railway") == "funicular" or t.get("railway") == "station" and t.get("station") == "funicular":
         return "lift"
     if t.get("historic") == "castle":
         return "castle"
@@ -98,7 +98,7 @@ def kind_of(t):
 def goal(t):
     """What a place to go is, if it has a name or is of use without."""
     kind = kind_of(t)
-    return kind if "name" in t or kind in NAMELESS and t.get("aerialway", "station") == "station" else None
+    return kind if "name" in t or kind in NAMELESS and t.get("aerialway", "station") == "station" and t.get("railway") != "funicular" else None
 
 
 def street_of(t):
@@ -212,7 +212,7 @@ def read(pbf):
             n = len(o.nodes)
             try:  # the middle of a road; of a building the middle between two corners across
                 a, b = o.nodes[n // 2].location, o.nodes[0 if n > 3 and o.nodes[0].ref == o.nodes[-1].ref else n // 2].location
-                if t.get("aerialway") in LIFT:  # where one gets in: its lower end is drawn first
+                if t.get("aerialway") in LIFT or t.get("railway") == "funicular":  # where one gets in: its lower end is drawn first
                     a = b = o.nodes[0].location
                 la, lo = (a.lat + b.lat) / 2, (a.lon + b.lon) / 2
             except osmium.InvalidLocationError:  # expected: nodes beyond the edge of the extract
@@ -312,7 +312,7 @@ def main(pbf, out, cc):
     small = os.path.join(out, cc + ".small.osm.pbf")
     os.makedirs(os.path.join(out, cc), exist_ok=True)
     subprocess.run(["osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, pbf, "nwr/addr:housenumber", "w/addr:interpolation", "w/highway=" + ",".join(ROAD + [r + "_link" for r in ROAD[:5]]),
-                    *(f"nwr/{k}={v}" for k, v in OUTLINES), "nw/railway=halt", "w/aerialway=" + ",".join(LIFT),
+                    *(f"nwr/{k}={v}" for k, v in OUTLINES), "nw/railway=halt", "w/aerialway=" + ",".join(LIFT), "w/railway=funicular",
                     "r/boundary=administrative", "n/place=" + ",".join(PLACE + DISTRICT)], check=True)
     said(f"filtered: {os.path.getsize(small) / 1e6:.0f} of {os.path.getsize(pbf) / 1e6:.0f} MB")
     text, road, house, poi, place, bounds, towns, sights = read(small)
