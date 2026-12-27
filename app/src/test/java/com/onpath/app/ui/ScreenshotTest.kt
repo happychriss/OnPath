@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,6 @@ import org.junit.Rule
 import org.junit.Test
 import com.onpath.strings.plan_leg_direct
 import com.onpath.strings.plan_leg_direct_height
-import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.sin
 import com.onpath.app.domain.plan.LivePlan
 import com.onpath.app.domain.plan.LivePlanRows
@@ -957,35 +957,31 @@ class ScreenshotTest {
     }
 
 
-    /** A POI kind's map symbol cut from the bundled sprite, as PoiSprite.badge does on the phone. */
-    private fun mapSymbol(kind: String): androidx.compose.ui.graphics.ImageBitmap {
-        val json = java.io.File("src/main/assets/${com.onpath.app.poi.PoiSprite.JSON}").readText()
-        val r = com.onpath.app.poi.PoiSprite.rect(json, kind)!!
-        val png = java.io.File("src/main/assets/${com.onpath.app.poi.PoiSprite.PNG}").readBytes()
-        val sheet = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
-        return android.graphics.Bitmap.createBitmap(sheet, r.x, r.y, r.w, r.h).asImageBitmap()
-    }
-
     /**
-     * The POI details (owner 2026-11-17): the header shows the symbol the map draws (the sprite's burger for a snack bar,
-     * not the glyph ♨); the glyph only when the sprite cannot be read.
+     * The POI details (owner 2026-11-17): the header shows the symbol the map draws (a burger for a snack bar,
+     * not the character ♨).
      */
     @Test fun poiDetailsMapSymbol() = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) {
                 com.onpath.app.poi.PoiDetails(
                     com.onpath.app.poi.Poi("n1", "fast_food", "Curry 73", 51.16, 6.94, openingHours = "Mo-Sa 11:00-21:00"),
-                    onClose = {}, symbol = com.onpath.app.poi.PoiSymbol(mapSymbol("fast_food"), true))
+                    onClose = {})
             }
         }
     }
 
-    @Test fun poiDetailsGlyphWhenTheSpriteIsMissing() = paparazzi.snapshot {
+    /** Every kind in the sizes of the lists (30, 36) and the details (44), and those the map has no pictogram for (Chriss 2026-12-27: the bus was a lorry). */
+    @Test fun kindSigns() = paparazzi.snapshot {
+        val kinds = com.onpath.app.poi.PoiKinds.all.map { it.key } + listOf("store", "park", "peak", "saddle", "place", "trail", "address", "street", "other")
         OnPathTheme {
-            Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface)) {
-                com.onpath.app.poi.PoiDetails(
-                    com.onpath.app.poi.Poi("n1", "fast_food", "Curry 73", 51.16, 6.94, openingHours = "Mo-Sa 11:00-21:00"),
-                    onClose = {}, symbol = com.onpath.app.poi.PoiSymbol(null, true))
+            Column(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface).padding(12.dp)) {
+                kinds.chunked(3).forEach { row -> androidx.compose.foundation.layout.Row { row.forEach { k ->
+                    val color = androidx.compose.ui.graphics.Color(com.onpath.app.search.SearchKinds.argb(k))
+                    androidx.compose.foundation.layout.Row(Modifier.weight(1f).padding(vertical = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        for (size in listOf(30, 36, 44)) com.onpath.app.poi.KindSign(k, com.onpath.app.search.SearchKinds.of(k).glyph, color, size.dp, Modifier.padding(end = 2.dp))
+                    }
+                } } }
             }
         }
     }

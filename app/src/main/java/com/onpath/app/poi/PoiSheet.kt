@@ -1,8 +1,5 @@
 package com.onpath.app.poi
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,14 +35,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.onpath.app.ui.OnPathShapes
 import com.onpath.strings.*
 
@@ -56,8 +50,6 @@ import com.onpath.strings.*
  */
 @Composable
 fun PoiDetails(poi: Poi, onClose: () -> Unit, modifier: Modifier = Modifier,
-               /** The map's symbol of the POI's kind (the sprite badge, owner); the glyph when it is missing. */
-               symbol: PoiSymbol = rememberPoiSymbol(poi.kind),
                /**
                 * Plan only (owner, picture ort-info-aktionen): the hold menu's rows of this place in
                 * place of the Google button (Google Maps is their last, calm row); null = read-only, Google Maps alone.
@@ -75,21 +67,9 @@ fun PoiDetails(poi: Poi, onClose: () -> Unit, modifier: Modifier = Modifier,
             .padding(bottom = 16.dp)
             .navigationBarsPadding()
     ) {
-        // Header: the map's symbol (else colour dot + glyph), title, kind, close
+        // Header: the map's symbol, title, kind, close
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val image = symbol.image
-            when {
-                image != null -> Image(image, contentDescription = null, modifier = Modifier.size(44.dp),
-                    filterQuality = FilterQuality.High)
-                !symbol.ready -> Spacer(Modifier.size(44.dp)) // the sprite is read (a moment, off the main thread)
-                else -> Box(
-                    Modifier.size(44.dp).background(color, CircleShape).border(2.dp, Color.White, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(kind.glyph, color = Color.White, fontSize = if (kind.glyph.length > 1) 13.sp else 20.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-            }
+            KindSign(poi.kind, kind.glyph, color, 44.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(poi.title(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
