@@ -69,7 +69,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     Where it stands (Chriss 2026-12-26, as Apple and Google do it): on a phone a choice, a question or a field to type into
     is the floating card (rule 31) from below, a field above the keyboard, a light veil behind it; only what cannot be
     brought back stands in the middle, with a red button. On a computer everything stands in the middle of the browser window.
-    In the middle on a phone, three only: delete a tour for good, clear all maps, unpair. The building blocks: app
+    In the middle on a phone, three only: delete a tour for good, clear all maps, unpair. And in the planner on a phone
+    My tours and Share with its QR code (Chriss 2026-12-27: „wie vorher“). The building blocks: app
     `FloatDialog` / `FloatSheet` (`ui/common/FloatDialog.kt`), planner `floatDialog` (class `mid` = the middle). One row of
     buttons everywhere, the message box too: the way out grey on the left, the main one coloured on the right, 43 : 57; one alone
     takes the full width, words that do not fit stand under each other with the main one on top; three only for a real three-way question.
@@ -93,7 +94,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 29. While the app is on screen, a tour question is not also posted as a heads-up notification; heads-up only when the
     app is not on screen.
 30. Off route is shown as a card with an arrow for the whole off-route state; the question for a new route comes below
-    it.
+    it and says only what is new („Rückweg wird gesucht…“, „Neue Route gefunden“), never the card's words again (Chriss 2026-12-27).
 
 **Waiting and progress**
 31. One progress design in two forms, in doubt the first: **A – must wait**: one sheet from the bottom, the same frame

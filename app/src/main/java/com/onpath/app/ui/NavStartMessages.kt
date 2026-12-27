@@ -42,11 +42,11 @@ internal fun midStartMessage(p: NavPrompt.MidStart, onLead: () -> Unit, onJoin: 
 
 /**
  * Off the route, the way back still being computed (owner: "erst piep, piep, anbieten, dann gemeinsam
- * suchen"): the question comes at once – "Abseits der Route", how far and where the route is; "Keep original" works
+ * suchen"): the question comes at once – "Rückweg wird gesucht…"; "Abseits der Route", how far and where the route is stand
+ * in the amber card above it, not twice (Chriss 2026-12-27); "Keep original" works
  * at once, "New route" shows a spinner until the way is found (then the normal question, [rerouteMessage]).
  */
-internal fun searchingMessage(o: OffRouteUi, onKeep: () -> Unit): Message =
-    // "Abseits der Route" only: "New route" spins, no waiting sentence (owner)
-    Message(MessageKind.FRAGE, Txt.s(Res.string.nav_off_route), NavText.toRoute(o.toRoute),
+internal fun searchingMessage(onKeep: () -> Unit): Message =
+    Message(MessageKind.FRAGE, NavText.state(NavPrompt.Searching), null,
         listOf(MessageButton(NavText.KEEP, onKeep), MessageButton(NavText.TAKE) {}.apply { busy = true }),
         icon = Icons.Outlined.AltRoute, navigate = true)

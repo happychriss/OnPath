@@ -296,7 +296,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   openSort = sorted ?? (again ? openSort : '');
   if (!again) openAct = host.activity?.() ?? null;
   const actRows = () => host.activityRows?.() ?? [];
-  const d = dialog('plans', `
+  const d = dialog('plans mid', `
     <h2 id="plansTitle">${esc(t('routes_title'))}</h2>
     <label class="plansearch" hidden><span class="sic">${icon('search', 20)}</span><input id="planSearch" type="search" autocomplete="off"
       placeholder="${esc(t('routes_search_hint'))}" aria-label="${esc(t('routes_search_hint'))}"><button id="planSearchClear" class="iconbtn" hidden

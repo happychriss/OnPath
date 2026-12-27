@@ -18,7 +18,7 @@ export function shareDialog(link: string, title: string | null, points: number, 
   const tooMany = points > qrMax;
   const svg = tooMany ? null : qrSvg(link);
   const d = document.createElement('dialog');
-  d.className = 'share';
+  d.className = 'share mid'; // in the middle on a phone too, like My tours (Chriss 2026-12-27)
   const html = `
     <h2>${esc(t('web_share'))}</h2>
     ${svg ? `<p class="scanline">${esc(t('web_share_scan'))}</p>` : ''}
