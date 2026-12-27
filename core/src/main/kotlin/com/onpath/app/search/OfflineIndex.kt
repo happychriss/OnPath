@@ -287,7 +287,7 @@ object SearchRanking {
     /** How [e] fits the typed text ([QueryMeaning.judge]), or null. [near]: the typed words that name the town it is at. */
     fun textMatch(meaning: QueryMeaning, e: OfflineIndex.Entry, near: Int = 0): QueryMeaning.Fit? = meaning.judge(
         e.place.kind, near, KindWords.cuisineOf(e.place.poi?.cuisine), e.place.name != null,
-        named = { if (e.fullNames.any { it == meaning.full }) 2 else if (e.fullNames.any { it.startsWith(meaning.full) }) 1 else 0 },
+        named = { if (e.fullNames.any { it == meaning.full || oneSlipFrom(meaning.tokens, it) }) 2 else if (e.fullNames.any { it.startsWith(meaning.full) }) 1 else 0 },
         soCalled = { e.fullNames.any { meaning.isCalled(it.split(' ')) } },
         country = if (e.country.isEmpty()) null else { i -> val q = meaning.tokens[i]
             if (q in e.country) SearchText.Match.EXACT else if (e.country.any { it.startsWith(q) }) SearchText.Match.PREFIX else SearchText.Match.NONE },
@@ -295,6 +295,18 @@ object SearchRanking {
             for (w in e.words) { val m = SearchText.matchWord(meaning.tokens[i], w); if (m > best) best = m; if (m == SearchText.Match.EXACT) break }
             best },
     )
+
+    /** A whole name [full] is the typed [tokens] but for one typing mistake in one word of [SLIP_NAME]+ letters („Matterhrn“). */
+    fun oneSlipFrom(tokens: List<String>, full: String): Boolean {
+        val words = full.split(' ')
+        if (words.size != tokens.size) return false
+        var slips = 0
+        for (k in words.indices) if (words[k] != tokens[k]) {
+            if (++slips > 1 || tokens[k].length < SLIP_NAME || !SearchText.osaAtMostOne(tokens[k], words[k])) return false
+        }
+        return slips == 1
+    }
+    const val SLIP_NAME = 6
 
     /** How [p], a place that is not of the index, fits every typed word, or null. */
     private fun fits(meaning: QueryMeaning, p: Place) = textMatch(meaning, onlineEntry(p))?.takeIf { it.tier > 0 }
@@ -344,7 +356,7 @@ object SearchRanking {
     const val FAR_TOWN = 0.3
 
     /** The kinds whose name equal to the query leads over every other hit ([textMatch]): places to go to, not shops. */
-    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle")
+    val EXACT_NAME_LEADS = setOf("place", "peak", "saddle", "spring", "waterfall", "hut", "castle", "viewpoint", "lift")
 
     /** Distance penalty in score points: 0 next to you, ~18 at 5 km, ~30 at 20 km. */
     fun distancePenalty(m: Double) = 10.0 * ln(1.0 + m / 1000.0)
@@ -402,20 +414,30 @@ object SearchRanking {
                    centreLat: Double = q.refLat, centreLon: Double = q.refLon): List<SearchHit> {
         val meaning = QueryMeaning(SearchText.tokens(q.text))
         val qFull = meaning.full
-        return places.mapIndexed { i, p ->
-            val match = fits(meaning, p)
+        return places.mapIndexedNotNull { i, p ->
+            val judged = textMatch(meaning, onlineEntry(p))
+            val match = judged?.takeIf { it.tier > 0 }
             val text = match?.text ?: 0.5
-            val tier = match?.tier ?: 1
+            val tier = judged?.tier ?: 1 // 0: of another kind, it stands only where nothing else is found ([mix])
             val d = Geo.distance(q.refLat, q.refLon, p.lat, p.lon)
             val dc = if (centreLat == q.refLat && centreLon == q.refLon) d else Geo.distance(centreLat, centreLon, p.lat, p.lon)
+            val named = p.isNamed(qFull)
+            // only a kind: one near by or none; a part of the words: not from far away – never a place called as typed
+            // („Kneipe“, a hamlet 264 km away; „Brocken“ from Hamburg stays; captain 2026-12-27)
+            if (dc > FAR_ONLINE_M && (if (meaning.surelyKind) !(named && (SearchMerge.isTown(p) || meaning.tokens.size > 1)) /* „Essen“, „Schloss Burg“ */ else !named && (meaning.onlyKind || match == null && p.exact != true)))
+                return@mapIndexedNotNull null
             var score = 100.0 * text + SearchKinds.boost(p.kind, p.sub) - distancePenalty(dc) - 1.5 * i - ONLINE_PENALTY
             if (p.town != null && SearchText.normalize(p.town) in queryTowns) score += QUERY_TOWN_BONUS
             // a town / city named exactly like the query is what was meant, however far – also over a nearby shop of that
-            // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first)
-            if (p.kind == "place" && p.isNamed(qFull)) score += OnlineRanking.EXACT_PLACE_BONUS
-            SearchHit(p, score, tier, d, false, part = p.exact?.not() ?: (match == null))
+            // name (owner's Pixel: „Paris“ from Hilden showed the hairdresser „Paris“ in Düsseldorf first); not for a word for a kind
+            if (p.kind == "place" && named && !meaning.surelyKind) score += OnlineRanking.EXACT_PLACE_BONUS
+            // every typed word fits by our rule: a full match, also where the service did not see a word for the kind („Gipfel Zugspitze“)
+            SearchHit(p, score, tier, d, false, part = if (match != null) false else p.exact?.not() ?: true)
         }.let { inOwnOrder(it) }
     }
+
+    /** Online rows that fit only a word for a kind, or only some words, stay within this distance of the search's centre. */
+    const val FAR_ONLINE_M = 50_000.0
 
     /**
      * OnPath's own search ([OwnSearchProvider]) has weighed town, distance and house number already: its rows keep their order
@@ -591,10 +613,12 @@ object SearchRanking {
      * themselves (owner: rows never move under the finger). The next
      * keystroke re-ranks everything.
      */
-    fun mix(offline: List<SearchHit>, online: List<SearchHit>, keepShown: Boolean = false): List<SearchHit> = when {
-        online.isEmpty() -> offline
-        keepShown && offline.isNotEmpty() -> offline + online.sortedWith(ORDER)
-        else -> (offline + online).sortedWith(ORDER)
+    fun mix(offline: List<SearchHit>, online: List<SearchHit>, keepShown: Boolean = false): List<SearchHit> {
+        if (online.isEmpty()) return offline
+        // places of another kind stand only where nothing else is found ([withoutOthers]), over both lists
+        val fitting = (offline + online).any { it.tier > 0 }
+        val on = if (fitting) online.filter { it.tier > 0 } else online
+        return if (keepShown && offline.isNotEmpty()) offline + on.sortedWith(ORDER) else withoutOthers(offline + on) { it.tier }.sortedWith(ORDER)
     }
 
     /** Every n-th point (plus the last), at most [max] points. */

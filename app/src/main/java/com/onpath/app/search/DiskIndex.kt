@@ -261,7 +261,7 @@ class DiskIndex internal constructor(
                 if (o > 0) any = true
             }
             if (!any) continue // no word of its own: a town alone finds nothing
-            fun fit(near: Int) = meaning.judge(w.kinds[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId) },
+            fun fit(near: Int) = meaning.judge(w.kinds[kc], near, w.cuisine[i].toInt(), w.named[i], { fullNameMatch(w, i, nq, match, exactId, qTokens) },
                 { canBeCalled && isCalled(w, i, rest) }) { MATCHES[best[it]] }
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])
             val (score, tier) = towns.score(fit(0), w.lat[i], w.lon[i], boost[kc], d) { fit(it) } ?: continue
@@ -291,11 +291,17 @@ class DiskIndex internal constructor(
      * spaces ([SearchText.normalize]), so "equals" = the same words, "starts with" = the same words before the last
      * query word, which starts that name word.
      */
-    private fun fullNameMatch(w: WordIndex, i: Int, nq: Int, match: Array<ByteArray>, exactId: IntArray): Int {
+    private fun fullNameMatch(w: WordIndex, i: Int, nq: Int, match: Array<ByteArray>, exactId: IntArray, qTokens: List<String>): Int {
         var res = 0
         for (k in w.nameStart[i] until w.nameStart[i + 1]) {
             val s = w.tokenStart[k]; val len = w.tokenStart[k + 1] - s
             if (len < nq) continue
+            if (len == nq) { // one typing mistake from the whole name: as if typed right ([SearchRanking.oneSlipFrom])
+                var slips = 0
+                for (t in 0 until nq) { val id = w.tokens[s + t]; if (id != exactId[t]) { val q = qTokens[t]
+                    slips = if (slips == 0 && q.length >= SearchRanking.SLIP_NAME && SearchText.osaAtMostOne(q, w.vocab[id])) 1 else 2 } }
+                if (slips == 1) return 2
+            }
             var same = true
             for (t in 0 until nq - 1) if (w.tokens[s + t] != exactId[t]) { same = false; break }
             if (!same) continue

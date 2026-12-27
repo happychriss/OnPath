@@ -26,6 +26,8 @@ class QueryMeaning(val tokens: List<String>) {
     init {
         for (i in 0 until n) {
             if (i + 1 < n) KindWords.of(tokens[i] + " " + tokens[i + 1])?.let { word[i] = it; word[i + 1] = it }
+            // „Kaffee und Kuchen“: one expression, the „und“ only joins
+            if (word[i] == null && i + 2 < n && tokens[i + 1] in AND) KindWords.of(tokens[i] + " " + tokens[i + 2])?.let { word[i] = it; word[i + 2] = it }
             if (word[i] == null && (tokens[i].length > 1 || n > 1)) word[i] = KindWords.of(tokens[i]) // „Meran S“ is its station, an „s“ alone is nothing yet
         }
         begun = tokens.indices.map { if (word[it] == null && it == n - 1) KindWords.begunBy(tokens[it]) else emptySet() }
@@ -80,7 +82,8 @@ class QueryMeaning(val tokens: List<String>) {
             val w = word[i].takeUnless { slip[i] && m >= Match.PREFIX }
             if (w != null && slip[i]) sure = false
             var s = m.score
-            val says = m >= (if (slip[i]) Match.FAR else Match.INFIX) // its name says the word
+            // its name says the word; „Burg“ inside a word is a town's („RothenburgMuseum“), not a castle
+            val says = m >= (if (slip[i]) Match.FAR else if (tokens[i] in INNER_NOT) Match.PREFIX else Match.INFIX)
             if (m != Match.EXACT) exact = false
             if (w != null) {
                 when {
@@ -88,6 +91,9 @@ class QueryMeaning(val tokens: List<String>) {
                         s = if (kind in w.main) 1.0 else SAYS_KIND; right = true; if (!w.landscape) sort = true
                         if (!says && w.cuisine and cuisine == 0) plain = maxOf(plain, w.narrow)
                     }
+                    // only a kind: a name never finds it by a mistake or a piece inside a word („Fähre“ is no „Fahrradladen“,
+                    // „Burg“ no „RothenburgMuseum“)
+                    onlyKind && m != Match.NONE && m < Match.PREFIX -> return null
                     kind in w.named -> { s = maxOf(s, KIND_SCORE); if (m < Match.PREFIX) sure = false }
                     m == Match.NONE -> { if (onlyKind) return null; s = UNSAID_KIND; other = true }
                 }
@@ -105,6 +111,7 @@ class QueryMeaning(val tokens: List<String>) {
         var text = sum / count
         val named = named()
         if (onlyKind) {
+            if (named == 2 && right) return Fit(text + NAMED_SO, 2, false) // „Biergarten“: the one called so before the other bars
             if (named == 2 && kind in SearchRanking.EXACT_NAME_LEADS) return Fit(text, 2, false) // „Burg“: a village, but no more than a castle
             text -= plain
             if ((landscape || n > 1) && named > 0) text += NAME_BEGINS // „Cascata del“ is still being typed
@@ -120,7 +127,9 @@ class QueryMeaning(val tokens: List<String>) {
         if (missing > 0 && !sure) text -= PLAIN // „Rifuio Nuvolau“: the hut of that name before the one beside the peak
         if (other) return Fit(text, 0, missing > 0)
         return when {
-            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS -> Fit(text + NAMED_SO, 3, false)
+            // goals called as typed lead; a shop of that name does not jump ahead of nearer ones (owner's „Olive“, 2026-11-28)
+            // a word for a kind says what is looked for: a waterfall called „Meraner Hütte“ does not lead „Meraner Hütte“
+            named == 2 && kind in SearchRanking.EXACT_NAME_LEADS && (right || word.all { it == null }) -> Fit(text + NAMED_SO, 3, false)
             named > 0 || exact && n > 1 -> Fit(text + NAME_BEGINS, 2, missing > 0)
             else -> Fit(text, if (sure) 2 else 1, missing > 0)
         }
@@ -153,6 +162,10 @@ class QueryMeaning(val tokens: List<String>) {
         /** A word of a name that says its kind or only joins the others: the name is said without it. */
         fun isExtra(word: String) = word in JOINS || KindWords.of(word) != null
 
+        /** Words for a kind that inside another word are part of a name, not the kind. */
+        private val INNER_NOT = setOf("burg", "burgen")
+        private val AND = setOf("und", "and", "e", "et")
+
         private val JOINS = ("in im am an der die das den dem von vom bei beim zu zum zur nahe near at the of to la le lo il les de du des et e di del della delle dei al alla " +
             "und and l d").split(" ").toSet()
 
@@ -183,14 +196,20 @@ object KindWords {
     }
 
     init {
-        add("train", "bahnhof, bahnhöfe, bhf, hauptbahnhof, hbf, bahn, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station")
+        add("train", "bahnhof, bahnhöfe, bhf, bahn, zug, s-bahn, s, train, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, " +
+            "u-bahn, u bahn, ubahn, metro, subway")
+        add("train", "hauptbahnhof, hbf", narrow = 0.3) // the station called so first (search service 3ff467b97)
+        add("train bus", "tram, straßenbahn, tramway, postaja")
+        add("train", "železniška postaja")
+        add("bus train", "öffis, öpnv, nahverkehr, public transport")
+        add("bus", "avtobusna postaja")
         add("lift", "seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, " +
-            "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine")
-        add("lift", "sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular", narrow = 0.07)
+            "funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica")
+        add("lift", "sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular, sedežnica", narrow = 0.07)
         add("lift", "bergstation, talstation, mittelstation, stazione a monte, stazione a valle", narrow = 0.15)
         add("ferry", "fähre, schiffsanleger, ferry, traghetto")
         add("bus tram", "bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, fermata autobus, autobus, arrêt, arrêt de bus")
-        add("hut", "hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane", named = "bivouac shelter restaurant guest_house hostel")
+        add("hut", "hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane, koča", named = "bivouac shelter restaurant guest_house hostel")
         add("hut", "alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", named = "restaurant guest_house cafe bar bivouac shelter", narrow = 0.15)
         add("bivouac", "biwak, biwakschachtel, bivacco, bivacchi, bivouac, wilderness hut", named = "hut shelter")
         add("shelter", "unterstand, unterstände, shelter, wetterschutz, riparo, abri", named = "bivouac")
@@ -206,10 +225,13 @@ object KindWords {
         add("restaurant", "restaurant, restaurants, ristorante, ristoranti, essen, food", named = "cafe bar fast_food hotel guest_house hut")
         add("restaurant", "gasthof, gasthaus, wirtshaus, berggasthof, berggasthaus, trattoria, osteria, inn, auberge, buschenschank", named = "cafe bar hotel guest_house hut", narrow = 0.15)
         add("restaurant", "pizzeria, pizza", named = "fast_food cafe bar", narrow = 0.15, cuisine = PIZZA)
+        add("restaurant cafe hut fast_food", "einkehr, einkehren, jause, essen gehen, was essen, etwas essen, place to eat", named = "guest_house hotel bar")
+        add("restaurant", "gostilna, gostišče", named = "guest_house hotel cafe bar", narrow = 0.15)
         add("fast_food", "imbiss, fast food, snack, snackbar", named = "restaurant cafe")
-        add("cafe", "cafe, kaffee, coffee, caffè, café", named = "bar restaurant shop")
+        add("cafe", "cafe, kaffee, coffee, caffè, café, kaffee kuchen", named = "bar restaurant shop")
         add("cafe", "eisdiele, eiscafe, gelateria, ice cream, konditorei", named = "shop fast_food", narrow = 0.15, cuisine = ICE)
-        add("bar", "bar, pub, kneipe, biergarten, beer garden", named = "cafe restaurant")
+        add("bar", "bar, pub, kneipe", named = "cafe restaurant")
+        add("bar", "biergarten, beer garden", named = "restaurant cafe hotel guest_house", narrow = 0.3) // moves bars back, does not drop them
         add("camping", "camping, campingplatz, campingplätze, zeltplatz, zelt, campsite, camp site, campground, campeggio")
         add("hotel", "hotel, hotels, motel, albergo, alberghi", named = "guest_house hostel")
         add("hotel guest_house hostel", "unterkunft, unterkünfte, übernachtung, übernachten, lodging, accommodation, alloggio")

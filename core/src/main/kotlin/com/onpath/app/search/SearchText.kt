@@ -24,7 +24,8 @@ object SearchText {
     }
 
     /** [names] normalized, each once. */
-    fun fullNames(names: List<String>): List<String> = names.map { normalize(it) }.filter { it.isNotEmpty() }.distinct()
+    fun fullNames(names: List<String>): List<String> = names.flatMap { n -> listOf(n) + n.split(" / ", " - ").takeIf { it.size > 1 }.orEmpty() }
+        .map { normalize(it) }.filter { it.isNotEmpty() }.distinct() // „Mont Blanc / Monte Bianco“ is called both ways
 
     fun tokens(s: String?): List<String> = normalize(s).split(' ').filter { it.isNotEmpty() }
 

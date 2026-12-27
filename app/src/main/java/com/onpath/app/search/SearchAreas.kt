@@ -286,7 +286,7 @@ class SearchAreas(
     companion object {
         /** The index file in [dir]; another [SCHEMA] = built again. */
         const val FILE = "places.sqlite"
-        const val SCHEMA = "2"
+        const val SCHEMA = "3" // 3: a name of two languages („Mont Blanc / Monte Bianco“) is also each one (SearchText.fullNames)
 
         /** Entries of the last index built in this process (0 = none yet) – cheap, for the health line. */
         @Volatile var entryCount: Int = 0
