@@ -39,6 +39,7 @@ import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_go_here
+import com.onpath.strings.plan_go_with_gaps
 import com.onpath.strings.routes_just_saved
 import com.onpath.strings.routes_saved_open
 import com.onpath.strings.routes_track_saved
@@ -153,9 +154,16 @@ class NewcomerE2ETest : E2EBase() {
         }
         pause(3_000, "the box stands")
         n.pic("proof-box")
-        device.findObject(By.text(Txt.s(Res.string.maps_to_background)))?.click(); pause(2_000, "a window goes")
-        n.pic("proof-box-after-ok")
-        clickText(Txt.s(Res.string.plan_bar_go))
+        assertTrue("no wait window over the box", device.findObject(By.text(Txt.s(Res.string.maps_to_background))) == null)
+        clickText(Txt.s(Res.string.common_cancel))
+        pause(4_000, "nothing comes up after „Abbrechen“")
+        n.pic("proof-after-cancel")
+        assertTrue("no wait window after the box", device.findObject(By.text(Txt.s(Res.string.maps_to_background))) == null)
+        (findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000) ?: error("no go – ${state()}")).click()
+        waitUntil("the box again", 15_000) { n.read { it.tourSession.startBox != null } }
+        pause(3_000, "the box stands")
+        n.pic("proof-box-again")
+        clickText(Txt.s(com.onpath.strings.Res.string.plan_go_with_gaps))
         waitUntil("Navigate", 30_000, onTimeout = { n.pic("proof-no-nav"); state() }) { com.onpath.app.recording.RecordingService.state.value != null && n.read { it.tourSession.mode == AppMode.NAVIGATE } }
         pause(6_000, "Navigate's map settles")
         n.pic("proof-navigate")
