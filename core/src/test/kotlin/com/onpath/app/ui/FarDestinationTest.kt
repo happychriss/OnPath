@@ -63,6 +63,6 @@ class FarDestinationTest {
     /** The pin survives a map style reload: MapScreen sets it again on every new map controller (one per style load). */
     @Test fun thePinIsSetAgainAfterEveryStyleLoad() {
         assertTrue(src("ui/MapScreen.kt").contains("LaunchedEffect(c, vm.searchFlow.searchMark, vm.tourSession.mode) {"))
-        assertTrue(src("ui/MapHost.kt").contains("val c = MapController(context, map, style)"))
+        assertTrue(src("ui/MapHost.kt").contains("val c = MapController(context, map, style, "))
     }
 }
