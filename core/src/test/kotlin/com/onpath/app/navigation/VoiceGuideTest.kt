@@ -324,6 +324,15 @@ class VoiceGuideTest {
         g.update(base)
         val p = g.update(base.copy(nowMs = 300_000, alongM = 1000.0, visited = setOf(0, 1)))
         assertEquals(7, (p as Phrase.StopReached).number)
+        // the first point ahead after the edit is a stop too, not the start (Chriss 2026-12-27: stop 2 reached, nothing said)
+        val first = VoiceGuide()
+        first.update(base.copy(visited = emptySet(), firstNumber = 2))
+        val f = first.update(base.copy(nowMs = 300_000, alongM = 20.0, visited = setOf(0), firstNumber = 2))
+        assertEquals(2, (f as? Phrase.StopReached)?.number)
+        val by = VoiceGuide()
+        by.update(base.copy(visited = emptySet(), firstNumber = 2))
+        val b = by.update(base.copy(nowMs = 300_000, alongM = 20.0, visited = emptySet(), passedBy = setOf(0), firstNumber = 2))
+        assertEquals(2, (b as? Phrase.StopPassedBy)?.number)
     }
 
     /**

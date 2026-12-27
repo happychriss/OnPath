@@ -102,12 +102,12 @@ class StopsBesideRoute {
                 val st = s.stops[i]
                 // the usual case without a search of the whole line: its place on the line is close enough
                 if (Geo.distance(st.point, line.pointAt(st.alongM)) <= radius) {
-                    if (withReachable && i > 0) out[i] = Spot(line.pointAt(st.alongM), st.alongM, Geo.distance(st.point, line.pointAt(st.alongM)), true)
+                    if (withReachable && i + s.firstNumber > 1) out[i] = Spot(line.pointAt(st.alongM), st.alongM, Geo.distance(st.point, line.pointAt(st.alongM)), true)
                     continue
                 }
                 val near = line.match(st.point) ?: continue
                 if (near.distanceM <= radius) {
-                    if (withReachable && i > 0) out[i] = Spot(near.point, near.alongM, near.distanceM, true)
+                    if (withReachable && i + s.firstNumber > 1) out[i] = Spot(near.point, near.alongM, near.distanceM, true)
                     continue
                 }
                 // to the end of the line: the next stop's place can lie on an earlier pass of the same way (out and back)

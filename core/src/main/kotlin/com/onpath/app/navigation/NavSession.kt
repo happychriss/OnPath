@@ -82,7 +82,7 @@ data class NavSession(
     val rerouted: Boolean get() = current != null
 
     /** Route points between start and goal that still hold the arrival back ([com.onpath.app.routing.ArrivalGate]). */
-    val openStops: Int get() = (1 until stops.size - 1).count { it !in visited && it !in passedBy }
+    val openStops: Int get() = (0 until stops.size - 1).count { it + firstNumber > 1 && it !in visited && it !in passedBy }
 
     /**
      * Stop [i] may count as reached now (owner): before the route is reached only point 1 (a lead passing a
