@@ -1661,6 +1661,11 @@ BUS_DETAIL_ZOOM = 16
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less
 # notable ones "dz" = the first zoom they are drawn at (all from z17). Data without "dz" (GeoJSON) draws as before.
 POI_DENSITY_FILTER = [">=", ["zoom"], ["to-number", ["get", "dz"], 0]]
+# Quiet surroundings (Chriss 2026-12-27: a lift and an inn side by side and nothing around – show both; in a town keep
+# hiding by importance; app cells/PoiSpread.kt, planner poispread.ts): the POI tiles give signs that would cover each
+# other there "x13" / "y13" … "x16" / "y16" = how far the icon moves at that zoom, in icon pixels. Without them: 0.
+POI_SPREAD_MAX = 36          # PoiSpread.MAX_SHIFT
+POI_SPREAD_ZOOMS = range(13, 17)
 POI_PRIO_EXTRA = ["bus"]
 POI_PRIO = ["train"] + [k for _, _, _, kinds in POI_TIERS for k in kinds] + POI_PRIO_EXTRA
 POI_KINDS = set(POI_PRIO)
@@ -1691,6 +1696,25 @@ def _match(values, fallback):
     for k, v in values:
         expr += [k, v]
     return expr + [fallback]
+
+
+def _spread_offset():
+    """"icon-offset" from the shifts in the POI tiles: a grid of four corners, so any [x, y] comes out as it is (an
+    expression cannot build an array from two numbers)."""
+    m = POI_SPREAD_MAX
+
+    def at(z):
+        def num(axis):
+            return ["to-number", ["get", f"{axis}{z}"], 0]
+
+        def row(y):
+            return ["interpolate", ["linear"], num("x"), -m, ["literal", [-m, y]], m, ["literal", [m, y]]]
+        return ["interpolate", ["linear"], num("y"), -m, row(-m), m, row(m)]
+    first, *rest = POI_SPREAD_ZOOMS
+    out = ["step", ["zoom"], at(first)]
+    for z in rest:
+        out += [z, at(z)]
+    return out
 
 
 def pois():
@@ -1734,11 +1758,11 @@ def pois():
             out += [z, ["case", has_name, size, 1]]
         return interp(*out, base=1)
 
-    def pair(id_, minz, maxz, label_z, flt, icon_layout, text_layout, text_size, text_color):
+    def pair(id_, minz, maxz, label_z, flt, icon_layout, text_layout, text_size, text_color, icon_only=None):
         icon_max = min(label_z, maxz) if maxz else label_z
         if icon_max > minz:   # zoomed out: the icon only
             layer(id_=id_, type="symbol", source="pois", minzoom=minz, maxzoom=icon_max, filter=flt,
-                  layout={**icon_layout, **KEY_TEXT_LAYOUT}, paint=dict(KEY_TEXT_PAINT))
+                  layout={**icon_layout, **(icon_only or {}), **KEY_TEXT_LAYOUT}, paint=dict(KEY_TEXT_PAINT))
         if maxz is None or label_z < maxz:   # the icon with its name beside it (radial offset from the point, in ems)
             layer(id_=f"{id_}-named", type="symbol", source="pois", minzoom=max(minz, label_z), filter=flt,
                   **({"maxzoom": maxz} if maxz else {}),
@@ -1772,7 +1796,9 @@ def pois():
                           "text-variable-anchor": ["left", "right", "top", "bottom"],
                           "text-radial-offset": 1.05, "text-max-width": 8},
              text_size=[14, 10.5, 17, 12.5],
-             text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"))
+             text_color=T("poi.label.color") if tier > 1 else T("poi.label.tier1.color"),
+             # signs close together in quiet surroundings stand side by side (never a train station, never from z17)
+             icon_only={"icon-offset": _spread_offset()})
     # Train stations: always prominent (owner request) – their own top POI layers, icon from z10, name from POI_NAME_ZOOM.
     pair("poi-station", 10, None, POI_NAME_ZOOM, ["==", kind, "train"],
          icon_layout={"icon-image": "poi-train",
