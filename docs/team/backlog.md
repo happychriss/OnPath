@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [hp] (donald 2026-12-27, feat/search-understands, Chriss): parity reason (3) shared code – what a typed text means (QueryMeaning.kt) ranks the planner's search too. Nothing to do.
 - → [hp] (donald 2026-12-27, feat/own-search-only, owner): parity reason (4) changed the same – the planner asks only OnPath's own search, through its own host (`web/host/src/search.js`, SEARCH_HOST); Photon, Nominatim and the row „Search online again“ are gone on both sides; Enter asks again. Production: search.onpath.earth, set up with the owner's word.
 - → [hp] (donald 2026-12-27, fix/one-location-sentence, Chriss): parity reason (4) changed the same – OwnSearch.kt (cells ≥ 3 × 3 km) and SearchState (no note) are shared code; the planner never showed the note and does not ask the own search yet, the sentence is on the phone's first map sheet only. Nothing to do.
 - → [hp] (captain 2026-12-26): 32 parity notes to read (nothing to do unless one surprises) → [items/2026-12-25-hp-parity-notes.md](items/2026-12-25-hp-parity-notes.md)
@@ -31,6 +32,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
 
 ## In progress
+- [donald] **the search understands what is asked** (Chriss 2026-12-27, before the next release; captain reads it), branch `feat/search-understands` on fix/map-is-one: core search/QueryMeaning (new), OfflineIndex, SearchText, app DiskIndex – since 2026-12-27
 - [cloud] **map file number given once** (found by feat/floating-window's runs): branch fix/map-file-number-once – after a wiped store or a rollback the next map store got an old folder name; MapLibre keeps an archive's index by its path until the app ends and read the new file at the old offsets („unknown pbf field type“) – since 2026-12-26
 - [cloud] **own map area first, the rest after it, both fading in** (Chriss 2026-12-25 „Ja, so bauen“, thread „Erste Karte schneller zeigen“), branch `feat/first-map-sooner`: MapCells, CellLoadOrder, RoutingDataLoader, MapDataFlow, MapReadyHold, FirstMapCard, PlanRecalcState; goes on top of the new map window – since 2026-12-25
 - [cloud] **own place search in „OnPath Test“** (Chriss 2026-12-25, captain: train 8, only when the measurement passes), branch `feat/own-search-test`: core search/OwnSearch, OnlineServices, app search/OwnSearch – since 2026-12-25

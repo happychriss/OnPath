@@ -55,6 +55,22 @@ class SearchRankingTest {
         val hits = index.search(q("trinkwasser"))
         assertEquals(2, hits.size)
         assertTrue(hits[0].distanceM < hits[1].distanceM)
+        // the word says what is looked for, not its name, in any order (Chriss 2026-12-27): the station „Marling“ before the
+        // stop „Bahnhof Marling“, a chairlift for „Seilbahn“ – its exact word before –, the inn beside it only as itself
+        val goals = OfflineIndex(listOf(
+            place("Meran", "train", 46.673, 11.150), place("Marling", "train", 46.657, 11.139), place("Bahnhof Marling", "bus", 46.6571, 11.1391),
+            place("Korblift Vellau", "lift", 46.6956, 11.1093), place("Sessellift Vellau (Bergstation)", "lift", 46.6953, 11.1089), place(null, "lift", 46.60, 11.20),
+            place("Gasthof Sessellift", "restaurant", 46.6865, 11.1147), place("Pizzeria Francesco", "restaurant", 46.70, 11.10), place("Trattoria", "restaurant", 46.671, 11.161),
+        ).map { OfflineIndex.Entry(it) })
+        fun first(text: String, n: Int = 1) = names(goals.search(q(text))).take(n)
+        assertEquals(listOf("Meran", "Marling"), first("bahnhof", 2))
+        for (text in listOf("bahnhof marling", "marling bahnhof")) assertEquals(text, "train", goals.search(q(text)).first().place.kind)
+        for (text in listOf("seilbahn vellau", "vellau gondel", "korblift vellau")) assertEquals(text, listOf("Korblift Vellau", "Sessellift Vellau (Bergstation)"), first(text, 2))
+        assertEquals(listOf("Sessellift Vellau (Bergstation)", "Korblift Vellau"), first("sessellift vellau", 2))
+        assertEquals(3, goals.search(q("lift")).count { it.place.kind == "lift" })
+        assertEquals(listOf("Gasthof Sessellift"), first("gasthof sessellift", 9))
+        assertEquals("no lift has the name: what has it", listOf("Pizzeria Francesco"), first("seilbahn francesco", 9))
+        for (text in listOf("pizzeria francesco", "francesco pizzeria")) assertEquals(text, listOf("Pizzeria Francesco"), first(text))
     }
 
     @Test fun categoryWithoutTextListsKindByDistance() {

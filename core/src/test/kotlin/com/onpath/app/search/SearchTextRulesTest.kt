@@ -51,9 +51,10 @@ class SearchTextRulesTest {
     }
 
     @Test fun kindWords() {
-        for ((word, kind) in listOf("hutte" to "hut", "rifugio" to "hut", "bahnh" to "train" /* prefix of bahnhof */, "station" to "lift"))
-            assertTrue("$word → $kind", kind in SearchText.kindsFor(word))
-        assertTrue(SearchText.kindsFor("ba").isEmpty())
+        for ((word, kind) in listOf("hutte" to "hut", "rifugio" to "hut", "bahnh" to "train" /* prefix of bahnhof */, "station" to "train", "korblift" to "lift",
+            "bahnohf" to "train" /* a typing mistake */, "bushaltestelle" to "bus", "sorgente" to "spring"))
+            assertTrue("$word → $kind", kind in QueryMeaning(listOf(word)).kinds)
+        assertTrue(QueryMeaning(listOf("ba")).kinds.isEmpty())
     }
 
     /** Every kind a search result can have: the POI kinds plus the search-only ones. */
@@ -97,6 +98,6 @@ class SearchTextRulesTest {
         assertEquals(PoiKinds.defaultHidden,
             PoiKinds.upgradeHidden(setOf("shop", "parking", "toilets", "picnic", "info", "bike_shop", "charging")))
         for ((word, kind) in listOf("pension" to "guest_house", "jugendherberge" to "hostel", "hotel" to "hotel"))
-            assertTrue("$word → $kind", kind in SearchText.kindsFor(word))
+            assertTrue("$word → $kind", kind in QueryMeaning(listOf(word)).kinds)
     }
 }
