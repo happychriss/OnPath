@@ -593,9 +593,10 @@ object SearchRanking {
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
         fun fits(h: SearchHit) = h.tier > 0 && !h.part
-        val list = typedFirst(nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
-            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q), q)
-        nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
+        val all = kindFirst(typedFirst(nearFirst(if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
+            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList, q), q), query)
+        val list = withoutFarLikes(all, q)
+        nearTown(all, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
         val (towns, hamlets) = far.partition { SearchMerge.isTown(it.place) }
@@ -623,6 +624,23 @@ object SearchRanking {
         if (last < 0) return list
         val (far, near) = list.take(last + 1).partition { it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
         return if (far.isEmpty()) list else near + far + list.drop(last + 1)
+    }
+
+    /**
+     * Two maps on the phone, one at home and one on holiday: a place of the map farther than [NEAR_PLACE_M] that only looks like the
+     * text goes, once a place near by fits („Schwarzsee“ in Zermatt: no „Schwarzer Weg“ 835 km away; user-eye test 2026-12-27).
+     */
+    private fun withoutFarLikes(list: List<SearchHit>, q: String): List<SearchHit> =
+        if (list.none { it.tier >= 2 && !it.part && it.distanceM <= NEAR_PLACE_M }) list
+        else list.filterNot { it.place.source != Place.Source.ONLINE && it.tier < 2 && it.distanceM > NEAR_PLACE_M && !it.place.isNamed(q) }
+
+    /**
+     * Only a word for a kind: the places of it go before those of another kind that have the word only in their name, also when
+     * they come later („Fähre“ in Hamburg: the landings before the stops „… (Fähre)“ of the map; user-eye test 2026-12-27).
+     */
+    private fun kindFirst(list: List<SearchHit>, query: String?): List<SearchHit> {
+        val (of, other) = list.partition { it.tier >= 2 && !it.part }
+        return if (of.isEmpty() || other.isEmpty() || !QueryMeaning(SearchText.tokens(query)).surelyKind) list else of + other
     }
 
     /**
