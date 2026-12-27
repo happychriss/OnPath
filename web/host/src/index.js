@@ -2,7 +2,7 @@
 // needs no CORS and no app key. The planner is public (Cloudflare Access is off since web-planner.md); the
 // workers.dev and preview addresses stay off (wrangler.toml), so the custom domain is the one address.
 //   /data/<key>       map cells straight from the maps R2 bucket – the same files and code as the app's /v1/files
-//   /segments/<rd5>   BRouter's rd5 files for the page and the app, from our own copy in R2 (src/segments.js); brouter.de
+//   /segments/<rd5>   BRouter's rd5 files for the page and the app, from our own copy in R2 or passed through (src/segments.js); brouter.de
 //                     only ever sees this server
 //   /sync/v1/…        the plan sync mailbox (src/sync.js, docs/design/web-sync.md) – encrypted blobs only; the
 //                     mailbox token guards it (no login – the phone app has none)
