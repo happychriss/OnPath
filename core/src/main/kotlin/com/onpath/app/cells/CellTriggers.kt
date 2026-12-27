@@ -92,6 +92,15 @@ class CellTriggers(
     /** Last after-routing check per installed cell ([freshenAlong]). */
     private val lastFresh = HashMap<CellId, Long>()
 
+    /** Stopped with „Abbrechen“: a route computed again does not bring them back by itself ([stopped]). */
+    private val held = HashSet<CellId>()
+
+    /**
+     * [areas] were stopped by the user at a new map (Chriss 2026-12-27): they come again only when asked for – a point set there, a
+     * search or tap, „Laden“ at the route, the start of a tour –, never with the next small change of the plan.
+     */
+    fun stopped(areas: Collection<CellId>) { held += areas }
+
     /** Close neighbours (Q1). */
     private fun needed(candidates: List<CellId>): List<CellId> =
         cells.missing(candidates).filter { !cells.hasDetailedMap(it.center) }
@@ -113,6 +122,7 @@ class CellTriggers(
         if (cells.hasDetailedMap(p)) return null
         val around = around(p, why)
         val own = around.firstOrNull() ?: return null
+        if (why != CellWhy.HERE) held -= around.toSet()
         val want = needed(around)
         if (want.isEmpty()) return null
         if (!cells.downloadsAvailable) return CellJob(close(p, want), own, why)
@@ -178,9 +188,8 @@ class CellTriggers(
         val corridor = corridorCells ?: corridorOf(line, activity)
         cells.keepCorridor(corridor) // the corridor of an older route goes
         cells.markUsed(corridor)
-        val all = needed(corridor)
-        if (all.isEmpty()) return null
-        val want = all
+        val want = needed(corridor).filter { it !in held }
+        if (want.isEmpty()) return null
         if (!cells.downloadsAvailable) return CellJob(want, null, CellWhy.PLANNED)
         if (!mayLoad(line, corridor, want, activity, ask)) return null
         val added = cells.request(want, CellReason.CORRIDOR, ownPoint = false)
@@ -201,6 +210,7 @@ class CellTriggers(
         if (!cells.downloadsAvailable || line.size < 2) return emptyList()
         val corridor = corridorCells ?: corridorOf(line, activity)
         cells.markUsed(corridor)
+        held -= corridor.toSet()
         cells.keepCorridor(corridor) // a followed track's requests are the ones kept now, not an older plan's
         val all = needed(corridor)
         val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()
@@ -226,7 +236,7 @@ class CellTriggers(
     private fun same(old: Set<CellId>, corridor: List<CellId>) = corridor.count { it in old } * 2 >= corridor.size
 
     /** „Laden“ under the plan's offline line: the answer for this route is yes from now on, also after a „Später“. */
-    fun sayYes(line: List<GeoPoint>, activity: Activity?) { corridorOf(line, activity).takeIf { it.isNotEmpty() }?.let { answered = it.toSet() to true } }
+    fun sayYes(line: List<GeoPoint>, activity: Activity?) { corridorOf(line, activity).takeIf { it.isNotEmpty() }?.let { answered = it.toSet() to true; held -= it.toSet() } }
 
     /** Whether [want] of the [corridor] loads now: below [ASK_BYTES] always, above it as answered; not answered yet = the question opens. */
     private fun mayLoad(line: List<GeoPoint>, corridor: List<CellId>, want: List<CellId>, activity: Activity?, ask: Boolean): Boolean {
@@ -242,6 +252,7 @@ class CellTriggers(
         val a = routeAsk ?: return null
         routeAsk = null
         answered = a.corridor.toSet() to load
+        if (load) held -= a.corridor.toSet()
         return if (load) routeComputed(a.line, a.corridor, a.activity) else null
     }
 

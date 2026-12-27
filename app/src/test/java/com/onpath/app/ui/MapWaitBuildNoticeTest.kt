@@ -30,7 +30,7 @@ class MapWaitBuildNoticeTest {
         assertEquals(MapLoadUi.Kind.LOADING, first.kind)
         assertEquals("one text, no number in it", FEW, first.window.note)
         assertEquals("the time left beside the title", com.onpath.app.domain.TimeLeft.buildLabel(first.secondsLeft!!, false), first.window.barLabel)
-        assertEquals("Detailed maps for this area", first.window.title)
+        assertEquals("New map for this area", first.window.title)
         assertTrue("no step rows while built", first.window.steps.isEmpty())
         assertNull("no second number", first.window.line)
         assertEquals("how much it is, not the areas", first.amount!!.text, first.window.count)

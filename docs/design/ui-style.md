@@ -111,7 +111,7 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     versions – have no sign over the Plan map: Settings → Offline maps shows them,
     once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
     with one line per load and „Alle abbrechen“, and the notification says the same.
-    A wait's „OK“ is the green button on the right (43 : 57; a longer main label may take what „Abbrechen“ does not need), „Abbrechen“ grey on the left; why it takes longer folds
+    A wait's „OK“ is the green button on the right (43 : 57; a longer main label may take what „Abbrechen“ does not need), „Abbrechen“ grey on the left – every new map has both (Chriss 2026-12-27); no text says „im Hintergrund“; why it takes longer folds
     out. Where a second tap could hit a button by mistake (the box before the start), they take none in the first half second.
 32. The same three words everywhere: preparing, loading N %, almost done.
 33. A bar never goes back and is full only at the end. Maps: one bar over building, loading and joining, each step its share

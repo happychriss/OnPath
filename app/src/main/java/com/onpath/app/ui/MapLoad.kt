@@ -270,7 +270,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
             // counted as the notification does ([CountedAreas])
             regions = focus.size, amount = amount, routing = routingSeen, regionsDone = CountedAreas.of(focus, states, sizes.keys).first, failed = busy.count { it is CellState.Failed },
             at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
-            building = inBuild.isNotEmpty(), buildingAreas = inBuild.size, buildEtaS = buildLeftS,
+            building = inBuild.isNotEmpty(), newMap = buildShares != null, buildingAreas = inBuild.size, buildEtaS = buildLeftS,
             serverWait = serverWait, retryAtMs = retryAtMs, unanswered = unanswered,
             retryZoneMin = retryAtMs?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0)
             .also { last = it }
@@ -394,7 +394,7 @@ class MapLoadCallbacks(
     val onLoadOnMobile: () -> Unit = {},
     /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
     val onSetting: () -> Unit = {},
-    /** The phone's first map, a place's map: „Abbrechen“ really stops it. */
+    /** A new map, the phone's first one, a place's: „Abbrechen“ really stops it. */
     val onStop: () -> Unit = {},
 )
 
@@ -403,7 +403,7 @@ class MapLoadCallbacks(
 @Composable
 fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
-/** „OK“ – the window goes, nothing stops (the phone's first map, a place's map: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
+/** „OK“ – the window goes, nothing stops (a new map, the phone's first one, a place's: + „Abbrechen“, it stops; + "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
 internal fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
     listOfNotNull(WaitButton(str(Res.string.common_close), main = !ui.retryable, onClick = cb.onClose),

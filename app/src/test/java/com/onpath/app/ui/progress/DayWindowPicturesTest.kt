@@ -37,7 +37,7 @@ class DayWindowPicturesTest {
     @After fun back() = Locale.setDefault(before)
 
     /** Day 2 of a trip, its one area built by the server (eta 720 s), the other days' maps behind the window. */
-    private val dayBuild = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, amount = LoadAmount(0, unknownAreas = 1), here = false, building = true,
+    private val dayBuild = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, amount = LoadAmount(0, unknownAreas = 1), here = false, building = true, newMap = true, stoppable = true,
         buildingAreas = 1, buildEtaS = 720, asked = true, route = true, multiDay = true)
 
     @Test fun dayTwoOneAreaBuilt() {
@@ -49,7 +49,7 @@ class DayWindowPicturesTest {
                 Box(Modifier.fillMaxSize()) {
                     MapPlaceholder(Modifier.fillMaxSize())
                     Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.BottomCenter) {
-                        WaitWindowView(window, listOf(WaitButton(str(Res.string.maps_to_background)) {}))
+                        WaitWindowView(window, flowButtons(dayBuild, com.onpath.app.ui.MapLoadCallbacks()))
                     }
                 }
             }

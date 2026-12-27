@@ -36,7 +36,7 @@ class WebWaitTest {
         // 2026-12-06 (Fassung C): the text without a number, the server's minutes only at the bar's right end
         assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
         assertTrue("the server's 520 s at the bar: ${u.barLabel}", claimedS(u)!! >= 520)
-        assertEquals("Detailed maps for this area", u.title)
+        assertEquals("New map for this area", u.title)
         assertTrue("no step rows while built", u.steps.isEmpty())
         assertNull("no second number", u.line)
         val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))
@@ -339,7 +339,7 @@ class WebWaitTest {
         assertEquals(listOf("being prepared", "load"), u.steps.map { it.label })
         // while the server builds it: the build window, no rows (Chriss 2026-12-05, nachher2)
         val b = fresh().tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), dlTotal = 1_000_000, map = true))
-        assertEquals("Detailed maps for this area", b.title)
+        assertEquals("New map for this area", b.title)
         assertTrue(b.steps.isEmpty())
         val v = w.tick(WebWait.Tick(1000, areas = listOf(WebWait.Area("10-1-1", "ready", 1.0, null)), dlDone = 0, dlTotal = 1_000_000,
             map = true, routing = true))
@@ -363,7 +363,7 @@ class WebWaitTest {
     /** The built area failed: the build window goes – the old title, no build text. */
     @Test fun failedWhileBuiltShowsTheOldWindow() {
         val w = fresh()
-        assertEquals("Detailed maps for this area", w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), map = true)).title)
+        assertEquals("New map for this area", w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), map = true)).title)
         val f = w.tick(WebWait.Tick(1500, areas = listOf(WebWait.Area("10-1-1", "failed", 0.0, null)), map = true))
         assertEquals("Map for your area", f.title)
         assertNull(f.note)
@@ -402,7 +402,7 @@ class WebWaitTest {
         // the same damaged line while the server builds the area: the build window's title (Chriss 2026-12-05)
         WebWait.start("x", "y", "z")
         val b = WebWait.tick(0.0, "bad line\n10-1-1\tbuilding\t0.5\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
-        assertTrue(b, b.startsWith("{\"title\":\"Detailed maps for this area\",\"route\":false,\"percent\":"))
+        assertTrue(b, b.startsWith("{\"title\":\"New map for this area\",\"route\":false,\"percent\":"))
         val e = WebWait.end(500.0, true)
         assertTrue(e, e.contains("\"shares\":\"v1:") && e.contains("\"check\":\"r1:") && e.contains("\"part\":\"p1:"))
         assertEquals("{\"full\":null}", WebWait.end(600.0, true))
@@ -525,7 +525,7 @@ class WebWaitTest {
     @Test fun theServerHoldsTheAreasForAnHourTheBuildWindowWithItsTime() {
         Txt.setLanguage("de")
         val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 600, "hour", nineFourteen, 60)), map = true))
-        assertEquals("Detailkarten für diese Gegend", u.title)
+        assertEquals("Neue Karte für diese Gegend", u.title)
         assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
         assertTrue("the server's time at the bar, in German: ${u.barLabel}", u.barLabel!!.matches(Regex("Etwa \\d+ Min\\.")) && u.barLeftS!! >= 600)
         assertFalse(u.paused); assertNull(u.line); assertNull(u.serverHold)

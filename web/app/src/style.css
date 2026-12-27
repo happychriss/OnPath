@@ -579,10 +579,13 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwnote { padding-bottom: 10px; font-size: 14px; line-height: 1.45; }
 .waitwin .wwhint { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .waitwin .wwscroll:has(.wwask:not([hidden])) + .wwhint { margin-top: 0; }
-.waitwin .wwcancel { flex: none; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
+/* „Abbrechen“ left, „OK“ right, 43 : 57 (the app's FloatCard); one button takes the whole width */
+.waitwin .wwbtns { flex: none; display: flex; gap: 8px; margin-top: 12px; } .waitwin .wwbtns[hidden] { display: none; }
+.waitwin .wwcancel, .waitwin .wwstop { flex: 57 1 0; min-width: 0; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--paper-deep); color: var(--fg);
   font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.waitwin .wwstop { flex-grow: 43; } .waitwin .wwstop[hidden] { display: none; }
 .waitwin .wwcancel.go { background: var(--go); color: #fff; font-weight: 600; }
-.waitwin .wwcancel:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
+.waitwin .wwcancel:hover, .waitwin .wwstop:hover { filter: brightness(.96); } .waitwin .wwcancel.go:hover { filter: brightness(1.1); }
 @media (max-width: 700px) {
   .waitwin { left: var(--float); right: var(--float); top: auto; bottom: var(--float-b); translate: none; width: auto; } /* the plan window's edges: nothing jumps */
   body.floatover #sheet { opacity: 0; } /* only covered: it keeps its points, its scroll and its open row */

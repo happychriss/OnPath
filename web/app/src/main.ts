@@ -793,7 +793,7 @@ const overlay = new LoadOverlay(faces, TEST_BOX_MS, (on) => {
   document.body.dataset.loadover = on ? '1' : '';
   notices.cover(on);
   waits.set('load', on);
-}, () => { areas?.handOver(); });
+}, () => { areas?.handOver(); }, () => { areas?.stop(); });
 // the window is due (its delay runs) while two other waits want to show: it comes at once and carries them
 waits.loadDue = () => overlay.due;
 waits.loadNow = () => overlay.showNow();

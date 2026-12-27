@@ -118,7 +118,7 @@ export class LoadOverlay {
    * loading quietly (the app shows no sign for background loads on the Plan map, Chriss 2026-11-29).
    */
   constructor(private faces: WaitFaces, private testBoxMs: number | null, private onVisible: (on: boolean) => void,
-    private onHandover: (percent: number) => void = () => {}) {}
+    private onHandover: (percent: number) => void = () => {}, private onStopMap: () => void = () => {}) {}
 
   get shown() { return this.visible; }
   /** The window is coming (its pill / delay runs) – onewait.ts brings it at once when two other waits would show meanwhile. */
@@ -476,30 +476,42 @@ export class LoadOverlay {
     this.onVisible(false);
   }
 
-  /** Cancel: a route stops (the app's cancelRouting); map areas that load on go on beside the map (form B). */
-  private cancel() {
+  /** The server built a map in this window („Neue Karte für diese Gegend“, the app's MapLoadUi.newMap). */
+  private get newMap() { return this.buildTitle != null && this.areasOpen(); }
+
+  /**
+   * „OK“ / Cancel: a route stops (the app's cancelRouting); map areas that load on go on beside the map (form B). [stopMap]:
+   * „Abbrechen“ at a new map (Chriss 2026-12-27) – its areas stop too.
+   */
+  private cancel(stopMap = false) {
     const pct = this.ui?.percent ?? 0;
     const plan = this.onCancelPlan;
     // the link's plan is not in the page yet: its run stops as soon as it starts
     if (!plan && this.linkWait) { this.cancelAhead = true; this.linkCancelledAt = performance.now(); }
-    const handover = this.areasOpen();
+    const handover = this.areasOpen() && !stopMap;
+    if (stopMap) this.handed = null;
     if (handover) this.handed = { ids: new Set(this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed').map((a) => a.id)), pct: Math.max(pct, this.handed?.pct ?? 0) };
     this.dismissed = true;
     this.end(false);
     this.hide();
     if (handover) this.onHandover(pct);
+    if (stopMap) this.onStopMap();
     plan?.();
   }
+
+  /** The window's one button is „Abbrechen“: a route runs. */
+  private get stops() { return !!this.planIn || this.linkWait; }
 
   /** The window, updated in place (a click on Cancel never falls between two windows). */
   private draw() {
     const u = this.ui;
     if (!u) return;
     this.drawn = Math.max(this.drawn, u.percent);
-    const c = this.card ??= new FloatCard('waitwin', () => this.cancel());
+    const c = this.card ??= new FloatCard('waitwin', () => this.cancel(this.newMap && this.stops), () => this.cancel(true));
     c.el.dataset.pct = String(u.percent);
     // „OK“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
-    const stops = !!this.planIn || this.linkWait;
+    // – a new map beside it too; alone it has „Abbrechen“ beside „OK“ (Chriss 2026-12-27)
+    const stops = this.stops;
     const now = u.steps.length > 1 ? u.steps.find((r) => r.state === 'now')?.label : undefined;
     const loads = this.active && !stops && !u.paused;
     // one bar over building, loading and joining (Chriss 2026-12-27); a route beside has the second piece (u.maps), a route
@@ -518,7 +530,7 @@ export class LoadOverlay {
       // the server builds the map first: why it takes longer folds out
       question: u.note ? t('maps_first_ask_longer') : undefined, answer: u.note ?? undefined,
       hint: loads ? t(this.areaList.length > 1 ? 'maps_goes_on_many' : 'maps_first_goes_on') : undefined,
-      button: !this.active ? null : stops ? cancelButton() : okButton(), // the last picture at 100 %: nothing to cancel
+      button: !this.active ? null : stops ? cancelButton() : okButton(), stop: this.active && !stops && this.newMap ? t('common_cancel') : undefined, // the last picture at 100 %: nothing to cancel
     });
     c.el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes
     c.open();
