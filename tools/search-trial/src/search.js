@@ -25,6 +25,8 @@ const joins = (w) => [...JOIN].some((j) => j.length > 2 && oneMistake(w, j)); //
 const WAY = new Set("r rua av avenida ave avenue avda via viale v rue bd boulevard blvd bulevar calle c cl plaza pl place pc praca trg ulica ul ulice strada str piazza corso largo chemin ch route rte impasse travessa tv cesta iela gatve g odos leoforos street road rd drive dr lane ln court ct circle cir way boulevard parkway pkwy highway hwy terrace ter trail trl crescent cres close circuit cct parade pde esplanade square sq loop mews grove pasaje psje privada circuito".split(" "));
 const SIGHTS = new Set(["castle", "museum", "attraction", "church", "hotel", "airport"]); // the well-known ones, in memory
 export const KIND = new Set([...KIND_WORDS, ...WAY]); // words that need not match
+const AND = new Set("und and e et y".split(" "));
+const SMALL_PLACES = new Set("hamlet isolated_dwelling farm locality suburb neighbourhood quarter island".split(" "));
 const STOPS = new Set(["bus", "tram"]);
 const LONG_KINDS = KIND_WORDS.filter((w) => w.length > 6 && !alsoTown(w));
 const kindMeant = (w) => (w.length < 6 || KIND.has(w) ? w : LONG_KINDS.find((k) => oneMistake(w, k)) ?? w); // "Bahnhfo"
@@ -212,19 +214,37 @@ export function houseIn(list, number) {
 }
 
 const CITY = 44; // 25,000 people: a town that is called like a kind ("Burg") and stands before the next one of the kind
+const NEARBY_KM = 50; // who asks only for a kind means one near by
+const reach = (r) => (r.imp >= CITY ? 9 : r.kind === "peak" || r.kind === "saddle" ? 2.5 : r.kind === "place" && r.imp >= 30 ? 5 : r.kind === "place" ? 3.5 : 2); // how far a place is still "at" a town or peak
 
 /** The rows for [text]; [near]: the rough position. A question that is only the word for a kind means the next one, with or without a name. */
 export async function search(text, near, reader) {
-  const typed = stations(queryWords(text)).filter((w) => !JOIN.has(w)), words = typed.map((w) => shortKind(kindMeant(w))), kind = onlyKind(words);
+  const all = stations(queryWords(text)), typed = all.filter((w) => !JOIN.has(w) && (!AND.has(w) || all.length < 3)), words = typed.map((w) => shortKind(kindMeant(w))), kind = onlyKind(words);
   const [rows, next] = await Promise.all([named(text, near, reader), kind ? nextOnes(kind, words, near, reader) : []]);
   // "Sesellift" is the kind with a mistake, unless something is called just so
-  if (!next.length || words.some((w, i) => w !== typed[i] && rows.some((r) => tokens(r.name).includes(typed[i])))) return rows.map(({ imp, ...row }) => row);
-  const towns = rows.filter((r) => r.kind === "place" && r.exact && r.imp >= 15 && tokens(r.name.split(" / ")[0]).join(" ") === words.join(" ")), city = towns.filter((r) => r.imp >= CITY);
-  return [...city, ...next.slice(0, 3), ...towns.filter((r) => r.imp < CITY), ...next.slice(3)].slice(0, ROWS).map(({ imp, ...row }) => row);
+  if (!kind || words.some((w, i) => w !== typed[i] && rows.some((r) => tokens(r.name).includes(typed[i])))) return (kind ? rows : await atTown(rows, words, near, reader)).map(({ imp, ...row }) => row);
+  const towns = rows.filter((r) => r.kind === "place" && r.exact && r.imp >= 15 && r.name.split(" / ").some((n) => tokens(n).join(" ") === words.join(" ")));
+  const city = towns.filter((r) => r.imp >= CITY), here = (r) => km(near.lat, near.lon, r.lat, r.lon) < NEARBY_KM;
+  if (!next.length) return [...city, ...rows.filter((r) => !city.includes(r) && here(r))].map(({ imp, ...row }) => row);
+  return [...city, ...next.slice(0, 3), ...towns.filter((r) => r.imp < CITY && here(r)), ...next.slice(3)].slice(0, ROWS).map(({ imp, ...row }) => row);
+}
+
+/** "Café Les Houches", "Hütte Zugspitze": where none of that kind is called so, the ones at the town or peak of that name. */
+async function atTown(rows, words, near, reader) {
+  const kinds = kindsOf(words), sort = words.filter((w, b) => kinds[b]), kind = sort.length ? onlyKind(sort) : null;
+  const rest = words.filter((w, b) => !kinds[b]).sort().join(" ");
+  if (!kind || !rest || /\d/.test(rest)) return rows;
+  const at = rows.find((r) => !r.number && (r.kind === "place" || r.kind === "peak" || r.kind === "saddle" || SMALL_PLACES.has(r.kind)) && !kind.main.has(r.kind)
+    && r.name.split(" / ").some((n) => tokens(n).filter((t) => !JOIN.has(t)).sort().join(" ") === rest));
+  if (!at) return rows;
+  const so = rows.filter((r) => r.exact && (kind.main.has(r.kind) || kind.named.has(r.kind)));
+  if (at.imp < KNOWN_TOWN && so.some((r) => km(near.lat, near.lon, r.lat, r.lon) < NEARBY_KM || km(at.lat, at.lon, r.lat, r.lon) < reach(at))) return rows;
+  const there = (await nextOnes(kind, sort, at, reader, reach(at))).filter((r) => !so.some((s) => s.name === r.name && km(s.lat, s.lon, r.lat, r.lon) < 0.2));
+  return there.length ? [...so.slice(0, 3), ...there, ...rows.filter((r) => r === at)].slice(0, ROWS) : rows;
 }
 
 /** The nearest places of a kind; where the person's own area has none, in the eight around it. */
-async function nextOnes({ main, named, narrow }, words, near, reader) {
+async function nextOnes({ main, named, narrow }, words, near, reader, within = Infinity) {
   const seen = new Set();
   const look = async (cells) => (await Promise.all(cells.filter((c) => !seen.has(c) && seen.add(c)).flatMap((c) => [[c, false], [`${c}+`, true]]).map(async ([c, goals]) => [await reader.area(c), goals]))).flatMap(([names, goals]) => {
     const some = [];
@@ -239,7 +259,8 @@ async function nextOnes({ main, named, narrow }, words, near, reader) {
   });
   const own = cellsAround(near.lat, near.lon), [x, y] = own[0].split("-").map(Number);
   let found = await reader.step("areas", () => look(own));
-  if (!found.length) found = await reader.step("areas", () => look([-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${x + a & 1023}-${y + b}`))));
+  if (!found.length && within === Infinity) found = await reader.step("areas", () => look([-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${x + a & 1023}-${y + b}`))));
+  if (within < Infinity) found = found.filter((f) => km(near.lat, near.lon, f.lat, f.lon) <= within);
   found.sort((a, b) => a.km - b.km);
   const out = [];
   for (const { names, i, lat, lon } of found) {

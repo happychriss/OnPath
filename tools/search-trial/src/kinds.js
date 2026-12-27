@@ -12,14 +12,17 @@ const add = (list, main, named = "", narrow = 0) => {
     words.set(w, { main: new Set([...o?.main ?? [], ...main.split(" ")]), named: new Set([...o?.named ?? [], ...named.split(" ").filter(Boolean)]), narrow: narrow || o?.narrow || 0 });
   }
 };
-add("bahnhof, bahnhöfe, bhf, hauptbahnhof, hbf, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, estacion, estacao, gara, stanica, nadrazi, dworzec, stasjon, halt, zastavka, railway, jernbanestasjon, ferroviaria", "train");
-add("tram", "tram", "train");
-add("seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine", "lift");
-add("sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular", "lift", "", 0.07);
+add("hauptbahnhof, hbf", "train", "", 0.15);
+add("bahnhof, bahnhöfe, bhf, train station, railway station, stazione, stazione ferroviaria, treno, gare, station, estacion, estacao, gara, stanica, nadrazi, dworzec, stasjon, halt, zastavka, railway, jernbanestasjon, ferroviaria", "train");
+add("tram, straßenbahn, tramway", "tram", "train");
+add("öffis, öpnv, nahverkehr, public transport", "bus tram train");
+add("postaja", "train bus");
+add("seilbahn, seilbahnen, bergbahn, bergbahnen, gondel, gondelbahn, kabinenbahn, luftseilbahn, umlaufbahn, lift, lifte, skilift, funivia, cabinovia, telecabina, ovovia, funicolare, cable car, cableway, gondola, ropeway, aerialway, téléphérique, télécabine, žičnica, gondola lift", "lift");
+add("sessellift, sesselbahn, korblift, seggiovia, chairlift, chair lift, télésiège, standseilbahn, funicular, sedežnica", "lift", "", 0.07);
 add("bergstation, talstation, mittelstation", "lift", "", 0.15);
 add("fähre, schiffsanleger, schiffsanlegestelle, ferry, traghetto", "ferry");
 add("bus, bushaltestelle, bushaltestellen, haltestelle, haltestellen, busbahnhof, bus stop, bus station, stop, fermata, autobus, arrêt", "bus tram");
-add("hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane", "hut bivouac", "shelter restaurant guest_house hostel");
+add("hütte, hütten, berghütte, berghütten, alpenhütte, schutzhütte, schutzhaus, hut, huts, mountain hut, alpine hut, rifugio, rifugi, refuge, cabane, koča, chata, schronisko", "hut bivouac", "shelter restaurant guest_house hostel");
 add("alm, almen, alpe, alp, malga, malghe, baita, jausenstation, almhütte", "hut", "restaurant guest_house cafe bar bivouac shelter isolated_dwelling locality farm hamlet", 0.15);
 add("biwak, biwakschachtel, bivacco, bivacchi, bivouac, bivak", "bivouac", "hut shelter");
 add("unterstand, unterstände, shelter, wetterschutz, riparo, abri", "shelter", "bivouac");
@@ -31,12 +34,15 @@ add("höhle, höhlen, cave, grotta, grotte, caverna, cueva", "cave", "attraction
 add("gipfel, peak, summit, sommet, vetta", "peak");
 add("parkplatz, parkplätze, wanderparkplatz, parking, car park, parking lot, parcheggio, parcheggi", "parking");
 add("restaurant, restaurants, ristorante, ristoranti, restaurante, restoran, restorant, مطعم, رستوران, מסעדת, מסעדה, ռեստորան, რესტორანი", "restaurant", "cafe bar fast_food hotel guest_house hut bakery");
+add("einkehr, jause, essen gehen, was essen, etwas essen, place to eat", "restaurant cafe hut fast_food", "guest_house hotel bar");
+add("gostilna, gostišče", "restaurant", "guest_house hotel cafe bar", 0.15);
 add("gasthof, gasthaus, wirtshaus, berggasthof, berggasthaus, trattoria, osteria, auberge, buschenschank", "restaurant", "cafe bar fast_food hotel guest_house hut", 0.15);
 add("pizzeria, pizza", "restaurant", "fast_food cafe bar", 0.15);
 add("imbiss, fast food, snackbar", "fast_food", "restaurant cafe");
-add("cafe, kaffee, coffee, caffè, kafe, كافيه, مقهى, קפה", "cafe", "bar restaurant bakery fast_food");
+add("cafe, kaffee, kaffee kuchen, coffee, caffè, kafe, كافيه, مقهى, קפה", "cafe", "bar restaurant bakery fast_food");
 add("eisdiele, eiscafe, gelateria, ice cream, konditorei", "cafe", "bakery fast_food", 0.15);
-add("bar, pub, kneipe, biergarten, beer garden", "bar", "cafe restaurant");
+add("bar, pub, kneipe", "bar", "cafe restaurant");
+add("biergarten, beer garden", "bar", "restaurant cafe hotel guest_house", 0.3);
 add("bäckerei, bäcker, bakery, boulangerie, panaderia, padaria, panetteria, panificio", "bakery", "cafe");
 add("camping, campingplatz, campingplätze, zeltplatz, campsite, camp site, campground, campeggio", "camping");
 add("hotel, hotels, motel, albergo, alberghi, فندق, מלון", "hotel", "guest_house hostel");
@@ -83,4 +89,4 @@ export function onlyKind(asked) {
 }
 
 /** Does [name] say [w], by itself or at the end of a word ("Sauerlandhütte")? */
-export const says = (name, w) => tokens(name).some((t) => t === w || w.length > 2 && t.endsWith(w));
+export const says = (name, w) => tokens(name).some((t) => t === w || w.length > 2 && w !== "burg" && t.endsWith(w) || w === "hauptbahnhof" && t === "hbf");

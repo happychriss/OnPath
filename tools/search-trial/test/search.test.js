@@ -38,7 +38,7 @@ def item(name, lat, lon, imp, kind, area="", **more):
     return dict(name=name, words=words_of(name), lat=round(lat * 1e5), lon=round(lon * 1e5), imp=imp, kind=kind, area=area, **more)
 write_names(out + "/towns.bin.gz", [
     item("Bozen / Bolzano", 46.498, 11.354, 50, "city", "IT"), item("Bozna", 45.0, 25.0, 25, "village", "RO"),
-    item("Meran", 46.6715, 11.1595, 47, "town", "IT", cells=[543 << 10 | 361]), *(item("Posta", 40 + i, 25, 22, "village", "RO") for i in range(6)), item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
+    item("Meran", 46.6715, 11.1595, 47, "town", "IT", cells=[543 << 10 | 361]), *(item("Posta", 40 + i, 25, 22, "village", "RO") for i in range(6)), item("Kneipe", 53.0, 8.0, 24, "village", "DE"), item("Hilden", 51.169, 6.934, 47, "town", "DE"), item("Haan", 51.19, 7.01, 45, "town", "DE"),
     item("Weitstadt", 50.0, 9.0, 45, "town", "DE", cells=[531 << 10 | 342]),
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
@@ -91,7 +91,7 @@ write_names(out + "/cells/543-361.bin.gz", [{**item(n, la, lo, 5, k, "Meran"), "
     ("bus", "Rennweg", 46.6712, 11.1600), ("bus", "Bahnhof Marling", 46.6562, 11.1392), ("bus", "Haltestelle Vellau", 46.6880, 11.1200), ("bus", "Bahnhofstraße", 46.6720, 11.1510),
     ("lift", "Korblift Vellau", 46.6950, 11.1180), ("lift", "Sessellift Vellau", 46.6880, 11.1210), ("lift", "Hirzer", 46.7000, 11.2000),
     ("restaurant", "Gasthof Sessellift", 46.6890, 11.1220), ("restaurant", "Pizzeria Francesco", 46.6800, 11.1700), ("restaurant", "Pizzeria Mamma", 46.6720, 11.1580), ("restaurant", "Zum Francesco", 46.6716, 11.1596),
-    ("restaurant", "Forsterbräu", 46.6718, 11.1605), ("hut", "Meranerhütte", 46.6990, 11.2100), ("bus", "Rennweg", 46.6728, 11.1605), ("hut", "Leiteralm", 46.6980, 11.1150), ("bivouac", "Glocknerbiwak", 46.6990, 11.1100), ("street", "Bahnhofstraße", 46.6725, 11.1520),
+    ("restaurant", "Forsterbräu", 46.6718, 11.1605), ("hut", "Meranerhütte", 46.6990, 11.2100), ("bus", "Rennweg", 46.6728, 11.1605), ("cafe", "Café Alma", 46.6905, 11.1555), ("hamlet", "Dorf Tirol", 46.6900, 11.1550), ("hut", "Leiteralm", 46.6980, 11.1150), ("bivouac", "Glocknerbiwak", 46.6990, 11.1100), ("street", "Bahnhofstraße", 46.6725, 11.1520),
     ("castle", "Schloss Tirol", 46.6930, 11.1440), ("castle", "Landesfürstliche Burg", 46.6722, 11.1610)]])
 open(out + "/cells/543-361.houses", "wb").close()
 open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
@@ -238,6 +238,9 @@ test("a word for a kind says what is looked for, the other words what it is call
     ["Meraner Hütte", "hut Meranerhütte"], ["Meraner Huette", "hut Meranerhütte"], ["Meraner Hüte", "hut Meranerhütte"], ["Hüte", "hut Leiteralm"], ["Glockner Biwk", "bivouac Glocknerbiwak"], ["Alm", "hut Leiteralm"], ["Glockner-Biwak", "bivouac Glocknerbiwak"], ["Biwak Glockner", "bivouac Glocknerbiwak"], ["Schloss Tirol", "castle Schloss Tirol"], ["Schloss", "castle Landesfürstliche Burg"],
     ["Bushaltestelle", "bus Rennweg"], ["Bushaltestele", "bus Rennweg"], ["Haltestelle Vellau", "bus Haltestelle Vellau"],
     ["Pizzeria", "restaurant Pizzeria Mamma"], ["Pizzeria Francesco", "restaurant Pizzeria Francesco"], ["Francesco Pizzeria", "restaurant Pizzeria Francesco"], ["Pizeria Francesco", "restaurant Pizzeria Francesco"], ["Sessellift Velau", "lift Sessellift Vellau"], ["Meranner Hütte", "hut Meranerhütte"], ["Francesko Pizzeria", "restaurant Pizzeria Francesco"]]) assert.equal(await first(q), want, q);
+  assert.deepEqual((await rows("Café Tirol Dorf")).map((r) => r.name).slice(0, 1), ["Café Alma"], "none is called so: the ones in the village");
+  assert.deepEqual((await rows("Kneipe")).map((r) => r.name), [], "none near by: no village of that name far away");
+  assert.deepEqual((await rows("Kaffee und Kuchen")).map((r) => r.name).slice(0, 1), ["Café Alma"]);
   assert.equal((await rows("Rennweg")).length, 1, "both sides of the road are one stop");
   assert.equal((await ask("Meran, Posta")).rows[0].name, "Meran, Posta", "a stop as Switzerland writes it, from far away");
   for (const q of ["Seilbahn Vellau", "Gondel Vellau", "Korblift Vellau", "Sessellift Vellau"]) assert.deepEqual((await rows(q)).slice(0, 2).map((r) => r.kind), ["lift", "lift"], q);
