@@ -253,7 +253,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "f270fde78c880e6e881d9879a245e3ab6018a337"
+      "blob": "6a89659133c03b6968d60e0329f47dd053880e60"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -839,7 +839,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "f270fde78c880e6e881d9879a245e3ab6018a337",
+      "blob": "6a89659133c03b6968d60e0329f47dd053880e60",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -883,7 +883,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "1be5fe6b5c4b5319504071947adb68124ae47107",
+      "blob": "e2c865c5186f611f524f24249863e814eadb59d5",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
@@ -898,6 +898,7 @@
         "* [PACKAGE_CHECK_MS] is asked for again (the server answers \"ready\" with the same version when nothing is newer).",
         "val want = CellId.packagesFor(cells).filter { p -> have[p]?.let { t - it.installedAt > PACKAGE_CHECK_MS } ?: true }",
         "* server's pace like cells being built, not after [IDLE_MS].",
+        "if (userBusy) return BUSY_RECHECK_MS else poiTilesChecked = true",
         "if (userBusy) return BUSY_RECHECK_MS",
         "val asking = quiet < ASK_WAIT_MS && (foreground || tourInBackground || loadInBackground) && network.connected() &&",
         "if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)",
@@ -970,7 +971,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PoiTilesJoin.kt": {
-      "blob": "585c4afbbd1b1f0ea6e8510bbd95b13fdd05db5c",
+      "blob": "85cd8aca8579b00b3ab87e6a3dea4b30b20ddd64",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/RouterClassCheck.kt": {
