@@ -19,7 +19,7 @@ object SearchLines {
     }
 
     /**
-     * A search result's second line, app (SearchScreen) and planner (WebSearch) alike: „Schutzhütte · 2325 m ü. M. · bei Marling · 3,4 km“ –
+     * A search result's second line, app (SearchScreen) and planner (WebSearch) alike: „Schutzhütte · auf 2325 m · bei Marling · 3,4 km“ –
      * kind (not when it is the title), second name, a lift's line, the height marked as such, the municipality, the town it was
      * found at ([SearchHit.via]), the distance, near the route, online.
      */

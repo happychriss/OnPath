@@ -16,7 +16,7 @@
     <string name="search_preparing">Preparing offline search…</string>
     <string name="search_near_route">near your route</string>
     <string name="search_online">online</string>
-    <string name="search_height">%1$s m a.s.l.</string>
+    <string name="search_height">at %1$s m</string>
     <string name="search_at_place">near %1$s</string>
 
     <string name="search_cat_places">Places</string>
