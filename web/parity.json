@@ -4612,6 +4612,10 @@
     "core/src/main/kotlin/com/onpath/app/navigation/FarHint.kt": {
       "blob": "0f79df5e8a1bcdb0840f02710abe8e3f8511097d",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/search/QueryMeaning.kt": {
+      "blob": "b83f649e73b6381a94109a9825076a16dac650f9",
+      "perf": []
     }
   },
   "refs": {

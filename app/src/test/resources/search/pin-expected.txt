@@ -1,9 +1,9 @@
 Q 'm' null → 60
   m:place:46.67000,11.16000 2 113.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
-  n2706 2 97.939798 1734.695705  n2706|Mut Alm|lift|null|46.68533904945497|11.16414531456344|1796|[]|POI|Poi(id=n2706, kind=lift, name=Mut Alm, lat=46.68533904945497, lon=11.16414531456344, ele=1796, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n2706 2 97.939798 1734.695705  n2706|Mut Alm|lift|null|46.68533904945497|11.16414531456344|1796|[]|POI|Poi(id=n2706, kind=lift, name=Mut Alm, lat=46.68533904945497, lon=11.16414531456344, ele=1796, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:58 2 97.510486 913.533332  t:58|Mut Höhenweg|trail|null|46.67231801454311|11.171486428511425|null|[]|TRAIL|null
-  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2060 2 96.316034 3798.947387  n2060|Mut Eck|hut|null|46.63970323875106|11.136995056408598|1598|[]|POI|Poi(id=n2060, kind=hut, name=Mut Eck, lat=46.63970323875106, lon=11.136995056408598, ele=1598, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2060 2 96.316034 3798.947387  n2060|Mut Eck|hut|null|46.63970323875106|11.136995056408598|1598|[]|POI|Poi(id=n2060, kind=hut, name=Mut Eck, lat=46.63970323875106, lon=11.136995056408598, ele=1598, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n4474 2 96.138195 3885.054545
   n1737 2 95.651586 1085.151247
   n3454 2 95.020062 2661.942882
@@ -62,9 +62,9 @@ Q 'm' null → 60
 Q 'me' null → 60
   m:place:46.67000,11.16000 2 113.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
   t:287 2 91.510075 2486.828113  t:287|Meraner Steig|trail|null|46.68848554132441|11.178347753208737|null|[]|TRAIL|null
-  n5985 2 91.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null)
-  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1716 2 89.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null)
+  n5985 2 91.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null, alt=[])
+  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1716 2 89.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null, alt=[])
   n95 2 88.069165 6338.126053
   n4550 2 87.967933 6412.788749
   n1180 2 87.674187 3630.112936
@@ -123,9 +123,9 @@ Q 'me' null → 60
 Q 'mer' null → 60
   m:place:46.67000,11.16000 2 113.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
   t:287 2 91.510075 2486.828113  t:287|Meraner Steig|trail|null|46.68848554132441|11.178347753208737|null|[]|TRAIL|null
-  n5985 2 91.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null)
-  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1716 2 89.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null)
+  n5985 2 91.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null, alt=[])
+  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1716 2 89.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null, alt=[])
   n95 2 88.069165 6338.126053
   n4550 2 87.967933 6412.788749
   n1180 2 87.674187 3630.112936
@@ -184,9 +184,9 @@ Q 'mer' null → 60
 Q 'meran' null → 60
   m:place:46.67000,11.16000 3 148.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
   t:287 2 91.510075 2486.828113  t:287|Meraner Steig|trail|null|46.68848554132441|11.178347753208737|null|[]|TRAIL|null
-  n5985 2 91.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null)
-  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1716 2 89.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null)
+  n5985 2 91.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null, alt=[])
+  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1716 2 89.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null, alt=[])
   n95 2 88.069165 6338.126053
   n4550 2 87.967933 6412.788749
   n1180 2 87.674187 3630.112936
@@ -245,9 +245,9 @@ Q 'meran' null → 60
 Q 'merano' null → 60
   m:place:46.67000,11.16000 3 148.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
   t:287 1 36.510075 2486.828113  t:287|Meraner Steig|trail|null|46.68848554132441|11.178347753208737|null|[]|TRAIL|null
-  n5985 1 36.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null)
-  n2323 1 35.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1716 1 34.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null)
+  n5985 1 36.367047 4276.670418  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null, alt=[])
+  n2323 1 35.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1716 1 34.498238 2490.957994  n1716|Meraner Kirche|bus|null|46.68420589385329|11.185245791703942|null|[]|POI|Poi(id=n1716, kind=bus, name=Meraner Kirche, lat=46.68420589385329, lon=11.185245791703942, ele=null, openingHours=null, phone=+39 0473 95315, website=null, wikipedia=null, cuisine=null, alt=[])
   n95 1 33.069165 6338.126053
   n4550 1 32.967933 6412.788749
   n1180 1 32.674187 3630.112936
@@ -304,11 +304,11 @@ Q 'merano' null → 60
   n2895 1 25.056275 9961.317579
   t:150 1 24.937657 10092.112789
 Q 'meraner hutte' null → 24
-  n1246 2 129.400757 14798.646699  n1246|Meraner Weg|hut|null|46.57501168924545|11.024273178614187|null|[]|POI|Poi(id=n1246, kind=hut, name=Meraner Weg, lat=46.57501168924545, lon=11.024273178614187, ele=null, openingHours=null, phone=+39 0473 21840, website=null, wikipedia=de:Ort 1246, cuisine=null)
-  n541 2 111.489090 11821.083957  n541|Meraner Waalweg|hut|null|46.62673695710071|11.301459676159558|null|[]|POI|Poi(id=n541, kind=hut, name=Meraner Waalweg, lat=46.62673695710071, lon=11.301459676159558, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1293 2 111.068507 12371.817809  n1293|Meraner Bühel|hut|null|46.55877262946086|11.16406597743892|null|[]|POI|Poi(id=n1293, kind=hut, name=Meraner Bühel, lat=46.55877262946086, lon=11.16406597743892, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1785 2 107.371850 18352.371545  n1785|Meraner Joch 6|hut|null|46.819088331597364|11.26332478377576|null|[]|POI|Poi(id=n1785, kind=hut, name=Meraner Joch 6, lat=46.819088331597364, lon=11.26332478377576, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n46 2 107.014605 19056.224098  n46|Meraner Stube|hut|null|46.823127078024775|11.272306183330684|null|[]|POI|Poi(id=n46, kind=hut, name=Meraner Stube, lat=46.823127078024775, lon=11.272306183330684, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1246 2 129.400757 14798.646699  n1246|Meraner Weg|hut|null|46.57501168924545|11.024273178614187|null|[]|POI|Poi(id=n1246, kind=hut, name=Meraner Weg, lat=46.57501168924545, lon=11.024273178614187, ele=null, openingHours=null, phone=+39 0473 21840, website=null, wikipedia=de:Ort 1246, cuisine=null, alt=[])
+  n541 2 111.489090 11821.083957  n541|Meraner Waalweg|hut|null|46.62673695710071|11.301459676159558|null|[]|POI|Poi(id=n541, kind=hut, name=Meraner Waalweg, lat=46.62673695710071, lon=11.301459676159558, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1293 2 111.068507 12371.817809  n1293|Meraner Bühel|hut|null|46.55877262946086|11.16406597743892|null|[]|POI|Poi(id=n1293, kind=hut, name=Meraner Bühel, lat=46.55877262946086, lon=11.16406597743892, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1785 2 107.371850 18352.371545  n1785|Meraner Joch 6|hut|null|46.819088331597364|11.26332478377576|null|[]|POI|Poi(id=n1785, kind=hut, name=Meraner Joch 6, lat=46.819088331597364, lon=11.26332478377576, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n46 2 107.014605 19056.224098  n46|Meraner Stube|hut|null|46.823127078024775|11.272306183330684|null|[]|POI|Poi(id=n46, kind=hut, name=Meraner Stube, lat=46.823127078024775, lon=11.272306183330684, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n4927 2 105.409443 22548.349445
   n57 2 92.357182 13357.633487
   n4203 2 90.239271 10894.462227
@@ -329,11 +329,11 @@ Q 'meraner hutte' null → 24
   n4779 1 59.197939 18691.874432
   n595 1 57.676069 19746.823028
 Q 'meraner hütte' null → 24
-  n1246 2 129.400757 14798.646699  n1246|Meraner Weg|hut|null|46.57501168924545|11.024273178614187|null|[]|POI|Poi(id=n1246, kind=hut, name=Meraner Weg, lat=46.57501168924545, lon=11.024273178614187, ele=null, openingHours=null, phone=+39 0473 21840, website=null, wikipedia=de:Ort 1246, cuisine=null)
-  n541 2 111.489090 11821.083957  n541|Meraner Waalweg|hut|null|46.62673695710071|11.301459676159558|null|[]|POI|Poi(id=n541, kind=hut, name=Meraner Waalweg, lat=46.62673695710071, lon=11.301459676159558, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1293 2 111.068507 12371.817809  n1293|Meraner Bühel|hut|null|46.55877262946086|11.16406597743892|null|[]|POI|Poi(id=n1293, kind=hut, name=Meraner Bühel, lat=46.55877262946086, lon=11.16406597743892, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1785 2 107.371850 18352.371545  n1785|Meraner Joch 6|hut|null|46.819088331597364|11.26332478377576|null|[]|POI|Poi(id=n1785, kind=hut, name=Meraner Joch 6, lat=46.819088331597364, lon=11.26332478377576, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n46 2 107.014605 19056.224098  n46|Meraner Stube|hut|null|46.823127078024775|11.272306183330684|null|[]|POI|Poi(id=n46, kind=hut, name=Meraner Stube, lat=46.823127078024775, lon=11.272306183330684, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1246 2 129.400757 14798.646699  n1246|Meraner Weg|hut|null|46.57501168924545|11.024273178614187|null|[]|POI|Poi(id=n1246, kind=hut, name=Meraner Weg, lat=46.57501168924545, lon=11.024273178614187, ele=null, openingHours=null, phone=+39 0473 21840, website=null, wikipedia=de:Ort 1246, cuisine=null, alt=[])
+  n541 2 111.489090 11821.083957  n541|Meraner Waalweg|hut|null|46.62673695710071|11.301459676159558|null|[]|POI|Poi(id=n541, kind=hut, name=Meraner Waalweg, lat=46.62673695710071, lon=11.301459676159558, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1293 2 111.068507 12371.817809  n1293|Meraner Bühel|hut|null|46.55877262946086|11.16406597743892|null|[]|POI|Poi(id=n1293, kind=hut, name=Meraner Bühel, lat=46.55877262946086, lon=11.16406597743892, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1785 2 107.371850 18352.371545  n1785|Meraner Joch 6|hut|null|46.819088331597364|11.26332478377576|null|[]|POI|Poi(id=n1785, kind=hut, name=Meraner Joch 6, lat=46.819088331597364, lon=11.26332478377576, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n46 2 107.014605 19056.224098  n46|Meraner Stube|hut|null|46.823127078024775|11.272306183330684|null|[]|POI|Poi(id=n46, kind=hut, name=Meraner Stube, lat=46.823127078024775, lon=11.272306183330684, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n4927 2 105.409443 22548.349445
   n57 2 92.357182 13357.633487
   n4203 2 90.239271 10894.462227
@@ -355,11 +355,11 @@ Q 'meraner hütte' null → 24
   n595 1 57.676069 19746.823028
 Q 'Meraner Hütte 12' null → 0
 Q 'hutte' null → 60
-  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4459 2 102.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1406 2 98.538876 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null)
+  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4459 2 102.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1406 2 98.538876 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null, alt=[])
   n2732 2 98.401506 2895.606523
   n2798 2 96.407878 3755.073554
   n2060 2 96.316034 3798.947387
@@ -416,11 +416,11 @@ Q 'hutte' null → 60
   n3425 2 89.403920 8579.332950
   n774 2 89.400968 8582.161310
 Q 'hütte' null → 60
-  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4459 2 102.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1406 2 98.538876 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null)
+  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4459 2 102.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1406 2 98.538876 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null, alt=[])
   n2732 2 98.401506 2895.606523
   n2798 2 96.407878 3755.073554
   n2060 2 96.316034 3798.947387
@@ -477,11 +477,11 @@ Q 'hütte' null → 60
   n3425 2 89.403920 8579.332950
   n774 2 89.400968 8582.161310
 Q 'huette' null → 60
-  n159 1 47.997506 649.132487  n159|Schenna Hütte|bivouac|null|46.66736196363543|11.15241093462768|null|[]|POI|Poi(id=n159, kind=bivouac, name=Schenna Hütte, lat=46.66736196363543, lon=11.15241093462768, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 159, cuisine=null)
-  n5464 1 42.686499 1804.850021  n5464|Leiter Hütte|viewpoint|null|46.681170200045706|11.17716364906428|null|[]|POI|Poi(id=n5464, kind=viewpoint, name=Leiter Hütte, lat=46.681170200045706, lon=11.17716364906428, ele=null, openingHours=null, phone=null, website=https://example.org/5464, wikipedia=null, cuisine=null)
-  n582 1 40.520113 4196.517743  n582|Leiter Hütte|hut|null|46.704980491082125|11.180651433790693|2507|[]|POI|Poi(id=n582, kind=hut, name=Leiter Hütte, lat=46.704980491082125, lon=11.180651433790693, ele=2507, openingHours=null, phone=null, website=https://example.org/582, wikipedia=null, cuisine=null)
-  n4168 1 40.160898 2610.730817  n4168|Città Hütte|train|null|46.67997089288527|11.129020002328213|null|[]|POI|Poi(id=n4168, kind=train, name=Città Hütte, lat=46.67997089288527, lon=11.129020002328213, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2101 1 38.779021 3145.808927  n2101|Città Hütte|lift|null|46.69822930224334|11.157279264418639|null|[]|POI|Poi(id=n2101, kind=lift, name=Città Hütte, lat=46.69822930224334, lon=11.157279264418639, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n159 1 47.997506 649.132487  n159|Schenna Hütte|bivouac|null|46.66736196363543|11.15241093462768|null|[]|POI|Poi(id=n159, kind=bivouac, name=Schenna Hütte, lat=46.66736196363543, lon=11.15241093462768, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 159, cuisine=null, alt=[])
+  n5464 1 42.686499 1804.850021  n5464|Leiter Hütte|viewpoint|null|46.681170200045706|11.17716364906428|null|[]|POI|Poi(id=n5464, kind=viewpoint, name=Leiter Hütte, lat=46.681170200045706, lon=11.17716364906428, ele=null, openingHours=null, phone=null, website=https://example.org/5464, wikipedia=null, cuisine=null, alt=[])
+  n582 1 40.520113 4196.517743  n582|Leiter Hütte|hut|null|46.704980491082125|11.180651433790693|2507|[]|POI|Poi(id=n582, kind=hut, name=Leiter Hütte, lat=46.704980491082125, lon=11.180651433790693, ele=2507, openingHours=null, phone=null, website=https://example.org/582, wikipedia=null, cuisine=null, alt=[])
+  n4168 1 40.160898 2610.730817  n4168|Città Hütte|train|null|46.67997089288527|11.129020002328213|null|[]|POI|Poi(id=n4168, kind=train, name=Città Hütte, lat=46.67997089288527, lon=11.129020002328213, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2101 1 38.779021 3145.808927  n2101|Città Hütte|lift|null|46.69822930224334|11.157279264418639|null|[]|POI|Poi(id=n2101, kind=lift, name=Città Hütte, lat=46.69822930224334, lon=11.157279264418639, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n1357 1 38.082631 3444.809171
   n5443 1 37.538385 3693.419636
   n240 1 37.408038 1136.558160
@@ -538,11 +538,11 @@ Q 'huette' null → 60
   n1197 1 28.027175 7144.008157
   n4391 1 28.002903 17168.869814
 Q 'rifugio' null → 60
-  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4459 2 102.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1406 2 98.538876 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null)
+  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4459 2 102.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1406 2 98.538876 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null, alt=[])
   n2732 2 98.401506 2895.606523
   n2798 2 96.407878 3755.073554
   n2060 2 96.316034 3798.947387
@@ -599,11 +599,11 @@ Q 'rifugio' null → 60
   n774 2 89.400968 8582.161310
   n1585 2 89.392566 8590.215817
 Q 'joch' null → 60
-  n3388 2 95.624633 4142.486328  n3388|Schenna Joch|hut|null|46.67576938389951|11.21363862908778|null|[]|POI|Poi(id=n3388, kind=hut, name=Schenna Joch, lat=46.67576938389951, lon=11.21363862908778, ele=null, openingHours=null, phone=+39 0473 5694, website=https://example.org/3388, wikipedia=null, cuisine=null)
-  n4343 2 93.205411 1943.086616  n4343|Spitz Joch|museum|null|46.679892175308495|11.139005513802553|1807|[]|POI|Poi(id=n4343, kind=museum, name=Spitz Joch, lat=46.679892175308495, lon=11.139005513802553, ele=1807, openingHours=null, phone=+39 0473 99239, website=null, wikipedia=null, cuisine=null)
-  n2215 2 93.015891 1999.395827  n2215|Leiter Joch 19|shelter|null|46.67542803544247|11.135017470840245|1960|[]|POI|Poi(id=n2215, kind=shelter, name=Leiter Joch 19, lat=46.67542803544247, lon=11.135017470840245, ele=1960, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3100 2 92.696793 3619.657890  n3100|Spitz Joch|viewpoint|null|46.65842831860557|11.11566458978886|null|[]|POI|Poi(id=n3100, kind=viewpoint, name=Spitz Joch, lat=46.65842831860557, lon=11.11566458978886, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n326 2 91.511296 4201.101302  n326|Wasserfall Joch|lift|null|46.63580893672693|11.183418762343845|null|[]|POI|Poi(id=n326, kind=lift, name=Wasserfall Joch, lat=46.63580893672693, lon=11.183418762343845, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3388 2 95.624633 4142.486328  n3388|Schenna Joch|hut|null|46.67576938389951|11.21363862908778|null|[]|POI|Poi(id=n3388, kind=hut, name=Schenna Joch, lat=46.67576938389951, lon=11.21363862908778, ele=null, openingHours=null, phone=+39 0473 5694, website=https://example.org/3388, wikipedia=null, cuisine=null, alt=[])
+  n4343 2 93.205411 1943.086616  n4343|Spitz Joch|museum|null|46.679892175308495|11.139005513802553|1807|[]|POI|Poi(id=n4343, kind=museum, name=Spitz Joch, lat=46.679892175308495, lon=11.139005513802553, ele=1807, openingHours=null, phone=+39 0473 99239, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2215 2 93.015891 1999.395827  n2215|Leiter Joch 19|shelter|null|46.67542803544247|11.135017470840245|1960|[]|POI|Poi(id=n2215, kind=shelter, name=Leiter Joch 19, lat=46.67542803544247, lon=11.135017470840245, ele=1960, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3100 2 92.696793 3619.657890  n3100|Spitz Joch|viewpoint|null|46.65842831860557|11.11566458978886|null|[]|POI|Poi(id=n3100, kind=viewpoint, name=Spitz Joch, lat=46.65842831860557, lon=11.11566458978886, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n326 2 91.511296 4201.101302  n326|Wasserfall Joch|lift|null|46.63580893672693|11.183418762343845|null|[]|POI|Poi(id=n326, kind=lift, name=Wasserfall Joch, lat=46.63580893672693, lon=11.183418762343845, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n211 2 91.398314 4260.197520
   n3546 2 90.482257 4764.821980
   n2303 2 90.452442 2875.814256
@@ -660,11 +660,11 @@ Q 'joch' null → 60
   n1163 2 82.844728 17458.540747
   n1527 2 82.738099 17656.416296
 Q 'hochgang' null → 60
-  n5692 2 111.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null)
-  n2311 2 110.210662 4359.838086  n2311|Hochgang Rast|hut|null|46.64226941392203|11.119615003104295|2196|[]|POI|Poi(id=n2311, kind=hut, name=Hochgang Rast, lat=46.64226941392203, lon=11.119615003104295, ele=2196, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4057 2 109.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null)
-  n1253 2 108.683020 1805.826051  n1253|Hochgang Weg|museum|null|46.66696712375001|11.183249842649838|1758|[]|POI|Poi(id=n1253, kind=museum, name=Hochgang Weg, lat=46.66696712375001, lon=11.183249842649838, ele=1758, openingHours=null, phone=null, website=https://example.org/1253, wikipedia=null, cuisine=null)
-  n4723 2 107.317964 3798.021062  n4723|Hochgang Höhenweg|viewpoint|null|46.69229908276004|11.19771257204495|2030|[]|POI|Poi(id=n4723, kind=viewpoint, name=Hochgang Höhenweg, lat=46.69229908276004, lon=11.19771257204495, ele=2030, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n5692 2 111.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2311 2 110.210662 4359.838086  n2311|Hochgang Rast|hut|null|46.64226941392203|11.119615003104295|2196|[]|POI|Poi(id=n2311, kind=hut, name=Hochgang Rast, lat=46.64226941392203, lon=11.119615003104295, ele=2196, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4057 2 109.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1253 2 108.683020 1805.826051  n1253|Hochgang Weg|museum|null|46.66696712375001|11.183249842649838|1758|[]|POI|Poi(id=n1253, kind=museum, name=Hochgang Weg, lat=46.66696712375001, lon=11.183249842649838, ele=1758, openingHours=null, phone=null, website=https://example.org/1253, wikipedia=null, cuisine=null, alt=[])
+  n4723 2 107.317964 3798.021062  n4723|Hochgang Höhenweg|viewpoint|null|46.69229908276004|11.19771257204495|2030|[]|POI|Poi(id=n4723, kind=viewpoint, name=Hochgang Höhenweg, lat=46.69229908276004, lon=11.19771257204495, ele=2030, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2656 2 105.218434 4918.935541
   n2131 2 104.865622 2718.936754
   n4424 2 104.657300 3196.580284
@@ -721,11 +721,11 @@ Q 'hochgang' null → 60
   t:22 2 94.970688 10055.535033
   n3914 2 94.597892 13016.157251
 Q 'hochgangg' null → 60
-  n5692 1 41.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null)
-  n2311 1 40.210662 4359.838086  n2311|Hochgang Rast|hut|null|46.64226941392203|11.119615003104295|2196|[]|POI|Poi(id=n2311, kind=hut, name=Hochgang Rast, lat=46.64226941392203, lon=11.119615003104295, ele=2196, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4057 1 39.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null)
-  n1253 1 38.683020 1805.826051  n1253|Hochgang Weg|museum|null|46.66696712375001|11.183249842649838|1758|[]|POI|Poi(id=n1253, kind=museum, name=Hochgang Weg, lat=46.66696712375001, lon=11.183249842649838, ele=1758, openingHours=null, phone=null, website=https://example.org/1253, wikipedia=null, cuisine=null)
-  n4723 1 37.317964 3798.021062  n4723|Hochgang Höhenweg|viewpoint|null|46.69229908276004|11.19771257204495|2030|[]|POI|Poi(id=n4723, kind=viewpoint, name=Hochgang Höhenweg, lat=46.69229908276004, lon=11.19771257204495, ele=2030, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n5692 1 41.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2311 1 40.210662 4359.838086  n2311|Hochgang Rast|hut|null|46.64226941392203|11.119615003104295|2196|[]|POI|Poi(id=n2311, kind=hut, name=Hochgang Rast, lat=46.64226941392203, lon=11.119615003104295, ele=2196, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4057 1 39.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1253 1 38.683020 1805.826051  n1253|Hochgang Weg|museum|null|46.66696712375001|11.183249842649838|1758|[]|POI|Poi(id=n1253, kind=museum, name=Hochgang Weg, lat=46.66696712375001, lon=11.183249842649838, ele=1758, openingHours=null, phone=null, website=https://example.org/1253, wikipedia=null, cuisine=null, alt=[])
+  n4723 1 37.317964 3798.021062  n4723|Hochgang Höhenweg|viewpoint|null|46.69229908276004|11.19771257204495|2030|[]|POI|Poi(id=n4723, kind=viewpoint, name=Hochgang Höhenweg, lat=46.69229908276004, lon=11.19771257204495, ele=2030, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2656 1 35.218434 4918.935541
   n2131 1 34.865622 2718.936754
   n4424 1 34.657300 3196.580284
@@ -782,11 +782,11 @@ Q 'hochgangg' null → 60
   t:22 1 24.970688 10055.535033
   n3914 1 24.597892 13016.157251
 Q 'hcohgang' null → 60
-  n5692 1 41.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null)
-  n2311 1 40.210662 4359.838086  n2311|Hochgang Rast|hut|null|46.64226941392203|11.119615003104295|2196|[]|POI|Poi(id=n2311, kind=hut, name=Hochgang Rast, lat=46.64226941392203, lon=11.119615003104295, ele=2196, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4057 1 39.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null)
-  n1253 1 38.683020 1805.826051  n1253|Hochgang Weg|museum|null|46.66696712375001|11.183249842649838|1758|[]|POI|Poi(id=n1253, kind=museum, name=Hochgang Weg, lat=46.66696712375001, lon=11.183249842649838, ele=1758, openingHours=null, phone=null, website=https://example.org/1253, wikipedia=null, cuisine=null)
-  n4723 1 37.317964 3798.021062  n4723|Hochgang Höhenweg|viewpoint|null|46.69229908276004|11.19771257204495|2030|[]|POI|Poi(id=n4723, kind=viewpoint, name=Hochgang Höhenweg, lat=46.69229908276004, lon=11.19771257204495, ele=2030, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n5692 1 41.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2311 1 40.210662 4359.838086  n2311|Hochgang Rast|hut|null|46.64226941392203|11.119615003104295|2196|[]|POI|Poi(id=n2311, kind=hut, name=Hochgang Rast, lat=46.64226941392203, lon=11.119615003104295, ele=2196, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4057 1 39.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1253 1 38.683020 1805.826051  n1253|Hochgang Weg|museum|null|46.66696712375001|11.183249842649838|1758|[]|POI|Poi(id=n1253, kind=museum, name=Hochgang Weg, lat=46.66696712375001, lon=11.183249842649838, ele=1758, openingHours=null, phone=null, website=https://example.org/1253, wikipedia=null, cuisine=null, alt=[])
+  n4723 1 37.317964 3798.021062  n4723|Hochgang Höhenweg|viewpoint|null|46.69229908276004|11.19771257204495|2030|[]|POI|Poi(id=n4723, kind=viewpoint, name=Hochgang Höhenweg, lat=46.69229908276004, lon=11.19771257204495, ele=2030, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2656 1 35.218434 4918.935541
   n2131 1 34.865622 2718.936754
   n4424 1 34.657300 3196.580284
@@ -843,11 +843,11 @@ Q 'hcohgang' null → 60
   t:22 1 24.970688 10055.535033
   n3914 1 24.597892 13016.157251
 Q 'weisskugel' null → 60
-  n4644 2 111.534934 1576.692405  n4644|Weißkugel Kirche|waterfall|null|46.680783000625944|11.173420090192952|null|[]|POI|Poi(id=n4644, kind=waterfall, name=Weißkugel Kirche, lat=46.680783000625944, lon=11.173420090192952, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 4644, cuisine=null)
-  n4011 2 110.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null)
-  n5622 2 107.187222 2979.983984  n5622|Weißkugel Rast|castle|null|46.673497062315285|11.12127749623324|null|[]|POI|Poi(id=n5622, kind=castle, name=Weißkugel Rast, lat=46.673497062315285, lon=11.12127749623324, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2303 2 105.452442 2875.814256  n2303|Weißkugel Joch|camping|null|46.695285975363404|11.16791768239303|null|[]|POI|Poi(id=n2303, kind=camping, name=Weißkugel Joch, lat=46.695285975363404, lon=11.16791768239303, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4124 2 105.264068 4891.986538  n4124|Weißkugel Hütte|viewpoint|null|46.664108051523485|11.09646744647009|null|[]|POI|Poi(id=n4124, kind=viewpoint, name=Weißkugel Hütte, lat=46.664108051523485, lon=11.09646744647009, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n4644 2 111.534934 1576.692405  n4644|Weißkugel Kirche|waterfall|null|46.680783000625944|11.173420090192952|null|[]|POI|Poi(id=n4644, kind=waterfall, name=Weißkugel Kirche, lat=46.680783000625944, lon=11.173420090192952, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 4644, cuisine=null, alt=[])
+  n4011 2 110.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5622 2 107.187222 2979.983984  n5622|Weißkugel Rast|castle|null|46.673497062315285|11.12127749623324|null|[]|POI|Poi(id=n5622, kind=castle, name=Weißkugel Rast, lat=46.673497062315285, lon=11.12127749623324, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2303 2 105.452442 2875.814256  n2303|Weißkugel Joch|camping|null|46.695285975363404|11.16791768239303|null|[]|POI|Poi(id=n2303, kind=camping, name=Weißkugel Joch, lat=46.695285975363404, lon=11.16791768239303, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4124 2 105.264068 4891.986538  n4124|Weißkugel Hütte|viewpoint|null|46.664108051523485|11.09646744647009|null|[]|POI|Poi(id=n4124, kind=viewpoint, name=Weißkugel Hütte, lat=46.664108051523485, lon=11.09646744647009, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3045 2 104.904200 5107.881699
   n1860 2 104.892918 5114.776470
   n1980 2 104.073492 4433.865763
@@ -904,11 +904,11 @@ Q 'weisskugel' null → 60
   n213 2 95.338211 14897.771230
   n5960 2 95.148043 15202.989103
 Q 'weißkugel' null → 60
-  n4644 2 111.534934 1576.692405  n4644|Weißkugel Kirche|waterfall|null|46.680783000625944|11.173420090192952|null|[]|POI|Poi(id=n4644, kind=waterfall, name=Weißkugel Kirche, lat=46.680783000625944, lon=11.173420090192952, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 4644, cuisine=null)
-  n4011 2 110.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null)
-  n5622 2 107.187222 2979.983984  n5622|Weißkugel Rast|castle|null|46.673497062315285|11.12127749623324|null|[]|POI|Poi(id=n5622, kind=castle, name=Weißkugel Rast, lat=46.673497062315285, lon=11.12127749623324, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2303 2 105.452442 2875.814256  n2303|Weißkugel Joch|camping|null|46.695285975363404|11.16791768239303|null|[]|POI|Poi(id=n2303, kind=camping, name=Weißkugel Joch, lat=46.695285975363404, lon=11.16791768239303, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4124 2 105.264068 4891.986538  n4124|Weißkugel Hütte|viewpoint|null|46.664108051523485|11.09646744647009|null|[]|POI|Poi(id=n4124, kind=viewpoint, name=Weißkugel Hütte, lat=46.664108051523485, lon=11.09646744647009, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n4644 2 111.534934 1576.692405  n4644|Weißkugel Kirche|waterfall|null|46.680783000625944|11.173420090192952|null|[]|POI|Poi(id=n4644, kind=waterfall, name=Weißkugel Kirche, lat=46.680783000625944, lon=11.173420090192952, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 4644, cuisine=null, alt=[])
+  n4011 2 110.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5622 2 107.187222 2979.983984  n5622|Weißkugel Rast|castle|null|46.673497062315285|11.12127749623324|null|[]|POI|Poi(id=n5622, kind=castle, name=Weißkugel Rast, lat=46.673497062315285, lon=11.12127749623324, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2303 2 105.452442 2875.814256  n2303|Weißkugel Joch|camping|null|46.695285975363404|11.16791768239303|null|[]|POI|Poi(id=n2303, kind=camping, name=Weißkugel Joch, lat=46.695285975363404, lon=11.16791768239303, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4124 2 105.264068 4891.986538  n4124|Weißkugel Hütte|viewpoint|null|46.664108051523485|11.09646744647009|null|[]|POI|Poi(id=n4124, kind=viewpoint, name=Weißkugel Hütte, lat=46.664108051523485, lon=11.09646744647009, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3045 2 104.904200 5107.881699
   n1860 2 104.892918 5114.776470
   n1980 2 104.073492 4433.865763
@@ -966,10 +966,10 @@ Q 'weißkugel' null → 60
   n5960 2 95.148043 15202.989103
 Q 'pippos' null → 60
   t:38 2 109.725224 1528.124203  t:38|Pippo’s Höhenweg|trail|null|46.68340182115472|11.15556618405691|null|[]|TRAIL|null
-  n2845 2 108.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4388 2 108.084913 1438.806202  n4388|Pippo’s See|bus|null|46.68172638663982|11.152027492004065|2448|[]|POI|Poi(id=n4388, kind=bus, name=Pippo’s See, lat=46.68172638663982, lon=11.152027492004065, ele=2448, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5835 2 107.546805 2839.412958  n5835|Pippo’s Hof 23|waterfall|null|46.68661225898153|11.131734043780362|null|[]|POI|Poi(id=n5835, kind=waterfall, name=Pippo’s Hof 23, lat=46.68661225898153, lon=11.131734043780362, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n808 2 105.751208 7371.886365  n808|Pippo’s Waalweg|hut|null|46.7358418973622|11.148692446796733|null|[]|POI|Poi(id=n808, kind=hut, name=Pippo’s Waalweg, lat=46.7358418973622, lon=11.148692446796733, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n2845 2 108.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4388 2 108.084913 1438.806202  n4388|Pippo’s See|bus|null|46.68172638663982|11.152027492004065|2448|[]|POI|Poi(id=n4388, kind=bus, name=Pippo’s See, lat=46.68172638663982, lon=11.152027492004065, ele=2448, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5835 2 107.546805 2839.412958  n5835|Pippo’s Hof 23|waterfall|null|46.68661225898153|11.131734043780362|null|[]|POI|Poi(id=n5835, kind=waterfall, name=Pippo’s Hof 23, lat=46.68661225898153, lon=11.131734043780362, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n808 2 105.751208 7371.886365  n808|Pippo’s Waalweg|hut|null|46.7358418973622|11.148692446796733|null|[]|POI|Poi(id=n808, kind=hut, name=Pippo’s Waalweg, lat=46.7358418973622, lon=11.148692446796733, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:69 2 105.075752 3024.597149
   t:260 2 104.497047 3264.373738
   n4516 2 104.445909 5394.313863
@@ -1027,10 +1027,10 @@ Q 'pippos' null → 60
   n239 2 94.782813 15805.709692
 Q 'pippo's' null → 60
   t:38 2 109.725224 1528.124203  t:38|Pippo’s Höhenweg|trail|null|46.68340182115472|11.15556618405691|null|[]|TRAIL|null
-  n2845 2 108.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4388 2 108.084913 1438.806202  n4388|Pippo’s See|bus|null|46.68172638663982|11.152027492004065|2448|[]|POI|Poi(id=n4388, kind=bus, name=Pippo’s See, lat=46.68172638663982, lon=11.152027492004065, ele=2448, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5835 2 107.546805 2839.412958  n5835|Pippo’s Hof 23|waterfall|null|46.68661225898153|11.131734043780362|null|[]|POI|Poi(id=n5835, kind=waterfall, name=Pippo’s Hof 23, lat=46.68661225898153, lon=11.131734043780362, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n808 2 105.751208 7371.886365  n808|Pippo’s Waalweg|hut|null|46.7358418973622|11.148692446796733|null|[]|POI|Poi(id=n808, kind=hut, name=Pippo’s Waalweg, lat=46.7358418973622, lon=11.148692446796733, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n2845 2 108.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4388 2 108.084913 1438.806202  n4388|Pippo’s See|bus|null|46.68172638663982|11.152027492004065|2448|[]|POI|Poi(id=n4388, kind=bus, name=Pippo’s See, lat=46.68172638663982, lon=11.152027492004065, ele=2448, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5835 2 107.546805 2839.412958  n5835|Pippo’s Hof 23|waterfall|null|46.68661225898153|11.131734043780362|null|[]|POI|Poi(id=n5835, kind=waterfall, name=Pippo’s Hof 23, lat=46.68661225898153, lon=11.131734043780362, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n808 2 105.751208 7371.886365  n808|Pippo’s Waalweg|hut|null|46.7358418973622|11.148692446796733|null|[]|POI|Poi(id=n808, kind=hut, name=Pippo’s Waalweg, lat=46.7358418973622, lon=11.148692446796733, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:69 2 105.075752 3024.597149
   t:260 2 104.497047 3264.373738
   n4516 2 104.445909 5394.313863
@@ -1088,10 +1088,10 @@ Q 'pippo's' null → 60
   n239 2 94.782813 15805.709692
 Q 'st pank' null → 60
   t:239 2 104.330317 1048.214167  t:239|St. Pankraz Höhenweg|trail|null|46.661034492251844|11.155755487220329|null|[]|TRAIL|null
-  n4302 2 102.785952 1390.266291  n4302|St. Pankraz Rast|spring|null|46.67371313154262|11.142600846279246|null|[]|POI|Poi(id=n4302, kind=spring, name=St. Pankraz Rast, lat=46.67371313154262, lon=11.142600846279246, ele=null, openingHours=null, phone=+39 0473 42780, website=null, wikipedia=null, cuisine=null)
-  n93 2 101.547994 3035.783914  n93|St. Pankraz See|train|null|46.64525550760901|11.176807630511254|1483|[]|POI|Poi(id=n93, kind=train, name=St. Pankraz See, lat=46.64525550760901, lon=11.176807630511254, ele=1483, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4520 2 101.136959 3205.125230  n4520|St. Pankraz Rast 5|lift|null|46.69682254391145|11.175384832569572|null|[]|POI|Poi(id=n4520, kind=lift, name=St. Pankraz Rast 5, lat=46.69682254391145, lon=11.175384832569572, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1617 2 100.850658 2542.859632  n1617|St. Pankraz Alm|castle|null|46.649406957622865|11.145510528217045|null|[]|POI|Poi(id=n1617, kind=castle, name=St. Pankraz Alm, lat=46.649406957622865, lon=11.145510528217045, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n4302 2 102.785952 1390.266291  n4302|St. Pankraz Rast|spring|null|46.67371313154262|11.142600846279246|null|[]|POI|Poi(id=n4302, kind=spring, name=St. Pankraz Rast, lat=46.67371313154262, lon=11.142600846279246, ele=null, openingHours=null, phone=+39 0473 42780, website=null, wikipedia=null, cuisine=null, alt=[])
+  n93 2 101.547994 3035.783914  n93|St. Pankraz See|train|null|46.64525550760901|11.176807630511254|1483|[]|POI|Poi(id=n93, kind=train, name=St. Pankraz See, lat=46.64525550760901, lon=11.176807630511254, ele=1483, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4520 2 101.136959 3205.125230  n4520|St. Pankraz Rast 5|lift|null|46.69682254391145|11.175384832569572|null|[Nome 4520, Linea 113]|POI|Poi(id=n4520, kind=lift, name=St. Pankraz Rast 5, lat=46.69682254391145, lon=11.175384832569572, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 4520, Linea 113])
+  n1617 2 100.850658 2542.859632  n1617|St. Pankraz Alm|castle|null|46.649406957622865|11.145510528217045|null|[]|POI|Poi(id=n1617, kind=castle, name=St. Pankraz Alm, lat=46.649406957622865, lon=11.145510528217045, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n5838 2 98.137888 3646.950604
   t:180 2 98.021582 2849.109593
   t:18 2 97.179347 3187.338232
@@ -1149,10 +1149,10 @@ Q 'st pank' null → 60
   n1097 2 88.061503 14546.720786
 Q 'sankt leon' null → 60
   t:68 2 105.321510 854.933727  t:68|Sankt Leonhard Höhenweg|trail|null|46.670136176941895|11.148797121850059|null|[]|TRAIL|null
-  n906 2 103.370789 845.815308  n906|Sankt Leonhard Kirche|bus|null|46.676470191964654|11.16582900823263|null|[]|POI|Poi(id=n906, kind=bus, name=Sankt Leonhard Kirche, lat=46.676470191964654, lon=11.16582900823263, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 906, cuisine=null)
-  n4692 2 101.332451 3123.716755  n4692|Sankt Leonhard Kirche 10|lift|null|46.69704657933254|11.148931552601015|1432|[]|POI|Poi(id=n4692, kind=lift, name=Sankt Leonhard Kirche 10, lat=46.69704657933254, lon=11.148931552601015, ele=1432, openingHours=null, phone=+39 0473 80719, website=https://example.org/4692, wikipedia=null, cuisine=null)
-  n5399 2 99.545526 3930.534347  n5399|Sankt Leonhard Brücke|train|null|46.703382517177005|11.176943758996098|null|[]|POI|Poi(id=n5399, kind=train, name=Sankt Leonhard Brücke, lat=46.703382517177005, lon=11.176943758996098, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 5399, cuisine=null)
-  n3675 2 99.364421 1255.919961  n3675|Sankt Leonhard Spitze 13|parking|null|46.67725689674497|11.147386198266458|2844|[]|POI|Poi(id=n3675, kind=parking, name=Sankt Leonhard Spitze 13, lat=46.67725689674497, lon=11.147386198266458, ele=2844, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n906 2 103.370789 845.815308  n906|Sankt Leonhard Kirche|bus|null|46.676470191964654|11.16582900823263|null|[]|POI|Poi(id=n906, kind=bus, name=Sankt Leonhard Kirche, lat=46.676470191964654, lon=11.16582900823263, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 906, cuisine=null, alt=[])
+  n4692 2 101.332451 3123.716755  n4692|Sankt Leonhard Kirche 10|lift|null|46.69704657933254|11.148931552601015|1432|[]|POI|Poi(id=n4692, kind=lift, name=Sankt Leonhard Kirche 10, lat=46.69704657933254, lon=11.148931552601015, ele=1432, openingHours=null, phone=+39 0473 80719, website=https://example.org/4692, wikipedia=null, cuisine=null, alt=[])
+  n5399 2 99.545526 3930.534347  n5399|Sankt Leonhard Brücke|train|null|46.703382517177005|11.176943758996098|null|[]|POI|Poi(id=n5399, kind=train, name=Sankt Leonhard Brücke, lat=46.703382517177005, lon=11.176943758996098, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 5399, cuisine=null, alt=[])
+  n3675 2 99.364421 1255.919961  n3675|Sankt Leonhard Spitze 13|parking|null|46.67725689674497|11.147386198266458|2844|[]|POI|Poi(id=n3675, kind=parking, name=Sankt Leonhard Spitze 13, lat=46.67725689674497, lon=11.147386198266458, ele=2844, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:139 2 98.711016 2592.679819
   n3804 2 97.797322 4872.425945
   n5129 2 97.698180 3855.839729
@@ -1209,11 +1209,11 @@ Q 'sankt leon' null → 60
   n2085 2 87.722244 6986.683794
   n1759 2 87.717387 7830.938866
 Q 'zons' null → 60
-  n1469 2 116.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null)
-  n2931 2 112.835448 516.575994  n2931|Zons Kirche|bus|null|46.665596030671225|11.157844761296346|null|[]|POI|Poi(id=n2931, kind=bus, name=Zons Kirche, lat=46.665596030671225, lon=11.157844761296346, ele=null, openingHours=null, phone=null, website=https://example.org/2931, wikipedia=null, cuisine=null)
-  n134 2 110.500001 2490.342514  n134|Zons|bivouac|null|46.67787649360031|11.12944476991814|null|[]|POI|Poi(id=n134, kind=bivouac, name=Zons, lat=46.67787649360031, lon=11.12944476991814, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 134, cuisine=null)
-  n4462 2 108.046057 3461.095335  n4462|Zons Platz|train|null|46.64298392560356|11.137477071656091|null|[]|POI|Poi(id=n4462, kind=train, name=Zons Platz, lat=46.64298392560356, lon=11.137477071656091, ele=null, openingHours=null, phone=+39 0473 50836, website=null, wikipedia=null, cuisine=null)
-  n732 2 104.571721 5314.369629  n732|Zons Alm|viewpoint|null|46.67739355649776|11.22881550969743|null|[]|POI|Poi(id=n732, kind=viewpoint, name=Zons Alm, lat=46.67739355649776, lon=11.22881550969743, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1469 2 116.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2931 2 112.835448 516.575994  n2931|Zons Kirche|bus|null|46.665596030671225|11.157844761296346|null|[]|POI|Poi(id=n2931, kind=bus, name=Zons Kirche, lat=46.665596030671225, lon=11.157844761296346, ele=null, openingHours=null, phone=null, website=https://example.org/2931, wikipedia=null, cuisine=null, alt=[])
+  n134 2 110.500001 2490.342514  n134|Zons|bivouac|null|46.67787649360031|11.12944476991814|null|[]|POI|Poi(id=n134, kind=bivouac, name=Zons, lat=46.67787649360031, lon=11.12944476991814, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 134, cuisine=null, alt=[])
+  n4462 2 108.046057 3461.095335  n4462|Zons Platz|train|null|46.64298392560356|11.137477071656091|null|[]|POI|Poi(id=n4462, kind=train, name=Zons Platz, lat=46.64298392560356, lon=11.137477071656091, ele=null, openingHours=null, phone=+39 0473 50836, website=null, wikipedia=null, cuisine=null, alt=[])
+  n732 2 104.571721 5314.369629  n732|Zons Alm|viewpoint|null|46.67739355649776|11.22881550969743|null|[]|POI|Poi(id=n732, kind=viewpoint, name=Zons Alm, lat=46.67739355649776, lon=11.22881550969743, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n982 2 103.142936 4963.791328
   n5043 2 103.012725 5041.953956
   n2839 2 102.564360 10514.003080
@@ -1272,10 +1272,10 @@ Q 'zons' null → 60
 Q 'zonser' null → 0
 Q 'algunder waal' null → 12
   t:63 2 96.826957 3337.526768  t:63|Algunder Waalweg|trail|null|46.65516012480287|11.198015698809616|null|[]|TRAIL|null
-  n5235 2 94.386087 7259.724711  n5235|Algunder Waalweg 19|bivouac|null|46.6079014626802|11.130641082898867|null|[]|POI|Poi(id=n5235, kind=bivouac, name=Algunder Waalweg 19, lat=46.6079014626802, lon=11.130641082898867, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n5235 2 94.386087 7259.724711  n5235|Algunder Waalweg 19|bivouac|null|46.6079014626802|11.130641082898867|null|[]|POI|Poi(id=n5235, kind=bivouac, name=Algunder Waalweg 19, lat=46.6079014626802, lon=11.130641082898867, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:78 2 91.159218 6645.201568  t:78|Algunder Waalweg|trail|null|46.66162854042113|11.073774455200521|null|[]|TRAIL|null
   t:53 2 89.456588 8064.277977  t:53|Algunder Waalweg|trail|null|46.724983040129686|11.091045649947286|null|[]|TRAIL|null
-  n3612 2 88.922568 8561.486264  n3612|Algunder Waalweg 11|camping|null|46.632482521400824|11.062050407594294|1490|[]|POI|Poi(id=n3612, kind=camping, name=Algunder Waalweg 11, lat=46.632482521400824, lon=11.062050407594294, ele=1490, openingHours=null, phone=+39 0473 45793, website=null, wikipedia=null, cuisine=null)
+  n3612 2 88.922568 8561.486264  n3612|Algunder Waalweg 11|camping|null|46.632482521400824|11.062050407594294|1490|[]|POI|Poi(id=n3612, kind=camping, name=Algunder Waalweg 11, lat=46.632482521400824, lon=11.062050407594294, ele=1490, openingHours=null, phone=+39 0473 45793, website=null, wikipedia=null, cuisine=null, alt=[])
   n3873 2 85.890178 11948.529690
   t:293 2 85.697788 12200.057859
   t:191 2 84.880978 13323.509848
@@ -1284,11 +1284,11 @@ Q 'algunder waal' null → 12
   n2468 2 80.723358 13551.065233
   n3501 2 79.211452 17706.195811
 Q 'waalweg' null → 60
-  n1560 2 96.593565 897.701729  n1560|Lana Waalweg|restaurant|null|46.66297222001016|11.15421004560638|null|[]|POI|Poi(id=n1560, kind=restaurant, name=Lana Waalweg, lat=46.66297222001016, lon=11.15421004560638, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza)
-  n2147 2 96.520410 911.635176  n2147|Bivacco Waalweg|restaurant|null|46.67490381490686|11.169575314343486|2408|[]|POI|Poi(id=n2147, kind=restaurant, name=Bivacco Waalweg, lat=46.67490381490686, lon=11.169575314343486, ele=2408, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2147, cuisine=regional;pizza)
-  n5692 2 96.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null)
-  n2697 2 94.169315 2987.117542  n2697|Bahnhof Waalweg|lift|null|46.64688790228188|11.179950370854444|null|[]|POI|Poi(id=n2697, kind=lift, name=Bahnhof Waalweg, lat=46.64688790228188, lon=11.179950370854444, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1333 2 93.261050 1396.225979  n1333|Dorf Tirol Waalweg|bus|null|46.6664451617345|11.142450493171166|null|[]|POI|Poi(id=n1333, kind=bus, name=Dorf Tirol Waalweg, lat=46.6664451617345, lon=11.142450493171166, ele=null, openingHours=null, phone=+39 0473 5415, website=null, wikipedia=null, cuisine=null)
+  n1560 2 96.593565 897.701729  n1560|Lana Waalweg|restaurant|null|46.66297222001016|11.15421004560638|null|[Nome 1560, Linea 39]|POI|Poi(id=n1560, kind=restaurant, name=Lana Waalweg, lat=46.66297222001016, lon=11.15421004560638, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza, alt=[Nome 1560, Linea 39])
+  n2147 2 96.520410 911.635176  n2147|Bivacco Waalweg|restaurant|null|46.67490381490686|11.169575314343486|2408|[]|POI|Poi(id=n2147, kind=restaurant, name=Bivacco Waalweg, lat=46.67490381490686, lon=11.169575314343486, ele=2408, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2147, cuisine=regional;pizza, alt=[])
+  n5692 2 96.287652 1162.434801  n5692|Hochgang Waalweg|ruins|null|46.67272760384382|11.17470735270713|1120|[]|POI|Poi(id=n5692, kind=ruins, name=Hochgang Waalweg, lat=46.67272760384382, lon=11.17470735270713, ele=1120, openingHours=null, phone=+39 0473 76828, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2697 2 94.169315 2987.117542  n2697|Bahnhof Waalweg|lift|null|46.64688790228188|11.179950370854444|null|[]|POI|Poi(id=n2697, kind=lift, name=Bahnhof Waalweg, lat=46.64688790228188, lon=11.179950370854444, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1333 2 93.261050 1396.225979  n1333|Dorf Tirol Waalweg|bus|null|46.6664451617345|11.142450493171166|null|[]|POI|Poi(id=n1333, kind=bus, name=Dorf Tirol Waalweg, lat=46.6664451617345, lon=11.142450493171166, ele=null, openingHours=null, phone=+39 0473 5415, website=null, wikipedia=null, cuisine=null, alt=[])
   n3267 2 91.725947 6594.355347
   n5028 2 91.288729 4318.158538
   n5025 2 90.817264 4574.895644
@@ -1345,11 +1345,11 @@ Q 'waalweg' null → 60
   t:20 2 83.740572 6583.257062
   n2909 2 83.689739 6621.902900
 Q 'höhenweg' null → 60
-  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n435 2 100.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:68 2 97.821510 854.933727  t:68|Sankt Leonhard Höhenweg|trail|null|46.670136176941895|11.148797121850059|null|[]|TRAIL|null
   t:58 2 97.510486 913.533332  t:58|Mut Höhenweg|trail|null|46.67231801454311|11.171486428511425|null|[]|TRAIL|null
   t:239 2 96.830317 1048.214167  t:239|St. Pankraz Höhenweg|trail|null|46.661034492251844|11.155755487220329|null|[]|TRAIL|null
-  n3909 2 96.544813 561.299869  n3909|Dorf Tirol Höhenweg|shop|null|46.6684159170097|11.166984602032983|null|[]|POI|Poi(id=n3909, kind=shop, name=Dorf Tirol Höhenweg, lat=46.6684159170097, lon=11.166984602032983, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3909 2 96.544813 561.299869  n3909|Dorf Tirol Höhenweg|shop|null|46.6684159170097|11.166984602032983|null|[]|POI|Poi(id=n3909, kind=shop, name=Dorf Tirol Höhenweg, lat=46.6684159170097, lon=11.166984602032983, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3633 2 96.490830 2161.090231
   n2589 2 94.788583 1273.093592
   t:38 2 94.725224 1528.124203
@@ -1406,11 +1406,11 @@ Q 'höhenweg' null → 60
   n2805 2 84.240346 9761.396757
   n2318 2 84.225570 3842.557701
 Q 'a' null → 60
-  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n2635 2 104.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   m:place:46.68200,11.12300 2 95.835206 3122.580869  m:place:46.68200,11.12300|Algund|place|village|46.682001397889266|11.122997403144836|null|[Algund - Lagundo]|MAP|null
-  n1702 2 94.228622 2963.540815  n1702|Ærø Alm|viewpoint|null|46.67858174265604|11.19677404888814|2747|[]|POI|Poi(id=n1702, kind=viewpoint, name=Ærø Alm, lat=46.67858174265604, lon=11.19677404888814, ele=2747, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1984 2 92.980354 2676.512532  n1984|Ærø Bühel|waterfall|null|46.692726830271965|11.171558206758199|null|[]|POI|Poi(id=n1984, kind=waterfall, name=Ærø Bühel, lat=46.692726830271965, lon=11.171558206758199, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 91958, website=null, wikipedia=de:Ort 1984, cuisine=null)
-  n3115 2 92.911351 1742.486298  n3115|Ærø Kapelle|restaurant|null|46.67425274709674|11.181980565102567|null|[]|POI|Poi(id=n3115, kind=restaurant, name=Ærø Kapelle, lat=46.67425274709674, lon=11.181980565102567, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza)
+  n1702 2 94.228622 2963.540815  n1702|Ærø Alm|viewpoint|null|46.67858174265604|11.19677404888814|2747|[]|POI|Poi(id=n1702, kind=viewpoint, name=Ærø Alm, lat=46.67858174265604, lon=11.19677404888814, ele=2747, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1984 2 92.980354 2676.512532  n1984|Ærø Bühel|waterfall|null|46.692726830271965|11.171558206758199|null|[]|POI|Poi(id=n1984, kind=waterfall, name=Ærø Bühel, lat=46.692726830271965, lon=11.171558206758199, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 91958, website=null, wikipedia=de:Ort 1984, cuisine=null, alt=[])
+  n3115 2 92.911351 1742.486298  n3115|Ærø Kapelle|restaurant|null|46.67425274709674|11.181980565102567|null|[]|POI|Poi(id=n3115, kind=restaurant, name=Ærø Kapelle, lat=46.67425274709674, lon=11.181980565102567, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza, alt=[])
   n4129 2 92.839075 5794.357246
   n3285 2 92.793791 5825.194723
   n1042 2 92.710972 5881.955026
@@ -1467,11 +1467,11 @@ Q 'a' null → 60
   n2688 2 84.422240 9567.423398
   n5018 2 84.337645 6143.733362
 Q 'z' null → 60
-  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1469 2 101.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null)
-  n2931 2 97.835448 516.575994  n2931|Zons Kirche|bus|null|46.665596030671225|11.157844761296346|null|[]|POI|Poi(id=n2931, kind=bus, name=Zons Kirche, lat=46.665596030671225, lon=11.157844761296346, ele=null, openingHours=null, phone=null, website=https://example.org/2931, wikipedia=null, cuisine=null)
-  n5194 2 97.665497 1301.245126  n5194|Zoggler Eck 17|waterfall|null|46.66346009280123|11.174141383516467|null|[]|POI|Poi(id=n5194, kind=waterfall, name=Zoggler Eck 17, lat=46.66346009280123, lon=11.174141383516467, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 5194, cuisine=null)
-  n1689 2 96.385464 753.219065  n1689|Zoggler Eck|chapel|null|46.6740798494756|11.167880522785891|null|[]|POI|Poi(id=n1689, kind=chapel, name=Zoggler Eck, lat=46.6740798494756, lon=11.167880522785891, ele=null, openingHours=null, phone=+39 0473 20363, website=null, wikipedia=null, cuisine=null)
+  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1469 2 101.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2931 2 97.835448 516.575994  n2931|Zons Kirche|bus|null|46.665596030671225|11.157844761296346|null|[]|POI|Poi(id=n2931, kind=bus, name=Zons Kirche, lat=46.665596030671225, lon=11.157844761296346, ele=null, openingHours=null, phone=null, website=https://example.org/2931, wikipedia=null, cuisine=null, alt=[])
+  n5194 2 97.665497 1301.245126  n5194|Zoggler Eck 17|waterfall|null|46.66346009280123|11.174141383516467|null|[]|POI|Poi(id=n5194, kind=waterfall, name=Zoggler Eck 17, lat=46.66346009280123, lon=11.174141383516467, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 5194, cuisine=null, alt=[])
+  n1689 2 96.385464 753.219065  n1689|Zoggler Eck|chapel|null|46.6740798494756|11.167880522785891|null|[]|POI|Poi(id=n1689, kind=chapel, name=Zoggler Eck, lat=46.6740798494756, lon=11.167880522785891, ele=null, openingHours=null, phone=+39 0473 20363, website=null, wikipedia=null, cuisine=null, alt=[])
   n5187 2 95.983184 1229.286441
   n134 2 95.500001 2490.342514
   n4462 2 93.046057 3461.095335
@@ -1529,11 +1529,11 @@ Q 'z' null → 60
   n5311 2 83.855839 6496.349044
 Q 'x' null → 0
 Q 'brunnen' null → 60
-  n3973 2 94.700326 1293.243866  n3973|null|water|null|46.67896636659896|11.170795855950578|null|[]|POI|Poi(id=n3973, kind=water, name=null, lat=46.67896636659896, lon=11.170795855950578, ele=null, openingHours=null, phone=+39 0473 87227, website=https://example.org/3973, wikipedia=null, cuisine=null)
-  n2845 2 93.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2221 2 92.595945 1830.364511  n2221|Marling Alm 24|water|null|46.67533571274399|11.18269437619885|null|[]|POI|Poi(id=n2221, kind=water, name=Marling Alm 24, lat=46.67533571274399, lon=11.18269437619885, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2221, cuisine=null)
-  n4246 2 91.179553 2261.035123  n4246|null|water|null|46.664048391562574|11.131666524315047|null|[]|POI|Poi(id=n4246, kind=water, name=null, lat=46.664048391562574, lon=11.131666524315047, ele=null, openingHours=null, phone=+39 0473 18170, website=https://example.org/4246, wikipedia=null, cuisine=null)
-  n2131 2 89.865622 2718.936754  n2131|Hochgang 2|water|null|46.694277653272195|11.15575152609227|null|[]|POI|Poi(id=n2131, kind=water, name=Hochgang 2, lat=46.694277653272195, lon=11.15575152609227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3973 2 94.700326 1293.243866  n3973|null|water|null|46.67896636659896|11.170795855950578|null|[]|POI|Poi(id=n3973, kind=water, name=null, lat=46.67896636659896, lon=11.170795855950578, ele=null, openingHours=null, phone=+39 0473 87227, website=https://example.org/3973, wikipedia=null, cuisine=null, alt=[])
+  n2845 2 93.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2221 2 92.595945 1830.364511  n2221|Marling Alm 24|water|null|46.67533571274399|11.18269437619885|null|[]|POI|Poi(id=n2221, kind=water, name=Marling Alm 24, lat=46.67533571274399, lon=11.18269437619885, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2221, cuisine=null, alt=[])
+  n4246 2 91.179553 2261.035123  n4246|null|water|null|46.664048391562574|11.131666524315047|null|[]|POI|Poi(id=n4246, kind=water, name=null, lat=46.664048391562574, lon=11.131666524315047, ele=null, openingHours=null, phone=+39 0473 18170, website=https://example.org/4246, wikipedia=null, cuisine=null, alt=[])
+  n2131 2 89.865622 2718.936754  n2131|Hochgang 2|water|null|46.694277653272195|11.15575152609227|null|[]|POI|Poi(id=n2131, kind=water, name=Hochgang 2, lat=46.694277653272195, lon=11.15575152609227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2407 2 89.533668 2844.460280
   n741 2 89.027394 3044.106382
   n3948 2 88.929899 3083.727031
@@ -1590,11 +1590,11 @@ Q 'brunnen' null → 60
   n2711 2 81.088035 7945.910142
   n246 2 81.042327 7986.893649
 Q 'quelle' null → 60
-  n409 2 97.893682 841.594468  n409|Bahnhof Weg|spring|null|46.674888298264655|11.16842112637915|null|[]|POI|Poi(id=n409, kind=spring, name=Bahnhof Weg, lat=46.674888298264655, lon=11.16842112637915, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 409, cuisine=null)
-  n4302 2 95.285952 1390.266291  n4302|St. Pankraz Rast|spring|null|46.67371313154262|11.142600846279246|null|[]|POI|Poi(id=n4302, kind=spring, name=St. Pankraz Rast, lat=46.67371313154262, lon=11.142600846279246, ele=null, openingHours=null, phone=+39 0473 42780, website=null, wikipedia=null, cuisine=null)
-  n1784 2 94.463627 1595.131912  n1784|Quelle Platz|spring|null|46.660432096491434|11.17557504827042|null|[]|POI|Poi(id=n1784, kind=spring, name=Quelle Platz, lat=46.660432096491434, lon=11.17557504827042, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 1784, cuisine=null)
-  n2353 2 94.037051 1708.228929  n2353|Rifugio Eck|spring|null|46.68423555127742|11.168417534882682|null|[]|POI|Poi(id=n2353, kind=spring, name=Rifugio Eck, lat=46.68423555127742, lon=11.168417534882682, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2353, cuisine=null)
-  n1879 2 92.740577 2083.120568  n1879|Kofel Höhenweg|spring|null|46.65942736009044|11.182535642558468|null|[]|POI|Poi(id=n1879, kind=spring, name=Kofel Höhenweg, lat=46.65942736009044, lon=11.182535642558468, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n409 2 97.893682 841.594468  n409|Bahnhof Weg|spring|null|46.674888298264655|11.16842112637915|null|[]|POI|Poi(id=n409, kind=spring, name=Bahnhof Weg, lat=46.674888298264655, lon=11.16842112637915, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 409, cuisine=null, alt=[])
+  n4302 2 95.285952 1390.266291  n4302|St. Pankraz Rast|spring|null|46.67371313154262|11.142600846279246|null|[]|POI|Poi(id=n4302, kind=spring, name=St. Pankraz Rast, lat=46.67371313154262, lon=11.142600846279246, ele=null, openingHours=null, phone=+39 0473 42780, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1784 2 94.463627 1595.131912  n1784|Quelle Platz|spring|null|46.660432096491434|11.17557504827042|null|[]|POI|Poi(id=n1784, kind=spring, name=Quelle Platz, lat=46.660432096491434, lon=11.17557504827042, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 1784, cuisine=null, alt=[])
+  n2353 2 94.037051 1708.228929  n2353|Rifugio Eck|spring|null|46.68423555127742|11.168417534882682|null|[]|POI|Poi(id=n2353, kind=spring, name=Rifugio Eck, lat=46.68423555127742, lon=11.168417534882682, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2353, cuisine=null, alt=[])
+  n1879 2 92.740577 2083.120568  n1879|Kofel Höhenweg|spring|null|46.65942736009044|11.182535642558468|null|[]|POI|Poi(id=n1879, kind=spring, name=Kofel Höhenweg, lat=46.65942736009044, lon=11.182535642558468, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n291 2 92.627655 2118.133226
   n154 2 91.627059 2446.275413
   n641 2 91.278618 2568.474581
@@ -1651,11 +1651,11 @@ Q 'quelle' null → 60
   n153 2 80.505772 9479.519264
   n5065 2 80.435298 9553.633646
 Q 'wasser' null → 60
-  n3973 2 94.700326 1293.243866  n3973|null|water|null|46.67896636659896|11.170795855950578|null|[]|POI|Poi(id=n3973, kind=water, name=null, lat=46.67896636659896, lon=11.170795855950578, ele=null, openingHours=null, phone=+39 0473 87227, website=https://example.org/3973, wikipedia=null, cuisine=null)
-  n2845 2 93.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2221 2 92.595945 1830.364511  n2221|Marling Alm 24|water|null|46.67533571274399|11.18269437619885|null|[]|POI|Poi(id=n2221, kind=water, name=Marling Alm 24, lat=46.67533571274399, lon=11.18269437619885, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2221, cuisine=null)
-  n4246 2 91.179553 2261.035123  n4246|null|water|null|46.664048391562574|11.131666524315047|null|[]|POI|Poi(id=n4246, kind=water, name=null, lat=46.664048391562574, lon=11.131666524315047, ele=null, openingHours=null, phone=+39 0473 18170, website=https://example.org/4246, wikipedia=null, cuisine=null)
-  n2131 2 89.865622 2718.936754  n2131|Hochgang 2|water|null|46.694277653272195|11.15575152609227|null|[]|POI|Poi(id=n2131, kind=water, name=Hochgang 2, lat=46.694277653272195, lon=11.15575152609227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3973 2 94.700326 1293.243866  n3973|null|water|null|46.67896636659896|11.170795855950578|null|[]|POI|Poi(id=n3973, kind=water, name=null, lat=46.67896636659896, lon=11.170795855950578, ele=null, openingHours=null, phone=+39 0473 87227, website=https://example.org/3973, wikipedia=null, cuisine=null, alt=[])
+  n2845 2 93.343991 1626.365463  n2845|Pippo’s Stube|water|null|46.65939075188578|11.14532884060989|1766|[]|POI|Poi(id=n2845, kind=water, name=Pippo’s Stube, lat=46.65939075188578, lon=11.14532884060989, ele=1766, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2221 2 92.595945 1830.364511  n2221|Marling Alm 24|water|null|46.67533571274399|11.18269437619885|null|[]|POI|Poi(id=n2221, kind=water, name=Marling Alm 24, lat=46.67533571274399, lon=11.18269437619885, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 2221, cuisine=null, alt=[])
+  n4246 2 91.179553 2261.035123  n4246|null|water|null|46.664048391562574|11.131666524315047|null|[]|POI|Poi(id=n4246, kind=water, name=null, lat=46.664048391562574, lon=11.131666524315047, ele=null, openingHours=null, phone=+39 0473 18170, website=https://example.org/4246, wikipedia=null, cuisine=null, alt=[])
+  n2131 2 89.865622 2718.936754  n2131|Hochgang 2|water|null|46.694277653272195|11.15575152609227|null|[]|POI|Poi(id=n2131, kind=water, name=Hochgang 2, lat=46.694277653272195, lon=11.15575152609227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2407 2 89.533668 2844.460280
   n741 2 89.027394 3044.106382
   n3948 2 88.929899 3083.727031
@@ -1712,11 +1712,11 @@ Q 'wasser' null → 60
   n2711 2 81.088035 7945.910142
   n246 2 81.042327 7986.893649
 Q 'bahnhof' null → 60
-  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4736 2 96.294495 2223.766780  n4736|Lana Rast|train|null|46.68961268480308|11.15429958951972|null|[]|POI|Poi(id=n4736, kind=train, name=Lana Rast, lat=46.68961268480308, lon=11.15429958951972, ele=null, openingHours=null, phone=null, website=https://example.org/4736, wikipedia=null, cuisine=null)
-  n1700 2 96.062944 2299.284443  n1700|Bivacco|train|null|46.69050417207888|11.163899406928525|2246|[]|POI|Poi(id=n1700, kind=train, name=Bivacco, lat=46.69050417207888, lon=11.163899406928525, ele=2246, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 41549, website=null, wikipedia=null, cuisine=null)
-  n3610 2 95.864374 2365.452984  n3610|Dorf Tirol See|train|null|46.660082405390476|11.187423558298772|null|[]|POI|Poi(id=n3610, kind=train, name=Dorf Tirol See, lat=46.660082405390476, lon=11.187423558298772, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4011 2 95.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null)
+  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4736 2 96.294495 2223.766780  n4736|Lana Rast|train|null|46.68961268480308|11.15429958951972|null|[]|POI|Poi(id=n4736, kind=train, name=Lana Rast, lat=46.68961268480308, lon=11.15429958951972, ele=null, openingHours=null, phone=null, website=https://example.org/4736, wikipedia=null, cuisine=null, alt=[])
+  n1700 2 96.062944 2299.284443  n1700|Bivacco|train|null|46.69050417207888|11.163899406928525|2246|[]|POI|Poi(id=n1700, kind=train, name=Bivacco, lat=46.69050417207888, lon=11.163899406928525, ele=2246, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 41549, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3610 2 95.864374 2365.452984  n3610|Dorf Tirol See|train|null|46.660082405390476|11.187423558298772|null|[]|POI|Poi(id=n3610, kind=train, name=Dorf Tirol See, lat=46.660082405390476, lon=11.187423558298772, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4011 2 95.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null, alt=[])
   n4168 2 95.160898 2610.730817
   n93 2 94.047994 3035.783914
   n2240 2 93.261329 3366.086506
@@ -1773,11 +1773,11 @@ Q 'bahnhof' null → 60
   n1012 2 85.337996 8642.692279
   n1878 2 85.164365 8811.582137
 Q 'station' null → 60
-  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4736 2 96.294495 2223.766780  n4736|Lana Rast|train|null|46.68961268480308|11.15429958951972|null|[]|POI|Poi(id=n4736, kind=train, name=Lana Rast, lat=46.68961268480308, lon=11.15429958951972, ele=null, openingHours=null, phone=null, website=https://example.org/4736, wikipedia=null, cuisine=null)
-  n1700 2 96.062944 2299.284443  n1700|Bivacco|train|null|46.69050417207888|11.163899406928525|2246|[]|POI|Poi(id=n1700, kind=train, name=Bivacco, lat=46.69050417207888, lon=11.163899406928525, ele=2246, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 41549, website=null, wikipedia=null, cuisine=null)
-  n3610 2 95.864374 2365.452984  n3610|Dorf Tirol See|train|null|46.660082405390476|11.187423558298772|null|[]|POI|Poi(id=n3610, kind=train, name=Dorf Tirol See, lat=46.660082405390476, lon=11.187423558298772, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4011 2 95.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null)
+  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4736 2 96.294495 2223.766780  n4736|Lana Rast|train|null|46.68961268480308|11.15429958951972|null|[]|POI|Poi(id=n4736, kind=train, name=Lana Rast, lat=46.68961268480308, lon=11.15429958951972, ele=null, openingHours=null, phone=null, website=https://example.org/4736, wikipedia=null, cuisine=null, alt=[])
+  n1700 2 96.062944 2299.284443  n1700|Bivacco|train|null|46.69050417207888|11.163899406928525|2246|[]|POI|Poi(id=n1700, kind=train, name=Bivacco, lat=46.69050417207888, lon=11.163899406928525, ele=2246, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 41549, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3610 2 95.864374 2365.452984  n3610|Dorf Tirol See|train|null|46.660082405390476|11.187423558298772|null|[]|POI|Poi(id=n3610, kind=train, name=Dorf Tirol See, lat=46.660082405390476, lon=11.187423558298772, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4011 2 95.817813 2381.159482  n4011|Weißkugel Weg|train|null|46.65707615560312|11.135119956747653|null|[]|POI|Poi(id=n4011, kind=train, name=Weißkugel Weg, lat=46.65707615560312, lon=11.135119956747653, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 18850, website=null, wikipedia=null, cuisine=null, alt=[])
   n4168 2 95.160898 2610.730817
   n93 2 94.047994 3035.783914
   n2240 2 93.261329 3366.086506
@@ -1836,11 +1836,11 @@ Q 'station' null → 60
 Q 'gipfel' null → 1
   m:peak:46.75000,11.09999 2 88.017940 10003.418127  m:peak:46.75000,11.09999|Hohe Weiße|peak|null|46.750002555669845|11.099994778633118|3281|[Hohe Weiße - Cima Bianca, Cima Bianca]|MAP|null
 Q 'dorf' null → 60
-  n3909 2 111.544813 561.299869  n3909|Dorf Tirol Höhenweg|shop|null|46.6684159170097|11.166984602032983|null|[]|POI|Poi(id=n3909, kind=shop, name=Dorf Tirol Höhenweg, lat=46.6684159170097, lon=11.166984602032983, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3610 2 110.864374 2365.452984  n3610|Dorf Tirol See|train|null|46.660082405390476|11.187423558298772|null|[]|POI|Poi(id=n3610, kind=train, name=Dorf Tirol See, lat=46.660082405390476, lon=11.187423558298772, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2751 2 110.642024 708.810606  n2751|Dorf Tirol Eck|bar|null|46.669532772707996|11.150735471231114|null|[]|POI|Poi(id=n2751, kind=bar, name=Dorf Tirol Eck, lat=46.669532772707996, lon=11.150735471231114, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1333 2 108.261050 1396.225979  n1333|Dorf Tirol Waalweg|bus|null|46.6664451617345|11.142450493171166|null|[]|POI|Poi(id=n1333, kind=bus, name=Dorf Tirol Waalweg, lat=46.6664451617345, lon=11.142450493171166, ele=null, openingHours=null, phone=+39 0473 5415, website=null, wikipedia=null, cuisine=null)
-  n5634 2 107.297529 3807.836049  n5634|Dorf Tirol Hütte|train|null|46.64693641230034|11.196881462568813|null|[]|POI|Poi(id=n5634, kind=train, name=Dorf Tirol Hütte, lat=46.64693641230034, lon=11.196881462568813, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3909 2 111.544813 561.299869  n3909|Dorf Tirol Höhenweg|shop|null|46.6684159170097|11.166984602032983|null|[]|POI|Poi(id=n3909, kind=shop, name=Dorf Tirol Höhenweg, lat=46.6684159170097, lon=11.166984602032983, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3610 2 110.864374 2365.452984  n3610|Dorf Tirol See|train|null|46.660082405390476|11.187423558298772|null|[]|POI|Poi(id=n3610, kind=train, name=Dorf Tirol See, lat=46.660082405390476, lon=11.187423558298772, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2751 2 110.642024 708.810606  n2751|Dorf Tirol Eck|bar|null|46.669532772707996|11.150735471231114|null|[]|POI|Poi(id=n2751, kind=bar, name=Dorf Tirol Eck, lat=46.669532772707996, lon=11.150735471231114, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1333 2 108.261050 1396.225979  n1333|Dorf Tirol Waalweg|bus|null|46.6664451617345|11.142450493171166|null|[]|POI|Poi(id=n1333, kind=bus, name=Dorf Tirol Waalweg, lat=46.6664451617345, lon=11.142450493171166, ele=null, openingHours=null, phone=+39 0473 5415, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5634 2 107.297529 3807.836049  n5634|Dorf Tirol Hütte|train|null|46.64693641230034|11.196881462568813|null|[]|POI|Poi(id=n5634, kind=train, name=Dorf Tirol Hütte, lat=46.64693641230034, lon=11.196881462568813, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n1970 2 106.242489 1653.159295
   n3025 2 106.141661 3418.648401
   n1707 2 104.595539 5299.347593
@@ -1897,11 +1897,11 @@ Q 'dorf' null → 60
   n4387 2 94.992316 15457.288055
   n1270 2 94.866264 10171.586617
 Q 'lodz' null → 60
-  n4337 2 106.607134 2124.538535  n4337|Łódź Alm|cafe|null|46.66856206299098|11.187764520136083|null|[]|POI|Poi(id=n4337, kind=cafe, name=Łódź Alm, lat=46.66856206299098, lon=11.187764520136083, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1412 2 106.335858 2210.459904  n1412|Łódź Brücke|restaurant|null|46.6898177593383|11.162275285329061|null|[]|POI|Poi(id=n1412, kind=restaurant, name=Łódź Brücke, lat=46.6898177593383, lon=11.162275285329061, ele=null, openingHours=null, phone=null, website=https://example.org/1412, wikipedia=null, cuisine=regional;pizza)
-  n3301 2 106.235190 1934.335535  n3301|Łódź Rast|bus|null|46.65277313487138|11.163524895054106|1519|[]|POI|Poi(id=n3301, kind=bus, name=Łódź Rast, lat=46.65277313487138, lon=11.163524895054106, ele=1519, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/3301, wikipedia=de:Ort 3301, cuisine=null)
-  n5769 2 105.752555 2403.296432  n5769|Łódź Alm|restaurant|null|46.657828386603285|11.186024890330728|null|[]|POI|Poi(id=n5769, kind=restaurant, name=Łódź Alm, lat=46.657828386603285, lon=11.186024890330728, ele=null, openingHours=null, phone=null, website=https://example.org/5769, wikipedia=null, cuisine=regional;pizza)
-  n4061 2 105.664492 4660.718144  n4061|Łódź Höhenweg|lift|null|46.70595625209569|11.191401780049326|2628|[]|POI|Poi(id=n4061, kind=lift, name=Łódź Höhenweg, lat=46.70595625209569, lon=11.191401780049326, ele=2628, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n4337 2 106.607134 2124.538535  n4337|Łódź Alm|cafe|null|46.66856206299098|11.187764520136083|null|[]|POI|Poi(id=n4337, kind=cafe, name=Łódź Alm, lat=46.66856206299098, lon=11.187764520136083, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1412 2 106.335858 2210.459904  n1412|Łódź Brücke|restaurant|null|46.6898177593383|11.162275285329061|null|[]|POI|Poi(id=n1412, kind=restaurant, name=Łódź Brücke, lat=46.6898177593383, lon=11.162275285329061, ele=null, openingHours=null, phone=null, website=https://example.org/1412, wikipedia=null, cuisine=regional;pizza, alt=[])
+  n3301 2 106.235190 1934.335535  n3301|Łódź Rast|bus|null|46.65277313487138|11.163524895054106|1519|[]|POI|Poi(id=n3301, kind=bus, name=Łódź Rast, lat=46.65277313487138, lon=11.163524895054106, ele=1519, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/3301, wikipedia=de:Ort 3301, cuisine=null, alt=[])
+  n5769 2 105.752555 2403.296432  n5769|Łódź Alm|restaurant|null|46.657828386603285|11.186024890330728|null|[]|POI|Poi(id=n5769, kind=restaurant, name=Łódź Alm, lat=46.657828386603285, lon=11.186024890330728, ele=null, openingHours=null, phone=null, website=https://example.org/5769, wikipedia=null, cuisine=regional;pizza, alt=[])
+  n4061 2 105.664492 4660.718144  n4061|Łódź Höhenweg|lift|null|46.70595625209569|11.191401780049326|2628|[]|POI|Poi(id=n4061, kind=lift, name=Łódź Höhenweg, lat=46.70595625209569, lon=11.191401780049326, ele=2628, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n4892 2 105.140143 4965.457412
   n32 2 104.781714 2393.387189
   n479 2 104.476875 2165.504624
@@ -1958,11 +1958,11 @@ Q 'lodz' null → 60
   n270 2 94.551581 13081.218119
   n3708 2 94.379811 10728.466015
 Q 'aero' null → 60
-  n2635 2 119.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1702 2 109.228622 2963.540815  n1702|Ærø Alm|viewpoint|null|46.67858174265604|11.19677404888814|2747|[]|POI|Poi(id=n1702, kind=viewpoint, name=Ærø Alm, lat=46.67858174265604, lon=11.19677404888814, ele=2747, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1984 2 107.980354 2676.512532  n1984|Ærø Bühel|waterfall|null|46.692726830271965|11.171558206758199|null|[]|POI|Poi(id=n1984, kind=waterfall, name=Ærø Bühel, lat=46.692726830271965, lon=11.171558206758199, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 91958, website=null, wikipedia=de:Ort 1984, cuisine=null)
-  n3115 2 107.911351 1742.486298  n3115|Ærø Kapelle|restaurant|null|46.67425274709674|11.181980565102567|null|[]|POI|Poi(id=n3115, kind=restaurant, name=Ærø Kapelle, lat=46.67425274709674, lon=11.181980565102567, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza)
-  n1042 2 107.710972 5881.955026  n1042|Ærø Rast|hut|null|46.666912496592836|11.08304567628491|2666|[]|POI|Poi(id=n1042, kind=hut, name=Ærø Rast, lat=46.666912496592836, lon=11.08304567628491, ele=2666, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/1042, wikipedia=null, cuisine=null)
+  n2635 2 119.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1702 2 109.228622 2963.540815  n1702|Ærø Alm|viewpoint|null|46.67858174265604|11.19677404888814|2747|[]|POI|Poi(id=n1702, kind=viewpoint, name=Ærø Alm, lat=46.67858174265604, lon=11.19677404888814, ele=2747, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1984 2 107.980354 2676.512532  n1984|Ærø Bühel|waterfall|null|46.692726830271965|11.171558206758199|null|[]|POI|Poi(id=n1984, kind=waterfall, name=Ærø Bühel, lat=46.692726830271965, lon=11.171558206758199, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 91958, website=null, wikipedia=de:Ort 1984, cuisine=null, alt=[])
+  n3115 2 107.911351 1742.486298  n3115|Ærø Kapelle|restaurant|null|46.67425274709674|11.181980565102567|null|[]|POI|Poi(id=n3115, kind=restaurant, name=Ærø Kapelle, lat=46.67425274709674, lon=11.181980565102567, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza, alt=[])
+  n1042 2 107.710972 5881.955026  n1042|Ærø Rast|hut|null|46.666912496592836|11.08304567628491|2666|[]|POI|Poi(id=n1042, kind=hut, name=Ærø Rast, lat=46.666912496592836, lon=11.08304567628491, ele=2666, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/1042, wikipedia=null, cuisine=null, alt=[])
   n3875 2 107.103954 1690.170527
   n933 2 106.663172 6642.179491
   n256 2 104.940154 5085.960581
@@ -2019,11 +2019,11 @@ Q 'aero' null → 60
   n2383 2 94.606476 16104.685240
   n1779 2 94.595445 13019.588681
 Q 'citta' null → 60
-  n98 2 110.963849 3970.970567  n98|Città|hut|null|46.67380168217662|11.21174898178446|null|[]|POI|Poi(id=n98, kind=hut, name=Città, lat=46.67380168217662, lon=11.21174898178446, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4168 2 110.160898 2610.730817  n4168|Città Hütte|train|null|46.67997089288527|11.129020002328213|null|[]|POI|Poi(id=n4168, kind=train, name=Città Hütte, lat=46.67997089288527, lon=11.129020002328213, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5957 2 109.556723 2835.607171  n5957|Città Höhenweg|lift|null|46.68650139373522|11.188338149335355|null|[]|POI|Poi(id=n5957, kind=lift, name=Città Höhenweg, lat=46.68650139373522, lon=11.188338149335355, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2101 2 108.779021 3145.808927  n2101|Città Hütte|lift|null|46.69822930224334|11.157279264418639|null|[]|POI|Poi(id=n2101, kind=lift, name=Città Hütte, lat=46.69822930224334, lon=11.157279264418639, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n769 2 108.227645 5535.412790  n769|Città Höhenweg 18|hut|null|46.695444829804835|11.222368246007939|2561|[]|POI|Poi(id=n769, kind=hut, name=Città Höhenweg 18, lat=46.695444829804835, lon=11.222368246007939, ele=2561, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n98 2 110.963849 3970.970567  n98|Città|hut|null|46.67380168217662|11.21174898178446|null|[]|POI|Poi(id=n98, kind=hut, name=Città, lat=46.67380168217662, lon=11.21174898178446, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4168 2 110.160898 2610.730817  n4168|Città Hütte|train|null|46.67997089288527|11.129020002328213|null|[]|POI|Poi(id=n4168, kind=train, name=Città Hütte, lat=46.67997089288527, lon=11.129020002328213, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5957 2 109.556723 2835.607171  n5957|Città Höhenweg|lift|null|46.68650139373522|11.188338149335355|null|[]|POI|Poi(id=n5957, kind=lift, name=Città Höhenweg, lat=46.68650139373522, lon=11.188338149335355, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2101 2 108.779021 3145.808927  n2101|Città Hütte|lift|null|46.69822930224334|11.157279264418639|null|[]|POI|Poi(id=n2101, kind=lift, name=Città Hütte, lat=46.69822930224334, lon=11.157279264418639, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n769 2 108.227645 5535.412790  n769|Città Höhenweg 18|hut|null|46.695444829804835|11.222368246007939|2561|[]|POI|Poi(id=n769, kind=hut, name=Città Höhenweg 18, lat=46.695444829804835, lon=11.222368246007939, ele=2561, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n49 2 106.955559 3073.261919
   n5539 2 106.313792 6913.900353
   n2247 2 105.259573 1648.630516
@@ -2080,11 +2080,11 @@ Q 'citta' null → 60
   n1204 2 92.714027 9263.534741
   n983 2 92.699147 15946.905606
 Q 'cafe' null → 60
-  n1737 2 95.651586 1085.151247  n1737|Malga Hof|cafe|null|46.67754380453144|11.150977139059723|null|[]|POI|Poi(id=n1737, kind=cafe, name=Malga Hof, lat=46.67754380453144, lon=11.150977139059723, ele=null, openingHours=null, phone=+39 0473 14587, website=null, wikipedia=null, cuisine=null)
-  n4337 2 91.607134 2124.538535  n4337|Łódź Alm|cafe|null|46.66856206299098|11.187764520136083|null|[]|POI|Poi(id=n4337, kind=cafe, name=Łódź Alm, lat=46.66856206299098, lon=11.187764520136083, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2079 2 90.488138 2494.485646  n2079|Marling Platz 12|cafe|null|46.692432494978064|11.160301463118708|1954|[]|POI|Poi(id=n2079, kind=cafe, name=Marling Platz 12, lat=46.692432494978064, lon=11.160301463118708, ele=1954, openingHours=null, phone=+39 0473 82684, website=https://example.org/2079, wikipedia=null, cuisine=null)
-  n2820 2 89.976554 2677.909868  n2820|Quelle See|cafe|null|46.67096491663671|11.124931619320119|null|[]|POI|Poi(id=n2820, kind=cafe, name=Quelle See, lat=46.67096491663671, lon=11.124931619320119, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n926 2 89.950930 2687.346231  n926|Burg Kapelle|cafe|null|46.661922186854504|11.193191903580997|null|[]|POI|Poi(id=n926, kind=cafe, name=Burg Kapelle, lat=46.661922186854504, lon=11.193191903580997, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1737 2 95.651586 1085.151247  n1737|Malga Hof|cafe|null|46.67754380453144|11.150977139059723|null|[]|POI|Poi(id=n1737, kind=cafe, name=Malga Hof, lat=46.67754380453144, lon=11.150977139059723, ele=null, openingHours=null, phone=+39 0473 14587, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4337 2 91.607134 2124.538535  n4337|Łódź Alm|cafe|null|46.66856206299098|11.187764520136083|null|[]|POI|Poi(id=n4337, kind=cafe, name=Łódź Alm, lat=46.66856206299098, lon=11.187764520136083, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2079 2 90.488138 2494.485646  n2079|Marling Platz 12|cafe|null|46.692432494978064|11.160301463118708|1954|[]|POI|Poi(id=n2079, kind=cafe, name=Marling Platz 12, lat=46.692432494978064, lon=11.160301463118708, ele=1954, openingHours=null, phone=+39 0473 82684, website=https://example.org/2079, wikipedia=null, cuisine=null, alt=[])
+  n2820 2 89.976554 2677.909868  n2820|Quelle See|cafe|null|46.67096491663671|11.124931619320119|null|[]|POI|Poi(id=n2820, kind=cafe, name=Quelle See, lat=46.67096491663671, lon=11.124931619320119, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n926 2 89.950930 2687.346231  n926|Burg Kapelle|cafe|null|46.661922186854504|11.193191903580997|null|[]|POI|Poi(id=n926, kind=cafe, name=Burg Kapelle, lat=46.661922186854504, lon=11.193191903580997, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3727 2 89.521543 2849.124351
   n5339 2 88.275058 3360.096496
   n1180 2 87.674187 3630.112936
@@ -2141,11 +2141,11 @@ Q 'cafe' null → 60
   n192 2 78.988723 10035.614574
   n4928 2 78.983191 10041.720811
 Q 'café' null → 60
-  n1737 2 95.651586 1085.151247  n1737|Malga Hof|cafe|null|46.67754380453144|11.150977139059723|null|[]|POI|Poi(id=n1737, kind=cafe, name=Malga Hof, lat=46.67754380453144, lon=11.150977139059723, ele=null, openingHours=null, phone=+39 0473 14587, website=null, wikipedia=null, cuisine=null)
-  n4337 2 91.607134 2124.538535  n4337|Łódź Alm|cafe|null|46.66856206299098|11.187764520136083|null|[]|POI|Poi(id=n4337, kind=cafe, name=Łódź Alm, lat=46.66856206299098, lon=11.187764520136083, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2079 2 90.488138 2494.485646  n2079|Marling Platz 12|cafe|null|46.692432494978064|11.160301463118708|1954|[]|POI|Poi(id=n2079, kind=cafe, name=Marling Platz 12, lat=46.692432494978064, lon=11.160301463118708, ele=1954, openingHours=null, phone=+39 0473 82684, website=https://example.org/2079, wikipedia=null, cuisine=null)
-  n2820 2 89.976554 2677.909868  n2820|Quelle See|cafe|null|46.67096491663671|11.124931619320119|null|[]|POI|Poi(id=n2820, kind=cafe, name=Quelle See, lat=46.67096491663671, lon=11.124931619320119, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n926 2 89.950930 2687.346231  n926|Burg Kapelle|cafe|null|46.661922186854504|11.193191903580997|null|[]|POI|Poi(id=n926, kind=cafe, name=Burg Kapelle, lat=46.661922186854504, lon=11.193191903580997, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1737 2 95.651586 1085.151247  n1737|Malga Hof|cafe|null|46.67754380453144|11.150977139059723|null|[]|POI|Poi(id=n1737, kind=cafe, name=Malga Hof, lat=46.67754380453144, lon=11.150977139059723, ele=null, openingHours=null, phone=+39 0473 14587, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4337 2 91.607134 2124.538535  n4337|Łódź Alm|cafe|null|46.66856206299098|11.187764520136083|null|[]|POI|Poi(id=n4337, kind=cafe, name=Łódź Alm, lat=46.66856206299098, lon=11.187764520136083, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2079 2 90.488138 2494.485646  n2079|Marling Platz 12|cafe|null|46.692432494978064|11.160301463118708|1954|[]|POI|Poi(id=n2079, kind=cafe, name=Marling Platz 12, lat=46.692432494978064, lon=11.160301463118708, ele=1954, openingHours=null, phone=+39 0473 82684, website=https://example.org/2079, wikipedia=null, cuisine=null, alt=[])
+  n2820 2 89.976554 2677.909868  n2820|Quelle See|cafe|null|46.67096491663671|11.124931619320119|null|[]|POI|Poi(id=n2820, kind=cafe, name=Quelle See, lat=46.67096491663671, lon=11.124931619320119, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n926 2 89.950930 2687.346231  n926|Burg Kapelle|cafe|null|46.661922186854504|11.193191903580997|null|[]|POI|Poi(id=n926, kind=cafe, name=Burg Kapelle, lat=46.661922186854504, lon=11.193191903580997, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3727 2 89.521543 2849.124351
   n5339 2 88.275058 3360.096496
   n1180 2 87.674187 3630.112936
@@ -2202,11 +2202,11 @@ Q 'café' null → 60
   n192 2 78.988723 10035.614574
   n4928 2 78.983191 10041.720811
 Q 'schloss' null → 60
-  n2819 2 89.135878 4400.071461  n2819|Schloss Weg|castle|null|46.67859263642446|11.103704880900029|2059|[]|POI|Poi(id=n2819, kind=castle, name=Schloss Weg, lat=46.67859263642446, lon=11.103704880900029, ele=2059, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 2819, cuisine=null)
-  n944 2 88.766685 4603.164326  n944|Schloss|castle|null|46.629510167692125|11.147442627225542|1536|[]|POI|Poi(id=n944, kind=castle, name=Schloss, lat=46.629510167692125, lon=11.147442627225542, ele=1536, openingHours=null, phone=+39 0473 97177, website=null, wikipedia=de:Ort 944, cuisine=null)
-  n1892 2 87.677489 1298.487070  n1892|Schloss Spitze 18|museum|null|46.661830485896765|11.172159027881593|null|[]|POI|Poi(id=n1892, kind=museum, name=Schloss Spitze 18, lat=46.661830485896765, lon=11.172159027881593, ele=null, openingHours=null, phone=null, website=https://example.org/1892, wikipedia=null, cuisine=null)
-  n1469 2 86.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null)
-  n4813 2 83.600130 1095.908278  n4813|Lana Weg|castle|null|46.677707477461354|11.168952130297026|null|[]|POI|Poi(id=n4813, kind=castle, name=Lana Weg, lat=46.677707477461354, lon=11.168952130297026, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n2819 2 89.135878 4400.071461  n2819|Schloss Weg|castle|null|46.67859263642446|11.103704880900029|2059|[]|POI|Poi(id=n2819, kind=castle, name=Schloss Weg, lat=46.67859263642446, lon=11.103704880900029, ele=2059, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 2819, cuisine=null, alt=[])
+  n944 2 88.766685 4603.164326  n944|Schloss|castle|null|46.629510167692125|11.147442627225542|1536|[]|POI|Poi(id=n944, kind=castle, name=Schloss, lat=46.629510167692125, lon=11.147442627225542, ele=1536, openingHours=null, phone=+39 0473 97177, website=null, wikipedia=de:Ort 944, cuisine=null, alt=[])
+  n1892 2 87.677489 1298.487070  n1892|Schloss Spitze 18|museum|null|46.661830485896765|11.172159027881593|null|[]|POI|Poi(id=n1892, kind=museum, name=Schloss Spitze 18, lat=46.661830485896765, lon=11.172159027881593, ele=null, openingHours=null, phone=null, website=https://example.org/1892, wikipedia=null, cuisine=null, alt=[])
+  n1469 2 86.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4813 2 83.600130 1095.908278  n4813|Lana Weg|castle|null|46.677707477461354|11.168952130297026|null|[]|POI|Poi(id=n4813, kind=castle, name=Lana Weg, lat=46.677707477461354, lon=11.168952130297026, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3191 2 83.191550 1183.316406
   n4769 2 82.844110 9130.888660
   n1494 2 81.722072 1528.921227
@@ -2263,11 +2263,11 @@ Q 'schloss' null → 60
   n3771 2 69.024177 8003.219651
   n5009 2 68.746043 8257.144847
 Q 'kirche' null → 60
-  n1689 2 96.385464 753.219065  n1689|Zoggler Eck|chapel|null|46.6740798494756|11.167880522785891|null|[]|POI|Poi(id=n1689, kind=chapel, name=Zoggler Eck, lat=46.6740798494756, lon=11.167880522785891, ele=null, openingHours=null, phone=+39 0473 20363, website=null, wikipedia=null, cuisine=null)
-  n4938 2 93.056654 1445.707963  n4938|Burg Alm 7|chapel|null|46.66843198753138|11.178808642896506|1677|[]|POI|Poi(id=n4938, kind=chapel, name=Burg Alm 7, lat=46.66843198753138, lon=11.178808642896506, ele=1677, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3875 2 92.103954 1690.170527  n3875|Ærø Eck 25|chapel|null|46.65479993478472|11.159984948044645|1123|[]|POI|Poi(id=n3875, kind=chapel, name=Ærø Eck 25, lat=46.65479993478472, lon=11.159984948044645, ele=1123, openingHours=null, phone=+39 0473 14240, website=null, wikipedia=null, cuisine=null)
-  n3992 2 90.714256 2091.246593  n3992|Bahnhof See 1|church|null|46.68311932759612|11.140359810900963|null|[]|POI|Poi(id=n3992, kind=church, name=Bahnhof See 1, lat=46.68311932759612, lon=11.140359810900963, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1689 2 96.385464 753.219065  n1689|Zoggler Eck|chapel|null|46.6740798494756|11.167880522785891|null|[]|POI|Poi(id=n1689, kind=chapel, name=Zoggler Eck, lat=46.6740798494756, lon=11.167880522785891, ele=null, openingHours=null, phone=+39 0473 20363, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4938 2 93.056654 1445.707963  n4938|Burg Alm 7|chapel|null|46.66843198753138|11.178808642896506|1677|[]|POI|Poi(id=n4938, kind=chapel, name=Burg Alm 7, lat=46.66843198753138, lon=11.178808642896506, ele=1677, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3875 2 92.103954 1690.170527  n3875|Ærø Eck 25|chapel|null|46.65479993478472|11.159984948044645|1123|[]|POI|Poi(id=n3875, kind=chapel, name=Ærø Eck 25, lat=46.65479993478472, lon=11.159984948044645, ele=1123, openingHours=null, phone=+39 0473 14240, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3992 2 90.714256 2091.246593  n3992|Bahnhof See 1|church|null|46.68311932759612|11.140359810900963|null|[]|POI|Poi(id=n3992, kind=church, name=Bahnhof See 1, lat=46.68311932759612, lon=11.140359810900963, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2323 2 90.347835 2206.617092  n2323|Meraner|church|null|46.664352358261816|11.13227775972718|null|[]|POI|Poi(id=n2323, kind=church, name=Meraner, lat=46.664352358261816, lon=11.13227775972718, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2232 2 90.311389 2218.325219
   n5376 2 89.865702 2365.006096
   n3927 2 89.803943 2385.852295
@@ -2323,12 +2323,12 @@ Q 'kirche' null → 60
   n4483 2 83.025137 5669.109322
   n4848 2 82.859434 5780.539101
   n5711 2 82.838283 5794.895771
-Q '12' null → 40
-  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3456 2 90.881977 2712.859244  n3456|Café 12|museum|null|46.66543883375578|11.194925950148978|1617|[]|POI|Poi(id=n3456, kind=museum, name=Café 12, lat=46.66543883375578, lon=11.194925950148978, ele=1617, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2079 2 90.488138 2494.485646  n2079|Marling Platz 12|cafe|null|46.692432494978064|11.160301463118708|1954|[]|POI|Poi(id=n2079, kind=cafe, name=Marling Platz 12, lat=46.692432494978064, lon=11.160301463118708, ele=1954, openingHours=null, phone=+39 0473 82684, website=https://example.org/2079, wikipedia=null, cuisine=null)
-  n5708 2 88.368251 2908.583013  n5708|Pippo’s Joch 12|church|null|46.6708057652424|11.121898392539833|null|[]|POI|Poi(id=n5708, kind=church, name=Pippo’s Joch 12, lat=46.6708057652424, lon=11.121898392539833, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2810 2 85.704196 12867.949667  n2810|Algunder Kirche 12|hut|null|46.652599846667975|10.99329879647754|2557|[]|POI|Poi(id=n2810, kind=hut, name=Algunder Kirche 12, lat=46.652599846667975, lon=10.99329879647754, ele=2557, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+Q '12' null → 54
+  n3633 2 96.490830 2161.090231  n3633|Mut Höhenweg 12|train|null|46.66677970980196|11.187930561397227|null|[]|POI|Poi(id=n3633, kind=train, name=Mut Höhenweg 12, lat=46.66677970980196, lon=11.187930561397227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3456 2 90.881977 2712.859244  n3456|Café 12|museum|null|46.66543883375578|11.194925950148978|1617|[]|POI|Poi(id=n3456, kind=museum, name=Café 12, lat=46.66543883375578, lon=11.194925950148978, ele=1617, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2079 2 90.488138 2494.485646  n2079|Marling Platz 12|cafe|null|46.692432494978064|11.160301463118708|1954|[]|POI|Poi(id=n2079, kind=cafe, name=Marling Platz 12, lat=46.692432494978064, lon=11.160301463118708, ele=1954, openingHours=null, phone=+39 0473 82684, website=https://example.org/2079, wikipedia=null, cuisine=null, alt=[])
+  n5708 2 88.368251 2908.583013  n5708|Pippo’s Joch 12|church|null|46.6708057652424|11.121898392539833|null|[]|POI|Poi(id=n5708, kind=church, name=Pippo’s Joch 12, lat=46.6708057652424, lon=11.121898392539833, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2810 2 85.704196 12867.949667  n2810|Algunder Kirche 12|hut|null|46.652599846667975|10.99329879647754|2557|[]|POI|Poi(id=n2810, kind=hut, name=Algunder Kirche 12, lat=46.652599846667975, lon=10.99329879647754, ele=2557, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n287 2 84.599826 5958.872260
   n5278 2 84.135414 5595.968275
   n4027 2 82.749723 9226.963643
@@ -2338,12 +2338,14 @@ Q '12' null → 40
   n328 2 82.026672 9993.814589
   n791 2 81.032502 11142.962993
   n939 2 80.915227 9059.095777
+  n480 2 80.901192 14027.483476
   n761 2 80.877071 14063.775945
   n3297 2 80.640262 8355.588202
   n4916 2 80.138197 9871.887044
   n5549 2 80.015964 12442.261151
   n733 2 79.478896 16324.304206
   n4540 2 78.778332 11455.556397
+  n5120 2 78.270103 3362.257630
   n1041 2 78.201884 10939.014878
   n5110 2 78.062822 15341.661810
   n2374 2 77.591649 19922.708776
@@ -2360,16 +2362,33 @@ Q '12' null → 40
   n2114 2 74.172211 15163.876743
   n3525 2 73.684949 15970.984038
   n3394 2 72.531728 22262.140427
+  n4840 2 71.826230 7309.313208
   n4909 2 71.361792 18371.846758
+  n5160 2 71.103462 3435.559617
   n879 2 70.419740 20285.497697
   n4181 2 70.251481 18586.721791
   n3215 2 69.872341 19343.590588
-Q 'alm 3' null → 13
-  n4608 2 110.904735 15602.055745  n4608|Lana Alm 3|restaurant|null|46.738944419555395|10.981795097481115|null|[]|POI|Poi(id=n4608, kind=restaurant, name=Lana Alm 3, lat=46.738944419555395, lon=10.981795097481115, ele=null, openingHours=null, phone=null, website=https://example.org/4608, wikipedia=null, cuisine=regional;pizza)
-  n729 2 96.004755 7162.287990  n729|Mut Alm 3|chapel|null|46.60675461061241|11.177773887841118|null|[]|POI|Poi(id=n729, kind=chapel, name=Mut Alm 3, lat=46.60675461061241, lon=11.177773887841118, ele=null, openingHours=null, phone=null, website=https://example.org/729, wikipedia=null, cuisine=null)
-  n4799 2 94.730244 14286.583741  n4799|Lana Höhenweg 3|hut|null|46.72726181503837|11.32770275056661|null|[]|POI|Poi(id=n4799, kind=hut, name=Lana Höhenweg 3, lat=46.72726181503837, lon=11.32770275056661, ele=null, openingHours=null, phone=null, website=https://example.org/4799, wikipedia=null, cuisine=null)
-  n5493 2 93.092085 18901.428745  n5493|Lana Alm 3|lift|null|46.83732847551005|11.11631150148754|2776|[]|POI|Poi(id=n5493, kind=lift, name=Lana Alm 3, lat=46.83732847551005, lon=11.11631150148754, ele=2776, openingHours=null, phone=+39 0473 20348, website=null, wikipedia=null, cuisine=null)
-  n4030 1 69.954531 9019.637133  n4030|Lana Weg 3|bivouac|null|46.668806094933935|11.278195789837445|null|[]|POI|Poi(id=n4030, kind=bivouac, name=Lana Weg 3, lat=46.668806094933935, lon=11.278195789837445, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1280 2 69.070943 9945.250956
+  n5040 2 66.584941 13034.321340
+  n1240 2 66.278179 6186.340709
+  n5000 2 65.074196 15323.085642
+  n4800 2 64.733515 12827.349638
+  n5080 2 61.866555 11346.153157
+  n4920 2 60.289301 14975.717991
+  n4960 2 59.564092 14542.694949
+  n120 2 58.448673 14723.127911
+  n4880 2 57.348853 22691.460289
+Q 'alm 3' null → 23
+  n4608 2 110.904735 15602.055745  n4608|Lana Alm 3|restaurant|null|46.738944419555395|10.981795097481115|null|[]|POI|Poi(id=n4608, kind=restaurant, name=Lana Alm 3, lat=46.738944419555395, lon=10.981795097481115, ele=null, openingHours=null, phone=null, website=https://example.org/4608, wikipedia=null, cuisine=regional;pizza, alt=[])
+  n729 2 96.004755 7162.287990  n729|Mut Alm 3|chapel|null|46.60675461061241|11.177773887841118|null|[]|POI|Poi(id=n729, kind=chapel, name=Mut Alm 3, lat=46.60675461061241, lon=11.177773887841118, ele=null, openingHours=null, phone=null, website=https://example.org/729, wikipedia=null, cuisine=null, alt=[])
+  n4799 2 94.730244 14286.583741  n4799|Lana Höhenweg 3|hut|null|46.72726181503837|11.32770275056661|null|[]|POI|Poi(id=n4799, kind=hut, name=Lana Höhenweg 3, lat=46.72726181503837, lon=11.32770275056661, ele=null, openingHours=null, phone=null, website=https://example.org/4799, wikipedia=null, cuisine=null, alt=[])
+  n5493 2 93.092085 18901.428745  n5493|Lana Alm 3|lift|null|46.83732847551005|11.11631150148754|2776|[]|POI|Poi(id=n5493, kind=lift, name=Lana Alm 3, lat=46.83732847551005, lon=11.11631150148754, ele=2776, openingHours=null, phone=+39 0473 20348, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3440 2 88.234489 12826.003351  n3440|Vöran Rast 23|hut|null|46.6019015321141|11.295588925798093|null|[Nome 3440, Linea 86]|POI|Poi(id=n3440, kind=hut, name=Vöran Rast 23, lat=46.6019015321141, lon=11.295588925798093, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 56082, website=null, wikipedia=null, cuisine=null, alt=[Nome 3440, Linea 86])
+  n3320 2 87.432548 13980.438179
+  n3280 2 87.106200 14477.385792
+  n3600 2 85.791143 3353.088952
+  n1560 1 74.093565 897.701729
+  n4030 1 69.954531 9019.637133
   n1614 1 67.514429 6756.700601
   n850 1 66.562383 13066.016046
   n4917 1 63.497878 8489.749633
@@ -2378,12 +2397,17 @@ Q 'alm 3' null → 13
   n2401 1 61.922505 12568.481235
   n441 1 60.221576 12168.695343
   n1082 1 59.342267 16562.628367
+  n120 1 58.448673 14723.127911
+  n3680 1 56.632596 7906.135232
+  n3400 1 54.467986 10058.522821
+  n3560 1 52.402298 12595.926697
+  n3000 1 48.254194 19585.368919
 Q 'leiter alm' null → 49
-  n2771 2 129.164783 15175.887698  n2771|Leiter Alm|bar|null|46.73550325310726|10.985406085257141|null|[]|POI|Poi(id=n2771, kind=bar, name=Leiter Alm, lat=46.73550325310726, lon=10.985406085257141, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/2771, wikipedia=null, cuisine=null)
-  n3367 2 128.703066 15940.266318  n3367|Leiter Alm|bar|null|46.79863448815547|11.252319514934452|null|[]|POI|Poi(id=n3367, kind=bar, name=Leiter Alm, lat=46.79863448815547, lon=11.252319514934452, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n582 2 125.520113 4196.517743  n582|Leiter Hütte|hut|null|46.704980491082125|11.180651433790693|2507|[]|POI|Poi(id=n582, kind=hut, name=Leiter Hütte, lat=46.704980491082125, lon=11.180651433790693, ele=2507, openingHours=null, phone=null, website=https://example.org/582, wikipedia=null, cuisine=null)
-  n3350 2 117.519789 10565.437283  n3350|Leiter Hütte|hut|null|46.74634622311996|11.242489784693|null|[]|POI|Poi(id=n3350, kind=hut, name=Leiter Hütte, lat=46.74634622311996, lon=11.242489784693, ele=null, openingHours=null, phone=+39 0473 46457, website=null, wikipedia=null, cuisine=null)
-  n3235 2 115.040020 13820.302580  n3235|Leiter|hut|null|46.675030817811816|11.340986651466652|2251|[]|POI|Poi(id=n3235, kind=hut, name=Leiter, lat=46.675030817811816, lon=11.340986651466652, ele=2251, openingHours=null, phone=null, website=https://example.org/3235, wikipedia=null, cuisine=null)
+  n2771 2 129.164783 15175.887698  n2771|Leiter Alm|bar|null|46.73550325310726|10.985406085257141|null|[]|POI|Poi(id=n2771, kind=bar, name=Leiter Alm, lat=46.73550325310726, lon=10.985406085257141, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/2771, wikipedia=null, cuisine=null, alt=[])
+  n3367 2 128.703066 15940.266318  n3367|Leiter Alm|bar|null|46.79863448815547|11.252319514934452|null|[]|POI|Poi(id=n3367, kind=bar, name=Leiter Alm, lat=46.79863448815547, lon=11.252319514934452, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n582 2 125.520113 4196.517743  n582|Leiter Hütte|hut|null|46.704980491082125|11.180651433790693|2507|[]|POI|Poi(id=n582, kind=hut, name=Leiter Hütte, lat=46.704980491082125, lon=11.180651433790693, ele=2507, openingHours=null, phone=null, website=https://example.org/582, wikipedia=null, cuisine=null, alt=[])
+  n3350 2 117.519789 10565.437283  n3350|Leiter Hütte|hut|null|46.74634622311996|11.242489784693|null|[]|POI|Poi(id=n3350, kind=hut, name=Leiter Hütte, lat=46.74634622311996, lon=11.242489784693, ele=null, openingHours=null, phone=+39 0473 46457, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3235 2 115.040020 13820.302580  n3235|Leiter|hut|null|46.675030817811816|11.340986651466652|2251|[]|POI|Poi(id=n3235, kind=hut, name=Leiter, lat=46.675030817811816, lon=11.340986651466652, ele=2251, openingHours=null, phone=null, website=https://example.org/3235, wikipedia=null, cuisine=null, alt=[])
   n2629 2 111.203825 20750.081467
   n5740 2 101.978900 6404.663533
   n2476 2 101.708719 7407.533321
@@ -2429,23 +2453,23 @@ Q 'leiter alm' null → 49
   n2363 1 56.670091 17783.727222
   n3777 1 56.086697 18912.153292
 Q 'ultner hof' null → 6
-  n87 2 103.726277 3606.057699  n87|Ultner Hof|camping|null|46.637821216560546|11.154129987775297|null|[]|POI|Poi(id=n87, kind=camping, name=Ultner Hof, lat=46.637821216560546, lon=11.154129987775297, ele=null, openingHours=null, phone=+39 0473 52836, website=null, wikipedia=null, cuisine=null)
-  n4402 2 100.765928 12782.603893  n4402|Ultner Hof|hut|null|46.596324784105455|11.031489252610303|1282|[]|POI|Poi(id=n4402, kind=hut, name=Ultner Hof, lat=46.596324784105455, lon=11.031489252610303, ele=1282, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3958 2 98.911543 15590.756230  n3958|Ultner Hof|hut|null|46.74839279691756|11.329532251241222|null|[]|POI|Poi(id=n3958, kind=hut, name=Ultner Hof, lat=46.74839279691756, lon=11.329532251241222, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1068 2 96.515543 6755.836639  n1068|Ultner Hof|church|null|46.68135044781377|11.246991225893648|2093|[]|POI|Poi(id=n1068, kind=church, name=Ultner Hof, lat=46.68135044781377, lon=11.246991225893648, ele=2093, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3577 2 91.787402 21674.928157  n3577|Ultner Hof 20|lift|null|46.805917458795584|10.95612151588395|null|[]|POI|Poi(id=n3577, kind=lift, name=Ultner Hof 20, lat=46.805917458795584, lon=10.95612151588395, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n87 2 103.726277 3606.057699  n87|Ultner Hof|camping|null|46.637821216560546|11.154129987775297|null|[]|POI|Poi(id=n87, kind=camping, name=Ultner Hof, lat=46.637821216560546, lon=11.154129987775297, ele=null, openingHours=null, phone=+39 0473 52836, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4402 2 100.765928 12782.603893  n4402|Ultner Hof|hut|null|46.596324784105455|11.031489252610303|1282|[]|POI|Poi(id=n4402, kind=hut, name=Ultner Hof, lat=46.596324784105455, lon=11.031489252610303, ele=1282, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3958 2 98.911543 15590.756230  n3958|Ultner Hof|hut|null|46.74839279691756|11.329532251241222|null|[]|POI|Poi(id=n3958, kind=hut, name=Ultner Hof, lat=46.74839279691756, lon=11.329532251241222, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1068 2 96.515543 6755.836639  n1068|Ultner Hof|church|null|46.68135044781377|11.246991225893648|2093|[]|POI|Poi(id=n1068, kind=church, name=Ultner Hof, lat=46.68135044781377, lon=11.246991225893648, ele=2093, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3577 2 91.787402 21674.928157  n3577|Ultner Hof 20|lift|null|46.805917458795584|10.95612151588395|null|[]|POI|Poi(id=n3577, kind=lift, name=Ultner Hof 20, lat=46.805917458795584, lon=10.95612151588395, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n1943 2 88.297129 13444.115744
 Q 'mut spitze' null → 5
-  n5421 2 102.559566 5322.049406  n5421|Mut Spitze 4|waterfall|null|46.69372864844169|11.099412064743406|null|[]|POI|Poi(id=n5421, kind=waterfall, name=Mut Spitze 4, lat=46.69372864844169, lon=11.099412064743406, ele=null, openingHours=null, phone=+39 0473 11158, website=null, wikipedia=null, cuisine=null)
-  n3779 2 91.059420 13791.577904  n3779|Mut Spitze|cafe|null|46.653659362979155|10.9808523992762|null|[]|POI|Poi(id=n3779, kind=cafe, name=Mut Spitze, lat=46.653659362979155, lon=10.9808523992762, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1348 2 90.348108 16552.373014  n1348|Mut Spitze|museum|null|46.557993738199684|11.302739437390127|null|[]|POI|Poi(id=n1348, kind=museum, name=Mut Spitze, lat=46.557993738199684, lon=11.302739437390127, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3389 2 87.189990 16832.114611  n3389|Mut Spitze|bar|null|46.56454442609709|11.001894314803577|null|[]|POI|Poi(id=n3389, kind=bar, name=Mut Spitze, lat=46.56454442609709, lon=11.001894314803577, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n537 2 85.704326 17719.531309  n537|Mut Spitze|toilets|null|46.82880026320511|11.14060110347415|1840|[]|POI|Poi(id=n537, kind=toilets, name=Mut Spitze, lat=46.82880026320511, lon=11.14060110347415, ele=1840, openingHours=null, phone=+39 0473 39261, website=null, wikipedia=null, cuisine=null)
+  n5421 2 102.559566 5322.049406  n5421|Mut Spitze 4|waterfall|null|46.69372864844169|11.099412064743406|null|[]|POI|Poi(id=n5421, kind=waterfall, name=Mut Spitze 4, lat=46.69372864844169, lon=11.099412064743406, ele=null, openingHours=null, phone=+39 0473 11158, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3779 2 91.059420 13791.577904  n3779|Mut Spitze|cafe|null|46.653659362979155|10.9808523992762|null|[]|POI|Poi(id=n3779, kind=cafe, name=Mut Spitze, lat=46.653659362979155, lon=10.9808523992762, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1348 2 90.348108 16552.373014  n1348|Mut Spitze|museum|null|46.557993738199684|11.302739437390127|null|[]|POI|Poi(id=n1348, kind=museum, name=Mut Spitze, lat=46.557993738199684, lon=11.302739437390127, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3389 2 87.189990 16832.114611  n3389|Mut Spitze|bar|null|46.56454442609709|11.001894314803577|null|[]|POI|Poi(id=n3389, kind=bar, name=Mut Spitze, lat=46.56454442609709, lon=11.001894314803577, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n537 2 85.704326 17719.531309  n537|Mut Spitze|toilets|null|46.82880026320511|11.14060110347415|1840|[]|POI|Poi(id=n537, kind=toilets, name=Mut Spitze, lat=46.82880026320511, lon=11.14060110347415, ele=1840, openingHours=null, phone=+39 0473 39261, website=null, wikipedia=null, cuisine=null, alt=[])
 Q 'hohe weisse' null → 17
   m:peak:46.75000,11.09999 3 123.017940 10003.418127  m:peak:46.75000,11.09999|Hohe Weiße|peak|null|46.750002555669845|11.099994778633118|3281|[Hohe Weiße - Cima Bianca, Cima Bianca]|MAP|null
   t:133 1 50.353438 5453.716523  t:133|Weißkugel Höhenweg|trail|null|46.65107573985447|11.225929215220502|null|[]|TRAIL|null
   t:140 1 49.304927 6167.144106  t:140|Weißkugel Höhenweg|trail|null|46.724993498273605|11.170493825448029|null|[]|TRAIL|null
-  n1147 1 48.648169 16033.518469  n1147|Weißkugel Höhenweg|hut|null|46.74475573144195|10.980188451902343|2830|[]|POI|Poi(id=n1147, kind=hut, name=Weißkugel Höhenweg, lat=46.74475573144195, lon=10.980188451902343, ele=2830, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n1147 1 48.648169 16033.518469  n1147|Weißkugel Höhenweg|hut|null|46.74475573144195|10.980188451902343|2830|[]|POI|Poi(id=n1147, kind=hut, name=Weißkugel Höhenweg, lat=46.74475573144195, lon=10.980188451902343, ele=2830, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:31 1 48.442709 6812.531729  t:31|Weißkugel Höhenweg|trail|null|46.666670005905246|11.249149206463267|null|[]|TRAIL|null
   t:24 1 45.125040 9886.200235
   n3855 1 44.985714 15468.156338
@@ -2462,11 +2486,11 @@ Q 'hohe weisse' null → 17
 Q '   ' null → 0
 Q '-' null → 0
 Q 'ultnr' null → 60
-  n845 1 40.190464 4370.674789  n845|Ultner Bühel|hut|null|46.67785911056616|11.103871240457984|null|[]|POI|Poi(id=n845, kind=hut, name=Ultner Bühel, lat=46.67785911056616, lon=11.103871240457984, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 845, cuisine=null)
-  n872 1 37.675139 2103.362132  n872|Ultner Rast|shelter|null|46.65703449228562|11.180069801790832|null|[]|POI|Poi(id=n872, kind=shelter, name=Ultner Rast, lat=46.65703449228562, lon=11.180069801790832, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 37234, website=null, wikipedia=null, cuisine=null)
-  n2074 1 36.250970 4338.277259  n2074|Ultner Alm|viewpoint|null|46.708973997220355|11.162608989444038|null|[]|POI|Poi(id=n2074, kind=viewpoint, name=Ultner Alm, lat=46.708973997220355, lon=11.162608989444038, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3154 1 35.978638 7183.633374  n3154|Ultner|hut|null|46.73455972938347|11.163485583955923|null|[]|POI|Poi(id=n3154, kind=hut, name=Ultner, lat=46.73455972938347, lon=11.163485583955923, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2232 1 35.311389 2218.325219  n2232|Ultner Rast|chapel|null|46.676646817460146|11.132586401413052|2006|[]|POI|Poi(id=n2232, kind=chapel, name=Ultner Rast, lat=46.676646817460146, lon=11.132586401413052, ele=2006, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n845 1 40.190464 4370.674789  n845|Ultner Bühel|hut|null|46.67785911056616|11.103871240457984|null|[]|POI|Poi(id=n845, kind=hut, name=Ultner Bühel, lat=46.67785911056616, lon=11.103871240457984, ele=null, openingHours=null, phone=null, website=null, wikipedia=de:Ort 845, cuisine=null, alt=[])
+  n872 1 37.675139 2103.362132  n872|Ultner Rast|shelter|null|46.65703449228562|11.180069801790832|null|[]|POI|Poi(id=n872, kind=shelter, name=Ultner Rast, lat=46.65703449228562, lon=11.180069801790832, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 37234, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2074 1 36.250970 4338.277259  n2074|Ultner Alm|viewpoint|null|46.708973997220355|11.162608989444038|null|[]|POI|Poi(id=n2074, kind=viewpoint, name=Ultner Alm, lat=46.708973997220355, lon=11.162608989444038, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3154 1 35.978638 7183.633374  n3154|Ultner|hut|null|46.73455972938347|11.163485583955923|null|[]|POI|Poi(id=n3154, kind=hut, name=Ultner, lat=46.73455972938347, lon=11.163485583955923, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2232 1 35.311389 2218.325219  n2232|Ultner Rast|chapel|null|46.676646817460146|11.132586401413052|2006|[]|POI|Poi(id=n2232, kind=chapel, name=Ultner Rast, lat=46.676646817460146, lon=11.132586401413052, ele=2006, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n2585 1 34.239645 3375.564130
   n87 1 33.726277 3606.057699
   n1540 1 33.536739 3247.481127
@@ -2523,19 +2547,19 @@ Q 'ultnr' null → 60
   n1312 1 23.964369 10062.522571
   t:155 1 23.952003 11241.107013
 Q 'kofel see' null → 7
-  n4613 2 106.308268 6918.273915  n4613|Kofel See|hut|null|46.7321045107668|11.1654657994608|2695|[]|POI|Poi(id=n4613, kind=hut, name=Kofel See, lat=46.7321045107668, lon=11.1654657994608, ele=2695, openingHours=null, phone=+39 0473 36077, website=null, wikipedia=null, cuisine=null)
-  n392 2 100.637158 12961.229596  n392|Kofel See|hut|null|46.72333785450957|11.311115005600529|null|[]|POI|Poi(id=n392, kind=hut, name=Kofel See, lat=46.72333785450957, lon=11.311115005600529, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2920 2 98.301719 10820.414178  n2920|Kofel See|train|null|46.586119356979864|11.088168613971229|1828|[]|POI|Poi(id=n2920, kind=train, name=Kofel See, lat=46.586119356979864, lon=11.088168613971229, ele=1828, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4684 2 97.604098 11674.476089  n4684|Kofel See|lift|null|46.56510623485854|11.16657994294819|2903|[]|POI|Poi(id=n4684, kind=lift, name=Kofel See, lat=46.56510623485854, lon=11.16657994294819, ele=2903, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5745 2 96.966956 19152.017125  n5745|Kofel See|hut|null|46.55083517246226|10.978967142370491|2582|[]|POI|Poi(id=n5745, kind=hut, name=Kofel See, lat=46.55083517246226, lon=10.978967142370491, ele=2582, openingHours=null, phone=+39 0473 41908, website=null, wikipedia=null, cuisine=null)
+  n4613 2 106.308268 6918.273915  n4613|Kofel See|hut|null|46.7321045107668|11.1654657994608|2695|[]|POI|Poi(id=n4613, kind=hut, name=Kofel See, lat=46.7321045107668, lon=11.1654657994608, ele=2695, openingHours=null, phone=+39 0473 36077, website=null, wikipedia=null, cuisine=null, alt=[])
+  n392 2 100.637158 12961.229596  n392|Kofel See|hut|null|46.72333785450957|11.311115005600529|null|[]|POI|Poi(id=n392, kind=hut, name=Kofel See, lat=46.72333785450957, lon=11.311115005600529, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2920 2 98.301719 10820.414178  n2920|Kofel See|train|null|46.586119356979864|11.088168613971229|1828|[Nome 2920, Linea 73]|POI|Poi(id=n2920, kind=train, name=Kofel See, lat=46.586119356979864, lon=11.088168613971229, ele=1828, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 2920, Linea 73])
+  n4684 2 97.604098 11674.476089  n4684|Kofel See|lift|null|46.56510623485854|11.16657994294819|2903|[]|POI|Poi(id=n4684, kind=lift, name=Kofel See, lat=46.56510623485854, lon=11.16657994294819, ele=2903, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5745 2 96.966956 19152.017125  n5745|Kofel See|hut|null|46.55083517246226|10.978967142370491|2582|[]|POI|Poi(id=n5745, kind=hut, name=Kofel See, lat=46.55083517246226, lon=10.978967142370491, ele=2582, openingHours=null, phone=+39 0473 41908, website=null, wikipedia=null, cuisine=null, alt=[])
   n2373 2 96.649670 6652.504642
   n4677 2 88.704245 17719.681877
 Q 'parkplatz' null → 60
-  n4406 2 95.560660 558.827571  n4406|null|parking|null|46.671399280701706|11.15296561326399|null|[]|POI|Poi(id=n4406, kind=parking, name=null, lat=46.671399280701706, lon=11.15296561326399, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5192 2 93.225968 968.758581  n5192|Bahnhof Weg|parking|null|46.6621671661548|11.154441580546003|null|[]|POI|Poi(id=n5192, kind=parking, name=Bahnhof Weg, lat=46.6621671661548, lon=11.154441580546003, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/5192, wikipedia=null, cuisine=null)
-  n240 2 92.408038 1136.558160  n240|Algunder Hütte|parking|null|46.67832929673425|11.168634252074026|2634|[]|POI|Poi(id=n240, kind=parking, name=Algunder Hütte, lat=46.67832929673425, lon=11.168634252074026, ele=2634, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3675 2 91.864421 1255.919961  n3675|Sankt Leonhard Spitze 13|parking|null|46.67725689674497|11.147386198266458|2844|[]|POI|Poi(id=n3675, kind=parking, name=Sankt Leonhard Spitze 13, lat=46.67725689674497, lon=11.147386198266458, ele=2844, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4232 2 91.534120 1331.677656  n4232|Tscherms Weg|parking|null|46.65878911009783|11.166137717869995|null|[]|POI|Poi(id=n4232, kind=parking, name=Tscherms Weg, lat=46.65878911009783, lon=11.166137717869995, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n4406 2 95.560660 558.827571  n4406|null|parking|null|46.671399280701706|11.15296561326399|null|[]|POI|Poi(id=n4406, kind=parking, name=null, lat=46.671399280701706, lon=11.15296561326399, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5192 2 93.225968 968.758581  n5192|Bahnhof Weg|parking|null|46.6621671661548|11.154441580546003|null|[]|POI|Poi(id=n5192, kind=parking, name=Bahnhof Weg, lat=46.6621671661548, lon=11.154441580546003, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/5192, wikipedia=null, cuisine=null, alt=[])
+  n240 2 92.408038 1136.558160  n240|Algunder Hütte|parking|null|46.67832929673425|11.168634252074026|2634|[Nome 240, Linea 6]|POI|Poi(id=n240, kind=parking, name=Algunder Hütte, lat=46.67832929673425, lon=11.168634252074026, ele=2634, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 240, Linea 6])
+  n3675 2 91.864421 1255.919961  n3675|Sankt Leonhard Spitze 13|parking|null|46.67725689674497|11.147386198266458|2844|[]|POI|Poi(id=n3675, kind=parking, name=Sankt Leonhard Spitze 13, lat=46.67725689674497, lon=11.147386198266458, ele=2844, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4232 2 91.534120 1331.677656  n4232|Tscherms Weg|parking|null|46.65878911009783|11.166137717869995|null|[]|POI|Poi(id=n4232, kind=parking, name=Tscherms Weg, lat=46.65878911009783, lon=11.166137717869995, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n1827 2 90.823816 1503.321295
   n2088 2 89.331302 1906.268019
   n3685 2 89.069974 1983.218171
@@ -2592,11 +2616,11 @@ Q 'parkplatz' null → 60
   n4669 2 76.611306 9369.506484
   n2700 2 76.595249 9386.170287
 Q 'wc' null → 60
-  n4057 2 94.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null)
-  n2247 2 90.259573 1648.630516  n2247|Città Platz|toilets|null|46.66699714589444|11.181158305067953|1227|[]|POI|Poi(id=n2247, kind=toilets, name=Città Platz, lat=46.66699714589444, lon=11.181158305067953, ele=1227, openingHours=null, phone=null, website=https://example.org/2247, wikipedia=null, cuisine=null)
-  n2198 2 89.549459 1843.552421  n2198|Schloss Hof|toilets|null|46.67919680204195|11.13989504002415|null|[]|POI|Poi(id=n2198, kind=toilets, name=Schloss Hof, lat=46.67919680204195, lon=11.13989504002415, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5816 2 89.086137 1978.400188  n5816|Pippo’s|toilets|null|46.68603997058877|11.148777954494733|null|[]|POI|Poi(id=n5816, kind=toilets, name=Pippo’s, lat=46.68603997058877, lon=11.148777954494733, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3435 2 87.932694 2342.538571  n3435|St. Pankraz Hütte|toilets|null|46.64972012303367|11.151688136166454|null|[]|POI|Poi(id=n3435, kind=toilets, name=St. Pankraz Hütte, lat=46.64972012303367, lon=11.151688136166454, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/3435, wikipedia=null, cuisine=null)
+  n4057 2 94.610161 714.264122  n4057|Hochgang|toilets|null|46.67639217183379|11.160923916784462|null|[]|POI|Poi(id=n4057, kind=toilets, name=Hochgang, lat=46.67639217183379, lon=11.160923916784462, ele=null, openingHours=null, phone=+39 0473 61499, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2247 2 90.259573 1648.630516  n2247|Città Platz|toilets|null|46.66699714589444|11.181158305067953|1227|[]|POI|Poi(id=n2247, kind=toilets, name=Città Platz, lat=46.66699714589444, lon=11.181158305067953, ele=1227, openingHours=null, phone=null, website=https://example.org/2247, wikipedia=null, cuisine=null, alt=[])
+  n2198 2 89.549459 1843.552421  n2198|Schloss Hof|toilets|null|46.67919680204195|11.13989504002415|null|[]|POI|Poi(id=n2198, kind=toilets, name=Schloss Hof, lat=46.67919680204195, lon=11.13989504002415, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5816 2 89.086137 1978.400188  n5816|Pippo’s|toilets|null|46.68603997058877|11.148777954494733|null|[]|POI|Poi(id=n5816, kind=toilets, name=Pippo’s, lat=46.68603997058877, lon=11.148777954494733, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3435 2 87.932694 2342.538571  n3435|St. Pankraz Hütte|toilets|null|46.64972012303367|11.151688136166454|null|[]|POI|Poi(id=n3435, kind=toilets, name=St. Pankraz Hütte, lat=46.64972012303367, lon=11.151688136166454, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/3435, wikipedia=null, cuisine=null, alt=[])
   n5023 2 87.248333 2579.297853
   n2775 2 86.276250 2944.708129
   n2263 2 85.973136 3066.108647
@@ -2652,12 +2676,46 @@ Q 'wc' null → 60
   n3709 2 77.456769 8528.840964
   n3778 2 77.413810 8569.864027
   n289 2 77.381257 8601.067128
+Q 'linea 3' null → 33
+  n1560 2 104.093565 897.701729  n1560|Lana Waalweg|restaurant|null|46.66297222001016|11.15421004560638|null|[Nome 1560, Linea 39]|POI|Poi(id=n1560, kind=restaurant, name=Lana Waalweg, lat=46.66297222001016, lon=11.15421004560638, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=regional;pizza, alt=[Nome 1560, Linea 39])
+  n1280 2 91.570943 9945.250956  n1280|Mut Höhenweg 7|train|null|46.62277145825206|11.04936101345438|2338|[Nome 1280, Linea 32]|POI|Poi(id=n1280, kind=train, name=Mut Höhenweg 7, lat=46.62277145825206, lon=11.04936101345438, ele=2338, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 1280, Linea 32])
+  n1240 2 88.778179 6186.340709  n1240|St. Pankraz Kapelle|shop|null|46.634575730183535|11.22249738723579|null|[Nome 1240, Linea 31]|POI|Poi(id=n1240, kind=shop, name=St. Pankraz Kapelle, lat=46.634575730183535, lon=11.22249738723579, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 1240, Linea 31])
+  n120 2 88.448673 14723.127911  n120|Quelle Brücke|bar|null|46.69459176222707|10.97035510397101|null|[Nome 120, Linea 3]|POI|Poi(id=n120, kind=bar, name=Quelle Brücke, lat=46.69459176222707, lon=10.97035510397101, ele=null, openingHours=null, phone=+39 0473 22025, website=null, wikipedia=null, cuisine=null, alt=[Nome 120, Linea 3])
+  n3600 2 85.791143 3353.088952  n3600|Burg Alm|lift|null|46.64859299249842|11.129055433487073|1003|[Nome 3600, Linea 90]|POI|Poi(id=n3600, kind=lift, name=Burg Alm, lat=46.64859299249842, lon=11.129055433487073, ele=1003, openingHours=null, phone=+39 0473 31636, website=null, wikipedia=null, cuisine=null, alt=[Nome 3600, Linea 90])
+  n1440 2 84.128082 22039.077966
+  n3760 2 83.805468 4309.263765
+  n1400 2 83.647988 18790.484049
+  n1480 2 80.085088 19936.440530
+  n3440 2 78.234489 12826.003351
+  n3320 2 77.432548 13980.438179
+  n3280 2 77.106200 14477.385792
+  n3480 2 76.554567 9963.189673
+  n3960 2 75.445327 7210.939162
+  n3360 2 75.078778 11706.607719
+  n3520 2 73.857095 13357.759270
+  n3840 2 73.126700 14445.689677
+  n3080 2 72.081070 9400.906915
+  n3680 2 71.632596 7906.135232
+  n3720 2 71.590814 17009.845316
+  n3240 2 69.523639 13844.598519
+  n3400 2 69.467986 10058.522821
+  n3880 2 68.480175 15477.280076
+  n320 2 68.439124 15545.060402
+  n3040 2 68.215424 12852.387543
+  n360 2 67.908171 16447.264666
+  n3560 2 67.402298 12595.926697
+  n3120 2 66.633698 18818.784570
+  n3200 2 66.040519 18028.695640
+  n3640 2 65.524921 17128.909262
+  n3800 2 65.519761 21154.129394
+  n3160 2 65.493400 13889.555857
+  n3000 2 63.254194 19585.368919
 Q '' FOOD → 60
-  n2635 1 4.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n21 1 3.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4459 1 2.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n435 1 0.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1406 1 -1.461124 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null)
+  n2635 1 4.248393 1170.940974  n2635|Ærø 21|hut|null|46.659757368391816|11.15643650788354|null|[]|POI|Poi(id=n2635, kind=hut, name=Ærø 21, lat=46.659757368391816, lon=11.15643650788354, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n21 1 3.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4459 1 2.970095 1466.969540  n4459|Hohe|hut|null|46.67268966318408|11.141177466788388|2355|[]|POI|Poi(id=n4459, kind=hut, name=Hohe, lat=46.67268966318408, lon=11.141177466788388, ele=2355, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n435 1 0.612941 2122.724764  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1406 1 -1.461124 2842.458583  n1406|Tscherms Platz|hut|null|46.657124405483316|11.127821587575372|null|[]|POI|Poi(id=n1406, kind=hut, name=Tscherms Platz, lat=46.657124405483316, lon=11.127821587575372, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 1406, cuisine=null, alt=[])
   n2732 1 -1.598494 2895.606523
   n5829 1 -2.243749 3155.259471
   n1560 1 -3.406435 897.701729
@@ -2714,11 +2772,11 @@ Q '' FOOD → 60
   n3154 1 -9.021362 7183.633374
   n2179 1 -9.061447 7216.503423
 Q '' SIGHTS → 60
-  n1469 1 1.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null)
-  n4813 1 -1.399870 1095.908278  n4813|Lana Weg|castle|null|46.677707477461354|11.168952130297026|null|[]|POI|Poi(id=n4813, kind=castle, name=Lana Weg, lat=46.677707477461354, lon=11.168952130297026, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3191 1 -1.808450 1183.316406  n3191|Bivacco Brücke|castle|null|46.680343418001804|11.15635288739397|null|[]|POI|Poi(id=n3191, kind=castle, name=Bivacco Brücke, lat=46.680343418001804, lon=11.15635288739397, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 92056, website=null, wikipedia=null, cuisine=null)
-  n5464 1 -2.313501 1804.850021  n5464|Leiter Hütte|viewpoint|null|46.681170200045706|11.17716364906428|null|[]|POI|Poi(id=n5464, kind=viewpoint, name=Leiter Hütte, lat=46.681170200045706, lon=11.17716364906428, ele=null, openingHours=null, phone=null, website=https://example.org/5464, wikipedia=null, cuisine=null)
-  n5194 1 -2.334503 1301.245126  n5194|Zoggler Eck 17|waterfall|null|46.66346009280123|11.174141383516467|null|[]|POI|Poi(id=n5194, kind=waterfall, name=Zoggler Eck 17, lat=46.66346009280123, lon=11.174141383516467, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 5194, cuisine=null)
+  n1469 1 1.034923 642.973505  n1469|Zons Brücke|castle|null|46.67292889333055|11.15273405319412|2520|[]|POI|Poi(id=n1469, kind=castle, name=Zons Brücke, lat=46.67292889333055, lon=11.15273405319412, ele=2520, openingHours=null, phone=+39 0473 79291, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4813 1 -1.399870 1095.908278  n4813|Lana Weg|castle|null|46.677707477461354|11.168952130297026|null|[]|POI|Poi(id=n4813, kind=castle, name=Lana Weg, lat=46.677707477461354, lon=11.168952130297026, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3191 1 -1.808450 1183.316406  n3191|Bivacco Brücke|castle|null|46.680343418001804|11.15635288739397|null|[]|POI|Poi(id=n3191, kind=castle, name=Bivacco Brücke, lat=46.680343418001804, lon=11.15635288739397, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 92056, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5464 1 -2.313501 1804.850021  n5464|Leiter Hütte|viewpoint|null|46.681170200045706|11.17716364906428|null|[]|POI|Poi(id=n5464, kind=viewpoint, name=Leiter Hütte, lat=46.681170200045706, lon=11.17716364906428, ele=null, openingHours=null, phone=null, website=https://example.org/5464, wikipedia=null, cuisine=null, alt=[])
+  n5194 1 -2.334503 1301.245126  n5194|Zoggler Eck 17|waterfall|null|46.66346009280123|11.174141383516467|null|[]|POI|Poi(id=n5194, kind=waterfall, name=Zoggler Eck 17, lat=46.66346009280123, lon=11.174141383516467, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=de:Ort 5194, cuisine=null, alt=[])
   n4774 1 -2.501238 1858.004957
   n4671 1 -2.916178 1439.072344
   n1494 1 -3.277928 1528.921227
@@ -2775,11 +2833,11 @@ Q '' SIGHTS → 60
   n4543 1 -9.794950 3852.504897
   n5129 1 -9.801820 3855.839729
 Q '' WATER route → 60
-  n2131 1 -10.134378 2718.936754 R  n2131|Hochgang 2|water|null|46.694277653272195|11.15575152609227|null|[]|POI|Poi(id=n2131, kind=water, name=Hochgang 2, lat=46.694277653272195, lon=11.15575152609227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n2407 1 -10.466332 2844.460280 R  n2407|Bivacco Waalweg 11|water|null|46.686520196133976|11.131532967349935|null|[]|POI|Poi(id=n2407, kind=water, name=Bivacco Waalweg 11, lat=46.686520196133976, lon=11.131532967349935, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n633 1 -10.636251 3321.597472 R  n633|St. Pankraz Bühel|spring|null|46.68961600738709|11.127163006250868|null|[]|POI|Poi(id=n633, kind=spring, name=St. Pankraz Bühel, lat=46.68961600738709, lon=11.127163006250868, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1540 1 -11.463261 3247.481127 R  n1540|Ultner Weg|water|null|46.685261178229894|11.123706990200798|null|[]|POI|Poi(id=n1540, kind=water, name=Ultner Weg, lat=46.685261178229894, lon=11.123706990200798, ele=null, openingHours=null, phone=null, website=https://example.org/1540, wikipedia=null, cuisine=null)
-  n1267 1 -11.781985 3385.038904 R  n1267|null|water|null|46.68200406218134|11.119226371859238|null|[]|POI|Poi(id=n1267, kind=water, name=null, lat=46.68200406218134, lon=11.119226371859238, ele=null, openingHours=null, phone=+39 0473 71430, website=null, wikipedia=de:Ort 1267, cuisine=null)
+  n2131 1 -10.134378 2718.936754 R  n2131|Hochgang 2|water|null|46.694277653272195|11.15575152609227|null|[]|POI|Poi(id=n2131, kind=water, name=Hochgang 2, lat=46.694277653272195, lon=11.15575152609227, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n2407 1 -10.466332 2844.460280 R  n2407|Bivacco Waalweg 11|water|null|46.686520196133976|11.131532967349935|null|[]|POI|Poi(id=n2407, kind=water, name=Bivacco Waalweg 11, lat=46.686520196133976, lon=11.131532967349935, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n633 1 -10.636251 3321.597472 R  n633|St. Pankraz Bühel|spring|null|46.68961600738709|11.127163006250868|null|[]|POI|Poi(id=n633, kind=spring, name=St. Pankraz Bühel, lat=46.68961600738709, lon=11.127163006250868, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1540 1 -11.463261 3247.481127 R  n1540|Ultner Weg|water|null|46.685261178229894|11.123706990200798|null|[]|POI|Poi(id=n1540, kind=water, name=Ultner Weg, lat=46.685261178229894, lon=11.123706990200798, ele=null, openingHours=null, phone=null, website=https://example.org/1540, wikipedia=null, cuisine=null, alt=[])
+  n1267 1 -11.781985 3385.038904 R  n1267|null|water|null|46.68200406218134|11.119226371859238|null|[]|POI|Poi(id=n1267, kind=water, name=null, lat=46.68200406218134, lon=11.119226371859238, ele=null, openingHours=null, phone=+39 0473 71430, website=null, wikipedia=de:Ort 1267, cuisine=null, alt=[])
   n2607 1 -11.894441 3901.023469 R
   n3761 1 -12.235293 4070.955868 R
   n2284 1 -12.300421 4104.089811 R
@@ -2836,11 +2894,11 @@ Q '' WATER route → 60
   n5109 1 -14.637755 4834.423989
   n1967 1 -14.916684 4999.453420
 Q 'zog' FOOD → 29
-  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5328 2 90.828659 7307.295364  n5328|Zoggler|hut|null|46.71144543639656|11.234349231206119|1022|[]|POI|Poi(id=n5328, kind=hut, name=Zoggler, lat=46.71144543639656, lon=11.234349231206119, ele=1022, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5198 2 89.854394 8157.384311  n5198|Zoggler Brücke|hut|null|46.66337164909031|11.266465550832708|null|[]|POI|Poi(id=n5198, kind=hut, name=Zoggler Brücke, lat=46.66337164909031, lon=11.266465550832708, ele=null, openingHours=null, phone=+39 0473 40151, website=null, wikipedia=null, cuisine=null)
-  n774 2 89.400968 8582.161310  n774|Zoggler Hütte|hut|null|46.61538243055558|11.239431177079108|null|[]|POI|Poi(id=n774, kind=hut, name=Zoggler Hütte, lat=46.61538243055558, lon=11.239431177079108, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1175 2 88.804728 9170.863959  n1175|Zoggler Stube|hut|null|46.74923488065239|11.193385320901625|null|[]|POI|Poi(id=n1175, kind=hut, name=Zoggler Stube, lat=46.74923488065239, lon=11.193385320901625, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n21 2 103.842628 1260.841784  n21|Zoggler Brücke|hut|null|46.6677764502618|11.143796776637954|null|[]|POI|Poi(id=n21, kind=hut, name=Zoggler Brücke, lat=46.6677764502618, lon=11.143796776637954, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5328 2 90.828659 7307.295364  n5328|Zoggler|hut|null|46.71144543639656|11.234349231206119|1022|[]|POI|Poi(id=n5328, kind=hut, name=Zoggler, lat=46.71144543639656, lon=11.234349231206119, ele=1022, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5198 2 89.854394 8157.384311  n5198|Zoggler Brücke|hut|null|46.66337164909031|11.266465550832708|null|[]|POI|Poi(id=n5198, kind=hut, name=Zoggler Brücke, lat=46.66337164909031, lon=11.266465550832708, ele=null, openingHours=null, phone=+39 0473 40151, website=null, wikipedia=null, cuisine=null, alt=[])
+  n774 2 89.400968 8582.161310  n774|Zoggler Hütte|hut|null|46.61538243055558|11.239431177079108|null|[]|POI|Poi(id=n774, kind=hut, name=Zoggler Hütte, lat=46.61538243055558, lon=11.239431177079108, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1175 2 88.804728 9170.863959  n1175|Zoggler Stube|hut|null|46.74923488065239|11.193385320901625|null|[]|POI|Poi(id=n1175, kind=hut, name=Zoggler Stube, lat=46.74923488065239, lon=11.193385320901625, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n418 2 88.004807 2667.533255
   n4857 2 87.814660 3565.527080
   n3683 2 87.725144 10330.357076
@@ -2866,11 +2924,11 @@ Q 'zog' FOOD → 29
   n5474 2 71.126253 18833.545008
   n5101 2 70.775858 19540.820605
 Q 'alm' TRANSIT route → 33
-  n3424 1 91.621585 4144.053988 R  n3424|Kofel Alm|train|null|46.706797571622914|11.168608465057797|null|[]|POI|Poi(id=n3424, kind=train, name=Kofel Alm, lat=46.706797571622914, lon=11.168608465057797, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n875 1 84.450310 9537.802378 R  n875|Schloss Alm|train|null|46.73468712581422|11.242138343972824|1237|[]|POI|Poi(id=n875, kind=train, name=Schloss Alm, lat=46.73468712581422, lon=11.242138343972824, ele=1237, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n893 1 81.504154 13148.160728 R  n893|Naturns Alm|lift|null|46.75198769708907|11.284262330251202|2892|[]|POI|Poi(id=n893, kind=lift, name=Naturns Alm, lat=46.75198769708907, lon=11.284262330251202, ele=2892, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/893, wikipedia=null, cuisine=null)
-  n2706 1 97.939798 1734.695705  n2706|Mut Alm|lift|null|46.68533904945497|11.16414531456344|1796|[]|POI|Poi(id=n2706, kind=lift, name=Mut Alm, lat=46.68533904945497, lon=11.16414531456344, ele=1796, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5915 1 75.834331 12688.648194 R  n5915|Dorf Tirol Alm|bus|null|46.61608534956444|11.01350934734289|2135|[]|POI|Poi(id=n5915, kind=bus, name=Dorf Tirol Alm, lat=46.61608534956444, lon=11.01350934734289, ele=2135, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n3424 1 91.621585 4144.053988 R  n3424|Kofel Alm|train|null|46.706797571622914|11.168608465057797|null|[]|POI|Poi(id=n3424, kind=train, name=Kofel Alm, lat=46.706797571622914, lon=11.168608465057797, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n875 1 84.450310 9537.802378 R  n875|Schloss Alm|train|null|46.73468712581422|11.242138343972824|1237|[]|POI|Poi(id=n875, kind=train, name=Schloss Alm, lat=46.73468712581422, lon=11.242138343972824, ele=1237, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n893 1 81.504154 13148.160728 R  n893|Naturns Alm|lift|null|46.75198769708907|11.284262330251202|2892|[]|POI|Poi(id=n893, kind=lift, name=Naturns Alm, lat=46.75198769708907, lon=11.284262330251202, ele=2892, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/893, wikipedia=null, cuisine=null, alt=[])
+  n2706 1 97.939798 1734.695705  n2706|Mut Alm|lift|null|46.68533904945497|11.16414531456344|1796|[]|POI|Poi(id=n2706, kind=lift, name=Mut Alm, lat=46.68533904945497, lon=11.16414531456344, ele=1796, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5915 1 75.834331 12688.648194 R  n5915|Dorf Tirol Alm|bus|null|46.61608534956444|11.01350934734289|2135|[]|POI|Poi(id=n5915, kind=bus, name=Dorf Tirol Alm, lat=46.61608534956444, lon=11.01350934734289, ele=2135, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n3600 1 93.291143 3353.088952
   n2240 1 93.261329 3366.086506
   n1457 1 89.025194 5669.070950
@@ -2903,11 +2961,11 @@ Q '' PLACES → 2
   m:place:46.67000,11.16000 1 13.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
   m:place:46.68200,11.12300 1 -4.164794 3122.580869  m:place:46.68200,11.12300|Algund|place|village|46.682001397889266|11.122997403144836|null|[Algund - Lagundo]|MAP|null
 Q '' PARKING → 60
-  n4406 1 -4.439340 558.827571  n4406|null|parking|null|46.671399280701706|11.15296561326399|null|[]|POI|Poi(id=n4406, kind=parking, name=null, lat=46.671399280701706, lon=11.15296561326399, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n5192 1 -6.774032 968.758581  n5192|Bahnhof Weg|parking|null|46.6621671661548|11.154441580546003|null|[]|POI|Poi(id=n5192, kind=parking, name=Bahnhof Weg, lat=46.6621671661548, lon=11.154441580546003, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/5192, wikipedia=null, cuisine=null)
-  n240 1 -7.591962 1136.558160  n240|Algunder Hütte|parking|null|46.67832929673425|11.168634252074026|2634|[]|POI|Poi(id=n240, kind=parking, name=Algunder Hütte, lat=46.67832929673425, lon=11.168634252074026, ele=2634, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n3675 1 -8.135579 1255.919961  n3675|Sankt Leonhard Spitze 13|parking|null|46.67725689674497|11.147386198266458|2844|[]|POI|Poi(id=n3675, kind=parking, name=Sankt Leonhard Spitze 13, lat=46.67725689674497, lon=11.147386198266458, ele=2844, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n4232 1 -8.465880 1331.677656  n4232|Tscherms Weg|parking|null|46.65878911009783|11.166137717869995|null|[]|POI|Poi(id=n4232, kind=parking, name=Tscherms Weg, lat=46.65878911009783, lon=11.166137717869995, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n4406 1 -4.439340 558.827571  n4406|null|parking|null|46.671399280701706|11.15296561326399|null|[]|POI|Poi(id=n4406, kind=parking, name=null, lat=46.671399280701706, lon=11.15296561326399, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n5192 1 -6.774032 968.758581  n5192|Bahnhof Weg|parking|null|46.6621671661548|11.154441580546003|null|[]|POI|Poi(id=n5192, kind=parking, name=Bahnhof Weg, lat=46.6621671661548, lon=11.154441580546003, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/5192, wikipedia=null, cuisine=null, alt=[])
+  n240 1 -7.591962 1136.558160  n240|Algunder Hütte|parking|null|46.67832929673425|11.168634252074026|2634|[Nome 240, Linea 6]|POI|Poi(id=n240, kind=parking, name=Algunder Hütte, lat=46.67832929673425, lon=11.168634252074026, ele=2634, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[Nome 240, Linea 6])
+  n3675 1 -8.135579 1255.919961  n3675|Sankt Leonhard Spitze 13|parking|null|46.67725689674497|11.147386198266458|2844|[]|POI|Poi(id=n3675, kind=parking, name=Sankt Leonhard Spitze 13, lat=46.67725689674497, lon=11.147386198266458, ele=2844, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4232 1 -8.465880 1331.677656  n4232|Tscherms Weg|parking|null|46.65878911009783|11.166137717869995|null|[]|POI|Poi(id=n4232, kind=parking, name=Tscherms Weg, lat=46.65878911009783, lon=11.166137717869995, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n1827 1 -9.176184 1503.321295
   n2088 1 -10.668698 1906.268019
   n3685 1 -10.930026 1983.218171
@@ -2965,10 +3023,10 @@ Q '' PARKING → 60
   n2700 1 -23.404751 9386.170287
 Q 'mer' null route → 60
   m:place:46.67000,11.16000 2 113.995773 0.422749  m:place:46.67000,11.16000|Meran|place|town|46.67000247498663|11.159995794296265|null|[Meran - Merano, Merano]|MAP|null
-  n5985 2 91.367047 4276.670418 R  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null)
-  n1180 2 87.674187 3630.112936 R  n1180|Meraner Kapelle 1|cafe|null|46.69947656301071|11.139544409772403|null|[]|POI|Poi(id=n1180, kind=cafe, name=Meraner Kapelle 1, lat=46.69947656301071, lon=11.139544409772403, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n755 2 87.014341 3475.266622 R  n755|Meraner|chapel|null|46.70106028925454|11.165062287309317|2458|[]|POI|Poi(id=n755, kind=chapel, name=Meraner, lat=46.70106028925454, lon=11.165062287309317, ele=2458, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/755, wikipedia=null, cuisine=null)
-  n811 2 85.328298 5469.961919 R  n811|Meraner Platz|museum|null|46.70964130515838|11.202464723897197|2161|[]|POI|Poi(id=n811, kind=museum, name=Meraner Platz, lat=46.70964130515838, lon=11.202464723897197, ele=2161, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n5985 2 91.367047 4276.670418 R  n5985|Meraner Höhenweg|train|null|46.65500071678958|11.1083957726824|null|[]|POI|Poi(id=n5985, kind=train, name=Meraner Höhenweg, lat=46.65500071678958, lon=11.1083957726824, ele=null, openingHours=null, phone=null, website=https://example.org/5985, wikipedia=null, cuisine=null, alt=[])
+  n1180 2 87.674187 3630.112936 R  n1180|Meraner Kapelle 1|cafe|null|46.69947656301071|11.139544409772403|null|[]|POI|Poi(id=n1180, kind=cafe, name=Meraner Kapelle 1, lat=46.69947656301071, lon=11.139544409772403, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n755 2 87.014341 3475.266622 R  n755|Meraner|chapel|null|46.70106028925454|11.165062287309317|2458|[]|POI|Poi(id=n755, kind=chapel, name=Meraner, lat=46.70106028925454, lon=11.165062287309317, ele=2458, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=https://example.org/755, wikipedia=null, cuisine=null, alt=[])
+  n811 2 85.328298 5469.961919 R  n811|Meraner Platz|museum|null|46.70964130515838|11.202464723897197|2161|[]|POI|Poi(id=n811, kind=museum, name=Meraner Platz, lat=46.70964130515838, lon=11.202464723897197, ele=2161, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:59 2 83.753480 6573.474690 R
   n262 2 83.685636 10375.209403 R
   n1434 2 81.981833 12488.219990 R
@@ -3025,11 +3083,11 @@ Q 'mer' null route → 60
   n1941 2 80.746308 11495.507525
   n1319 2 80.547166 9436.229459
 Q 'hütte' null route → 60
-  n435 2 100.612941 2122.724764 R  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n582 2 95.520113 4196.517743 R  n582|Leiter Hütte|hut|null|46.704980491082125|11.180651433790693|2507|[]|POI|Poi(id=n582, kind=hut, name=Leiter Hütte, lat=46.704980491082125, lon=11.180651433790693, ele=2507, openingHours=null, phone=null, website=https://example.org/582, wikipedia=null, cuisine=null)
-  n5077 2 94.342780 4845.791650 R  n5077|Bahnhof Alm|hut|null|46.660015862909454|11.098186732139533|null|[]|POI|Poi(id=n5077, kind=hut, name=Bahnhof Alm, lat=46.660015862909454, lon=11.098186732139533, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n814 2 94.184957 4938.783339 R  n814|Marling Weg|hut|null|46.71348888434404|11.173158016921551|null|[]|POI|Poi(id=n814, kind=hut, name=Marling Weg, lat=46.71348888434404, lon=11.173158016921551, ele=null, openingHours=null, phone=+39 0473 86553, website=null, wikipedia=null, cuisine=null)
-  n4129 2 92.839075 5794.357246 R  n4129|Algunder Kirche 19|hut|null|46.71215033557662|11.204668746208363|2603|[]|POI|Poi(id=n4129, kind=hut, name=Algunder Kirche 19, lat=46.71215033557662, lon=11.204668746208363, ele=2603, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
+  n435 2 100.612941 2122.724764 R  n435|Kofel Höhenweg|hut|null|46.666795781477205|11.132575410762604|null|[]|POI|Poi(id=n435, kind=hut, name=Kofel Höhenweg, lat=46.666795781477205, lon=11.132575410762604, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n582 2 95.520113 4196.517743 R  n582|Leiter Hütte|hut|null|46.704980491082125|11.180651433790693|2507|[]|POI|Poi(id=n582, kind=hut, name=Leiter Hütte, lat=46.704980491082125, lon=11.180651433790693, ele=2507, openingHours=null, phone=null, website=https://example.org/582, wikipedia=null, cuisine=null, alt=[])
+  n5077 2 94.342780 4845.791650 R  n5077|Bahnhof Alm|hut|null|46.660015862909454|11.098186732139533|null|[]|POI|Poi(id=n5077, kind=hut, name=Bahnhof Alm, lat=46.660015862909454, lon=11.098186732139533, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n814 2 94.184957 4938.783339 R  n814|Marling Weg|hut|null|46.71348888434404|11.173158016921551|null|[]|POI|Poi(id=n814, kind=hut, name=Marling Weg, lat=46.71348888434404, lon=11.173158016921551, ele=null, openingHours=null, phone=+39 0473 86553, website=null, wikipedia=null, cuisine=null, alt=[])
+  n4129 2 92.839075 5794.357246 R  n4129|Algunder Kirche 19|hut|null|46.71215033557662|11.204668746208363|2603|[]|POI|Poi(id=n4129, kind=hut, name=Algunder Kirche 19, lat=46.71215033557662, lon=11.204668746208363, ele=2603, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   n5539 2 91.313792 6913.900353 R
   n536 2 90.578112 7518.061287 R
   n5150 2 86.721536 11526.499955 R
@@ -3086,10 +3144,10 @@ Q 'hütte' null route → 60
   n2056 2 90.301003 7757.405751
   n4778 2 90.240239 7810.781207
 Q 'weg' null route → 60
-  n814 2 94.184957 4938.783339 R  n814|Marling Weg|hut|null|46.71348888434404|11.173158016921551|null|[]|POI|Poi(id=n814, kind=hut, name=Marling Weg, lat=46.71348888434404, lon=11.173158016921551, ele=null, openingHours=null, phone=+39 0473 86553, website=null, wikipedia=null, cuisine=null)
-  n3275 2 93.343323 3330.433624 R  n3275|Wasserfall Weg|lift|null|46.67550170088763|11.11709238879082|null|[]|POI|Poi(id=n3275, kind=lift, name=Wasserfall Weg, lat=46.67550170088763, lon=11.11709238879082, ele=null, openingHours=null, phone=null, website=https://example.org/3275, wikipedia=null, cuisine=null)
-  n1905 2 90.062258 5012.100755 R  n1905|Mut Weg|train|null|46.71435624150148|11.17168786621559|null|[]|POI|Poi(id=n1905, kind=train, name=Mut Weg, lat=46.71435624150148, lon=11.17168786621559, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1172 2 89.857321 4024.208191 R  n1172|Mühl Weg|castle|null|46.70574272459508|11.168274166336051|1142|[]|POI|Poi(id=n1172, kind=castle, name=Mühl Weg, lat=46.70574272459508, lon=11.168274166336051, ele=1142, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
+  n814 2 94.184957 4938.783339 R  n814|Marling Weg|hut|null|46.71348888434404|11.173158016921551|null|[]|POI|Poi(id=n814, kind=hut, name=Marling Weg, lat=46.71348888434404, lon=11.173158016921551, ele=null, openingHours=null, phone=+39 0473 86553, website=null, wikipedia=null, cuisine=null, alt=[])
+  n3275 2 93.343323 3330.433624 R  n3275|Wasserfall Weg|lift|null|46.67550170088763|11.11709238879082|null|[]|POI|Poi(id=n3275, kind=lift, name=Wasserfall Weg, lat=46.67550170088763, lon=11.11709238879082, ele=null, openingHours=null, phone=null, website=https://example.org/3275, wikipedia=null, cuisine=null, alt=[])
+  n1905 2 90.062258 5012.100755 R  n1905|Mut Weg|train|null|46.71435624150148|11.17168786621559|null|[]|POI|Poi(id=n1905, kind=train, name=Mut Weg, lat=46.71435624150148, lon=11.17168786621559, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1172 2 89.857321 4024.208191 R  n1172|Mühl Weg|castle|null|46.70574272459508|11.168274166336051|1142|[]|POI|Poi(id=n1172, kind=castle, name=Mühl Weg, lat=46.70574272459508, lon=11.168274166336051, ele=1142, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
   t:330 2 89.664234 3193.671290 R  t:330|Leiter Steig|trail|null|46.69306717470146|11.135057215602936|null|[]|TRAIL|null
   n5791 2 89.597625 5298.034077 R
   t:260 2 89.497047 3264.373738 R
@@ -3148,10 +3206,10 @@ Q 'weg' null route → 60
   n660 2 90.379070 2904.356475
 Q 'a' null route → 60
   m:place:46.68200,11.12300 2 95.835206 3122.580869 R  m:place:46.68200,11.12300|Algund|place|village|46.682001397889266|11.122997403144836|null|[Algund - Lagundo]|MAP|null
-  n4129 2 92.839075 5794.357246 R  n4129|Algunder Kirche 19|hut|null|46.71215033557662|11.204668746208363|2603|[]|POI|Poi(id=n4129, kind=hut, name=Algunder Kirche 19, lat=46.71215033557662, lon=11.204668746208363, ele=2603, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null)
-  n1752 2 90.121203 2280.119134 R  n1752|Algunder Hütte|bus|null|46.68624519362558|11.141762130587473|null|[]|POI|Poi(id=n1752, kind=bus, name=Algunder Hütte, lat=46.68624519362558, lon=11.141762130587473, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null)
-  n256 2 89.940154 5085.960581 R  n256|Ærø Hütte 7|train|null|46.64850867002059|11.101172177378215|null|[]|POI|Poi(id=n256, kind=train, name=Ærø Hütte 7, lat=46.64850867002059, lon=11.101172177378215, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 41832, website=null, wikipedia=de:Ort 256, cuisine=null)
-  n2988 2 89.296872 2561.966711 R  n2988|Ærø Stube|church|null|46.668941259081144|11.126459079813609|1827|[]|POI|Poi(id=n2988, kind=church, name=Ærø Stube, lat=46.668941259081144, lon=11.126459079813609, ele=1827, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 52997, website=null, wikipedia=null, cuisine=null)
+  n4129 2 92.839075 5794.357246 R  n4129|Algunder Kirche 19|hut|null|46.71215033557662|11.204668746208363|2603|[]|POI|Poi(id=n4129, kind=hut, name=Algunder Kirche 19, lat=46.71215033557662, lon=11.204668746208363, ele=2603, openingHours=Mo-Su 08:00-18:00; Tu off, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n1752 2 90.121203 2280.119134 R  n1752|Algunder Hütte|bus|null|46.68624519362558|11.141762130587473|null|[]|POI|Poi(id=n1752, kind=bus, name=Algunder Hütte, lat=46.68624519362558, lon=11.141762130587473, ele=null, openingHours=null, phone=null, website=null, wikipedia=null, cuisine=null, alt=[])
+  n256 2 89.940154 5085.960581 R  n256|Ærø Hütte 7|train|null|46.64850867002059|11.101172177378215|null|[]|POI|Poi(id=n256, kind=train, name=Ærø Hütte 7, lat=46.64850867002059, lon=11.101172177378215, ele=null, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 41832, website=null, wikipedia=de:Ort 256, cuisine=null, alt=[])
+  n2988 2 89.296872 2561.966711 R  n2988|Ærø Stube|church|null|46.668941259081144|11.126459079813609|1827|[]|POI|Poi(id=n2988, kind=church, name=Ærø Stube, lat=46.668941259081144, lon=11.126459079813609, ele=1827, openingHours=Mo-Su 08:00-18:00; Tu off, phone=+39 0473 52997, website=null, wikipedia=null, cuisine=null, alt=[])
   n1173 2 88.599480 5959.112513 R
   n5339 2 88.275058 3360.096496 R
   n1845 2 88.207714 3389.558454 R

@@ -191,8 +191,8 @@ class SearchAreas(
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").use { ins ->
             for (p in c.pois) {
                 val o = p.poi ?: p.toPoi()
-                ins.run(s.key, DiskIndex.PART_POI, SearchArea.pack(o.lat, o.lon), o.id, o.kind, null, o.name, null, o.lat, o.lon, o.ele,
-                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, emptyList()), null)
+                ins.run(s.key, DiskIndex.PART_POI, SearchArea.pack(o.lat, o.lon), o.id, o.kind, null, o.name, o.alt.joinToString(DiskIndex.ALT_SEP.toString()).ifEmpty { null }, o.lat, o.lon, o.ele,
+                    null, o.openingHours, o.phone, o.website, o.wikipedia, o.cuisine, DiskIndex.fullOf(o.name, o.alt), null)
             }
             for (i in c.places) {
                 val p = OfflineIndex.placeOf(i)

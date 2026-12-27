@@ -86,7 +86,7 @@ data class Place(
     fun toPoi(): Poi = poi ?: Poi(id = id, kind = kind, name = name, lat = lat, lon = lon, ele = ele)
 
     companion object {
-        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p)
+        fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p, alt = p.alt)
 
         /**
          * A named route point as a place to keep („Merken“ in the point menu, owner). The point keeps only its

@@ -329,7 +329,7 @@ class DiskIndex internal constructor(
         val web: String?, val wiki: String?, val cuisine: String?, val cell: Int, val full: String?, val second: String?,
     ) {
         fun place(): Place = when (part) {
-            PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine))
+            PART_POI -> Place.fromPoi(Poi(pid ?: "", kind, name, lat, lon, ele, oh, phone, web, wiki, cuisine, splitAlt(alt)))
             else -> Place(id = pid ?: "", name = name, kind = kind, lat = lat, lon = lon, ele = ele, sub = sub,
                 source = Place.Source.MAP, alt = splitAlt(alt), second = second)
         }
