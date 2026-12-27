@@ -27,7 +27,7 @@ import com.onpath.strings.*
 data class MapLoadUi(
     /** What happens: the running step (PREPARING / LOADING / FINISHING) or why it waits / failed. */
     val kind: Kind,
-    /** 0..100 over all steps by their learned time ([OneBar]), for the time left – never drawn: the bar shows [loaded]. 100 = everything is there. */
+    /** The bar: 0..100 over building, loading and joining, each by its known time ([StepShares], [OneBar]); it never goes back (Chriss 2026-12-27). 100 = everything is there. */
     val percent: Int,
     /** Estimated seconds left; null = not estimable yet (no line). */
     val secondsLeft: Int?,
@@ -83,19 +83,7 @@ data class MapLoadUi(
     val retryZoneMin: Int = 0,
     /** No open area has the map server's answer yet: whether it builds them is not known – the box waits for it ([com.onpath.app.ui.progress.OneWait.ANSWER_MS]). */
     val unanswered: Boolean = false,
-    /** What the bar showed at most in this wait: it never goes back when more loads join in. */
-    val loadedMin: Int = 0,
 ) {
-    /**
-     * The bar: the megabytes here of all, as its line says them ([count]) – measured, never moved by time (captain 2026-12-26).
-     * Null = nothing is measured: the server prepares, or all bytes are here and are joined in – the calm bar runs. 100 only at the end.
-     */
-    val loaded: Int? get() = when {
-        percent >= 100 -> 100
-        amount == null || amount.got <= 0 || amount.exact && amount.got >= amount.known -> null
-        else -> amount.percent?.coerceAtLeast(loadedMin)
-    }
-
     /**
      * A limit of the map server holds the areas and no build can start (the doorman's `wait` "day" / "off", Chriss
      * 17:27–17:32): the paused window – grey bar, his words as its line; null = none holds them (at "hour" the
@@ -194,14 +182,14 @@ data class MapLoadUi(
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
         // while the server builds: title, the one text, the bar, how much it is – no step rows (owner)
-        if (newBuild) BUILD_TITLE else title, loaded ?: loadedMin, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
+        if (newBuild) BUILD_TITLE else title, percent, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
         bar = kind != Kind.FAILED,
         note = if (newBuild) buildText else listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
             why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
             .joinToString(" ").ifEmpty { null }, count = count,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null,
-        barLabel = barLabel, loads = loads, pieces = if (loaded == null && !paused) 1 else 0, pieceFill = -1f)
+        barLabel = barLabel, loads = loads)
 
     /**
      * The build notice from the first picture, in every running step (owner „das weiß man doch vorher“): one

@@ -106,6 +106,43 @@ class WebWaitTest {
         assertEquals(100, w.full(t)!!.percent)
     }
 
+    /** What the page draws of the bar, 0..1. */
+    private fun drawn(u: WebWait.Ui): Float = if (u.pieces == 0) u.percent / 100f
+        else (if (u.pieceFill >= 0f) u.pieceFill * u.pieces else u.piecesDone.toFloat()) / u.pieces
+
+    /**
+     * One bar over building, loading and joining that never falls (Chriss 2026-12-27, the app's MapWaitOneBarTest) – alone, and with
+     * a route after it as the second of two pieces.
+     */
+    @Test fun aNewMapsBarNeverFallsAlsoIntoTheRoute() {
+        for (withRoute in listOf(false, true)) {
+            val w = fresh()
+            val seen = ArrayList<WebWait.Ui>()
+            for (t in 0L until 160_000L step 500) {
+                val s = (t / 1000).toInt()
+                val area = when { s < 2 -> WebWait.Area("c", "requested", 0.0, null); s < 100 -> WebWait.Area("c", "queued", 0.0, 100 - s); else -> WebWait.Area("c", "ready", 1.0, null) }
+                val route = if (!withRoute) null else WebWait.Route(if (s < 150) 0 else 1, if (s < 130) 0 else 2, false, null)
+                if (s >= 130 && !withRoute) break
+                seen += w.tick(WebWait.Tick(t, listOf(area), dlDone = (s - 100).coerceIn(0, 20) * 1_000_000L, dlTotal = 20_000_000L, map = true, routing = true,
+                    join = if (s < 120) 0.0 else if (s < 130) (s - 120) / 10.0 else null, route = route))
+            }
+            val bar = seen.map(::drawn)
+            bar.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("route $withRoute: falls at ${i / 2} s, $a → $b", b >= a) }
+            val map = seen.filter { !it.route }
+            assertTrue("moves through the build, the load and the join", map.map(::drawn).windowed(40).all { it.first() < it.last() })
+            assertTrue("no calm bar in the map part", map.all { it.pieces == 0 || it.pieceFill >= 0f })
+            if (withRoute) assertTrue("the route: the second of two pieces, calm", seen.last().let { it.maps && it.pieces == 2 && it.piecesDone == 1 && it.pieceFill < 0f })
+        }
+    }
+
+    /** A map the server has ready starts near empty: no jump over a build that never was. */
+    @Test fun aReadyMapDoesNotJumpAtTheStart() {
+        val w = fresh()
+        w.tick(WebWait.Tick(0, listOf(WebWait.Area("c", "requested", 0.0, null)), dlTotal = 20_000_000L, map = true, routing = true, join = 0.0))
+        val u = w.tick(WebWait.Tick(500, listOf(WebWait.Area("c", "ready", 1.0, null)), dlDone = 0, dlTotal = 20_000_000L, map = true, routing = true, join = 0.0))
+        assertTrue("${u.percent}", u.percent <= 6)
+    }
+
     @Test fun aLegThatTakesLongCreepsOnAndSaysSo() {
         val w = fresh()
         val seen = ArrayList<Int>()

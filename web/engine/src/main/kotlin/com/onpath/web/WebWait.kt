@@ -63,6 +63,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                   val pieces: Int = 0, val piecesDone: Int = 0,
                   /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 = the route is there, -1 = not measured (the running piece's calm indeterminate bar). */
                   val pieceFill: Float = -1f,
+                  /** The bar has two pieces, the maps' one bar and the route (the app's flow window): it never goes back between them (Chriss 2026-12-27). */
+                  val maps: Boolean = false,
                   /** Why the server holds the areas, when it goes on (the app's MapLoadUi.serverWait / retryAtMs); [serverHold] = the paused window's line at "day" / "off" (MapLoadUi.serverHold). */
                   val serverWait: String? = null, val retryAtMs: Long? = null, val serverHold: String? = null,
                   /**
@@ -133,7 +135,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         // Kuusamo: the window opened at 40 % with nothing built)
         if (buildShares == null) t.areas.filter { it.state == "queued" || it.state == "building" }.takeIf { it.isNotEmpty() }
             ?.let { b -> buildShares = shares.forBuild(b.maxOf { it.etaS ?: PrepareProgress.DEFAULT_S }) }
-        val use = buildShares ?: shares
+        val use = buildShares ?: if (hadPrepare) shares.forReady() else shares
         // the map steps there are, their fractions; while built, the prepare step is the last area's (the app's MapWait)
         val prepFrac = if (!hadPrepare) 1.0 else {
             val byId = t.areas.associateBy { it.id }
@@ -285,16 +287,19 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             building -> buildEta?.takeIf { it > 0 }
             else -> null
         }
+        // the maps and a route in one wait: a piece each, as the app's flow window (OneWait.flowWindow); map tiles alone get none
+        val maps = hadRoute && (hadPrepare || hadRouting || hadJoin)
         // the server builds at least one area (an area only refreshed is „ready“, served at once): the app's words – its own
         // title, one text, the bar with the time left at its end; no step rows, no second number (Chriss 2026-12-05 / 12-06)
         return Ui(if (building) com.onpath.app.ui.MapLoadUi.BUILD_TITLE else title, !inMap, pct,
             if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, stopped,
             late || overLeg,
             note = if (building) com.onpath.app.ui.MapLoadUi.BUILD_NEW_TEXT else null,
-            // the route part: one piece per visible leg, the finished ones full, the last one runs while checking; the router tells
+            // the route alone: one piece per visible leg, the finished ones full, the last one runs while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
-            pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs - 1 else done,
-            pieceFill = -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
+            pieces = if (maps) 2 else if (hadRoute) legs else 0, piecesDone = if (maps) (if (inMap) 0 else 1) else if (checking) legs - 1 else done,
+            // the maps' piece: their part of the one bar over building, loading and joining
+            pieceFill = if (maps && inMap) (pct / 100.0 / m).coerceAtMost(1.0).toFloat() / 2 else -1f, maps = maps, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
             barLabel = if (building) TimeLeft.buildLabel(barLeftS, late) else barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
     }
 
@@ -467,7 +472,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             val w = com.onpath.app.ui.progress.WaitWindowUi(com.onpath.app.ui.progress.WaitSign.ROUTE, u.title, u.percent, u.steps, u.line,
                 pieces = u.pieces, piecesDone = u.piecesDone, pieceFill = u.pieceFill)
             append(",\"pieces\":").append(w.shownPieces).append(",\"filled\":").append(w.filledPieces)
-            append(",\"running\":").append(w.runningPiece ?: -1)
+            append(",\"running\":").append(w.runningPiece ?: -1).append(",\"maps\":").append(u.maps)
             append(",\"serverWait\":").append(u.serverWait?.let { Engine.str(it) } ?: "null")
             append(",\"retryAt\":").append(u.retryAtMs ?: "null")
             append(",\"serverHold\":").append(u.serverHold != null)

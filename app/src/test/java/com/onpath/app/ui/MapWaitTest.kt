@@ -173,13 +173,13 @@ class MapWaitTest {
         assertNull(MapWait().update(emptyList(), emptyMap(), emptyMap(), null, null, 0))
     }
 
-    /** The learned shares decide where each step's part of the bar ends: a slow joiner's join takes more of the bar. */
+    /** The learned shares decide where each step's part of the bar ends: a slow joiner's join takes more of the bar. Nothing built: its share is only the asking. */
     @Test fun learnedSharesWeighTheSteps() {
         val slowJoin = StepShares.bounded(0.2, 0.3, 0.5)
         val ui = MapWait(slowJoin).update(listOf(a), mapOf(a to CellState.Installing), emptyMap(), null, null, 0)!!
-        assertTrue("join begins at 50 %: ${ui.percent}", ui.percent in 49..52)
+        assertTrue("join begins at 40 %: ${ui.percent}", ui.percent in 39..42)
         val def = MapWait().update(listOf(a), mapOf(a to CellState.Installing), emptyMap(), null, null, 0)!!
-        assertTrue("join begins at 80 %: ${def.percent}", def.percent in 79..81)
+        assertTrue("join begins at 73 %: ${def.percent}", def.percent in 71..74)
     }
 
     @Test fun planIsRecalculatedWhenRoutingDataArrives() {

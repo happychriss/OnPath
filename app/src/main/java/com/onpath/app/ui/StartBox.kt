@@ -47,7 +47,7 @@ fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: Start
     return StartCard(FloatCardUi(
         title = if (box.straight) Txt.s(Res.string.plan_straight_title) else title,
         time = now?.barLabel, timeBelow = true, status = now?.line, network = now?.network,
-        bar = now?.takeIf { !it.offline }?.let { if (it.running) FloatBar(0, pieces = 1, running = 0) else FloatBar(it.percent, it.paused) },
+        bar = now?.takeIf { !it.offline }?.let { FloatBar(it.percent, it.paused) },
         texts = if (box.straight) listOf(Txt.s(Res.string.plan_straight_text)) + texts else texts,
         question = if (loads) Txt.s(Res.string.maps_ask_why_many) else null, answer = if (loads) Txt.s(Res.string.plan_maps_loading_why) else null,
         hint = if (loads) Txt.s(Res.string.plan_start_goes_on) else null,

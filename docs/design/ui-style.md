@@ -114,9 +114,10 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     A wait's „OK“ is the green button on the right (43 : 57; a longer main label may take what „Abbrechen“ does not need), „Abbrechen“ grey on the left; why it takes longer folds
     out. Where a second tap could hit a button by mistake (the box before the start), they take none in the first half second.
 32. The same three words everywhere: preparing, loading N %, almost done.
-33. A bar shows only what is measured and never goes back; time alone never moves it; full only at the end (captain
-    2026-12-26). Maps: the megabytes here of all, as the line under it says them. Nothing measured (the server prepares, the
-    maps are joined in, a round-trip search): the calm running bar, no percent. Maps and a route in one window: a piece each.
+33. A bar never goes back and is full only at the end. Maps: one bar over building, loading and joining, each step its share
+    by the known times (the server's estimate, the bytes at the measured rate, this phone's join speed); inside a step that
+    reports nothing it goes on by that time and stops before the step's end (Chriss 2026-12-27). The line under it says the
+    megabytes, not the bar. A round-trip search: the calm running bar, no percent. Maps and a route in one window: a piece each.
     A route's bar shows only what the router measured and is full only with the route; nothing measured (also „prüfen“): the
     calm running bar, with animations off a stripe in the middle – never something that looks like „done“ (Chriss 2026-12-26).
 34. The notification shows the same number as the sign in the app.
