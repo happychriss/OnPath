@@ -21,8 +21,10 @@ Latin letters as well (`src/letters.js`, read by both sides), marked so that the
 Japan the house in its block and quarter. Outside Europe a district that has no town of its name is known with its busiest map cells, for
 addresses that say only that ("Yuen Long District").
 
-**The next one.** A question that is only the word for a kind ("Bushaltestelle", "Lift", "Hütte"; `NEXT` in `src/search.js`) shows the
-nearest of that kind, also those without a name on the map. These, and the huts, lie by themselves beside each map cell, so that no other question reads them.
+**Words for a kind** (`src/kinds.js`, the app's rule in core `QueryMeaning.kt`). "Bahnhof", "Sessellift", "Pizzeria" say what is looked for,
+the other words what it is called, in any order. Alone, such a word shows the nearest ones, also without a name, within about 50 km or none.
+With a name, a row of another kind that does not say the word never counts as exact; where nothing of the kind is called so, the ones at the
+town, hamlet or peak of that name appear ("Café Les Houches"). A mistyped kind word is read as the kind, unless many names have the typed word.
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
