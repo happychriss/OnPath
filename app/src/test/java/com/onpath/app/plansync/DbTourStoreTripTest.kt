@@ -84,7 +84,8 @@ class DbTourStoreTripTest {
         val item = ledger.save(id, code, "MV-MT", 1_000L, web, overview = line)!!
         assertEquals(line, item.overview)
         // in: what the pass does with a new plan
-        val t0 = store.addPlan("MV-MT", RouteItems.planContent(item)!!)
+        val t0 = store.addPlan("MV-MT", RouteItems.planContent(item)!!, 5_000L)
+        assertEquals("dated as told, not by its arrival", 5_000L, db.getTour(t0.id)!!.createdMs)
         val t = db.getTour(t0.id)!!
         assertTrue("stored marked as the overview line", t.days!!.overviewLine)
         assertEquals("the overview line is the stored line, its gap a gap", PlanOverview.read(code, line)!!.segments,
@@ -116,7 +117,7 @@ class DbTourStoreTripTest {
         val all = facts.map { it ?: DayFacts(60_000, 200, 210, 14_000) }
         val c = PlanCode.encode(trip.copy(dayFacts = all))
         val item = SyncLedger.empty().save(id, c, "MV", 1_000L, web, overview = PlanOverview.makeDays(c, segs))!!
-        val t = db.getTour(store.addPlan("MV", RouteItems.planContent(item)!!).id)!!
+        val t = db.getTour(store.addPlan("MV", RouteItems.planContent(item)!!, 5_000L).id)!!
         assertEquals(all.sumOf { it.distanceM }.toDouble(), t.distanceM, 0.0)
         assertEquals(all.sumOf { it.ascentM }.toDouble(), t.ascentM, 0.0)
         assertEquals(all.sumOf { it.descentM }.toDouble(), t.descentM, 0.0)
@@ -127,7 +128,7 @@ class DbTourStoreTripTest {
     @Test fun withoutTheBrowsersInformationTheTripIsStoredAsToday() {
         val c = PlanCode.encode(trip.copy(dayFacts = null))
         val item = SyncLedger.empty().save(id, c, "MV", 1_000L, web)!!
-        val t = db.getTour(store.addPlan("MV", RouteItems.planContent(item)!!).id)!!
+        val t = db.getTour(store.addPlan("MV", RouteItems.planContent(item)!!, 5_000L).id)!!
         assertFalse(t.days!!.overviewLine); assertNull(t.days!!.facts)
         // two states only (captain 2026-12-05): no numbers until the phone has routed it – no straight-line km
         assertTrue("waits to be routed", t.days!!.routePending)
@@ -141,7 +142,7 @@ class DbTourStoreTripTest {
     /** Rule 2 for a simple plan too (captain 2026-12-05): from the browser and not routed yet – no straight-line km, nothing shown. */
     @Test fun aSimplePlanNotRoutedYetHasNoNumbersAndItsCardShowsNone() {
         val c = PlanCode.encode(SharedPlan(pts.take(3), Activity.HIKE, 2))
-        val t = db.getTour(store.addPlan("Alm", RouteItems.planContent(SyncLedger.empty().save(id, c, "Alm", 1_000L, web)!!)!!).id)!!
+        val t = db.getTour(store.addPlan("Alm", RouteItems.planContent(SyncLedger.empty().save(id, c, "Alm", 1_000L, web)!!)!!, 5_000L).id)!!
         assertNull(t.days)
         assertEquals(listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
         assertEquals("", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
