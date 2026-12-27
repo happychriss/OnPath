@@ -41,10 +41,10 @@ class MessagesTest {
     }
 
     /** One colour = one meaning: blue question, grey note, amber attention, red error. */
-    @Test fun edgeColours() {
-        assertEquals(OnPathColors.InfoBlue, MessageKind.FRAGE.edge())
-        assertEquals(OnPathColors.Grey, MessageKind.HINWEIS.edge())
-        assertEquals(OnPathColors.Warn, MessageKind.HINWEIS_WARN.edge())
-        assertEquals(OnPathColors.Error, MessageKind.HINWEIS_ERROR.edge())
+    @Test fun signColours() {
+        assertEquals(OnPathColors.InfoBlue, MessageKind.FRAGE.sign())
+        assertEquals(OnPathColors.Grey, MessageKind.HINWEIS.sign())
+        assertEquals(OnPathColors.Warn, MessageKind.HINWEIS_WARN.sign())
+        assertEquals(OnPathColors.Error, MessageKind.HINWEIS_ERROR.sign())
     }
 }

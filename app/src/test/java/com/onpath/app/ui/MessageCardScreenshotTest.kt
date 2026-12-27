@@ -42,13 +42,13 @@ abstract class MessageCardScreenshotTest {
         OnPathTheme {
             Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MessageCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {}))
+                PlanQuestionCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {}))
                 // the real texts (EN / DE resources) – literal English here showed English boxes in the German picture
                 mapNoticeMessage(CellCardUi.Working(Txt.s(Res.string.maps_card_ready_to_download), null, emptyList(), null, null,
-                    MobileQuestion(4, 25L * 1_048_576), null), CellCardCallbacks())?.let { MessageCard(it) }
+                    MobileQuestion(4, 25L * 1_048_576), null), CellCardCallbacks())?.let { PlanQuestionCard(it) }
                 mapNoticeMessage(CellCardUi.Working(Txt.s(Res.string.maps_card_ready_to_download), null, emptyList(), null, null, null,
-                    Txt.p(Res.plurals.maps_card_wait_wifi_mb, 2, 2, 25L), canLoadNow = true), CellCardCallbacks())?.let { MessageCard(it) }
-                MessageCard(updateMessage("0.4.1", {}, {}))
+                    Txt.p(Res.plurals.maps_card_wait_wifi_mb, 2, 2, 25L), canLoadNow = true), CellCardCallbacks())?.let { PlanQuestionCard(it) }
+                PlanQuestionCard(updateMessage("0.4.1", {}, {}))
                 val q = com.onpath.app.navigation.NavPrompt.Question(1, 350.0, 600.0, 20.0, emptyList(), 900.0, 2_000.0, offM = 118.0)
                 MessageCard(rerouteMessage(q, {}, {}))
                 MessageCard(syncNoteMessage(SyncNote.PAIRED, onOk = {}))

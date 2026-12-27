@@ -31,7 +31,7 @@ import java.util.Locale
  * [GermanScreenshotTest.planSlowAsk] (FRAGE, its own sheet), [PairedNoteLargeFontGermanTest.planUnpairedOfflineNote] (HINWEIS
  * at font 2.0: title + four lines + OK on its own row, over the map and the scale bar) and
  * [MessageCardLargeFontTest.planUnpairedOfflineNote] (the tallest box at 2.0). Unit tests of the rules: [MessagePlacementTest] (the
- * 12 dp under the top element, one box composable), [MessagesTest] (one box at a time, the edge colours),
+ * 12 dp under the top element, one box composable), [MessagesTest] (one box at a time, the sign colours),
  * [MapLoadFlowTest] (which map state is a box, which the quiet pill; the card texts).
  *
  * Replaces whole-screen pictures of: updateBanner, cellCardMobileQuestion, cellCardWifiOnlyWaiting, cellCardFailed,
@@ -51,7 +51,7 @@ abstract class PlanMessagesGalleryTest(fontScale: Float = 1f, private val boxWid
     /** What the map shows for a cell card, exactly as CardFrame of [ScreenshotTest] did: the box, or the quiet pill. */
     @Composable
     protected fun MapNotice(card: CellCardUi?) = TopSlot {
-        mapNotice(card)?.let { n -> mapNoticeMessage(n, CellCardCallbacks())?.let { MessageCard(it) } ?: MapNoticePill(n) }
+        mapNotice(card)?.let { n -> mapNoticeMessage(n, CellCardCallbacks())?.let { if (it.kind == MessageKind.FRAGE) PlanQuestionCard(it) else MessageCard(it) } ?: MapNoticePill(n) }
     }
 
     protected companion object {
@@ -68,14 +68,14 @@ class PlanMessagesGalleryEnglishTest : PlanMessagesGalleryTest() {
         "0.4.1", "- Trail names along the paths\n- Update button in Settings", "https://x/onpath.apk", 32_000_000, "https://x")
 
     /**
-     * FRAGE (blue edge): the new version (title + "kept" line, Later · Install); the app's mobile-data question (three areas, 25 MB: the
+     * Plan's questions on the floating card: the new version (title + "kept" line, Later · Install); the app's mobile-data question (three areas, 25 MB: the
      * areas wait, Wi-Fi only · Load now – stays until answered); with "Maps only on Wi-Fi" on, the strip says the areas wait and
      * offers to load them once over mobile data (owner Q6: Not now · the long primary label must fit); a map that
      * failed: ⚠ HINWEIS amber with Try again.
      */
     @Test fun updateBannerAndMobileQuestionAndWifiAndFailed() = paparazzi.snapshot {
         Gallery {
-            cell("updateBanner") { TopSlot { MessageCard(updateMessage(release.version, {}, {})) } }
+            cell("updateBanner") { TopSlot { PlanQuestionCard(updateMessage(release.version, {}, {})) } }
             cell("cellCardMobileQuestion") {
                 MapNotice(CellCardShots.card(CellCardShots.mobileQuestion, job = CellCardShots.hereJob4,
                     sizes = mapOf(CellCardShots.own to 10 * CellCardShots.mb)))
@@ -90,13 +90,13 @@ class PlanMessagesGalleryEnglishTest : PlanMessagesGalleryTest() {
         }
     }
 
-    /** No downloads in this build: the grey HINWEIS with OK (title on two lines, OK beside it). */
+    /** No downloads in this build: the HINWEIS with OK (title on two lines, OK beside it). */
     @Test fun cellCardNotAvailable() = paparazzi.snapshot {
         Gallery { cell("cellCardNotAvailable") { MapNotice(CellCardShots.card(emptyMap(), available = false)) } }
     }
 }
 
-/** German at the font 1.0: the two notes after pairing / unpairing (grey HINWEIS, OK beside the text). */
+/** German at the font 1.0: the two notes after pairing / unpairing (HINWEIS, OK beside the text). */
 class PlanMessagesGalleryGermanTest : PlanMessagesGalleryTest() {
     private val before = Locale.getDefault()
     @Before fun german() = Locale.setDefault(Locale.GERMANY)

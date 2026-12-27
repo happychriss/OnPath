@@ -65,7 +65,7 @@ private fun stopped(offline: Boolean, known: OfflineReady.Result?, gap: Boolean)
     },
     if (gap) Txt.s(Res.string.plan_start_sees_route) else null).joinToString(" ").ifEmpty { null }
 
-/** From 300 MB of missing maps (owner): asked once per route – planned: at the top like every question there ([routeAskMessage]), at the start: in the start's card. */
+/** From 300 MB of missing maps (owner): asked once per route – planned: in the plan card's place like every question there ([routeAskMessage]), at the start: in the start's card. */
 private fun askText(bytes: Long) = Txt.s(Res.string.plan_maps_ask_text, "${LoadAmount.up(bytes)} MB")
 
 fun routeAskCard(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit) = StartCard(FloatCardUi(Txt.s(Res.string.plan_maps_ask_title), texts = listOf(askText(bytes))),

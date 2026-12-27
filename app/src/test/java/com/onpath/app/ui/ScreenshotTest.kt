@@ -1641,12 +1641,12 @@ class ScreenshotTest {
      * Keep waiting?" – Cancel · **Keep waiting** – the points stay, the line as it was.
      */
     fun planSlowAsk() = paparazzi.snapshot {
-        Frame(top = { MessageCard(slowPlanMessage {}) }) { PlanPanel(planUi(4, null), PlanCallbacks()) }
+        Frame { androidx.compose.foundation.layout.Box(Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp)) { PlanQuestionCard(slowPlanMessage {}) } }
     }
 
-    /** The app opened where there is no detailed map – the box asks, nothing loads by itself. */
+    /** The app opened where there is no detailed map – the question in the plan card's place, nothing loads by itself. */
     @Test fun hereAsk() = paparazzi.snapshot {
-        Frame(route = false, top = { MessageCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {})) }) { PlanPanel(planWithCard(n = 0), PlanCallbacks()) }
+        Frame(route = false) { androidx.compose.foundation.layout.Box(Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp)) { PlanQuestionCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {})) } }
     }
 
 

@@ -49,7 +49,7 @@ fun answerBattery(vm: AppViewModel, tourId: Long?, save: Boolean) {
 }
 
 /**
- * „Akku reicht wohl nicht bis zum Ziel“ – a Navigate question (green edge), [Nein danke] [Sparen]; never goes by itself
+ * „Akku reicht wohl nicht bis zum Ziel“ – a Navigate question, [Nein danke] [Sparen]; never goes by itself
  * while the estimate still says so.
  */
 @Composable

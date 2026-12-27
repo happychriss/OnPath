@@ -159,6 +159,12 @@ for (const [W, H] of SIZES) {
   }, measureFn.toString());
   judge(`${size} trackbusy`, busy, null);
   await P.waitForTimeout(500);
+  // the time-limit question „Weiter warten?“: a question like the others, no box over the map any more (captain 2026-12-27)
+  await P.evaluate(() => window.__askSlowPlan(1));
+  await opened('dialog.slowplan[open]', null, 'slowplan');
+  await P.keyboard.press('Escape');
+  check(await P.isVisible('dialog.slowplan[open]'), `${size} slowplan: Escape answers nothing`);
+  await P.click('#slowCancel');
   // the long-route refusal (a leg beyond the fixed 1500 km straight; a plan ~600 km long just starts since 2026-11-29)
   const far = await P.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
   await gotoLink(P, url + 'index.html?lang=en&x=1#p=' + far);
