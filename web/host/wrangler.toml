@@ -89,6 +89,11 @@ name = "SEGMENTS_RATE"
 namespace_id = "7305"
 simple = { limit = 300, period = 60 }
 
+# OnPath's own search (tools/search-trial): bound, so that its limit per device sees the visitor's address, not the planner's
+[[env.test.services]]
+binding = "SEARCH"
+service = "onpath-search-trial"
+
 # The online place search (src/search.js): 120 requests per minute per IP (typing asks after each pause)
 [[env.test.ratelimits]]
 name = "SEARCH_RATE"

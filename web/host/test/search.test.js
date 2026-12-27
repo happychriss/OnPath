@@ -17,7 +17,8 @@ test("one request to our own search: text, language, rough position – no addre
   assert.deepEqual(seen, [{ url: "https://search.example.org/api/?q=Rose+Meran&limit=20&lang=de&lat=46.68&lon=11.13", headers: ["accept"] }]);
 });
 
-test("no address, a bad question, the search down: a plain error, nothing hangs", async () => {
+test("no address, a bad question, the search down: a plain error, nothing hangs, nothing on the console", async (t) => {
+  const written = ["log", "info", "warn", "error", "debug"].map((k) => t.mock.method(console, k, () => {}));
   const never = async () => { throw new Error("must not be asked"); };
   assert.equal((await handle(ask(good), {}, never)).status, 503);
   assert.equal((await handle(ask(good, { method: "POST" }), env, never)).status, 405);
@@ -26,4 +27,7 @@ test("no address, a bad question, the search down: a plain error, nothing hangs"
   assert.equal((await handle(ask(good), env, async () => { throw new TypeError("refused"); })).status, 502);
   assert.equal((await handle(ask(good), env, async () => new Response("busy", { status: 500 }))).status, 502);
   assert.equal((await handle(ask(good), { ...env, SEARCH_RATE: { limit: async () => ({ success: false }) } }, never)).status, 429);
+  assert.equal((await handle(ask(good), { ...env, SEARCH_RATE: { limit: async () => { throw new Error("limiter"); } } }, never)).status, 502);
+  assert.equal((await handle(ask(good), { SEARCH: { fetch: async () => { throw new Error("binding"); } } }, never)).status, 502);
+  assert.deepEqual(written.map((m) => m.mock.callCount()), [0, 0, 0, 0, 0]);
 });

@@ -3,7 +3,8 @@
 //   GET /search/v1/places?q=…&limit=…&lang=…&lat=…&lon=…   → https://<SEARCH_HOST>/api/?…
 // Only these parameters pass, rebuilt; the position is the page's rough one (OwnSearchProvider.query). The visitor's browser is
 // not passed on; the address only through the service binding SEARCH, for the service's own limit per device (as the doorman).
-// Neither the text nor the position is logged or kept. Any refusal, 429 too, is a failure like an outage for the page.
+// Neither the text nor the position is logged or kept: nothing here writes a log line, and nothing is thrown (Cloudflare
+// would log it). Any refusal, 429 too, is a failure like an outage for the page.
 // Without SEARCH_HOST (wrangler.toml) → 503 „not available“: the page says that the
 // online search is not answering and shows towns and places from the maps.
 import { ipHash } from "./maps.js";
@@ -25,6 +26,11 @@ function parameters(from) {
 }
 
 export async function handleSearch(request, env, fetchImpl = fetch, now = Date.now()) {
+  try { return await answer(request, env, fetchImpl, now); }
+  catch { return json({ error: "search not reachable" }, 502); } // expected: down, or no answer in time – never logged, the page says it
+}
+
+async function answer(request, env, fetchImpl, now) {
   const url = new URL(request.url);
   if (url.pathname !== "/search/v1/places") return json({ error: "not found" }, 404);
   if (request.method !== "GET") return json({ error: "method not allowed" }, 405, { allow: "GET" });
@@ -35,14 +41,9 @@ export async function handleSearch(request, env, fetchImpl = fetch, now = Date.n
   }
   const ask = parameters(url.searchParams);
   if (!ask) return json({ error: "q, limit, lang, lat, lon expected" }, 400);
-  try {
-    const to = `https://${env.SEARCH_HOST ?? "search"}/api/?${ask}`, headers = { accept: "application/json" }, signal = AbortSignal.timeout(UPSTREAM_MS);
-    const r = env.SEARCH ? await env.SEARCH.fetch(new Request(to, { headers: { ...headers, "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "?" }, signal }))
-      : await fetchImpl(to, { headers, signal });
-    if (!r.ok) { console.warn(`search proxy: HTTP ${r.status}`); return json({ error: "search not answering" }, r.status === 429 ? 429 : 502); }
-    return new Response(await r.text(), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
-  } catch (e) {
-    console.warn(`search proxy: not reachable (${e?.name ?? "error"})`); // the name only: a message could carry the address with the text
-    return json({ error: "search not reachable" }, 502);
-  }
+  const to = `https://${env.SEARCH_HOST ?? "search"}/api/?${ask}`, headers = { accept: "application/json" }, signal = AbortSignal.timeout(UPSTREAM_MS);
+  const r = env.SEARCH ? await env.SEARCH.fetch(new Request(to, { headers: { ...headers, "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "?" }, signal }))
+    : await fetchImpl(to, { headers, signal });
+  if (!r.ok) return json({ error: "search not answering" }, r.status === 429 ? 429 : 502);
+  return new Response(await r.text(), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
