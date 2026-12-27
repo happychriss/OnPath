@@ -28,6 +28,18 @@ const dayRows = () => page.$$eval('#tourOverview .today', (ls) => ls.map((l) => 
 const menuItem = async (label) => { await page.waitForSelector('.holdpopup .pointmenu', { timeout: 10_000 });
   await page.locator('.holdpopup .pointmenu button', { hasText: label }).first().click(); };
 
+/** A long plan: „Die Route ist lang … Weiter warten?“ (its own window) is answered with Weiter warten – the user wants the whole way. */
+const wholeWay = async (say) => {
+  const until = Date.now() + min(C.minutes.plan);
+  while (Date.now() < until) {
+    const s = await page.evaluate(() => ({ done: document.body.dataset.planning !== '1' && !!window.__state?.plan && window.__state.points.length >= 2,
+      slow: !!document.querySelector('dialog.slowplan[open]') }));
+    if (s.done) return;
+    if (s.slow) { say('  „Weiter warten“'); await page.click('dialog.slowplan[open] #slowWait'); }
+    await page.waitForTimeout(1000); // a poll: the long plan's state asked again
+  }
+};
+
 const list = [
   { n: 1, name: 'Mit dem Handy verbunden: München → Venedig, die Route rechnet ganz durch', run: async ({ say }) => {
     await open();
@@ -35,15 +47,7 @@ const list = [
     const c = await code(page, { points: C.points, activity: C.activity, sac: C.sac, title: C.tourName });
     await page.goto(config.planner + '#p=' + c);
     await answerReplace(page);
-    // a long plan: „Die Route ist lang … Weiter warten?“ is answered with Weiter warten (the user wants the whole way)
-    const until = Date.now() + min(C.minutes.plan);
-    while (Date.now() < until) {
-      const s = await page.evaluate(() => ({ done: document.body.dataset.planning !== '1' && !!window.__state?.plan && window.__state.points.length >= 2,
-        slow: !!document.querySelector('#msgcards .msgcard') && [...document.querySelectorAll('#msgcards .msgcard button')].map((b) => b.textContent.trim()) }));
-      if (s.done) break;
-      if (s.slow && s.slow.includes(t('plan_slow_wait'))) { say('  „Weiter warten“'); await page.locator('#msgcards .msgcard button', { hasText: t('plan_slow_wait') }).click(); }
-      await page.waitForTimeout(1000); // a poll: the long plan's state asked again
-    }
+    await wholeWay(say);
     await planned(page, C.points.length, 60_000);
     const p = await page.evaluate(() => ({ km: window.__state.plan.distanceM / 1000, straight: window.__state.plan.legs.filter((l) => l.straight).length,
       noWay: window.__state.plan.legs.filter((l) => l.noWay).length }));
@@ -73,8 +77,8 @@ const list = [
       await open();
       await page.goto(config.planner + '#p=' + await code(page, { points: C.points, activity: C.activity, sac: C.sac, title: C.tourName }));
       await answerReplace(page);
-      await waitState(page, () => document.body.dataset.planning !== '1' && !!window.__state?.plan && window.__state.points.length > 2, null, min(C.minutes.plan),
-        async () => { await page.locator('#msgcards .msgcard button', { hasText: t('plan_slow_wait') }).click({ timeout: 500 }).catch(() => {}); return 'plant noch'; });
+      await wholeWay(say);
+      await planned(page, 3, 60_000);
     }
     await calm(page);
     // the days box needs the route of these points (main.ts routedPlan): a long way may still settle a moment – asked again
@@ -122,7 +126,9 @@ const list = [
     // a short first day for the phone's run (donald 2026-12-11): a night about 1–2 km from the start (C.shortNight, the
     // Deutsches Museum) – „Als Übernachtung“ at that place on the route, as the night menu's rule does it
     if (C.shortNight) {
-      await page.evaluate(async ([la, lo]) => { const d = window.__days; d.take(await d.rule('addNight', 0, la, lo)); }, C.shortNight);
+      // the rule needs the whole line: null while the way to the hotel is still being routed – asked again
+      await waitState(page, async ([la, lo]) => { const d = window.__days, p = await d.rule('addNight', 0, la, lo); if (p) await d.take(p); return !!p; },
+        C.shortNight, min(2), () => Promise.resolve('die Übernachtung nahe am Start geht nicht (keine Route?)'));
       await waitState(page, (m) => { const r = window.__days?.lastView?.rows?.[0]; return !!r && r.toM - r.fromM <= m; }, C.shortNightMaxM ?? 3000, min(2),
         () => page.evaluate(() => JSON.stringify(window.__days?.lastView?.rows?.[0] ? { from: window.__days.lastView.rows[0].fromM, to: window.__days.lastView.rows[0].toM } : null)));
     }
