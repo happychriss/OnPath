@@ -37,6 +37,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.async
 import java.io.File
 
 /**
@@ -145,7 +148,7 @@ class SearchSession(
      */
     fun prepare() {
         scope.launch {
-            try { rebuild() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            try { keepStored(); rebuild() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 Problems.warn("search", "Offline search index not updated after a map change; updated when searching", e)
             }
         }
@@ -163,7 +166,14 @@ class SearchSession(
     private suspend fun ensureIndex(force: Boolean = false): PlaceIndex {
         val cur = (index ?: areas.latest)?.takeIf { !it.broken }
         if (cur != null) { index = cur; refresh(force); return cur }
+        keepStored()?.let { refresh(true); return it }
         return rebuild()
+    }
+
+    /** The first index of this process: what the file has from before ([SearchAreas.stored]), or null. It never waits for a build. */
+    private suspend fun keepStored(): PlaceIndex? = indexLock.withLock {
+        (index ?: areas.latest)?.takeIf { !it.broken }?.let { return it }
+        withContext(Dispatchers.IO) { if (areas.file.isFile && storageReady()) areas.stored(areaPlan()) else null }?.also { index = it }
     }
 
     /** Checks the map areas (at most every few seconds while typing) and rebuilds in the background when they changed. */
@@ -287,18 +297,32 @@ class SearchSession(
             delay(waitMs)
             if (!onlineLoading(s)) return@launch
             turn()
-            val asked = System.nanoTime()
-            var res = ask(s, online!!, "Online search failed (offline or server unreachable)")
-            // failed at once (a refused or broken connection): once more after a moment, by itself
-            if (res == null && System.nanoTime() - asked < QUICK_FAIL_MS * 1_000_000 && withContext(Dispatchers.IO) { networkUp() }) {
-                delay(RETRY_MS)
-                turn()
-                if (current(s)) res = ask(s, online, "Online search failed again")
-            }
+            val res = askTwice(s)
             if (!current(s)) return@launch
             offlineJob?.join()
             onlineDone(s, res)
         }
+    }
+
+    /**
+     * The online answer for [s], asked once more by itself: a moment after a failure at once (a refused or broken connection),
+     * or beside a first request that has no answer after [SLOW_MS]. The first answer counts; null = both failed.
+     */
+    private suspend fun askTwice(s: Search): OnlineAnswer? {
+        // in the scope, not under this job: a hanging request cannot be broken off, nobody waits for it
+        val first = scope.async { ask(s, online!!, "Online search failed (offline or server unreachable)") }
+        val inTime = withTimeoutOrNull(SLOW_MS) { first.join(); true } == true
+        if (inTime) {
+            first.await()?.let { return it }
+            if (!withContext(Dispatchers.IO) { networkUp() }) return null
+            delay(RETRY_MS)
+        }
+        turn()
+        if (!current(s)) return null
+        val second = scope.async { ask(s, online!!, "Online search failed again") }
+        if (inTime) return second.await()
+        val (answer, other) = select { first.onAwait { it to second }; second.onAwait { it to first } }
+        return answer ?: other.await()
     }
 
     /** A text put in at once ([SearchState.pasted]): searched and submitted. */

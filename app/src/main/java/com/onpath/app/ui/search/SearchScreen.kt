@@ -431,15 +431,7 @@ private fun Hint(text: String) {
 fun KindIcon(place: Place, size: Int = 36) = KindSign(place.kind, place.kindInfo.glyph, Color(SearchKinds.argb(place.kind)), size.dp)
 
 /** "Mountain hut · 2 325 m · 3.4 km", "Town · Hohenelbe · 1.2 km" (second name), "Address · Lana · 1.2 km" (municipality of a village address), "… · online". */
-fun resultSubtitle(h: SearchHit): String = buildString {
-    append(h.place.kindInfo.label)
-    h.place.second?.let { append(" · ").append(it) }
-    h.place.ele?.let { append(" · $it m") }
-    h.place.municipality?.let { append(" · ").append(it) }
-    append(" · ").append(Format.distance(h.distanceM))
-    if (h.nearRoute) append(" · ").append(Txt.s(Res.string.search_near_route))
-    if (h.place.source == Place.Source.ONLINE && !h.kept) append(" · ").append(Txt.s(Res.string.search_online))
-}
+fun resultSubtitle(h: SearchHit): String = com.onpath.app.search.SearchLines.subtitle(h) // the planner's WebSearch.subtitle too
 
 @Composable
 private fun ResultRow(h: SearchHit, onPick: (Place) -> Unit) {

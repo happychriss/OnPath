@@ -43,6 +43,11 @@ class FarCityBehindNamesakeTest {
         assertTrue("Halle (Saale) first from Hilden: ${far.said()}", far.first().place.let { com.onpath.app.data.Geo.distance(it.lat, it.lon, 51.48, 11.97) < 10_000 })
         assertTrue("Halle (Westf.) in the first three: ${far.said()}", far.take(3).any { com.onpath.app.data.Geo.distance(it.place.lat, it.place.lon, westf.lat, westf.lon) < 10_000 })
 
+        // a typing mistake: the town all the same, also far away and without its map; never beside one that is spelled so
+        for ((typed, name) in listOf("Meraan" to "Meran", "Bozn" to "Bozen", "Innsbruk" to "Innsbruck", "Berln" to "Berlin"))
+            assertEquals(typed, name, rows(typed, Place("m", "Meran", "place", 46.67, 11.16), 0.0, emptyList(), emptyList()).first().place.name)
+        assertTrue(towns.find("Meran", "de").none { it.near } && towns.find("Mer", "de").none { it.near })
+
         // a damaged file never stops the search: cut in the packed file, cut in a line, a line without its fields, half a letter
         fun gz(b: ByteArray) = java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(b) } }.toByteArray()
         val plain = java.util.zip.GZIPInputStream(packed.inputStream()).use { it.readBytes() }

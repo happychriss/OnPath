@@ -26,13 +26,16 @@ class DiskIndexTest {
         repeat(n) {
             val p = named[r.nextInt(named.size)]
             val words = SearchText.tokens(p.name)
-            val text = when (r.nextInt(7)) {
+            val goal = listOf("bahnhof", "seilbahn", "hütte", "pizzeria", "alm", "berg", "cable car", "gipfel", "sesselift")[r.nextInt(9)]
+            val text = when (r.nextInt(9)) {
                 0 -> p.name!!.take(1 + r.nextInt(p.name!!.length))
                 1 -> words.first().take(1 + r.nextInt(words.first().length))
                 2 -> words.joinToString(" ").let { w -> w.take(1 + r.nextInt(w.length)) }
                 3 -> words.last().let { w -> if (w.length < 3) w else w.substring(1) } // inside a word
                 4 -> words.first().let { w -> if (w.length < 5) w else w.substring(0, 2) + w[3] + w[2] + w.substring(4) } // typo
                 5 -> words.shuffled(r).joinToString(" ")
+                6 -> listOf(goal, words[r.nextInt(words.size)]).shuffled(r).joinToString(" ") // a kind and a part of a name, or the town it is at
+                7 -> "$goal bei ${p.name}"
                 else -> listOf("hütte", "rifugio", "alm", "weg", "bahnhof", "brunnen", "joch", "a", "s", "12")[r.nextInt(10)]
             }
             val cat = if (r.nextInt(5) == 0) cats[r.nextInt(cats.size)] else null
