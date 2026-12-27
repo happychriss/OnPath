@@ -64,6 +64,11 @@ class SearchScreenshotTest {
         fun show(ui: SearchUi, name: String? = null) = paparazzi.snapshot(name) { OnPathTheme { SearchScreen(ui.answered(), SearchActions(), autoFocus = false) } }
         show(SearchUi(query = "Spar Algund", category = SearchKinds.Category.TRANSIT, onlineState = OnlineState.FAILED))
         show(longList, "longlist")
+        // large type: the kind and the town are cut short, the distance is whole
+        paparazzi.unsafeUpdateConfig(DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2400, xdpi = 428, ydpi = 428, density = Density.create(420), fontScale = 1.5f))
+        show(SearchUi(query = "Restaurant", onlineState = OnlineState.DONE, hits = listOf(
+            hit(Place("r1", "Zum Dorfkrug", "restaurant", 46.6, 11.2), 5300.0).copy(via = "Züschen"),
+            hit(Place("l1", "Furi", "lift", 46.0, 7.7, ele = 1864, alt = listOf("Matterhorn Express")), 88000.0), hit(hut, 2400.0))), "largefont")
     }
 
     private val longList = SearchUi(query = "meran", onlineState = OnlineState.FAILED,

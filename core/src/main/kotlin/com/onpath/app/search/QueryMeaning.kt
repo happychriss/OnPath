@@ -49,6 +49,9 @@ class QueryMeaning(val tokens: List<String>) {
     /** [onlyKind], and spelled right: no town is meant. */
     val surelyKind: Boolean = onlyKind && slip.none { it }
 
+    /** A word for one sort of a kind („Alm“, „Pizzeria“): the name says it, not the kind. */
+    val narrow: Boolean = word.any { it != null && it.narrow > 0.0 }
+
     /** Such a word is also a usual part of names („Berg“, „Joch“, „Weg“): names with it stay beside the kind. */
     private val landscape = onlyKind && word.all { it == null || it.landscape }
 

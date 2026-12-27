@@ -143,7 +143,7 @@ export interface PointRows { roundTrip: boolean; canRoundTrip?: boolean; canReve
 /** One search result (the app's SearchHit, with the app's row texts). */
 export interface Hit {
   id: string; title: string; name: string | null; kind: string; lat: number; lon: number;
-  subtitle: string; address: string | null; glyph: string; color: string; online: boolean;
+  subtitle: string; /** before the distance, the distance, after it */ parts?: string[]; address: string | null; glyph: string; color: string; online: boolean;
   /** The place as the app's SearchStore line – what a kept place / „Zuletzt gesucht“ stores (keptplaces.ts). */
   code?: string;
   /** Shared into OnPath (the app's Place.shared): „Zuletzt gesucht“ shows the share sign. */

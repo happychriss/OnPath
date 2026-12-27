@@ -57,6 +57,10 @@ interface StartLists { home: Hit | null; favourites: (Hit & { starred?: boolean 
 const addressLine = (h: Hit): string => (h.id.startsWith('g:') && /^[A-Z]{2}$/.test(h.address ?? '')
   ? new Intl.DisplayNames([lang], { type: 'region' }).of(h.address!) : h.address) ?? '';
 
+/** A row's second line: too long, its end is cut short first, then the kind and the town, never the distance (the app's SubtitleLine). */
+const subLine = (h: Hit): string => h.parts?.length === 3
+  ? `<span class="muted cutline">${h.parts.map((p) => `<span>${esc(p)}</span>`).join('')}</span>` : `<span class="muted">${esc(h.subtitle)}</span>`;
+
 export interface SearchHost {
   map: maplibregl.Map;
   engine: EngineClient;
@@ -179,7 +183,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
-        <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
+        <span class="txt"><b>${esc(h.title)}</b>${subLine(h)}
         ${h.address ? `<span class="muted small">${esc(addressLine(h))}</span>` : ''}</span>
       </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
       (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
