@@ -46,17 +46,26 @@ class OverviewSwipeE2ETest : E2EBase() {
                 listOf(GpxWaypoint(line.first().lat, line.first().lon, null), GpxWaypoint(line.last().lat, line.last().lon, null)))
             db.getTour(id)!!.uuid
         }
+        // the last overview opened was that of a list of one, without page dots: its picture was higher. The background starts with
+        // that size before the row is tapped (GitHub 2026-12-27: such a picture was stored and drawn anew at the second opening)
+        lateinit var pics: com.onpath.app.map.OverviewPictures
+        scenario.onActivity { pics = vm(it).pictures.overviewPictures }
+        pics.setSize(device.displayWidth - 84, device.displayHeight - 950, 63)
+        val old = pics.size()
         scenario.onActivity { vm(it).routesGo.openRoutes() }
         // newest first: „Swipe 3“ is the first row
         val row = findFresh(By.text("Swipe 3"), 15_000)
         assertNotNull("the newest row", row)
         row!!.click()
         assertNotNull("the pill on the first page", findFresh(By.text(position(1)), 10_000))
-        var file: java.io.File? = null
-        scenario.onActivity { file = vm(it).pictures.overviewPictures.file(uuids[2]) }
-        waitUntil("the first overview's picture stored", 60_000) { file!!.isFile && file!!.length() > 0 }
+        val file = pics.file(uuids[2])
+        fun size() = pics.size()!!.let { (w, h) -> " ${w}x$h " }
+        waitUntil("the first overview's picture stored", 60_000, { "${pics.meta(uuids[2])?.key}, wanted ${size()}, before $old" }) {
+            pics.size() != old && file.length() > 0 && size() in pics.meta(uuids[2])?.key.orEmpty()
+        }
         // the key file is written only when a picture is made (a stored one read marks just the picture as used)
-        val keyFile = java.io.File(file!!.parentFile, "${uuids[2]}.key")
+        val keyFile = java.io.File(file.parentFile, "${uuids[2]}.key")
+        val made = keyFile.lastModified()
         shot("overview-1")
         // swipe left: the next tour
         val (w, h) = device.displayWidth to device.displayHeight
@@ -68,10 +77,8 @@ class OverviewSwipeE2ETest : E2EBase() {
         device.pressBack()
         val again = findFresh(By.text("Swipe 3"), 10_000)
         assertNotNull("the list again", again)
-        // once any overview was opened the background makes these pictures too, beside the opened overview's own: the later of
-        // the two writes last (2.4 s apart on GitHub, 2026-12-14) – so the time is read when no write came for a while
-        waitUntil("no picture of the first tour on its way any more", 60_000) { System.currentTimeMillis() - keyFile.lastModified() > 6_000 }
-        val made = keyFile.lastModified()
+        // the background makes these pictures too, beside the opened overview's own: whoever is second keeps the stored one
+        waitUntil("the background is done with the first tour", 60_000) { pics.usage().keys.containsAll(uuids) }
         again!!.click()
         assertNotNull(findFresh(By.text(position(1)), 10_000))
         pause(3_000, "the map picture")
