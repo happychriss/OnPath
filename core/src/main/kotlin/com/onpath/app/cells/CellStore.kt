@@ -240,11 +240,12 @@ class CellStore(
      *
      * [progress] (owner: the join-in reports how far it is – before, nothing was reported and the number stood):
      * the bytes of the pieces that are in of all to write – every map layer, the POIs, the POI tiles – as they are
-     * written (each layer about every [PmTiles.WRITTEN_STEP]), (done, total); total once more at the end.
+     * written (each layer about every [PmTiles.WRITTEN_STEP]), (done, total); total once more at the end. [stop] is asked as often:
+     * true ends it with [PoiTilesJoin.Stopped], nothing changed.
      */
     @Synchronized
     fun apply(add: List<Download> = emptyList(), remove: Set<CellId> = emptySet(), now: Long = Clocks.nowMs(),
-              progress: (Long, Long) -> Unit = { _, _ -> }): Generation {
+              stop: () -> Boolean = { false }, progress: (Long, Long) -> Unit = { _, _ -> }): Generation {
         val t0 = Clocks.nowMs()
         // the data folder must be readable: unreadable (storage not ready after a phone restart) it looks empty, and a
         // generation written now would hold only [add] – and the clean-up after it would delete the real ones
@@ -296,7 +297,7 @@ class CellStore(
             val work = (need - MARGIN - poiEstimate + poiWork + (POI_MERGE_COST - 1) * poiMergeBytes).coerceAtLeast(1L)
             var inPieces = 0L
             var told = false
-            fun tell(d: Long) { try { progress((inPieces + d).coerceAtMost(work), work) } catch (e: Exception) {
+            fun tell(d: Long) { if (stop()) throw PoiTilesJoin.Stopped(); try { progress((inPieces + d).coerceAtMost(work), work) } catch (e: Exception) {
                 // the join itself goes on; said once, not every few MB
                 if (!told) { told = true; Problems.warn("cells", "Join progress not reported", e) }
             } }
@@ -369,7 +370,7 @@ class CellStore(
                     per.forEach { (c, b) -> bytes.getOrPut(c) { HashMap() }[PoiTiles.FILE] = b }
                 }
                 false
-            } catch (e: Exception) {
+            } catch (e: PoiTilesJoin.Stopped) { throw e } catch (e: Exception) {
                 File(tmp, PoiTiles.FILE).delete()
                 Problems.error("cells", "Map POIs could not be prepared as tiles; drawn the old way (more memory)", e)
                 true
@@ -380,7 +381,7 @@ class CellStore(
                     bytes[d.manifest.cell].orEmpty(), addressFileOf(d)?.length() ?: 0L, now, d.manifest.wayclass,
                     d.manifest.files.associate { it.name to it.sha256 }, contentOf(d, cur))
             }.sortedBy { it.id }
-            val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed)
+            val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed, poiJoin.versionAfter(cur, keptIds, add))
             // on disk before the folder becomes a generation: temp + fsync + rename – a cut write never leaves a renamed generation
             // with an empty store.json (emulator, „g000020 unreadable“; backlog „store.json without fsync“)
             val f0 = Clocks.nowMs()

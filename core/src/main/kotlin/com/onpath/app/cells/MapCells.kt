@@ -648,17 +648,17 @@ class MapCells(
     }
 
     /**
-     * A store with no POI tiles or tiles of an older [PoiTiles.VERSION] is rewritten once – when nothing loads and no tour runs (a
-     * join brings them by itself); the old map stays until the new one is complete, a tour that starts meanwhile keeps it ([joinHeld]).
+     * A store with no or older POI tiles ([PoiTiles.VERSION]) is rewritten once, behind the map – when nothing loads and no tour runs; the
+     * old map stays until the new one is complete, a tour that starts meanwhile keeps it ([joinHeld]), an area asked for goes first.
      */
     private fun poiTilesIfDue(): Long? {
-        if (poiTilesChecked || holdUpdates || synchronized(finished) { finished.isNotEmpty() } || synchronized(queue) { queue.keys.any { loads(it) } }) return null
-        if (userBusy) return BUSY_RECHECK_MS
-        poiTilesChecked = true
+        fun loading() = synchronized(finished) { finished.isNotEmpty() } || synchronized(queue) { queue.keys.any { loads(it) } }
+        if (poiTilesChecked || holdUpdates || loading()) return null
+        if (userBusy) return BUSY_RECHECK_MS else poiTilesChecked = true
         try { if (store.needsPoiTiles()) {
             Problems.info("cells", "Map store rewritten with POI tiles (once after the app update)")
-            store.apply().let { if (holdUpdates) heldGeneration = it else publish(it) }
-        } } catch (e: Exception) { Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e) }
+            CellLoadOrder.behindTheMap(true) { store.apply(stop = ::loading).let { if (holdUpdates) heldGeneration = it else publish(it) } }
+        } } catch (e: PoiTilesJoin.Stopped) { poiTilesChecked = false } catch (e: Exception) { Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e) }
         return null
     }
     private fun loads(c: CellId) = state(c).let { it is CellState.Downloading || it is CellState.Queued || it is CellState.Building || it == CellState.Requested || it == CellState.Installing }
