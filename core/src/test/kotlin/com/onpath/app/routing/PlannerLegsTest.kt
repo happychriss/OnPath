@@ -113,6 +113,13 @@ class PlannerLegsTest {
         assertEquals(null, straight.turn)
         // no hint on the way back (straight over the street): the rider turns there
         assertEquals(JunctionCue.LEFT, plan(null, 0f, ways).points.single { it == fork }.turn)
+        // a track that bends a little to the right where a path (the side way) leaves farther right: "slightly right" would name the path
+        val track = listOf(46.671034 to 11.201223, 46.670954 to 11.201125, 46.670789 to 11.200972, 46.670757 to 11.200929, 46.670752 to 11.200837,
+            46.670768 to 11.200703).map { GeoPoint(it.first, it.second) }
+        fun bend(path: Float) = SpurCue.at(track.take(2) + track[2].copy(turn = JunctionCue.RIGHT, turnAngle = path,
+            shape = JunctionShape(path, 4, 4, listOf(JunctionShape.Branch(10f, 4)))), track.drop(2))!!.turn
+        assertEquals(null, bend(62f))
+        assertEquals("the other way leaves to the left", JunctionCue.SLIGHT_RIGHT, bend(-62f))
     }
 
     @Test fun aStopOnTheSideWayIsVisited() {

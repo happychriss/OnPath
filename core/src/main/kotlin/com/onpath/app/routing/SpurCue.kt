@@ -32,8 +32,15 @@ object SpurCue {
             abs(net) >= JogRule.TURN_DEG -> if (net < 0) JunctionCue.LEFT else JunctionCue.RIGHT
             else -> if (net < 0) JunctionCue.SLIGHT_LEFT else JunctionCue.SLIGHT_RIGHT
         }
-        return back.copy(turn = cue, exit = 0, turnAngle = if (cue == null) 0f else net, shape = shape(into, back, net))
+        val ways = shape(into, back, net)
+        // the way itself bends a little and another one leaves farther to the same side: "slightly right" would name that one
+        val told = cue.takeUnless { abs(net) < JogRule.TURN_DEG && ways?.others.orEmpty().any { farther(it.angle, net) } }
+        return back.copy(turn = told, exit = 0, turnAngle = if (told == null) 0f else net, shape = ways)
     }
+
+    /** [other] leaves to the same side as [net], farther round but too close to it to be told apart by a word. */
+    private fun farther(other: Float, net: Float) =
+        other * net > 0 && abs(other) > abs(net) && abs(other) - abs(net) <= JogRule.STRAIGHT_DEG
 
     /** The point [JogRule.ARM_M] along [line] from its first point, never past the next hint; null = no length at all. */
     private fun reach(line: List<GeoPoint>): GeoPoint? {
