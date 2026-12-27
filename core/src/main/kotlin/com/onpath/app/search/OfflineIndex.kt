@@ -445,7 +445,8 @@ object SearchRanking {
             val full = match != null && (dc <= FAR_ONLINE_M || match.text >= SURE_FAR)
             val farSlip = match != null && !full && match.text < SearchText.Match.TYPO.score // „Meraan“ is Meran from anywhere, „Plönlien“ no „Plouvien“
             if (farSlip) farOff += p
-            SearchHit(p, score, tier, d, false, part = if (full) false else if (farSlip) true else p.exact?.not() ?: true)
+            // far away and none of our rules sees the words: a part, whatever the service says („Rheinseilbahn“ 731 km for „Seilbahn Vogel“)
+            SearchHit(p, score, tier, d, false, part = if (full) false else if (farSlip || match == null && dc > FAR_ONLINE_M) true else p.exact?.not() ?: true)
         }.let { inOwnOrder(it, farOff) }
     }
 
@@ -538,8 +539,9 @@ object SearchRanking {
         if (q.isEmpty()) return shownList
         // rows of another kind stood only while nothing else was found: one of the kind typed (online, later) goes before them
         // („Gipfel Zugspitze“ from München: the peak before „Zugspitzblick“ and the stop „Zugspitzstraße“)
-        val list = if (shownList.firstOrNull()?.tier == 0 && shownList.any { it.tier > 0 })
-            shownList.filter { it.tier > 0 } + shownList.filter { it.tier == 0 } else shownList
+        fun fits(h: SearchHit) = h.tier > 0 && !h.part
+        val list = if (shownList.firstOrNull()?.tier == 0 && shownList.any { fits(it) })
+            shownList.filter { fits(it) } + shownList.filter { !fits(it) } else shownList
         nearTown(list, q)?.let { t -> return listOf(t) + list.filter { it !== t } }
         val exact = list.filter { (SearchMerge.isTown(it.place) || it.place.kind == "place" && it.place.sub == "hamlet") && it.place.isNamed(q) }
         val (near, far) = exact.partition { it.distanceM <= NEAR_PLACE_M }
