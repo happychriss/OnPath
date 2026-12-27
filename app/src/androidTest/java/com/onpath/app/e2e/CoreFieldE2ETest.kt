@@ -1,5 +1,6 @@
 package com.onpath.app.e2e
 
+import com.onpath.strings.common_delete
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.common_cancel
@@ -117,11 +118,11 @@ class CoreFieldE2ETest : E2EBase() {
         routeSettled() // route + snapping
         follow() // the map keeps following while the user edits (camera moves under the finger)
         holdOnWaypoint(1)
-        clickText("Delete")
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("stop deleted", 15_000) { waypointCount() == 2 }
         pause(1_500, "the camera follows after the delete")
         holdOnWaypoint(1) // the destination
-        clickText("Delete")
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("destination deleted", 15_000) { waypointCount() == 1 }
     }
 
@@ -147,8 +148,8 @@ class CoreFieldE2ETest : E2EBase() {
         assertPositionDotOnTop("plan during a tour")
         waitUntil("plan markers back in Plan", 10_000) { drawnMarkers() > 0 }
         holdOnWaypoint(1)
-        assertNotNull(device.wait(Until.findObject(By.text("Delete")), 3_000))
-        clickText("Delete")
+        assertNotNull(device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 3_000))
+        clickText(Txt.s(Res.string.common_delete))
         waitUntil("point deleted during a tour", 15_000) { waypointCount() == 1 }
         var rec = false; scenario.onActivity { rec = vm(it).recState.value != null }
         assertTrue("recording goes on in Plan (core feature C4)", rec)

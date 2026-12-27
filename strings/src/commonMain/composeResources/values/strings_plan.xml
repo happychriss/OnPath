@@ -81,10 +81,10 @@
     <string name="plan_maps_loading">The maps for your route are still loading.</string>
     <string name="plan_maps_loading_why">So you can navigate safely offline on the way.</string>
     <string name="plan_maps_box_title">Maps not complete yet</string>
-    <string name="plan_start_goes_on">You can start now. The missing maps keep loading on the way while you’re online.</string>
+    <string name="plan_start_goes_on">You can start now. The missing maps keep loading on the way while you’re online. You’ll see them as soon as you tap “Plan”.</string>
     <string name="plan_maps_missing_km">The map is still missing for %1$s</string>
     <string name="plan_start_no_network">No network right now.</string>
-    <string name="plan_start_sees_route">If you start now, you’ll see only your route and the rough overview map there.</string>
+    <string name="plan_start_sees_route">You can start: your route and the turn directions are there, only the map is still missing there.</string>
     <string name="plan_go_with_gaps">Go with map gaps</string>
     <string name="plan_maps_ask_title">Load the maps for the tour?</string>
     <string name="plan_maps_ask_text">Without maps the tour does not work offline on the way. About %1$s.</string>

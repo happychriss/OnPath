@@ -54,7 +54,7 @@ fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: Start
     ), listOf(cancel, FloatButton(if (box.mapsMissing) Txt.s(Res.string.plan_go_with_gaps) else go, FloatTone.WARN, Icons.Filled.Warning, onClick = onGo)))
 }
 
-/** Nothing loads: why, and what the map shows on the stretch without one ([gap]: the route itself has such a stretch, not only its margin). */
+/** Nothing loads: why, and what is there on the stretch without a map ([gap]: the route itself has such a stretch, not only its margin). */
 private fun stopped(offline: Boolean, known: OfflineReady.Result?, gap: Boolean): String? = listOfNotNull(
     if (offline) Txt.s(Res.string.plan_start_no_network) else when (known?.why) {
         OfflineReady.Why.OFFLINE -> Txt.s(Res.string.plan_start_no_network)

@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "3617137ded493d92b573be99e725c0d84e76442d"
+      "blob": "64141bb0c93c48c99c15e01e707860ffe796bfdf"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -114,7 +114,7 @@
         "web/app/src/overview.ts",
         "web/engine/src/jvm/kotlin/com/onpath/web/OverviewStyle.kt"
       ],
-      "blob": "2d1aa7d8e63eb9cc4be277aa97cdce19fcfc26b5"
+      "blob": "8cb7ceffc40ceb8c95db0f425c8eeb789f489093"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -261,7 +261,7 @@
       "web": [
         "web/app/src/areas.ts"
       ],
-      "blob": "ab466a7109b7f0336976c271e833f7d29d5903ea"
+      "blob": "09489878871acf2699b85afec89383d742a6d5b4"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
@@ -509,7 +509,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "64bb11db4934d51c2166ff16de41a9d8ae9300c3"
+      "blob": "0ec0a0f6740b5110236c00ad8ab96d382525364a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -1757,7 +1757,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JogRule.kt": {
-      "blob": "f0dfc1a8c60ef39864239c09ca8d7466b8dccab6",
+      "blob": "92cbd2026e0181dbd08e9483d0db9f13aba7b2dd",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/JunctionCues.kt": {
@@ -4052,7 +4052,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt": {
-      "blob": "ab466a7109b7f0336976c271e833f7d29d5903ea",
+      "blob": "09489878871acf2699b85afec89383d742a6d5b4",
       "perf": [
         "const val MAX_ROWS = 3",
         "val rows = ordered.take(MAX_ROWS).mapIndexed { i, c -> CellRow(name(c, job, i), rowState(s[c]!!), c == job.own) }",

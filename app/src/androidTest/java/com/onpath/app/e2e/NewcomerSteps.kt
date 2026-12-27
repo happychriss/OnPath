@@ -90,7 +90,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
     private fun hold(x: Float, y: Float, takeAddMenu: Boolean) = h.hold(x, y, takeAddMenu = takeAddMenu)
     private fun onMap(block: (org.maplibre.android.maps.MapLibreMap) -> Unit) = h.onMap(block)
     private fun mapSize() = h.mapSize()
-    private fun waitForMap() = h.waitForMap()
+    private fun waitForMap() { h.waitForMap(); h.watchFrames() }
 
     /** The test GPS provider at [here], then one fix a second from [fix] (a feeder thread; idempotent). */
     fun feedGps() {
@@ -416,6 +416,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         // the window leaves the screen too, not only the app's state (a person sees the map, not a full bar standing)
         if (!goneFresh(By.text(shownTitle!!), 15_000)) { pic("first-map-window-stays"); fail("the map for here is there but its window „$shownTitle“ stays on the screen – ${state()}") }
         pause(2_000, "the joined map is drawn: no observable idle signal")
+        h.assertMapDrawn()
         pic("first-map")
     }
 
@@ -537,7 +538,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
 
     /** Nothing in the problem list but perf (the emulator's speed) and plain info. */
     fun assertNoProblems() {
-        val bad = Problems.snapshot().filter { it.level != Problems.Level.INFO && it.area != "perf" }
+        val bad = h.mapProblems()
         assertTrue("problems on the newcomer path: ${bad.joinToString(" | ") { "${it.level} ${it.area}: ${it.message}" }}", bad.isEmpty())
     }
 

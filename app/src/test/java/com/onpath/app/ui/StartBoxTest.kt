@@ -38,7 +38,7 @@ class StartBoxTest {
     @Before fun german() = Locale.setDefault(Locale.GERMANY)
     @After fun back() = Locale.setDefault(before)
 
-    private val SEES = "Wenn du jetzt startest, siehst du dort nur deine Route und die grobe Übersichtskarte."
+    private val SEES = "Du kannst starten: Route und Abbiegehinweise sind da, die Karte fehlt dort noch."
     private fun gap(m: Double, why: OfflineReady.Why?) = OfflineReady.Result(OfflineReady.State.MISSING, m, false, 0, marginMissing = true, why = why)
     private fun of(straight: Boolean, maps: Boolean) = startCard(StartBox(straight, maps), {}, {})
 

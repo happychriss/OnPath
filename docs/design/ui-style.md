@@ -126,9 +126,10 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     empty: search field + ☰, then activity and My routes. With a plan: the plan sheet. Navigate: the status card on top,
     Anhalten · Planen in the card. A tap on the status card opens and closes the elevation profile; its activity
     icon opens the activity change (F-NAV-15).
-39. "Overview map only" is a pill top centre that covers nothing; its second line loads the detailed map for the map
-    centre – where that is there already, the nearest area in view without one – and says how much it is ("Load detailed
-    map (under 60 MB)", the exact size once known). It shows only while the user has something to do: never while an
+39. Where the view has no detailed map, one button in one line stands top centre ("Load detailed map · under 60 MB", the
+    exact size once known): it loads the map for the map centre – where that is there already, the nearest area in view
+    without one. Its × puts it away for this area until the app starts again; a tap on the map there, or a point, still
+    offers the map. It shows only while the user has something to do: never while an
     area in view loads, a route is calculated or the app asks the server for the map here (`OverviewHintRule.coming`).
 
 **My routes pictures**
