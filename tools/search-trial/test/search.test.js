@@ -43,6 +43,7 @@ write_names(out + "/towns.bin.gz", [
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
     *(item("San " + n, 10 + i, -100, 40, "town", "MX") for i, n in enumerate(["José", "Pedro", "Marcos", "Francisco"])),
     *(item("Bergen " + n, 10 + i, -90, 40, "town", "MX") for i, n in enumerate(["Uno", "Dos", "Tres", "Seis"])), item("Bergen", 51.1, 6.9, 45, "town", "DE"),
+    *(item("Neuhof", 40 + i, 20, 40, "town", "RO") for i in range(5)), item("Neuhof", 51.1, 6.9, 20, "village", "DE"),
     item("أربيل / Erbil", 36.19, 44.01, 59, "city", "IQ", cells=[531 << 10 | 342]), item("กรุงเทพมหานคร / Bangkok", 13.75, 100.5, 67, "city", "TH"),
     item("元朗區 Yuen Long District", 51.2, 6.8, 18, "area", "HK", cells=[531 << 10 | 342]),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US")])
@@ -138,6 +139,7 @@ test("the whole world: by the local name and the one in Latin letters, beside a 
     assert.ok(memory.has("pieces") && !memory.has("pieces asan"), "the many places called San are not read");
   }
   assert.equal((await ask("Randweg, Bergen", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "a town with a common name behind the comma");
+  assert.equal((await ask("Randweg, Neuhof", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "the sixth town of that name has it");
   assert.equal((await ask("San")).rows.length, 4);
   assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
   assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");

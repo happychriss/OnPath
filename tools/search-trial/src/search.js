@@ -5,6 +5,7 @@ const PIECES = "pieces", CELLS = "cells"; // towns, peaks, huts, stations and we
 const LISTS = [PIECES, CELLS], MEMORY = 60e6; // bytes of names kept, of the 128 MB a worker has
 const TOWNS = new Set(["city", "town", "village", "borough", "suburb", "quarter", "area"]);
 const SPACES = 3;        // towns a query may mean, searched side by side
+const MORE_SPACES = 12;  // further towns of the same name, when the first ones have nothing
 const MARGIN_KM = 5;     // a street or restaurant may lie across the area's border
 const PEAK_KM = 20;     // a peak or hut named with a town
 const MAX_CELLS = 8;     // areas of one question (Workers open six connections at a time, the others wait briefly)
@@ -349,7 +350,17 @@ async function find(text, near, reader) {
     // the person's own surroundings before towns that the query only resembles
     const lists = [...spaces.filter((s) => !s.typos), here, ...spaces.filter((s) => s.typos)].map((s) => [s, cellsOf(s)]);
     for (let k = 0; k < 8; k++) for (const [s, l] of lists) if (l[k] && (cells.has(l[k]) || cells.size < MAX_CELLS)) cells.set(l[k], [...(cells.get(l[k]) ?? []), s]);
-    return [...rows, ...await areas(cells)];
+    rows.push(...await areas(cells));
+    if (rows.some((r) => r.exact)) return rows;
+    // many towns are called so and none of those had it: the next ones, the more so when a journey is planned at home ("中興里" in Taiwan)
+    const next = [];
+    for (const p of places) {
+      if (next.length === MORE_SPACES) break;
+      if (!p.typos && !p.begun && spaces.some((s) => s.mask === p.mask) && ![...spaces, ...next].some((s) => km(s.lat, s.lon, p.lat, p.lon) < 5)) next.push(p);
+    }
+    const further = new Map();
+    for (const p of next) for (const c of cellsOf(p).slice(0, 2)) if (!cells.has(c)) further.set(c, [...(further.get(c) ?? []), p]);
+    return further.size ? [...rows, ...await areas(further)] : rows;
   }
 }
 
