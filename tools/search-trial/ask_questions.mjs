@@ -3,7 +3,7 @@
 // Every group is counted twice: all questions, and those whose answer is in the index at all ("in the data": the right name,
 // and for an address its house number, within the distance that counts as found). "show" prints the misses of the dev half;
 // the test half is only ever counted. "near": asked only from about 30 km away, not also from far away; "far": only from far away.
-// A list of plain lines (examples.txt) is not counted, its first rows are printed.
+// A list of plain lines (examples.txt) is not counted, its first rows are printed; "… @ 46.67,11.16" is asked from there, the others from Hilden.
 import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Names, queryWords, tokens, unpack } from "./src/names.js";
@@ -66,7 +66,8 @@ const questions = (await readFile(list, "utf8")).trim().split("\n").map((l) => l
 const plain = new Map(questions.filter((q) => q.length > 1 && !q[0].endsWith("mistake")).map((q) => [q[3] + q[4], q[2]])); // the last one has no town
 for (const [group, half, text, ...n] of questions) {
   if (!half) {
-    const rows = await search(group, HILDEN, new Reader(store, new Map(kept)));
+    const [q, at] = group.split(" @ "), [lat, lon] = at?.split(",").map(Number) ?? []; // "Sessellift @ 46.67,11.16": asked from there
+    const rows = await search(q, at ? { lat, lon } : HILDEN, new Reader(store, new Map(kept)));
     console.log(`${group} → ${rows.slice(0, 3).map((r) => `${r.name} [${r.kind} ${r.area}]`).join(" | ") || "nothing"}`);
     continue;
   }
