@@ -24,6 +24,23 @@ def feat(lon, lat, **tags):
             "properties": ep.props("n", 1, "restaurant", tags)}
 
 
+class Names(unittest.TestCase):
+    def test_other_names(self):
+        both = ep.props("n", 1, "lift", {"name": "Sessellift Vellau - Seggiovia Velloi", "name:de": "Sessellift Vellau", "name:it": "Seggiovia Velloi"})
+        self.assertEqual(("Sessellift Vellau", "Seggiovia Velloi"), (both["name"], both["alt"]))
+        self.assertNotIn("alt", ep.props("n", 1, "hut", {"name": "Meraner Hütte", "name:de": "Meraner Hütte", "alt_name": "Meraner Hutte"}))
+
+    def test_lifts_get_their_line(self):
+        self.assertEqual("lift", ep.classify({"railway": "station", "station": "funicular"}))
+        lift = lambda lat, **t: {"type": "Feature", "geometry": {"type": "Point", "coordinates": [11.1, lat]}, "properties": ep.props("n", 1, "lift", t)}
+        fs = [lift(46.70), lift(46.71, name="Bergstation"), lift(46.75)]
+        self.assertEqual("Vellaubahn", ep.lift_line({"aerialway": "chair_lift", "name": "Vellaubahn"}))
+        self.assertIsNone(ep.lift_line({"aerialway": "drag_lift", "name": "Übungslift"}))
+        self.assertEqual(1, ep.name_lifts(fs, [("Vellaubahn", [(11.1, 46.70), (11.1, 46.7101)])]))
+        self.assertEqual(["Vellaubahn", "Bergstation", None], [f["properties"].get("name") for f in fs])
+        self.assertEqual([None, "Vellaubahn", None], [f["properties"].get("alt") for f in fs])
+
+
 class Priority(unittest.TestCase):
     def test_range(self):
         bare = ep.priority(ep.importance({}), 11.16, 46.67)
