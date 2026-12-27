@@ -197,4 +197,59 @@ class JogRuleTest {
         val l = line(Triple(0.0, 30, null), Triple(300.0, 20, null), Triple(270.0, 60, JunctionCue.LEFT), angles = listOf(-30f))
         assertEquals(l, JogRule.approach(l, hike = true))
     }
+
+    /** Meran, the station's forecourt (Rundgang ride 2026-12-27): the real line of BRouter, bike and on foot. */
+    private val forecourt = listOf(46.673529 to 11.148338, 46.673521 to 11.148326, 46.673416 to 11.148462, 46.672589 to 11.149532)
+
+    /** What the turn card, the vibration and the voice (its "now" sentences) say on [l]. */
+    private fun told(l: List<GeoPoint>, bike: Boolean): Triple<List<com.onpath.app.routing.TurnKind>, List<JunctionCue>, List<String>> {
+        val end = com.onpath.app.data.Geo.cumulative(l).last().toInt()
+        val cues = if (bike) JunctionCues.bike() else JunctionCues()
+        val speed = if (bike) 5.5 else 1.4
+        val felt = (0..end step 2).mapNotNull { m -> cues.update(l, 1, m.toDouble(), true, speed) }
+        val g = VoiceGuide(); var t = 0L; var m = 0.0; val said = ArrayList<String>()
+        while (m <= end) {
+            g.update(VoiceGuide.Input(t, l, 1, m, true, speed, bike))?.let { if (it is Phrase.Junction && it.inM == 0.0) said += VoiceText.of(it) }
+            t += 1000; m += speed
+        }
+        return Triple(ScreenTurns.of(l, hike = !bike).map { it.kind }, felt, said)
+    }
+
+    /**
+     * Left 2.6 m over to the path beside it, there round to the left (BRouter: "U-turn", −179°) and off to the right of
+     * where one came from: the rider simply turns right. The card and the voice said "left", then "turn around".
+     */
+    @Test fun aHookOverToThePathBesideItIsTheTurnItEndsIn() {
+        val l = listOf(46.673092 to 11.147683, 46.673184 to 11.147831, 46.673229 to 11.147904, 46.673297 to 11.148013,
+            46.673425 to 11.148218, 46.673512 to 11.148361).map { GeoPoint(it.first, it.second) } + forecourt.map { GeoPoint(it.first, it.second) }
+        val line = l.mapIndexed { k, p -> when (k) {
+            5 -> p.copy(turn = JunctionCue.LEFT, turnAngle = -91.5f, shape = JunctionShape(-92f, 4, 4, listOf(Branch(0f, 4), Branch(91f, 2))))
+            6 -> p.copy(turn = JunctionCue.U_TURN_LEFT, turnAngle = -178.8f, shape = JunctionShape(-91f, 4, 4, listOf(Branch(97f, 4))))
+            else -> p
+        } }
+        val (card, felt, said) = told(line, bike = true)
+        assertEquals(listOf(com.onpath.app.routing.TurnKind.RIGHT), card)
+        assertEquals(listOf(JunctionCue.RIGHT), felt)
+        assertEquals(1, said.size)
+        assertTrue(said.toString(), said[0].contains("right") && !said[0].contains("left") && !said[0].contains("around"))
+    }
+
+    /** The same place on foot from the other side: right 2.6 m, round to the left – the rider turns left, no "hairpin". */
+    @Test fun aHookFromTheOtherSideIsTheTurnItEndsInToo() {
+        val l = listOf(46.673611 to 11.148523, 46.673512 to 11.148361).map { GeoPoint(it.first, it.second) } + forecourt.map { GeoPoint(it.first, it.second) }
+        val line = l.mapIndexed { k, p -> when (k) {
+            1 -> p.copy(turn = JunctionCue.RIGHT, turnAngle = 88.6f, shape = JunctionShape(89f, 6, 6, listOf(Branch(-88f, 16), Branch(0f, 6))))
+            2 -> p.copy(turn = JunctionCue.U_TURN_LEFT, turnAngle = -178.8f, shape = JunctionShape(-91f, 6, 6, listOf(Branch(97f, 6))))
+            else -> p
+        } }
+        assertEquals(listOf(com.onpath.app.routing.TurnKind.LEFT), told(line, bike = false).first)
+    }
+
+    /** A real U-turn a few metres after a turn, and two lefts that make a hairpin, stay what they are. */
+    @Test fun realUTurnsAreNoHook() {
+        val back = line(Triple(0.0, 60, null), Triple(270.0, 20, JunctionCue.LEFT), Triple(90.0, 60, JunctionCue.U_TURN_LEFT), angles = listOf(-90f, -180f))
+        assertEquals(back, JogRule.approach(back, hike = false))
+        val hairpin = line(Triple(0.0, 60, null), Triple(270.0, 4, JunctionCue.LEFT), Triple(180.0, 60, JunctionCue.LEFT), angles = listOf(-90f, -90f))
+        assertEquals(hairpin, JogRule.approach(hairpin, hike = false))
+    }
 }
