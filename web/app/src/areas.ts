@@ -476,8 +476,13 @@ export class MapAreas {
    * a point set there, a search or a reload asks again. What the server has begun it finishes for everyone.
    */
   stop() {
-    for (const id of this.job?.ids ?? []) if (!this.done(id)) { this.states.delete(id); this.stopped.add(id); }
-    this.job = null; this.handedOver = false; this.hidden = false; this.background = [];
+    // a map sent behind the sign with „OK“ before loads on when another wait's window is cancelled (Chriss 2026-12-27, the
+    // app's PlaceLoad.stopWaited); the sign's own window (reopen) stops everything behind it
+    const keep = this.handedOver ? this.background.filter((id) => !this.done(id)) : [];
+    for (const id of this.job?.ids ?? []) if (!this.done(id) && !keep.includes(id)) { this.states.delete(id); this.stopped.add(id); }
+    if (keep.length && this.job) { this.job = { ...this.job, ids: keep }; this.background = keep; }
+    else { this.job = null; this.handedOver = false; this.background = []; }
+    this.hidden = false;
     if (!this.pending().length) clearTimeout(this.pollTimer);
     this.show();
     this.rested(); // „Nur Übersichtskarte“ where the map rests now

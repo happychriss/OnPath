@@ -774,6 +774,37 @@ for (const [name, long, offline] of [['server, short', false, false], ['server, 
   fs.rmSync(urStore, { recursive: true, force: true });
 }
 
+// ===== Two maps (Chriss 2026-12-27, the app's PlaceLoad.stopWaited): map A sent behind the sign with „OK“, then a map B asked
+// elsewhere and its wait cancelled – A loads on and its sign stays; B is no longer asked for =====
+{
+  const twoStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-two-'));
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    const ids = u.pathname === '/v1/cells/request' ? (await req.json()).cells : u.searchParams.get('ids').split(',');
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'building', progress: 0.3, eta_s: 300 })), poll_s: 30 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: twoStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  await page.evaluate(() => window.__areas.wantLine(Array.from({ length: 10 }, (_, i) => [46.6, 10.2 + i * 0.03])));
+  await page.waitForFunction(() => window.__areas.job?.ids.length > 0 && window.__areas.job.ids.every((id) => window.__areas.states.get(id)?.s === 'building'), null, { timeout: 20_000 }).catch(() => {}); // expected: checked below
+  await page.evaluate(() => window.__areas.handOver());
+  const a = await page.evaluate(() => [...window.__areas.job.ids]);
+  await page.evaluate(() => window.__areas.wantLine(Array.from({ length: 5 }, (_, i) => [52.5, 13.3 + i * 0.03])));
+  const b = await page.waitForFunction((ids) => { const all = window.__areas.job?.ids ?? []; const x = all.filter((id) => !ids.includes(id)); return x.length ? x : null; }, a, { timeout: 20_000 })
+    .then((h) => h.jsonValue(), () => []);
+  await page.evaluate(() => window.__areas.stop()); // „Abbrechen“ in B's wait window (main.ts: the overlay's cancel)
+  await page.waitForTimeout(800); // stays off: nothing should drop A in the next moment either
+  const r = await page.evaluate(([ia, ib]) => ({ a: ia.map((id) => window.__areas.states.get(id)?.s ?? 'gone'), b: ib.map((id) => window.__areas.states.get(id)?.s ?? 'gone'),
+    sign: document.getElementById('bgsign')?.textContent ?? null }), [a, b]);
+  check(a.length > 0 && b.length > 0 && r.a.every((s) => s === 'building') && r.b.every((s) => s === 'gone') && !!r.sign,
+    `two maps: B's wait cancelled – A loads on with its sign, B not asked any more (${JSON.stringify(r)})`);
+  await ctx.close(); server.close();
+  fs.rmSync(twoStore, { recursive: true, force: true });
+}
+
 await browser.close();
 fs.rmSync(store, { recursive: true, force: true });
 const real = errors.filter((e) => !/status of 404/.test(e) && !/status of 503/.test(e) && !/status of 429/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
