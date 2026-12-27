@@ -1,4 +1,4 @@
-// How long the service online takes to answer, as the app asks it (one after the other, at most 4 a second):
+// How long the service online takes to answer, as the app asks it (one after the other, at most 4 a second; WAIT = more milliseconds between them for production, which lets one address ask 60 times a minute):
 //   node time_service.mjs https://search-test.free-your-pictures.org QUESTIONS.tsv [COUNT]
 // VERSION = the id of a version that only waits beside the one online (deploy): it is asked instead, and nothing else may answer.
 // "from" is where the asking machine reaches the network, "runs in" where the service works (beside its storage in Europe).
@@ -6,7 +6,7 @@
 import { readFile } from "node:fs/promises";
 
 const [url, list, count = "150"] = process.argv.slice(2), wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const VERSION = process.env.VERSION, headers = VERSION ? { "Cloudflare-Workers-Version-Overrides": `onpath-search-trial="${VERSION}"` } : {};
+const VERSION = process.env.VERSION, headers = VERSION ? { "Cloudflare-Workers-Version-Overrides": `${process.env.WORKER ?? "onpath-search-trial"}="${VERSION}"` } : {};
 const HILDEN = "&lat=51.17&lon=6.93&limit=10&lang=de";
 let failed = 0, roundTrip = 0;
 const wayAlone = [];
@@ -17,7 +17,7 @@ async function ask(path) {
   const text = r.ok ? await r.text() : "", ms = performance.now() - t;
   if (!r.ok) { failed++; console.log(`failed: ${r.status}`); }
   if (r.ok && VERSION && r.headers.get("x-version") !== VERSION) { console.log("another version answered"); process.exit(1); }
-  await wait(Math.max(0, 260 - ms));
+  await wait(Math.max(0, Number(process.env.WAIT ?? 260) - ms));
   return { ms, text, ok: r.ok, at: r.headers?.get("cf-placement") };
 }
 

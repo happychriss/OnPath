@@ -1,6 +1,6 @@
 # Search trial (tools/search-trial/README.md): puts the trial's worker online with a bucket of its own,
 # only by hand; "remove" deletes both again. Touches no planner, no map server, no map
-# files and no production.
+# files and no production: that is search-production.yml, which calls the steps here.
 # "quality" uses no key and puts nothing online: it builds the index of Europe's towns, peaks and huts and counts the hits.
 # "time" uses no key either: it asks the worker online and counts the milliseconds.
 name: Search trial
@@ -26,12 +26,21 @@ on:
         description: "switch, time: the version that deploy named (time without it: the one online)"
         required: false
 
+  workflow_call: # search-production.yml: the same steps for the published app's service
+    inputs:
+      environment: { type: string, required: true }
+      action: { type: string, required: true }
+      reuse: { type: string }
+      version: { type: string }
+      countries: { type: string }
+      before: { type: string }
+
 permissions:
   contents: read
   actions: read # the artifacts of an earlier run
 
 concurrency:
-  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && 'online' || format('{0}{1}', inputs.action, inputs.countries == 'ask' && '-ask' || inputs.reuse && '-again' || '') }} # a build never holds up what is online
+  group: search-trial-${{ contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action) && format('online-{0}', inputs.environment) || format('{0}{1}', inputs.action, inputs.countries == 'ask' && '-ask' || inputs.reuse && '-again' || '') }} # a build never holds up what is online
   cancel-in-progress: false
 
 env:
@@ -43,11 +52,14 @@ jobs:
     if: contains(fromJSON('["deploy","switch","back","remove"]'), inputs.action)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: test
+    environment: ${{ inputs.environment == 'production' && 'production' || 'test' }}
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      BUCKET: onpath-search-trial
+      ENV_NAME: ${{ inputs.environment == 'production' && 'production' || '' }} # wrangler.toml; empty: the test
+      BUCKET: ${{ inputs.environment == 'production' && 'onpath-search-production' || 'onpath-search-trial' }}
+      WORKER: ${{ inputs.environment == 'production' && 'onpath-search-production' || 'onpath-search-trial' }}
+      HOST: ${{ inputs.environment == 'production' && 'search.onpath.earth' || 'search-test.free-your-pictures.org' }}
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,9 +80,8 @@ jobs:
         run: |
           set -euo pipefail
           # the name must be free or already this worker's: never takes over an address that something else uses
-          host=$(sed -n 's/^routes = .*pattern = "\([^"]*\)".*/\1/p' tools/search-trial/wrangler.toml)
-          if getent ahosts "$host" > /dev/null && [ "$(curl -sS -m 20 "https://$host/ping" || true)" != "{}" ]; then
-            echo "::error::$host exists already and is not this worker"; exit 1
+          if getent ahosts "$HOST" > /dev/null && [ "$(curl -sS -m 20 "https://$HOST/ping" || true)" != "{}" ]; then
+            echo "::error::$HOST exists already and is not this worker"; exit 1
           fi
           if ! out=$(npx --yes "$WRANGLER" r2 bucket create "$BUCKET" --jurisdiction eu 2>&1); then
             echo "$out" | grep -qi "already" || { echo "$out"; exit 1; }
@@ -82,15 +93,16 @@ jobs:
           done
           cd tools/search-trial
           node --test
-          online=$(npx --yes "$WRANGLER" deployments status --json | jq -r '.versions | max_by(.percentage).version_id') || online=""
-          if [ -z "$online" ]; then npx --yes "$WRANGLER" deploy --var "INDEX_DIR:$DIR/" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi # the first one
+          online=$(npx --yes "$WRANGLER" deployments status --env "$ENV_NAME" --json | jq -r '.versions | max_by(.percentage).version_id') || online=""
+          SALT=$(openssl rand -hex 16); echo "::add-mask::$SALT" # for the hash of the IP address in the limit per device
+          if [ -z "$online" ]; then npx --yes "$WRANGLER" deploy --env "$ENV_NAME" --var "INDEX_DIR:$DIR/" "SALT:$SALT" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi # the first one
           export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/upload.json"
-          npx --yes "$WRANGLER" versions upload --var "INDEX_DIR:$DIR/"
+          npx --yes "$WRANGLER" versions upload --env "$ENV_NAME" --var "INDEX_DIR:$DIR/" "SALT:$SALT"
           new=$(jq -r 'select(.type == "version-upload").version_id' "$WRANGLER_OUTPUT_FILE_PATH")
-          npx --yes "$WRANGLER" versions deploy "$online@100%" "$new@0%" --yes
+          npx --yes "$WRANGLER" versions deploy "$online@100%" "$new@0%" --env "$ENV_NAME" --yes
           for turn in 1 2 3 4 5 6; do
             sleep 10
-            curl -sS -m 20 -i -H "Cloudflare-Workers-Version-Overrides: onpath-search-trial=\"$new\"" "https://$host/search?q=Meran&lat=51.17&lon=6.93" > answer.txt || true
+            curl -sS -m 20 -i -H "Cloudflare-Workers-Version-Overrides: $WORKER=\"$new\"" "https://$HOST/search?q=Meran&lat=51.17&lon=6.93" > answer.txt || true
             grep -qi "^x-version: $new" answer.txt && grep -q '"Meran' answer.txt && { echo "version $new waits with the index of run $DIR; online is still $online" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
           done
           echo "::error::the new version does not find Meran; online is still $online"; exit 1
@@ -99,27 +111,26 @@ jobs:
         run: |
           set -euo pipefail
           cd tools/search-trial
-          host=$(sed -n 's/^routes = .*pattern = "\([^"]*\)".*/\1/p' wrangler.toml)
           [[ "$VERSION" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::which version?"; exit 1; }
-          npx --yes "$WRANGLER" versions deploy "$VERSION@100%" --yes
+          npx --yes "$WRANGLER" versions deploy "$VERSION@100%" --env "$ENV_NAME" --yes
           for turn in 1 2 3 4 5 6; do
             sleep 10
-            curl -sS -m 20 -i "https://$host/search?q=Meran&lat=51.17&lon=6.93" > answer.txt || true
+            curl -sS -m 20 -i "https://$HOST/search?q=Meran&lat=51.17&lon=6.93" > answer.txt || true
             grep -qi "^x-version: $VERSION" answer.txt && grep -q '"Meran' answer.txt && { echo "online: version $VERSION" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
           done
           echo "::error::the new version does not find Meran: the one before is put back"
-          npx --yes "$WRANGLER" rollback --name onpath-search-trial --message "does not answer" --yes
+          npx --yes "$WRANGLER" rollback --name "$WORKER" --message "does not answer" --yes
           exit 1
       - name: The version before, with its index
         if: inputs.action == 'back'
-        run: npx --yes "$WRANGLER" rollback --name onpath-search-trial --message "by hand" --yes | tee -a "$GITHUB_STEP_SUMMARY"
+        run: npx --yes "$WRANGLER" rollback --name "$WORKER" --message "by hand" --yes | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Delete worker and bucket
-        if: inputs.action == 'remove'
+        if: inputs.action == 'remove' && inputs.environment != 'production'
         run: |
           set -euo pipefail
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
           # not "wrangler delete": it also lists KV namespaces, which this key may not read. Gone already (10007) is fine.
-          out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/onpath-search-trial")
+          out=$(curl -sS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/workers/scripts/$WORKER")
           jq -e '.success or any(.errors[]?; .code == 10007)' <<<"$out" > /dev/null || { jq -c .errors <<<"$out"; exit 1; }
           curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "cf-r2-jurisdiction: eu" "$api/r2/buckets/$BUCKET/objects?per_page=1000" | jq -r '.result[].key' |
             while read -r f; do npx --yes "$WRANGLER" r2 object delete "$BUCKET/$f" --remote --jurisdiction eu < /dev/null; done
@@ -142,9 +153,12 @@ jobs:
           github-token: ${{ github.token }}
       - env:
           VERSION: ${{ inputs.version }}
+          HOST: ${{ inputs.environment == 'production' && 'search.onpath.earth' || 'search-test.free-your-pictures.org' }}
+          WORKER: ${{ inputs.environment == 'production' && 'onpath-search-production' || 'onpath-search-trial' }}
+          WAIT: ${{ inputs.environment == 'production' && '1050' || '260' }}
         run: |
           set -o pipefail
-          node tools/search-trial/time_service.mjs https://search-test.free-your-pictures.org data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+          node tools/search-trial/time_service.mjs "https://$HOST" data/overture.tsv | tee -a "$GITHUB_STEP_SUMMARY"
 
   names:
     if: inputs.action == 'quality' && inputs.reuse == ''
