@@ -3,6 +3,9 @@ package com.onpath.app.e2e
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellManifest
+import com.onpath.app.cells.CellStore
 import com.onpath.app.data.FollowFile
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
@@ -10,6 +13,7 @@ import com.onpath.app.data.TourPlan
 import com.onpath.app.domain.AppMode
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.map.MapController
 import com.onpath.app.navigation.NavSession
 import com.onpath.app.recording.RecordingService
 import com.onpath.strings.Res
@@ -75,6 +79,53 @@ class FollowLostE2ETest : E2EBase() {
         assertNull(RecordingService.state.value!!.nav)
         assertNotNull("the card says it goes on without the route", findFresh(By.text(Txt.s(Res.string.nav_just_record)), 10_000))
         shot("follow_lost")
+    }
+
+    /**
+     * A map area that was missing is loaded while the tour runs (Chriss 2026-12-27): the map takes it by itself, and the tour loses
+     * nothing – every position is in the track, the guidance goes on along its line, the camera still follows, the line is drawn.
+     */
+    @Test fun aMapThatComesDuringTheTourChangesOnlyThePicture() {
+        continued(withPlan = true)
+        waitUntil("the camera follows", 10_000) { read { it.map.followMe } }
+        var at = 3
+        fun walk(steps: Int) = repeat(steps) { at++; gpsAt(line[at].lat, line[at].lon); pause(1_100, "one position a second, as on a tour") }
+        fun track() = RecordingService.state.value!!.track.sumOf { it.size }
+        walk(6)
+        waitUntil("the walk is recorded and guided", 20_000) { track() >= 6 && RecordingService.state.value?.nav?.shownAlongM != null }
+        val before = RecordingService.state.value!!; val points = track(); val old = read { it.dataFiles.mapDir() }
+        var firstStyle: Any? = null
+        onMap { firstStyle = it.style }
+
+        // the area is joined as the map store does it, then the map is asked to show it – while the walk goes on
+        val dir = File(ctx.cacheDir, "e2e-area").apply { deleteRecursively(); mkdirs() }
+        listOf("base.pmtiles", "terrain.pmtiles").forEach { File(dataDir, it).copyTo(File(dir, it)) }
+        val cell = CellId.at(MERAN_LAT, MERAN_LON)!!
+        val files = dir.listFiles()!!.map { CellManifest.File(it.name, it.length(), "0".repeat(64), "x") }
+        CellStore(dataDir).apply(listOf(CellStore.Download(CellManifest(cell, 2, "e2e", null, null, files, files.sumOf { it.size }, "{}"), dir)))
+        assertTrue("a new map store", read { it.dataFiles.mapDir() } != old)
+        scenario.onActivity { vm(it).reloadMapStyleForTest() }
+        walk(10)
+        waitUntil("the new map is shown", 30_000, onTimeout = { shot("tour-map-not-switched"); "" }) {
+            var now: Any? = null; onMap { m -> now = m.style?.takeIf { s -> s.isFullyLoaded } }
+            now != null && now !== firstStyle
+        }
+        waitUntil("every position of the walk is recorded", 20_000, onTimeout = { "$points points before, ${track()} now, walked to $at" }) { track() >= points + 10 }
+        val after = RecordingService.state.value!!
+        assertEquals("the same tour, in one piece", before.tourId to before.track.size, after.tourId to after.track.size)
+        assertEquals("the same guidance", before.nav!!.session!!.name, after.nav?.session?.name)
+        assertTrue("it went on along the line: ${before.nav!!.shownAlongM} → ${after.nav!!.shownAlongM}", after.nav!!.shownAlongM!! > before.nav!!.shownAlongM!! + 300)
+        assertTrue("still in Navigate, still following", read { it.tourSession.mode == AppMode.NAVIGATE && it.map.followMe })
+        waitUntil("the camera is at the position", 15_000) {
+            var off = 9.9; onMap { m -> off = kotlin.math.abs(m.cameraPosition.target!!.latitude - line[at].lat) }
+            off < 0.0015
+        }
+        var drawn = 0
+        waitUntil("the line is on the new map", 15_000) {
+            onMap { m -> drawn = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, 10_000f, 10_000f), MapController.SRC_GPX).size }
+            drawn > 0
+        }
+        shot("tour_map_came")
     }
 
     private fun <T> read(block: (com.onpath.app.ui.AppViewModel) -> T): T {

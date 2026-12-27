@@ -80,7 +80,7 @@
     <string name="plan_maps_loading">Die Karten für deine Route werden noch geladen.</string>
     <string name="plan_maps_loading_why">Damit du unterwegs sicher offline navigieren kannst.</string>
     <string name="plan_maps_box_title">Karten noch nicht vollständig</string>
-    <string name="plan_start_goes_on">Du kannst schon starten. Die fehlenden Karten laden unterwegs weiter, solange du Netz hast. Zu sehen sind sie, sobald du auf „Planen“ tippst.</string>
+    <string name="plan_start_goes_on">Du kannst schon starten. Die fehlenden Karten laden unterwegs weiter, solange du Netz hast, und erscheinen von selbst.</string>
     <string name="plan_maps_missing_km">Für %1$s fehlt noch die Karte</string>
     <string name="plan_start_no_network">Gerade kein Netz.</string>
     <string name="plan_start_sees_route">Du kannst starten: Route und Abbiegehinweise sind da, die Karte fehlt dort noch.</string>

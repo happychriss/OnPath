@@ -132,7 +132,7 @@ class MapDataFlow(
             if (loading.isNotEmpty() && cells.downloadsAvailable) { cellJob = com.onpath.app.cells.CellJob(loading, null, com.onpath.app.cells.CellWhy.PLANNED); background.hide(loading) }
         }
         scope.launch { tracker.location.filterNotNull().collect { cellsForFix(it) } }
-        // a tour runs (Navigate): newer map versions wait – the map never switches under the user's feet
+        // a tour runs (Navigate): newer map versions wait; an area that was missing is joined at once
         scope.launch { androidx.compose.runtime.snapshotFlow { mode }.collect { cells.holdUpdates = it == AppMode.NAVIGATE } }
     }
 

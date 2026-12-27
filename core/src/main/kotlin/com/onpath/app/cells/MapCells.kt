@@ -32,7 +32,7 @@ interface NetworkStatus {
  *
  * Mobile data rule (owner): everything loads on mobile data by default; Settings → "Maps only on Wi-Fi"
  * ([wifiOnly]) makes cells wait as [CellState.WaitingForWifi] (or until [approveMobile]). Newer versions of installed
- * cells are not downloaded while [holdUpdates] (a tour runs: no map switch under the user's feet).
+ * cells are not downloaded while [holdUpdates] (a tour runs).
  *
  * Thread model: one worker coroutine in [scope] does all network and disk work; public calls only change the queue
  * and wake it. Never throws to the caller; every failure becomes a plain [CellState] and a Problems entry.
@@ -135,13 +135,16 @@ class MapCells(
         return cells.filter { it !in inst && !hasDetailedMap(it.center) }
     }
 
-    /** True while a tour runs (Navigate / recording service): cells still download, but are joined into the map only when this
-     *  goes false (after the tour / back in Plan) – the map never switches under the user's feet (owner). */
+    /** True while a tour runs (Navigate / recording service): an area that is not on the phone yet is joined as soon as it is loaded
+     *  (Chriss 2026-12-27); newer versions of areas that are there, and removals, wait until this goes false ([waitsForTour]). */
     @Volatile var holdUpdates: Boolean = false
         set(v) {
             val was = field; field = v
             if (was && !v) { scope.launch { work.withLock { joinHeld() } }; wake() }
         }
+
+    /** [c] shows already: its newer version brings nothing on the way and rewrites the whole store – after the tour. */
+    private fun waitsForTour(c: CellId) = holdUpdates && (if (c.isPackage) _packages.value else _installed.value).any { it.id == c }
 
     /** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */
     @Volatile var tourInBackground: Boolean = false
@@ -394,7 +397,7 @@ class MapCells(
      * Deletes installed cells (tiles, POIs, addresses) – Settings → Offline maps (one area, "Clean up", "Clear all").
      * Their requests go at once; the files leave the map through the normal store generation path on the worker
      * ([removeIfDue]): batched (several calls in one generation), never while the user drags the map, and never while
-     * [holdUpdates] (a tour runs – the map does not switch under the user's feet; removed after the tour).
+     * [holdUpdates] (a tour runs; removed after the tour).
      */
     fun delete(cells: Collection<CellId>, why: String = "deleted in Settings") {
         if (cells.isEmpty()) return
@@ -608,6 +611,7 @@ class MapCells(
     }
 
     private fun publish(gen: CellStore.Generation) {
+        heldGeneration = null // an older one never comes after this one
         refreshInstalled(gen.number)
         checkRouterClasses()
     }
@@ -663,7 +667,7 @@ class MapCells(
     /** Joins the cells downloaded during a tour ([CellState.Downloaded]) – called when [holdUpdates] goes false. */
     private fun joinHeld() {
         try {
-            heldGeneration?.let { heldGeneration = null; publish(it) } // rewritten while the tour ran ([poiTilesIfDue])
+            heldGeneration?.let(::publish) // rewritten while the tour ran ([poiTilesIfDue])
             val cur = store.current()
             val pending = store.pendingDownloads()
             val toJoin = pending.filter { d -> cur?.cell(d.manifest.cell)?.version != d.manifest.version }
@@ -849,14 +853,11 @@ class MapCells(
      * (map-cells.md). The one exception: the user's own new area goes first when the rest takes longer than a join ([ownFirst]). Null = nothing waits to be joined; else ms until it should be checked again.
      */
     private fun joinIfDue(): Long? {
-        val done = synchronized(finished) { finished.values.toList() }
+        // a tour started meanwhile: newer versions stay on disk and are joined after the tour ([joinHeld])
+        val (later, done) = synchronized(finished) { finished.values.toList() }.partition { waitsForTour(it.manifest.cell) }
+        synchronized(finished) { later.forEach { finished.remove(it.manifest.cell) } }
+        later.forEach { set(it.manifest.cell, CellState.Downloaded) }
         if (done.isEmpty()) return null
-        if (holdUpdates) {
-            // a tour started meanwhile: they stay on disk and are joined after the tour ([joinHeld])
-            synchronized(finished) { finished.clear() }
-            done.forEach { set(it.manifest.cell, CellState.Downloaded) }
-            return null
-        }
         val t = now()
         val all = synchronized(queue) { queue.values.filter { it.confirmed } }
         // region packages build for minutes at refresh priority: finished cells never wait for one being built …
@@ -879,7 +880,7 @@ class MapCells(
         val first = ownFirst(done, all, w, t); val due = first || (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
         if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)
         if (userBusy) return BUSY_RECHECK_MS
-        CellLoadOrder.behindTheMap(restAfterOwn && !first && synchronized(finished) { ownDone.isEmpty() }) { join(done) }; restAfterOwn = first
+        CellLoadOrder.behindTheMap(holdUpdates || restAfterOwn && !first && synchronized(finished) { ownDone.isEmpty() }) { join(done) }; restAfterOwn = first
         return null
     }
 
@@ -1133,11 +1134,11 @@ class MapCells(
             complete.deleteRecursively()
             if (!part.renameTo(complete)) throw java.io.IOException("could not finish the download folder")
             noReuse -= c
-            if (holdUpdates) {
-                // a tour runs: the download stays complete on disk and is joined after the tour ([joinHeld])
+            if (waitsForTour(c)) {
+                // the download stays complete on disk and is joined after the tour ([joinHeld])
                 dequeue(c); damaged -= c
                 set(c, CellState.Downloaded)
-                Problems.info("cells", "Map cell $c downloaded during a tour; shown after the tour")
+                Problems.info("cells", "Newer map cell $c downloaded during a tour; shown after the tour")
                 return
             }
             // joined with others finishing soon in one generation ([joinIfDue])

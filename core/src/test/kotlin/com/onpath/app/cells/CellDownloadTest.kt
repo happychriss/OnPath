@@ -150,10 +150,10 @@ class CellDownloadTest {
     }
 
     /**
-     * A tour runs: areas still download – a new one at the edge (T5) and the newer version of an
-     * installed one – but the map does not switch; both are joined after the tour.
+     * A tour runs: a new area at the edge (T5) is on the map as soon as it is loaded (Chriss 2026-12-27); the newer version of an
+     * installed one waits for the tour's end.
      */
-    @Test fun downloadsDuringATourAreJoinedAfterIt() {
+    @Test fun aNewAreaIsJoinedDuringATourANewerVersionAfterIt() {
         server.publish(a, "v1"); server.publish(b, "v1"); server.buildPolls = 0
         val mc = cells(Net())
         mc.request(listOf(a), CellReason.POINT)
@@ -163,13 +163,13 @@ class CellDownloadTest {
         server.publish(a, "v2")
         mc.request(listOf(a), CellReason.REFRESH, ownPoint = false)
         mc.request(listOf(b), CellReason.NEAR) // T5: a new area at the edge
-        waitFor("new area downloaded during the tour") { mc.state(b) == CellState.Downloaded }
+        waitFor("new area on the map during the tour") { mc.state(b) == CellState.Ready("v1") }
         waitFor("update downloaded during the tour") { mc.state(a) == CellState.Downloaded }
-        assertEquals("the map does not switch during the tour", gen, mc.generation.value)
-        assertEquals(listOf(a), mc.installed.value.map { it.id })
+        assertEquals("one switch, for the new area", gen + 1, mc.generation.value)
+        assertEquals(mapOf(a to "v1", b to "v1"), mc.installed.value.associate { it.id to it.version })
         mc.holdUpdates = false
         waitFor("joined after the tour") { mc.state(a) == CellState.Ready("v2") && mc.state(b) == CellState.Ready("v1") }
-        assertTrue(mc.generation.value > gen)
+        assertTrue(mc.generation.value > gen + 1)
         assertEquals(setOf(a, b), mc.installed.value.map { it.id }.toSet())
     }
 
@@ -405,7 +405,7 @@ class CellDownloadTest {
 
     /**
      * Clean up / Clear all: removal goes through the store generation path – batched into one
-     * generation, not while the map is dragged, not during a tour (the map does not switch under the user's feet).
+     * generation, not while the map is dragged, not during a tour.
      */
     @Test fun removalWaitsForTheTourAndTheGestureAndIsBatched() {
         server.publish(a, "v1"); server.publish(b, "v1"); server.buildPolls = 0
