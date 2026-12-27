@@ -340,7 +340,7 @@ AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplat
 SMALL = {"saddle": 13, "valley": 13, "glacier": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
 
 
-ALPS = ("hut", "isolated_dwelling", "farm", "locality", "hamlet")
+ALPS = ("hut", "bivouac", "isolated_dwelling", "farm", "locality", "hamlet")
 
 
 def worth(kind, ele, known):
@@ -350,7 +350,7 @@ def worth(kind, ele, known):
     if kind in ("island", "lake"):  # by the languages of their names
         return 9 + min(32, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind not in SIGHTS:
-        return ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
+        return ({"hut": 28, "bivouac": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
     languages = int(ele)
     if languages + (known == "2") < {"church": 3, "hotel": 0}.get(kind, 1):
         return None

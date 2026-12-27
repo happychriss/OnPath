@@ -3,7 +3,7 @@
 
   extract_cells.py COUNTRY.osm.pbf OUT_DIR CC      # needs osmium-tool and pip install osmium shapely scipy numpy
 
-Writes OUT_DIR/CC/X-Y.tsv, one line each: kind, name, other names (|), area, importance, latitude and longitude (1e-5 degrees),
+Writes OUT_DIR/CC/X-Y.tsv, one line each: kind, name (may be missing, NAMELESS), other names (|), area, importance, latitude and longitude (1e-5 degrees),
 house numbers ("40:12:-30|…", the position relative to the street; "12~30~2:12:-30:40:-90" = 12, 14 … 30 on a line between two points). And in extract_osm.py's format OUT_DIR/CC.stations.tsv and
 OUT_DIR/CC.sights.tsv: castles, museums, churches, hotels and other sights with an entry in Wikidata or Wikipedia, with the
 number of languages their name is written in instead of a height (how well known a place is); as well every named lift,
@@ -63,7 +63,9 @@ CHURCH = {"amenity": ("place_of_worship", "monastery"), "historic": ("church", "
 OUTLINES = [("railway", "station"), ("historic", "castle"), *(("tourism", v) for v in TOURISM), *(("amenity", v) for v in AMENITY), *(("shop", v) for v in SHOP),
             *((k, v) for d in (ATTRACTION, KNOWN, CHURCH, GOAL) for k, vs in d.items() for v in vs), ("amenity", "shelter"), ("tourism", "information")]
 SAME_PLACE = 250  # 1e-5 degrees, about 250 m: the two sides of a bus stop, a station as point and outline, a lift's line and its station
-ONCE = {*FAR, "bus", "tram", "parking"}
+MORE_NAMES = ("official_name", "old_name", "loc_name")
+NAMELESS = ("lift", "bus", "water", "spring", "toilets", "shelter", "viewpoint", "camping")  # kept without a name as well: "the next bus stop"
+ONCE = {*FAR, *NAMELESS, "tram", "parking"}
 SAME_STREET = 0.02  # degrees: houses without their street in the same town join the street of that name this close
 
 
@@ -91,6 +93,12 @@ def kind_of(t):
     if is_in(ATTRACTION) or known(t) and is_in(KNOWN):
         return "attraction"
     return "church" if t.get("amenity") == "place_of_worship" else None
+
+
+def goal(t):
+    """What a place to go is, if it has a name or is of use without."""
+    kind = kind_of(t)
+    return kind if "name" in t or kind in NAMELESS and t.get("aerialway", "station") == "station" else None
 
 
 def street_of(t):
@@ -140,10 +148,10 @@ def all_names(t):
     return "|".join(v for v in dict.fromkeys(out) if v and v != t["name"] and "|" not in v)
 
 
-def others(t):
-    out = [v.strip() for k in ("alt_name", "short_name", "int_name", *(f"name:{x}" for x in LANGS)) for v in (t.get(k) or "").split(";")]
+def others(t, more=()):
+    out = [v.strip() for k in ("alt_name", "short_name", "int_name", *more, *(f"name:{x}" for x in LANGS)) for v in (t.get(k) or "").split(";")]
     out += [x.v.strip() for x in t if LATIN_NAME.fullmatch(x.k)]
-    return "|".join(v for v in dict.fromkeys(out) if v and v != t["name"])
+    return "|".join(v for v in dict.fromkeys(out) if v and v != t.get("name"))
 
 
 class Ids(dict):
@@ -182,7 +190,7 @@ def read(pbf):
                     bounds.append((t["name"], all_names(t), int(level), shapely.simplify(wkb.loads(make.create_multipolygon(o), hex=True), 0.0002)))
                 except Exception as e:  # a broken boundary, e.g. cut at the edge of the extract
                     print(f"skip boundary {t['name']}: {e}", file=sys.stderr)
-            if o.from_way() or not ("name" in t and kind_of(t)):
+            if o.from_way() or not goal(t):
                 continue
             rim = [n.location for ring in o.outer_rings() for n in ring]
             if not rim:  # an outline that does not close
@@ -199,7 +207,7 @@ def read(pbf):
             if t.get("place") in TOWN + DISTRICT and "name" in t:
                 towns.append((t["place"], t["name"], all_names(t), f"{la:.5f}", f"{lo:.5f}", re.sub("[^0-9]", "", t.get("population", ""))))
         elif o.is_way():
-            if not (("highway" in t and "name" in t) or "addr:housenumber" in t or kind_of(t)):
+            if not (("highway" in t and "name" in t) or "addr:housenumber" in t or goal(t)):
                 continue
             n = len(o.nodes)
             try:  # the middle of a road; of a building the middle between two corners across
@@ -219,12 +227,12 @@ def read(pbf):
         if street:
             for a, v in zip(house, (text[street, ""], text[number_of(t), None], x, y, text[t.get("addr:city", ""), None], 0, 0)):
                 a.append(v)
-        kind = (kind_of(t) or ("hamlet" if t.get("place") == "hamlet" and o.is_node() else None)) if "name" in t else None
-        if kind and not (kind in ONCE and beside(kind, t["name"], x, y)):
-            poi.append((kind, t["name"], others(t), IMP.get(kind, 10) + 5 * known(t), x, y))
-            if kind in SIGHT and known(t) or kind in FAR:
+        kind, name = goal(t) or ("hamlet" if t.get("place") == "hamlet" and o.is_node() and "name" in t else None), t.get("name", "")
+        if kind and not (kind in ONCE and beside(kind, name, x, y)):
+            poi.append((kind, name, others(t, MORE_NAMES), IMP.get(kind, 10) + 5 * known(t), x, y))
+            if name and (kind in SIGHT and known(t) or kind in FAR):
                 sort = "r" if o.is_area() else "n" if o.is_node() else "w"
-                sights.append((kind, f"{sort}{o.orig_id() if o.is_area() else o.id}", t["name"], others(t), f"{la:.5f}", f"{lo:.5f}",
+                sights.append((kind, f"{sort}{o.orig_id() if o.is_area() else o.id}", name, others(t, MORE_NAMES), f"{la:.5f}", f"{lo:.5f}",
                                str(sum(bool(re.fullmatch("name:[a-z]{2,3}", x.k)) for x in t)), str(("wikidata" in t) + ("wikipedia" in t))))
     for street, numbers, (x, y), (x2, y2), city in ranges.lines():
         for a, v in zip(house, (text[street, ""], text[numbers, None], x, y, text[city, None], x2, y2)):

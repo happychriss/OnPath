@@ -14,7 +14,7 @@ import sys
 
 LANGS = ("de", "en", "fr", "it", "es", "nl")
 LATIN_NAME = re.compile("name:[a-z]{2}([-_]Latn|_rm|_pinyin|[-_]Latn-pinyin)")  # the local name in Latin letters
-KINDS = {"tourism": {"alpine_hut": "hut", "wilderness_hut": "hut"},
+KINDS = {"tourism": {"alpine_hut": "hut", "wilderness_hut": "bivouac"},
          "natural": {"peak": "peak", "volcano": "peak", "hill": "hill", "ridge": "ridge", "arete": "ridge", "saddle": "saddle", "valley": "valley", "gorge": "valley", "glacier": "glacier", "water": "lake"},
          "mountain_pass": {"yes": "saddle"},
          "place": {**{k: k for k in ("hamlet", "isolated_dwelling", "farm", "locality", "neighbourhood")}, "island": "island", "islet": "island", "archipelago": "island"}}
@@ -28,12 +28,12 @@ MORE = ["nwr/building", "nwr/amenity=shelter", *(f"nwr/{k}={','.join(d)}" for k,
 
 
 def alp(t):
-    """What a named building, meadow or shelter is: a hut to sleep in, a house on an alp, a place – or None."""
+    """What a named building, meadow or shelter is: a hut or bivouac to sleep in, a house on an alp, a place – or None."""
     name = t.get("name", "")
     if not any(HUT.fullmatch(w) or HUT_END.fullmatch(w) for w in re.split(r"[^\w]+", name)):
         return None
     if t.get("amenity") == "shelter":
-        return "hut" if t.get("shelter_type") not in ("public_transport", "picnic_shelter", "sun_shelter") else None
+        return ("bivouac" if re.search("biva|biwak|bivouac", name, re.I) else "hut") if t.get("shelter_type") not in ("public_transport", "picnic_shelter", "sun_shelter") else None
     if any(k in t for k in ("amenity", "tourism", "shop", "office", "craft", "highway")):
         return None
     if t.get("building", "no") != "no":
@@ -97,7 +97,7 @@ def write(small, f, seen):
         seen.add(osm)
         pts = list(corners(o["geometry"]["coordinates"]))
         lon, lat = ((min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in (0, 1))
-        others = [v for k in ("alt_name", "short_name", "official_name", "int_name", *(f"name:{x}" for x in LANGS), *(k for k in t if LATIN_NAME.fullmatch(k)))
+        others = [v for k in ("alt_name", "short_name", "official_name", "old_name", "loc_name", "int_name", *(f"name:{x}" for x in LANGS), *(k for k in t if LATIN_NAME.fullmatch(k)))
                   for v in (t.get(k) or "").split(";")]
         others = [v.strip() for v in dict.fromkeys(others) if v.strip() and v != t["name"]]
         ele = re.match(r"\d+", t.get("ele", ""))

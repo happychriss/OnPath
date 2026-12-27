@@ -2,7 +2,7 @@ import { COVERAGE } from "./coverage.js";
 
 // The rows in the form of Photon's answer (GeoJSON), which the app already reads; "exact" is ours: false = only similar.
 const TAGS = {
-  street: ["highway", "residential"], address: ["place", "house"], peak: ["natural", "peak"], hut: ["tourism", "alpine_hut"], train: ["railway", "station"],
+  street: ["highway", "residential"], address: ["place", "house"], peak: ["natural", "peak"], hut: ["tourism", "alpine_hut"], bivouac: ["tourism", "wilderness_hut"], train: ["railway", "station"],
   restaurant: ["amenity", "restaurant"], cafe: ["amenity", "cafe"], bar: ["amenity", "bar"], fast_food: ["amenity", "fast_food"], hotel: ["tourism", "hotel"],
   guest_house: ["tourism", "guest_house"], hostel: ["tourism", "hostel"], museum: ["tourism", "museum"], camping: ["tourism", "camp_site"], castle: ["historic", "castle"],
   attraction: ["tourism", "attraction"], church: ["amenity", "place_of_worship"], airport: ["aeroway", "aerodrome"],

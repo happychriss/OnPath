@@ -21,7 +21,7 @@ const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side b
 const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
 const joins = (w) => [...JOIN].some((j) => j.length > 2 && oneMistake(w, j)); // "an derE rms"
 const EAT = "restaurant cafe bar fast_food bakery", STAY = "hotel guest_house hostel";
-const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut", "hutte rifugio refuge"], ["peak", "gipfel peak"], ["museum attraction castle church", "attraktion attraction sehenswurdigkeit sehenswurdigkeiten sight"],
+const KINDS = new Map([["train", "bahnhof gare stazione station estacion estacao gara stanica nadrazi dworzec stasjon halt zastavka railway tram jernbanestasjon ferroviaria"], ["hut bivouac", "hutte rifugio refuge"], ["peak", "gipfel peak"], ["museum attraction castle church", "attraktion attraction sehenswurdigkeit sehenswurdigkeiten sight"],
   [EAT, "restaurant gasthaus gasthof ristorante trattoria pizzeria cafe restaurante restoran restorant kafe مطعم رستوران كافيه مقهى מסעדת מסעדה קפה ռեստորան რესტორანი"], [STAY, "hotel فندق מלון"], ["bakery cafe", "backerei boulangerie bakery panaderia padaria panetteria"], ["museum attraction castle", "museum musee museo muzeum"],
   // "Schloss Rambouillet" is "Château de Rambouillet" on the map, "Flughafen Bologna" is "Aeroporto di Bologna"
   ["castle museum attraction", "schloss burg festung castle chateau castello castillo castell castelo kasteel zamek hrad slot slott palais palast palace palazzo palacio"],
