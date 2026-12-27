@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Reader, search } from "../src/search.js";
+import { parts, Reader, search } from "../src/search.js";
 import worker from "../src/index.js";
 import { measure, report } from "../src/page.js";
 
@@ -150,6 +150,15 @@ test("house numbers of other countries: between two known ones, in wide digits, 
   assert.deepEqual([between.name, between.lat.toFixed(4), between.lon.toFixed(4)], ["Mittelstraße 18", "51.1726", "6.9367"]);
   assert.equal((await ask("Mittelstr. 19, Hilden")).rows[0].name, "Mittelstraße", "the odd numbers are not known");
   for (const q of ["中山路 ５號, 元朗區", "中山路5号, 元朗區", "中山路12巷5號 YUEN LONG DISTRICT"]) assert.equal((await ask(q)).rows[0]?.number, "5號", q);
+});
+
+test("of several numbers one is the house, the others are the street's", () => {
+  for (const [text, number, named] of [["10458 147 ST NW, EDMONTON", "10458", "147 st nw edmonton"], ["12210 16e Avenue, Montréal", "12210", "16e avenue montreal"], ["Straße des 17. Juni 135, Berlin", "135", "strasse des 17 juni berlin"],
+    ["25 de Mayo 31, Pirarajá", "31", "25 de mayo piraraja"], ["Bulevar 26 de Marzo 3471, Montevideo", "3471", "bulevar 26 de marzo montevideo"], ["Ang Mo Kio Avenue 1 303, Singapore", "303", "ang mo kio avenue 1 singapore"],
+    ["Mittelstr. 40, 40721 Hilden", "40", "mittelstrasse hilden"], ["Mittelstr. 12-14, Hilden", "12", "mittelstrasse hilden"], ["Mittelstr. 5 a, Hilden", "5a", "mittelstrasse hilden"], ["Mittelstr. 5 40721, Hilden", "5", "mittelstrasse hilden"], ["12 Rue des Clefs, 68000 Colmar", "12", "rue des clefs colmar"]]) {
+    const p = parts(text);
+    assert.deepEqual([p.number, p.named.join(" ")], [number, named], text);
+  }
 });
 
 test("a hamlet and a lake are found by name from far away", async () => {

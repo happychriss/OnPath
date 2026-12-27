@@ -177,9 +177,14 @@ export function parts(asked) {
   }
   // "12345 Main St, Denver": in America the house number has up to five digits, a postcode stands before a town instead
   if (at !== 0 && /^\s*\d{4,5}\s.*\b(street|st|road|rd|avenue|ave|drive|dr|lane|ln|court|ct|circle|cir|way|boulevard|blvd|parkway|pkwy|highway|hwy|place|pl|terrace|ter|trail|trl)\b/i.test(text)) at = 0;
+  // of several numbers before the comma one is the house, the others belong to the street: "10458 147 St, Edmonton", "Straße des 17. Juni 135, Berlin"
+  const street = text.split(",", 1)[0], cut = house ? all.length : text.includes(",") && !/\d\s*[-–/]\s*\d/.test(street) ? queryWords(street).length : 0;
+  const several = all.flatMap((t, i) => (i < cut && /^\d{1,3}[a-z]?$/.test(t) || i < cut && (i === 0 || i === cut - 1) && /^\d{4,5}$/.test(t) ? [i] : []));
+  if (several.length > 1 && !house) at = several[0] === 0 && !JOIN.has(all[1]) ? 0 : several.at(-1);
+  const names = new Set(several.length > 1 ? several.filter((i) => i !== at && all[i].length < 5) : []);
   let number = at >= 0 ? all[at] : null, skip = at;
   if (number && /^[a-z]$/.test(all[at + 1] ?? "") && all.length > at + 1 && /\d\s?[a-z]\s*(,|$)/i.test(text)) { number += all[at + 1]; skip = at + 1; }
-  const named = all.filter((t, i) => (at < 0 || i < at || i > skip) && !/^\d{4,}$/.test(t) && !(number && /^\d+[a-z]?$/.test(t)));
+  const named = all.filter((t, i) => (at < 0 || i < at || i > skip) && (names.has(i) || !/^\d{4,}$/.test(t) && !(number && /^\d+[a-z]?$/.test(t))));
   return { number, named };
 }
 
