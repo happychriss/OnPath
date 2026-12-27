@@ -173,7 +173,7 @@
     <string name="maps_first_why_slow">Die Daten kommen gerade langsam an.</string>
     <string name="maps_first_why_loading">Damit dein Standort auf deinem Handy bleibt, laden wir jetzt die Karte herunter.</string>
     <string name="maps_first_why_offline">Damit dein Standort auf deinem Handy bleibt, lädt OnPath die Karte herunter, sobald du online bist.</string>
-    <string name="maps_first_why_sent">Übertragen wird dabei nur deine ungefähre Gegend (größer als 5 × 5 km), niemals dein genauer Standort.</string>
+    <string name="maps_first_why_sent">Für Karten und Suche geht nur dein ungefährer Standort an unseren Server, auf etwa 3 × 3 km gerundet, niemals dein genauer Standort.</string>
     <string name="maps_why_one">Die Karte fehlt noch auf deinem Handy. Einmal geladen, kannst du sie auch ohne Netz nutzen.</string>
     <string name="maps_why_routing">Mit den Routendaten berechnet OnPath deine Route direkt auf dem Handy, auch ohne Netz.</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>

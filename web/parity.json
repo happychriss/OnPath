@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f"
+      "blob": "c9133aa692a1b8032413898b04d1e28a3f623eb2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "da33cbdbcced8da9f5f3664b48d518fb282f4104"
+      "blob": "d7ad46522d08a72ca017e5b5ba7397efa32a3ec5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -370,14 +370,14 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
-      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-25 app only: the note before the first online search (SearchUi.onlineNote) – the planner sends the rounded map centre, not a location · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike",
+      "what": "the empty search (recentSection, owner compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-12-27 the note before the first online search is gone (Chriss): neither side shows one · 2026-12-26 resultSubtitle with the second name: WebSearch.subtitle, changed alike",
       "web": [
         "web/app/src/pinmenu.ts",
         "web/app/src/search.ts",
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "98ba7adbfcce7db8052d434e7f100704305116f6"
+      "blob": "beb00c4d187c1461ec69eb3c07b8c55f97f12ca8"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -451,7 +451,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f"
+      "blob": "c9133aa692a1b8032413898b04d1e28a3f623eb2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -459,7 +459,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "a834e6b63a33e8a9b0a5982d881f83f79839148d"
+      "blob": "47fcad41bb4f995b27faff024b4470205a8f91a5"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
@@ -3973,7 +3973,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "53c250d4b5725b7f80692d36e67e6202b760e33f",
+      "blob": "c9133aa692a1b8032413898b04d1e28a3f623eb2",
       "perf": [
         "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "* The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet",
@@ -4615,7 +4615,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/search/OwnSearch.kt": {
-      "blob": "a3993ab28ee17c14e3c371755c81d75c5710ade3",
+      "blob": "77d405d76c29d293c9d1dcd76e358b9fd14c1839",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val (mine, coverage) = try { own.answer(query, lat, lon, limit) } catch (e: Exception) {",
@@ -4627,7 +4627,7 @@
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> = answer(query, lat, lon, limit).places",
         "const val TIMEOUT_MS = 2_500",
         "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String =",
-        "PhotonProvider.urlOf(base, query, limit) + \"&lat=${coarse(lat)}&lon=${coarse(lon)}\""
+        "PhotonProvider.urlOf(base, query, limit) + \"&lat=${coarseLat(lat)}&lon=${coarseLon(lat, lon)}\""
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/PlaceCancel.kt": {
