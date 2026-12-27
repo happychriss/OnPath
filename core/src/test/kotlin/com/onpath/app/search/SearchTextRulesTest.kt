@@ -155,6 +155,8 @@ class SearchTextRulesTest {
         }
         // „Dom“ stays a church (captain: no Slovenian hut word), names of a cathedral find it
         assertTrue("hut" !in QueryMeaning(listOf("dom")).kinds)
+        assertEquals("Hohe Domkirche Sankt Petrus", rank("Dom", pl("Groß Sankt Martin", "church", 50.9376, 6.9603),
+            pl("Hohe Domkirche Sankt Petrus", "church", 50.9413, 6.9583, alt = listOf("Kölner Dom")), lat = 50.9375, lon = 6.9603).first().place.name)
         // a beer garden moves the other bars back, it does not drop them; the station called „Hauptbahnhof“ first
         val beer = rank("Biergarten", pl("Zum Hirsch", "bar", 47.5, 11.0), pl("Biergarten Seehaus", "restaurant", 47.52, 11.0))
         assertEquals(listOf("Biergarten Seehaus", "Zum Hirsch"), beer.map { it.place.name })
