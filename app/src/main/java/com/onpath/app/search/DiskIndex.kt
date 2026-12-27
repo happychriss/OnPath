@@ -224,11 +224,15 @@ class DiskIndex internal constructor(
         val nq = qTokens.size
         val kinds = q.category?.kinds
         val qKinds = qTokens.map { SearchText.kindsFor(it) }
+        val meant = qTokens.map { SearchText.kindsMeant(it) }
+        val noneMeant = meant.all { it.isEmpty() }
         val queryKinds = qKinds.flatten().toSet()
         val nk = w.kinds.size
         val inCategory = BooleanArray(nk) { kinds == null || w.kinds[it] in kinds }
         val inQueryKinds = BooleanArray(nk) { w.kinds[it] in queryKinds }
         val kindNamed = Array(nq) { t -> BooleanArray(nk) { w.kinds[it] in qKinds[t] } }
+        val kindMeant = Array(nq) { t -> BooleanArray(nk) { w.kinds[it] in meant[t] } }
+        val leads = BooleanArray(nk) { w.kinds[it] in SearchRanking.EXACT_NAME_LEADS }
         val boost = DoubleArray(nk) { SearchKinds.boost(w.kinds[it], w.subs[it]) }
         // how each query word matches each word of the vocabulary (Match ordinal; higher = better)
         val match = Array(nq) { t -> val qt = qTokens[t]; ByteArray(w.vocab.size) { v -> SearchText.matchWord(qt, w.vocab[v]).ordinal.toByte() } }
@@ -244,12 +248,16 @@ class DiskIndex internal constructor(
                 var sum = 0.0
                 var allPrefix = true
                 var ok = true
+                var allWhole = true
                 for (t in 0 until nq) {
                     var bestOrd = 0
                     val m = match[t]
                     for (j in w.wordStart[i] until w.wordStart[i + 1]) { val o = m[w.words[j]].toInt(); if (o > bestOrd) bestOrd = o }
                     var best = SCORES[bestOrd]
-                    if (best < PREFIX_SCORE && kindNamed[t][kc]) best = maxOf(best, 0.7)
+                    if (best < 1.0) allWhole = false
+                    if (kindMeant[t][kc]) best = 1.0
+                    else if (best < PREFIX_SCORE && kindNamed[t][kc]) best = maxOf(best, 0.7)
+                    else if (best < 1.0 && meant[t].isNotEmpty() && !leads[kc]) allPrefix = false
                     if (best == 0.0) { ok = false; break }
                     if (best < PREFIX_SCORE) allPrefix = false
                     sum += best
@@ -257,11 +265,10 @@ class DiskIndex internal constructor(
                 if (!ok) continue
                 var score = sum / nq
                 tier = if (allPrefix) 2 else 1
-                when (fullNameMatch(w, i, nq, match, exactId)) {
-                    // a shop / POI named exactly like the query counts as „starts with“ (SearchRanking.textMatch, owner's Pixel 8)
-                    2 -> if (w.kinds[kc] in SearchRanking.EXACT_NAME_LEADS) { score += 0.35; tier = 3 } else { score += 0.15; tier = maxOf(tier, 2) }
-                    1 -> { score += 0.15; tier = maxOf(tier, 2) }
-                }
+                // a shop / POI named exactly like the query counts as „starts with“ (SearchRanking.textMatch, owner's Pixel 8)
+                val full = fullNameMatch(w, i, nq, match, exactId)
+                if (full == 2 && leads[kc]) { score += 0.35; tier = 3 }
+                else if (SearchRanking.nameBonus(w.kinds[kc], meant, allWhole, full > 0)) { score += 0.15; if (noneMeant) tier = maxOf(tier, 2) }
                 text = score
             }
             val d = Geo.distance(q.refLat, q.refLon, w.lat[i], w.lon[i])

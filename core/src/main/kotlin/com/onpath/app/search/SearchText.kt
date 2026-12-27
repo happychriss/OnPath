@@ -119,6 +119,19 @@ object SearchText {
         return m
     }
 
+    /**
+     * The kinds the whole typed word [q] stands for: a place of such a kind counts as much as one with the word in its name
+     * ([SearchRanking.textMatch]; Chriss: „bahnhof“ showed bus stops 11 km away before the station next door, which is
+     * just named like its town). Empty for a word that is no kind, for the beginning of one, and for words of the
+     * landscape („berg“, „joch“, „ort“, „weg“): they are parts of names. „Hütte“ means huts, not shelters.
+     */
+    fun kindsMeant(q: String): Set<String> {
+        val k = kindWords[q] ?: return emptySet()
+        return k - LANDSCAPE - (if ("hut" in k) setOf("shelter", "bivouac") else emptySet())
+    }
+
+    private val LANDSCAPE = setOf("peak", "saddle", "place", "trail")
+
     /** Kinds named by query word [q] (exact, or prefix for 4+ letters). */
     fun kindsFor(q: String): Set<String> {
         kindWords[q]?.let { return it }

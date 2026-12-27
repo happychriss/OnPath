@@ -284,20 +284,29 @@ object SearchRanking {
     val ORDER: Comparator<SearchHit> = compareBy<SearchHit> { it.part }.thenByDescending { it.tier }
         .thenByDescending { it.score + if (it.nearRoute) NEAR_ROUTE_BONUS else 0.0 }
 
-    /** Text score 0..~1.35 and tier, or null when the entry does not match every query word. */
+    /**
+     * Text score 0..~1.35 and tier, or null when the entry does not match every query word. A typed word for a kind
+     * ([SearchText.kindsMeant]: „Bahnhof“, „Sessellift“, „Pizzeria“) fits a place of that kind like a word of its name, so
+     * the distance decides; for any other place only the whole word counts so much („Bahnhofstraße“ is just a beginning).
+     */
     fun textMatch(qTokens: List<String>, qFull: String, e: OfflineIndex.Entry,
-                  qKinds: List<Set<String>> = qTokens.map { SearchText.kindsFor(it) }): Pair<Double, Int>? {
+                  qKinds: List<Set<String>> = qTokens.map { SearchText.kindsFor(it) },
+                  meant: List<Set<String>> = qTokens.map { SearchText.kindsMeant(it) }): Pair<Double, Int>? {
         if (qTokens.isEmpty()) return 0.0 to 1
         var sum = 0.0
         var allPrefix = true
         var own = false
+        var allWhole = true
         for ((qi, q) in qTokens.withIndex()) {
             var best = 0.0
             for (w in e.words) {
                 val m = SearchText.matchWord(q, w).score
                 if (m > best) { best = m; if (m == 1.0) break }
             }
-            if (best < SearchText.Match.PREFIX.score && e.place.kind in qKinds[qi]) best = maxOf(best, 0.7)
+            if (best < 1.0) allWhole = false
+            if (e.place.kind in meant[qi]) best = 1.0
+            else if (best < SearchText.Match.PREFIX.score && e.place.kind in qKinds[qi]) best = maxOf(best, 0.7)
+            else if (best < 1.0 && meant[qi].isNotEmpty() && e.place.kind !in EXACT_NAME_LEADS) allPrefix = false
             if (best > 0.0) own = true
             if (best < SearchText.Match.PREFIX.score) for (w in e.country) if (w.startsWith(q))
                 best = maxOf(best, (if (w == q) SearchText.Match.EXACT else SearchText.Match.PREFIX).score)
@@ -313,10 +322,17 @@ object SearchRanking {
             // that starts with it – the distance decides (owner's Pixel 8: „Olive“ 11.6 km and cafés 487 km away
             // came before „Restaurant Olive“ in 470 m)
             e.place.kind in EXACT_NAME_LEADS && e.fullNames.any { it == qFull } -> { score += 0.35; tier = 3 }
-            e.fullNames.any { it.startsWith(qFull) } -> { score += 0.15; tier = maxOf(tier, 2) }
+            nameBonus(e.place.kind, meant, allWhole, e.fullNames.any { it.startsWith(qFull) }) -> { score += 0.15; if (meant.all { it.isEmpty() }) tier = maxOf(tier, 2) }
         }
         return score to tier
     }
+
+    /**
+     * Whether a name gets the extra points for the typed words: it [starts] with them, or – with a word for a kind among
+     * them – has them all as whole words in any order („Pizzeria Francesco“, „Francesco Pizzeria“) and is of that kind.
+     */
+    fun nameBonus(kind: String, meant: List<Set<String>>, allWhole: Boolean, starts: Boolean): Boolean =
+        if (meant.all { it.isEmpty() } || kind in EXACT_NAME_LEADS) starts else (starts || allWhole) && meant.any { kind in it }
 
     /** The kinds whose name equal to the query leads over every other hit ([textMatch]): places to go to, not shops. */
     val EXACT_NAME_LEADS = setOf("place", "peak", "saddle")
@@ -327,7 +343,10 @@ object SearchRanking {
     /** An offline address hit as a [SearchHit] (same score scale as names: text, kind boost, distance). */
     fun addressHit(a: AddressHit, q: SearchQuery): SearchHit {
         val d = Geo.distance(q.refLat, q.refLon, a.place.lat, a.place.lon)
-        return SearchHit(a.place, 100.0 * a.text + SearchKinds.boost(a.place.kind, a.place.sub) - distancePenalty(d), a.tier, d, false, part = a.part)
+        // „bahnhof“ alone means stations: the „Bahnhofstraße“ only begins with it
+        val words = SearchText.tokens(q.text)
+        val begins = words.isNotEmpty() && words.all { SearchText.kindsMeant(it).isNotEmpty() } && !SearchText.tokens(a.place.name).containsAll(words)
+        return SearchHit(a.place, 100.0 * a.text + SearchKinds.boost(a.place.kind, a.place.sub) - distancePenalty(d), if (begins) 1 else a.tier, d, false, part = a.part)
     }
 
     fun rank(entries: List<OfflineIndex.Entry>, q: SearchQuery, addresses: List<AddressHit> = emptyList()): List<SearchHit> {
@@ -336,12 +355,13 @@ object SearchRanking {
         val qFull = qTokens.joinToString(" ")
         val kinds = q.category?.kinds
         val qKinds = qTokens.map { SearchText.kindsFor(it) }
+        val meant = qTokens.map { SearchText.kindsMeant(it) }
         val queryKinds = qKinds.flatten().toSet()
         val cand = ArrayList<SearchHit>()
         for (e in entries) {
             if (kinds != null && e.place.kind !in kinds) continue
             if (qTokens.isNotEmpty() && e.place.name == null && e.place.kind !in queryKinds) continue
-            val (text, tier) = textMatch(qTokens, qFull, e, qKinds) ?: continue
+            val (text, tier) = textMatch(qTokens, qFull, e, qKinds, meant) ?: continue
             val d = Geo.distance(q.refLat, q.refLon, e.place.lat, e.place.lon)
             val score = 100.0 * text + SearchKinds.boost(e.place.kind, e.place.sub) - distancePenalty(d)
             cand += SearchHit(e.place, score, tier, d, false)
