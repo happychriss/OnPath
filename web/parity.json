@@ -411,12 +411,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
-      "what": "the one floating card: title + time, bar, status, texts, question / answer, hint, buttons 43 : 57 (one alone full width, stacked when a word does not fit); on a guarded card no tap before it stood still for half a second – floatcard.ts",
+      "what": "the one floating card: title + time, bar, status, texts, question / answer, hint, buttons 43 : 57 (app only: a longer main label takes what the way out does not need, and the time may stand in the status line; one alone full width, stacked when a word does not fit); on a guarded card no tap before it stood still for half a second – floatcard.ts",
       "web": [
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "2d16e734fbc30f491c747bcc82cae07236ebedf4"
+      "blob": "1991f2925d2694618bf69a56c1e4342b82a43991"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -509,7 +509,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "64bb11db4934d51c2166ff16de41a9d8ae9300c3"
+      "blob": "0ec0a0f6740b5110236c00ad8ab96d382525364a"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -1237,7 +1237,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/OfflineReady.kt": {
-      "blob": "4bcd4e8546cd1b9b00030e7b799e01a039cf6b99",
+      "blob": "6422e521c8df57a68b7e7d5a96c77a62c75072fc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/PinMenuPlace.kt": {

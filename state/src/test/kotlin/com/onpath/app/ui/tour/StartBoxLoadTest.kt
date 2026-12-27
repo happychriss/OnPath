@@ -28,7 +28,7 @@ class StartBoxLoadTest {
         assertTrue("no megabytes known: the calm bar, never the steps' share by time", l.running && l.percent == 0)
         assertNull("no size known: no line, never a count of areas (Chriss 2026-12-26)", l.line)
         assertEquals("the time at the bar's right end", "Noch ca. 2 Min.", l.barLabel)
-        assertNull(l.offlineTitle)
+        assertTrue(!l.offline)
         assertTrue(!l.paused)
         val mb = 1_048_576L
         val half = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 75, null).copy(amount = com.onpath.app.ui.LoadAmount(242 * mb, 117 * mb)))!!
@@ -47,12 +47,11 @@ class StartBoxLoadTest {
         assertNull("a late step says no time", late.barLabel)
     }
 
-    @Test fun withoutANetworkTheBarIsGreyAndTheSentenceSaysWhatIsHere() {
+    @Test fun withoutANetworkNothingMoves() {
         val l = StartBoxLoad.of(ui(MapLoadUi.Kind.OFFLINE, 60, null).copy(amount = com.onpath.app.ui.LoadAmount(100, 43)))!!
-        assertTrue(l.paused && !l.running)
+        assertTrue(l.paused && !l.running && !l.loading && l.offline)
         assertEquals("it stands at what is here", 43, l.percent)
-        assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", l.offlineTitle)
-        assertNull("the count is in the sentence", l.line)
+        assertNull("no amount: nothing comes", l.line)
         assertNull("paused: no time", l.barLabel)
     }
 
