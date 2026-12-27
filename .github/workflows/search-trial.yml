@@ -17,10 +17,10 @@ on:
         description: "quality: numbers of earlier runs whose names are used again (nothing is downloaded anew; several, separated by spaces, for Europe and the world) · time: the run with the questions · deploy: the quality run whose index is used"
         required: false
       countries:
-        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; world = every part of extracts.txt outside Europe, or a list of parts as [\"japan\",\"brazil\"]: only the names)"
+        description: "quality: only these countries, to try a change (LI:europe/liechtenstein/liechtenstein …, paths as on download.geofabrik.de; world = every part of extracts.txt outside Europe, or a list of parts as [\"japan\",\"brazil\"]: only the names; ask = only the questions, to the index of the run in reuse)"
         required: false
       before:
-        description: "quality: an earlier quality run for comparison: its questions are asked again (GeoNames changes daily, and with it the lists and their halves), Europe's also to its index with main's search"
+        description: "quality: an earlier quality run for comparison: its questions are asked again (GeoNames changes daily, and with it the lists and their halves)"
         required: false
       version:
         description: "switch, time: the version that deploy named (time without it: the one online)"
@@ -242,6 +242,7 @@ jobs:
         with:
           node-version: "24"
       - name: Names of the earlier runs
+        if: inputs.countries != 'ask'
         env:
           GH_TOKEN: ${{ github.token }}
           RUNS: ${{ inputs.reuse || github.run_id }}
@@ -258,14 +259,16 @@ jobs:
         with:
           name: search-questions
           path: data
-      - if: inputs.before != ''
+      - if: inputs.countries == 'ask'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: search-index
-          path: before
-          run-id: ${{ inputs.before }}
+          pattern: search-{index,lists}
+          merge-multiple: true
+          path: index
+          run-id: ${{ inputs.reuse }}
           github-token: ${{ github.token }}
-      - name: Index, then the questions
+      - name: Index
+        if: inputs.countries != 'ask'
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -277,6 +280,9 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" tools/search-trial/build_index.py index towns data/*.places.tsv | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index peaks $(ls data/*.tsv | grep -E "/[A-Za-z_-]+(\.stations|\.sights)?\.tsv$" | grep -vE "/(questions|overture|sights|world)\.tsv$") | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/search-trial/build_index.py index shards | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The questions
+        run: |
+          set -euo pipefail
           ask() { node tools/search-trial/ask_questions.mjs index "$@"; }
           ask data/questions.tsv show > hits-1.txt & one=$!
           ask data/overture.tsv show > hits-2.txt & two=$!
@@ -284,25 +290,30 @@ jobs:
           wait $one $two
           { grep -h " · " hits-?.txt || true; }
           grep -hv " · " hits-?.txt | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ -d before ]; then
-            echo "The index before, with the same questions and the search of main:" | tee -a "$GITHUB_STEP_SUMMARY"
-            git fetch -q --depth 1 origin main && git worktree add -q "$RUNNER_TEMP/main" FETCH_HEAD
-            for list in questions overture sights; do node "$RUNNER_TEMP/main/tools/search-trial/ask_questions.mjs" before "data/$list.tsv" | tee -a "$GITHUB_STEP_SUMMARY"; done
-          fi
           if [ -f data/world.tsv ]; then # every country by itself, four lists side by side
             awk -F'\t' '{ cc = substr($1, index($1, ", ") + 2, 2); if (!(cc in at)) at[cc] = n++ % 4; print > ("world-" at[cc] ".tsv") }' data/world.tsv
             for k in 0 1 2 3; do ask world-$k.tsv near show > world-$k.txt & done; wait
             ask tools/search-trial/questions-known.tsv show | tee -a "$GITHUB_STEP_SUMMARY" # well-known places, asked from near by and from Hilden
-            cat world-?.txt | grep " · " | awk '/^(town|village), (US|CA|NZ|ZA|JP|KR|RU|MX|PE|CO|KE|TR|IL)[ ,]/ || NR % 40 == 1' || true
+            cat world-?.txt | grep " · " | awk '/^restaurant/ || /^(town|village), (US|CA|NZ|ZA|JP|KR|RU|MX|PE|CO|KE|TR|IL)[ ,]/ || NR % 40 == 1' || true
             cat world-?.txt | grep -v " · " > index/world-hits.txt
             grep -v " from Hilden " index/world-hits.txt
             grep cost index/world-hits.txt | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 -m venv "$RUNNER_TEMP/venv"
             "$RUNNER_TEMP/venv/bin/pip" install -q "scipy==1.18.1" "numpy==2.5.3"
             "$RUNNER_TEMP/venv/bin/python" tools/search-trial/release.py index/world-hits.txt index/countries.tsv index/coverage.js | tee -a "$GITHUB_STEP_SUMMARY"
             cat index/coverage.js; echo
           fi
           ask tools/search-trial/examples.txt | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: inputs.countries == ''
+      - if: ${{ !cancelled() && inputs.countries == '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: search-lists # for asking again; not online
+          path: |
+            index/*.bin.gz
+            index/countries.tsv
+          retention-days: 14
+          compression-level: 0
+      - if: ${{ !cancelled() && inputs.countries == '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: search-index

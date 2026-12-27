@@ -607,7 +607,9 @@ def build_shards(out):
         first[w[0]].append(w)
     for p, words in first.items():
         cut(p, words)
-    heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN}
+    # a town of a thousand that is called just so keeps the word, unless even more important names than hamlets and ponds share it ("Rybnik", "San")
+    known, towns = Counter(w for it in ITEMS if it["imp"] >= RARELY for w in it["words"]), {normalize(n) for it in ITEMS if it["imp"] >= 30 and it["kind"] in CLASS_IMP for n in it["name"].split(" / ")}
+    heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN and (known[w] > HEAVY or w not in towns)}
     keys, packs, place, length = sorted(pieces), Packs(out, "pieces"), array("I"), array("I")
     with get_context("fork").Pool(maxtasksperchild=40) as pool:
         for data in pool.imap(write_piece, ((os.path.join(out, k + ".tmp"), k, pieces[k]) for k in keys), chunksize=8):
