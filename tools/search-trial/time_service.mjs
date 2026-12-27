@@ -56,5 +56,18 @@ for (const [name, more] of [["the app's question", ""], ["the same, as after a s
   }
   if (!more) for (const [group, ms] of [...groups].sort()) line(`  ${group}`, ms);
 }
+// where the time goes: each step of the slowest ones, everything read anew, near by and for a journey planned at home
+const world = (await readFile(list.replace(/[^/]*$/, "world.tsv"), "utf8").catch(() => "")).split("\n").map((l) => l.split("\t")).filter((q) => q[1] === "dev" && /^(address|restaurant)/.test(q[0]));
+const abroad = Array.from({ length: Math.min(60, world.length) }, (_, i) => world[Math.floor(i * world.length / 60)]);
+for (const [name, some, from] of [["Europe, anew, near by", questions.filter((_, i) => i % 3 === 0)], ["the world, anew, near by", abroad], ["the world, anew, from Hilden", abroad, HILDEN], ["the world, again, from Hilden", abroad, HILDEN, true]]) {
+  const all = [];
+  for (const [group, , text, , , lat, lon] of some) {
+    const a = await ask(`/search?q=${encodeURIComponent(text)}${from ?? `&lat=${lat}&lon=${lon}`}${name.includes("anew") ? "&cold=1" : ""}`);
+    if (a.ok) all.push({ ...a, group, text, trial: JSON.parse(a.text).trial });
+  }
+  line(name, all.map((a) => a.ms));
+  for (const what of ["reads", "kB"]) { const v = all.map((a) => a.trial[what]).sort((a, b) => a - b); if (v.length) console.log(`  ${what.padEnd(32)}${String(v.length).padStart(4)}  median ${v[v.length >> 1]}, 9 of 10 under ${v[Math.floor(v.length * 0.9)]}, most ${v.at(-1)}`); }
+  for (const a of all.sort((x, y) => y.ms - x.ms).slice(0, 12)) console.log(`  ${a.ms.toFixed(0)} ms, storage ${a.trial.ms} ms, ${a.trial.reads} reads, ${a.trial.kB} kB · ${a.group} · ${a.text} · ${a.trial.steps.map((s) => `${s.name} ${s.reads}: ${s.ms}`).join(", ")}`);
+}
 for (const q of ["Restaurant Olive in Hilden", "Mittelstraße 40 Hilden", "Meraan"]) console.log(`${q}: ${(await ask(`/api/?q=${encodeURIComponent(q)}${HILDEN}`)).text.slice(0, 2500)}`);
 if (failed) { console.log(`${failed} failed`); process.exit(1); }

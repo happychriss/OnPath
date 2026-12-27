@@ -15,6 +15,7 @@ const GREAT = 60;        // a city of a million: no typing mistake hides a town 
 const FAR = { km: 3000, imp: 38 }; // a place of less than 6,000 people on another continent: hardly what somebody means who writes a name nearly right
 const ROWS = 10;
 const AROUND_KM = 50, KNOWN_TOWN = 50; // a name without its town: how far it may be; a town of 100,000 is meant also from far away
+const MOST_READS = 40; // of one question: what is only tried because nothing fits yet ends here (six are read side by side, about 40 ms each time)
 const HOUSE_READS = 6; // pieces of streets whose house numbers are read, side by side
 // words that need not match (the same list as JOIN in build_index.py): they join the others, or name a kind that the name itself may leave out
 const JOIN = new Set("in im am an der die das den von vom bei zu zum zur le la les de du des et il lo di del della al the of at da do dos das el los las".split(" "));
@@ -213,11 +214,12 @@ export async function search(text, near, reader) {
  *  understood, or near the person if none was, as approximate rows behind the best town. A street only without a town: most towns have a Main Street. */
 async function withoutTown(rows, name, near, reader) {
   const town = rows.find((r) => r.imp >= KNOWN_TOWN || km(near.lat, near.lon, r.lat, r.lon) < 2 * AROUND_KM), from = town ?? near;
-  const found = (await find(name, from, reader)).filter((r) => r.exact && r.kind !== "place" && !(town && (r.kind === "street" || r.kind === "address")) && km(from.lat, from.lon, r.lat, r.lon) < AROUND_KM);
+  const found = (await find(name, from, reader, true)).filter((r) => r.exact && r.kind !== "place" && !(town && (r.kind === "street" || r.kind === "address")) && km(from.lat, from.lon, r.lat, r.lon) < AROUND_KM);
   return [...rows.slice(0, 1), ...found.map((r) => ({ ...r, exact: false })), ...rows.slice(1)].slice(0, ROWS);
 }
 
-async function find(text, near, reader) {
+/** [strict]: only what is called just so near by – no mistakes, no further towns. */
+async function find(text, near, reader, strict = false) {
   const { number, named } = parts(text);
   let core = named.filter((t) => !JOIN.has(t));
   if (core.some((t) => t.length > 3)) core = core.filter((t) => t.length > 1); // "Viby J", "Jonavos m."
@@ -238,7 +240,9 @@ async function find(text, near, reader) {
   const strayed = (h, lat, lon) => (h.typos && km(near.lat, near.lon, lat, lon) > FAR.km ? 1 : 0); // a similar name on another continent
   const exact = (h, mask) => h.typos === 0 && (mask & must) === must;
   // a word for a kind is not looked up beside others: thousands of names say "Hotel"; the names that the others find tell
-  const dull = words.map((w) => KIND.has(w) && !alsoTown(w)), [{ common }] = await reader.step("lists", () => Promise.all(LISTS.map((l) => reader.where(l))));
+  const dull = words.map((w) => KIND.has(w) && !alsoTown(w)), own = Promise.all(cellsOf({ lat: near.lat, lon: near.lon }).slice(0, 2).map((c) => reader.area(c)));
+  own.catch(() => {}); // awaited below: the person's own surroundings are needed in any case, and wait for no word
+  const { common } = await reader.step("lists", () => reader.where(PIECES));
   // nor is "San" beside "Francisco"; of "San José" the word that fewer names have is, and of what stands behind the comma, the town, one as well
   const behind = new Set(text.includes(",") ? queryWords(text.slice(text.lastIndexOf(",") + 1)) : []), from = words.findLastIndex((w) => !behind.has(w)) + 1;
   // the town as it stands behind the comma, whole and without a mistake, before towns that are only like a word of the street ("Juan José Morosoli, Rocha")
@@ -249,20 +253,22 @@ async function find(text, near, reader) {
   const some = dull.includes(false) && words.some((w, b) => !dull[b] && full & 1 << b);
   const asks = (b) => !some || !dull[b], files = words.map(() => []), here = { lat: near.lat, lon: near.lon, mask: 0, value: 0 };
   const load = (keys) => Promise.all(words.map(async (w, b) => { files[b].push(...(await Promise.all(keys(w, b))).filter(Boolean)); }));
-  // the person's own surroundings are needed in any case
-  await reader.step("words", () => Promise.all([load((w, b) => (asks(b) ? [reader.pieceOf(w)] : [])), ...cellsOf(here).slice(0, 2).map((c) => reader.area(c))]));
+  await reader.step("words", () => Promise.all([load((w, b) => (asks(b) ? [reader.pieceOf(w)] : [])), own]));
   const mistakes = (w) => nearPieces(w, near).map((k) => reader.piece(k));
-  // nothing is called so: perhaps a mistake in the first letters
-  const open = words.map((w, b) => asks(b) && !KIND.has(w)), known = words.map((w, b) => files[b].some((names) => names.match(w, b === last, true).size));
+  // nothing is called so: perhaps a mistake in the first letters. Not when the town behind the comma is known: the other words are a name in
+  // it, and the names of an area are compared with their mistakes anyway. Each word costs eight reads.
+  const inTown = !strict && from > 0 && tail > 0 && matches().some((h) => isTail(h) && TOWNS.has(h.names.kindOf(h.i)));
+  const open = words.map((w, b) => !strict && !inTown && asks(b) && !KIND.has(w)), known = words.map((w, b) => files[b].some((names) => names.match(w, b === last, true).size));
   await reader.step("mistakes", () => load((w, b) => (open[b] && !known[b] ? mistakes(w) : [])));
   const rows = await look();
   // no name is exactly that: perhaps the word that is another name was meant differently ("Coma" for "Cima")
   const sure = rows.some((r) => r.exact && (r.begun ? r.imp + FAMOUS.begun >= GREAT : !r.town && bits(full) > 1 || r.imp + FAMOUS.whole >= GREAT));
   if (sure || !words.some((w, b) => open[b] && known[b] && nearPieces(w, near).length)) return finish(rows, number, reader, near);
-  await reader.step("mistakes", () => load((w, b) => (open[b] && known[b] ? mistakes(w) : [])));
+  let left = MOST_READS - reader.reads;
+  await reader.step("mistakes", () => load((w, b) => (open[b] && known[b] && (left -= nearPieces(w, near).length) >= 0 ? mistakes(w) : [])));
   return finish(await look(), number, reader, near);
 
-  async function look() {
+  function matches() {
     const found = [...hits(files, words, last).values()];
     // the pieces hold a common word also with the names that have it only among their other names
     const alias = dull.map((d, b) => new Set(some && d ? files.flat().flatMap((names) => [...names.match(words[b], b === last, true).keys()].flatMap((w) => [...names.post.subarray(names.postOff[w], names.postOff[w + 1])].map((i) => names.id[i]))) : []));
@@ -270,6 +276,11 @@ async function find(text, near, reader) {
       const said = tokens(h.names.name(h.i));
       dull.forEach((d, b) => { if (d && (alias[b].has(h.names.id[h.i]) || said.some((t) => t === words[b] || b === last && t.startsWith(words[b])))) h.mask |= 1 << b; });
     }
+    return found;
+  }
+
+  async function look() {
+    const found = matches();
 
     // with a house number a street is meant, unless the number belongs to the name
     const noStreet = (name) => (number && !tokens(name).includes(number) ? 5 : 0);
@@ -355,11 +366,11 @@ async function find(text, near, reader) {
     rows.push(...await areas(cells));
     // "Greer Drive" is not yet the "Greer Road" that another Burlington has
     const ways = number ? words.reduce((m, w, b) => (WAY.has(w) && w.length > 3 ? m | 1 << b : m), 0) : 0; // shorter ones are written out on the map
-    if (rows.some((r) => r.exact && (r.names.kindOf(r.i) !== "street" || (r.mask & ways) === ways))) return rows;
+    if (strict || rows.some((r) => r.exact && (r.names.kindOf(r.i) !== "street" || (r.mask & ways) === ways))) return rows;
     // many towns are called so and none of those had it: the next ones, the more so when a journey is planned at home ("中興里" in Taiwan)
     const next = [];
     for (const p of places) {
-      if (next.length === MORE_SPACES) break;
+      if (next.length === MORE_SPACES || reader.reads + 2 * next.length >= MOST_READS) break;
       if (!p.typos && !p.begun && spaces.some((s) => s.mask === p.mask) && ![...spaces, ...next].some((s) => km(s.lat, s.lon, p.lat, p.lon) < 5)) next.push(p);
     }
     const further = new Map();

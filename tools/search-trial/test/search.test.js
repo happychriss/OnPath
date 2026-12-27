@@ -193,13 +193,19 @@ test("the worker reads the index of its own version", async () => {
   assert.ok(log.length && log.every((k) => k.startsWith("77/")));
 });
 
-test("after a start one step for the words, one for a mistake in them, the areas and the house numbers; nothing is read twice", async () => {
+test("after a start one step for the words, one for a mistake in them, the areas and the house numbers; nothing is read twice, nor for a name nobody has more than the limit", async () => {
   const memory = new Map();
   const cold = (await ask("Mittelstraße 40 Hilden", memory, { lat: 46.5, lon: 11.3 })).reader; // asked from far away
   assert.deepEqual(cold.steps.map((s) => s.name), ["lists", "words", "areas", "house numbers"]);
   assert.deepEqual((await ask("Mittelstraße 40 Hilden", memory)).reader.steps.map((s) => s.name), ["house numbers"]);
   assert.deepEqual((await ask("Hliden")).rows[0].name, "Hilden");
   for (const q of ["Xilden", "ilden", "Ihlden", "Hhilden", "Hulden", "Hlden"]) assert.equal((await ask(q)).rows[0]?.name, "Hilden", q);
+  // a name nobody knows in a town that is known: no look for mistakes in the first letters, and a limit to what is read
+  const { rows, reader } = await ask("Qqqabel Xilden Wwwort, Hilden", new Map(), { lat: 46.5, lon: 11.3 });
+  assert.equal(rows[0]?.name, "Hilden");
+  assert.ok(!reader.steps.some((s) => s.name === "mistakes") && reader.reads <= 40, JSON.stringify(reader.steps));
+  assert.equal((await ask("Restaurnat Olvie, Hilden")).rows[0]?.name, "Restaurant Olive", "a mistake in the name is found in the area");
+  assert.equal((await ask("Olive, Hlden")).rows[0]?.name, "Restaurant Olive", "one in the town in the index");
 });
 
 test("the worker answers rows and its waits, and keeps the query out of the log when the index is missing", async (t) => {
