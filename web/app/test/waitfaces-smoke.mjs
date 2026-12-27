@@ -124,6 +124,35 @@ try {
     await p.evaluate(() => window.__areas.onBackground('ready\nready', false));
     g = await sign();
     check(!!g && g.text === (lang === 'de' ? 'Karte geladen' : 'Map loaded') && /green/.test(g.cls) && !g.turning, `${lang}: there – „Karte geladen“, green (${JSON.stringify(g)})`);
+    // on the test planner its „Test“ sign stands in the same corner: never one over the other (Chriss 2026-12-27)
+    // (a wide window: the tool bar leaves the corner free there)
+    if (vp.width > 700) await p.setViewportSize({ width: 1900, height: 900 });
+    await p.waitForTimeout(500);
+    const apart = await p.evaluate(() => {
+      document.querySelectorAll('.testpill').forEach((x) => { x.hidden = false; });
+      window.__areas.onBackground('ready\nready', false);
+      const a = document.getElementById('bgsign').getBoundingClientRect();
+      const over = [...document.querySelectorAll('.testpill')].filter((x) => x.offsetParent !== null).map((x) => x.getBoundingClientRect())
+        .some((b) => b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+      document.querySelectorAll('.testpill').forEach((x) => { x.hidden = true; });
+      return !over; });
+    await p.setViewportSize(vp);
+    await p.waitForTimeout(500);
+    await p.evaluate(() => { window.__areas.onBackground('building', false); window.__areas.onBackground('ready', false); }); // the moved map asked its own areas
+    check(apart, `${lang}: the sign and the „Test“ sign stand apart`);
+    // green 10 s, then grey until the map is touched (F-PLAN-33, the app's MapBackgroundState.touched): it stayed for good
+    // in the planner (Chriss 2026-12-27); a press on the sign itself is a press on the map under it
+    const press = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(200); };
+    const onMap = await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(); return [r.right - 40, r.top + r.height / 2]; });
+    await press(...onMap);
+    check(/green/.test((await sign())?.cls ?? ''), `${lang}: while green a touch leaves it`);
+    await p.waitForFunction(() => /grey/.test(document.getElementById('bgsign')?.className ?? ''), null, { timeout: 15_000 }).catch(() => {});
+    check(/grey/.test((await sign())?.cls ?? ''), `${lang}: grey after its ten seconds, without a touch it stays`);
+    const at = await p.evaluate(() => { const r = document.getElementById('bgsign').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await press(...at);
+    check(await sign() === null, `${lang}: grey – a press on it or the map takes it away`);
+    await p.waitForTimeout(700); // the twice-a-second look must not bring it back
+    check(await sign() === null, `${lang}: … and it stays away`);
     await p.evaluate(() => window.__areas.onBackground('failed', true));
     check(await sign() === null, `${lang}: the map's note says the failure – no sign beside it`);
     await p.evaluate(() => window.__areas.onBackground('', false));
