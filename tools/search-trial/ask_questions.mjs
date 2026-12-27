@@ -1,13 +1,13 @@
 // The hit rate of the search on question lists (questions.py, questions_overture.py):
-//   node ask_questions.mjs INDEX_DIR QUESTIONS.tsv [show] [near]
+//   node ask_questions.mjs INDEX_DIR QUESTIONS.tsv [show] [near | far]
 // Every group is counted twice: all questions, and those whose answer is in the index at all ("in the data": the right name,
 // and for an address its house number, within the distance that counts as found). "show" prints the misses of the dev half;
-// the test half is only ever counted. "near": asked only from about 30 km away, not also from far away.
+// the test half is only ever counted. "near": asked only from about 30 km away, not also from far away; "far": only from far away.
 // A list of plain lines (examples.txt) is not counted, its first rows are printed.
 import { open, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Names, queryWords, tokens, unpack } from "./src/names.js";
-import { cellsAround, KIND, parts, Reader, search } from "./src/search.js";
+import { cellsAround, houseIn, KIND, parts, Reader, search } from "./src/search.js";
 
 const [dir, list, ...flags] = process.argv.slice(2), HILDEN = { lat: 51.17, lon: 6.93 };
 const show = flags.includes("show");
@@ -53,8 +53,8 @@ async function known(kind, name, p, within) {
     if (poi) { if (named(names, name, p, within).length) return true; continue; }
     for (const i of named(names, words.join(" "), p, 5)) {
       if (!names.houseLen[i]) continue;
-      const from = at(names, i), houses = (await reader.houses(c, names.houseOff[i], names.houseLen[i])).split("\n").map((l) => l.split("\t"));
-      if (houses.some(([n, a, o]) => tokens(n).join("") === number && km(p, { lat: from.lat + a / 1e5, lon: from.lon + o / 1e5 }) < within)) return true;
+      const from = at(names, i), house = houseIn(await reader.houses(c, names.houseOff[i], names.houseLen[i]), number);
+      if (house && km(p, { lat: from.lat + house.at[0] / 1e5, lon: from.lon + house.at[1] / 1e5 }) < within) return true;
     }
   }
   return false;
@@ -73,6 +73,7 @@ for (const [group, half, text, ...n] of questions) {
   const street = kind === "address" && tokens(parts(right).named.at(-1) ?? "").join("");
   for (const [from, near] of [["30 km away", { lat: myLat, lon: myLon }], ["from Hilden", HILDEN]]) {
     if ((group.endsWith("no town") || flags.includes("near")) && near === HILDEN) continue; // nobody finds a street name in all of Europe
+    if (flags.includes("far") && near !== HILDEN) continue;
     const reader = new Reader(store, new Map(kept)), t = performance.now(), rows = await search(text, near, reader);
     cost.ms.push(performance.now() - t);
     cost.waits.push(reader.steps.length);

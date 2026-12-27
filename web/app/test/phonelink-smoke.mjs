@@ -132,6 +132,8 @@ const overlayGone = (page) => page.waitForFunction(() => !document.getElementByI
   const w = await page.evaluate(() => window.__waits());
   check(w.length === 1 && w[0].startsWith('overlay:'), `phone, link loading: one wait – the overlay (${JSON.stringify(w)})`);
   check(w.every((s) => s.replace(/^\w+: /, '').length <= 40), 'phone, link loading: its line is short (≤ 40 characters)');
+  // its way in (250 ms) done: the sheet under it is gone
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('sheet')).opacity === '0', null, { timeout: 3_000 }).catch(() => {});
   const card = await page.evaluate(() => {
     const c = document.getElementById('waitwin'); if (!c) return null;
     const r = c.getBoundingClientRect(), sheet = document.getElementById('sheet').getBoundingClientRect(), bar = document.getElementById('topbar').getBoundingClientRect();

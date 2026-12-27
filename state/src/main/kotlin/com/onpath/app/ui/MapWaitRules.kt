@@ -27,7 +27,7 @@ import com.onpath.strings.*
 data class MapLoadUi(
     /** What happens: the running step (PREPARING / LOADING / FINISHING) or why it waits / failed. */
     val kind: Kind,
-    /** 0..100 over all steps by their learned time ([OneBar]), for the time left – never drawn: the bar shows [loaded]. 100 = everything is there. */
+    /** The bar: 0..100 over building, loading and joining, each by its known time ([StepShares], [OneBar]); it never goes back (Chriss 2026-12-27). 100 = everything is there. */
     val percent: Int,
     /** Estimated seconds left; null = not estimable yet (no line). */
     val secondsLeft: Int?,
@@ -50,7 +50,9 @@ data class MapLoadUi(
     val here: Boolean = true,
     /** The phone's very first map: the window comes up as a sheet that says why OnPath loads it and what is sent ([com.onpath.app.ui.progress.FirstMapWhy]); „OK“ closes it, „Abbrechen“ stops the load. */
     val firstMap: Boolean = false,
-    /** A place's map nothing else needs: the window has „Abbrechen“ too ([MapLoadWait.stoppable]). */
+    /** The server built an area of this wait – also while the built map loads ([newBuild] is only the build itself). */
+    val newMap: Boolean = false,
+    /** A new map, or a place's nothing else needs: the window has „Abbrechen“ too ([MapLoadWait.stoppable]). */
     val stoppable: Boolean = false,
     /** The server builds the map for this place first (queued / building): the window says so (owner, Hinweistext 12). */
     val building: Boolean = false,
@@ -83,19 +85,7 @@ data class MapLoadUi(
     val retryZoneMin: Int = 0,
     /** No open area has the map server's answer yet: whether it builds them is not known – the box waits for it ([com.onpath.app.ui.progress.OneWait.ANSWER_MS]). */
     val unanswered: Boolean = false,
-    /** What the bar showed at most in this wait: it never goes back when more loads join in. */
-    val loadedMin: Int = 0,
 ) {
-    /**
-     * The bar: the megabytes here of all, as its line says them ([count]) – measured, never moved by time (captain 2026-12-26).
-     * Null = nothing is measured: the server prepares, or all bytes are here and are joined in – the calm bar runs. 100 only at the end.
-     */
-    val loaded: Int? get() = when {
-        percent >= 100 -> 100
-        amount == null || amount.got <= 0 || amount.exact && amount.got >= amount.known -> null
-        else -> amount.percent?.coerceAtLeast(loadedMin)
-    }
-
     /**
      * A limit of the map server holds the areas and no build can start (the doorman's `wait` "day" / "off", Chriss
      * 17:27–17:32): the paused window – grey bar, his words as its line; null = none holds them (at "hour" the
@@ -194,14 +184,14 @@ data class MapLoadUi(
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
         // while the server builds: title, the one text, the bar, how much it is – no step rows (owner)
-        if (newBuild) BUILD_TITLE else title, loaded ?: loadedMin, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
+        if (newBuild) BUILD_TITLE else title, percent, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
         bar = kind != Kind.FAILED,
         note = if (newBuild) buildText else listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
             why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
             .joinToString(" ").ifEmpty { null }, count = count,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null,
-        barLabel = barLabel, loads = loads, pieces = if (loaded == null && !paused) 1 else 0, pieceFill = -1f)
+        barLabel = barLabel, loads = loads)
 
     /**
      * The build notice from the first picture, in every running step (owner „das weiß man doch vorher“): one
@@ -253,11 +243,11 @@ data class MapLoadUi(
         }
 
         /**
-         * „Das dauert einmalig ein paar Minuten, danach geht das Laden für alle wesentlich schneller.“ – never a number (owner, Fassung C:
+         * „… Diese entsteht gerade zum ersten Mal, danach lädt sie für alle schnell.“ – never a number (owner, Fassung C:
          * the time left stands at the bar's right end, [barLabel]); the planner's WebWait says the same.
          */
         val BUILD_NEW_TEXT: String get() = Txt.s(Res.string.maps_build_new_few)
-        /** „Detailkarten für diese Gegend“ */
+        /** „Neue Karte für diese Gegend“ */
         val BUILD_TITLE: String get() = Txt.s(Res.string.maps_build_new_title)
         /** [buildNote]'s words – no time in them (owner, Fassung C: the time stands at the bar). */
         fun buildNoteOf(regions: Int, buildingAreas: Int): String =
@@ -304,12 +294,12 @@ object MapLoadWait {
         job.own != null || (viewWithoutDetail && job.why != CellWhy.HERE)
 
     /**
-     * „Abbrechen“ may stop [job]'s load (owner 2026-12-26): a searched or tapped place while no plan and no tour ([touring],
-     * also one that waits for its maps to start) is there. A
-     * route's maps are never stopped here – the way would run over a hole; there „OK“ is the way out.
+     * „Abbrechen“ may stop the load: every map the server builds first ([newMap], Chriss 2026-12-27), a plan's too; of maps that
+     * are built only a searched or tapped place's ([job]) while no plan is there (owner 2026-12-26) – along a route „OK“ is the way
+     * out. Never on a tour ([touring], also one that waits for its maps to start): it needs them.
      */
-    fun stoppable(job: CellJob?, planned: Boolean, touring: Boolean): Boolean =
-        job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned && !touring
+    fun stoppable(job: CellJob?, newMap: Boolean, planned: Boolean, touring: Boolean): Boolean =
+        !touring && (newMap || job?.own != null && (job.why == CellWhy.SEARCHED || job.why == CellWhy.TAPPED) && !planned)
 
     /** Of [job] the areas the modal waits for: at a point its own area, the neighbours come behind it (owner 2026-12-25); a route's all. */
     fun areas(job: CellJob, onPhone: (CellId) -> Boolean): Set<CellId> = job.own?.let { if (onPhone(it)) emptySet() else setOf(it) } ?: job.cells.toSet()

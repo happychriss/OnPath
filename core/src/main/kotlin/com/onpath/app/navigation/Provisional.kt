@@ -18,9 +18,6 @@ object Provisional {
     const val MAX_AGE_MS = 120_000L
     /** Wi-Fi accurate at least; a cell guess (km) is never a start point. */
     const val MAX_ACCURACY_M = NET_MAX_ACCURACY_M
-    /** Off the line by more than the accuracy plus this: "not on route", no "to go" from a far point of the line. */
-    const val ON_ROUTE_SLACK_M = 50.0
-
     enum class Source { WIFI, WEAK_GPS }
 
     data class Fix(val source: Source, val accuracyM: Int)
@@ -62,8 +59,14 @@ object Provisional {
         }
     }
 
-    /** Near enough to the line ([offM] from it) to count "to go" from the nearest point of it. */
-    fun onRoute(offM: Double, fix: Fix): Boolean = offM <= fix.accuracyM + ON_ROUTE_SLACK_M
+    /**
+     * On the route: within the off-route distance [offRouteM], the same limit as with GPS ([OffRouteDetector.offDistance],
+     * captain 2026-12-27). Else "not on route": no "to go", no turn from a far point of the line.
+     */
+    fun onRoute(offM: Double, fix: Fix, offRouteM: Double): Boolean = offM <= OffRouteDetector.offDistance(offRouteM, fix.accuracyM.toDouble())
+
+    /** A fix good enough to count a distance from (the far start's number, [FarHint]), however old. */
+    fun known(hasAccuracy: Boolean, accuracyM: Float): Boolean = hasAccuracy && accuracyM <= MAX_ACCURACY_M
 
     /** The arrival question is never asked on a provisional position (a ±40 m Wi-Fi fix passes the arrival gate). */
     fun arrivalCheck(fix: Fix?): Boolean = fix == null

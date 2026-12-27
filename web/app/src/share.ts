@@ -1,6 +1,7 @@
 // "Share" (the sheet's Share, My routes → ⋮ → Share plan): the plan as a QR code (the OnPath app scans it) and as a link
 // – and, from the sheet, Export GPX of the shown plan ([gpx]; the sheet has no ⋯ since 2026-10-31, owner). The plan sits after "#" in
 // the link, so it never reaches a server – whoever opens the link plans the same route in their browser or app.
+import { floatDialog } from './floatcard';
 import { esc } from './html';
 import qrcode from 'qrcode-generator';
 import { t } from './i18n';
@@ -17,23 +18,24 @@ export function shareDialog(link: string, title: string | null, points: number, 
   const tooMany = points > qrMax;
   const svg = tooMany ? null : qrSvg(link);
   const d = document.createElement('dialog');
-  d.className = 'share';
-  d.innerHTML = `
+  d.className = 'share mid'; // in the middle on a phone too, like My tours (Chriss 2026-12-27)
+  const html = `
     <h2>${esc(t('web_share'))}</h2>
     ${svg ? `<p class="scanline">${esc(t('web_share_scan'))}</p>` : ''}
     ${svg ? `<div class="qr" role="img" aria-label="${esc(t('web_share_qr'))}">${svg}</div>` : ''}
     ${tooMany ? `<p class="qrnone">${esc(t('web_share_qr_too_many'))}</p>` : ''}
     <p class="muted">${esc(t('web_share_text'))}</p>
     <input id="shareLink" readonly aria-label="${esc(t('web_share_link'))}">
-    <div class="row">
-      <button id="copyLink" class="primary">${esc(t('web_copy_link'))}</button>
-      ${'share' in navigator ? `<button id="sysShare">${esc(t('web_share_system'))}</button>` : ''}
-      <button id="closeShare">${esc(t('common_close'))}</button>
+    <div class="floatrow">
+      <button id="closeShare" class="out">${esc(t('common_close'))}</button>
+      ${'share' in navigator ? `<button id="sysShare" class="out">${esc(t('web_share_system'))}</button>` : ''}
+      <button id="copyLink" class="go">${esc(t('web_copy_link'))}</button>
     </div>
     ${gpx ? `<button id="exportGpx" class="textbtn">${icon('download', 18)}${esc(t('common_export_gpx'))}</button>` : ''}
     <div id="shareStatus" class="status muted"></div>
     <div id="shareHint"></div>`;
   document.body.append(d);
+  floatDialog(d, html);
   const input = d.querySelector<HTMLInputElement>('#shareLink')!;
   input.value = link;
   const say = (t: string) => { d.querySelector('#shareStatus')!.textContent = t; };
@@ -47,9 +49,8 @@ export function shareDialog(link: string, title: string | null, points: number, 
   });
   d.querySelector<HTMLButtonElement>('#closeShare')!.onclick = () => d.close();
   d.querySelector<HTMLButtonElement>('#exportGpx')?.addEventListener('click', () => gpx?.());
-  d.addEventListener('close', () => { d.remove(); if (open === d) open = null; });
+  d.addEventListener('close', () => { if (open === d) open = null; });
   open = d;
-  d.showModal();
   hint?.(d.querySelector<HTMLElement>('#shareHint')!); // the one calm line about the app (apphint.ts)
 }
 

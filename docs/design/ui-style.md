@@ -34,8 +34,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
    amber = attention; red = something failed, delete, or stop; blue = edit the plan.
 6. Actions by kind, so the hand finds them by colour: green = navigation (start, continue, pause, resume), blue = edit
    the route, red = end the process you are in.
-7. In Plan every big go button is plan blue; in Navigate every sign, box and go button is green – there a question's
-   edge is green too, and Planen stays blue.
+7. In Plan every big go button is plan blue; in Navigate every sign and go button is green – there a question's
+   icon is green too, and Planen stays blue.
 8. Ending a tour is never green and never a red band: it is a white button with a neutral edge next to the green
    continue button; the stopped state is said in the status card.
 9. Map colours (route blue, track, recording orange, own position) never appear in messages.
@@ -57,8 +57,8 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 
 **Buttons**
 16. Buttons say the verb ("Take new route", "Load", "Try again"), not "Yes" / "No".
-17. One primary (filled) button per box or sheet; the others are text buttons – on a floating card (rule 31) the way out
-    is a grey button.
+17. One primary (filled) button per box or sheet; the way out beside it is a grey button, smaller
+    actions elsewhere are text buttons.
 18. An icon row always shows a short label beside each icon, never icons only; a label is never cut – the row wraps at
     a large font. A button that cannot be used is greyed.
 19. A dot on ☰: green while the plan has unsaved changes, amber (wins) when the browser sync needs a look.
@@ -66,27 +66,36 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
 **Dialogs and sheets**
 20. A dialog only for a decision that can lose something (delete, replace an unsaved plan, end a tour, unpair): a
     title that asks, verb buttons, Back and a tap outside take the safe choice.
+    Where it stands (Chriss 2026-12-26, as Apple and Google do it): on a phone a choice, a question or a field to type into
+    is the floating card (rule 31) from below, a field above the keyboard, a light veil behind it; only what cannot be
+    brought back stands in the middle, with a red button. On a computer everything stands in the middle of the browser window.
+    In the middle on a phone, only: delete a tour for good, clear all maps, unpair; in the app also „Unterwegs / Am Ende bist
+    du gefahren“ (Chriss 2026-12-27: „ist ja schon was besonders“); in the planner also My tours and the two windows with a QR code, Share and pairing (Chriss 2026-12-27: „wie vorher“). The building blocks: app
+    `FloatDialog` / `FloatSheet` (`ui/common/FloatDialog.kt`), planner `floatDialog` (class `mid` = the middle). One row of
+    buttons everywhere, the message box too: the way out grey on the left, the main one coloured on the right, 43 : 57; one alone
+    takes the full width, words that do not fit stand under each other with the main one on top; three only for a real three-way question.
 21. The details of a state are a bottom sheet (drag down closes it), not a dialog.
 
 **The three message kinds**
-22. FRAGE: a box with a blue edge, a title, at most one detail and two verb buttons (three only where a third way
-    really exists); it goes when answered.
-23. HINWEIS: a box with one button – OK or the one way out; grey edge when plain, amber edge and ⚠ for attention, red
-    edge and ⚠ when something the user asked for failed (what failed + one way out); it goes only when the button is
+22. FRAGE: a title, at most one detail and two verb buttons (three only where a third way really exists); it goes when
+    answered. In Plan it is the floating card in the plan card's place, which is only covered (app `PlanQuestion`; Chriss
+    2026-12-27); in Navigate a box at the top. No box has a coloured edge any more (Chriss 2026-12-27).
+23. HINWEIS: a box with one button – OK or the one way out; an amber ⚠ for attention, a red
+    ⚠ when something the user asked for failed (what failed + one way out); it goes only when the button is
     pressed.
 24. ANZEIGE: no box – a line or card in place (plan sheet lines, a spinner where work was started, the quiet pill on
     the map for short states like offline or waiting for GPS); it goes when the state no longer holds.
 25. A map ANZEIGE is a card only while the map itself is missing and cannot load.
 26. One box at a time: a FRAGE wins over a HINWEIS; the others wait and come next.
-27. Boxes (not floating cards, rule 31) sit a fixed small gap under the top element of the screen and never cover the primary button; while a box
-    shows in Plan, the download sign and the quiet pill wait.
+27. Boxes (not floating cards, rule 31) sit a fixed small gap under the top element of the screen and never cover the primary button; while a box or
+    a question shows in Plan, the download sign and the quiet pill wait.
 28. A result is said where the user acted: a grey or red line at the top of My routes or the open Settings page (gone
     when the screen is left); an error with no such place becomes a red HINWEIS; a map info becomes the quiet pill. A
     result the user sees anyway is not said.
 29. While the app is on screen, a tour question is not also posted as a heads-up notification; heads-up only when the
     app is not on screen.
 30. Off route is shown as a card with an arrow for the whole off-route state; the question for a new route comes below
-    it.
+    it and says only what is new („Rückweg wird gesucht…“, „Neue Route gefunden“), never the card's words again (Chriss 2026-12-27).
 
 **Waiting and progress**
 31. One progress design in two forms, in doubt the first: **A – must wait**: one sheet from the bottom, the same frame
@@ -103,12 +112,13 @@ the owner. Own controls only where they protect the tour or the plan (`VISION.md
     versions – have no sign over the Plan map: Settings → Offline maps shows them,
     once they run longer than 10 s, as one small sign over the whole action; a tap opens its details as a bottom sheet
     with one line per load and „Alle abbrechen“, and the notification says the same.
-    A wait's „OK“ is the green button on the right (43 : 57; a longer main label may take what „Abbrechen“ does not need), „Abbrechen“ grey on the left; why it takes longer folds
+    A wait's „OK“ is the green button on the right (43 : 57; a longer main label may take what „Abbrechen“ does not need), „Abbrechen“ grey on the left – every new map has both (Chriss 2026-12-27); no text says „im Hintergrund“; why it takes longer folds
     out. Where a second tap could hit a button by mistake (the box before the start), they take none in the first half second.
 32. The same three words everywhere: preparing, loading N %, almost done.
-33. A bar shows only what is measured and never goes back; time alone never moves it; full only at the end (captain
-    2026-12-26). Maps: the megabytes here of all, as the line under it says them. Nothing measured (the server prepares, the
-    maps are joined in, a round-trip search): the calm running bar, no percent. Maps and a route in one window: a piece each.
+33. A bar never goes back and is full only at the end. Maps: one bar over building, loading and joining, each step its share
+    by the known times (the server's estimate, the bytes at the measured rate, this phone's join speed); inside a step that
+    reports nothing it goes on by that time and stops before the step's end (Chriss 2026-12-27). The line under it says the
+    megabytes, not the bar. A round-trip search: the calm running bar, no percent. Maps and a route in one window: a piece each.
     A route's bar shows only what the router measured and is full only with the route; nothing measured (also „prüfen“): the
     calm running bar, with animations off a stripe in the middle – never something that looks like „done“ (Chriss 2026-12-26).
 34. The notification shows the same number as the sign in the app.

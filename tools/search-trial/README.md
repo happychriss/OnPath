@@ -4,16 +4,22 @@ A place search for the world without a server of its own: a Cloudflare Worker re
 app only; it touches no planner, no map server and no production.
 
 **The index** (`build_index.py`): towns with their districts, other names and the map cells they reach; peaks, huts,
-stations and well-known sights; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay.
+stations, well-known sights, hamlets, named fields and farms, hills, ridges, saddles, islands and lakes; and per z10 map cell the streets, house numbers, hamlets, sights, and places to eat and stay (bakeries too).
 The first two lists are cut into some 35,000 small pieces by the letters of their words ("shards"). The pieces for a word as it is written
 hold everything in the world that has a word beginning so; one with more than 12,000 names is cut by the next letter. The pieces for a typing
 mistake (by the first two letters, the first and third, the second and third) are kept for each of seven parts of the world, with all
-places there and the important ones everywhere: a hamlet on another continent is found only when it is written right. Pieces and cells lie in a
+places there and the important ones everywhere: a village on another continent is found only when it is written right, and of the smallest
+places (`RARELY`) everywhere the beginning. Pieces and cells lie in a
 few big files, read in ranges (`*.dir.gz` says where). A question reads the pieces of its words and the person's own area side by side; when
 no name is said so, the pieces for a mistake; then the areas of the towns it may mean and, for an address, the numbers of the matching
 streets. So nothing big is loaded after a start. Of common words ("San", "Hill") nothing is read when the question has another word.
 Pieces and areas stay in the worker's memory (`MEMORY`) and in Cloudflare's cache. Chinese, Japanese and Korean are searched by pairs of
-letters, Greek and Cyrillic in Latin letters; Arabic, Hebrew, Thai and the scripts of India only by a name in Latin letters.
+letters, Greek and Cyrillic in Latin letters. Arabic, Hebrew, Armenian, Georgian, Ethiopic and the scripts of India and South-East Asia become
+Latin letters as well (`src/letters.js`, read by both sides), marked so that they never match a word that is written in Latin ones.
+
+**House numbers.** Beside single ones a street has lines of numbers between two known points (`addr:interpolation`; most of Canada), and in
+Japan the house in its block and quarter. Outside Europe a district that has no town of its name is known with its busiest map cells, for
+addresses that say only that ("Yuen Long District").
 
 **The answer.** `GET /api/?q=…&lat=…&lon=…&limit=10&lang=de` answers in Photon's form (GeoJSON, `src/photon.js`), with one
 property more: `exact` is false when the row is only similar. `coverage` names the regions (boxes) around the asking person and kinds that the
@@ -48,15 +54,19 @@ and puts nothing online. `extract_osm.py` and `extract_cells.py` read Geofabrik'
 other sources: towns, villages, peaks, huts and stations from GeoNames (`questions.py`), addresses and restaurants from the
 open registers and business lists in Overture Maps (`questions_overture.py`), well-known sights and hotels from Wikidata
 (`questions-sights.tsv`, drawn once with `questions_sights.py`, so that two runs can be compared), also with a typing mistake and without the
-town. `ask_questions.mjs` counts; with `before` = an earlier run its index gets the same questions. Half of the questions ("dev") may be looked at while improving the search; the other half
+town. `ask_questions.mjs` counts; with `before` = an earlier run its questions are asked again (a new list has other halves, because GeoNames changes daily). `countries` = ask puts the questions to the index of the run in `reuse` with the search as it is now, within minutes. Half of the questions ("dev") may be looked at while improving the search; the other half
 ("test") is only counted. "In the data" leaves out questions whose answer the index does not have.
 
 **Released by country.** Outside Europe every country gets its own questions (`questions_world.py`). The yardstick is Photon with the same
 questions (an own Photon, never the public one): a kind is released in a country when this search has at least 85 of 100 of Photon's right
-answers in the first three rows. `coverage` says so in every answer; nothing depends on it, the app and the
-planner ask no other search. `release.py` makes the table and `src/coverage.js` from the counts (its head says how). Without a comparison, as in "quality", it uses
-fixed limits: 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants; that `coverage.js` lies in the index artifact and is only for looking.
+answers in the first three rows. `coverage` says so in every answer; nothing depends on it, the app and the planner ask no other search. `release.py` makes the table and
+`src/coverage.js` from the counts of both (`photon.tsv`); "quality" prints that file, to be copied by hand after reading. Its `coverage.js` in the
+index artifact is only for looking: it uses fixed limits, 95 of 100 places, 90 peaks, 80 addresses, 80 restaurants.
 
 **Data.** Towns: Overture Maps divisions, © OpenStreetMap contributors, Overture Maps Foundation. Everything else: Geofabrik
 extracts, © OpenStreetMap contributors. Questions: GeoNames, CC BY 4.0, Overture Maps and Wikidata, CC0. Index files are never committed.
-Queries are neither stored nor logged.
+The search index is a derivative of OpenStreetMap data under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Build it yourself with
+[this code](https://github.com/happychriss/OnPath/tree/main/tools/search-trial), or ask us for the files: info@onpath.earth. `sources.txt` in every index, online at
+`/sources`, names the extracts and the state of the map in each. **Keep** the bucket's folder of every version that was online as long as it is in
+use and for 30 days afterwards, so that we can hand it out; the artifact on GitHub alone does not last that long, and "remove" deletes them all.
+Neither the question nor the position is stored: logging is off (`wrangler.toml`), answers say "no-store", and the cache keeps only pieces of the index.

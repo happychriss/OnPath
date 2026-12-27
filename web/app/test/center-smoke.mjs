@@ -37,7 +37,7 @@ const measureFn = ([sel, img]) => {
   const d = document.querySelector(sel);
   if (!d) return null;
   const W = window.innerWidth, H = window.innerHeight, r = d.getBoundingClientRect();
-  const out = { l: r.left, r: W - r.right, t: r.top, b: H - r.bottom, w: r.width, h: r.height, W, H };
+  const out = { l: r.left, r: W - r.right, t: r.top, b: H - r.bottom, w: r.width, h: r.height, W, H, float: d.matches('dialog.float') };
   if (img) {
     const i = d.querySelector(img);
     if (i) {
@@ -60,7 +60,10 @@ const r1 = (v) => Math.round(v * 10) / 10;
 function judge(tag, m, img) {
   if (!m) { check(false, `${tag}: the dialog is open`); return; }
   const tall = m.h >= m.H - 1;
-  check(Math.abs(m.l - m.r) <= TOL && Math.abs(m.t - m.b) <= TOL && m.l >= 0 && (tall || m.t >= 0),
+  // the floating card (floatcard.ts): at phone width from below, 12 px from the edges – but Share, My tours and pairing in the middle
+  // there too (Chriss 2026-12-27 „wie vorher“)
+  if (m.float && m.W <= 700 && !/ (share|plans|pair)$/.test(tag)) check(Math.abs(m.l - 12) <= TOL && Math.abs(m.r - 12) <= TOL && Math.abs(m.b - 12) <= TOL && m.t >= 0, `${tag}: floats 12 px from the edges at the bottom (left ${r1(m.l)} / right ${r1(m.r)} / bottom ${r1(m.b)})`);
+  else check(Math.abs(m.l - m.r) <= TOL && Math.abs(m.t - m.b) <= TOL && m.l >= 0 && (tall || m.t >= 0),
     `${tag}: in the middle of the window (left ${r1(m.l)} / right ${r1(m.r)}, top ${r1(m.t)} / bottom ${r1(m.b)}, ${r1(m.w)}×${r1(m.h)} in ${m.W}×${m.H})`);
   if (img) {
     check(!!m.img && m.img.w > 0 && Math.abs(m.img.l - m.img.r) <= TOL, `${tag}: the picture (${img}) in the middle of the dialog (${m.img ? `left ${r1(m.img.l)} / right ${r1(m.img.r)}` : 'missing'})`);
@@ -156,6 +159,12 @@ for (const [W, H] of SIZES) {
   }, measureFn.toString());
   judge(`${size} trackbusy`, busy, null);
   await P.waitForTimeout(500);
+  // the time-limit question „Weiter warten?“: a question like the others, no box over the map any more (captain 2026-12-27)
+  await P.evaluate(() => window.__askSlowPlan(1));
+  await opened('dialog.slowplan[open]', null, 'slowplan');
+  await P.keyboard.press('Escape');
+  check(await P.isVisible('dialog.slowplan[open]'), `${size} slowplan: Escape answers nothing`);
+  await P.click('#slowCancel');
   // the long-route refusal (a leg beyond the fixed 1500 km straight; a plan ~600 km long just starts since 2026-11-29)
   const far = await P.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
   await gotoLink(P, url + 'index.html?lang=en&x=1#p=' + far);

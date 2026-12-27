@@ -156,12 +156,12 @@ object RecTab {
 }
 
 @Composable
-internal fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean = false, square: Boolean = false) {
+internal fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean = false, square: Boolean = false, width: androidx.compose.ui.unit.Dp = 48.dp) {
     var open by remember { mutableStateOf(initiallyOpen) }
     Box {
         // square: the Daumen-Karte's ☰ in the card's top row (owner); the menu opens upward over the thumb
         if (square) Surface(onClick = { menu.onOpened(); open = true }, shape = ThumbInner, color = OnPathColors.ThumbField,
-            modifier = Modifier.size(48.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }) {
+            modifier = Modifier.size(width, 48.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, contentDescription = null, tint = OnPathColors.PlanAccent) }
         }
         else Surface(onClick = { menu.onOpened(); open = true }, shape = CircleShape, color = OnPathColors.MapGround, modifier = Modifier.size(56.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }.floatShadow(CircleShape)) {

@@ -2,10 +2,10 @@
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Reader, search } from "../src/search.js";
+import { parts, Reader, search } from "../src/search.js";
 import worker from "../src/index.js";
 import { measure, report } from "../src/page.js";
 
@@ -42,10 +42,18 @@ write_names(out + "/towns.bin.gz", [
     item("Burg", 52.27, 11.85, 43, "town", "DE", cells=[531 << 10 | 342]),
     item("京都市 / Kyoto", 35.01, 135.77, 61, "city", "JP"),
     *(item("San " + n, 10 + i, -100, 40, "town", "MX") for i, n in enumerate(["José", "Pedro", "Marcos", "Francisco"])),
+    *(item("Bergen " + n, 10 + i, -90, 40, "town", "MX") for i, n in enumerate(["Uno", "Dos", "Tres", "Seis"])), item("Bergen", 51.1, 6.9, 45, "town", "DE"),
+    *(item("Neuhof", 40 + i, 20, 40, "town", "RO") for i in range(5)), item("Neuhof", 51.1, 6.9, 20, "village", "DE"),
+    item("أربيل / Erbil", 36.19, 44.01, 59, "city", "IQ", cells=[531 << 10 | 342]), item("กรุงเทพมหานคร / Bangkok", 13.75, 100.5, 67, "city", "TH"),
+    item("元朗區 Yuen Long District", 51.2, 6.8, 18, "area", "HK", cells=[531 << 10 | 342]),
     item("Hildenbach", 50.1, 12.0, 24, "village", "DE"), item("Hilen", 20.0, 80.0, 20, "village", "IN"), item("Ouray", 38.02, -107.67, 20, "village", "US")])
 open(out + "/AT.tsv", "w").write("""hut\tw1\tOlperer Hütte\t\t47.0361\t11.6906\t2389\t2
 peak\tn1\tRothorn\t\t46.70\t8.20\t2500\t0
 peak\tn2\tRothorn\t\t47.20\t10.20\t2400\t0
+hamlet\tn4\tKleinweiler\t\t47.30\t10.30\t\t0
+island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
+island\tr6\tKleinholm\t\t51.16\t6.93\t5\t1
+lake\tw5\tEibsee\t\t47.45\t10.98\t9\t2
 peak\tn3\tCerro Gordo\t\t51.17\t6.94\t900\t0
 """)
 open(out + "/DE.stations.tsv", "w").write("train\\ts1\\tHaan Hauptbahnhof\\t\\t51.19\\t7.01\\t\\t0\\ntrain\\ts2\\tHilden Hauptbahnhof\\t\\t51.169\\t6.934\\t\\t0\\n")
@@ -60,16 +68,19 @@ open(out + "/countries.tsv", "w").write("DE\\t4757000\\t1074000\\nAT\\t4749000\\
 build_peaks(out, [out + "/AT.sights.tsv", out + "/AT.tsv", out + "/DE.stations.tsv", out + "/DE.sights.tsv"])
 houses = "40\\t0\\t0\\n40a\\t10\\t10".encode()
 far = "7\\t0\\t0".encode()
-piece = "90\\t0\\t0".encode()
+piece = "90\\t0\\t0\\n12~30~2\\t0\\t0\\t180\\t-90".encode()
+road = "5號\\t30\\t0".encode()
 write_names(out + "/cells/531-342.bin.gz", [
     item("Randweg", 51.1, 6.9, 5, "street", "Weitstadt"),
     item("Teichweg", 51.1, 6.95, 5, "street", "Burg"),
     item("Restaurant Olive", 51.16821, 6.93212, 10, "restaurant"),
+    item("Prego Restaurant", 51.1, 6.9, 10, "restaurant", "أربيل"),
+    item("中山路", 51.12, 6.91, 5, "street", "元朗區", houses=(len(houses) + len(far) + len(piece), len(road))),
     item("Schloss Gruiten", 51.191, 7.011, 27, "castle", "Haan"),
     item("Mittelstraße", 51.169, 6.933, 5, "street", "Hilden", houses=(0, len(houses))),
     item("Mittelstraße", 51.19, 7.01, 5, "street", "Haan", houses=(len(houses), len(far))),
     item("Mittelstraße", 51.172, 6.937, 5, "street", "Hilden", houses=(len(houses) + len(far), len(piece)))])
-open(out + "/cells/531-342.houses", "wb").write(houses + far + piece)
+open(out + "/cells/531-342.houses", "wb").write(houses + far + piece + road)
 pack(out)
 build_shards(out)
 `]);
@@ -77,6 +88,13 @@ build_shards(out)
 
 test("a restaurant with its town is found in every way to say it, also with typing mistakes", async () => {
   for (const q of ["Restaurant Olive in Hilden", "Olive Hilden", "Hilden Olive", "Olvie Hildn", "Restaurnat Olive Hilden"]) assert.equal((await ask(q)).rows[0]?.name, "Restaurant Olive", q);
+});
+
+test("a restaurant whose town nobody knows is found near the person, not exact; not one far from a known city", async () => {
+  const show = async (q, near) => (await ask(q, new Map(), near)).rows.map((r) => [r.name, r.exact]);
+  assert.deepEqual(await show("Restaurant Olive, Kleinholm", { lat: 51.4, lon: 7.2 }), [["Restaurant Olive", true]]); // an island stands for a town
+  assert.deepEqual(await show("Restaurant Olive, Quxland"), [["Restaurant Olive", false]]);
+  assert.deepEqual(await show("Olive, Bangkok"), [["กรุงเทพมหานคร / Bangkok", false]]);
 });
 
 test("an address: the house where the data has it, else the street in the right town – never the house of another town", async () => {
@@ -120,10 +138,39 @@ test("the whole world: by the local name and the one in Latin letters, beside a 
     assert.deepEqual((await ask(q, memory)).rows.map((r) => r.name), ["San Francisco"], q);
     assert.ok(memory.has("pieces") && !memory.has("pieces asan"), "the many places called San are not read");
   }
+  assert.equal((await ask("Randweg, Bergen", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "a town with a common name behind the comma");
+  assert.equal((await ask("Randweg, Neuhof", new Map(), { lat: 40, lon: 0 })).rows[0]?.name, "Randweg", "the sixth town of that name has it");
   assert.equal((await ask("San")).rows.length, 4);
   assert.equal((await ask("Ouray")).rows[0]?.name, "Ouray");
   assert.deepEqual((await ask("Hilen")).rows.slice(0, 2).map((r) => r.name), ["Hilen", "Hilden"], "a village on another continent does not hide the town that was meant");
   assert.equal((await ask("Ourray", new Map(), { lat: 37, lon: -108 })).rows[0]?.name, "Ouray");
+});
+
+test("other scripts: a town and a restaurant in it, also with a mistake; Arabic without the article, Thai from its beginning on", async () => {
+  for (const q of ["أربيل", "اربيل", "اربييل", "Erbil"]) assert.equal((await ask(q)).rows[0]?.name, "أربيل / Erbil", q);
+  for (const q of ["Prego Restaurant, أربيل", "Prego, الأربيل"]) assert.equal((await ask(q)).rows[0]?.name, "Prego Restaurant", q);
+  assert.equal((await ask("กรุงเทพ")).rows[0]?.name, "กรุงเทพมหานคร / Bangkok");
+});
+
+test("house numbers of other countries: between two known ones, in wide digits, before the word for number, in a district", async () => {
+  const [between] = (await ask("Mittelstr. 18, Hilden")).rows;
+  assert.deepEqual([between.name, between.lat.toFixed(4), between.lon.toFixed(4)], ["Mittelstraße 18", "51.1726", "6.9367"]);
+  assert.equal((await ask("Mittelstr. 19, Hilden")).rows[0].name, "Mittelstraße", "the odd numbers are not known");
+  for (const q of ["中山路 ５號, 元朗區", "中山路5号, 元朗區", "中山路12巷5號 YUEN LONG DISTRICT"]) assert.equal((await ask(q)).rows[0]?.number, "5號", q);
+});
+
+test("of several numbers one is the house, the others are the street's", () => {
+  for (const [text, number, named] of [["10458 147 ST NW, EDMONTON", "10458", "147 st nw edmonton"], ["12210 16e Avenue, Montréal", "12210", "16e avenue montreal"], ["Straße des 17. Juni 135, Berlin", "135", "strasse des 17 juni berlin"],
+    ["25 de Mayo 31, Pirarajá", "31", "25 de mayo piraraja"], ["Bulevar 26 de Marzo 3471, Montevideo", "3471", "bulevar 26 de marzo montevideo"], ["Ang Mo Kio Avenue 1 303, Singapore", "303", "ang mo kio avenue 1 singapore"],
+    ["Mittelstr. 40, 40721 Hilden", "40", "mittelstrasse hilden"], ["Mittelstr. 12-14, Hilden", "12", "mittelstrasse hilden"], ["Mittelstr. 5 a, Hilden", "5a", "mittelstrasse hilden"], ["Mittelstr. 5 40721, Hilden", "5", "mittelstrasse hilden"], ["12 Rue des Clefs, 68000 Colmar", "12", "rue des clefs colmar"]]) {
+    const p = parts(text);
+    assert.deepEqual([p.number, p.named.join(" ")], [number, named], text);
+  }
+});
+
+test("a hamlet and a lake are found by name from far away", async () => {
+  assert.deepEqual((await ask("Kleinweiler")).rows.map((r) => [r.name, r.kind]), [["Kleinweiler", "hamlet"]]);
+  assert.equal((await ask("Eibsee")).rows[0].kind, "lake");
 });
 
 test("a well-known sight is found from far away, also by another name or with a mistake; a hotel by its everyday name with its town", async () => {
@@ -178,6 +225,8 @@ test("the worker answers rows and its waits, and keeps the query out of the log 
   assert.equal((await get("/search?q=Geheim&cold", { get: async () => null })).status, 500);
   assert.ok(said.mock.calls.length === 1 && !said.mock.calls[0].arguments.join(" ").includes("Geheim"));
   assert.match(await (await get("/", store)).text(), /Suche messen/);
+  writeFileSync(join(dir, "sources.txt"), "europe/germany\t2026-12-26T20:21:00Z\n");
+  assert.match(await (await get("/sources", store)).text(), /^europe\/germany\t2026/);
   assert.equal((await get("/ping", store)).status, 200);
   assert.equal((await get("/other", store)).status, 404);
 });

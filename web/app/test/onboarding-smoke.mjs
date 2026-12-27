@@ -108,9 +108,9 @@ async function clickPoint(page, lon, lat, count) {
   check(areaAsks(requests).some((r) => r.reason === 'near' && r.cells.includes(own)), `B1 „Load maps“: the area at the rough place asked, reason near (${JSON.stringify(areaAsks(requests))})`);
   // the window's title follows the server's answer: until the doorman has answered (on a busy runner past the 1 s
   // before the window shows – 2026-12-11, run 48856508971) it is the plain „Map for your area“, then the build window's
-  await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 15_000 }).catch(() => {});
+  await page.waitForFunction(() => /New map for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 15_000 }).catch(() => {});
   const title = await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent ?? '');
-  check(/Detailed maps for this area/.test(title), `B1 the build window („${title}“)`);
+  check(/New map for this area/.test(title), `B1 the build window („${title}“)`);
   // ready on the doorman's 3rd poll: the window goes, the detailed map's files are read without a reload
   await page.waitForFunction(() => !document.querySelector('#waitwin'), null, { timeout: 60_000 }).catch(() => {});
   check(!(await page.evaluate(() => document.querySelector('#waitwin'))), 'B1 built: the window is gone');
@@ -180,7 +180,7 @@ for (const [answerMs, tiles] of [[1500, false], [2500, false], [5000, false], [1
   await tap(page, 'Load maps');
   await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 30_000 }).catch(() => {});
   const { tapAt, shownAt } = await page.evaluate(() => ({ tapAt: window.__tapAt, shownAt: window.__winAt }));
-  await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
+  await page.waitForFunction(() => /New map for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
   if (tiles) {
     await page.evaluate(() => window.__wait.overlay().job('b1b', 10, 100, 'map'));
     for (let i = 0; i < 300 && polls.n < 3; i++) await page.waitForTimeout(100); // the poll answered „ready“
@@ -198,11 +198,11 @@ for (const [answerMs, tiles] of [[1500, false], [2500, false], [5000, false], [1
   check(reads.arrow && !reads.back.includes('32x32'), `B1b the route arrow is there, built without reading a canvas back (${JSON.stringify(reads)})`);
   check(answered != null, `B1b ${answerMs / 1000} s server: its answer reached the window (${answered} ms into the hold)`);
   if (!late && answered != null && answered <= ANSWER_WAIT_MS) {
-    check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
+    check(during.length === 1 && /New map for this area/.test(during[0]),
       `B1b the map server answers after ${answerMs / 1000} s${tiles ? ', tiles load on after the build' : ''}: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
   } else {
     // a late answer: by the server's delay, or on a loaded machine by when it reached the window (after the 3 s hold)
-    check(waited != null && waited <= 4500 && !during.includes('') && during.length <= 2 && /Detailed maps for this area/.test(during.at(-1) ?? ''),
+    check(waited != null && waited <= 4500 && !during.includes('') && during.length <= 2 && /New map for this area/.test(during.at(-1) ?? ''),
       `B1b the map server answers after ${answerMs / 1000} s (at the window ${answered} ms into the hold): the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)}; ${engine})`);
   }
   await idle(page); // the built area's files are read now: the server stays until they are

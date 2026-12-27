@@ -279,5 +279,29 @@ class RouteSummaryTest {
     @Test fun steepnessOfTinyProfile() {
         assertTrue(RouteSummary.steepness(doubleArrayOf(0.0), doubleArrayOf(1.0)).isEmpty())
         assertEquals(listOf(Steepness.VERY_STEEP), RouteSummary.steepness(doubleArrayOf(0.0, 10.0), doubleArrayOf(0.0, 2.0)))
+        // the area's colour ([ProfileData.fillSteps], Chriss 2026-12-27): no stretch under 150 m but a whole short way, long
+        // stretches keep their step, the steepness itself (cursor, map, warnings) is untouched
+        fun data(d: DoubleArray, e: DoubleArray) = ProfileData(d, e, IntArray(d.size) { it }, e.min(), e.max(), d.last())
+        fun stretches(d: DoubleArray, s: List<Steepness>): List<Pair<Steepness, Double>> {
+            val from = s.indices.filter { it == 0 || s[it] != s[it - 1] }
+            return from.mapIndexed { k, i -> s[i] to d[from.getOrElse(k + 1) { s.size }] - d[i] }
+        }
+        val rnd = java.util.Random(5)
+        repeat(300) {
+            val n = 2 + rnd.nextInt(200)
+            val d = DoubleArray(n); val e = DoubleArray(n) { 500.0 }
+            for (i in 1 until n) { val m = 5 + rnd.nextInt(60); d[i] = d[i - 1] + m; e[i] = e[i - 1] + m * (rnd.nextInt(40) - 20) / 100.0 }
+            val fill = data(d, e).fillSteps()
+            assertEquals(n - 1, fill.size)
+            val st = stretches(d, fill)
+            assertTrue(st.toString(), st.size == 1 || st.all { it.second >= ProfileData.FILL_MIN_M - 1e-6 })
+        }
+        // flat, a 50 m ramp of 20 %, flat: the ramp goes into the flat; one of 400 m stays
+        fun ramp(m: Int): List<Pair<Steepness, Double>> {
+            val d = DoubleArray(201) { it * 10.0 }; val e = DoubleArray(201) { i -> ((i - 100).coerceIn(0, m / 10)) * 2.0 }
+            return stretches(d, data(d, e).fillSteps())
+        }
+        assertEquals(listOf(Steepness.FLAT to 2_000.0), ramp(50))
+        assertTrue(ramp(400).any { it.first == Steepness.VERY_STEEP && it.second >= 300 })
     }
 }

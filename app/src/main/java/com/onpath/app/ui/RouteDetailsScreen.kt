@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -33,7 +34,7 @@ import com.onpath.app.routing.PlannedRoute
  * summary with difficulty, the large elevation profile and the way types / surfaces. Read-only, Back closes it.
  */
 @Composable
-fun RouteDetailsScreen(route: PlannedRoute, activity: Activity, onBack: () -> Unit) {
+fun RouteDetailsScreen(route: PlannedRoute, activity: Activity, onBack: () -> Unit, points: List<com.onpath.app.routing.PlanPointRow> = emptyList()) {
     val rating = rememberRating(route, activity)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -64,7 +65,7 @@ fun RouteDetailsScreen(route: PlannedRoute, activity: Activity, onBack: () -> Un
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column {
-                    ElevationProfile(route.points, height = 140.dp, gradient = true)
+                    ElevationProfile(route.points, height = 140.dp, gradient = true, marks = remember(points) { profileMarks(points) })
                     GradientLegend()
                 }
                 RouteBreakdown(route.wayTypes, route.surfaces, initiallyExpanded = true)

@@ -39,7 +39,7 @@ sealed interface CellState {
     }
     /** Joining the downloaded cell into the map. */
     data object Installing : CellState
-    /** Downloaded during a tour ([MapCells.holdUpdates]): joined into the map after the tour / back in Plan. */
+    /** A newer version downloaded during a tour ([MapCells.holdUpdates]): joined into the map after the tour / back in Plan. */
     data object Downloaded : CellState
     data class Ready(val version: String) : CellState
     /** No connection / server not reachable: retried by itself; [message] plain language. [serverSide]: busy / 5xx – online. */

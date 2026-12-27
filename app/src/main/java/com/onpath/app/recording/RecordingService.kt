@@ -480,7 +480,7 @@ class RecordingService : Service() {
             val t = terrain ?: TerrainHeights({ DataFiles(this).mapDir() }).also { terrain = it }
             t.prepare()
         } catch (e: Exception) { Problems.warn("elevation", "Terrain for the ascent not prepared; ascent from GPS altitude", e) }
-        // T5 in the background (owner): map areas ahead load also with the screen off; joined after the tour – those a start waits for at once
+        // T5 in the background (owner): map areas ahead load also with the screen off; joined as they come, newer versions after the tour
         try { AppCells.get(this).apply { tourInBackground = true; holdUpdates = !waiting } } catch (e: Exception) {
             Problems.warn("cells", "Map loading during the tour not prepared; the map ahead loads when the app is open", e)
         }
@@ -1093,7 +1093,7 @@ class RecordingService : Service() {
 
     /**
      * T5 in the background: every [T5_STEP_M] on a tour, the map areas within ~5 km of the edge of the detailed map
-     * and the routing data around the position (re-routing past the edge). Quiet; map areas are joined after the tour.
+     * and the routing data around the position (re-routing past the edge). Quiet.
      */
     private fun mapsAhead(g: GeoPoint) {
         val last = t5LastAt

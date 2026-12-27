@@ -10,7 +10,8 @@ enum class PointRole { START, STOP, GOAL }
 /**
  * One row of the plan sheet's Points section. [planIndex] = index in the plan (row i is plan point i); [legM] =
  * distance from the previous point (for a round trip's start: the way back to it), [approx] = straight line, not
- * along the route; [loop] = round trip start (start = goal, shown once with ↺).
+ * along the route; [loop] = round trip start (start = goal, shown once with ↺); [atM] = metres from the
+ * plan's start along the route line (the point's place on the elevation profile), null without a line.
  */
 data class PlanPointRow(
     val planIndex: Int,
@@ -19,6 +20,7 @@ data class PlanPointRow(
     val legM: Double?,
     val approx: Boolean,
     val loop: Boolean = false,
+    val atM: Double? = null,
 )
 
 /**
@@ -76,6 +78,7 @@ object PlanPoints {
         val exact = legs != null
         val legM = legs ?: (listOf<Double?>(null) + (1 until plan.size).map { Geo.distance(plan[it - 1], plan[it]) })
         val count = if (loop) plan.size - 1 else plan.size
+        val at = legs?.runningFold(0.0) { sum, m -> sum + (m ?: 0.0) }?.drop(1)
         return (0 until count).map { i ->
             val role = when {
                 i == 0 -> PointRole.START
@@ -93,7 +96,7 @@ object PlanPoints {
                     PointRole.STOP -> Txt.s(Res.string.plan_point_stop, i + 1)
                 },
                 legM = if (loop && i == loopAt) legM[plan.lastIndex] else legM[i],
-                approx = !exact, loop = loop && i == loopAt,
+                approx = !exact, loop = loop && i == loopAt, atM = at?.get(i),
             )
         }
     }

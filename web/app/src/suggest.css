@@ -102,11 +102,10 @@ body.suggest-strip .bigprofile { display: none !important; }
 /* ?debug: the test switch at the map's right edge, half way up */
 .suggestswitch { position: fixed; z-index: 5; right: 12px; top: 42%; padding: 6px 10px; border-radius: 10px; border: 1px solid #888; background: #fff; color: #222; font: 12px sans-serif; }
 @media (max-width: 700px) {
-  #sheet.suggest { max-height: 58%; } /* the chosen loop stays visible above it */
+  #sheet.suggest { max-height: calc(58% - var(--float-b)); } /* the chosen loop stays visible above it */
   body.suggest-strip #sheet { display: none; } /* the strip takes the sheet's place */
-  body.suggest-strip #footer { bottom: calc(var(--strip-h, 0px) + 8px); }
-  #suggestStrip { left: 0; right: 0; bottom: 0; border-radius: 20px 20px 0 0; box-shadow: var(--edge-shadow-up);
-    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body.suggest-strip #footer { bottom: calc(var(--strip-h, 0px) + var(--float-b) + 8px); }
+  #suggestStrip { left: var(--float); right: var(--float); bottom: var(--float-b); border-radius: var(--r-float); box-shadow: var(--shadow-high); overflow: hidden; } /* where the plan window floats */
   #suggestStrip .sgsum { display: none; }
   #suggestStrip .sgdots { display: flex; }
   #suggestStrip .sgcards { padding-right: 24px; } /* the next card looks in by 16 px */

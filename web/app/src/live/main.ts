@@ -41,7 +41,7 @@ const root = document.getElementById('live')!;
 root.innerHTML = `
   <div id="mapbox"><div id="map"></div><div id="mapWait" class="mapwait"></div><button id="toPos" class="topos" hidden></button>
     <div id="count" hidden><span class="pdot"></span><span id="countText"></span></div>
-    <div id="liveCredit" class="livecredit"><a id="creditOsm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"></a><span aria-hidden="true"> · </span><span id="creditOmt"></span><span aria-hidden="true"> · </span><a id="creditEle" target="_blank" rel="noopener"></a></div></div>
+    <div id="liveCredit" class="livecredit"><a id="creditOsm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"></a><span aria-hidden="true"> · </span><a id="creditOmt" href="https://openmaptiles.org/" target="_blank" rel="noopener"></a><span aria-hidden="true"> · </span><a id="creditEle" target="_blank" rel="noopener"></a></div></div>
   <section id="sheet">
     <a id="brand" class="brand" href="https://onpath.earth/" target="_blank" rel="noopener" aria-label="OnPath">${BRAND}<span>OnPath</span></a>
     <div id="who" class="who"><div id="avatar" class="avatar"><span id="initial"></span><i class="badge"></i></div>

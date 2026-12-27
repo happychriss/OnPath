@@ -59,12 +59,13 @@ export function holdMenu(headHtml: string, items: MenuItem[], close: () => void)
   else box.classList.add('nohead');
   const groups = items.map((it) => it.group);
   items.forEach((it, i) => {
-    if ((it.divider && i > 0) || lineBefore(groups, i)) {
+    const wayOut = it.key === 'REMOVE_PIN'; // „Abbrechen“ of the found place: the grey button of every window, no line above it
+    if (!wayOut && ((it.divider && i > 0) || lineBefore(groups, i))) {
       const hr = document.createElement('div'); hr.className = 'menudivider'; hr.setAttribute('role', 'separator'); box.append(hr);
     }
     const b = document.createElement('button');
     b.setAttribute('role', 'menuitem');
-    b.className = it.danger ? 'danger' : it.strong ? 'strong' : '';
+    b.className = it.danger ? 'danger' : it.strong ? 'strong' : wayOut ? 'wayout' : '';
     b.disabled = !!it.disabled;
     setRow(b, it);
     b.onclick = (e) => { e.stopPropagation(); if (!it.stay) close(); it.act(b); };

@@ -702,7 +702,7 @@
   },
   "maps_state_downloaded": {
     "area": "Map area state",
-    "context": "One map area's state in Offline maps and the loading rows (lower case, after a name) (during a tour the map does not change)",
+    "context": "One map area's state in Offline maps and the loading rows (lower case, after a name): the newer version of an area that is there, downloaded during a tour",
     "priority": 3,
     "confidence": "sicher"
   },

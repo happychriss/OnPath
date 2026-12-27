@@ -1,5 +1,7 @@
 // One names file of the search trial (format: build_index.py): typed views on the unpacked bytes, nothing is copied.
 
+import { LETTERS } from "./letters.js";
+
 const dec = new TextDecoder();
 const VIEW = { id: Uint32Array, lat: Int32Array, lon: Int32Array, nameOff: Uint32Array, postOff: Uint32Array, post: Uint32Array, houseOff: Uint32Array, houseLen: Uint32Array, area: Uint16Array, letters: Uint32Array, cellOff: Uint32Array, cellAt: Uint32Array,
   cells: Uint32Array, place: Uint32Array, length: Uint32Array, houses: Uint32Array };
@@ -7,18 +9,47 @@ const VIEW = { id: Uint32Array, lat: Int32Array, lon: Int32Array, nameOff: Uint3
 // Greek and Cyrillic letter by letter, the same table as LATIN in build_index.py
 const table = (from, to) => [...from].map((c, i) => [c, to.split(" ")[i]]);
 const LATIN = new Map([...table("αβγδεζηθικλμνξοπρσςτυφχψω", "a v g d e z i th i k l m n x o p r s s t y f ch ps o"),
-  ...table("абвгґдеєжзиіїйклмнопрстуфхцчшщъыэюяђјљњћџѓќѕ", "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz"), ["ь", ""]]);
-const latin = (s) => (/[\u0370-\u052f]/.test(s) ? [...s.replaceAll("ου", "ou")].map((c) => LATIN.get(c) ?? c).join("") : s);
+  ...table("абвгґдеєжзиіїйклмнопрстуфхцчшщъыэюяђјљњћџѓќѕ", "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz"),
+  ...table("әғқңөұүһҳҷҙҫҡ", "a g k n o u u h h j z s k"),
+  ...table("əɛɔɓɗƙŋħŧ", "e e o b d k n h t"), ["ь", ""]]);
+const latin = (s) => (/[\u0127-\u029f\u0370-\u052f]/.test(s) ? [...s.replaceAll("ου", "ou")].map((c) => LATIN.get(c) ?? c).join("") : s);
 
 const HAN = /[\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u1100-\u11ff]+/g;
 /** Chinese, Japanese and Korean have no spaces: every two neighbouring letters are a word, as pairs in build_index.py. */
 const pairs = (s) => { const r = [...s].map((c) => c.charCodeAt(0).toString(16).padStart(4, "0")); return r.length > 1 ? ` ${r.slice(1).map((c, i) => "0z" + r[i] + c).join(" ")} ` : ` 0z${r[0]} `; };
 
+// Arabic, Hebrew, Armenian, Georgian, the scripts of India and South-East Asia, Ethiopic … (letters.js): a word begins with "0y", so that it is never
+// taken for one in Latin letters. Thai and Khmer write without spaces: what stands together is one word, found from its beginning on.
+const OTHER = new Map(Object.entries(LETTERS).flatMap(([from, to]) => to.split(" ").map((l, i) => [parseInt(from, 16) + i, l === "-" ? "" : l]).filter(([, l]) => l !== "_")));
+const FRONT = "ال บ้าน อำเภอ จังหวัด ตำบล เขต แขวง เทศบาล เมือง ບ້ານ ເມືອງ ແຂວງ ភូមិ ស្រុក ខេត្ត ក្រុង ឃុំ".split(" "); // the Arabic article; village, district, province, town in Thai, Lao and Khmer: often left out
+function others(s) {
+  if (!/[\u0530-\u139f\u1780-\u17ff\u2d30-\u2d7f]/.test(s)) return s;
+  let out = "", run = "";
+  const close = () => {
+    for (let f; (f = FRONT.find((f) => run.startsWith(f) && run.length > f.length + 2));) run = run.slice(f.length);
+    const word = [...run].map((c) => OTHER.get(c.codePointAt(0)) ?? "").join("");
+    if (word) out += ` 0y${word} `;
+    run = "";
+  };
+  for (const c of s) {
+    if (OTHER.has(c.codePointAt(0)) || run && /\p{M}/u.test(c)) run += c;
+    else { if (run) close(); out += c; }
+  }
+  if (run) close();
+  return out;
+}
+
+/** "６１" and "٦١" as 61, "Ａ" as A – as plain in build_index.py. */
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0xf20, 0x1040, 0x17e0];
+export const plain = (s) => s.replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+  .replace(/[\u0660-\u17e9]/g, (c) => { const n = c.charCodeAt(0), zero = ZEROS.find((z) => n >= z && n < z + 10); return zero ? String(n - zero) : c; });
+
+const LONGEST = 31; // letters of a word that the index keeps
 /** Lower case, no accents, words apart – as SearchText.normalize in the app, and the letters of Iceland, Croatia, Turkey and France. */
 export function tokens(s) {
-  return latin(s.toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
+  return latin(others(plain(s).toLowerCase().replaceAll("ß", "ss").replaceAll("æ", "ae").replaceAll("ø", "o").replaceAll("ł", "l")
     .replaceAll("ð", "d").replaceAll("đ", "d").replaceAll("þ", "th").replaceAll("œ", "oe").replaceAll("ı", "i")
-    .normalize("NFD").replace(/\p{M}+/gu, "").replace(/['’`´]/g, "")).replace(HAN, pairs).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    .normalize("NFD")).replace(/\p{M}+/gu, "").replace(/['’`´ʻʼʿʾ]/g, "")).replace(HAN, pairs).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((t) => t.slice(0, LONGEST));
 }
 
 const SHORT = /^(.*)str$/, WRITTEN_OUT = { hbf: "hauptbahnhof", bhf: "bahnhof", bf: "bahnhof" };
@@ -137,7 +168,7 @@ export class Names extends Sections {
   match(q, prefix, strict = false) {
     const out = new Map();
     if (!/^[a-z0-9]{1,31}$/.test(q)) return out;
-    const n = q.length, max = strict || /\d/.test(q) ? 0 : allowed(n), code = Uint8Array.from(q, (c) => c.charCodeAt(0)), W = this.words, L = this.letters, have = lettersOf(code);
+    const n = q.length, other = q.startsWith("0y") ? 2 : 0, max = strict || /\d/.test(q.slice(other)) ? 0 : allowed(n - other), code = Uint8Array.from(q, (c) => c.charCodeAt(0)), W = this.words, L = this.letters, have = lettersOf(code);
     for (const g of this.groups) {
       if (g.length < n - max) continue;
       if (g.length > n + max && !prefix) break;
@@ -146,7 +177,7 @@ export class Names extends Sections {
         const least = Math.min(n, g.length);
         while (same < least && W[o + same] === code[same]) same++;
         if (same === n && (g.length === n || prefix)) out.set(g.first + w, g.length === n ? 0 : 0.5);
-        else if (max && g.length <= n + max && n - same + g.length - same > 0
+        else if (max && g.length <= n + max && (W[o] === 48) === (code[0] === 48) && n - same + g.length - same > 0
           && !over(have & ~L[g.first + w], max) && !over(L[g.first + w] & ~have, max)) { // a mistake changes at most one letter each way
           const d = distance(code, W, o, g.length, same, max);
           if (d <= max) out.set(g.first + w, d === g.length - n ? d * LEFT_OUT : d); // as many mistakes as letters missing: all left out

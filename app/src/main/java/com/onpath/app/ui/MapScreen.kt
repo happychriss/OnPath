@@ -28,9 +28,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +43,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -280,7 +280,7 @@ fun MapScreen(
         // the loop of a short wait (WaitForm), in the middle of the visible map; a box or a question goes first
         if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) com.onpath.app.ui.progress.WaitPillHost(vm, controller, { cam.tick },
             topPx = topInsetPx + with(density) { hintTop.roundToPx() }, bottomPx = panelHeightPx,
-            question = vm.mapData.topBoxShown || vm.mapData.loadAsk != null || vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null)
+            question = com.onpath.app.ui.common.Floats.asks || vm.mapData.topBoxShown || vm.mapData.loadAsk != null || vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null)
         // Plan during a tour: the activity check-and-switch sheet over the plan sheet (Navigate draws its own)
         if (vm.tourSession.mode == AppMode.PLAN) vm.activityCheckSlice.activityCheck?.let {
             androidx.activity.compose.BackHandler { vm.activityCheckSlice.closeActivityCheck() }
@@ -312,7 +312,7 @@ fun MapScreen(
     // Navigate → ⚙ opens Settings "on the way" (owner) – MainActivity draws it like Plan's Settings
     vm.selectedPoi?.let { poi ->
         // the place info: read-only in Navigate / a shown track; in Plan the hold menu's rows (placeInfoActions, owner)
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { vm.selectedPoi = null }) {
+        com.onpath.app.ui.common.FloatSheet({ vm.selectedPoi = null }) {
             com.onpath.app.poi.PoiDetails(poi = poi, onClose = { vm.selectedPoi = null }, actions = placeInfoActions(vm, poi, gps))
         }
     }
@@ -397,10 +397,9 @@ private fun PlanMode(
 }
 
 /**
- * Plan: the one message box at the top (MessageCard, docs/design/ui-style.md) – or, when no box waits, the quiet pill /
- * the background-download chip under ☰ (states) – + the download details dialog. One box at a time (Messages.pick):
- * questions first (pairing step, map questions, map for here?, new version), then the must-know notes (error, paired,
- * a map failure / note). The rest wait in their state and come next.
+ * Plan: one question in the plan card's place ([PlanQuestion]: the route is long, map questions, map for here?, new version),
+ * else the one message box at the top (MessageCard, docs/design/ui-style.md: error, paired, a map failure / note) – or, when
+ * none waits, the quiet pill (a state). One at a time; the rest wait in their state and come next.
  */
 /**
  * A place shared from another app (Google Maps) without a coordinate, whose name is found only elsewhere – not in the
@@ -441,20 +440,16 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         onAllowLocation = acted(onRequestLocation))
     // a map answer / problem (mobile data, failed, offline …) – no second map card in the plan sheet
     val notice = mapNotice(cellCard)
-    val here = vm.mapData.hereAsk
     val syncNote = vm.syncNote
-    val upd = vm.updates.update as? AppViewModel.UpdateState.Available
     val mapBox = notice?.let { mapNoticeMessage(it, cellCb) }
-    val message = if (vm.searchFlow.searchOpen) null else Messages.pick(listOf(
-        // stay until answered: the plan run reached its time limit (owner)
-        vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
-        // Pair with browser (My routes, Settings), the first time (owner): the one step, then the camera
-        mapBox?.takeIf { it.kind == MessageKind.FRAGE },
-        // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
-        here?.let { hereAskMessage(it.amount, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, PlanTop.routeAsk(vm.mapData.routeAsk, vm.tourSession.startBox != null, com.onpath.app.ui.progress.PlanWait.chipSilent, vm.mapData.background.open)?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
-        upd?.release?.version?.takeIf { rec == null && it != vm.updates.updateDismissed }?.let { v ->
-            updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v }, size = upd.release.apkSize)
-        },
+    // one window at a time: what can wait comes when the wait window or another question is gone
+    var asks by remember { mutableStateOf(false) }
+    val covered = com.onpath.app.ui.common.Floats.blocks && !asks
+    // a question stands in the plan card's place (Chriss 2026-12-27) – while nothing lies over the map; it waits in its state
+    val asked = planAsks(vm, rec, mapBox, covered)
+    SideEffect { asks = asked != null }
+    asked?.let { (i, m) -> key(i) { PlanQuestion(m, mustAnswer = i == 0) } }
+    val message = if (vm.searchFlow.searchOpen || asked != null) null else Messages.pick(listOf(
         vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } },
         // a shared place with only namesakes elsewhere: no ring, the search with its name + town (field bug 0.13.2)
         vm.searchFlow.sharedUnsure?.let { sharedUnsureMessage(it, onSearch = vm.searchFlow::searchSharedUnsure) },
@@ -465,7 +460,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     // states (no box) only while no box shows: the quiet pill, else plain progress as a small chip under ☰ – neither
     // while the first-map card says it on the map (owner)
     val firstCard by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
-    val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
+    val pill = notice?.takeIf { asked == null && message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
     // the recording shows on Plan's tab (owner, „● PLANEN · 0:42 ■“), no pill at the top any more
     val placed = PlanTop.of(vm.tourSession.startBox != null, message, pill); val low = vm.tourSession.startBox != null // low: that box moves nothing down
     LaunchedEffect(placed.boxStands, low) { vm.mapData.backgroundStripShown = placed.boxStands && !low; vm.mapData.topBoxShown = placed.boxStands }
@@ -554,7 +549,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     )
     if (vm.planRoute.spotsOpen) {
         // the spots of the amber line: tap one → the map shows it
-        androidx.compose.material3.ModalBottomSheet(onDismissRequest = vm.planRoute::closeSpots) {
+        com.onpath.app.ui.common.FloatSheet(vm.planRoute::closeSpots) {
             RouteSpotsList(vm.planRoute.routeSpots, vm.planRoute.sac, onShow = vm::showSpot)
         }
     }
@@ -734,7 +729,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.map.headingUp, startZoom) { vm.map.onMapGesture() }
         if (startZoom != null && zoomed) { if (vm.tourSession.mode == AppMode.NAVIGATE) vm.tourSession.navStartZoom = null else vm.map.followZoomTaken() }
     }
-    LaunchedEffect(c, vm.map.northTick) { if (vm.map.northTick > 0) c.northUp() }
+    LaunchedEffect(c, vm.map.northTick) { if (vm.map.takeNorth()) c.northUp() }
     LaunchedEffect(c, vm.navTurn) { c.setTurnArrow(vm.navTurn) }
     LaunchedEffect(c, vm.events.size) {
         val pending = vm.events.toList()

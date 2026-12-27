@@ -57,7 +57,7 @@ await page.click('#closeShare');
       return link;
     }, n);
     await page.waitForSelector('dialog.share[open]');
-    const seen = await page.evaluate(() => ({ qr: !!document.querySelector('dialog.share .qr svg'), line: document.querySelector('dialog.share .qrnone')?.textContent ?? '',
+    const seen = await page.evaluate(() => ({ qr: !!document.querySelector('dialog.share[open] .qr svg'), line: document.querySelector('dialog.share[open] .qrnone')?.textContent ?? '',
       link: document.querySelector('#shareLink').value }));
     if (n <= max) check(seen.qr && !seen.line, `${n} points: QR code, no fact line (link ${big.length} characters)`);
     else check(!seen.qr && seen.line === 'This route is too long for a QR code. Share it with the link, which carries the whole route.' && seen.link === big,

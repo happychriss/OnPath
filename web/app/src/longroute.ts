@@ -6,6 +6,7 @@
 // Web addition (owner 2026-10-30, "war in Meran, suche nach Hilden, gebe als Start"): when one new point is what makes
 // the plan long – it is far from every point the plan already had (a single point left from earlier, or a route in
 // another region the user no longer sees) – the question says so and offers to start a new route there instead.
+import { floatDialog } from './floatcard';
 import { metres } from './geo';
 import { esc } from './html';
 import type { EngineClient } from './engine/client';
@@ -129,16 +130,16 @@ function farQuestion(far: Far): Promise<LongAnswer> {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'share longroute far';
-    const plan = far.beyond ? '' : `<button class="primary" id="lrPlan">${esc(t('web_far_calculate'))}</button>`;
-    d.innerHTML = `<h2>${esc(far.title)}</h2><p>${esc(far.text)}</p>
-      <div class="row"><button id="lrCancel">${esc(t('common_cancel'))}</button><button id="lrFresh"${far.beyond ? ' class="primary"' : ''}>${esc(t('plan_far_start'))}</button>${plan}</div>`;
+    const plan = far.beyond ? '' : `<button class="plan" id="lrPlan">${esc(t('web_far_calculate'))}</button>`;
+    const html = `<h2>${esc(far.title)}</h2><p>${esc(far.text)}</p>
+      <div class="floatrow${plan ? ' stack' : ''}"><button id="lrCancel" class="out">${esc(t('common_cancel'))}</button><button id="lrFresh" class="${far.beyond ? 'plan' : 'out'}">${esc(t('plan_far_start'))}</button>${plan}</div>`;
     document.body.append(d);
-    const done = (v: LongAnswer) => { d.close(); d.remove(); resolve(v); };
+    floatDialog(d, html);
+    const done = (v: LongAnswer) => { d.close(); resolve(v); };
     d.querySelector<HTMLButtonElement>('#lrFresh')!.onclick = () => done({ fresh: far.point });
     d.querySelector<HTMLButtonElement>('#lrPlan')?.addEventListener('click', () => done('plan'));
     d.querySelector<HTMLButtonElement>('#lrCancel')!.onclick = () => done('cancel');
     d.addEventListener('cancel', (e) => { e.preventDefault(); done('cancel'); });
-    d.showModal();
   });
 }
 
@@ -159,15 +160,31 @@ function question(a: Ask): Promise<boolean> {
     // RouteCost.askTitle / askText: „Zu lange Route für die Berechnung“ – owner 2026-11-28 11:09)
     const title = a.title ?? '';
     const text = a.text ?? '';
-    const plan = a.beyond ? '' : `<button class="primary" id="lrPlan">${esc(a.plan ?? t('plan_calculate'))}</button>`;
-    d.innerHTML = `<h2>⚠ ${esc(title)}</h2><p>${esc(text)}</p>
-      <div class="row"><button id="lrCancel">${esc(a.cancel ?? t('common_cancel'))}</button>${plan}</div>`;
+    const plan = a.beyond ? '' : `<button class="plan" id="lrPlan">${esc(a.plan ?? t('plan_calculate'))}</button>`;
+    const html = `<h2>⚠ ${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="floatrow"><button id="lrCancel" class="out">${esc(a.cancel ?? t('common_cancel'))}</button>${plan}</div>`;
     document.body.append(d);
-    const done = (v: boolean) => { d.close(); d.remove(); resolve(v); };
+    floatDialog(d, html);
+    const done = (v: boolean) => { d.close(); resolve(v); };
     d.querySelector<HTMLButtonElement>('#lrPlan')?.addEventListener('click', () => done(true));
     d.querySelector<HTMLButtonElement>('#lrCancel')!.onclick = () => done(false);
     d.addEventListener('cancel', (e) => e.preventDefault());
-    d.showModal();
   });
 }
 
+/**
+ * The plan run reached its time limit: „Die Route ist lang, die Berechnung dauert. Weiter warten?“ on the floating card like
+ * every question – on a phone from below, on a computer in the middle (the app's PlanQuestion, captain 2026-12-27). It stays
+ * until it is answered (Escape or a click outside changes nothing). Returns what takes it away unanswered.
+ */
+export function slowQuestion(onAnswer: (wait: boolean) => void): () => void {
+  const d = document.createElement('dialog');
+  d.className = 'share longroute slowplan';
+  document.body.append(d);
+  floatDialog(d, `<h2>${esc(t('plan_slow_title'))}</h2><p>${esc(t('plan_slow_text'))}</p>
+      <div class="floatrow"><button id="slowCancel" class="out">${esc(t('common_cancel'))}</button><button class="plan" id="slowWait">${esc(t('plan_slow_wait'))}</button></div>`);
+  d.querySelector<HTMLButtonElement>('#slowCancel')!.onclick = () => { d.close(); onAnswer(false); };
+  d.querySelector<HTMLButtonElement>('#slowWait')!.onclick = () => { d.close(); onAnswer(true); };
+  d.addEventListener('cancel', (e) => e.preventDefault());
+  return () => d.close();
+}

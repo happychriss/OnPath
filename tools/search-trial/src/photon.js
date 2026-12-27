@@ -6,7 +6,9 @@ const TAGS = {
   restaurant: ["amenity", "restaurant"], cafe: ["amenity", "cafe"], bar: ["amenity", "bar"], fast_food: ["amenity", "fast_food"], hotel: ["tourism", "hotel"],
   guest_house: ["tourism", "guest_house"], hostel: ["tourism", "hostel"], museum: ["tourism", "museum"], camping: ["tourism", "camp_site"], castle: ["historic", "castle"],
   attraction: ["tourism", "attraction"], church: ["amenity", "place_of_worship"], airport: ["aeroway", "aerodrome"],
+  bakery: ["shop", "bakery"], hill: ["natural", "hill"], ridge: ["natural", "ridge"], saddle: ["natural", "saddle"], lake: ["natural", "water"],
 };
+const SMALL = new Set(["hamlet", "neighbourhood", "isolated_dwelling", "farm", "locality", "island"]);
 const TYPE = { street: "street", address: "house", place: "city" };
 
 function country(code, lang) {
@@ -25,7 +27,7 @@ export function photon(rows, language, limit, near) {
     type: "FeatureCollection",
     coverage: coverageAt(near),
     features: rows.slice(0, Math.max(1, limit)).map((r) => {
-      const place = r.kind === "place" || r.kind === "hamlet", [osm_key, osm_value] = place ? ["place", r.sub === "area" ? "locality" : r.sub] : TAGS[r.kind] ?? ["other", r.kind];
+      const place = r.kind === "place" || SMALL.has(r.kind), [osm_key, osm_value] = place ? ["place", r.sub === "area" ? "locality" : r.sub] : TAGS[r.kind] ?? ["other", r.kind];
       // a town is "Bozen / Bolzano" in the index: the German name for a German phone, else the town's own; "京都市 / Kyoto" stays as it is
       const both = r.kind === "place" && /^\p{sc=Latin}/u.test(r.name) ? r.name.split(" / ") : [r.name], name = lang === "de" ? both[0] : both.at(-1);
       const properties = { osm_key, osm_value, type: TYPE[r.kind] ?? "other", exact: r.exact };

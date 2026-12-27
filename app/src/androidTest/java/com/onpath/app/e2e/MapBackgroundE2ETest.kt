@@ -121,6 +121,7 @@ class MapBackgroundE2ETest : E2EBase() {
         assertTrue("the window goes", device.wait(Until.gone(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
         assertTrue("now it asks", device.wait(Until.hasObject(ask), 5_000))
         shot("question")
+        pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the card ignores a press in its first half second (a person looks first)")
         device.findObject(By.text(Txt.s(Res.string.setup_later))).click()
         assertTrue("answered: gone", device.wait(Until.gone(ask), 5_000))
         val label = device.wait(Until.findObject(By.textStartsWith(sign)), 10_000)

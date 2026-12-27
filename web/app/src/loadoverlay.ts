@@ -99,8 +99,10 @@ export class LoadOverlay {
   private serverPause = false;
   /** The highest percent this wait's window drew – what may never be undercut (the engine may come while it waits). */
   private drawn = 0;
-  /** The most the bar showed of the map part ([loaded]). */
-  private gotMax = 0;
+  /** The drawn percent the engine's bar goes on from: a window taken over or opened again fills on evenly, it neither falls nor stands. */
+  private from = 0;
+  /** The part of the bar drawn so far, 0..1 – over the maps and into the route it never goes back (Chriss 2026-12-27). */
+  private filled = 0;
   private since = 0;
   /** The engine's WebWait got this wait's learned shares (the engine may load while a first wait runs). */
   private started = false;
@@ -116,7 +118,7 @@ export class LoadOverlay {
    * loading quietly (the app shows no sign for background loads on the Plan map, Chriss 2026-11-29).
    */
   constructor(private faces: WaitFaces, private testBoxMs: number | null, private onVisible: (on: boolean) => void,
-    private onHandover: (percent: number) => void = () => {}) {}
+    private onHandover: (percent: number) => void = () => {}, private onStopMap: () => void = () => {}) {}
 
   get shown() { return this.visible; }
   /** The window is coming (its pill / delay runs) – onewait.ts brings it at once when two other waits would show meanwhile. */
@@ -147,11 +149,6 @@ export class LoadOverlay {
     if (!j || j.total <= 0 || j.done >= j.total) return '';
     const all = Math.ceil(j.total / 1_048_576);
     return j.done > 0 ? t('maps_bytes_count', Math.floor(j.done / 1_048_576), all) : t('maps_bytes', all);
-  }
-  /** Of the routing data ([size]): how much is here, 0..99; null = nothing of it loads. */
-  private loaded(): number | null {
-    const j = this.jobs.get('route');
-    return !j || j.total <= 0 || j.done <= 0 || j.done >= j.total ? null : Math.min(99, Math.floor(j.done * 100 / j.total));
   }
   /** The page opens with a plan link (#p=): until its route run starts ([plan]) the window is that run's. */
   linkOpening() { this.linkWait = true; this.update(); }
@@ -364,8 +361,8 @@ export class LoadOverlay {
     this.active = true;
     this.since = performance.now();
     // a carried window keeps its picture and its number until the new wait's first tick (never back from it)
-    if (!carry) { this.ui = null; this.drawn = this.resumed(); if (!this.drawn) this.gotMax = 0; }
-    this.fallbackPct = this.drawn; this.started = false;
+    if (!carry) { this.ui = null; this.drawn = this.resumed(); this.filled = this.drawn / 100; }
+    this.fallbackPct = this.from = this.drawn; this.started = false;
     this.tick();
     this.tickTimer = window.setInterval(() => this.tick(), TICK_MS);
   }
@@ -412,6 +409,7 @@ export class LoadOverlay {
       const m = readProgress();
       waitStart(m.shares, m.check, m.part);
       this.started = true;
+      this.from = this.drawn; // the engine came while the plain bar showed: on from there
     }
     const jobs = [...this.jobs.values()];
     const sum = (k: (j: Job) => boolean, f: (j: Job) => number) => jobs.filter(k).reduce((s, j) => s + f(j), 0);
@@ -429,7 +427,7 @@ export class LoadOverlay {
       // offline (the browser, or the map server not reachable for an area): the bar stands grey and says why
       p?.done ?? 0, p ? p.total : -1, !!p?.checking, p?.names ?? '', p?.points ?? 0,
       (typeof navigator !== 'undefined' && navigator.onLine === false) || this.areaList.some((a) => a.state === 'offline'));
-    this.ui = ui ?? this.fallback(jobs, p);
+    this.ui = ui ? { ...ui, percent: Math.floor(this.from + (100 - this.from) * ui.percent / 100) } : this.fallback(jobs, p);
     // paused while the browser is online: the map server answered busy / failed – said as such, never „Keine
     // Internetverbindung“ (owner 2026-11-27, the app's MapLoadUi.Kind.SERVER); the area's own words
     const said = typeof navigator !== 'undefined' && navigator.onLine === false ? null
@@ -443,7 +441,7 @@ export class LoadOverlay {
     // to its end – also while the built area's own files download after „ready“ (it never turns into „Map for your area“)
     if (this.areaList.some((a) => a.state === 'queued' || a.state === 'building')) this.buildTitle = this.ui.title;
     else if (this.buildTitle && (this.ui.title === t('wait_title_map') || this.ui.title === t('wait_title_map_place'))) this.ui = { ...this.ui, title: this.buildTitle };
-    // the engine came while the plain bar showed: never back from what was drawn
+    // never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
     if (this.visible) this.draw();
   }
@@ -478,39 +476,53 @@ export class LoadOverlay {
     this.onVisible(false);
   }
 
-  /** Cancel: a route stops (the app's cancelRouting); map areas that load on go on beside the map (form B). */
-  private cancel() {
+  /** The server built a map in this window („Neue Karte für diese Gegend“, the app's MapLoadUi.newMap). */
+  private get newMap() { return this.buildTitle != null && this.areasOpen(); }
+
+  /**
+   * „OK“ / Cancel: a route stops (the app's cancelRouting); map areas that load on go on beside the map (form B). [stopMap]:
+   * „Abbrechen“ at a new map (Chriss 2026-12-27) – its areas stop too.
+   */
+  private cancel(stopMap = false) {
     const pct = this.ui?.percent ?? 0;
     const plan = this.onCancelPlan;
     // the link's plan is not in the page yet: its run stops as soon as it starts
     if (!plan && this.linkWait) { this.cancelAhead = true; this.linkCancelledAt = performance.now(); }
-    const handover = this.areasOpen();
+    const handover = this.areasOpen() && !stopMap;
+    if (stopMap) this.handed = null;
     if (handover) this.handed = { ids: new Set(this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed').map((a) => a.id)), pct: Math.max(pct, this.handed?.pct ?? 0) };
     this.dismissed = true;
     this.end(false);
     this.hide();
     if (handover) this.onHandover(pct);
+    if (stopMap) this.onStopMap();
     plan?.();
   }
+
+  /** The window's one button is „Abbrechen“: a route runs. */
+  private get stops() { return !!this.planIn || this.linkWait; }
 
   /** The window, updated in place (a click on Cancel never falls between two windows). */
   private draw() {
     const u = this.ui;
     if (!u) return;
     this.drawn = Math.max(this.drawn, u.percent);
-    const c = this.card ??= new FloatCard('waitwin', () => this.cancel());
+    const c = this.card ??= new FloatCard('waitwin', () => this.cancel(this.newMap && this.stops), () => this.cancel(true));
     c.el.dataset.pct = String(u.percent);
     // „OK“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
-    const stops = !!this.planIn || this.linkWait;
+    // – a new map beside it too; alone it has „Abbrechen“ beside „OK“ (Chriss 2026-12-27)
+    const stops = this.stops;
     const now = u.steps.length > 1 ? u.steps.find((r) => r.state === 'now')?.label : undefined;
     const loads = this.active && !stops && !u.paused;
-    // the map part: the routing data's bytes as the line says them, else the calm bar – never a bar moved by time (captain
-    // 2026-12-26, the app's MapLoadUi.loaded); the last picture is full
-    const mapPart = this.active && !u.pieces;
-    const got = this.loaded();
-    if (got != null) this.gotMax = Math.max(this.gotMax, got);
-    const bar = !mapPart ? { percent: u.percent, paused: u.paused, pieces: u.pieces, filled: u.filled, running: u.running }
-      : u.paused || got != null ? { percent: this.gotMax, paused: u.paused } : { percent: 0, pieces: 1, filled: 0, running: 0 };
+    // one bar over building, loading and joining (Chriss 2026-12-27); a route beside has the second piece (u.maps), a route
+    // alone a piece per leg
+    const bar = { percent: u.percent, paused: u.paused, pieces: u.pieces, filled: u.filled, running: u.running };
+    if (!u.pieces) this.filled = Math.max(this.filled, u.percent / 100);
+    else if (u.maps) {
+      const was = this.filled * u.pieces;
+      if (was > (u.filled ?? 0)) { bar.filled = was; if (was > (u.running ?? -1)) bar.running = -1; }
+      this.filled = Math.max(this.filled, (u.filled ?? 0) / u.pieces);
+    }
     c.set({
       title: u.title, sign: u.paused && !this.serverPause ? OFFLINE : undefined, time: u.barLabel ?? undefined,
       bar,
@@ -518,7 +530,7 @@ export class LoadOverlay {
       // the server builds the map first: why it takes longer folds out
       question: u.note ? t('maps_first_ask_longer') : undefined, answer: u.note ?? undefined,
       hint: loads ? t(this.areaList.length > 1 ? 'maps_goes_on_many' : 'maps_first_goes_on') : undefined,
-      button: !this.active ? null : stops ? cancelButton() : okButton(), // the last picture at 100 %: nothing to cancel
+      button: !this.active ? null : stops ? cancelButton() : okButton(), stop: this.active && !stops && this.newMap ? t('common_cancel') : undefined, // the last picture at 100 %: nothing to cancel
     });
     c.el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes
     c.open();

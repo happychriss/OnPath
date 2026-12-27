@@ -10,7 +10,7 @@
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "3f2c93205fbbe921846c565e66af26ace3e695be"
+      "blob": "ba6790576d71bb41a5a318e913b48abe7b123905"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -20,7 +20,7 @@
         "web/app/src/menus.ts",
         "web/app/src/search.ts"
       ],
-      "blob": "62143eed667704b10e499087ab6affd96a832bc6"
+      "blob": "58619a998e90c1de8c8c9461343258bd8ea1f107"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt",
@@ -45,7 +45,7 @@
         "web/app/src/search.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "ce070fdcb8456e9603a03f6a7e96177a05641a1b"
+      "blob": "7388d4737657858df02a44cac40197e42cb7171e"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
@@ -80,7 +80,7 @@
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "06ca1821cb6379f51971b46bfd99af24a6e08a2b"
+      "blob": "3e8a16236b1f9b8ec8b5f97067e0569740ad9f67"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -134,11 +134,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
-      "what": "the profile's four greens by steepness under one dark green line, and the legend (steepColor / STEEP_COLORS – Compose Color, stays a mirror: profile.ts STEEP_COLOURS, PROFILE_LINE) · 2026-12-26 reason 4 planner changed the same",
+      "what": "the profile's four greens by steepness under one dark green line, and the legend (steepColor / STEEP_COLORS – Compose Color, stays a mirror: profile.ts STEEP_COLOURS, PROFILE_LINE) · 2026-12-26 reason 4 planner changed the same · 2026-12-27 the plan's points on the line (profileMarks – main.ts drawPoints → profile.ts marks) and the area from ProfileData.fillSteps, reason 4 planner changed the same",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "4ef51134824f915c93d404fc6b23448b601049dc"
+      "blob": "0f018e169eab188dd5008b1b3b43567298ad1a31"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -146,7 +146,7 @@
       "web": [
         "web/app/src/longroute.ts"
       ],
-      "blob": "0ccb2c2359d88e614a6b199339a62140f09d630a"
+      "blob": "ade9edf6d2393a755c27a04088061a32ecc0008d"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
@@ -241,11 +241,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
-      "what": "multiPolygon – the packages' boxes put into the labels' within filter at runtime (merge itself runs at build time, OverviewStyle.kt) · the region view at detail zoom (owner, captain): above zoom 9, where no area is built, the planner draws the region package's map magnified and paler (cells.ts regionView: sources regionbase / regionoverlays to z9, copies of the package's layers from z10 under detail-cover) – planner only: the app plans where its areas are installed",
+      "what": "multiPolygon – the packages' boxes put into the labels' within filter at runtime (merge itself runs at build time, OverviewStyle.kt) · the region view at detail zoom (owner, captain): above zoom 9, where no area is built, the planner draws the region package's map magnified and paler (cells.ts regionView: sources regionbase / regionoverlays to z9, copies of the package's layers from z10 under detail-cover) – planner only: the app plans where its areas are installed · 2026-12-27: the detailed map comes in over half a zoom level (Overview.comesIn, F-MAP-15) – reason (3) shared code: it is in the style merge the planner builds with, same on both sides",
       "web": [
         "web/app/src/overview.ts"
       ],
-      "blob": "b19cf17055bf06fb8824fb1f47a8664f8c983933"
+      "blob": "ddcaad16c59539bd9d71d05de1f1b668df10bc12"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
@@ -270,7 +270,7 @@
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "181014c368706c9513dd401581cf2046c4f2e72b"
+      "blob": "23b8d0446978923dbed07b6226e93eeca0063909"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -357,7 +357,7 @@
       "web": [
         "web/app/src/plans.ts"
       ],
-      "blob": "7eb3323a595f50e165b464d1b96d6db04e49bc29"
+      "blob": "030d996c975cea07d9058d89bd0592b28e1ea41a"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
@@ -388,7 +388,7 @@
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "1dbc932d41b298c8997ad8619514b5a964d93cd8"
+      "blob": "eba2c35d3a4d5567af32c3625ec0277a2afda391"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
@@ -398,7 +398,7 @@
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7"
+      "blob": "c64761bdb38262e31884d5e7134eabd42d30a0a8"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatLayer.kt",
@@ -407,7 +407,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "bd4ee8833a05f1eba65fb345977d15045572ba5f"
+      "blob": "b72005b4e08872f13a89001c11dd2aae3850e504"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/common/FloatCard.kt",
@@ -416,7 +416,7 @@
         "web/app/src/floatcard.ts",
         "web/app/src/style.css"
       ],
-      "blob": "1991f2925d2694618bf69a56c1e4342b82a43991"
+      "blob": "9faed231926ac9a60902fd0d7473663e67baa8eb"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -459,7 +459,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "47fcad41bb4f995b27faff024b4470205a8f91a5"
+      "blob": "90fc0722faef6ca66e2bb15f2cb749dd971197c0"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/RouteReveal.kt",
@@ -509,7 +509,7 @@
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "0ec0a0f6740b5110236c00ad8ab96d382525364a"
+      "blob": "74802fd9636587b3c02611192e809fc057da0855"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
@@ -526,7 +526,7 @@
         "web/app/src/activity.ts",
         "web/app/src/style.css"
       ],
-      "blob": "3981fe1b2e1916aa9a0fa4b3dbbfbc850d3e79bc"
+      "blob": "a99c943770f4bc51a9463429b9e1b1d0e26039ad"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ThumbCard.kt",
@@ -534,7 +534,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "8df82e6c84717fced5a7a999f7877164a02317e0"
+      "blob": "f7d6d4893a81aeda1f49cbcaf6a810ea7672c427"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/DayPickCard.kt",
@@ -590,7 +590,7 @@
         "web/app/src/style.css",
         "web/app/src/main.ts"
       ],
-      "blob": "1c1f0bee063f6ed39d3d64dfb58767ebcf7e9453"
+      "blob": "8b23d673d4eba14b03dd321f70042a68fa6bbb5b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
@@ -840,7 +840,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "181014c368706c9513dd401581cf2046c4f2e72b",
+      "blob": "23b8d0446978923dbed07b6226e93eeca0063909",
       "perf": [
         "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself, but its open",
         "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
@@ -2633,7 +2633,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "571a5f372b6e6a1f3ad832761d0a7ecee948e247",
+      "blob": "385c8ecb65c77bbb8ecd5e49c12e62d0b8534647",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
@@ -3466,7 +3466,7 @@
       "perf": []
     },
     "app/src/main/java/com/onpath/app/map/Overview.kt": {
-      "blob": "b19cf17055bf06fb8824fb1f47a8664f8c983933",
+      "blob": "ddcaad16c59539bd9d71d05de1f1b668df10bc12",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": {
@@ -4006,7 +4006,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "9b9839998c3a5e154fc35a4490b9dd8c3a88e4d7",
+      "blob": "c64761bdb38262e31884d5e7134eabd42d30a0a8",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -4602,7 +4602,15 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/map/TurnArrow.kt": {
-      "blob": "9a18e877e3db79864aa78516eb24580f65474595",
+      "blob": "881ddbc7916bd3341c69e668ecae6cd11c4f4dd3",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/SpurCue.kt": {
+      "blob": "6d681598a3c53912b9df2ead09e9c0fa3cb66557",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/FarHint.kt": {
+      "blob": "0f79df5e8a1bcdb0840f02710abe8e3f8511097d",
       "perf": []
     }
   },
@@ -4612,6 +4620,7 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); main.ts setFerriesAvoided sets it like the app's setAvoidFerries"
     },
     "web/app/src/areas.ts": {
+      "app/src/main/java/com/onpath/app/ui/PlaceLoad.kt": "look: „Abbrechen“ at a new map stops its open areas in both (PlaceLoad.stopPlan / areas.ts stop); the browser has no routing data of a place and no other owner of an area",
       "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy",
       "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request)",
@@ -4676,10 +4685,13 @@
       "app/src/main/java/com/onpath/app/search/SearchStore.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)"
     },
     "web/app/src/longroute.ts": {
+      "app/src/main/java/com/onpath/app/ui/PlanQuestion.kt": "look: „Weiter warten?“ (slowQuestion) on the floating card as the app's PlanQuestion – stays until answered; the app's other questions there are app only",
       "core/src/main/kotlin/com/onpath/app/domain/PlanStatus.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/main.ts": {
+      "app/src/main/java/com/onpath/app/ui/PlanTop.kt": "look: when the route's map question shows – after the wait window",
+      "app/src/main/java/com/onpath/app/ui/PlanFacts.kt": "look: the plan's numbers in one row – time, length, climb over descent",
       "core/src/main/kotlin/com/onpath/app/domain/PlanCamera.kt": "look: the one-point zoom of Show whole route (14) is the app's ONE_POINT_ZOOM, named beside the number in fitRoute",
       "app/src/main/java/com/onpath/app/debug/Diagnostics.kt": "baseline: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "core/src/main/kotlin/com/onpath/app/map/ActivityLayers.kt": "baseline: compiled into the engine – presumably asked there, not reviewed one by one",

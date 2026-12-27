@@ -5,6 +5,7 @@
 // screen. The app's own code decides and plans (compiled to Wasm, in a Web Worker): Planner + BRouter, RouteTimes,
 // WaypointInsertion, PlanEdits, PlanPoints, PlanHistory (undo / redo), MapGestures (hold and point menus), PoiLinks
 // (Google Maps link-out), GpxWriter. The map is the app's style + the same map files, drawn by maplibre-gl JS.
+import { floatDialog } from './floatcard';
 import { empty } from './geo';
 import { esc } from './html';
 import { linkPage } from './linkpage';
@@ -14,11 +15,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { Protocol } from 'pmtiles';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { EngineClient, encPoints as enc, decPoints as dec } from './engine/client';
-import type { Activity, PlanResult, SharedPlan, Hit } from './engine/types';
+import type { Activity, PlanResult, PointRow, SharedPlan, Hit } from './engine/types';
 import { shareDialog } from './share';
 import { RouteProfile, Terrain3D } from './terrainview';
 import { FlyOver } from './flyover';
-import { STEEP_COLOURS } from './profile';
+import { STEEP_COLOURS, type ProfileMark } from './profile';
 import { PACKED, usePacked, packedGlyphs } from './packed';
 import { Cells } from './cells';
 import { PIN_CHIP_HALF_W, placeItems, setupSearch, type PinRows, type PlaceCard, type PlaceRole } from './search';
@@ -37,7 +38,7 @@ import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp 
 import { fitsFirstRoute, flightMs, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
-import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
+import { slowQuestion, longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
@@ -307,7 +308,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <section id="sheet" aria-label="${esc(t('web_plan_sheet'))}">
     <button id="handle" aria-label="${esc(t('plan_resize_panel'))}" title="${esc(t('plan_resize_panel'))}" aria-controls="sheet"><span></span></button>
     <!-- the facts first of all (owner 2026-11-07: „Routenlänge und Höhen ↑/↓ als oberstes – das ist immer das Wichtigste“):
-         length · ↑ · ↓ big, then the time, max and the difficulty -->
+         time · length · ↑ over ↓ in one row (Chriss 2026-12-26), then max and the difficulty -->
     <!-- the sheet in groups (Chriss 2026-12-10): the tour – its name with Share –, its numbers, how it is routed (difficulty,
          ferries avoided), then what changes it (activity, reverse, round trip) as quiet tonal pills; a fine line between -->
     <div class="planhead">
@@ -792,7 +793,7 @@ const overlay = new LoadOverlay(faces, TEST_BOX_MS, (on) => {
   document.body.dataset.loadover = on ? '1' : '';
   notices.cover(on);
   waits.set('load', on);
-}, () => { areas?.handOver(); });
+}, () => { areas?.handOver(); }, () => { areas?.stop(); });
 // the window is due (its delay runs) while two other waits want to show: it comes at once and carries them
 waits.loadDue = () => overlay.due;
 waits.loadNow = () => overlay.showNow();
@@ -1086,7 +1087,7 @@ const stopColor = (i: number, count: number) => (i === 0 ? COLORS.start : i === 
 /** Markers + the Points list (the app's PlanPoints rows: names, leg distances, a round trip shown once with ↺). */
 async function drawPoints() {
   // no points: nothing to ask the engine (it may still be busy with a plan that was just cleared)
-  const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] };
+  const r = state.points.length ? await engine.rows(state.points, namesText()) : { roundTrip: false, rows: [] as PointRow[] };
   // which points move together on a drag (the app's PlanPoints.movesWith): a round trip's start and end, also behind stops
   const moves: number[][] = state.points.length ? JSON.parse(await engine.call('planMovesWith', enc(state.points))) : [];
   state.roundTrip = r.roundTrip;
@@ -1146,6 +1147,20 @@ async function drawPoints() {
     });
     markers.push(m);
   });
+  // the same points on the elevation profile (the app's profileMarks): stops first, start and goal on top; a night of a tour
+  // is its moon / bed in the pill's colour; a round trip ends at the goal's flag. No line yet: the profile keeps its points
+  const onLine = r.rows.filter((row) => row.atM != null);
+  if (onLine.length) {
+    const of = (row: PointRow): ProfileMark => {
+      const night = multiDay?.nightOf(row.i) ?? null;
+      return { m: row.atM!, sign: night ? icon(night === 'HOTEL' ? 'bed' : 'moon', 11) : stopSign(row.i, n, false),
+        colour: night ? night === 'HOTEL' ? 'var(--go)' : 'var(--plan)' : stopColor(row.i, n) };
+    };
+    const rank = (row: PointRow) => (row.i === 0 ? 1 : row.i === last ? 2 : 0);
+    const marks = [...onLine].sort((a, b) => rank(a) - rank(b)).map(of);
+    if (r.roundTrip) marks.push({ m: routeProfile.routeLine.cum.at(-1) ?? 0, sign: FLAG, colour: COLORS.end });
+    routeProfile.marks(marks);
+  }
   // the row texts come from the app's PlanPoints.roleText / legText (shared, web review M15) – the page only renders them
   $('points').innerHTML = r.rows.map((row) => {
     const color = row.loop ? COLORS.end : stopColor(row.i, n);
@@ -1942,6 +1957,11 @@ function askLinkMaps(points: LatLon[]) {
     if (!absent) { await a.release(true); return; }
     const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); if (!send) overlay.question(false, true); void a.release(send); };
     a.quietRest(true);
+    // one window at a time: the plan's own wait window first, then the question (the app's PlanTop.routeAsk); a
+    // route the user starts meanwhile has its window as ever, the question comes back after it (style.css)
+    await ready;
+    const from = performance.now();
+    while (document.getElementById('waitwin') || document.body.dataset.planning === '1' || (!state.plan && performance.now() - from < 1500)) await new Promise((r) => setTimeout(r, 150));
     const newcomer = !(lastView ?? keptView);
     post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
       title: newcomer ? t('web_near_welcome') : t('web_near_question_plain'), detail: newcomer ? t('web_near_question_plain') : undefined,
@@ -2011,7 +2031,9 @@ function fitPadding(): maplibregl.PaddingOptions {
     // never more than the screen allows: at least 120 px of map stay, or fitBounds refuses to move at all
     const mapH = $('stage').getBoundingClientRect().height;
     const top = topClear(130);
-    return { top, bottom: Math.min(Math.max(sheet.height, card, bpH) + 30, Math.max(0, mapH - top - 120)), left: 40, right: 40 };
+    // what the window takes: its height and the gap it floats above the edge
+    const window = sheet.height > 0 ? $('stage').getBoundingClientRect().bottom - sheet.top : 0;
+    return { top, bottom: Math.min(Math.max(window, card, bpH) + 30, Math.max(0, mapH - top - 120)), left: 40, right: 40 };
   }
   // wide: the room beside the side panel, or – when the panel is short (small step) – the larger room below it
   const stage = $('stage').getBoundingClientRect(), w = stage.width, h = stage.height;
@@ -2076,7 +2098,7 @@ async function rememberInAddress() {
 let draftsOn = false; // only once the sync knows the open folder (and the page restored the saved route's state)
 let draftsDone: () => void = () => {};
 /** The reloaded page knows again which saved route it shows (the header's Save waits for it – never a duplicate). */
-const draftsRestored = new Promise<void>((r) => { draftsDone = r; });
+const draftsRestored = new Promise<void>((r) => { draftsDone = () => { document.body.dataset.draft = 'done'; r(); }; }); // the tests: the plan from before is back (or there was none)
 function storeDraft(code: string) {
   if (!draftsOn || !syncRef || !tab.active()) return; // a tab that handed over writes nothing (onetab.ts)
   syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode })
@@ -2137,9 +2159,12 @@ async function openDraft(folder: string) {
 async function restoreDraft() {
   if (!(await syncReady)) return;
   const d = await sync.draft();
-  if (d?.code && !state.points.length && !/[#&?]p=/.test(location.href)) {
-    const shared = await engine.parse('p=' + d.code);
-    if (shared && shared.points.length && !state.points.length) {
+  const link = () => /[#&?]p=/.test(location.href);
+  if (d?.code && !state.points.length) {
+    const shared = link() ? null : await engine.parse('p=' + d.code);
+    // a link opened while the plan from before was on its way back: the link's plan is shown, the other one goes under Zuletzt
+    if (link() && !state.points.length) await keepHandedOver();
+    else if (shared && shared.points.length && !state.points.length) {
       await loadShared(shared);
       state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null;
       state.linkCode = d.linkCode ?? null;
@@ -2255,7 +2280,7 @@ async function changed() {
   // the dropped run's late answer is ignored from now on (planRun), not only once the next run starts: it must never end
   // the newer run in the engine (review 2026-11-20)
   state.latest++;
-  const before = editBefore; editBefore = null; dismiss('slowplan'); // a new edit answers the time-limit question
+  const before = editBefore; editBefore = null; dropSlow(); // a new edit answers the time-limit question
   placeCard.planChanged(); // the pin card's "+ Zur Route" / "Hierhin" follows the plan
   await drawPoints();
   if (stale()) return;
@@ -2315,33 +2340,38 @@ function routeHead(head: Head, rounds = 1): { gen: number; rounds: number } {
  * it stays until answered; the points and the last line stay. Weiter warten = the run again with one more period (the
  * routed pieces come from the engine's cache), Abbrechen = like Cancel of the wait (PlanStatus.onCancel).
  */
+let slowGone: (() => void) | null = null;
+/** The question goes unanswered: a new edit or a new run answers it. */
+const dropSlow = () => { slowGone?.(); slowGone = null; };
 function askSlowPlan(rounds: number) {
-  post({ id: 'slowplan', kind: 'frage', tone: 'edit', title: t('plan_slow_title'), detail: t('plan_slow_text'), at: mapMiddle, buttons: [
-    { label: t('common_cancel'), act: () => {
-      dismiss('slowplan'); problem('routing', `slow plan: cancel after ${rounds} period(s)`);
-      engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
-      setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
-    } },
-    { label: t('plan_slow_wait'), act: async () => {
-      dismiss('slowplan'); problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
-      // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
-      const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
-      try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
-      const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
-      // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
-      // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
-      const rr = routeHead(head, rounds + 1);
-      if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
-    } },
-  ] });
+  dropSlow();
+  slowGone = slowQuestion((wait) => { slowGone = null; void slowAnswer(wait, rounds); });
 }
+async function slowAnswer(wait: boolean, rounds: number) {
+  if (!wait) {
+    problem('routing', `slow plan: cancel after ${rounds} period(s)`);
+    engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
+    setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
+    return;
+  }
+  problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
+  // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
+  const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
+  try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
+  const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
+  // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
+  // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
+  const rr = routeHead(head, rounds + 1);
+  if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
+}
+(window as unknown as { __askSlowPlan: typeof askSlowPlan }).__askSlowPlan = askSlowPlan; // for the browser tests
 
 /**
  * One plan run of the current points: the run [gen] of the engine's RouteRun (-1 = none) with [rounds] time-limit periods
  * (1, more after "Weiter warten"); its end is told back (runEnd: Idle again, or "Weiter warten?" open).
  */
 async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
-  dismiss('slowplan');
+  dropSlow();
   // a plan needs two points (the engine's Planner requires them): fewer is no route, never a request
   if (state.points.length < 2) {
     problem('plan', `plan run for ${state.points.length} point(s) – nothing to plan`);
@@ -2734,6 +2764,8 @@ const routeReveal = new RouteReveal((legs) => (map.getSource('planned-route') as
   type: 'FeatureCollection',
   features: legs.map((l) => ({ type: 'Feature', properties: { straight: l.straight, noWay: !!l.noWay }, geometry: { type: 'LineString', coordinates: l.pts } })), // straight here = drawn red dashed (a direct leg too)
 } : empty()));
+/** A fact with its unit lighter than its number (the app's instrument text). */
+const fact = (s: string) => esc(s).replace(/ (km|m|h|min)$/, ' <small>$1</small>');
 /** The sheet's texts follow the app's PlanStatus.noRouteLine ("Hold" → "Click"; the web does not record). */
 function render() {
   const p = state.points.length >= 2 ? state.plan : null;
@@ -2746,6 +2778,7 @@ function render() {
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
   sub.classList.toggle('muted', !p);
+  head.classList.toggle('facts', !!p);
   queueMicrotask(renderProps); // after the badge below is written
   if (!p) {
     const n = state.points.length;
@@ -2773,9 +2806,12 @@ function render() {
     // only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): a leg drawn straight (no way, not
     // routed) leaves length, climb, time and difficulty out – the notice names the leg; what stands there: Chriss' choice
     const straight = p.legs.some((l) => l.straight);
-    head.innerHTML = straight ? '' : `<span class="big dist">${esc(p.texts.distance)}</span><span class="big updown">${esc(updown.trim())}</span>`;
-    sub.innerHTML = straight ? '' : `<span class="time">${esc(p.texts.time)}</span>` +
-      (rest.length ? `<span class="muted">${esc(rest.join('·').trim())}</span>` : '');
+    // one row – time · length · ↑ over ↓ (Chriss 2026-12-26, the app's PlanFactsRow); the highest point one step up
+    const [up, down] = updown.trim().split(/\s+(?=↓)/);
+    const time = p.texts.time.replace(/^(\d+) h (\d+) min$/, (_, h: string, m: string) => `${h}:${m.padStart(2, '0')} h`); // the app's Format.durationShort
+    head.innerHTML = straight ? '' : `<span class="big time" title="${esc(p.texts.time)}" aria-label="${esc(p.texts.time)}">${fact(time)}</span> <span class="big dist">${fact(p.texts.distance)}</span> `
+      + `<span class="big updown"><span>${fact(up)}</span> ${down ? `<span>${fact(down)}</span>` : ''}</span>`;
+    sub.innerHTML = straight || !rest.length ? '' : `<span class="muted max">${esc(rest.join('·').trim())}</span>`;
     // how it is routed, under the numbers (Chriss 2026-12-10): the difficulty; „Fähren gemieden“ by renderProps
     $('diffBadge').innerHTML = straight ? '' : `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${esc(p.because)}"` : ''}>${esc(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none
@@ -3440,20 +3476,20 @@ async function replaceAsksNow(): Promise<boolean> {
 }
 async function askReplace(): Promise<'keep' | 'bin' | null> {
   if (!(await replaceAsksNow())) return 'keep';
-  if (document.querySelector('dialog.replaceask')) return null; // one question at a time
+  if (document.querySelector('dialog.replaceask[open]')) return null; // one question at a time
   closeMenus();
   const choice = await new Promise<'save' | 'bin' | null>((done) => {
     const d = document.createElement('dialog');
     d.className = 'share replaceask';
-    d.innerHTML = `<h2>${esc(t('web_replace_ask_title'))}</h2>
-      <div class="row end"><button id="raCancel">${esc(t('common_cancel'))}</button><button id="raDiscard">${esc(t('web_replace_discard'))}</button><button class="primary" id="raSave">${esc(t('common_save'))}</button></div>`;
+    const html = `<h2>${esc(t('web_replace_ask_title'))}</h2>
+      <div class="floatrow"><button id="raCancel" class="out">${esc(t('common_cancel'))}</button><button id="raDiscard" class="out">${esc(t('web_replace_discard'))}</button><button class="plan" id="raSave">${esc(t('common_save'))}</button></div>`;
     document.body.append(d);
+    floatDialog(d, html);
     let out: 'save' | 'bin' | null = null;
     d.querySelector<HTMLButtonElement>('#raCancel')!.onclick = () => d.close();
     d.querySelector<HTMLButtonElement>('#raDiscard')!.onclick = () => { out = 'bin'; d.close(); };
     d.querySelector<HTMLButtonElement>('#raSave')!.onclick = () => { out = 'save'; d.close(); };
-    d.addEventListener('close', () => { d.remove(); done(out); });
-    d.showModal();
+    d.addEventListener('close', () => done(out));
     d.querySelector<HTMLButtonElement>('#raSave')!.focus();
   });
   if (choice !== 'save') return choice;
@@ -3966,12 +4002,12 @@ $('spots').addEventListener('click', (e) => {
 /** Full credits (the app's Settings → About, MAP_CREDITS); the map shows "© OpenStreetMap · OpenMapTiles" (the app's MAP_CREDIT). */
 /** "?" (and Help → Keyboard shortcuts): every key the page knows, one dialog. */
 function keysDialog() {
-  if (document.querySelector('dialog.keys')) return;
+  if (document.querySelector('dialog.keys[open]')) return;
   const d = document.createElement('dialog');
   d.className = 'share keys';
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : t('web_key_ctrl');
   const row = (keys: string[], what: string) => `<tr><td>${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join(' ')}</td><td>${esc(what)}</td></tr>`;
-  d.innerHTML = `<h2>${esc(t('web_keys_title'))}</h2><table class="keystable">
+  const html = `<h2>${esc(t('web_keys_title'))}</h2><table class="keystable">
     ${row([t('web_key_space')], t('web_keys_hide'))}
     ${row(['/'], t('web_keys_search'))}
     ${row(['F'], t('web_fit_route'))}
@@ -3980,11 +4016,10 @@ function keysDialog() {
     ${row(['Esc'], t('web_keys_close'))}
     ${row(['+', '−', '← ↑ → ↓'], t('web_keys_map'))}
     ${row(['?'], t('web_keys_this'))}</table>
-    <div class="row"><button class="primary" id="closeKeys">${esc(t('common_close'))}</button></div>`;
+    <div class="floatrow"><button class="go" id="closeKeys">${esc(t('common_close'))}</button></div>`;
   document.body.append(d);
+  floatDialog(d, html);
   d.querySelector<HTMLButtonElement>('#closeKeys')!.onclick = () => d.close();
-  d.addEventListener('close', () => d.remove());
-  d.showModal();
 }
 
 /**
@@ -4005,12 +4040,12 @@ function aboutLinks(): [string, string][] {
 
 function credits() {
   const d = document.createElement('dialog');
-  d.className = 'share';
+  d.className = 'share credit';
   // the pages the map data's licences ask to link to (the app's MAP_CREDITS, state MapCredits.kt)
   const links: Record<string, string> = { settings_credit_osm: 'https://www.openstreetmap.org/copyright', settings_credit_omt: 'https://openmaptiles.org/',
     settings_credit_osm_how: 'https://github.com/happychriss/OnPath/blob/main/DATA-LICENSE.md' };
   const li = (k: string) => links[k] ? `<li><a href="${links[k]}" target="_blank" rel="noopener">${esc(t(k))}</a></li>` : `<li>${esc(t(k))}</li>`;
-  d.innerHTML = `<h2>${esc(t('web_about_title'))}</h2>
+  const html = `<h2>${esc(t('web_about_title'))}</h2>
     <p class="muted">${esc(t('web_about_text'))}</p>
     <b>${esc(t('web_about_how'))}</b><ul class="credits">${['web_about_how_1', 'web_about_how_2', 'web_about_how_3', 'web_about_how_4'].map(li).join('')}</ul>
     <b>${esc(t('settings_about_credits'))}</b><ul class="credits">${['settings_credit_osm', 'settings_credit_osm_how', 'settings_credit_omt', 'settings_credit_terrain', 'settings_credit_terrain_sources',
@@ -4022,12 +4057,11 @@ function credits() {
       `<li><a href="${href}" target="_blank" rel="noopener">${esc(t(k))}</a></li>`).join('')}
       <li><a href="${thirdPartyLicences}" target="_blank" rel="noopener">${esc(t('settings_licences'))}</a></li></ul>
     <p class="muted small">${esc(t('settings_about_licence'))}</p>
-    <div class="row"><button class="primary" id="closeCredits">${esc(t('common_close'))}</button></div>`;
+    <div class="floatrow"><button class="go" id="closeCredits">${esc(t('common_close'))}</button></div>`;
   document.body.append(d);
+  floatDialog(d, html);
   d.querySelector<HTMLButtonElement>('#closeCredits')!.onclick = () => d.close();
   d.querySelector<HTMLButtonElement>('#openKeys')?.addEventListener('click', () => { d.close(); keysDialog(); });
-  d.addEventListener('close', () => d.remove());
-  d.showModal();
 }
 
 // the language switch (i18n.ts): remembered, the page reloads in that language (the plan stays in the address)

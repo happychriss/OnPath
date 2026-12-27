@@ -75,7 +75,7 @@ export interface PlanResult {
   directText?: string | null;
   /** The app's ProfileData (null = not enough elevation: "No elevation data"). */
   /** up: metres climbed to each point with the plan's 10 m filter (the engine's ProfileData.climbAlong). */
-  profile: { dist: number[]; ele: number[]; up?: number[]; steep: number[] } | null;
+  profile: { dist: number[]; ele: number[]; up?: number[]; steep: number[]; /** the area's colour: short stretches joined (ProfileData.fillSteps) */ fill?: number[] } | null;
   /** The plan points after snapping (the app's PlanResult.points, same order as asked); [moved] = some point moved. */
   points: [number, number][]; moved: boolean;
   /** Points the route does not reach or skips (the app's PlanGaps via PlanResult.gaps): the red line + grey pieces. */
@@ -134,7 +134,7 @@ export type Progress = { phase: 'download'; bytes: number; done: number } | { ph
       legs?: [string, string][] };
 
 /** One row of the Points list (the app's PlanPoints.rows). */
-export interface PointRow { i: number; role: 'START' | 'STOP' | 'GOAL'; name: string; legM: number | null; approx: boolean; loop: boolean;
+export interface PointRow { i: number; role: 'START' | 'STOP' | 'GOAL'; name: string; legM: number | null; /** metres from the start along the route (its place on the profile), null without a line */ atM: number | null; approx: boolean; loop: boolean;
   /** The app's PlanPoints.roleText / legText: the role under the name (null = none) and "+2.3 km" / "~850 m" / "↺ 1.2 km". */
   roleText: string | null; legText: string | null }
 /** roundTrip: the plan is one; canRoundTrip / canReverse: the plan row's switches as the app's PlanUi (onpath.private#40). */

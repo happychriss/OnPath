@@ -116,9 +116,8 @@ class WaitPromiseTest {
         assertTrue("not at 99 after 2 minutes of joining: ${shown[150]}", shown[150] < 99)
         assertStandsAtMost("long join", shown.take(200), 45)
         assertEquals("taking a bit longer…", uis[200].line)
-        // the bar itself: the bytes, then – nothing of the join is measured – the calm running bar (captain)
-        assertEquals("15 of 30 MB", 0 to 50, uis[15].window.pieces to uis[15].window.percent)
-        assertTrue("the join runs", uis.drop(30).all { it.window.pieces == 1 && it.window.pieceFill < 0f })
+        // the window draws this one bar, through the join too (Chriss 2026-12-27)
+        assertTrue(uis.all { it.window.pieces == 0 && it.window.percent == it.percent })
     }
 
     /** Ten minutes offline count into no step: no "about 25 minutes left" afterwards, nothing learned from it. */

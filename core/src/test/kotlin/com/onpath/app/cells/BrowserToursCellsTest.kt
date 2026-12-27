@@ -85,5 +85,18 @@ class BrowserToursCellsTest {
         mc.networkChanged()
         waitFor("the browser tour's, the own position's and the waiting start's area") { listOf(b, c, d).all { mc.state(it) == CellState.Ready("v1") } }
         assertEquals("the place's stays stopped", CellState.None, mc.state(a))
+
+        // at a plan's new map (Chriss 2026-12-27): the whole corridor stops, a browser tour's area loads on
+        online = false; data = tmp.newFolder("plan")
+        val plan = cells(online = { online }) { true }
+        plan.start()
+        plan.request(listOf(a, b, c, d), CellReason.CORRIDOR, ownPoint = false)
+        plan.browserTours(setOf(b), emptySet())
+        plan.keepCorridor(listOf(a, b, c, d))
+        assertEquals(setOf(a, c, d), plan.cancelPlan(setOf(a)))
+        online = true
+        plan.networkChanged()
+        waitFor("the browser tour's area") { plan.state(b) == CellState.Ready("v1") }
+        for (x in listOf(a, c, d)) assertEquals("$x stays stopped", CellState.None, plan.state(x))
     }
 }

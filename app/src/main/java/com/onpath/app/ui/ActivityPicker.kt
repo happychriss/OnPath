@@ -110,8 +110,8 @@ internal val BIKES: List<Activity> get() = Activity.entries.filter { it != Activ
 internal fun ActivityPickerContent(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit) {
     val inDialog = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var hike by rememberSaveable { mutableStateOf(current == Activity.HIKE) }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(OnPathColors.Paper)
-        .padding(bottom = inDialog).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp)) {
+    Column(Modifier.padding(bottom = inDialog).padding(OnPathShapes.THUMB_EDGE_DP.dp).fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Thumb)
+        .clip(OnPathShapes.Thumb).background(OnPathColors.Paper).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
         Box(Modifier.align(Alignment.CenterHorizontally).size(width = 36.dp, height = 4.dp).background(OnPathColors.Line, CircleShape))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(str(Res.string.routes_activity_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,

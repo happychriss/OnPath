@@ -36,7 +36,7 @@ class WebWaitTest {
         // 2026-12-06 (Fassung C): the text without a number, the server's minutes only at the bar's right end
         assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
         assertTrue("the server's 520 s at the bar: ${u.barLabel}", claimedS(u)!! >= 520)
-        assertEquals("Detailed maps for this area", u.title)
+        assertEquals("New map for this area", u.title)
         assertTrue("no step rows while built", u.steps.isEmpty())
         assertNull("no second number", u.line)
         val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))
@@ -78,6 +78,11 @@ class WebWaitTest {
         assertNull(u.note)
         assertEquals("Map for your area", u.title)
         assertFalse("its step rows as before", u.steps.isEmpty())
+        // ready on the server: the bar starts near empty, no jump over a build that never was
+        val w = fresh()
+        w.tick(WebWait.Tick(0, listOf(WebWait.Area("c", "requested", 0.0, null)), dlTotal = 20_000_000L, map = true, routing = true, join = 0.0))
+        val r = w.tick(WebWait.Tick(500, listOf(WebWait.Area("c", "ready", 1.0, null)), dlDone = 0, dlTotal = 20_000_000L, map = true, routing = true, join = 0.0))
+        assertTrue("${r.percent}", r.percent <= 6)
     }
 
     @Test fun mapThenRouteIsOneBarThatNeverGoesBackNorStands() {
@@ -104,7 +109,31 @@ class WebWaitTest {
         assertTrue("never standing: $seen", seen.windowed(21).all { it.first() < it.last() })
         assertEquals(listOf("Map for your area", "Calculating the route"), titles.toList())
         assertEquals(100, w.full(t)!!.percent)
+        // a new map: one bar over building, loading and joining (Chriss 2026-12-27, the app's MapWaitBuildBarTest) – alone, and with a
+        // route after it as the second of two pieces
+        for (withRoute in listOf(false, true)) {
+            val w = fresh()
+            val seen = ArrayList<WebWait.Ui>()
+            for (at in 0L until 160_000L step 500) {
+                val s = (at / 1000).toInt()
+                val area = when { s < 2 -> WebWait.Area("c", "requested", 0.0, null); s < 100 -> WebWait.Area("c", "queued", 0.0, 100 - s); else -> WebWait.Area("c", "ready", 1.0, null) }
+                val route = if (!withRoute) null else WebWait.Route(if (s < 150) 0 else 1, if (s < 130) 0 else 2, false, null)
+                if (s >= 130 && !withRoute) break
+                seen += w.tick(WebWait.Tick(at, listOf(area), dlDone = (s - 100).coerceIn(0, 20) * 1_000_000L, dlTotal = 20_000_000L, map = true, routing = true,
+                    join = if (s < 120) 0.0 else if (s < 130) (s - 120) / 10.0 else null, route = route))
+            }
+            val bar = seen.map(::drawn)
+            bar.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue("route $withRoute: falls at ${i / 2} s, $a → $b", b >= a) }
+            val map = seen.filter { !it.route }
+            assertTrue("moves through the build, the load and the join", map.map(::drawn).windowed(40).all { it.first() < it.last() })
+            assertTrue("no calm bar in the map part", map.all { it.pieces == 0 || it.pieceFill >= 0f })
+            if (withRoute) assertTrue("the route: the second of two pieces, calm", seen.last().let { it.maps && it.pieces == 2 && it.piecesDone == 1 && it.pieceFill < 0f })
+        }
     }
+
+    /** What the page draws of the bar, 0..1. */
+    private fun drawn(u: WebWait.Ui): Float = if (u.pieces == 0) u.percent / 100f
+        else (if (u.pieceFill >= 0f) u.pieceFill * u.pieces else u.piecesDone.toFloat()) / u.pieces
 
     @Test fun aLegThatTakesLongCreepsOnAndSaysSo() {
         val w = fresh()
@@ -310,7 +339,7 @@ class WebWaitTest {
         assertEquals(listOf("being prepared", "load"), u.steps.map { it.label })
         // while the server builds it: the build window, no rows (Chriss 2026-12-05, nachher2)
         val b = fresh().tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), dlTotal = 1_000_000, map = true))
-        assertEquals("Detailed maps for this area", b.title)
+        assertEquals("New map for this area", b.title)
         assertTrue(b.steps.isEmpty())
         val v = w.tick(WebWait.Tick(1000, areas = listOf(WebWait.Area("10-1-1", "ready", 1.0, null)), dlDone = 0, dlTotal = 1_000_000,
             map = true, routing = true))
@@ -334,7 +363,7 @@ class WebWaitTest {
     /** The built area failed: the build window goes – the old title, no build text. */
     @Test fun failedWhileBuiltShowsTheOldWindow() {
         val w = fresh()
-        assertEquals("Detailed maps for this area", w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), map = true)).title)
+        assertEquals("New map for this area", w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), map = true)).title)
         val f = w.tick(WebWait.Tick(1500, areas = listOf(WebWait.Area("10-1-1", "failed", 0.0, null)), map = true))
         assertEquals("Map for your area", f.title)
         assertNull(f.note)
@@ -373,7 +402,7 @@ class WebWaitTest {
         // the same damaged line while the server builds the area: the build window's title (Chriss 2026-12-05)
         WebWait.start("x", "y", "z")
         val b = WebWait.tick(0.0, "bad line\n10-1-1\tbuilding\t0.5\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
-        assertTrue(b, b.startsWith("{\"title\":\"Detailed maps for this area\",\"route\":false,\"percent\":"))
+        assertTrue(b, b.startsWith("{\"title\":\"New map for this area\",\"route\":false,\"percent\":"))
         val e = WebWait.end(500.0, true)
         assertTrue(e, e.contains("\"shares\":\"v1:") && e.contains("\"check\":\"r1:") && e.contains("\"part\":\"p1:"))
         assertEquals("{\"full\":null}", WebWait.end(600.0, true))
@@ -496,7 +525,7 @@ class WebWaitTest {
     @Test fun theServerHoldsTheAreasForAnHourTheBuildWindowWithItsTime() {
         Txt.setLanguage("de")
         val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 600, "hour", nineFourteen, 60)), map = true))
-        assertEquals("Detailkarten für diese Gegend", u.title)
+        assertEquals("Neue Karte für diese Gegend", u.title)
         assertEquals(Txt.s(Res.string.maps_build_new_few), u.note)
         assertTrue("the server's time at the bar, in German: ${u.barLabel}", u.barLabel!!.matches(Regex("Etwa \\d+ Min\\.")) && u.barLeftS!! >= 600)
         assertFalse(u.paused); assertNull(u.line); assertNull(u.serverHold)

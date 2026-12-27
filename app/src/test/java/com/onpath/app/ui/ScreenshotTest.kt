@@ -408,7 +408,7 @@ class ScreenshotTest {
 
 
     /** Route details (tap the profile or the difficulty badge): summary, large profile, way types / surfaces. */
-    @Test fun routeDetails() = paparazzi.snapshot { OnPathTheme { RouteDetailsScreen(route, Activity.HIKE, onBack = {}) } }
+    @Test fun routeDetails() = paparazzi.snapshot { OnPathTheme { RouteDetailsScreen(route, Activity.HIKE, onBack = {}, points = pointRows()) } }
 
     /** A short hike with a T3 section: "Moderate · T3" and why, though 4.2 km / 280 m is Easy. */
     private val t3Route = PlannedRoute(listOf(PlannedLeg(routePts.mapIndexed { i, p ->
@@ -1513,11 +1513,17 @@ class ScreenshotTest {
         Frame { PlanPanel(planUi().copy(savedName = "Route Meran – Hirzer"), PlanCallbacks()) }
     }
 
+    /** A question where FloatLayer puts it, standing still: its veil, the paper 12 dp from the edges. */
+    @Composable
+    private fun OnFloat(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.2f)), Alignment.BottomCenter) {
+        androidx.compose.material3.Surface(shape = OnPathShapes.Thumb, color = OnPathColors.Paper, modifier = Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp).fillMaxWidth()) { content() }
+    }
+
     /** Save (owner 2026-10-31: always asks): the name dialog over the sheet, the proposal selected – Cancel / Save. */
     fun planSaveDialog() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi().copy(unsaved = true), PlanCallbacks()) }
-            SaveNameDialog(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {})
+            OnFloat { SaveNameCard(SaveAsk.Kind.NEW, "Vellau → Leiteralm", {}, {}) }
         }
     }
 
@@ -1526,7 +1532,7 @@ class ScreenshotTest {
         previewLines(tourList) // the rows behind the dialog the same in every test order
         OnPathTheme {
             RoutesScreen(tourList, {}, {}, {}, {}, {})
-            SaveNameDialog(SaveAsk.Kind.COPY, "Route Meran – Hirzer (2)", {}, {})
+            OnFloat { SaveNameCard(SaveAsk.Kind.COPY, "Route Meran – Hirzer (2)", {}, {}) }
         }
     }
 
@@ -1635,12 +1641,12 @@ class ScreenshotTest {
      * Keep waiting?" – Cancel · **Keep waiting** – the points stay, the line as it was.
      */
     fun planSlowAsk() = paparazzi.snapshot {
-        Frame(top = { MessageCard(slowPlanMessage {}) }) { PlanPanel(planUi(4, null), PlanCallbacks()) }
+        Frame { androidx.compose.foundation.layout.Box(Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp)) { PlanQuestionCard(slowPlanMessage {}) } }
     }
 
-    /** The app opened where there is no detailed map – the box asks, nothing loads by itself. */
+    /** The app opened where there is no detailed map – the question in the plan card's place, nothing loads by itself. */
     @Test fun hereAsk() = paparazzi.snapshot {
-        Frame(route = false, top = { MessageCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {})) }) { PlanPanel(planWithCard(n = 0), PlanCallbacks()) }
+        Frame(route = false) { androidx.compose.foundation.layout.Box(Modifier.padding(OnPathShapes.THUMB_EDGE_DP.dp)) { PlanQuestionCard(hereAskMessage(LoadAmount(21L * 1_048_576), {}, {})) } }
     }
 
 

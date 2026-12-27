@@ -24,6 +24,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 from array import array
 from collections import Counter, defaultdict
 
@@ -35,15 +36,47 @@ CLASS_IMP = {"city": 50, "town": 40, "village": 25}
 GERMAN_FIRST = set("AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM UA VA XK".split())
 
 
+def letters():
+    """The table of src/letters.js."""
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "letters.js"), encoding="utf-8").read()
+    rows = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    return {chr(int(k, 16) + i): "" if v == "-" else v for k, line in rows.items() for i, v in enumerate(line.split(" ")) if v != "_"}
+
+
+OTHER, OTHER_SCRIPT = letters(), re.compile("[\u0530-\u139f\u1780-\u17ff\u2d30-\u2d7f]")
+FRONT = "ال บ้าน อำเภอ จังหวัด ตำบล เขต แขวง เทศบาล เมือง ບ້ານ ເມືອງ ແຂວງ ភូមិ ស្រុក ខេត្ត ក្រុង ឃុំ".split()
+PLAIN = {0xff01 + i: 0x21 + i for i in range(94)} | {z + i: 48 + i for i in range(10) for z in (
+    0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50, 0xed0, 0xf20, 0x1040, 0x17e0)}
+LONGEST = 31
+
+
+def others_of(s):
+    """Arabic, Thai … in Latin letters: others() in src/names.js."""
+    if not OTHER_SCRIPT.search(s):
+        return s
+    out, run = [], ""
+    for c in s + "\n":
+        if c in OTHER or run and unicodedata.category(c).startswith("M"):
+            run += c
+            continue
+        if run:
+            while front := next((f for f in FRONT if run.startswith(f) and len(run) > len(f) + 2), ""):
+                run = run[len(front):]
+            word = "".join(OTHER.get(x, "") for x in run)
+            out.append(f" 0y{word} " if word else "")
+            run = ""
+        out.append(c)
+    return "".join(out)
+
+
 def normalize(s):
     """As tokens() in src/names.js."""
-    import unicodedata
-    s = (s or "").lower().replace("ß", "ss").replace("æ", "ae").replace("ø", "o").replace("ł", "l")
+    s = (s or "").translate(PLAIN).lower().replace("ß", "ss").replace("æ", "ae").replace("ø", "o").replace("ł", "l")
     s = s.replace("ð", "d").replace("đ", "d").replace("þ", "th").replace("œ", "oe").replace("ı", "i")
-    s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.category(c).startswith("M"))
-    s = re.sub("['’`´]", "", s)
+    s = "".join(c for c in others_of(unicodedata.normalize("NFD", s)) if not unicodedata.category(c).startswith("M"))
+    s = re.sub("['’`´ʻʼʿʾ]", "", s)
     s = "".join(LATIN.get(c, c) for c in s.replace("ου", "ou"))
-    return " ".join(pairs("".join(c if c.isalnum() else " " for c in s)).split())
+    return " ".join(w[:LONGEST] for w in pairs("".join(c if c.isalnum() else " " for c in s)).split())
 
 
 HAN = re.compile("[\u3005-\u3007\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u1100-\u11ff]+")
@@ -61,15 +94,17 @@ def pairs(s):
 LATIN = dict(zip("αβγδεζηθικλμνξοπρσςτυφχψω", "a v g d e z i th i k l m n x o p r s s t y f ch ps o".split()))
 LATIN |= dict(zip("абвгґдеєжзиіїйклмнопрстуфхцчшщъыьэюяђјљњћџѓќѕ",
                   "a b v g g d e ye zh z i i i i k l m n o p r s t u f kh ts ch sh sht a y e yu ya dj j lj nj c dz g k dz".split()))
+LATIN |= dict(zip("әғқңөұүһҳҷҙҫҡ", "a g k n o u u h h j z s k".split()))
+LATIN |= dict(zip("əɛɔɓɗƙŋħŧ", "e e o b d k n h t".split()))  # Azerbaijan, West Africa, Malta
 LATIN["ь"] = ""
 
 
 def words_of(*names):
-    """The ASCII words of the names (Greek and Cyrillic in Latin letters)."""
+    """The words of the names, all in ASCII (other scripts in Latin letters)."""
     out = set()
     for n in names:
         for w in normalize(n).split():
-            if w.isascii() and len(w) <= 31:
+            if w.isascii():
                 out.add(w)
     return out
 
@@ -229,7 +264,21 @@ def add_places(items, paths, countries):
             items.append(it)
             near.add(it)
             new += 1
-    print(f"places of OpenStreetMap: {new} new, {named} with more names")
+    added = len(items)
+    for path in paths:
+        path = path.replace(".places.tsv", ".districts.tsv")
+        for line in open(path, encoding="utf-8") if os.path.exists(path) else ():
+            name, others, lat, lon, cells = line.rstrip("\n").split("\t")
+            names = [name, *(others.split("|") if others else [])]
+            words, full, lat, lon = words_of(*names), {normalize(n) for n in names} - {""}, round(float(lat) * 1e5), round(float(lon) * 1e5)
+            if not words or near.find(full, lat, lon, 15):
+                continue
+            codes = codes_of(path)
+            it = {"name": beside(name, names[1:]), "words": words, "full": full, "kind": "area", "area": codes[0] if len(codes) == 1 else countries.of(lat, lon, codes),
+                  "lat": lat, "lon": lon, "imp": 18, "cells": [int(x) << 10 | int(y) for x, y in (c.split("-") for c in cells.split())]}
+            items.append(it)
+            near.add(it)
+    print(f"places of OpenStreetMap: {new} new, {named} with more names, {len(items) - added} districts")
 
 
 def add_cells(items, path):
@@ -249,7 +298,7 @@ def add_cells(items, path):
             near.add(it)
         x, y = map(int, cell.split("-"))
         it.setdefault("cells", [])
-        if len(it["cells"]) < 8:
+        if len(it["cells"]) < 8 and (x << 10 | y) not in it["cells"]:
             it["cells"].append(x << 10 | y)
     print(f"{len(items) - first} names only from addresses, {sum(len(i.get('cells', ())) > 1 for i in items)} towns in several cells")
 
@@ -273,8 +322,16 @@ SIGHTS = ("castle", "museum", "attraction", "church", "hotel")
 AIRPORT = set("flughafen airport aeroport aeroporto aeropuerto lufthavn flygplats lotnisko letiste letisko aerodrom".split())
 
 
+# small places and heights: many, so without the pieces for a mistake in the first letters (RARELY)
+SMALL = {"saddle": 13, "hill": 13, "ridge": 12, "hamlet": 12, "neighbourhood": 10, "isolated_dwelling": 6, "farm": 6, "locality": 5}
+
+
 def worth(kind, ele, known):
     """How important a peak, hut, station or sight is; None: a sight too little known to be found from far away."""
+    if kind in SMALL:
+        return SMALL[kind] + 4 * int(known)
+    if kind in ("island", "lake"):  # by the languages of their names
+        return 9 + min(32, round(5 * math.log2(1 + int(ele)))) + 3 * int(known)
     if kind not in SIGHTS:
         return ({"hut": 28, "train": 22}[kind] if kind != "peak" else 15 + min(int(ele or 0), 4800) // 250) + 4 * int(known)
     languages = int(ele)
@@ -493,6 +550,7 @@ HEAVY = 4000   # so many, and a question that has another word does not read the
 FULL = 12000   # names in one piece, about 400 kB: more, and it is cut by the next letter
 TOP = 1500     # the most important names of a piece that was cut stay in it, for a word that is not typed to its end
 WIDE = 38      # a town of 6,000: found from everywhere in the world, also with a mistake in its first letters
+RARELY = 14    # a smaller place is only found with its first letters right
 ITEMS, COUNT = [], Counter()  # for the processes that write the pieces
 
 
@@ -526,7 +584,7 @@ def build_shards(out):
         words = [w for w in it["words"] if w not in JOIN or w in begins]
         for w in words:
             by_word[w].append(n)
-        for k in {k + z for w in words for k in near_keys(w) for z in zones}:
+        for k in {k + z for w in words for k in near_keys(w) for z in zones} if it["imp"] >= RARELY else ():
             pieces[k].append(n)
     best = lambda ids, most: sorted(ids, key=lambda n: (-ITEMS[n]["imp"], n))[:most]
 
@@ -549,7 +607,9 @@ def build_shards(out):
         first[w[0]].append(w)
     for p, words in first.items():
         cut(p, words)
-    heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN}
+    # a town of a thousand that is called just so keeps the word, unless even more important names than hamlets and ponds share it ("Rybnik", "San")
+    known, towns = Counter(w for it in ITEMS if it["imp"] >= RARELY for w in it["words"]), {normalize(n) for it in ITEMS if it["imp"] >= 30 and it["kind"] in CLASS_IMP for n in it["name"].split(" / ")}
+    heavy = {w: c for w, c in COUNT.items() if c > HEAVY and w not in JOIN and (known[w] > HEAVY or w not in towns)}
     keys, packs, place, length = sorted(pieces), Packs(out, "pieces"), array("I"), array("I")
     with get_context("fork").Pool(maxtasksperchild=40) as pool:
         for data in pool.imap(write_piece, ((os.path.join(out, k + ".tmp"), k, pieces[k]) for k in keys), chunksize=8):

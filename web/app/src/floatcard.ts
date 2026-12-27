@@ -23,6 +23,8 @@ export interface FloatUi {
   hint?: string;
   /** Its one button; 'out' = the way out (grey), 'go' = on (green); null = none (its last moment). */
   button: { label: string; tone: 'go' | 'out' } | null;
+  /** The way out beside „OK“ (a new map: „Abbrechen“ stops it). */
+  stop?: string;
 }
 
 const MS = 250;
@@ -32,6 +34,56 @@ const GLIDE = 'cubic-bezier(.4,0,.2,1)';
 const phone = () => matchMedia('(max-width: 700px)').matches;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAPS = ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu', 'wheel'] as const;
+
+/** The way in of a floating card [el] (its paper and its inside), or [back]. */
+function move(el: HTMLElement, back: boolean): Animation {
+  const go = { duration: MS, direction: back ? 'reverse' : 'normal', fill: 'both' } as const;
+  const inside = el.querySelector<HTMLElement>('.wwin')!, paper = el.querySelector<HTMLElement>('.wwpaper')!;
+  if (!phone() || el.classList.contains('mid')) return el.animate([{ opacity: 0 }, { opacity: 1 }], { ...go, easing: 'ease-out' });
+  const at = el.getBoundingClientRect();
+  const under = document.getElementById('sheet'), sheet = under?.getBoundingClientRect();
+  if (!under || !sheet || sheet.height < 40 || sheet.top >= innerHeight - 20)
+    return el.animate([{ transform: `translateY(${innerHeight - at.top}px)` }, { transform: 'none' }], { ...go, easing: GLIDE });
+  // the sheet stands until the paper over it is opaque: the map never shines through, no edge of it stands above the card
+  under.animate([{ opacity: 1 }, { opacity: 1, offset: FADE }, { opacity: 0, offset: FADE + 0.15 }, { opacity: 0 }], { ...go, fill: 'none' });
+  const from = `${Math.round(sheet.top - at.top)}px`;
+  // its content never shows above the paper that still grows
+  const cut = `inset(${Math.max(0, Math.round(sheet.top - at.top))}px 0 0 0)`;
+  paper.animate([{ top: from, opacity: 0 }, { top: from, opacity: 1, offset: FADE, easing: GLIDE }, { top: '0px', opacity: 1 }], go);
+  return inside.animate([{ opacity: 0, clipPath: cut }, { opacity: 0, clipPath: cut, offset: FADE, easing: GLIDE }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], go);
+}
+
+/**
+ * Shows the question [d] (`dialog.float`, its content [html]) on the floating card: the same surface, way and place as
+ * [FloatCard], above the keyboard while one types. [d] with the class `mid` stands in the middle at phone width too: what cannot be
+ * taken back (red button), and My tours, Share and the pairing's QR code (Chriss 2026-12-27: „wie vorher“). Closing it stays the dialog's own matter; it leaves the page by itself.
+ */
+export function floatDialog(d: HTMLDialogElement, html: string) {
+  d.classList.add('float');
+  d.innerHTML = `<div class="wwpaper"></div><div class="wwin">${html}</div>`;
+  // the browser lays its keyboard over the page: the card stands on its edge
+  const vv = window.visualViewport;
+  const keyboard = () => d.style.setProperty('--kb', `${Math.max(0, Math.round(innerHeight - vv!.height - vv!.offsetTop))}px`);
+  if (vv) { vv.addEventListener('resize', keyboard); vv.addEventListener('scroll', keyboard); keyboard(); }
+  // the window before it goes for this one (plans.ts dialog), or waits behind it: the paper stands, nothing moves twice
+  const swap = !!document.querySelector('dialog.float.behind') || [...document.querySelectorAll<HTMLDialogElement>('dialog.float:not(.going)')].some((o) => o !== d && !o.open);
+  if (still() || swap) d.classList.add('still');
+  d.showModal();
+  if (phone() && !d.classList.contains('mid')) document.body.classList.add('floatover');
+  // done, the way in lets go: its transform and clip would hold a fixed menu inside the card
+  if (!still() && !swap) { const way = move(d, false); way.finished.then(() => way.cancel(), () => { /* expected: closed meanwhile */ }); }
+  d.addEventListener('close', () => {
+    vv?.removeEventListener('resize', keyboard); vv?.removeEventListener('scroll', keyboard);
+    const covered = () => { if (!document.querySelector('dialog.float[open], .waitwin:not(.going)')) document.body.classList.remove('floatover'); };
+    if (still() || document.querySelector('dialog.float[open]')) { covered(); d.remove(); return; }
+    d.classList.add('going'); // no question any more: closed, takes nothing, only its picture goes
+    d.setAttribute('aria-hidden', 'true');
+    d.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    const way = move(d, true);
+    covered();
+    way.finished.catch(() => { /* expected: cancelled by the browser – it goes all the same */ }).finally(() => d.remove());
+  });
+}
 
 /** Takes every tap, drag and wheel on [el]: nothing under it gets one. */
 export function blockTaps(el: HTMLElement) {
@@ -44,7 +96,7 @@ export class FloatCard {
   private veil: HTMLElement | null = null;
   private q = <T extends HTMLElement = HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
 
-  constructor(id: string, onButton: () => void) {
+  constructor(id: string, onButton: () => void, onStop: () => void = () => {}) {
     const el = this.el = document.createElement('div');
     el.id = id;
     el.className = 'waitwin';
@@ -55,8 +107,9 @@ export class FloatCard {
       + '<div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
       + '<div class="wwsize"></div><div class="wwline"></div>'
       + '<button type="button" class="wwask" aria-expanded="false" hidden><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button>'
-      + '<div class="wwnote" hidden></div></div><div class="wwhint"></div><button type="button" class="wwcancel"></button></div>';
+      + '<div class="wwnote" hidden></div></div><div class="wwhint"></div><div class="wwbtns"><button type="button" class="wwstop" hidden></button><button type="button" class="wwcancel"></button></div></div>';
     this.q('.wwcancel').onclick = onButton;
+    this.q('.wwstop').onclick = onStop;
     this.q('.wwask').onclick = () => {
       const open = this.q('.wwask').getAttribute('aria-expanded') !== 'true';
       this.q('.wwask').setAttribute('aria-expanded', String(open));
@@ -76,8 +129,10 @@ export class FloatCard {
     if (!u.question) { this.q('.wwnote').hidden = true; this.q('.wwask').setAttribute('aria-expanded', 'false'); }
     this.bar(u.bar);
     const b = this.q<HTMLButtonElement>('.wwcancel');
-    b.hidden = !u.button;
+    b.hidden = !u.button; this.q('.wwbtns').hidden = !u.button;
     if (u.button) { b.textContent = u.button.label; b.classList.toggle('go', u.button.tone === 'go'); }
+    this.q('.wwstop').hidden = !u.stop;
+    text('.wwstop', u.stop);
     this.el.classList.toggle('paused', !!u.bar?.paused);
   }
 
@@ -109,26 +164,9 @@ export class FloatCard {
     document.body.append(this.el);
     if (phone()) document.body.classList.add('floatover'); // the sheet under it goes (style.css)
     if (still()) return;
-    this.move(false);
+    move(this.el, false);
   }
 
-  /** The way in, or [back]. */
-  private move(back: boolean): Animation {
-    const go = { duration: MS, direction: back ? 'reverse' : 'normal', fill: 'both' } as const;
-    const inside = this.q('.wwin'), paper = this.q('.wwpaper');
-    if (!phone()) return this.el.animate([{ opacity: 0 }, { opacity: 1 }], { ...go, easing: 'ease-out' });
-    const at = this.el.getBoundingClientRect();
-    const sheet = document.getElementById('sheet')?.getBoundingClientRect();
-    if (!sheet || sheet.height < 40 || sheet.top >= innerHeight - 20)
-      return this.el.animate([{ transform: `translateY(${innerHeight - at.top}px)` }, { transform: 'none' }], { ...go, easing: GLIDE });
-    // the sheet stands until the paper over it is opaque: the map never shines through, no edge of it stands above the card
-    document.getElementById('sheet')!.animate([{ opacity: 1 }, { opacity: 1, offset: FADE }, { opacity: 0, offset: FADE + 0.15 }, { opacity: 0 }], { ...go, fill: 'none' });
-    const from = `${Math.round(sheet.top - at.top)}px`;
-    // its content never shows above the paper that still grows
-    const cut = `inset(${Math.max(0, Math.round(sheet.top - at.top))}px 0 0 0)`;
-    paper.animate([{ top: from, opacity: 0 }, { top: from, opacity: 1, offset: FADE, easing: GLIDE }, { top: '0px', opacity: 1 }], go);
-    return inside.animate([{ opacity: 0, clipPath: cut }, { opacity: 0, clipPath: cut, offset: FADE, easing: GLIDE }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], go);
-  }
 
   /** While it is open [on]: nothing else on the page answers – taps, drags, wheel, keys; Escape does nothing, its button is the way out. */
   modal(on: boolean) {
@@ -156,7 +194,7 @@ export class FloatCard {
     const el = this.el;
     if (!el.isConnected) return;
     if (still()) { document.body.classList.remove('floatover'); el.remove(); return; }
-    const way = this.move(true);
+    const way = move(this.el, true);
     document.body.classList.remove('floatover'); // [move] still hides the sheet until the paper stands over it
     el.removeAttribute('id'); // it is no window any more
     el.setAttribute('aria-hidden', 'true');

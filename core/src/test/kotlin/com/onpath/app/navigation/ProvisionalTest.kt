@@ -58,8 +58,9 @@ class ProvisionalTest {
 
     @Test fun farFromTheLineIsNotOnRoute() {
         val fix = Provisional.Fix(Provisional.Source.WIFI, 80)
-        assertTrue(Provisional.onRoute(120.0, fix))
-        assertFalse(Provisional.onRoute(400.0, fix))
+        assertTrue(Provisional.onRoute(55.0, fix, offRouteM = 40.0)) // 40 m + at most 20 m for the accuracy, as with GPS
+        assertFalse(Provisional.onRoute(65.0, fix, offRouteM = 40.0))
+        assertFalse(Provisional.onRoute(9_313_000.0, fix, offRouteM = 40.0))
     }
 
     /** The arrival gate alone lets a ±40 m Wi-Fi fix through – so Navigate does not ask it on a provisional fix. */

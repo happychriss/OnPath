@@ -377,15 +377,20 @@ class MapLoadFlowTest {
         assertTrue(MapLoadWait.waits(CellJob(listOf(own), own, CellWhy.PLANNED), viewWithoutDetail = false))
         assertTrue(MapLoadWait.waits(CellJob(listOf(own), own, CellWhy.SEARCHED), viewWithoutDetail = false))
         assertTrue(MapLoadWait.waits(CellJob(listOf(own), own, CellWhy.TAPPED), viewWithoutDetail = false))
-        // „Abbrechen“ stops a place's map only (owner): never one a plan or a running tour needs, never a route's
+        // „Abbrechen“ at maps that are built stops a place's only (owner): never one a plan or a running tour needs, never a route's
         for (why in listOf(CellWhy.SEARCHED, CellWhy.TAPPED)) {
             val place = CellJob(listOf(own), own, why)
-            assertTrue("$why", MapLoadWait.stoppable(place, planned = false, touring = false))
-            assertFalse("$why, a plan is there", MapLoadWait.stoppable(place, planned = true, touring = false))
-            assertFalse("$why, on tour", MapLoadWait.stoppable(place, planned = false, touring = true))
+            assertTrue("$why", MapLoadWait.stoppable(place, newMap = false, planned = false, touring = false))
+            assertFalse("$why, a plan is there", MapLoadWait.stoppable(place, newMap = false, planned = true, touring = false))
+            assertFalse("$why, on tour", MapLoadWait.stoppable(place, newMap = false, planned = false, touring = true))
         }
-        assertFalse(MapLoadWait.stoppable(CellJob(listOf(own), own, CellWhy.PLANNED), planned = false, touring = false))
-        assertFalse(MapLoadWait.stoppable(CellJob(listOf(own), null, CellWhy.SEARCHED), planned = false, touring = false))
+        assertFalse(MapLoadWait.stoppable(CellJob(listOf(own), own, CellWhy.PLANNED), newMap = false, planned = false, touring = false))
+        assertFalse(MapLoadWait.stoppable(CellJob(listOf(own), null, CellWhy.SEARCHED), newMap = false, planned = false, touring = false))
+        // a map the server builds first has it always, with a plan too (Chriss 2026-12-27) – only a tour needs its maps
+        for (job in listOf(CellJob(listOf(own), own, CellWhy.PLANNED), CellJob(listOf(own, east), null, CellWhy.PLANNED), null)) {
+            assertTrue("$job", MapLoadWait.stoppable(job, newMap = true, planned = true, touring = false))
+            assertFalse("$job, on tour", MapLoadWait.stoppable(job, newMap = true, planned = true, touring = true))
+        }
     }
 
     @Test fun aRouteComputedWhileTheViewHasNoDetailedMapStillWaits() {

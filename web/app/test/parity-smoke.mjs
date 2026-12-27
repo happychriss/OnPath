@@ -52,7 +52,7 @@ check(await page.$('#toolbar #undo, #toolbar #redo') === null, 'undo / redo are 
 // slid out: the search its own pill at the top left, left of the tool pill, the same height (sheetpanel.ts)
 const searchPlace = () => page.evaluate(() => { const sb = document.getElementById('searchbox'), bar = document.getElementById('topbar').getBoundingClientRect();
   const pill = document.getElementById('searchPill'), pr = pill.getBoundingClientRect(), tab = document.getElementById('sheetTab').getBoundingClientRect();
-  const sum = document.getElementById('summary').getBoundingClientRect(), r = sb.getBoundingClientRect(), cs = getComputedStyle(sb);
+  const sum = document.querySelector('#summary .headline').getBoundingClientRect(), r = sb.getBoundingClientRect(), cs = getComputedStyle(sb);
   return { home: sb.parentElement.id, onTop: r.bottom <= sum.top, line: cs.borderBottomStyle === 'solid' && parseFloat(cs.borderBottomWidth) >= 2,
     addDest: document.getElementById('addDest').getClientRects().length > 0, pillShown: !pill.hidden,
     left: pill.hidden ? null : { gap: Math.round(bar.left - pr.right), top: Math.abs(pr.top - bar.top) < 2, height: Math.abs(pr.height - bar.height) < 2, afterTab: pr.left >= tab.right } }; });
@@ -226,9 +226,9 @@ await page.keyboard.press('Escape');
 // 6c. pace (the app's Settings → Pace) in the same list: a setting – the list stays open, the sheet's time follows
 // the sheet shows the engine's time for these points + Hike T4 (the plans of the two picks above may still arrive)
 const engineTime = () => page.evaluate(async () => { const s = window.__state; const t = await window.__engine.call('planTime', s.points.map(([a, o]) => a.toFixed(6) + ',' + o.toFixed(6)).join(';'), s.activity, s.sac); return t && t !== 'null' ? JSON.parse(t).time : null; });
-const settled = async () => { for (let i = 0; i < 240; i++) { const t = await engineTime(); if (t && t === await page.textContent('#summary .time').catch(() => '')) return t; await page.waitForTimeout(500); } return null; };
+const settled = async () => { for (let i = 0; i < 240; i++) { const t = await engineTime(); if (t && t === await page.getAttribute('#summary .time', 'title').catch(() => '')) return t; await page.waitForTimeout(500); } return null; };
 await settled();
-const bigTime = () => page.textContent('#summary .time');
+const bigTime = () => page.getAttribute('#summary .time', 'title');
 const avgTime = await bigTime();
 await page.click('#activityChip');
 await page.waitForSelector('#paceRow [data-pace]', { timeout: 10_000 }).catch(() => {});
@@ -237,13 +237,13 @@ check(levels.join('|') === 'Relaxed|Easy|Average|Fit|Very fit' && (await page.te
   await page.getAttribute('#paceRow [data-pace=AVERAGE]', 'aria-checked') === 'true', `pace section: the app's five levels, Hiking, Average chosen (${levels.join(', ')})`);
 check((await page.textContent('#paceMeaning')).includes('4 km/h · 300 m up per hour'), "pace: what Average means (the app's DIN line)");
 await page.click('#activityMenu [data-pace=VERY_FIT]');
-await page.waitForFunction((t) => document.querySelector('#summary .time')?.textContent !== t, avgTime, { timeout: 10_000 }).catch(() => {});
+await page.waitForFunction((t) => document.querySelector('#summary .time')?.title !== t, avgTime, { timeout: 10_000 }).catch(() => {});
 const fitTime = await bigTime();
 check(await page.isVisible('#activityMenu') && fitTime === await engineTime() && fitTime !== avgTime &&
   await page.evaluate(() => localStorage.getItem('onpath.hikePaceLevel')) === 'VERY_FIT',
   `Very fit: list stays open, the time is the engine's (${avgTime} → ${fitTime}), remembered in this browser`);
 await page.click('#activityMenu [data-pace=AVERAGE]');
-await page.waitForFunction((t) => document.querySelector('#summary .time')?.textContent === t, avgTime, { timeout: 10_000 }).catch(() => {});
+await page.waitForFunction((t) => document.querySelector('#summary .time')?.title === t, avgTime, { timeout: 10_000 }).catch(() => {});
 check(await bigTime() === avgTime, 'back to Average: the first time again');
 await page.keyboard.press('Escape');
 await planned();
@@ -319,7 +319,7 @@ check(myRow.name === 'Test loop' && myRow.live == null && myRow.where === 'In th
     const n = li.querySelector('.name').getBoundingClientRect(), r = s?.getBoundingClientRect();
     const sp = (x) => x?.replace(/ /g, ' ') ?? null; // the row keeps each value together with no-break spaces (the app's facts)
     return { text: sp(s?.textContent), nbsp: / /.test(s?.textContent ?? ''), dist: sp(document.querySelector('#summary .dist')?.textContent ?? ''),
-      time: sp(document.querySelector('#summary .time')?.textContent ?? ''), below: !!r && r.top > n.bottom - 1 }; });
+      time: sp(document.querySelector('#summary .time')?.title ?? ''), below: !!r && r.top > n.bottom - 1 }; });
   // the app's facts (RouteRowActions.facts, laptop 2026-11-15): km · ↑ climb · the model time – the sheet's time, no ↓
   check(st.text !== null && st.text === `${st.dist} · ↑ ${st.text.split(' · ')[1]?.slice(2)} · ${st.time}` && /^↑ \d+ m$/.test(st.text.split(' · ')[1] ?? '')
     && /\d+ min$/.test(st.time) && st.nbsp && st.below,
@@ -464,10 +464,10 @@ check(await page.locator('#spots li').count() > 0, 'click → the spots on this 
 await page.setViewportSize({ width: 412, height: 860 });
 // the sheet moves to the bottom with a transition – wait until it has settled (CI: once read mid-way after 300 ms)
 // (open on start since 2026-11-07: points and profile shown – the sheet reaches up to below the search bar)
-await page.waitForFunction(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return r.top > 120 && r.bottom >= 855; },
+await page.waitForFunction(() => { const r = document.getElementById('sheet').getBoundingClientRect(); return r.top > 120 && r.bottom >= 845; },
   null, { timeout: 5000 }).catch(() => {});
 const sheet = await page.locator('#sheet').boundingBox();
-check(sheet.y > 120 && sheet.y + sheet.height >= 855, `phone: the plan sheet sits at the bottom (top ${Math.round(sheet.y)}, bottom ${Math.round(sheet.y + sheet.height)})`);
+check(sheet.y > 120 && Math.round(sheet.y + sheet.height) === 848 && sheet.x === 12, `phone: the plan sheet floats 12 px above the bottom (top ${Math.round(sheet.y)}, bottom ${Math.round(sheet.y + sheet.height)})`);
 check(await page.isVisible('#menuBtn') && (await page.textContent('#menuBtn')).trim() === 'Plan' && await page.isHidden('#menuPlans') && await page.isHidden('#menuSavePlan'),
   'phone: the plan bar is one "Plan ▾" button');
 const ptb = await page.locator('#toolbar').boundingBox(), psb = await page.locator('#searchbox').boundingBox(), pbar = await page.locator('#topbar').boundingBox();
@@ -505,7 +505,8 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   const six = await up.evaluate(() => window.__engine.encode({ points: [[46.6705, 11.1605], [46.6740, 11.1560], [46.6780, 11.1520],
     [46.6820, 11.1480], [46.6860, 11.1440], [46.6890, 11.1400]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
   await gotoLink(up, url + 'index.html?lang=en#p=' + six);
-  await up.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
+  // the link's own six points: the plan from before showed its numbers until then (its sheet open – the link folds it)
+  await up.waitForFunction(() => window.__state.points.length === 6 && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // a link opens the phone's sheet small: pulled up to the full points sheet
   if (await up.isHidden('#points')) await up.click('#handle');
   await up.waitForSelector('#points li .del', { state: 'visible', timeout: 10_000 });
@@ -562,6 +563,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   await hp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await hp.evaluate(([pts]) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [0, 1], names: {}, title: null }), [[A, B]]);
   await gotoLink(hp, url + 'index.html?lang=en#p=' + code);
+  await hp.waitForFunction((la) => Math.abs((window.__state.points[0]?.[0] ?? 0) - la) < 0.002, A[0], { timeout: 30_000 }); // the link's plan, not the one from before
   // a link where no map is built asks „load maps?“ (askLinkMaps) – answered as a person does before working on the map:
   // the card stood over the hold menu's „Set as stop“ in CI run 49568360112 (here it may come late or not at all)
   await hp.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing

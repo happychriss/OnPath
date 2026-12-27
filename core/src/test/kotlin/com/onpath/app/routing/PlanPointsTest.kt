@@ -75,6 +75,7 @@ class PlanPointsTest {
         assertFalse(r[1].approx)
         assertEquals(Geo.distance(a, mid) + Geo.distance(mid, b), r[1].legM!!, 30.0)
         assertEquals(Geo.distance(b, c), r[2].legM!!, 30.0)
+        assertEquals("the points' places on the profile: the start 0, then the legs summed up", listOf(0.0, r[1].legM!!, r[1].legM!! + r[2].legM!!), r.map { it.atM })
     }
 
     // ---------------------------------------------------------------- reorder

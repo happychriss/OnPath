@@ -25,7 +25,7 @@ object FirstMapWhy {
             slow -> Txt.s(Res.string.maps_first_why_slow)
             else -> Txt.s(Res.string.maps_first_why_loading)
         }
-        return w.copy(title = m.title, steps = emptyList(),
+        return w.copy(title = if (m.newBuild) MapLoadUi.BUILD_TITLE else m.title, steps = emptyList(),
             note = null,
             line = w.line.takeIf { !slow },
             question = Txt.s(if (!offline && (m.newBuild || slow)) Res.string.maps_first_ask_longer else Res.string.maps_first_ask_why),

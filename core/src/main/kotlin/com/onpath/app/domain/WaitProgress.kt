@@ -49,14 +49,29 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
      * routing data already there counted as „laden“ + „einfügen“ done). A share is time: the build's estimate [buildS]
      * against the rest of the wait [restS] (download + join, seconds; at least [BUILD_REST_S] – a status poll, a join batch's
      * wait are in no byte count) – never below the learned prepare share, at most
-     * [BUILD_MAX]; download and join keep their learned proportion. Taken once per wait (the bar never goes back). Pure.
+     * [BUILD_MAX]; download and join share the rest ([rest]). Taken once per wait (the bar never goes back). Pure.
      */
-    fun forBuild(buildS: Int, restS: Double = BUILD_REST_S): StepShares {
+    fun forBuild(buildS: Int, restS: Double = BUILD_REST_S, joinOfRest: Double = 0.0): StepShares {
         val rest = if (restS.isNaN() || restS.isInfinite()) BUILD_REST_S else restS.coerceAtLeast(BUILD_REST_S)
         val p = minOf(BUILD_MAX, buildS.coerceAtLeast(0) / (buildS.coerceAtLeast(0) + rest))
         if (p <= prepare) return this
-        val later = download + join
-        return if (later <= 0.0) StepShares(p, (1 - p) / 2, (1 - p) / 2) else StepShares(p, (1 - p) * download / later, (1 - p) * join / later)
+        return rest(p, joinOfRest)
+    }
+
+    /**
+     * The shares for a wait whose server builds nothing (its map is ready there, or it has not answered yet): only [ASK] for the
+     * asking, so the bar begins empty instead of jumping over a build that never was. Pure.
+     */
+    fun forReady(joinOfRest: Double = 0.0): StepShares = rest(ASK, joinOfRest)
+
+    /**
+     * [p] for the prepare step, the rest for download and join in their learned proportion – the join at least [joinOfRest] of it
+     * (its known time against the download's: a large map store is rewritten, the bar must not stand at its end meanwhile).
+     */
+    private fun rest(p: Double, joinOfRest: Double): StepShares {
+        val learned = if (download + join <= 0.0) 0.5 else join / (download + join)
+        val j = maxOf(learned, if (joinOfRest.isNaN()) 0.0 else joinOfRest.coerceIn(0.0, MAX))
+        return StepShares(p, (1 - p) * (1 - j), (1 - p) * j)
     }
 
     /** "v1:0.300,0.500,0.200" for storage ([decode]). */
@@ -68,6 +83,8 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
         const val MAX = 0.80
         /** How much one load moves the learned shares. */
         const val WEIGHT = 0.3
+        /** [forReady]: asking the server, when it builds nothing. */
+        const val ASK = 0.05
         /** [forBuild]: the prepare share of a wait the server builds for never above this (the rest keeps a visible part). */
         const val BUILD_MAX = 0.95
         /** [forBuild]: the download + join after a build at least (seconds; field: 12–25 s). */

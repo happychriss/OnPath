@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import com.onpath.app.ui.common.FloatDialog
 import com.onpath.strings.*
 
 import androidx.compose.foundation.Canvas
@@ -15,23 +16,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Commute
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Elevator
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,12 +86,10 @@ fun RideSummaryDialog(
 ) {
     var choice by remember(summary) { mutableStateOf(initial?.takeIf { c -> summary.options.any { it.choice == c } } ?: summary.preselected) }
     val rides = summary.rides.size
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(rideIcon(summary.rides), null) },
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FloatDialog(title, emptyList(), onDismiss, sign = rideIcon(summary.rides) to OnPathColors.Green,
+        foot = { DeleteApartButtons(onDelete, str(Res.string.common_cancel), onDismiss, saveLabel) { onSave(choice) } },
+        field = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(plural(Res.plurals.nav_rides_question, rides, rides))
                 RideMap(summary.lines[choice].orEmpty(), Modifier.fillMaxWidth().height(120.dp))
                 summary.rows.forEach { TimelineRow(it, zone) }
@@ -116,8 +109,6 @@ fun RideSummaryDialog(
                 }
             }
         },
-        confirmButton = { DeleteApartButtons(onDelete, str(Res.string.common_cancel), onDismiss,
-            saveLabel) { onSave(choice) } },
     )
 }
 

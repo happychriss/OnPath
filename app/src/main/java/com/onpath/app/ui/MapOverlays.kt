@@ -32,11 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddLocationAlt
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Loop
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.StarOutline
@@ -52,7 +50,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,7 +75,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -522,7 +518,7 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
                 fromMe = fromMeBlocked == null))
         rows.forEachIndexed { i, r ->
             // a thin line between the groups Route → Ort → Entfernen (owner)
-            if (PinMenuItems.lineBefore(rows, i)) GroupLine()
+            if (PinMenuItems.lineBefore(rows, i) && r != PinMenuItems.Row.REMOVE_PIN) GroupLine()
             val first = tintFirst && i == 0
             when (r) {
             PinMenuItems.Row.START_HERE -> HoldMenuItem(Icons.Outlined.TripOrigin, str(Res.string.plan_start_here), strong = first, onClick = onStart)
@@ -535,7 +531,11 @@ fun PoiMenu(poi: Poi, onAdd: () -> Unit, onGoogle: () -> Unit, modifier: Modifie
             PinMenuItems.Row.FAVOURITE -> KeepRow(favourite == true, onFavourite)
             PinMenuItems.Row.HOME -> {} // never shown in the app (shownMenuRows)
             PinMenuItems.Row.GOOGLE -> HoldMenuItem(Icons.Outlined.Map, str(Res.string.plan_open_google_maps), leaves = true, onClick = onGoogle)
-            PinMenuItems.Row.REMOVE_PIN -> HoldMenuItem(Icons.Outlined.Close, str(Res.string.common_cancel), onClick = { onRemovePin?.invoke() })
+            PinMenuItems.Row.REMOVE_PIN -> // the way out: a grey button, as in every window
+                androidx.compose.material3.Button(onClick = { onRemovePin?.invoke() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).heightIn(min = 48.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.PaperDeep, contentColor = OnPathColors.Ink)) {
+                    Text(str(Res.string.common_cancel), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                }
             PinMenuItems.Row.OVERNIGHT -> {} // multi-day editing is the planner's (the app passes overnight = false)
             }
         }

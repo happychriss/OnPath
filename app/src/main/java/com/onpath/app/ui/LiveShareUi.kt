@@ -1,7 +1,6 @@
 package com.onpath.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
@@ -25,16 +24,11 @@ import org.jetbrains.compose.resources.StringResource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,12 +39,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.onpath.app.ui.live.LiveAction
+import com.onpath.app.ui.common.FloatTone
+import com.onpath.app.ui.common.FloatDialog
+import com.onpath.app.ui.common.FloatButton
 import com.onpath.app.ui.live.LiveSign
 import com.onpath.strings.*
 
@@ -162,22 +157,12 @@ fun LiveWaitingPill(sign: LiveSign, onOpen: () -> Unit) {
 @Composable
 fun LiveNameDialog(name: String, onShare: (String) -> Unit, onCancel: () -> Unit, edit: Boolean = false) {
     var text by remember { mutableStateOf(name) }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(str(Res.string.live_name_title)) },
-        text = {
-            Column {
-                Text(str(Res.string.live_name_text), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.size(12.dp))
-                OutlinedTextField(value = text, onValueChange = { text = it.take(40) }, singleLine = true,
-                    label = { Text(str(Res.string.live_name_field)) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onShare(text) }))
-            }
-        },
-        confirmButton = { TextButton(colors = ActionButtons.editText(), onClick = { onShare(text) }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(str(if (edit) Res.string.common_save else Res.string.live_name_ok))
-        } },
-        dismissButton = { TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
-    )
+    FloatDialog(str(Res.string.live_name_title), listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel),
+        FloatButton(str(if (edit) Res.string.common_save else Res.string.live_name_ok), FloatTone.PLAN) { onShare(text) }), onCancel,
+        texts = listOf(str(Res.string.live_name_text))) {
+        OutlinedTextField(value = text, onValueChange = { text = it.take(40) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(str(Res.string.live_name_field)) }, shape = OnPathShapes.Small,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onShare(text) }))
+    }
 }

@@ -136,7 +136,7 @@ class OffRouteDetector(
     fun adoptHeading(other: OffRouteDetector) { recent.clear(); recent.addAll(other.recent) }
 
     /** Off distance for a fix with this accuracy. */
-    fun offDistance(accuracyM: Double) = offRouteM + min(max(accuracyM, 0.0), MAX_MARGIN_M)
+    fun offDistance(accuracyM: Double) = offDistance(offRouteM, accuracyM)
 
     /** Where the user left the line for re-routing: the progress, or where walking backwards started. */
     val leftAtM: Double get() = if (started) max(progressM, highM) else progressM
@@ -420,6 +420,8 @@ class OffRouteDetector(
 
         /** The off-route distance for the setting [settingM]: on foot at most [HIKE_OFF_ROUTE_M]. */
         fun offRouteFor(settingM: Double, hike: Boolean): Double = if (hike) minOf(settingM, HIKE_OFF_ROUTE_M) else settingM
+
+        fun offDistance(offRouteM: Double, accuracyM: Double): Double = offRouteM + min(max(accuracyM, 0.0), MAX_MARGIN_M)
 
         const val CONFIRM_MS = 15_000L
         /** Bike, leaving told by direction and speed ([headingRule]): from this far off the line … */

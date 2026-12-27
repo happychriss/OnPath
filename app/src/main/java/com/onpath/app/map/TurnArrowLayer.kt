@@ -19,7 +19,7 @@ import org.maplibre.android.style.layers.PropertyFactory as PF
 
 /**
  * How the next turn's arrow ([TurnArrow]) is drawn on the map: white and wider than the route, with an edge in
- * Navigate's green. One piece of the route per zoom step; the filter shows the one that fits the zoom.
+ * the route's blue ([RouteLayers.ROUTE_COLOR], Chriss 2026-12-27). One piece of the route per zoom step; the filter shows the one that fits the zoom.
  */
 object TurnArrowLayer {
     const val SRC = "nav-turn"
@@ -29,8 +29,7 @@ object TurnArrowLayer {
     val LAYERS = listOf("$HEAD-edge", "$HEAD-body", HEAD, "$HEAD-back")
 
     private const val IMG = "nav-turn-arrow"
-    /** OnPathColors.NavGreen. */
-    private const val EDGE_COLOR = "#245F46"
+    private const val EDGE_COLOR = RouteLayers.ROUTE_COLOR
     private const val BODY_DP = 9f
     private const val EDGE_DP = 2.5f
 
@@ -70,7 +69,7 @@ object TurnArrowLayer {
     }
 
     /**
-     * The arrow's head pointing up (north), rotated by the layer: white with the dark green edge of its body. The
+     * The arrow's head pointing up (north), rotated by the layer: white with the blue edge of its body. The
      * middle of the picture is the end of the body; the white runs over the body's edge there, so both are one shape.
      */
     private fun head(context: Context): Bitmap {

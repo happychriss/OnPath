@@ -47,7 +47,7 @@ fun startCard(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: Start
     return StartCard(FloatCardUi(
         title = if (box.straight) Txt.s(Res.string.plan_straight_title) else title,
         time = now?.barLabel, timeBelow = true, status = now?.line, network = now?.network,
-        bar = now?.takeIf { !it.offline }?.let { if (it.running) FloatBar(0, pieces = 1, running = 0) else FloatBar(it.percent, it.paused) },
+        bar = now?.takeIf { !it.offline }?.let { FloatBar(it.percent, it.paused) },
         texts = if (box.straight) listOf(Txt.s(Res.string.plan_straight_text)) + texts else texts,
         question = if (loads) Txt.s(Res.string.maps_ask_why_many) else null, answer = if (loads) Txt.s(Res.string.plan_maps_loading_why) else null,
         hint = if (loads) Txt.s(Res.string.plan_start_goes_on) else null,
@@ -65,7 +65,7 @@ private fun stopped(offline: Boolean, known: OfflineReady.Result?, gap: Boolean)
     },
     if (gap) Txt.s(Res.string.plan_start_sees_route) else null).joinToString(" ").ifEmpty { null }
 
-/** From 300 MB of missing maps (owner): asked once per route – planned: at the top like every question there ([routeAskMessage]), at the start: in the start's card. */
+/** From 300 MB of missing maps (owner): asked once per route – planned: in the plan card's place like every question there ([routeAskMessage]), at the start: in the start's card. */
 private fun askText(bytes: Long) = Txt.s(Res.string.plan_maps_ask_text, "${LoadAmount.up(bytes)} MB")
 
 fun routeAskCard(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit) = StartCard(FloatCardUi(Txt.s(Res.string.plan_maps_ask_title), texts = listOf(askText(bytes))),

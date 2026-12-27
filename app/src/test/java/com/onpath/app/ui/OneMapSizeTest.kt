@@ -153,6 +153,28 @@ class OneMapSizeTest {
         sizes((b.areas + b.packages).associateWith(b::size))
         assertNotNull(window())
         same("all are known", ((b.real + mb - 1) / mb).toInt())
+        state(b.areas + b.packages) { CellState.Ready("v") }
+        routing.cancel(); data.cancelLoadModal()
+
+        // „Abbrechen“ at a new map with a route (Chriss 2026-12-27): also while the built map loads; the window goes, nothing of the
+        // route's maps comes by itself again, „Laden“ brings them. A route whose maps are built has „OK“ alone.
+        val t = Trip(14.0)
+        fun ui() = data.mapLoadUi(cells.states.value, 1_000L.let { now += it; now })
+        data.routeComputed(t.line, null, t.line.last(), Activity.BIKE_TREKKING); data.answerRouteAsk(true)
+        state(t.near) { CellState.Downloading(1 * mb, 9 * mb) }
+        assertEquals("built maps along a route", false, ui()!!.stoppable)
+        state(t.near) { CellState.Building("", 0.2, 300) }
+        assertTrue("the server builds", ui()!!.let { it.newMap && it.stoppable })
+        state(t.near) { CellState.Downloading(1 * mb, 9 * mb) }
+        assertTrue("the built map loads", ui()!!.let { !it.newBuild && it.newMap && it.stoppable })
+        data.stopMap(first = false)
+        assertNull("the window goes", ui())
+        assertTrue("nothing of the route loads", t.areas.all { cells.state(it) == CellState.None })
+        data.routeComputed(t.line.dropLast(1), null, t.line.last(), Activity.BIKE_TREKKING)
+        assertTrue("nor with the next change of the plan", t.areas.all { cells.state(it) == CellState.None })
+        assertNull(ui())
+        data.loadMissingMaps(t.line, Activity.BIKE_TREKKING, yes = true)
+        assertTrue("„Laden“", ui() != null)
     }
 
     /**

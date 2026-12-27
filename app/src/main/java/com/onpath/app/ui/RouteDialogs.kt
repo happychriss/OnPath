@@ -1,14 +1,15 @@
 package com.onpath.app.ui
 
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.onpath.app.debug.Problems
+import com.onpath.app.ui.common.FloatButton
+import com.onpath.app.ui.common.FloatCardContent
+import com.onpath.app.ui.common.FloatCardUi
+import com.onpath.app.ui.common.FloatOver
+import com.onpath.app.ui.common.FloatTone
 import com.onpath.app.domain.SaveAsk
 import com.onpath.strings.*
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,20 +55,28 @@ fun RouteDialogs(vm: AppViewModel) {
  */
 @Composable
 fun SaveNameDialog(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, onCancel: () -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val cancel = { keyboard?.hide(); onCancel() } // the keyboard goes with the card, not after it
+    FloatOver(blocks = true, onAway = cancel) { SaveNameCard(kind, name, { keyboard?.hide(); onSave(it) }, cancel) }
+}
+
+/** What stands in the floating card (the screenshot tests draw it without the layer). */
+@Composable
+fun SaveNameCard(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, onCancel: () -> Unit) {
     var text by remember { mutableStateOf(TextFieldValue(name, TextRange(0, name.length))) }
     var typed by remember { mutableStateOf(false) }
     LaunchedEffect(name) { if (!typed) text = TextFieldValue(name, TextRange(0, name.length)) }
     val focus = remember { FocusRequester() }
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(str(if (kind == SaveAsk.Kind.COPY) Res.string.plan_save_as_copy else Res.string.plan_save_route)) },
-        text = {
+    FloatCardContent(
+        FloatCardUi(str(if (kind == SaveAsk.Kind.COPY) Res.string.plan_save_as_copy else Res.string.plan_save_route)),
+        listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel), FloatButton(str(Res.string.common_save), FloatTone.PLAN) { onSave(text.text) }),
+        field = {
             OutlinedTextField(
                 value = text, onValueChange = { if (it.text != text.text) typed = true; text = it }, singleLine = true,
-                label = { Text(str(Res.string.routes_name_label)) },
+                label = { Text(str(Res.string.routes_name_label)) }, shape = OnPathShapes.Small,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onSave(text.text) }),
-                modifier = Modifier.focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
             // a screenshot (inspection mode) never asks for the focus: whether it came before the picture was a matter of timing
             if (!androidx.compose.ui.platform.LocalInspectionMode.current) LaunchedEffect(Unit) {
@@ -77,14 +84,7 @@ fun SaveNameDialog(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, o
                 try { focus.requestFocus() } catch (e: IllegalStateException) { Problems.trace("ui", "Save dialog: no focus ($e)") }
             }
         },
-        confirmButton = { TextButton(colors = ActionButtons.editText(), onClick = { onSave(text.text) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
     )
-}
-
-/** When the dialog's actions fit in one row (dp). */
-object DecisionLayout {
-    fun oneRow(needDp: Float, widthDp: Float): Boolean = needDp <= widthDp
 }
 
 /**
@@ -93,16 +93,11 @@ object DecisionLayout {
  */
 @Composable
 fun PlanFromTrackDialog(onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = {},
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
-        title = { Text(str(Res.string.plan_from_track_busy_title)) },
-        text = {
+    FloatOver(blocks = true) { FloatCardContent(FloatCardUi(str(Res.string.plan_from_track_busy_title)),
+        listOf(FloatButton(str(Res.string.common_cancel), FloatTone.WAY_OUT, onClick = onCancel)), field = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp); Spacer(Modifier.width(12.dp))
                 Text(str(Res.string.plan_from_track_busy_text))
             }
-        },
-        confirmButton = { TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
-    )
+        }) }
 }

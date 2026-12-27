@@ -110,6 +110,8 @@
     <!-- never on the route yet (owner 2026-10-31): "Route starts 31 km away" · Guide me / Just record -->
     <string name="nav_far_title">Route starts %1$s away</string>
     <string name="nav_far_detail">%1$s (direct) · on the way</string>
+    <string name="nav_far_ask">Guide you to the start?</string>
+    <string name="nav_far_direction">%1$s (direct)</string>
     <string name="nav_far_searching">Finding a way to the start…</string>
     <string name="nav_far_lead">Guide me</string>
     <string name="nav_far_too_far">Too far to guide you there</string>

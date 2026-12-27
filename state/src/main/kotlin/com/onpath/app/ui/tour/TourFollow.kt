@@ -290,6 +290,9 @@ class TourFollow(
         if (recState.value != null) recording.followChanged(checkNow)
     }
 
+    /** „Route beginnt … entfernt“ as Navigate shows it (kept here: it stands through Plan and back). */
+    val farHint = com.onpath.app.navigation.FarHint()
+
     /** A token no earlier session of this install had (time-based, strictly increasing). */
     private fun newSessionToken(): Long = maxOf(System.currentTimeMillis(), lastSessionToken + 1).also { lastSessionToken = it }
     private var lastSessionToken = 0L

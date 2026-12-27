@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -28,12 +27,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,13 +45,13 @@ import com.onpath.strings.*
  * ([MessageCard]); ANZEIGE (a state, nothing to do) is never a box but a line / card in place.
  */
 enum class MessageKind {
-    /** A decision: blue edge, title (+ detail), two verb buttons (three only for "re-plan via the stop?"); until answered. */
+    /** A decision: title (+ detail), two verb buttons (three only for "re-plan via the stop?"); until answered. Plan's own are no box: [PlanQuestion]. */
     FRAGE,
-    /** Must know: grey edge, ONE button (OK or the one way out); never goes by itself. */
+    /** Must know: ONE button (OK or the one way out); never goes by itself. */
     HINWEIS,
-    /** Must know, attention: amber edge + amber ⚠. */
+    /** Must know, attention: amber ⚠. */
     HINWEIS_WARN,
-    /** Must know, something failed: red edge + red ⚠ – what failed + one way out. */
+    /** Must know, something failed: red ⚠ – what failed + one way out. */
     HINWEIS_ERROR,
 }
 
@@ -119,8 +115,8 @@ object Messages {
     }
 }
 
-/** The edge (and ⚠) colour of a kind: one colour = one meaning. */
-fun MessageKind.edge(): Color = when (this) {
+/** The colour of a box's sign (⚠, a question's icon): one colour = one meaning. No coloured edge any more (Chriss 2026-12-27). */
+fun MessageKind.sign(): Color = when (this) {
     MessageKind.FRAGE -> OnPathColors.InfoBlue
     MessageKind.HINWEIS -> OnPathColors.Grey
     MessageKind.HINWEIS_WARN -> OnPathColors.Warn
@@ -154,19 +150,19 @@ fun BoxScope.MessageSlot(message: Message?, topDp: Int, modifier: Modifier = Mod
 }
 
 /**
- * The one message box (style B, owner): white card, 16 dp corners, elevation 6, a 4 dp left edge in the
- * kind's colour, ⚠ for attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
- * (own row at a large font); two or more get their own row, right-aligned, last = primary (filled green).
+ * The one message box (style B, owner): white card, 16 dp corners, elevation 6, ⚠ in the kind's colour for
+ * attention / error, title 16 sp bold + at most one 14 sp detail. One button sits beside the text
+ * (own row at a large font); two get the floating card's row (way out grey, primary coloured, 43 : 57), last = primary.
  */
 @Composable
 fun MessageCard(message: Message, modifier: Modifier = Modifier) {
-    // Navigate's questions have a green edge (owner: "in der Navigation sind alle Meldungen grün")
-    val edge = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionEdge else message.kind.edge()
+    // green in Navigate (owner: "in der Navigation sind alle Meldungen grün")
+    val sign = if (message.navigate && message.kind == MessageKind.FRAGE) OnPathColors.NavQuestionSign else message.kind.sign()
     val large = LocalDensity.current.fontScale > LARGE_FONT
     val beside = message.buttons.size == 1 && !large && !message.navigate
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper, contentColor = OnPathColors.Ink, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
-        Box(Modifier.drawBehind { drawRect(edge, size = Size(EDGE_DP.dp.toPx(), size.height)) }) {
-            Column(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = if (beside) 12.dp else 10.dp)) {
+        Box {
+            Column(Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = if (beside) 12.dp else 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val tap = message.onTap
                     Row(Modifier.weight(1f)
@@ -178,7 +174,7 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                         val icon = if (warn) Icons.Outlined.Warning else message.icon
                         if (icon != null) {
                             Icon(icon, if (message.kind == MessageKind.HINWEIS_ERROR) str(Res.string.plan_error) else null,
-                                tint = edge, modifier = Modifier.size(24.dp))
+                                tint = sign, modifier = Modifier.size(24.dp))
                             Spacer(Modifier.width(12.dp))
                         }
                         Column(Modifier.weight(1f).padding(end = 8.dp)) {
@@ -202,7 +198,6 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
 
 /** Above this font scale (like the setup guide) a single button gets its own row and Navigate buttons stack. */
 private const val LARGE_FONT = 1.3f
-private const val EDGE_DP = 4
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -221,6 +216,9 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
                 MessageButtonView(buttons[i], main = i == main, heightDp = NAVIGATE_BUTTON_DP, tone = tone, modifier = Modifier.fillMaxWidth())
             }
         }
+        buttons.size == 2 -> com.onpath.app.ui.common.ButtonRow {
+            buttons.forEachIndexed { i, b -> MessageButtonView(b, main = i == main, heightDp = MESSAGE_BUTTON_DP, tone = tone) }
+        }
         else -> FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             buttons.forEachIndexed { i, b -> MessageButtonView(b, main = i == main, heightDp = MESSAGE_BUTTON_DP, tone = tone) }
@@ -230,15 +228,14 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
 
 /**
  * Primary = filled in the box's [tone] (green: on to the navigation or neither, blue: plan), white text; the others
- * = text buttons, blue in a plan box, else green. Label 16 sp.
+ * = grey, the way out (one row of buttons for every window, ui-style.md rule 20). Label 16 sp.
  */
 @Composable
 private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, tone: ButtonTone, modifier: Modifier = Modifier) {
     // colour rule 1 (owner): neutral is the app's green too; a plan box keeps its blue
     val fill = when (tone) { ButtonTone.GO -> OnPathColors.ActionGo; ButtonTone.EDIT -> OnPathColors.ActionEdit; ButtonTone.NEUTRAL -> OnPathColors.Green; ButtonTone.WARN -> OnPathColors.WarnGo }
-    val ink = if (tone == ButtonTone.EDIT || tone == ButtonTone.WARN) OnPathColors.ActionEdit else OnPathColors.Green
     val size = modifier.heightIn(min = heightDp.dp).widthIn(min = 64.dp)
-    val shape = OnPathShapes.Card
+    val shape = OnPathShapes.Pill
     val content: @Composable () -> Unit = {
         if (b.busy && com.onpath.app.ui.progress.WaitMotion.othersMove()) {
             androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnPathColors.InkMuted)
@@ -252,6 +249,6 @@ private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, to
     if (main) Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         enabled = !b.busy,
         colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = if (tone == ButtonTone.WARN) OnPathColors.OnWarnContainer else OnPathColors.CardWhite)) { content() }
-    else TextButton(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        colors = ButtonDefaults.textButtonColors(contentColor = ink)) { content() }
+    else Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        enabled = !b.busy, colors = ButtonDefaults.buttonColors(containerColor = OnPathColors.PaperDeep, contentColor = OnPathColors.Ink)) { content() }
 }

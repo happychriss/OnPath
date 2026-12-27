@@ -1,6 +1,6 @@
 // The one message box, as the app's ui/MessageCard (docs/design/ui-style.md "The box: MessageCard"): a white card under
-// the top bar with a 4 px coloured left edge – FRAGE (a question: blue edge, two verb buttons, until answered), HINWEIS
-// (must know: one button – OK or the one way out; grey edge, amber ⚠ attention, red ⚠ error; never goes by itself).
+// the top bar – FRAGE (a question: two verb buttons, until answered), HINWEIS (must know: one button – OK or the one way
+// out; amber ⚠ attention, red ⚠ error; never goes by itself). No coloured edge any more (Chriss 2026-12-27).
 // One box at a time (the app's Messages.pick: a question first, then the oldest); the others wait and come next.
 // ANZEIGE (a state shown in place) is no box – lines in the sheet, the map strip.
 
@@ -17,9 +17,6 @@ export interface Message {
   buttons: MessageButton[];
   /** A wait the user started (the route being calculated): a spinner before the title; its one button is the way out. */
   busy?: boolean;
-  /** The primary button's colour by what it does (the app's ButtonTone, colour rule 2026-11-06): 'edit' = it plans
-   * (blue), else the one green (owner 2026-11-27 colour rule 1, was walnut). */
-  tone?: 'edit' | 'neutral';
   /** Where the box's centre goes (page pixels) instead of 12 px under the top bar – e.g. the middle of the free map. */
   at?: () => { x: number; y: number };
 }
@@ -93,7 +90,7 @@ function draw() {
   row.className = 'msgbuttons';
   m.buttons.forEach((b, k) => {
     const btn = document.createElement('button');
-    btn.className = k === m.buttons.length - 1 ? `msgbtn primary${m.tone === 'edit' ? ' edit' : ''}` : `msgbtn${m.tone === 'edit' ? ' edit' : ''}`;
+    btn.className = k === m.buttons.length - 1 ? 'msgbtn primary' : 'msgbtn';
     btn.textContent = b.label;
     btn.onclick = () => { dismiss(m.id); b.act(); };
     row.append(btn);

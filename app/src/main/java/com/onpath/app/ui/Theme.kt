@@ -31,8 +31,6 @@ object OnPathColors {
     /** The logo's green (res/values/colors.xml) and its yellow path – the sign on the welcome page and its wave. */
     val LogoGreen = Color(0xFF1F6E43)
     val LogoYellow = Color(0xFFFFC94D)
-    /** The welcome page's box (Chriss, from his picture): a light tint of [Green]; [Green] on it 6.4:1. */
-    val GreenBox = Color(0xFFE8F0E5)
     /**
      * Navigate's one green (owner: "ist das Grün etwas zu dunkel?") – every go button ([ActionGo]),
      * Anhalten, the map-button icons and the question edge in Navigate. Today the brand [Green]; to tune Navigate's green
@@ -206,8 +204,8 @@ object OnPathColors {
     val ThumbField = PaperDeep
     /** Navigate's accent (owner: "in der Navigation sind alle Meldungen und alle Zeichen grün"): map-button icons, signs. */
     val NavAccent get() = NavGreen
-    /** Navigate: the left edge of a question box (FRAGE) – green there, an exception to "blue edge = question". */
-    val NavQuestionEdge get() = NavGreen
+    /** Navigate: the sign of a question box (FRAGE) – green there. */
+    val NavQuestionSign get() = NavGreen
     /**
      * Navigate: Anhalten's strong (a tap) and pale (a hold) tone – green like every tour action, Planen stays blue (owner,
      * on the Pixel: "Anhalten grün und Planen bläulich"; first both blue).
@@ -243,6 +241,8 @@ object ActionButtons {
     /** A big go / start button shown in Plan: plan blue ([OnPathColors.PlanGo], owner) – Navigate keeps [go]. */
     @Composable fun planGo() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.PlanGo, contentColor = Color.White)
     @Composable fun edit() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionEdit, contentColor = Color.White)
+    /** The way out and the smaller choices beside a main button: grey (owner 2026-12-26). */
+    @Composable fun wayOut() = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = OnPathColors.PaperDeep, contentColor = OnPathColors.Ink)
     @Composable fun goText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionGo)
     @Composable fun editText() = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.ActionEdit)
     @Composable fun editOutlined() = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.ActionEdit)

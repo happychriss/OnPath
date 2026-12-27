@@ -88,6 +88,8 @@ export class MapAreas {
   /** The open job (the app's CellJob): what the strip shows; later triggers join it. */
   private job: { why: Why; own: string | null; ids: string[] } | null = null;
   private hidden = false;
+  /** Stopped with „Abbrechen“: a route computed again does not ask for them again (the app's CellTriggers.stopped). */
+  private stopped = new Set<string>();
   /** False once the proxy says the web has no key (owner step open): nothing more is asked. */
   private available = true;
   private pollTimer = 0;
@@ -190,6 +192,8 @@ export class MapAreas {
    */
   private async wantWithNeighbours(lat: number, lon: number, reason: Reason, why: Why, askUnknown = false) {
     const id = cellOf(lat, lon), around = neighboursOf(lat, lon);
+    // asked for by the user (a point, a search, „Karten laden“): a stopped area comes again; the own position alone never brings it back
+    if (why === 'here' && reason === 'point') { if (this.stopped.has(id)) return; } else for (const c of [id, ...around]) this.stopped.delete(c);
     // while it is looked up whether the area is built, the wait window holds back (loadoverlay.ts asking): an area to
     // prepare would otherwise follow a window for the map's tiles that just closed – one window, not two (2026-12-11)
     this.onAsking?.(true);
@@ -220,7 +224,7 @@ export class MapAreas {
     const ids: string[] = [];
     for (const [la, lo] of line) {
       const id = cellOf(la, lo);
-      if (!ids.includes(id)) ids.push(id);
+      if (!ids.includes(id) && !this.stopped.has(id)) ids.push(id);
     }
     const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
     const missing = ids.filter((_, i) => built[i] === false);
@@ -242,7 +246,7 @@ export class MapAreas {
   private async wantPackages(ids: string[]) {
     if (!this.available || this.quota) return;
     // only under areas the server took: one held by a limit or not reached asks nothing more (its line says why)
-    ids = ids.filter((id) => { const st = this.states.get(id)?.s; return st !== 'offline' && st !== 'failed'; });
+    ids = ids.filter((id) => { const st = this.states.get(id)?.s; return st !== 'offline' && st !== 'failed' && !this.stopped.has(id); });
     const want = packagesFor(ids).filter((p) => !this.packagesAsked.has(p));
     const built = await Promise.all(want.map((p) => this.cells.packageExists(...xy(p))));
     const missing = want.filter((_, i) => built[i] === false);
@@ -315,7 +319,10 @@ export class MapAreas {
 
   /** [ids] in calls of [PER_CALL], one after the other (a long route: the first areas are on their way at once). */
   private async sendSteps(ids: string[], reason: Reason) {
-    for (let i = 0; i < ids.length && !this.quota; i += PER_CALL) await this.send('request', ids.slice(i, i + PER_CALL), reason);
+    for (let i = 0; i < ids.length && !this.quota; i += PER_CALL) {
+      const now = ids.slice(i, i + PER_CALL).filter((id) => this.states.has(id)); // stopped meanwhile: not asked any more
+      if (now.length) await this.send('request', now, reason);
+    }
   }
 
   /** „Erneut versuchen“: the failed areas are asked for again, the same job (its wait or sign follows). */
@@ -357,7 +364,7 @@ export class MapAreas {
       console.info(`map areas: quota reached (${body.quota})`);
       this.quota = body.quota;
       this.quotaText = this.quotaLine(body as { quota: string; limit?: number; period?: string; retry_at?: string });
-      for (const id of ids) if (!this.done(id)) this.states.set(id, { s: 'offline', message: this.quotaText });
+      for (const id of ids) if (this.states.has(id) && !this.done(id)) this.states.set(id, { s: 'offline', message: this.quotaText });
       clearTimeout(this.pollTimer);
       return this.show();
     }
@@ -368,7 +375,7 @@ export class MapAreas {
     }
     if (!r.ok) { // 400: a bug on our side – said once, not retried
       console.error(`map areas: ${kind} refused (HTTP ${r.status}): ${(await r.text()).slice(0, 200)}`);
-      for (const id of ids) this.states.set(id, { s: 'failed', reason: this.s('maps_err_area_failed'), retry: false }); // asking again would fail the same (the app's REFUSED)
+      for (const id of ids) if (this.states.has(id)) this.states.set(id, { s: 'failed', reason: this.s('maps_err_area_failed'), retry: false }); // asking again would fail the same (the app's REFUSED)
       return this.show();
     }
     this.failures = 0;
@@ -393,7 +400,7 @@ export class MapAreas {
   }
 
   private offline(ids: string[], message: string, afterS = 0) {
-    for (const id of ids) if (!this.done(id)) this.states.set(id, { s: 'offline', message });
+    for (const id of ids) if (this.states.has(id) && !this.done(id)) this.states.set(id, { s: 'offline', message });
     this.show();
     this.schedule(Math.max(afterS, BACKOFF_S[Math.min(this.failures++, BACKOFF_S.length - 1)]));
   }
@@ -464,6 +471,17 @@ export class MapAreas {
   /** The areas sent to the background with „OK“ (the app's MapBackground): their sign top right. */
   private background: string[] = [];
   handOver() { this.handedOver = true; this.background = this.job ? [...this.job.ids] : []; this.show(); }
+  /**
+   * „Abbrechen“ at a new map (Chriss 2026-12-27, the app's PlaceLoad.stopPlan): its open areas are neither asked for nor watched any more;
+   * a point set there, a search or a reload asks again. What the server has begun it finishes for everyone.
+   */
+  stop() {
+    for (const id of this.job?.ids ?? []) if (!this.done(id)) { this.states.delete(id); this.stopped.add(id); }
+    this.job = null; this.handedOver = false; this.hidden = false; this.background = [];
+    if (!this.pending().length) clearTimeout(this.pollTimer);
+    this.show();
+    this.rested(); // „Nur Übersichtskarte“ where the map rests now
+  }
   /** The sign's tap: the window comes back for the same areas (the app's sign opens the progress window). */
   reopen() { if (this.job) { this.handedOver = false; this.hidden = false; this.show(); } }
   /** The background areas' sign: one state per area (requested, queued, building, ready, failed, offline, server), and
