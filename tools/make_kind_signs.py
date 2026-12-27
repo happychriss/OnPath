@@ -15,8 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "core", "src", "main", "kotlin", "com", "onpath", "app", "poi", "KindSigns.kt")
 # search-only kinds that are one of the map's kinds under another name (search/Place.kt SearchKinds)
 SAME_AS = {"store": "shop"}
-# a kind of the search only whose character a phone may draw as a dark emoji (♣)
-LISTS_ONLY = {"park": "custom-park"}
+# kinds of the search only whose character a phone may draw as an emoji (♣, ⛴)
+LISTS_ONLY = {"park": "custom-park", "ferry": "custom-ferry"}
 
 
 def kinds():
