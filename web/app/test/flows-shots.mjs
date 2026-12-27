@@ -1,7 +1,7 @@
 // The planner's flow pictures (docs/design/website-screens.md, flows B and the planner steps of C – round "Meran 0.17",
 // owner 2026-11-07): B01–B11, B13, B14, B17, C01, C02, C06 at 1440 × 900 (deviceScaleFactor 2), DE + EN, against a local map store
 // (cells) and BRouter segments. The hike: the A-019 plan link Vellau (Korblift) → Leiteralm, Wandern T2. The pairing is
-// real (the fake phone "Pixel 8" of sync-smoke against the host's mailbox code on a fake D1); the code is blurred anyway.
+// real (the fake phone „Mein Handy“ as in sync-smoke against the host's mailbox code on a fake D1); the code is blurred anyway.
 // B09 / B10: Partschins → Partschinser Wasserfall → Tablander Alm. B11–B14 (multi-day tours): the Meraner Höhenweg as a
 // ring from Gasthof Hochmuth, 5 days (München–Venedig, mehrtage's scenario, lies outside the local map store).
 // Every shot first checks the words the picture must show (in the page's text) and stops when one is missing.
@@ -26,6 +26,8 @@ const PARTSCHINS = 'AQUCA-DvuQSQl4cBhA-tJtYSug4AAgsAUGFydHNjaGlucwIYAVBhcnRzY2hp
 // the Meraner Höhenweg, a ring from Gasthof Hochmuth over Hochganghaus, Giggelberg, Unterstell, Katharinaberg, Eishof,
 // Stettiner Hütte, Pfelders, Ulfas (Hike T3, ~94 km, title „Meraner Höhenweg“) – the multi-day pictures B11–B14
 const HOEHENWEG = 'AQUDDPiLugSE8YcBogbZH94K8yedLO898Q7VHK0ZuUWwL99M6GK6N7AHsFyWPLJgDOyUAauSAdlUAAABEU1lcmFuZXIgSMO2aGVud2VnAhEAR2FzdGhvZiBIb2NobXV0aAIKAUxlaXRlcmFsbQINAkhvY2hnYW5naGF1cwILA0dpZ2dlbGJlcmcCCgRIb2NoZm9yY2gCCwVVbnRlcnN0ZWxsAg4GS2F0aGFyaW5hYmVyZwIHB0Vpc2hvZgIRCFN0ZXR0aW5lciBIw7x0dGUCCQlQZmVsZGVycwIGClVsZmFzAhELR2FzdGhvZiBIb2NobXV0aA';
+/** The fake phone's name in the pictures: no device name (cloud-web 2026-12-27). */
+const PHONE = { de: 'Mein Handy', en: 'My phone' };
 const MERAN = { center: [11.135, 46.675], zoom: 12.6 }; // the empty start (B01): Meran, Algund, Vellau
 const here = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -152,7 +154,7 @@ const W = {
   // C01: „Handy verbinden“ opens the pairing at once since 2026-12-09 – the old phone window with „Wie funktioniert das?“ is gone
   C01: { de: ['Handy verbinden', 'Prüfe:'], en: ['Connect phone', 'Check:'] },
   C02: { de: ['Handy verbinden', 'Prüfe:', 'die App zeigt dieselben Ziffern'], en: ['Connect phone', 'Check:', 'the app shows the same digits'] },
-  C06: { de: ['Pixel 8', 'Gespeichert'], en: ['Pixel 8', 'Saved'] },
+  C06: { de: [PHONE.de, 'Gespeichert'], en: [PHONE.en, 'Saved'] },
 };
 const tick = async (page) => { await page.waitForTimeout(1500); await settle(page); };
 const fit = async (page) => { await page.click('#fitRoute').catch(() => {}); await tick(page); };
@@ -202,9 +204,10 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     await page.click('#terrain3d'); await page.waitForTimeout(1500);
     await fit(page); // back to the whole route (3D leaves the camera where it was)
   }
-  if (want('B06')) { // Teilen with the plan's QR code (the public plan link – harmless)
+  if (want('B06')) { // Teilen with the plan's QR code – code and link blurred (the link is this script's local server)
     await page.click('#share');
-    await page.waitForSelector('dialog.share[open]'); await page.waitForTimeout(500);
+    await page.waitForSelector('dialog.share[open]');
+    await page.addStyleTag({ content: 'dialog.share .qr svg, dialog.share svg:not(button svg), dialog.share input { filter: blur(9px); outline: 0; }' }); await page.waitForTimeout(500);
     await shot(page, 'B06-web-teilen-qr', lang, W.B06);
     await page.click('#closeShare');
   }
@@ -222,9 +225,9 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     const code = (await page.inputValue('#pairLink')).split('#pair=')[1];
     await page.addStyleTag({ content: 'dialog.pair .qr svg, #pairLink { filter: blur(9px); }' });
     if (want('C02')) await shot(page, 'C02-web-koppel-code', lang, W.C02);
-    phone = await new Phone('Pixel 8').init();
+    phone = await new Phone(PHONE[lang]).init();
     await phone.pairDirect(code);
-    await page.waitForFunction(() => document.getElementById('pairBody')?.textContent?.includes('Pixel 8'), null, { timeout: 30_000 });
+    await page.waitForFunction((n) => document.getElementById('pairBody')?.textContent?.includes(n), PHONE[lang], { timeout: 30_000 });
     await page.click('#closePair').catch(() => {});
     await page.waitForTimeout(1000);
     // after the pairing „Aufs Handy“ sends the open plan: a never-saved one asks for its name first
@@ -241,6 +244,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     await page.evaluate(() => window.__sync.syncNow());
     await page.waitForTimeout(800);
     await seen(); await settle(page);
+    if (want('C06')) await fit(page); // the pairing window moved the map: the whole route again
     if (want('C06')) await shot(page, 'C06-web-aufs-handy-sichern', lang, W.C06);
   }
   if (want('B07')) { // Meine Touren with route pictures, „In Bearbeitung“ (no large overview in the planner, owner 2026-11-13)
@@ -288,10 +292,13 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   if (want('B17')) { // „GPX“: a walked track beside the plan – the bar above it with „folgt dem Track auf N %“ and the deviation list
     const p = await planPage(ctx, lang);
     const line = await p.evaluate(() => window.__state.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo])));
-    // the track: the route as walked, with one stretch off it (a short-cut through the slope, ~400 m)
-    const i = Math.floor(line.length * 0.45), j = Math.floor(line.length * 0.6);
-    const [a, b] = [line[i], line[j]], off = [(a[0] + b[0]) / 2 + 0.006, (a[1] + b[1]) / 2 - 0.007];
-    const trk = [...line.slice(0, i + 1), off, ...line.slice(j)];
+    // the track: the route as walked, with one short-cut across the slope inside the bend above Oberplatzer (~400 m, a
+    // point every ~20 m with a walker's small wiggle – not one far point: that drew a spike, 2026-12-27)
+    const i = Math.floor(line.length * 0.45), j = Math.floor(line.length * 0.6), N = 20;
+    const [a, b] = [line[i], line[j]];
+    const cut = Array.from({ length: N - 1 }, (_, k) => { const f = (k + 1) / N, w = 0.00009 * Math.sin(f * 15) + 0.0003 * Math.sin(f * Math.PI);
+      return [a[0] + (b[0] - a[0]) * f + w, a[1] + (b[1] - a[1]) * f + w]; });
+    const trk = [...line.slice(0, i + 1), ...cut, ...line.slice(j)];
     const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="OnPath pictures" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Vellau – Leiteralm</name><type>hiking</type><trkseg>${trk.map(([la, lo]) => `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}"></trkpt>`).join('')}</trkseg></trk></gpx>`;
     await replacing(p, () => p.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'vellau-leiteralm.gpx', { type: 'application/gpx+xml' })); }, gpx));
     await p.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1' && !!document.querySelector('.followrow'), null, { timeout: 180_000 });
