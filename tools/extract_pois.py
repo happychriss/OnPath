@@ -74,7 +74,9 @@ def classify(t):
     if g("highway") == "via_ferrata" and g("access") not in ("private", "no"):
         return "via_ferrata"
     # a sign with a number to tell the rescue service, or an emergency phone (those of a motorway go: off_motorway())
-    if g("highway") == "emergency_access_point" or g("emergency") == "phone":
+    # and those down in a station
+    if g("highway") == "emergency_access_point" or (g("emergency") == "phone" and g("indoor") != "yes"
+                                                    and not (g("level") or g("layer") or "").startswith("-")):
         return "rescue"
     if g("waterway") == "waterfall" or nat == "waterfall":
         return "waterfall"

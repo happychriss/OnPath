@@ -68,6 +68,7 @@ class Names(unittest.TestCase):
         self.assertEqual("via_ferrata", ep.classify({"highway": "via_ferrata"}))
         self.assertIsNone(ep.classify({"highway": "via_ferrata", "access": "no"}))
         self.assertEqual("rescue", ep.classify({"emergency": "phone"}))
+        self.assertIsNone(ep.classify({"emergency": "phone", "level": "-2"}))
         point = {"highway": "emergency_access_point", "ref": "WM-123"}
         self.assertEqual("rescue", ep.classify(point))
         self.assertEqual("WM-123", ep.props("n", 1, "rescue", point)["name"])
