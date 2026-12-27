@@ -515,7 +515,8 @@ class Planner(
      * last stretch and [b]'s first are the same way there and back (a spike – a point tapped beside the road, snapped onto
      * a side way), both are cut back to where they part, as BRouter's via correction did inside a whole request: at most
      * [RouterRules.viaCorrectionM] one way, and never when the point lies on that way – the owner rule "a point on a way
-     * is always visited" ([WaypointSnap.missesMatched]: the trimmed line would miss its spot).
+     * is always visited" ([WaypointSnap.missesMatched]: the trimmed line would miss its spot). The turn where they part is made
+     * anew ([SpurCue]): the router's belongs to the way back out of the side way.
      */
     private fun trimSpike(point: GeoPoint, k: Int, a: Leg, b: Leg, activity: Activity) {
         val pa = a.points; val pb = b.points
@@ -537,8 +538,12 @@ class Planner(
         a.cut += Piece.of(pa.subList(fa, pa.size), a.scale)
         b.cut += Piece.of(pb.subList(0, m + 1), b.scale)
         a.points = pa.subList(0, fa + 1)
-        // the fork carries b's way onward (the next leg's first point wins at a join)
+        // the fork carries b's way onward (the next leg's first point wins at a join) and the turn as one meets it now
         b.points = pb.subList(m, pb.size)
+        SpurCue.at(a.points, b.points)?.let { fork ->
+            b.points = listOf(fork) + b.points.drop(1)
+            a.points = a.points.dropLast(1) + a.points.last().copy(turn = null, exit = 0, turnAngle = 0f, shape = null)
+        }
         Problems.trace("routing", "Point ${k + 1}: ${spike.toInt()} m there and back at the join trimmed (beside the way)")
     }
 

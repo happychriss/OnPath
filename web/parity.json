@@ -2633,7 +2633,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "571a5f372b6e6a1f3ad832761d0a7ecee948e247",
+      "blob": "385c8ecb65c77bbb8ecd5e49c12e62d0b8534647",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
@@ -4644,6 +4644,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/map/TurnArrow.kt": {
       "blob": "9a18e877e3db79864aa78516eb24580f65474595",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/SpurCue.kt": {
+      "blob": "6d681598a3c53912b9df2ead09e9c0fa3cb66557",
       "perf": []
     }
   },
