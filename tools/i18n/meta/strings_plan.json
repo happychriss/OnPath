@@ -1458,7 +1458,7 @@
   },
   "plan_start_sees_route": {
     "area": "Route hints",
-    "context": "… what the map shows on that stretch when the tour starts now",
+    "context": "… what is there on that stretch when the tour starts now (captain's working words 2026-12-27)",
     "priority": 1,
     "confidence": "unsicher",
     "max": 110
