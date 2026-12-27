@@ -35,6 +35,8 @@ Env (set by the job definition tools/cloud/job.yaml; CELLS/FORMAT come per execu
   WORK=/tmp/onpath/work  DATA_ROOT=/tmp/onpath/store   local (in-memory on Cloud Run) work + output folders
   R2_ACCOUNT_ID (+ R2_JURISDICTION, default eu) or R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY   upload target
   R2_LOCAL_DIR=/data/store        instead of R2: write into this folder (zo, tests)
+  KEPT_FILES=stay                 with ONLY_LAYERS + R2_LOCAL_DIR: the folder holds only current.json + manifest.json of the
+                                  published version; its other files are not needed and not copied (the upload does that)
   BUILD_CELL=<repo>/tools/cells/build_cell.sh   BUFFER_KM=5   PARTIAL=0: always build whole cells
   ONLY_LAYERS="pois": build just these layers and take every other file of the published version as it is, whatever
                 its OSM date (new kinds of places without loading the whole map again, map-hosting.md); a cell without a
@@ -233,6 +235,9 @@ class Builder:
         self.osm_date = osm_date or cell_tools.osm_date
         self.partial_on = env.get("PARTIAL", "1") != "0"
         self.only_layers = sorted(env.get("ONLY_LAYERS", "").split())
+        self.kept_stay = env.get("KEPT_FILES") == "stay"
+        if self.kept_stay and not (self.only_layers and env.get("R2_LOCAL_DIR")):
+            raise ValueError("KEPT_FILES=stay: only with ONLY_LAYERS into a local folder – a bucket never gets half a cell")
         if set(self.only_layers) - {"pois"}:  # other layers belong together (base + overlays + suggest) or to their OSM date
             raise ValueError(f"ONLY_LAYERS: only pois can be built on its own, not {' '.join(self.only_layers)}")
 
@@ -626,6 +631,9 @@ class Builder:
         names = [n for n in names if n != "manifest.json" and not os.path.basename(n).startswith(".")]
         # files first (the kept layers copied from the published version), manifest after them, current.json last
         # (readers never see half a cell)
+        if self.kept_stay:
+            log(f"cell {cid}: {len(reused)} files stay in {plan['from']} (KEPT_FILES=stay) – not a complete cell here")
+            reused = []
         how = [self.reuse(f"{prefix}/{plan['from']}/{e['name']}", f"{prefix}/{version}/{e['name']}", e)
                for e in reused]
         if reused:

@@ -192,7 +192,7 @@ class Builder:
         if bad:
             self.die(f"{area}: bad ids {bad[:3]}")
         if self.a.local:
-            build = [c for c in ids if not os.path.exists(self.local_current(c))]
+            build = [c for c in ids if not self.local_done(c)]
             self.log(f"{os.path.basename(area)}: {len(ids) - len(build)} in the local store, {len(build)} to build")
             return sorted(build, key=self.order)
         out = []
@@ -228,6 +228,16 @@ class Builder:
     def local_current(self, c):
         return os.path.join(self.a.local, "cells", "f2", *c.split("-"), "current.json")
 
+    def local_done(self, c):
+        """Built into the local store. With --only-layers the published current.json + manifest.json lie there before the
+        build (KEPT_FILES=stay): done = the current version's folder holds the built file."""
+        cur = self.local_current(c)
+        if not os.path.exists(cur) or not self.a.only_layers:
+            return os.path.exists(cur)
+        with open(cur) as f:
+            version = json.load(f)["version"]
+        return os.path.exists(os.path.join(os.path.dirname(cur), version, "pois.geojson"))
+
     def has(self, pipe, since):
         """True when pipeline [pipe] contains commit [since]."""
         if pipe in ("-", ""):
@@ -259,7 +269,7 @@ class Builder:
                "--cpu-shares", "64", "--blkio-weight", "10", "--user", f"{os.getuid()}:{os.getgid()}",
                "--network", "host", "-e", f"CELLS={' '.join(cells)}", "-e", "FORMAT=2", "-e", "SRC_DIR=/src",
                "-e", "WORK=/work", "-e", "DATA_ROOT=/store", "-e", "OMP_NUM_THREADS=1", "-e", "JAVA_XMX=2g",
-               "-e", "HOME=/tmp", *(["-e", f"ONLY_LAYERS={self.a.only_layers}"] if self.a.only_layers else []), "-e", f"CLOUD_RUN_EXECUTION=donald-{slot}-{datetime.now():%Y%m%d%H%M%S}",
+               "-e", "HOME=/tmp", *(["-e", f"ONLY_LAYERS={self.a.only_layers}", *(["-e", "KEPT_FILES=stay"] if self.a.local else [])] if self.a.only_layers else []), "-e", f"CLOUD_RUN_EXECUTION=donald-{slot}-{datetime.now():%Y%m%d%H%M%S}",
                "-v", f"{CELL_WORK}/src:/src", "-v", f"{work}:/work", "-v", f"{store}:/store",
                *(["-e", "R2_LOCAL_DIR=/r2", "-v", f"{self.a.local}:/r2"] if self.a.local else ["--env-file", ENVF]),
                f"onpath-cell-job:{self.tag}"]

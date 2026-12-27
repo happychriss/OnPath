@@ -812,6 +812,19 @@ class PartialRebuild(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.build(self.S7, "exec-5", ONLY_LAYERS="base")
 
+    def test_only_pois_beside_the_published_manifest_alone(self):
+        """A local build before the upload: the other files stay in the published version, only pois + manifest are written."""
+        self.build(self.S7, "exec-1")
+        old = self.manifest("2026-10-19-s7")
+        for f in old["files"]:
+            os.remove(self.cell("2026-10-19-s7/" + f["name"]))
+        with self.assertRaises(ValueError):
+            self.build(self.S7, "exec-2", KEPT_FILES="stay")
+        s = self.build(self.S7, "exec-3", ONLY_LAYERS="pois", KEPT_FILES="stay")
+        self.assertEqual((s["state"], s["version"]), ("ready", "2026-10-19.2-s7"))
+        self.assertEqual(sorted(os.listdir(self.cell("2026-10-19.2-s7"))), ["manifest.json", "pois.geojson"])
+        self.assertEqual({f["name"] for f in self.manifest("2026-10-19.2-s7")["files"]}, {f["name"] for f in old["files"]})
+
     def test_copy_failure_falls_back_to_download_with_sha256_check(self):
         self.build(self.S7, "exec-1")
 
